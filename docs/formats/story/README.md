@@ -1,0 +1,69 @@
+# `.story` project files: format notes
+
+These notes describe how a Storyline 360 project file (`.story`) is laid out on disk, so CourseCraft
+can one day **open and import** such a project and, ideally, **save one back**. They are written from
+our own analysis of files saved by the application, in our own words.
+
+Status: **analysis only.** Nothing in CourseCraft reads or writes `.story` yet, and shipping an
+importer or exporter still waits for the legal check in `docs/contributing.md`.
+
+| Read | What it covers |
+|---|---|
+| [package.md](package.md) | The container: ZIP, OPC parts, content types, relationships, naming, encoding |
+| [story-part.md](story-part.md) | The project part: variables, scenes, menu, quiz manager, project settings |
+| [slides.md](slides.md) | Slides, layers, objects, text, timeline, states, triggers, questions, masters and layouts |
+| [knowledge-roadmap.md](knowledge-roadmap.md) | What we know, what we only suspect, what we don't know, and the samples that will close each gap |
+
+## Confidence markers
+
+Every statement in these notes carries one of these marks, and the roadmap tracks them per area.
+
+| Mark | Meaning |
+|---|---|
+| ✅ **Confirmed** | Seen consistently across samples, and its meaning is clear from a controlled change |
+| 🟡 **Observed** | Seen in samples; the meaning is our best reading but no controlled change proved it yet |
+| ❓ **Unknown** | Present but not understood, or expected but never seen |
+
+Promote a statement from 🟡 to ✅ only with a differential sample (see below). Never promote by
+guessing from names alone: element names are hints, not proof.
+
+## Ground rules for this work
+
+1. **Our own samples only.** Analyse `.story` files you authored yourself for this purpose, in a
+   throwaway test project. Never use client or employer courses, even to "just look".
+2. **Never commit samples.** `.story` files and their unpacked contents stay out of the repository
+   (`*.story` is in `.gitignore`). A saved project carries personal data (see "Privacy" below).
+   Fixtures for tests, when we write them, are small hand-built packages produced by our own code.
+3. **Never cite a sample.** These docs describe the general rules of the format. No file names,
+   titles, author names, identifiers, text content or media from any sample appear here. Examples
+   use invented placeholders (`R…`, `{guid}`, `…`).
+4. **Data, not code.** We study what the application *saves*. We do not decompile, disassemble or
+   unpack the application, its player or its installers, and we do not copy its player JS/CSS,
+   templates or assets. Element and attribute names are quoted only as far as interoperability needs.
+5. **Hostile input.** A `.story` file is untrusted input like any other: bounded sizes, counts and
+   nesting, no panics, no path traversal from part names (the same limits as `coursecraft-format`
+   and `coursecraft-pptx`).
+6. **Lossless is the goal, best effort is the floor.** Import maps what CourseCraft can represent
+   and reports the rest. A future writer must keep parts it does not understand rather than drop them.
+
+## Method: differential samples
+
+The fastest way to learn a field is to change one thing and diff:
+
+1. In the authoring tool, create a new project and save it as `base.story`.
+2. Change **one** thing (add a variable, move a shape by 10 px, set a trigger condition) and save as
+   `step.story`.
+3. Unzip both into separate, empty folders, pretty-print every XML part (and the escaped XML inside
+   text and property fields, see `slides.md`), then `diff -r`.
+4. Ignore the churn: every save regenerates `verG` version GUIDs and timestamps (see `package.md`).
+5. Write what changed into the right page here and update the roadmap row.
+
+Keep the sample set small and named after the feature it proves (`var-number.story`,
+`trigger-condition-and.story`), stored outside the repository.
+
+## Privacy
+
+A saved project can hold, in plain text: the author's display name, the OS account name of whoever
+created and last saved it, the course title, publish targets (LMS URL, FTP server and user name), and
+an encoded LRS password field. An importer must not log these and must not copy publish credentials
+into a CourseCraft project; a writer must not invent them.

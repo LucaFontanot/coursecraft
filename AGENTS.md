@@ -15,6 +15,7 @@ It is built to the conventions of the ArtCraft Crafting Apps (storytold) so it c
 | `docs/ui/README.md` | Editor UI contract: ribbon tabs, groups and buttons (built or drawn disabled), panels, dialogs |
 | `docs/ui/localization.md` | Interface localization with craft-i18n: `tl!`, string rules, offered languages |
 | `docs/ui/feature-parity.md` | Authoring feature status, feature by feature, with the milestone that closes each gap |
+| `docs/formats/story/` | `.story` format notes and the knowledge roadmap (analysis only; read its rules first) |
 | `docs/cli.md` | CLI and MCP setup for agents, and every command |
 | `docs/contributing.md` | Gate, add-a-command checklist, clean-room rules |
 

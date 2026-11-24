@@ -568,6 +568,6 @@ rebuilt Animations panel; live preview on the canvas.
 
 Rarely used in practice; revisit only once the core is complete and stable.
 
-- `.story` import (interop only; would also need a legal check, see `contributing.md`).
+- `.story` import and, ideally, export (interop only; shipping needs a legal check, see `contributing.md`). Format analysis and what we know so far: `docs/formats/story/knowledge-roadmap.md`.
 - Screen recording, characters, 360° images, review/comment workflow.
 - A free content library of templates, interactions and illustrations.
