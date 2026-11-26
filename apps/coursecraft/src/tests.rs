@@ -915,6 +915,52 @@ fn test_import_pptx_replaces_project_with_untitled_dirty() {
 }
 
 #[test]
+fn opening_a_story_project_imports_it_as_a_new_unsaved_course() {
+    let dir = scratch_dir("test-app-open-story");
+    let story_path = dir.join("Old Course.story");
+    let file = std::fs::File::create(&story_path).unwrap();
+    let mut zip = coursecraft_pptx::zip::ZipWriter::new(file);
+    let opt = coursecraft_pptx::zip::write::SimpleFileOptions::default();
+    let parts: [(&str, &str); 3] = [
+        (
+            "story/story.xml",
+            r#"<story><sceneLst><scene name="Intro"><sldIdLst><sldId>R1</sldId></sldIdLst></scene></sceneLst></story>"#,
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="R1" /></Relationships>"#,
+        ),
+        (
+            "story/slides/slide.xml",
+            r#"<sld g="a" name="Welcome"><shapeLst /></sld>"#,
+        ),
+    ];
+    for (name, body) in parts {
+        zip.start_file(name, opt).unwrap();
+        std::io::Write::write_all(&mut zip, body.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+
+    let mut app = test_app(None);
+    app.project.path = Some(dir.join("existing.ccraft"));
+    app.project.saved_revision = app.editor.session.revision;
+
+    app.initiate_open(story_path);
+
+    assert_eq!(
+        app.project.path, None,
+        "Save must ask where to write the .ccraft"
+    );
+    assert!(app.project.is_dirty(&app.editor.session));
+    assert_eq!(app.editor.session.course.title, "Old Course");
+    assert_eq!(
+        app.editor.session.course.scenes[0].slides[0].title,
+        "Welcome"
+    );
+    assert!(app.editor.ui.pptx_import_report.is_some());
+}
+
+#[test]
 fn app_starts_in_welcome_mode_unless_blank_or_path() {
     let dir = scratch_dir("test-app-welcome-startup");
     let mut app = EditorApp::new_desktop(initial_course(false), Some(dir));

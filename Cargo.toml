@@ -20,6 +20,7 @@ coursecraft-render = { path = "crates/render" }
 coursecraft-ai = { path = "crates/ai" }
 coursecraft-format = { path = "crates/format" }
 coursecraft-pptx = { path = "crates/pptx" }
+coursecraft-story = { path = "crates/story" }
 coursecraft-control = { path = "crates/control" }
 coursecraft-lms = { path = "crates/lms" }
 coursecraft-lti = { path = "crates/lti" }
@@ -48,6 +49,11 @@ craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f30
 craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
 # Windows metafiles (EMF, WMF, EMF+): clip-art pictures, converted to SVG.
 craft-metafile = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
+# Craft suite file-format crates: OPC packages, bounded XML and DrawingML colours (.story import).
+craft-opc = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
+craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
+craft-drawingml = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
+sha2 = "0.10"
 # The Craft suite's update check, prompt and self-update, as DeckCraft uses it.
 craft-update = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0", features = ["egui"] }
 egui = "0.37"

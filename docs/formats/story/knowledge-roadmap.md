@@ -6,7 +6,7 @@ this page in the same change as any note in `package.md`, `story-part.md` or `sl
 Marks: ✅ confirmed · 🟡 observed, meaning inferred · ❓ unknown. "Need" is the read/write phase
 that depends on the row (see "Phases").
 
-Last updated: 2026-11-26. Corpus: 29 samples saved by builds `3.0` to `3.129` (2017–2026), covering
+Last updated: 2026-11-27 (importer built). Corpus: 29 samples saved by builds `3.0` to `3.129` (2017–2026), covering
 media, motion, variables, sliders, dials, several question kinds and many triggers.
 
 ## Phases
@@ -15,9 +15,9 @@ media, motion, variables, sliders, dials, several question kinds and many trigge
 |---|---|---|---|
 | **K0 Container** | Open the ZIP/OPC package safely, list parts, follow relationships, read id lists | package rows | ✅ enough to start |
 | **K1 Inspector** | A developer tool that unpacks, pretty-prints (including escaped inner XML), strips `verG` churn and diffs two saves; makes differential samples cheap | K0 | not started |
-| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | **ready to start**: every K2 row is ✅ or 🟡; the 🟡 rows (units, fills) need checks against rendered output |
-| **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | multiple choice, multiple response, freeform pick one/many, drag and drop, results seen; other kinds missing |
-| **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | audio, video, captions, animations, transitions and motion paths seen; path geometry and player options open |
+| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | ✅ **built** (`coursecraft-story`): all 29 corpus samples import and validate; open: EMF pictures, tables, opacity, gradient fills (first stop only) |
+| **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | 🟡 multiple choice and multiple response import; freeform kinds, banks, draws and results slides are reported and left as objects |
+| **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | 🟡 audio, video, entrance/exit animations, transitions and straight motion paths import; curved paths, captions, cue points and player settings open |
 | **K5 Round-trip write** | Re-save an imported `.story` with edits, keeping every part and field we do not understand | K2–K4 plus write-side rows | design only |
 | **K6 Write from scratch** | Save a CourseCraft course as a `.story` the application opens without repair | K5 plus "what does the application require" rows | ❓ |
 
@@ -72,10 +72,16 @@ The legal check in `docs/contributing.md` gates shipping K2 and later. K0–K1 a
 | Sentinel values | ✅ | K2 | — |
 | Rich text: paragraphs, spans, size, alignment | ✅ | K2 | — |
 | Rich text: attribute vocabulary (font, size, bold/italic/underline/strike, colour, links, lists, spacing, alignment) | ✅ | K2 | — |
-| Rich text: units of spacing and margins, colour suffix scale, `%var%` references | 🟡 | K2 | compare against rendered output; sample with a variable reference |
+| Font size unit: points, and the slide unit is the point too (a 720×540 slide is 10×7.5 in), so sizes carry over 1:1 | ✅ | K2 | — (checked by rendering imported slides) |
+| Rich-text colour suffix: `#RRGGBB,AA` is an alpha byte (`00` = none); on scheme names (`dk1,07`) it picks a gallery variant, not decoded yet | 🟡 | K2 | sample: the same text in each variant of one scheme colour |
+| Rich text: units of spacing and margins, `%var%` references | 🟡 | K2 | compare against rendered output; sample with a variable reference |
 | Fills, lines, DrawingML colours | 🟡 | K2 | sample: solid, gradient, picture fill; dashed outline |
 | Preset shape geometry names | 🟡 | K2 | sample: one of each common shape, with adjustments |
-| Freeform and imported vector geometry | ❓ | K2 | sample: a freeform and an SVG icon |
+| Imported vector geometry: `points/point@x,y` plus base64 `types` bytes (0 start, 1 line, 3 Bézier, 0x80 close), like a GDI+ path | ✅ | K2 | — |
+| Freeform shape geometry | ❓ | K2 | sample: a freeform |
+| EMF pictures (the vector clip-art format) | 🟡 parsed by `craft-metafile`, not drawn yet | K2 | render EMF to PNG or SVG on import |
+| Object `opac` attribute (values 25–100) | ❓ | K2 | sample: the same shape at 25 %, 50 %, 100 % transparency |
+| Group members are siblings in the same `shapeLst` with `parentG`; the `group` element only lists them | ✅ | K2 | — |
 | Groups | 🟡 | K2 | sample: nested group |
 | Pictures (alt text, crop, picture fill) | ✅ | K2 | — |
 | Timeline start/duration | ✅ | K2 | — |

@@ -1,0 +1,366 @@
+//! Rich text: the escaped `Document › Content › Block › Span` documents stored
+//! in text, `fmtText` and note fields, turned into CourseCraft text, style,
+//! runs and paragraphs (see `docs/formats/story/slides.md`, "Text").
+
+use craft_xml::El;
+use serde_json::{Map, Value, json};
+
+use crate::color::{Palette, text_color, to_hex};
+use crate::xml::{inner_document, num};
+
+/// Font size unit. The format's slide coordinates are points (a 720×540 slide is
+/// 10×7.5 in at 72 per inch) and font sizes are points too, so one point is one
+/// slide unit: sizes carry over unchanged.
+const PT_TO_PX: f64 = 1.0;
+/// Most runs kept per text object (the model's own limit is 1000).
+const MAX_RUNS: usize = 900;
+/// Most characters kept per text object.
+const MAX_CHARS: usize = 100_000;
+
+/// Theme fonts a `+minor` / `+major` family resolves to.
+#[derive(Debug, Clone)]
+pub(crate) struct Fonts {
+    pub(crate) minor: String,
+    pub(crate) major: String,
+}
+
+impl Default for Fonts {
+    fn default() -> Self {
+        Self {
+            minor: "Open Sans".to_string(),
+            major: "Open Sans".to_string(),
+        }
+    }
+}
+
+impl Fonts {
+    pub(crate) fn from_master(master: &El) -> Self {
+        let mut fonts = Self::default();
+        if let Some(f) = master.child("fonts") {
+            if let Some(minor) = f.attr("minor").filter(|s| !s.is_empty()) {
+                minor.clone_into(&mut fonts.minor);
+            }
+            if let Some(major) = f.attr("major").filter(|s| !s.is_empty()) {
+                major.clone_into(&mut fonts.major);
+            }
+        }
+        fonts
+    }
+
+    fn resolve(&self, family: &str) -> String {
+        match family {
+            "+minor" | "+mn-lt" => self.minor.clone(),
+            "+major" | "+mj-lt" => self.major.clone(),
+            other => other.to_string(),
+        }
+    }
+}
+
+/// Text converted for one object.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct RichText {
+    pub(crate) text: String,
+    /// The object's base `TextStyle` as JSON fields (font, size, color, bold, align…).
+    pub(crate) style: Map<String, Value>,
+    pub(crate) runs: Vec<Value>,
+    pub(crate) paragraphs: Vec<Value>,
+}
+
+impl RichText {
+    pub(crate) fn is_blank(&self) -> bool {
+        self.text.trim().is_empty()
+    }
+}
+
+/// Span formatting as read, before it is split into a base style and run overrides.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct SpanFmt {
+    font: Option<String>,
+    size: Option<f64>,
+    color: Option<String>,
+    bold: Option<bool>,
+    italic: Option<bool>,
+    underline: Option<bool>,
+    strike: Option<bool>,
+}
+
+fn bool_attr(style: &El, name: &str) -> Option<bool> {
+    match style.attr(name)? {
+        "True" | "true" => Some(true),
+        "False" | "false" => Some(false),
+        _ => None,
+    }
+}
+
+fn read_span_fmt(style: Option<&El>, base: &SpanFmt, palette: &Palette, fonts: &Fonts) -> SpanFmt {
+    let mut f = base.clone();
+    let Some(style) = style else { return f };
+    if let Some(family) = style.attr("FontFamily").filter(|s| !s.is_empty()) {
+        f.font = Some(fonts.resolve(family));
+    }
+    if let Some(size) = num(style, "FontSize").filter(|s| *s > 0.0) {
+        f.size = Some((size * PT_TO_PX).clamp(1.0, 400.0));
+    }
+    if let Some(c) = style
+        .attr("ForegroundColor")
+        .and_then(|c| text_color(c, palette))
+    {
+        f.color = Some(to_hex(c));
+    }
+    f.bold = bool_attr(style, "FontIsBold").or(f.bold);
+    f.italic = bool_attr(style, "FontIsItalic").or(f.italic);
+    f.underline = bool_attr(style, "FontIsUnderline").or(f.underline);
+    f.strike = bool_attr(style, "FontIsStrikeout").or(f.strike);
+    f
+}
+
+/// Read the escaped document inside `field` (a `text`, `fmtText` or `note` element).
+/// `None` when the field holds no document.
+pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
+    let doc = inner_document(field)?;
+    let content = if doc.name == "Content" {
+        &doc
+    } else {
+        doc.child("Content")?
+    };
+    let default_fmt = SpanFmt {
+        font: Some(fonts.minor.clone()),
+        size: Some((18.0 * PT_TO_PX).round()),
+        color: Some(to_hex(palette.text())),
+        ..SpanFmt::default()
+    };
+
+    let mut pieces: Vec<(String, SpanFmt)> = Vec::new();
+    let mut paragraphs: Vec<Value> = Vec::new();
+    let mut align: Option<&'static str> = None;
+    let mut chars = 0usize;
+    for (bi, block) in content.children("Block").enumerate() {
+        if bi > 0 {
+            pieces.push((
+                "\n".to_string(),
+                pieces.last().map(|p| p.1.clone()).unwrap_or_default(),
+            ));
+        }
+        let bstyle = block.child("Style");
+        let para_base = read_span_fmt(
+            bstyle.and_then(|s| s.child("BaseSpanStyle")),
+            &default_fmt,
+            palette,
+            fonts,
+        );
+        if bi == 0 {
+            align = bstyle
+                .and_then(|s| s.attr("Justification"))
+                .and_then(map_align);
+        }
+        paragraphs.push(read_paragraph(bstyle));
+        for span in block.children("Span") {
+            let text = span.attr("Text").unwrap_or_default();
+            if text.is_empty() || chars >= MAX_CHARS {
+                continue;
+            }
+            chars = chars.saturating_add(text.chars().count());
+            let fmt = read_span_fmt(span.child("Style"), &para_base, palette, fonts);
+            pieces.push((normalize_breaks(text), fmt));
+        }
+    }
+    if pieces.is_empty() {
+        return Some(RichText::default());
+    }
+    Some(assemble(pieces, paragraphs, align))
+}
+
+/// Vertical tabs and carriage returns inside spans become paragraph-internal breaks
+/// the model can hold.
+fn normalize_breaks(text: &str) -> String {
+    text.replace("\r\n", "\n").replace(['\r', '\u{b}'], "\n")
+}
+
+fn map_align(j: &str) -> Option<&'static str> {
+    match j {
+        "Center" => Some("center"),
+        "Right" => Some("right"),
+        "Justify" => Some("justify"),
+        "Left" => Some("left"),
+        _ => None,
+    }
+}
+
+fn read_paragraph(style: Option<&El>) -> Value {
+    let mut p = Map::new();
+    let Some(style) = style else {
+        return Value::Object(p);
+    };
+    if let Some(list) = style.child("ListStyle") {
+        match list.attr("ListType").unwrap_or("None") {
+            "None" => {}
+            "Bullet" => {
+                p.insert("list".into(), json!("bullet"));
+            }
+            _ => {
+                p.insert("list".into(), json!("number"));
+            }
+        }
+    }
+    if p.contains_key("list")
+        && let Some(level) = num(style, "ListLevel")
+    {
+        let level = level.clamp(0.0, 4.0) as u8;
+        if level > 0 {
+            p.insert("level".into(), json!(level));
+        }
+    }
+    let line = match style.attr("LineSpacingRule") {
+        Some("SinglePt5") => Some(1.5),
+        Some("Double") => Some(2.0),
+        _ => None,
+    };
+    if let Some(l) = line {
+        p.insert("line_spacing".into(), json!(l));
+    }
+    for (attr, key) in [
+        ("SpacingBefore", "space_before"),
+        ("SpacingAfter", "space_after"),
+    ] {
+        if let Some(v) = num(style, attr).filter(|v| *v > 0.0) {
+            p.insert(key.into(), json!((v * PT_TO_PX).clamp(0.0, 200.0).round()));
+        }
+    }
+    Value::Object(p)
+}
+
+/// Merge neighbouring pieces with equal formatting, pick the base style from the
+/// first piece, and write every difference from it as run overrides.
+fn assemble(
+    pieces: Vec<(String, SpanFmt)>,
+    paragraphs: Vec<Value>,
+    align: Option<&str>,
+) -> RichText {
+    let mut merged: Vec<(String, SpanFmt)> = Vec::new();
+    for (text, fmt) in pieces {
+        match merged.last_mut() {
+            Some((t, f)) if *f == fmt => t.push_str(&text),
+            _ => merged.push((text, fmt)),
+        }
+    }
+    if merged.len() > MAX_RUNS {
+        // Too many runs to keep: fold the tail into the last kept run.
+        let tail: String = merged.drain(MAX_RUNS..).map(|(t, _)| t).collect();
+        if let Some((t, _)) = merged.last_mut() {
+            t.push_str(&tail);
+        }
+    }
+    let base = merged
+        .iter()
+        .find(|(t, _)| !t.trim().is_empty())
+        .or(merged.first())
+        .map(|(_, f)| f.clone())
+        .unwrap_or_default();
+
+    let mut style = Map::new();
+    if let Some(font) = &base.font {
+        style.insert("font".into(), json!(font));
+    }
+    if let Some(size) = base.size {
+        style.insert("size".into(), json!(round1(size)));
+    }
+    if let Some(color) = &base.color {
+        style.insert("color".into(), json!(color));
+    }
+    if base.bold == Some(true) {
+        style.insert("bold".into(), json!(true));
+    }
+    if base.italic == Some(true) {
+        style.insert("italic".into(), json!(true));
+    }
+    if base.underline == Some(true) {
+        style.insert("underline".into(), json!(true));
+    }
+    if let Some(a) = align {
+        style.insert("align".into(), json!(a));
+    }
+
+    let mut text = String::new();
+    let mut runs = Vec::with_capacity(merged.len());
+    let any_override = merged.iter().any(|(_, f)| *f != base);
+    for (t, f) in &merged {
+        text.push_str(t);
+        if any_override {
+            runs.push(run_json(t, f, &base));
+        }
+    }
+    let paragraphs = if paragraphs
+        .iter()
+        .any(|p| p.as_object().is_some_and(|m| !m.is_empty()))
+    {
+        paragraphs
+    } else {
+        Vec::new()
+    };
+    RichText {
+        text,
+        style,
+        runs,
+        paragraphs,
+    }
+}
+
+fn round1(v: f64) -> f64 {
+    (v * 10.0).round() / 10.0
+}
+
+fn run_json(text: &str, f: &SpanFmt, base: &SpanFmt) -> Value {
+    let mut r = Map::new();
+    r.insert("text".into(), json!(text));
+    if f.size != base.size
+        && let Some(s) = f.size
+    {
+        r.insert("size".into(), json!(round1(s)));
+    }
+    if f.color != base.color
+        && let Some(c) = &f.color
+    {
+        r.insert("color".into(), json!(c));
+    }
+    if f.font != base.font
+        && let Some(font) = &f.font
+    {
+        r.insert("font".into(), json!(font));
+    }
+    for (key, a, b) in [
+        ("bold", f.bold, base.bold),
+        ("italic", f.italic, base.italic),
+        ("underline", f.underline, base.underline),
+        ("strikethrough", f.strike, base.strike),
+    ] {
+        if a.unwrap_or(false) != b.unwrap_or(false) {
+            r.insert(key.into(), json!(a.unwrap_or(false)));
+        }
+    }
+    Value::Object(r)
+}
+
+/// The plain text of a notes document, paragraphs joined by newlines.
+pub(crate) fn plain_notes(field: &El) -> String {
+    let Some(doc) = inner_document(field) else {
+        return field.text().trim().to_string();
+    };
+    let Some(content) = (if doc.name == "Content" {
+        Some(&doc)
+    } else {
+        doc.child("Content")
+    }) else {
+        return String::new();
+    };
+    let mut out = String::new();
+    for (i, block) in content.children("Block").enumerate() {
+        if i > 0 {
+            out.push('\n');
+        }
+        for span in block.children("Span") {
+            out.push_str(span.attr("Text").unwrap_or_default());
+        }
+    }
+    let trimmed = out.trim();
+    trimmed.chars().take(MAX_CHARS).collect()
+}

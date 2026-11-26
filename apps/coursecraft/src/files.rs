@@ -887,15 +887,21 @@ pub fn pick_publish_save_file(default_title: &str, standard: &str) -> Option<Pat
     })
 }
 
-/// Open a native file picker dialog to select a `.ccraft` or `.json` file to open.
+/// Open a native file picker dialog to select a `.ccraft` or `.json` file to open,
+/// or a Storyline `.story` project to import.
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]
 pub fn pick_open_file() -> Option<PathBuf> {
     rfd::FileDialog::new()
         .add_filter(
+            "Projects (*.ccraft, *.json, *.story)",
+            &["ccraft", "json", "story"],
+        )
+        .add_filter(
             "CourseCraft Project (*.ccraft, *.json)",
             &["ccraft", "json"],
         )
+        .add_filter("Storyline Project (*.story)", &["story"])
         .pick_file()
 }
 

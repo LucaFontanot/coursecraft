@@ -1,0 +1,93 @@
+# The `.story` importer (`coursecraft-story`)
+
+`coursecraft-story` (layer 3, wasm-safe) reads a `.story` project and returns a validated
+`Course`, its media and an import report. It is the read half of a converter; the write half
+(`.ccraft` → `.story`) is planned (phases K5–K6 in the [knowledge roadmap](knowledge-roadmap.md)).
+
+Where it is used:
+
+- **Editor:** File › Open accepts `.story` next to `.ccraft` and `.json`, and a dropped `.story`
+  opens the same way. The project opens as a new, unsaved course: Save asks where to write the
+  `.ccraft`, and the import report shows what was left out.
+- **CLI:** `coursecraft-cli import-story <project.story> -o out.ccraft` (or `-o folder/`) writes the
+  project and prints one line per note plus a summary.
+- **Library:** `coursecraft_story::import_story(bytes, fallback_title)`.
+
+It is built on the Craft suite's file-format crates: `craft-opc` (bounded ZIP/OPC reading),
+`craft-xml` (bounded XML, local names) and `craft-drawingml` (colours and colour transforms).
+
+## Safety
+
+The file is hostile input. The package is opened with entry, part-size and total-size limits
+(oversized parts are skipped, not inflated), every XML part and every escaped inner document is
+parsed with craft-xml's depth, node and attribute limits, slides and objects per surface are
+capped, and no input-derived index is used without a bounds check. Paths from the author's
+machine, user names and publish credentials stored in the project are never read into the course.
+
+As a last safety net the course is validated, and any trigger, condition, state, path, object,
+layer or question the validator refuses is removed and reported ("items removed after
+validation"), so an unusual project still opens.
+
+## Mapping
+
+| `.story` | `course.json` | Notes |
+|---|---|---|
+| core properties title | `title` | falls back to the file name |
+| project setting 15 (`sz`) | `slide_size` | slide units are points; kept 1:1 |
+| `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, …) |
+| `sceneLst/scene` › `sldIdLst` | `scenes[].slides` in order | slide ids `slide1…` in play order |
+| slide `name`, `tmProps@min`, `note`, `trans`, `bg/solidFill` | `title`, `duration_ms`, `notes`, `transition`, `background` | |
+| `textBox`, `ph`, `feedbackTextBox` | `text` | rich text → style, runs and paragraphs (bullets, numbering, spacing, alignment) |
+| `rect`, `roundRect`, `oval`, `triangle`, `star`, … | `shape` | element name → DrawingML preset → `shape_kind_for_ooxml`; solid fill, gradient (first stop), picture fill, outline, text |
+| `btn`, `btnPh`, `feedBackBtn`, `rsltBtn` | `shape` (`rounded_rectangle`) with centred text | |
+| `line` | `shape` line kinds | |
+| `clkAreaRect` | transparent `rectangle` | still takes clicks |
+| `importedVector` | `path` with `subpaths`, even-odd fill | GDI+ path points flattened, Béziers in 8 steps |
+| `pic`, `char` | `image` | file through the media library hash; alt text kept |
+| `sound`, `tts` | `audio` (autoplay, volume) | |
+| `video` | `video` (autoplay) | |
+| `textEntry`, `slider`, `dial` | `text_entry`, `slider`, `dial` | bound to the converted variable |
+| `group` | `groups` record and `group` on members | |
+| `stateLst` | `states` | non-Normal states with the fill and text that differ; at most 32 |
+| `animEffect › entr / exit` | `entrance` / `exit` | `fade`, `fly`→`fly_in`, `float`→`rise`, `growShrink`→`grow`, `wipe`, `split`, `wheel`, `zoom`, `spin`, `swivel`, `bounce`; others play as fade |
+| `linePath` | `motion_paths` on the moved object | relative two-point path |
+| `sldLayerLst/sldLayer`, `feedBackLayer` | `layers` | `modal` → prevent base clicks, `pause` → pause base, `hideEnd` |
+| `trigLst/trig` | `triggers` on the base layer or the layer that owns them | see below |
+| `multiChoiceIntr`, `multiRespIntr` + `radio` | `question` (`multiple_choice` / `multiple_response`) | the player draws prompt and choices, so the prompt box and choice objects leave the slide; correct by flag or by points |
+
+### Triggers
+
+Events: click, hover, timeline starts / ends / reaches a time, variable changes (also slider
+moves and dial turns, through the input's variable), media ends, state changes, animation
+completes. Actions: jump to slide (by target, or next / previous), show / hide layer, change
+state, set variable (assign, add, subtract, multiply, divide, toggle; from a value or a variable),
+move on path, play / pause / stop media, pause / resume timeline, submit question, exit course,
+complete course, retry quiz, open URL, run JavaScript. Conditions: AND / OR groups, value and
+variable comparisons (including between and ignore-case), and object-state tests.
+
+The player's own Prev / Next / Submit buttons need no trigger: a `jumpToSlide` on the Next or
+Prev button event, or a slide click with a player-frame button reference, is dropped silently.
+
+## What is left out (and reported)
+
+- EMF pictures (vector clip art), tables, checkboxes, freeform shapes, and object kinds not yet
+  sampled.
+- Curved, turning and freeform motion paths; captions; cue points; player settings; opacity.
+- Freeform pick and drag-and-drop questions, results slides, question banks and draw slides (their
+  visible objects stay on the slide).
+- Events: drop, intersect, leaves slide, slide-level clicks. Actions: restart course, seek
+  timeline, opening local files.
+- Scheme-colour variants in rich text use the base colour.
+
+Each gap has a row in the [knowledge roadmap](knowledge-roadmap.md).
+
+## Testing
+
+- Unit tests build small packages in code from these notes (`crates/story/src/tests.rs`); no
+  sample project is ever committed.
+- `crates/story/tests/corpus.rs` imports every `.story` in a local folder and checks each course
+  validates. It is ignored by default:
+
+```sh
+STORY_CORPUS=/path/to/samples cargo test -p coursecraft-story --test corpus -- --ignored --nocapture
+```

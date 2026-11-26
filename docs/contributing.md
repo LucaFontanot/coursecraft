@@ -46,7 +46,7 @@ The editor's layout is specified in `docs/ui/` (start at `docs/ui/README.md`).
 - In docs, competitor names may describe comparable features ("what a Storyline author expects"), never "copied from" or "in the style of". The README carries the trademark notice.
 - Build parity test cases from courses **you made yourself**. Never use client or employer courses.
 - Standards come from public specs: ADL SCORM 1.2/2004, xAPI, cmi5, WCAG.
-- `.story` import touches a proprietary format. Format analysis is under way in `docs/formats/story/` (own samples only, never committed, never cited; see its README), but shipping an importer or exporter stays on hold until a legal check.
+- `.story` import touches a proprietary format. The format notes are in `docs/formats/story/` (own or openly shared samples only, never committed, never cited; see its README) and the importer is `coursecraft-story`, built for interoperability from saved files only. A legal check is still due before a release ships it; the exporter waits for it too.
 - Third-party assets must be permissively licensed, keep their licence file next to them, and get a row in `ATTRIBUTION.md`.
 
 ### Patent watch list

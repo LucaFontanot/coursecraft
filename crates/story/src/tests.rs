@@ -1,0 +1,312 @@
+//! Import tests on small packages built here, field by field, from the format
+//! notes. No sample project is ever committed (see `docs/formats/story/README.md`).
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::io::Write as _;
+
+use coursecraft_course::{Action, Condition, Event, ObjectKind, SlideTarget};
+
+use crate::hash::md5_hex;
+use crate::{NoteKind, StoryError, import_story};
+
+const PNG_1X1: &[u8] = &[
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+    0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0,
+    0x1F, 0x00, 0x05, 0x00, 0x01, 0xFF, 0x89, 0x99, 0x3D, 0x1D, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45,
+    0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+];
+
+fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let mut out = std::io::Cursor::new(Vec::new());
+    {
+        let mut w = zip::ZipWriter::new(&mut out);
+        let opts = zip::write::SimpleFileOptions::default();
+        for (name, bytes) in parts {
+            w.start_file(*name, opts).unwrap();
+            w.write_all(bytes).unwrap();
+        }
+        w.finish().unwrap();
+    }
+    out.into_inner()
+}
+
+/// XML-escape a document so it can sit as text content, as rich text does.
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn doc(text: &str, size: u32) -> String {
+    esc(&format!(
+        r##"<Document><Content><Block><Style Justification="Center" /><Span Text="{text}"><Style FontSize="{size}" FontIsBold="True" ForegroundColor="#112233" /></Span></Block></Content></Document>"##
+    ))
+}
+
+const VAR_SCORE: &str = "11111111-0000-0000-0000-000000000001";
+const VAR_NAME: &str = "11111111-0000-0000-0000-000000000002";
+const SLIDE_A: &str = "22222222-0000-0000-0000-000000000001";
+const SLIDE_B: &str = "22222222-0000-0000-0000-000000000002";
+const BUTTON: &str = "33333333-0000-0000-0000-000000000001";
+const LAYER: &str = "44444444-0000-0000-0000-000000000001";
+const ASSET: &str = "55555555-0000-0000-0000-000000000001";
+
+fn story_xml(media_hash: &str) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><story id="p">
+<varLst>
+  <var g="{VAR_SCORE}" name="Score" dataType="num" val="3" type="user" />
+  <var g="{VAR_NAME}" name="Learner Name!" dataType="text" val="" type="user" />
+  <var g="99999999-0000-0000-0000-000000000009" name="Project.Progress" dataType="num" val="0" type="builtIn" />
+</varLst>
+<mediaLst><mediaLst>
+  <media g="{ASSET}" type="Png" bytes="{bytes}"><md5Checksum><stream>{media_hash}</stream></md5Checksum></media>
+</mediaLst></mediaLst>
+<sceneLst>
+  <scene g="s1" name="Intro"><sldIdLst><sldId>RslideA</sldId><sldId>RslideB</sldId></sldIdLst></scene>
+</sceneLst>
+<propLst><prop id="15"><sz w="1280" h="720" /></prop></propLst>
+</story>"#,
+        bytes = PNG_1X1.len()
+    )
+}
+
+fn slide_a() -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="Welcome">
+<tmProps min="4000" />
+<shapeLst>
+  <textBox g="t1" name="Title"><tmCtxLst><txtTmCtx start="500" dur="1000" untilEnd="false" /></tmCtxLst>
+    <loc l="100" t="50" r="600" b="150" /><text>{title}</text>
+    <animEffect><entr><fly dur="PT0.75S" dir="l" easingType="cubic" easingDir="out" /></entr></animEffect></textBox>
+  <btn g="{BUTTON}" name="Next"><loc l="10" t="10" r="110" b="60" />
+    <bG><solidFill><clr><schemeClr val="accent2" /></clr></solidFill></bG><text>{label}</text>
+    <stateLst><state name="Normal" /><state name="Hover"><shapeLst><btn><bG><solidFill><clr><srgbClr val="FF0000" /></clr></solidFill></bG></btn></shapeLst></state></stateLst>
+    <trigLst>
+      <trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="next"><slide jumpG="{SLIDE_B}" /></data>
+        <condLst><trigCond dataType="value" op="gte" varG="{VAR_SCORE}" floatVal1="2" andOr="and" /></condLst></trig>
+      <trig type="user"><data event="OnClick" action="adjustVar" actSubType="audio"><other varG="{VAR_SCORE}" op="add" dblVal="1" /></data><condLst /></trig>
+      <trig type="user"><data event="OnClick" action="showSubSlide" actSubType="spec"><sldLayer showG="{LAYER}" /></data></trig>
+    </trigLst></btn>
+  <pic g="p1" name="Picture" assetG="{ASSET}"><loc l="200" t="200" r="300" b="300" /><alt>A dot</alt></pic>
+  <dragDropIntr g="q1" />
+</shapeLst>
+<sldLayerLst><sldLayer g="{LAYER}" name="Details" modal="true" pause="true" hideEnd="false"><tmProps min="2000" />
+  <shapeLst><textBox g="t2"><loc l="0" t="0" r="10" b="10" /><text>{more}</text></textBox></shapeLst>
+  <trigLst><trig type="user"><data event="OnTimelineEvent" action="hideSubSlide" actSubType="me"><other time="PT1.5S" /></data></trig></trigLst>
+</sldLayer></sldLayerLst>
+<trigLst><trig type="user"><data event="OnNextButtonClick" action="jumpToSlide" actSubType="next" /></trig>
+  <trig type="user"><data event="OnDrop" action="jumpToSlide" actSubType="next" /></trig></trigLst>
+<trans dur="PT0.5S"><fade type="smooth" /></trans>
+<note>{note}</note>
+</sld>"#,
+        title = doc("Hello", 24),
+        label = doc("Go", 14),
+        more = doc("More", 12),
+        note =
+            esc(r#"<Document><Content><Block><Span Text="Say hi" /></Block></Content></Document>"#),
+    )
+}
+
+fn slide_b() -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_B}" name=""><shapeLst /></sld>"#
+    )
+}
+
+fn package() -> Vec<u8> {
+    let hash = md5_hex(PNG_1X1);
+    zip(&[
+        ("story/story.xml", story_xml(&hash).into_bytes()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="RslideA" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="RslideB" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide_a().into_bytes()),
+        ("story/slides/slide2.xml", slide_b().into_bytes()),
+        ("story/media/R5abcdefghij.jpg", PNG_1X1.to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ])
+}
+
+#[test]
+fn scenes_slides_and_size_come_from_the_project_part() {
+    let imported = import_story(&package(), "Fallback").unwrap();
+    let c = &imported.course;
+    assert_eq!(c.title, "Fallback");
+    assert_eq!((c.slide_size.w, c.slide_size.h), (1280, 720));
+    assert_eq!(c.scenes.len(), 1);
+    assert_eq!(c.scenes[0].title, "Intro");
+    let slides = &c.scenes[0].slides;
+    assert_eq!(slides.len(), 2);
+    assert_eq!(slides[0].title, "Welcome");
+    assert_eq!(slides[0].duration_ms, 4000);
+    assert_eq!(slides[1].title, "Slide 2");
+    assert_eq!(slides[0].notes, "Say hi");
+    assert!(slides[0].transition.is_some());
+    assert_eq!(imported.report.slides, 2);
+}
+
+#[test]
+fn user_variables_import_with_safe_names_and_built_ins_do_not() {
+    let c = import_story(&package(), "T").unwrap().course;
+    let names: Vec<&str> = c.variables.iter().map(|v| v.name.as_str()).collect();
+    assert_eq!(names, ["Score", "Learner_Name_"]);
+}
+
+#[test]
+fn rich_text_keeps_size_colour_weight_alignment_and_timing() {
+    let c = import_story(&package(), "T").unwrap().course;
+    let title = &c.scenes[0].slides[0].objects[0];
+    let ObjectKind::Text { text, style, .. } = &title.kind else {
+        panic!("title is not text: {:?}", title.kind);
+    };
+    assert_eq!(text, "Hello");
+    assert!(
+        (style.size - 24.0).abs() < 0.01,
+        "points carry over unchanged"
+    );
+    assert_eq!(style.color.0, "#112233");
+    assert!(style.bold);
+    assert_eq!(format!("{:?}", style.align), "Center");
+    assert_eq!(title.frame.x, 100.0);
+    assert_eq!(title.frame.w, 500.0);
+    assert_eq!(title.timing.start_ms, 500);
+    assert_eq!(title.timing.end_ms, Some(1500));
+    let entrance = title.entrance.as_ref().unwrap();
+    assert_eq!(entrance.effect.id, "fly_in");
+    assert_eq!(entrance.duration_ms, 750);
+}
+
+#[test]
+fn buttons_become_shapes_with_scheme_fill_text_and_states() {
+    let c = import_story(&package(), "T").unwrap().course;
+    let button = &c.scenes[0].slides[0].objects[1];
+    let ObjectKind::Shape { fill, text, .. } = &button.kind else {
+        panic!("button is not a shape");
+    };
+    assert_eq!(fill.0, "#C0504D", "accent2 of the default palette");
+    assert_eq!(text.as_ref().unwrap().text, "Go");
+    assert_eq!(button.states.len(), 1);
+    assert_eq!(button.states[0].name, "hover");
+    assert_eq!(button.states[0].fill.as_ref().unwrap().0, "#FF0000");
+}
+
+#[test]
+fn pictures_find_their_file_through_the_library_hash() {
+    let imported = import_story(&package(), "T").unwrap();
+    let pic = &imported.course.scenes[0].slides[0].objects[2];
+    let ObjectKind::Image { src, alt, .. } = &pic.kind else {
+        panic!("not an image");
+    };
+    assert_eq!(
+        src, "R5abcdefghij.png",
+        "extension from the bytes, not the part name"
+    );
+    assert_eq!(alt, "A dot");
+    assert_eq!(imported.media.len(), 1);
+    assert_eq!(imported.media[0].1, PNG_1X1);
+}
+
+#[test]
+fn triggers_map_targets_conditions_and_layers() {
+    let c = import_story(&package(), "T").unwrap().course;
+    let slide = &c.scenes[0].slides[0];
+    let triggers = &slide.triggers;
+    assert_eq!(triggers.len(), 3, "{triggers:#?}");
+    let jump = &triggers[0];
+    assert!(matches!(&jump.when, Event::Click { object } if object == &slide.objects[1].id));
+    assert!(
+        matches!(&jump.action, Action::JumpToSlide { target: SlideTarget::Id(id) } if id == "slide2")
+    );
+    assert!(
+        matches!(&jump.condition, Some(Condition::Compare { variable, .. }) if variable == "Score")
+    );
+    assert!(
+        matches!(&triggers[1].action, Action::SetVariable { variable, .. } if variable == "Score")
+    );
+    let layer = &slide.layers[0];
+    assert!(matches!(&triggers[2].action, Action::ShowLayer { layer: l } if l == &layer.id));
+    assert_eq!(layer.name, "Details");
+    assert!(layer.prevent_base_clicks && layer.pause_base_timeline);
+    assert!(matches!(
+        &layer.triggers[0].when,
+        Event::TimelineReaches { ms: 1500, layer: Some(l), .. } if l == &layer.id
+    ));
+}
+
+#[test]
+fn what_has_no_equivalent_is_reported_not_imported() {
+    let report = import_story(&package(), "T").unwrap().report;
+    assert!(
+        report
+            .notes
+            .iter()
+            .any(|n| n.kind == NoteKind::Trigger && n.detail == "event OnDrop")
+    );
+    assert!(report.notes.iter().any(|n| n.kind == NoteKind::Question));
+    // The player's own Next button needs no trigger and is not reported.
+    assert!(
+        !report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("OnNextButtonClick"))
+    );
+    assert!(
+        report
+            .summary_text()
+            .starts_with("Imported 2 slides in 1 scene with 1 media file.")
+    );
+}
+
+#[test]
+fn bytes_that_are_not_a_package_are_refused() {
+    assert!(matches!(
+        import_story(b"not a zip", "T"),
+        Err(StoryError::Package(_))
+    ));
+}
+
+#[test]
+fn a_package_without_a_project_part_is_refused() {
+    let bytes = zip(&[("hello.txt", b"hi".to_vec())]);
+    assert_eq!(import_story(&bytes, "T"), Err(StoryError::MissingProject));
+}
+
+#[test]
+fn a_project_without_slides_is_refused() {
+    let bytes = zip(&[("story/story.xml", b"<story><sceneLst /></story>".to_vec())]);
+    assert_eq!(import_story(&bytes, "T"), Err(StoryError::NoSlides));
+}
+
+#[test]
+fn malformed_rich_text_is_skipped_without_failing() {
+    let slide = format!(
+        r#"<sld g="{SLIDE_A}"><shapeLst><textBox g="x"><loc l="0" t="0" r="1" b="1" /><text>{}</text></textBox></shapeLst></sld>"#,
+        esc("<Document><Content><Block>")
+    );
+    let bytes = zip(&[
+        ("story/story.xml", br#"<story><sceneLst><scene name="S"><sldIdLst><sldId>R1</sldId></sldIdLst></scene></sceneLst></story>"#.to_vec()),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide.into_bytes()),
+    ]);
+    let c = import_story(&bytes, "T").unwrap().course;
+    assert!(c.scenes[0].slides[0].objects.is_empty());
+}
+
+#[test]
+fn looks_like_story_checks_for_the_project_part() {
+    assert!(crate::looks_like_story(&package()));
+    assert!(!crate::looks_like_story(&zip(&[("a.txt", b"a".to_vec())])));
+    assert!(!crate::looks_like_story(b"nope"));
+}

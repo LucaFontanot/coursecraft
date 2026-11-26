@@ -1073,6 +1073,10 @@ impl EditorApp {
     }
 
     fn initiate_open(&mut self, path: PathBuf) {
+        if has_extension_ignore_ascii_case(&path, "story") {
+            self.import_story_file(&path);
+            return;
+        }
         if let Some(prompt) = restore_prompt_for_path(&path) {
             self.restore_prompt = Some(prompt);
         } else {
@@ -1747,6 +1751,10 @@ impl EditorApp {
             }
             if lower.ends_with(".pptx") {
                 self.import_pptx_file(path);
+                continue;
+            }
+            if lower.ends_with(".story") {
+                self.guard_unsaved(PendingAction::OpenPath(path.to_path_buf()), ctx);
                 continue;
             }
             let is_font = lower.ends_with(".ttf") || lower.ends_with(".otf");
@@ -2641,6 +2649,44 @@ impl EditorApp {
             Err(message) => self
                 .editor
                 .set_document_error(format!("Couldn't open {name}. {message}")),
+        }
+    }
+
+    /// Read a Storyline `.story` project and open it as a new, unsaved course.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn import_story_file(&mut self, path: &Path) {
+        let title = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("Imported course");
+        match std::fs::read(path) {
+            Ok(bytes) => self.finish_import_story(&bytes, title),
+            Err(e) => {
+                let msg = format!("Failed to read Storyline project: {e}");
+                self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
+                self.editor.ui.error_history.push(msg);
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn finish_import_story(&mut self, bytes: &[u8], title: &str) {
+        match coursecraft_story::import_story(bytes, title) {
+            Ok(imported) => {
+                self.editor.replace_course(imported.course);
+                self.editor.set_media(into_arc_media(imported.media));
+                self.project = Project::new(self.editor.session.revision);
+                // Not saved yet: closing prompts, and Save asks where to write the .ccraft.
+                self.project.saved_revision = u64::MAX;
+                self.reset_autosaver();
+                self.editor
+                    .set_import_report(imported.report.summary_text());
+            }
+            Err(e) => {
+                let msg = format!("Failed to import Storyline project: {e}");
+                self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
+                self.editor.ui.error_history.push(msg);
+            }
         }
     }
 

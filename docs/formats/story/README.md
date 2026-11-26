@@ -4,14 +4,17 @@ These notes describe how a Storyline 360 project file (`.story`) is laid out on 
 can one day **open and import** such a project and, ideally, **save one back**. They are written from
 our own analysis of files saved by the application, in our own words.
 
-Status: **analysis only.** Nothing in CourseCraft reads or writes `.story` yet, and shipping an
-importer or exporter still waits for the legal check in `docs/contributing.md`.
+Status: **import built, export planned.** `coursecraft-story` reads a `.story` project into a
+course plus media (File › Open, drag and drop, `coursecraft-cli import-story`); see
+[importer.md](importer.md). Writing `.story` is not built. A legal check
+(`docs/contributing.md`) is still due before a release ships either direction.
 
 | Read | What it covers |
 |---|---|
 | [package.md](package.md) | The container: ZIP, OPC parts, content types, relationships, naming, encoding |
 | [story-part.md](story-part.md) | The project part: variables, scenes, menu, quiz manager, project settings |
 | [slides.md](slides.md) | Slides, layers, objects, text, timeline, states, triggers, questions, masters and layouts |
+| [importer.md](importer.md) | How `coursecraft-story` maps the format to `course.json`, and what it leaves out |
 | [knowledge-roadmap.md](knowledge-roadmap.md) | What we know, what we only suspect, what we don't know, and the samples that will close each gap |
 
 ## Confidence markers

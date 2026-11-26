@@ -183,6 +183,13 @@ enum Cmd {
         #[arg(long, value_enum, default_value = "scorm12")]
         standard: StandardArg,
     },
+    /// Import a Storyline (.story) project into a .ccraft project or a folder.
+    #[command(name = "import-story")]
+    ImportStory {
+        project: PathBuf,
+        #[arg(short, long)]
+        out: PathBuf,
+    },
     /// Import a PowerPoint (.pptx) presentation.
     #[command(name = "import-pptx")]
     ImportPptx {
@@ -1915,6 +1922,57 @@ impl coursecraft_publish::PublishFontProvider for CliFontProvider<'_> {
     }
 }
 
+/// Write an imported course and its media as a `.ccraft` file or a project folder.
+fn write_imported(
+    course: &coursecraft_course::Course,
+    media: &[(String, Vec<u8>)],
+    out: &Path,
+) -> Res<()> {
+    if out.to_string_lossy().ends_with(".ccraft") {
+        if let Some(parent) = out.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+        let zip_bytes = coursecraft_format::save_project(course, media)
+            .map_err(|e| format!("save project error: {e}"))?;
+        std::fs::write(out, zip_bytes).map_err(|e| format!("{}: {e}", out.display()))?;
+        return Ok(());
+    }
+    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let mut course_json = course.to_json().map_err(|e| e.to_string())?;
+    course_json.push('\n');
+    std::fs::write(out.join("course.json"), course_json)
+        .map_err(|e| format!("{}: {e}", out.join("course.json").display()))?;
+    for (path, data) in media {
+        if !coursecraft_format::is_safe_relative_path(path) {
+            return Err(format!("unsafe media path {path}"));
+        }
+        let dest = out.join("media").join(path);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+        std::fs::write(&dest, data).map_err(|e| format!("{}: {e}", dest.display()))?;
+    }
+    Ok(())
+}
+
+fn run_import_story(project: PathBuf, out: PathBuf) -> Res<ExitCode> {
+    let bytes = std::fs::read(&project).map_err(|e| format!("{}: {e}", project.display()))?;
+    let title = project
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Imported course");
+    let imported = coursecraft_story::import_story(&bytes, title)
+        .map_err(|e| format!("{}: {e}", project.display()))?;
+    write_imported(&imported.course, &imported.media, &out)?;
+    for note in &imported.report.notes {
+        println!("{note}");
+    }
+    println!("{}", imported.report.summary_text());
+    Ok(ExitCode::SUCCESS)
+}
+
 fn run_import_pptx(deck: PathBuf, out: PathBuf) -> Res<ExitCode> {
     let bytes = std::fs::read(&deck).map_err(|e| format!("{}: {e}", deck.display()))?;
     let title = deck
@@ -2196,6 +2254,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
             standard,
         } => run_publish(course, player, out, out_dir, standard.into()),
         Cmd::ImportPptx { deck, out } => run_import_pptx(deck, out),
+        Cmd::ImportStory { project, out } => run_import_story(project, out),
         Cmd::ExportMp4 {
             course,
             out,

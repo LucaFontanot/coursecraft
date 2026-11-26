@@ -13,7 +13,7 @@
 
 | Area | ✅ | 🟡 | ⛔ | 🚫 / — |
 |---|---|---|---|---|
-| Project and file | 7 | 2 | 1 | 2 |
+| Project and file | 7 | 3 | 1 | 2 |
 | Structure: scenes, slides, masters | 10 | 1 | 6 | 0 |
 | Text | 21 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 17 | 4 | 9 | 0 |
@@ -25,7 +25,7 @@
 | Editor shell and panels | 12 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **129** | **35** | **47** | **12** |
+| **Total** | **129** | **36** | **47** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -37,6 +37,7 @@ Counted from the tables below; recount when a row changes.
 | Recent projects | File › Open Recent (names) | 🟡 thumbnails missing | M38 |
 | Start screen / File page with start actions and Recent | File page from the File tab and on launch (`file_page.rs`, its Start section is the welcome screen), Recent with first-slide thumbnails; news to come | 🟡 news | M38 |
 | Import PowerPoint | File › Import | ✅ | — |
+| Open a Storyline project (`.story`) | File › Open (and drag and drop) imports it as a new unsaved project; `coursecraft-cli import-story` | 🟡 no EMF pictures, curved paths, freeform questions or banks yet; see `docs/formats/story/knowledge-roadmap.md` | — |
 | Import questions (CSV / spreadsheet) | File › Import | ✅ | — |
 | Translation export / import (XLIFF) | File › Translation | ✅ | — |
 | Version history, autosave and recovery | `version_history.rs` | ✅ | — |

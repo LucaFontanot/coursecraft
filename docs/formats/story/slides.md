@@ -73,8 +73,8 @@ The element name is the object kind; `typeName` refines it (empty for most).
 | `btn`, `btnPh` | button; button placeholder | ✅ |
 | `rect`, `roundRect`, `oval`, `line`, `freeForm`, `checkMark`, `multiply`, … | preset shapes; geometry in `prstGeom` › `<preset name>` | 🟡 |
 | more presets | `triangle`, `star`, `pie`, `arc`, `chevron`, `pentagonArrow`, `parallelogram`, `trapezoid`, `rectCallout`, `roundRectCallout`, `origRoundRectCallout`, … (the element name is the preset) | 🟡 |
-| `importedVector` | vector graphic (an icon when `typeName="Icon"`) | ❓ geometry |
-| `group` | group; children listed in `childLst` › `g` (GUID refs) 🟡 | 🟡 |
+| `importedVector` | vector graphic (an icon when `typeName="Icon"`): `points/point@x,y` and a base64 `types` byte per point, GDI+ path style (0 starts a figure, 1 line, 3 cubic Bézier in threes, flag 0x80 closes the figure); points are in their own space and fill the object's frame | ✅ |
+| `group` | group record: members are **siblings** in the same `shapeLst`, carry `parentG` → the group and keep absolute `loc`; the group lists them in `childLst › g` | ✅ |
 | `pic` | picture: `assetG` → media library, `alt`, `picFormat` (crop `sourceRect`, tile, brightness, contrast, recolour), `blend` | ✅ |
 | `char` | illustrated or photo character: a picture whose `assetG` points at the pose image; poses and expressions are states | 🟡 |
 | `sound`, `tts` | audio object (`tts` = generated from text); `assetG` → `audio` entry; `sndProps@volume,mute,loop,playAll,advMode`; usually placed off the slide (negative `loc`) | ✅ |
@@ -131,8 +131,10 @@ default style and then the master's text styles 🟡.
 | Block › `BaseSpanStyle` | the paragraph's default run style (same attributes as a span) | 🟡 |
 
 Colours in text are `#RRGGBB`, `#RRGGBB,AA` or a scheme name with a suffix (`dk1,00`, `lt1,00`).
-The two-digit suffix reads as transparency (`#000000,00` is the "no background" default), but its
-scale is ❓. Font sizes are points; how fractional sizes relate to autofit is ❓.
+On a hex colour the suffix is an alpha byte: `#000000,00` is the "no colour" default of
+backgrounds, list markers and shadows. On a scheme name it selects a gallery variant (🟡, not
+decoded). Font sizes are points and the slide unit is the point too, so they carry over 1:1 ✅;
+how fractional sizes relate to autofit is ❓.
 
 `plain` holds the same text without formatting (useful for search, titles and a fallback) ✅. Font
 names `+minor` / `+major` refer to the master's `fonts@minor` / `fonts@major` ✅.
