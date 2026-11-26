@@ -6,7 +6,8 @@ this page in the same change as any note in `package.md`, `story-part.md` or `sl
 Marks: ✅ confirmed · 🟡 observed, meaning inferred · ❓ unknown. "Need" is the read/write phase
 that depends on the row (see "Phases").
 
-Last updated: 2026-11-24 (first pass).
+Last updated: 2026-11-26. Corpus: 29 samples saved by builds `3.0` to `3.129` (2017–2026), covering
+media, motion, variables, sliders, dials, several question kinds and many triggers.
 
 ## Phases
 
@@ -14,9 +15,9 @@ Last updated: 2026-11-24 (first pass).
 |---|---|---|---|
 | **K0 Container** | Open the ZIP/OPC package safely, list parts, follow relationships, read id lists | package rows | ✅ enough to start |
 | **K1 Inspector** | A developer tool that unpacks, pretty-prints (including escaped inner XML), strips `verG` churn and diffs two saves; makes differential samples cheap | K0 | not started |
-| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, simple triggers | K0, rows marked K2 | blocked on samples (pictures, user variables, more triggers) |
-| **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | multiple choice only |
-| **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | not sampled |
+| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | **ready to start**: every K2 row is ✅ or 🟡; the 🟡 rows (units, fills) need checks against rendered output |
+| **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | multiple choice, multiple response, freeform pick one/many, drag and drop, results seen; other kinds missing |
+| **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | audio, video, captions, animations, transitions and motion paths seen; path geometry and player options open |
 | **K5 Round-trip write** | Re-save an imported `.story` with edits, keeping every part and field we do not understand | K2–K4 plus write-side rows | design only |
 | **K6 Write from scratch** | Save a CourseCraft course as a `.story` the application opens without repair | K5 plus "what does the application require" rows | ❓ |
 
@@ -28,25 +29,29 @@ The legal check in `docs/contributing.md` gates shipping K2 and later. K0–K1 a
 
 | Area | Status | Need | Next step |
 |---|---|---|---|
-| ZIP: methods, flags, no encryption | ✅ | K0 | — |
+| ZIP: methods, flags, entry order, no encryption | ✅ | K0 | — |
 | ZIP: entry order and compression the application *requires* on load | ❓ | K6 | write a re-zipped copy (different order, all deflated) and open it in the tool |
 | OPC content types and relationships | ✅ | K0 | — |
-| Relationship type names (short words, one misspelt) | ✅ | K0 | collect the full list as features are sampled |
+| Relationship type names (short words, one misspelt) and content types (one misspelt) | ✅ | K0 | — |
 | Part naming (hex counters) | 🟡 | K5 | rename parts in a copy and check the tool still opens it |
 | UTF-8 BOM, escaped inner XML | ✅ | K0 | — |
 | `g` stable / `verG` changes | 🟡 | K5 | save twice without edits, then with one edit, diff `verG` |
 | `summary.xml` rebuilt or required | ❓ | K6 | delete it from a copy and open |
-| `featureManifest.xml` effect | ❓ | K6 | remove one feature entry from a copy and open |
+| `featureManifest.xml` effect | 🟡 optional on load (one build wrote none) | K6 | remove one feature entry from a copy and open |
 | Core and app properties | ✅ | K0 | — |
-| Media linking from objects | ❓ | K2 | sample: one inserted picture |
-| Media types and PNG-in-`.jpg` | 🟡 | K2 | sample: PNG, JPEG, SVG, GIF pictures |
+| Media linking from objects (`assetG` → library → content hash) | ✅ | K2 | — |
+| Media types (PNG-in-`.jpg`, MP4-in-`.mpeg`, EMF, VTT) | ✅ | K2 | sample: an SVG picture |
+| Library entries without a hash | 🟡 | K2 | find out when the tool omits the hash |
+| Which media library copy wins (`story.xml` or `theme.xml`) | ❓ | K5 | edit one copy by hand and open |
+| Editor cache images required on load | ❓ | K6 | delete them from a copy and open |
 
 ### Project part (`story-part.md`)
 
 | Area | Status | Need | Next step |
 |---|---|---|---|
 | Built-in variables | ✅ | K2 | — |
-| User variables (`type`, text/number/bool, random) | 🟡 | K2 | sample: one variable of each type, one random number |
+| User variables (`type`, text/number/bool) | ✅ | K2 | — |
+| Random-number variables | 🟡 | K2 | — |
 | Scenes and slide order | ✅ | K2 | — |
 | Start scene/slide (`pG`, summary start path) | 🟡 | K2 | sample: change the starting scene |
 | Menu tree (renames, nesting, hidden entries) | 🟡 | K4 | sample: rename, indent and hide menu entries |
@@ -63,56 +68,65 @@ The legal check in `docs/contributing.md` gates shipping K2 and later. K0–K1 a
 |---|---|---|---|
 | Root kinds (`sld`, `bankSld`, `master`, `layout`) | ✅ | K2 | — |
 | Geometry (`loc`, `bounds`, units) | ✅ | K2 | sample: move by 10 px and resize, to settle `bounds` |
-| Rotation, flip, opacity | 🟡 | K2 | sample: rotate 30°, flip, 50 % opacity |
+| Rotation, flip, opacity | 🟡 | K2 | sample: rotate 30°, flip, 50 % opacity (sentinel `rot=-1` vs 0 to settle) |
 | Sentinel values | ✅ | K2 | — |
 | Rich text: paragraphs, spans, size, alignment | ✅ | K2 | — |
-| Rich text: colour, bold/italic/underline, font, bullets, spacing, links, `%var%` | ❓ | K2 | sample: one text box per formatting feature |
+| Rich text: attribute vocabulary (font, size, bold/italic/underline/strike, colour, links, lists, spacing, alignment) | ✅ | K2 | — |
+| Rich text: units of spacing and margins, colour suffix scale, `%var%` references | 🟡 | K2 | compare against rendered output; sample with a variable reference |
 | Fills, lines, DrawingML colours | 🟡 | K2 | sample: solid, gradient, picture fill; dashed outline |
 | Preset shape geometry names | 🟡 | K2 | sample: one of each common shape, with adjustments |
 | Freeform and imported vector geometry | ❓ | K2 | sample: a freeform and an SVG icon |
 | Groups | 🟡 | K2 | sample: nested group |
-| Pictures | ❓ | K2 | sample: one picture with crop and alt text |
+| Pictures (alt text, crop, picture fill) | ✅ | K2 | — |
 | Timeline start/duration | ✅ | K2 | — |
 | Cue points, show until end, always show | 🟡 | K4 | sample: cue points and timeline options |
-| States (built-in and custom) | ✅ | K2 | sample: a custom state with changed text and colour |
+| States (built-in, custom, drag-drop states) | ✅ | K2 | — |
 | Layers and layer properties | 🟡 | K2 | sample: one layer per property toggled |
-| Triggers: events list | ❓ | K2 | sample: one trigger per event |
-| Triggers: actions list | ❓ | K2 | sample: one trigger per action |
-| Conditions (AND/OR, compare, state) | 🟡 | K2 | sample: AND + OR, number/text/bool compares, state test |
-| Animations, motion paths | ❓ | K4 | sample: entrance, exit, motion path with easing |
-| Transitions | ❓ | K4 | sample: one transition per kind |
-| Audio, video, captions | ❓ | K4 | samples: slide audio, video with captions |
+| Triggers: events list (16 events) | ✅ | K2 | keep collecting rare events |
+| Triggers: actions list (19 actions) and their target fields | ✅ | K2 | keep collecting rare actions |
+| Trigger evaluation order and `actSubType` meaning | 🟡 | K2 | compare with published behaviour |
+| Conditions (AND/OR, value/var/state compares, all operators) | ✅ | K2 | — |
+| Entrance and exit animations | ✅ | K4 | — |
+| Motion paths: binding, options, easing | ✅ | K4 | — |
+| Motion paths: curve and freeform geometry | ❓ | K4 | diff an arc and a custom path |
+| Transitions | ✅ | K4 | collect the remaining kinds |
+| Audio, text-to-speech, video objects | ✅ | K4 | — |
+| Captions (VTT) linking to their media | 🟡 | K4 | trace which audio/video a VTT belongs to |
 | Notes | 🟡 | K2 | sample: formatted notes |
 | Accessibility: alt text, tab order, `acc`, dialog labels | 🟡 | K2 | sample: alt text, custom focus order, hidden from screen readers |
 | Multiple-choice question | 🟡 | K3 | — |
-| Other question kinds (multiple response … freeform) | ❓ | K3 | sample: one slide per kind |
+| Multiple response, freeform pick one/many, drag and drop, results slide | 🟡 | K3 | — |
+| True/false, fill-in, matching, sequence, hotspot, numeric, survey kinds | ❓ | K3 | sample: one slide per kind |
 | Masters, layouts, theme fonts and colours | 🟡 | K2 | sample: custom theme colours and fonts, two layouts |
 | Player settings (`playerProps.xml`) | 🟡 | K4 | sample: one per player option |
 | Default styles | 🟡 | K2 | sample: set default shape and text box style |
-| Interactive objects (slider, dial, hotspot, text entry, drag-drop, scrolling panel, marker, web object) | ❓ | K4 | sample: one per object kind |
+| Text entry, slider, dial, click area, character, table | 🟡 | K4 | settle slider range/step and table cells |
+| Scrolling panel, marker, web object, timer, 360° image, button set, zoom region | ❓ | K4 | sample: one per object kind |
 | Translations (`localized*` slots) | ❓ | K5 | sample: an exported/imported translation |
-| Application build differences (`AppVersion`) | ❓ | K2 | samples saved with an older and a newer build |
+| Application build differences (`AppVersion`) | 🟡 | K2 | known so far: hash MD5 → SHA-256, `fmtText` in newer builds; diff the same project across builds |
 
 ## Sample backlog
 
-Author these in a fresh test project, one feature each, all stored outside the repository (see the
+Rows marked "corpus" were closed by the shared-sample corpus rather than a purpose-built sample;
+a controlled differential sample is still the way to promote its 🟡 details. Author these in a
+fresh test project, one feature each, all stored outside the repository (see the
 README rules). Tick a row here and promote the matrix rows when its diff is written up.
 
 | # | Sample | Closes | Done |
 |---|---|---|---|
 | 1 | Blank project, saved twice without edits | `verG` churn, timestamps, entry order | ☐ |
-| 2 | One picture (PNG) with alt text and a crop | media linking, picture object | ☐ |
-| 3 | User variables: text, number, true/false, random number | user variables | ☐ |
-| 4 | Text box per formatting feature (colour, bold, italic, underline, font, bullets, spacing, link, `%var%`) | rich text | ☐ |
-| 5 | One trigger per event | event list | ☐ |
-| 6 | One trigger per action | action list | ☐ |
-| 7 | Conditions: AND, OR, number/text/bool compares, object-state test | conditions | ☐ |
+| 2 | One picture (PNG) with alt text and a crop | media linking, picture object | ☑ (corpus) |
+| 3 | User variables: text, number, true/false, random number | user variables | ☑ (corpus) |
+| 4 | Text box per formatting feature (colour, bold, italic, underline, font, bullets, spacing, link, `%var%`) | rich text | ◐ vocabulary from corpus; units open |
+| 5 | One trigger per event | event list | ◐ 16 seen |
+| 6 | One trigger per action | action list | ◐ 19 seen |
+| 7 | Conditions: AND, OR, number/text/bool compares, object-state test | conditions | ☑ (corpus) |
 | 8 | Layer property toggles (one layer per property) | layer properties | ☐ |
 | 9 | Custom state with changed text, fill and picture | state overrides | ☐ |
 | 10 | Shapes: rectangle, rounded, ellipse, triangle, arrow, star, line, freeform, SVG icon, group | geometry | ☐ |
-| 11 | Animations: fade/fly entrance, exit, motion path; one transition | motion | ☐ |
-| 12 | Slide audio, video with captions | media | ☐ |
-| 13 | One question slide per question kind | question kinds | ☐ |
+| 11 | Animations: fade/fly entrance, exit, motion path; one transition | motion | ☑ (corpus; path curves open) |
+| 12 | Slide audio, video with captions | media | ☑ (corpus; caption link open) |
+| 13 | One question slide per question kind | question kinds | ◐ 6 kinds seen |
 | 14 | Bank with draw 2 of 4, always-include, exclude | banks | ☐ |
 | 15 | Publish settings per LMS standard and reporting option | prop 3 | ☐ |
 | 16 | Custom theme colours/fonts, second layout, edited feedback master | masters | ☐ |

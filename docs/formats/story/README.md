@@ -29,8 +29,11 @@ guessing from names alone: element names are hints, not proof.
 
 ## Ground rules for this work
 
-1. **Our own samples only.** Analyse `.story` files you authored yourself for this purpose, in a
-   throwaway test project. Never use client or employer courses, even to "just look".
+1. **Own or openly shared samples only.** Analyse `.story` files you authored yourself for this
+   purpose, or files their authors published openly for others to download and study (community
+   challenge entries, tutorial practice files). Never use client or employer courses, even to "just
+   look". Shared files are studied for their **structure** only; their content, text and media never
+   enter CourseCraft, its tests or these notes.
 2. **Never commit samples.** `.story` files and their unpacked contents stay out of the repository
    (`*.story` is in `.gitignore`). A saved project carries personal data (see "Privacy" below).
    Fixtures for tests, when we write them, are small hand-built packages produced by our own code.

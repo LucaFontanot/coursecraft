@@ -27,9 +27,9 @@ One `var` per variable, built-in or the author's own.
 | `name` | display name; built-ins are dotted (`Project.Progress`, `Slide.ElapsedTime`, `Player.…`, `Menu.…`, `Scene.…`, `Quiz<n>.ScorePoints`) | ✅ |
 | `dataType` | `bool`, `num`, `text` | ✅ |
 | `val` | initial value as text (`true`/`false`, a number, a string; empty for computed ones) | ✅ |
-| `type` | `builtIn`, `prop` (bound to an object property, e.g. a quiz's score), and presumably `user` for author variables | 🟡 (`user` ❓) |
+| `type` | `builtIn`, `user` (author variables: `num`, `bool` and `text` all seen) or `prop` (bound to an object property, e.g. a quiz's score) | ✅ |
 | `propPath` | binding path into the published runtime (`_playerVars.<name>`, `_player.<shortId>.$<Prop>`) | 🟡 |
-| `isRandom`, `randomMin`, `randomMax` | random initial value | 🟡 |
+| `isRandom`, `randomMin`, `randomMax` | random initial number (needs the `RandomVariables` feature) | 🟡 |
 | `defaultEmptyIfZero` | number shown empty when zero | 🟡 |
 | child `localizedValue` | translation slot for text values | 🟡 |
 
@@ -106,7 +106,7 @@ questions a quiz counts (`questionIdLst` empty = all? `resultMode`) is ❓.
 
 | Element | Reading | Status |
 |---|---|---|
-| `mediaLst` | project-level media list (empty in samples) | ❓ |
+| `mediaLst/mediaLst` | the **media library**: one `media`, `audio` or `video` entry per asset, which objects reference by `assetG`. See `package.md`, "Media" | ✅ |
 | `guideLst` | project guides (`vert`/`horz` › `guide@pos`, slide px from centre?) | 🟡 |
 | `defmgs/item@key,value` | default master per role (`Content`, `Feedback`) → master `internalG` | 🟡 |
 | `linkedReviewItemLst` | review/comment links | ❓ |

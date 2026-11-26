@@ -38,7 +38,7 @@ Some are omitted when empty.
 | `shapeLst` | the base layer's objects, **in z-order** (first = bottom) | 🟡 |
 | `sldLayerLst` | layers on this slide (`sldLayer`, or `feedBackLayer` on question slides) | ✅ |
 | `trigLst` | slide-level triggers | ✅ |
-| `trans` | slide transition (empty = none) | 🟡 |
+| `trans` | slide transition: `trans@dur` (ISO 8601) and one child naming the kind (`none`, `fade` with `type` `smooth`/`thruBlack`, `push`, `cover`, `zoom`, … with `dir`) | ✅ |
 | `note`, `localizedNote` | slide notes, translation slot | 🟡 |
 | `navData` | player buttons on this slide: `prev`, `next`, `submit`, `menu`, `res`(ources), `glos`(sary), `notes`, `seek`(bar), `replay`, `play`, `search`, swipe gestures | 🟡 |
 | `panRect`, `panTime` | zoom region and its timing | ❓ |
@@ -48,7 +48,8 @@ Some are omitted when empty.
 
 ## Geometry ✅
 
-Units are **slide pixels**, origin top-left. Objects store `loc@l,t,r,b` (absolute rectangle on the
+Units are **slide pixels**, origin top-left, as decimal numbers (fractions such as `140.026` are
+common). Objects store `loc@l,t,r,b` (absolute rectangle on the
 slide), `sldSz@w,h` (the slide size they were placed on) and `bounds@l,t,r,b` (the drawn box relative
 to `loc`, inset for text and outlines 🟡). `rot` is the rotation in degrees 🟡. Mapping to
 `course.json`: `x = l`, `y = t`, `w = r − l`, `h = b − t`, scaled if the project size differs from
@@ -71,13 +72,25 @@ The element name is the object kind; `typeName` refines it (empty for most).
 | `ph` | placeholder (on masters, layouts and slides); `ph@type` = `title`, `body`, `text`, `cstm`, with `subType` | 🟡 |
 | `btn`, `btnPh` | button; button placeholder | ✅ |
 | `rect`, `roundRect`, `oval`, `line`, `freeForm`, `checkMark`, `multiply`, … | preset shapes; geometry in `prstGeom` › `<preset name>` | 🟡 |
+| more presets | `triangle`, `star`, `pie`, `arc`, `chevron`, `pentagonArrow`, `parallelogram`, `trapezoid`, `rectCallout`, `roundRectCallout`, `origRoundRectCallout`, … (the element name is the preset) | 🟡 |
 | `importedVector` | vector graphic (an icon when `typeName="Icon"`) | ❓ geometry |
 | `group` | group; children listed in `childLst` › `g` (GUID refs) 🟡 | 🟡 |
+| `pic` | picture: `assetG` → media library, `alt`, `picFormat` (crop `sourceRect`, tile, brightness, contrast, recolour), `blend` | ✅ |
+| `char` | illustrated or photo character: a picture whose `assetG` points at the pose image; poses and expressions are states | 🟡 |
+| `sound`, `tts` | audio object (`tts` = generated from text); `assetG` → `audio` entry; `sndProps@volume,mute,loop,playAll,advMode`; usually placed off the slide (negative `loc`) | ✅ |
+| `video` | video object; `assetG` → `video` entry (MP4, with `userState@w,h`) | 🟡 |
+| `table` | table: `prstGeom/tableShapeRenderer`, inner `table@bandedRows,headerRow` › `columns` › … | 🟡 |
+| `textEntry` | text field: `createVarG` → the text variable it writes, `multi`, `numeric`, `maxLength`, placeholder in `plain` | ✅ |
+| `slider` | slider: `varG` (bound number variable), `defVarG`, `action="drag"`, `track@start,end` and thumb/track fills | 🟡 range and step ❓ |
+| `dial` | dial: `dialData@dialType,varG,increment,rotation` and `values@start,end`; any picture can become a dial (`dialType="Dial"` on a `pic`) | 🟡 |
+| `clkAreaRect` | invisible hotspot (click area) | 🟡 |
+| `checkBox` | stand-alone checkbox object | 🟡 |
+| `linePath`, `arcPath`, `turnPath`, `customPath`, `shapePath` | **motion paths** (see "Motion paths") | ✅ |
 | `radio` | choice in a question (radio or checkbox), `grpId`, `parentG` → interaction | ✅ |
-| `multiChoiceIntr` | the question interaction (see "Questions") | ✅ |
+| `*Intr` | question interactions (see "Questions") | ✅ |
 | `rsltsIntr`, `rsltBtn` | results slide interaction and its buttons | 🟡 |
 | `feedBackBtn`, `feedbackTextBox` | objects on feedback layers | ✅ |
-| picture, audio, video, web object, character, slider, dial, hotspot, text entry, drag/drop, … | ❓ not yet sampled | ❓ |
+| web object, scrolling panel, marker, timer, 360° image, button set, zoom region | ❓ not yet sampled | ❓ |
 
 ### Common object attributes 🟡
 
@@ -89,7 +102,7 @@ The element name is the object kind; `typeName` refines it (empty for most).
 ### Common object children 🟡
 
 `tmProps`, `tmCtxLst` (timeline), `childLst`, `trigLst`, `stateLst`, `bG` (fill, line, shadow, 3D),
-`sldSz`, `loc`, `animEffect` (entrance/exit/motion ❓, empty in samples), `hLink` (link →
+`sldSz`, `loc`, `animEffect` (see "Animations"), `alt` (alt text), `hLink` (link →
 `trigG`), `text`, `propBag`, `prstGeom`, `dialData` (dial/slider binding, `dialType="None"` for plain
 objects), `langText`, `langAltText` (alt text), `textMargin`, `bounds`, `resize` (autofit font
 `fontNm`, `fontSz`), `margins`, `parLst`, `plain`, `localizedPlainText`, `issues` (accessibility
@@ -97,8 +110,9 @@ checker results ❓), `hLinkLst`.
 
 ## Text ✅
 
-Rich text is **an escaped XML document stored as the text content of `text`** (the same pattern
-appears in states). Unescape, then parse it as a second document:
+Rich text is **an escaped XML document stored as the text content of `text`** (newer builds also
+use `fmtText`, and slide notes use the same document inside `note`). Unescape, then parse it as a
+second document. Thousands of these parsed cleanly across all samples. The shape:
 
 ```
 Document › Content › Block (paragraph) › Style@Justification…
@@ -107,13 +121,47 @@ Document › Content › Block (paragraph) › Style@Justification…
 
 A `Block` is a paragraph with its own `Style`; a `Span` is a run whose characters are in the `Text`
 attribute and whose formatting is a child `Style`. Unset properties inherit from the object's
-default style and then the master's text styles 🟡. The full set of `Style` attributes (colour,
-underline, bullets, spacing, hyperlinks, variable references) is 🟡/❓ and grows with samples.
+default style and then the master's text styles 🟡.
+
+| Level | `Style` attributes seen | Status |
+|---|---|---|
+| Span | `FontFamily` (a name or `+minor`/`+major`), `FontSize` (points, fractional), `FontIsBold`, `FontIsItalic`, `FontIsUnderline`, `FontIsStrikeout` (`True`/`False`), `ForegroundColor`, `BackgroundColor`, `LinkColor`, `LinkId` (→ the object's hyperlink list), `UnderlineStyle`, `UnderlineColor`, `Spacing` (letter spacing), `DisplayCase` (`AsIs`, `Upper`), `Elevation` (super/subscript), `LanguageId`, `IgnoreKerningTable`; child `Shadow@Color,Offset` | ✅ names, 🟡 units |
+| Block | `Justification` (`Left`, `Center`, `Right`, `Justify`), `LineSpacingRule` (`Single`, `SinglePt5`, `Multiple`, `AtLeast`, `Exactly`) with `LineSpacing`, `SpacingBefore`, `SpacingAfter`, `LeadingMargin`, `TrailingMargin`, `FirstLineMargin`, `IndentSize`, `ListLevel`, `DefaultTabStop`, `CustomTabStops`, `FlowDirection`, `StyleKey` (named text style such as `H1`) | ✅ names, 🟡 units |
+| Block › `ListStyle` | `ListType` (`None`, `Bullet`, `ListNumberedAsArabic`, …), `ListTypeFormat` (`Plain`, `Period`, `Parentheses`), `BulletChar`, `BulletFont`, `Color`, `Size` (%), `Start`; child `BulletPicture` | 🟡 |
+| Block › `BaseSpanStyle` | the paragraph's default run style (same attributes as a span) | 🟡 |
+
+Colours in text are `#RRGGBB`, `#RRGGBB,AA` or a scheme name with a suffix (`dk1,00`, `lt1,00`).
+The two-digit suffix reads as transparency (`#000000,00` is the "no background" default), but its
+scale is ❓. Font sizes are points; how fractional sizes relate to autofit is ❓.
 
 `plain` holds the same text without formatting (useful for search, titles and a fallback) ✅. Font
 names `+minor` / `+major` refer to the master's `fonts@minor` / `fonts@major` ✅.
 
 Mapping: `Block` → CourseCraft paragraph, `Span` → `TextRun`, `Justification` → `align`.
+
+## Animations ✅
+
+`animEffect` holds at most one `entr` and one `exit`, each with one effect element whose name is the
+effect: `fade`, `fly`, `float`, `growShrink`, `wipe`, `split`, `wheel`, `zoom`, `spin`, `swivel`,
+`spinGrow`, `bounce`, … Attributes: `dur` (ISO 8601, e.g. `PT0.75S`), `dir` (`t`, `b`, `l`, `r`,
+`tr`, `br`, `asc`, `none`), `wd` (wipe direction), `easingType` (`lin`, `cubic`), `easingDir` (`in`,
+`out`, `none`), `lvl` (`none` = whole object, `txt1` = by paragraph 🟡), and effect-specific `amt`,
+`sd`, `vp`. The entrance starts at the object's timeline `start`; the exit ends at `start + dur` 🟡.
+
+## Motion paths ✅
+
+A motion path is **its own object in the same `shapeLst`**, not a child of the object it moves:
+
+| Field | Reading |
+|---|---|
+| element | `linePath`, `arcPath`, `turnPath`, `customPath` (freeform), `shapePath` (along a shape outline) |
+| `shapeG` | the object that moves |
+| `loc` | the path's offset relative to the object (`r` = −660 moves 660 px left); curve points are in the path's geometry ❓ |
+| `aniDur`, `easingType`, `easingDir`, `dir` | timing and easing |
+| `reverse`, `autoReverse`, `relativeStart`, `orientShape`, `originLocked` | path options |
+
+Paths run when a trigger `Move` names them (`other@motionPathG` → the path, `other@moveG` → the
+object), or on the timeline when no trigger does 🟡.
 
 ## Fills, lines, colours 🟡
 
@@ -167,6 +215,10 @@ Mapping: `course.json` layers; `presentAs=Dialog` → a modal layer with an acce
 
 ## Triggers ✅
 
+Triggers live in the `trigLst` of the object, slide or layer that **owns the event** (an object's
+`OnClick` sits on the object; `OnTimelineEvent` and `OnVariableValueChange` usually on the slide or
+layer). Order inside `trigLst` is evaluation order 🟡.
+
 `trigLst/trig` with `g`, `name`, `type` (`user` = author-made; `internalEdit` = generated by a
 question and kept in sync by the tool 🟡), `edit`, `group`, `copiedG`. Each holds one `data` and one
 `condLst`.
@@ -175,19 +227,22 @@ question and kept in sync by the tool 🟡), `edit`, `group`, `copiedG`. Each ho
 
 | Field | Reading |
 |---|---|
-| `@event` | `OnClick`, `OnStart` (timeline starts), `OnNextButtonClick`, … (full list ❓) |
-| `@action` | `jumpToSlide`, `showSubSlide` (show layer), `hideSubSlide` (hide layer), `submitInteraction`, … (full list ❓) |
-| `@actSubType` | target shorthand: `next`, `prev`, `me` (this layer/object), … |
+| `@event` | `OnClick`, `OnStart` (timeline starts), `OnEnd` (timeline ends), `OnTimelineEvent` (at `other@time`), `OnNextButtonClick`, `OnVariableValueChange` (`other@varChangeG`), `OnAnimationComplete` (`other@animationG`), `OnMediaComplete`, `OnSliderMoves`, `OnDialTurns`, `OnStateChange`, `OnDrop`, `OnIntersect`, `OnMouseHover`, `OnHover`, `OnLeavesSlide` |
+| `@action` | `jumpToSlide`, `showSubSlide` (show layer), `hideSubSlide` (hide layer), `changeShapeState`, `adjustVar`, `Move` (motion path), `playMedia`, `pauseMedia`, `PauseTimeline`, `ResumeTimeline`, `SeekTimeline`, `submitInteraction`, `ResetQuizSL`, `restartProject`, `exitProject`, `CompleteCourse`, `jumpToFileUrl`, `executeJavaScript` |
+| `@actSubType` | `next`, `prev`, `me`, `spec`, `audio`, … — **not reliable as a target**: it is left over from the editor's last choice (an `adjustVar` with `actSubType="audio"` is common). Read the target from the `…G` fields instead; it only decides `jumpToSlide` next/previous when `slide@jumpG` is nil |
 | `@enabled` | trigger on/off |
 | `keyPress` | key and case for key events |
-| `slide`, `scene`, `sldLayer` | targets (`sldLayer@showG` → layer `g`) |
+| `slide`, `scene`, `sldLayer` | targets: `slide@jumpG` → slide, `sldLayer@showG` / `@hideG` → layer |
 | `shape` | state change and state conditions (`setStateName`, `stateName`, `stateLst`, drag-drop, hover, intersect lists) |
-| `other` | variable ops (`op`, `useVar`, `varVal1`, `dblVal`, `boolVal`), URL `open`, `email`, `js`, timer (`time`), cue point, random range |
+| `other` | variable ops (`varG` target, `op` such as `ass` = assign or `add`, `useVar`, `varVal1`, `dblVal`, `boolVal`), `moveG` + `motionPathG`, `animationG`, `varChangeG`, URL `open`, `email`, `js` (JavaScript source), `time` + `cuePoint` (event time), random range |
+| `interaction@submitG`, `audio@playG`, `frame@actionG` | submit target, media to play, player-frame button |
 | `SeekTimeline`, `video`, `audio`, `interaction`, `clickLst`, `frame` | media, timeline and interaction targets |
 
-`condLst/trigCond` holds conditions: `op` (`eq`, `lt`, `gte`, …), `andOr` (joins with the previous
-condition), `dataType` (`var` = compare two variables, others ❓), `varG` / `varG2`, literal values
-(`strVal1`, `floatVal1`, `boolVal`, …), and a nested `shapeState` for "object is in state" tests.
+`condLst/trigCond` holds conditions: `op` (`eq`, `noteq`, `lt`, `lte`, `gt`, `gte`, `btw` (between
+two values), `eqIgnore` / `noteqIgnore` (text, ignoring case), `ass` ❓), `andOr` (joins with the
+previous condition), `dataType` (`value` = compare `varG` with a literal, `var` = compare two
+variables `varG` / `varG2`, `state` = object state test in the nested `shapeState@shapeG,op,name`),
+and literal values (`strVal1`/`strVal2`, `floatVal1`/`floatVal2`, `boolVal`). ✅
 
 The ordering and evaluation rules of triggers are **runtime semantics**; they are what
 `docs/spec/triggers.md` describes for CourseCraft, and any mismatch found while importing is a
@@ -195,11 +250,22 @@ mapping note, not a runtime change.
 
 ## Questions 🟡
 
-A question slide holds a `multiChoiceIntr` (the interaction) plus one `radio` per choice, a title
-`textBox`, and one `feedBackLayer` per feedback (correct, incorrect, try again, per choice).
+A question slide holds one interaction object plus its choices, a title `textBox`, and one
+`feedBackLayer` per feedback (correct, incorrect, try again, per choice).
 
-- `multiChoiceIntr/intrProps`: `feedbk` (`choice` = per-choice feedback, ❓ others), `score`
-  (`intr` = by question), `corPts`, `incPts`, `attempts` (`one`, ❓ numbers / `unlimited`),
+| Interaction | Kind | Choices |
+|---|---|---|
+| `multiChoiceIntr` | multiple choice (form-based) | `radio` objects listed in `childLst` |
+| `multiRespIntr` | multiple response (form-based) | checkbox-style `radio` objects |
+| `freePickOneIntr` | freeform "pick one" on any slide objects | `choices/intrFreeChoice@shpG` (→ object) with `scoringData@correct,pts` |
+| `freePickManyIntr` | freeform "pick many" | same as pick one |
+| `dragDropIntr` | freeform drag and drop | `intrFreeChoice@shpG` (drag item) + `matchShpG` (drop target); `dragDrop@snapTarget,returnStart,revealDrag,snapLoc,onlyOne,delay,returnMode` with the drag `order` |
+| `rsltsIntr` | results slide | `success` / `failure` trigger refs |
+| true/false, fill-in, matching, sequence, hotspot, numeric, survey kinds | ❓ not yet sampled | ❓ |
+
+- `intrProps` (every kind): `feedbk` (`intr` = by question, `choice` = per choice, `none`), `score`
+  (`intr` = by question, `choice` = by choice), `corPts`, `incPts`, `attempts` (`one`, `two`, … ❓
+  `unlimited`),
   `shuffle`, `skip`, `branch`, `subm` (submit by `plyr` = player button), feedback layer refs
   (`corFbG`, `incFbG`, `tryFbG`, `resultFbG`, `reviewFbG`), `titleBoxG`, `showTip`, `revNav`.
 - `childLst` lists the choices' GUIDs (order = authored order).
@@ -207,9 +273,8 @@ A question slide holds a `multiChoiceIntr` (the interaction) plus one `radio` pe
 - The tool generates `internalEdit` triggers for submit and feedback; an importer can rebuild them
   from `intrProps` instead of copying them.
 
-Only the multiple-choice kind has been sampled. Every other kind (multiple response, true/false,
-fill-in, matching, sequence, hotspot, drag-and-drop, numeric, survey, freeform) is ❓. Mapping:
-`course.json` questions.
+Mapping: `course.json` questions (`choice`, `multi`, freeform pick and drag-and-drop map to the
+existing kinds).
 
 ## Masters, layouts and the theme 🟡
 

@@ -2,12 +2,14 @@
 
 ## ZIP layer
 
+Evidence: 29 samples saved by builds from `3.0.x` to `3.129.x` (2017–2026).
+
 | Fact | Status |
 |---|---|
 | The file is a plain ZIP archive (no encryption, no ZIP64 seen, no archive comment). Renaming it to `.zip` opens it. | ✅ |
-| Entries use method *stored* (0) or *deflate* (8). Images and the core-properties part are stored; XML and `.rels` parts are deflated. One `.rels` part was stored, so the choice may be per part rather than per extension. | 🟡 |
-| No data descriptors (general-purpose flag 0), "made by" MS-DOS/FAT, "version needed" 2.0. | 🟡 |
-| Entry order: the project part comes first and `[Content_Types].xml` comes **last**. | 🟡 |
+| Entries use method *stored* (0) or *deflate* (8). `_rels/.rels`, `[Content_Types].xml` and the core-properties part are stored (written last by the packaging library, "version needed" 1.0); everything else is normally deflated, media included. One build stored all its images. Readers must accept both methods for any entry. | ✅ |
+| No data descriptors (general-purpose flag 0), "made by" MS-DOS/FAT, "version needed" 2.0 for deflated entries. | ✅ |
+| Entry order: `story/story.xml` comes **first** and `[Content_Types].xml` comes **last**, in every sample. | ✅ |
 | Whether the application rejects other entry orders, other compression choices or extra entries. | ❓ |
 
 The pattern (content types written last, a `.psmdcp` core-properties part, `R`-prefixed hex
@@ -22,21 +24,25 @@ parts. The OPC part of ECMA-376 is a public standard, so this layer can be imple
 
 ### `[Content_Types].xml` ✅
 
-Standard OPC content types. Defaults by extension (`xml`, `jpg`, `rels`, `psmdcp`) plus an
-`Override` per part. The content types are **not** registered MIME types; they are short private
+Standard OPC content types: a `Default` per extension present in the package plus an `Override`
+per XML part. The XML content types are **not** registered MIME types; they are short private
 names:
 
 | Part kind | Content type |
 |---|---|
-| any `.xml` without an override | `application/story+xml` |
+| `xml` default, and `story/story.xml` | `application/story+xml` |
 | slide | `application/slide+xml` |
 | slide master | `application/slideMaster+xml` |
 | slide layout | `application/slideLayout+xml` |
 | theme | `application/theme+xml` |
 | publish summary | `application/summary+xml` |
+| player, view, default styles | `application/playerProps+xml`, `application/viewProps+xml`, `application/defaultStyles+xml` |
+| `docProps/app.xml` | `application/extended-properties+xml` |
+| feature manifest | `applicaton/featureManifest+xml` (**misspelt** as saved; match it verbatim) |
 
-Other XML parts (`story.xml`, player, view and style parts, `docProps/*`) fall back to the `xml`
-default. Media use `image/jpeg` from the `jpg` default even when the bytes are PNG (see "Media").
+Media defaults seen: `jpg` → `image/jpeg`, `png` → `image/png`, `gif` → `image/gif`, `emf` →
+`image/x-emf`, `mp3` → `audio/mp3`, `mpeg` → `video/mpeg` (the bytes are MP4), `vtt` → `text/vtt`,
+`bin` → `application/unknown`. The `jpg` default is used even when the bytes are PNG (see "Media").
 
 ### Relationships ✅
 
@@ -132,18 +138,39 @@ lists. ✅
 - **`docProps/featureManifest.xml`** 🟡: a list of feature elements, each with localised
   descriptions and a `fixable` flag. It reads as "features this file uses, which an older build may
   need to downgrade". A writer should emit only features it actually uses. Exact load-time effect ❓.
+  The list grows with the features a project uses (seen: modern text rendering and player, button
+  style, paragraph formatting, text styles, random variables, background audio, media library,
+  text-to-speech, seek-timeline triggers, complete-course trigger, tables). One old build wrote no
+  manifest at all, so it is optional on load. ✅
 - **`docProps/summary.xml`** 🟡: a denormalised copy of scenes and slides (names, GUIDs, notes) with
   base64 PNG thumbnails, plus a `publish` element with slide counts and the start slide. It looks
   like a cache for the publish step and the project browser. Whether the application rebuilds it
   when it is missing or stale is ❓; this decides how much a writer must produce.
 - **`docProps/thumbnail.jpg`** ✅: small JPEG preview (OPC `metadata/thumbnail`).
 
-## Media 🟡
+## Media
 
-- Media live under `story/media/` and are referenced by `media` relationships from the slide (or
-  master/layout) that uses them.
-- In the samples so far, **no slide XML referenced those relationship ids or file names directly**:
-  the media seen were editor caches (slide-sized and small per-state preview images). How a picture
-  object, audio or video links to its part is ❓ until a sample with an inserted picture is diffed.
-- File extension and bytes can disagree: many `.jpg` parts are PNG data. Detect type from magic
-  bytes, never from the extension.
+Media live under `story/media/` and every slide, master or layout that uses one lists it with a
+`media` relationship. ✅ **No XML refers to a media part by name or relationship id.** The link is
+indirect, through the project's media library and a content hash:
+
+```
+object@assetG ──► story.xml mediaLst › media|audio|video @g
+                      └─ checksum/stream  (or md5Checksum/stream) = hash of the part's bytes
+                                             └─► story/media/<part> (also in the slide's .rels)
+```
+
+| Rule | Status |
+|---|---|
+| Pictures (`pic`), picture fills (`picFill`), characters (`char`), audio (`sound`), text-to-speech audio (`tts`) and video objects carry `assetG` → a library entry `g` | ✅ |
+| Library entries: `media` (images, EMF, VTT captions, other files), `audio`, `video`, each with `type` (`Png`, `Jpeg`, `Gif`, `Emf`, `Vtt`, `Mp3`, `Mp4`, `Unknown`), `bytes`, `displayName`, dates and alt text | ✅ |
+| Older builds store `md5Checksum/stream` (MD5, 32 hex); newer builds store `checksum/stream` (SHA-256, 64 hex). Hashing every part and matching resolves 98–100 % of entries | ✅ |
+| `source` next to `stream` is the hash of the original file before the tool re-encoded it (video) | 🟡 |
+| A few image entries carry **no hash**. Fall back to a part of the same `bytes` among the slide's `media` relationships; report it if that is ambiguous | 🟡 |
+| The same library is written twice: `story.xml/mediaLst/mediaLst` and `theme.xml/assetLst/mediaLst` | 🟡 which one wins is ❓ |
+| Parts not matched by any library entry are editor caches (slide thumbnails, per-state previews). An importer skips them; a writer must decide whether to regenerate them (❓ if required) | 🟡 |
+| File extension and bytes can disagree: most `.jpg` parts are PNG, and videos are MP4 in `.mpeg` parts. Detect type from magic bytes, never from the extension | ✅ |
+| EMF images (vector) appear for imported clip art; CourseCraft cannot draw EMF yet, so import reports them or uses the cached preview | 🟡 |
+
+Library entries leak paths from the author's machine (`origFile`, `source`, and an audio
+`props@file` temp path with the OS user name). Never import or log them.
