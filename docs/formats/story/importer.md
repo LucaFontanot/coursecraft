@@ -34,7 +34,7 @@ validation"), so an unusual project still opens.
 |---|---|---|
 | core properties title | `title` | falls back to the file name |
 | project setting 15 (`sz`) | `slide_size` | slide units are pixels; kept 1:1 |
-| `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, …) |
+| `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, `Scene.SlideNumber` → `Scene.SlideNumber`, …) |
 | `sceneLst/scene` › `sldIdLst` | `scenes[].slides` in order | slide ids `slide1…` in play order |
 | slide `name`, `tmProps@min`, `note`, `trans`, `bg/solidFill` | `title`, `duration_ms`, `notes`, `transition`, `background` | no slide fill: the layout's `bg/solidFill`, else the master's; layout found by `internalG` (or `g`) |
 | `textBox`, `ph`, `feedbackTextBox` | `text` | rich text → style, runs and paragraphs (bullets, numbering, spacing, letter spacing, alignment); points become slide px (× 4/3). The per-paragraph `parLst` documents win over `text`, read in text order (`p@start`, the list is not always in that order) without each paragraph's own trailing break; padding comes from `bounds`; objects with only `text` get the project's measured size ratio between the two |
@@ -47,7 +47,8 @@ validation"), so an unusual project still opens.
 | `sound`, `tts` | `audio` (autoplay, volume) | |
 | `video` | `video` (autoplay) | |
 | `textEntry`, `slider`, `dial` | `text_entry`, `slider`, `dial` | bound to the converted variable |
-| `group` | `groups` record and `group` on members | objects in drawing order: the group tree, each level by `zOrder` |
+| `group` | `groups` record and `group` on members | objects in drawing order: the group tree, each level by `zOrder`. A group's entrance and exit play on each member without its own (nearest group up the tree first), from the member's own start: the published player shows a group with its first member, and the group's own timing context is not kept up to date |
+| master objects, then layout objects (not `ph`, `btnPh`) | `masters` (one per layout used) and `slide.master`; per-slide objects | objects that never change go to the master; objects that animate, start late, have states or play media are copied onto each slide's base layer, under its own objects (masters have no play-time behaviour) |
 | `stateLst` | `states` | a Normal copy gives the base fill and text; other states keep the fill and text that differ; at most 32 |
 | `initState`, `state` bit `0x20` | `initial_state`, `editor_hidden` | a known state name; an object hidden on the timeline (`0x20`) gets the timeline eye off (`editor_hidden`) and starts `hidden` |
 | `animEffect › entr / exit` | `entrance` / `exit` | `fade`, `fly`→`fly_in`, `float`→`rise`, `growShrink`→`grow`, `wipe` (side from `wd`), `shpMask`→`shape`, `split`, `wheel`, `zoom`, `spin`, `swivel`, `bounce`; others play as fade. A reversed path started by its own object becomes Peek in (wipe) or Float in (fade) |

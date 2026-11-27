@@ -378,6 +378,13 @@ fn looks_like_story_checks_for_the_project_part() {
 /// A project whose only slide names its layout by the layout's `internalG`; the
 /// slide, the layout and the master each may paint a background.
 fn themed_package(slide_bg: &str, layout_bg: &str) -> Vec<u8> {
+    themed_package_with(slide_bg, layout_bg, ["", "", ""])
+}
+
+/// [`themed_package`] with objects in the master's, the layout's and the slide's
+/// `shapeLst`, in that order.
+fn themed_package_with(slide_bg: &str, layout_bg: &str, shapes: [&str; 3]) -> Vec<u8> {
+    let [master_shapes, layout_shapes, slide_shapes] = shapes;
     let rels = |body: &str| {
         format!(
             r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{body}</Relationships>"#
@@ -412,7 +419,7 @@ fn themed_package(slide_bg: &str, layout_bg: &str) -> Vec<u8> {
         ),
         (
             "story/slideMasters/slideMaster2.xml",
-            br#"<master g="m1"><bg><solidFill><clr><schemeClr val="dk2" /></clr></solidFill></bg><clrLst><dk2><srgbClr val="001F35" /></dk2></clrLst></master>"#.to_vec(),
+            format!(r#"<master g="m1" name="Clean"><bg><solidFill><clr><schemeClr val="dk2" /></clr></solidFill></bg><clrLst><dk2><srgbClr val="001F35" /></dk2></clrLst><shapeLst>{master_shapes}</shapeLst></master>"#).into_bytes(),
         ),
         (
             "story/slideMasters/_rels/slideMaster2.xml.rels",
@@ -420,11 +427,11 @@ fn themed_package(slide_bg: &str, layout_bg: &str) -> Vec<u8> {
         ),
         (
             "story/slideLayouts/slideLayout.xml",
-            format!(r#"<layout g="66666666-0000-0000-0000-000000000001" internalG="66666666-0000-0000-0000-000000000002"><bg>{layout_bg}</bg></layout>"#).into_bytes(),
+            format!(r#"<layout g="66666666-0000-0000-0000-000000000001" internalG="66666666-0000-0000-0000-000000000002" name="Title Only" showMasterSp="false"><bg>{layout_bg}</bg><shapeLst>{layout_shapes}</shapeLst></layout>"#).into_bytes(),
         ),
         (
             "story/slides/slide.xml",
-            format!(r#"<sld g="{SLIDE_A}" layoutG="66666666-0000-0000-0000-000000000002" name="A"><bg>{slide_bg}</bg><shapeLst /></sld>"#).into_bytes(),
+            format!(r#"<sld g="{SLIDE_A}" layoutG="66666666-0000-0000-0000-000000000002" name="A" showMasterSp="false"><bg>{slide_bg}</bg><shapeLst>{slide_shapes}</shapeLst></sld>"#).into_bytes(),
         ),
         ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
     ])
@@ -597,5 +604,78 @@ fn paragraphs_read_in_text_order_with_their_padding_hidden_flag_and_first_start(
     assert_eq!(
         t.timing.start_ms, 1500,
         "the first paragraph's start, even before the object's own"
+    );
+}
+
+#[test]
+fn master_and_layout_objects_draw_on_their_slides() {
+    let text = |g: &str, state: u32, words: &str| {
+        format!(
+            r#"<textBox g="{g}" name="{g}" state="{state}"><loc l="0" t="0" r="100" b="20" /><text>{}</text></textBox>"#,
+            doc(words, 12)
+        )
+    };
+    let master = format!(
+        "{}{}",
+        text("footer", 0, "Page %Scene.SlideNumber%"),
+        text("note", 0x20, "Hidden")
+    );
+    let layout = format!(
+        r#"{}<oval g="dot" name="Dot"><loc l="5" t="5" r="15" b="15" /><animEffect><entr><fade dur="PT0.25S" /></entr></animEffect></oval>"#,
+        r#"<ph g="title"><loc l="0" t="30" r="100" b="60" /></ph>"#
+    );
+    let c = import_story(&themed_package_with("", "", [&master, &layout, ""]), "T")
+        .unwrap()
+        .course;
+    assert_eq!(c.masters.len(), 1);
+    let m = &c.masters[0];
+    assert_eq!(m.title, "Title Only");
+    let names: Vec<&str> = m.objects.iter().map(|o| o.name.as_str()).collect();
+    assert_eq!(names, ["footer", "note"], "placeholders are not drawn");
+    assert_eq!(m.objects[1].initial_state, "hidden");
+    assert!(m.objects[1].editor_hidden);
+    let slide = &c.scenes[0].slides[0];
+    assert_eq!(slide.master.as_deref(), Some(m.id.as_str()));
+    let dot = &slide.objects[0];
+    assert_eq!(
+        dot.name, "Dot",
+        "an animated layout object plays on the slide"
+    );
+    assert!(dot.entrance.is_some());
+    assert!(
+        m.objects.iter().all(|o| o.id != dot.id),
+        "master and slide ids never meet"
+    );
+}
+
+#[test]
+fn members_play_their_group_entrance_from_their_own_start() {
+    let member = |g: &str, start: u32, anim: &str| {
+        format!(
+            r#"<oval g="{g}" name="{g}" parentG="grp"><tmCtxLst><txtTmCtx start="{start}" dur="1000" /></tmCtxLst><loc l="0" t="0" r="72" b="72" />{anim}</oval>"#
+        )
+    };
+    let shapes = format!(
+        r#"<group g="grp" name="Group"><tmCtxLst><tmCtx start="0" dur="9000" /></tmCtxLst><loc l="0" t="0" r="72" b="72" /><animEffect><entr><shpMask dur="PT0.75S" mask="circle" maskDir="out" /></entr></animEffect></group>{}{}"#,
+        member("disc", 3500, "<animEffect />"),
+        member(
+            "digit",
+            3500,
+            r#"<animEffect><entr><fade dur="PT0.5S" /></entr></animEffect>"#
+        )
+    );
+    let c = import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
+        .unwrap()
+        .course;
+    let objs = &c.scenes[0].slides[0].objects;
+    let disc = objs.iter().find(|o| o.name == "disc").unwrap();
+    let digit = objs.iter().find(|o| o.name == "digit").unwrap();
+    let disc_in = disc.entrance.as_ref().expect("the group's entrance");
+    assert_eq!(disc_in.duration_ms, 750);
+    assert_eq!(disc.timing.start_ms, 3500, "its own start, not the group's");
+    assert_eq!(
+        digit.entrance.as_ref().unwrap().duration_ms,
+        500,
+        "its own entrance wins"
     );
 }

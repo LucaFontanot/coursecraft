@@ -61,6 +61,9 @@ pub(crate) struct SlideCx<'a> {
     pub(crate) groups: Vec<Value>,
     pub(crate) pending_paths: Vec<PendingPath>,
     pub(crate) triggers: Vec<PendingTrigger<'a>>,
+    /// Converting a master's and layout's own objects: layout placeholders are
+    /// left out and ids start with `m`, so they never meet a slide's ids.
+    pub(crate) in_master: bool,
     counter: u32,
 }
 
@@ -78,6 +81,7 @@ impl<'a> SlideCx<'a> {
             groups: Vec::new(),
             pending_paths: Vec::new(),
             triggers: Vec::new(),
+            in_master: false,
             counter: 0,
         }
     }
@@ -85,7 +89,8 @@ impl<'a> SlideCx<'a> {
     /// A fresh id on this slide (`{prefix}{n}`), remembered under `source` when given.
     pub(crate) fn new_id(&mut self, prefix: &str, source: Option<&str>) -> String {
         self.counter = self.counter.saturating_add(1);
-        let id = format!("{prefix}{}", self.counter);
+        let m = if self.in_master { "m" } else { "" };
+        let id = format!("{m}{prefix}{}", self.counter);
         if let Some(g) = source {
             self.ids.insert(g.to_string(), id.clone());
         }
@@ -113,18 +118,63 @@ pub(crate) fn surface<'a>(
                 .push(json!({ "id": id, "name": clip(name, 200) }));
         }
     }
+    let group_els: HashMap<&str, &El> = children
+        .iter()
+        .filter(|e| e.name == "group")
+        .filter_map(|e| guid(e, "g").map(|g| (g, *e)))
+        .collect();
     for el in children {
         if el.name == "group" {
             collect_triggers(scx, el, layer, None);
             continue;
         }
-        if let Some(obj) = object(cx, scx, el) {
+        // A layout's placeholders shape the slides made from it; they are not drawn.
+        if scx.in_master && matches!(el.name.as_str(), "ph" | "btnPh") {
+            continue;
+        }
+        if let Some(mut obj) = object(cx, scx, el) {
+            inherit_group_animation(cx, scx, el, &group_els, &mut obj);
             let owner = obj.get("id").and_then(Value::as_str).map(str::to_string);
             collect_triggers(scx, el, layer, owner);
             out.push(obj);
         }
     }
     out
+}
+
+/// A group's entrance and exit play on the members that have none of their own,
+/// from the nearest group up the tree that has one. CourseCraft groups carry no
+/// animation, and a group is shown when its first member starts (its own timing
+/// context is not kept up to date), so the members keep their own timing.
+fn inherit_group_animation(
+    cx: &mut Ctx<'_>,
+    scx: &SlideCx<'_>,
+    el: &El,
+    groups: &HashMap<&str, &El>,
+    obj: &mut Value,
+) {
+    let Value::Object(obj) = obj else { return };
+    for (key, field) in [("entr", "entrance"), ("exit", "exit")] {
+        if obj.contains_key(field) {
+            continue;
+        }
+        let mut parent = guid(el, "parentG");
+        // Bounded walk: a malformed file may loop its parents.
+        for _ in 0..32 {
+            let Some(group) = parent.and_then(|g| groups.get(g)) else {
+                break;
+            };
+            if let Some(a) = group
+                .child("animEffect")
+                .and_then(|a| a.child(key))
+                .and_then(first_child)
+            {
+                obj.insert(field.into(), animation(cx, scx, a));
+                break;
+            }
+            parent = guid(group, "parentG");
+        }
+    }
 }
 
 /// Order a `shapeLst` for drawing, back to front. Group members are stored as

@@ -1841,6 +1841,38 @@ impl<'c> Player<'c> {
         (raw, max)
     }
 
+    /// 1-based position of the current slide among the play-order slides of its
+    /// scene (0 before `start`). Drawn bank questions count in the scene they are
+    /// drawn into.
+    fn scene_slide_number(&self) -> u32 {
+        if !self.st.started {
+            return 0;
+        }
+        let scene_of = |slide: &Slide| {
+            self.course
+                .scenes
+                .iter()
+                .position(|sc| sc.slides.iter().any(|s| s.id == slide.id))
+        };
+        let Some(played) = self
+            .slides
+            .get(..=self.st.slide.min(self.slides.len().saturating_sub(1)))
+        else {
+            return 0;
+        };
+        let mut scene = None;
+        let mut n: u32 = 0;
+        for slide in played.iter().rev() {
+            match (scene, scene_of(slide)) {
+                (None, here) => scene = here,
+                (Some(a), Some(b)) if a != b => break,
+                _ => {}
+            }
+            n = n.saturating_add(1);
+        }
+        n
+    }
+
     /// Read a variable value, resolving built-in variables or user variables.
     #[must_use]
     pub fn value(&self, name: &str) -> Option<Value> {
@@ -1853,6 +1885,7 @@ impl<'c> Player<'c> {
                 };
                 Some(Value::Number(num))
             }
+            "Scene.SlideNumber" => Some(Value::Number(f64::from(self.scene_slide_number()))),
             "Course.TotalSlides" => Some(Value::Number(self.slides.len() as f64)),
             "Course.Progress" => {
                 let total = self.slides.len() as u64;

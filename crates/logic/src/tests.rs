@@ -14137,3 +14137,25 @@ fn m47_s1_display_text_and_validator_parser_agree() {
         vec![0..9]
     );
 }
+
+#[test]
+fn scene_slide_number_restarts_in_each_scene() {
+    let mut c = course();
+    let mut second = c.scenes[0].clone();
+    second.id = "scene-two".into();
+    second.slides = c.scenes[0].slides.split_off(2);
+    c.scenes.push(second);
+    let mut p = Player::new(&c).expect("player");
+    assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(0.0)));
+    p.handle(&Input::Start);
+    assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(1.0)));
+    p.handle(&Input::Tick { ms: 1000 });
+    p.handle(&click("btn-start"));
+    assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(2.0)));
+    for t in ["tab1", "tab2", "tab3"] {
+        p.handle(&click(t));
+    }
+    p.handle(&click("btn-next"));
+    assert_eq!(p.value("Course.SlideNumber"), Some(Value::Number(3.0)));
+    assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(1.0)));
+}

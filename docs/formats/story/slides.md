@@ -18,7 +18,7 @@ shape list and triggers. Objects inside reuse most of the same children.
 `g`, `verG`, `id` (small integer index within its parent), `name`, `role` (empty for content; for
 masters and layouts: `Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`,
 `ThankYou`…), `layoutG` (→ layout), `layoutType` (`Content`, `Quiz Questions`, `Quiz Review`),
-`showMasterSp` (draw master objects), `resetMode` (`auto` = resume state on revisit 🟡), `state`
+`showMasterSp` (named for drawing master objects, but the published player draws the master's and the layout's objects on every slide made from the layout while it is `false` on the slide, the layout and the master ✅; a slide that hides them is not yet seen 🟡), `resetMode` (`auto` = resume state on revisit 🟡), `state`
 (a bit field ❓), `clrScheme`, `backVis`, `hideToc`, `advMode` (`user` = advance by user, ❓ `auto`),
 `linkType`, `showInReview`, `includeInSlideCounts`, `useNextTrans`, `zoomTransDur`.
 
@@ -72,7 +72,7 @@ The element name is the object kind; `typeName` refines it (empty for most).
 | Element | Reading | Status |
 |---|---|---|
 | `textBox` | text box | ✅ |
-| `ph` | placeholder (on masters, layouts and slides); `ph@type` = `title`, `body`, `text`, `cstm`, with `subType` | 🟡 |
+| `ph` | placeholder (on masters, layouts and slides); `ph@type` = `title`, `body`, `text`, `cstm`, with `subType`. A layout's placeholders are not drawn on its slides ✅ | 🟡 |
 | `btn`, `btnPh` | button; button placeholder | ✅ |
 | `rect`, `roundRect`, `oval`, `line`, `freeForm`, `checkMark`, `multiply`, … | preset shapes; geometry in `prstGeom` › `<preset name>` | 🟡 |
 | more presets | `triangle`, `star`, `pie`, `arc`, `chevron`, `pentagonArrow`, `parallelogram`, `trapezoid`, `rectCallout`, `roundRectCallout`, `origRoundRectCallout`, … (the element name is the preset) | 🟡 |

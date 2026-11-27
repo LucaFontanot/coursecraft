@@ -351,15 +351,49 @@ pub(crate) fn run(
 
     let scale = text::size_scale(planned.iter().map(|(_, _, root)| root)).unwrap_or(1.0);
     let mut scene_slides: Vec<Vec<Value>> = vec![Vec::new(); scenes.len()];
+    let mut master_list: Vec<Value> = Vec::new();
+    // Layout index → the CourseCraft master made from it (`None` when every object
+    // plays) and the objects copied onto each slide.
+    let mut master_for: HashMap<usize, (Option<String>, Vec<Value>)> = HashMap::new();
     for (n, (si, _part, root)) in planned.iter().enumerate() {
         let id = format!("slide{}", n.saturating_add(1));
-        let (palette, fonts, background) = masters.for_layout(guid(root, "layoutG"));
+        let layout = guid(root, "layoutG");
+        let (palette, fonts, background) = masters.for_layout(layout);
         let fonts = Fonts {
             scale,
             ..fonts.clone()
         };
         let slide = convert_slide(&mut cx, root, n.saturating_add(1), &id, palette, &fonts);
-        let slide = with_background(slide, background);
+        let mut slide = with_background(slide, background);
+        if let Some((li, master, layout_el)) = masters.parts(layout) {
+            let (mid, per_slide) = master_for.entry(li).or_insert_with(|| {
+                let mid = format!("master{}", master_list.len().saturating_add(1));
+                let parts = convert_master(
+                    &mut cx,
+                    (master, layout_el),
+                    n.saturating_add(1),
+                    &mid,
+                    palette,
+                    &fonts,
+                    background,
+                );
+                let mid = parts.master.map(|m| {
+                    master_list.push(m);
+                    mid
+                });
+                (mid, parts.per_slide)
+            });
+            if let Value::Object(s) = &mut slide {
+                if let Some(mid) = mid {
+                    s.insert("master".into(), json!(mid));
+                }
+                if !per_slide.is_empty()
+                    && let Some(Value::Array(objs)) = s.get_mut("objects")
+                {
+                    objs.splice(0..0, per_slide.iter().cloned());
+                }
+            }
+        }
         if let Some(list) = scene_slides.get_mut(*si) {
             list.push(slide);
         }
@@ -375,7 +409,7 @@ pub(crate) fn run(
     cx.report.slides = planned.len();
     cx.report.media = cx.media.len();
 
-    let course = json!({
+    let mut course = json!({
         "schema_version": SCHEMA_VERSION,
         "id": "imported-story",
         "title": title,
@@ -383,6 +417,11 @@ pub(crate) fn run(
         "variables": variables,
         "scenes": scenes_json,
     });
+    if !master_list.is_empty()
+        && let Value::Object(c) = &mut course
+    {
+        c.insert("masters".into(), Value::Array(master_list));
+    }
     let mut report = std::mem::take(&mut cx.report);
     let media = std::mem::take(&mut cx.media);
     let course = repair::validated(course, &mut report).map_err(StoryError::Build)?;
@@ -423,6 +462,7 @@ fn builtin_equivalent(name: &str) -> Option<&'static str> {
         "Project.Progress" | "Menu.Progress" => "Course.Progress",
         "Project.SlideNumber" | "Menu.SlideNumber" => "Course.SlideNumber",
         "Project.TotalSlides" | "Menu.TotalSlides" => "Course.TotalSlides",
+        "Scene.SlideNumber" => "Scene.SlideNumber",
         "Slide.ElapsedTime" => "Slide.ElapsedMs",
         n if n.ends_with(".ScorePoints") => "Course.ScorePoints",
         n if n.ends_with(".ScorePercent") => "Course.ScorePercent",
@@ -545,9 +585,12 @@ fn note_banks(cx: &mut Ctx<'_>, story: &El) {
 /// Masters' colours, fonts and backgrounds, found from each layout's GUID.
 struct Masters {
     list: Vec<(Palette, Fonts, Option<String>)>,
-    /// Layout GUID → (master index, the layout's own background colour).
-    by_layout: HashMap<String, (usize, Option<String>)>,
+    /// Layout GUID → (master index, the layout's own background colour, layout index).
+    by_layout: HashMap<String, (usize, Option<String>, usize)>,
     fallback: (Palette, Fonts, Option<String>),
+    /// The masters' and layouts' parts, for their own objects.
+    master_parts: Vec<El>,
+    layout_parts: Vec<El>,
 }
 
 /// A part's solid background colour (`bg › solidFill`), as `#RRGGBB`.
@@ -572,6 +615,8 @@ impl Masters {
     fn read(pkg: &Package, story_part: &str) -> Self {
         let mut list = Vec::new();
         let mut by_layout = HashMap::new();
+        let mut master_parts = Vec::new();
+        let mut layout_parts = Vec::new();
         let theme = pkg
             .rels(story_part)
             .list
@@ -592,6 +637,7 @@ impl Masters {
                 let palette = Palette::from_master(&master);
                 let bg = bg_color(&master, &palette);
                 list.push((palette, Fonts::from_master(&master), bg));
+                master_parts.push(master);
                 let idx = list.len().saturating_sub(1);
                 let _ = i;
                 for lrel in pkg
@@ -603,13 +649,17 @@ impl Masters {
                 {
                     if let Some(layout) = soft_part(pkg, &lrel.target) {
                         let bg = list.get(idx).and_then(|m| bg_color(&layout, &m.0));
+                        let li = layout_parts.len();
                         // Slides name their layout by its `internalG`, or by `g`
                         // where the layout carries no `internalG`.
                         for key in ["internalG", "g"] {
                             if let Some(g) = guid(&layout, key) {
-                                by_layout.entry(g.to_string()).or_insert((idx, bg.clone()));
+                                by_layout
+                                    .entry(g.to_string())
+                                    .or_insert((idx, bg.clone(), li));
                             }
                         }
+                        layout_parts.push(layout);
                     }
                 }
             }
@@ -619,6 +669,8 @@ impl Masters {
             list,
             by_layout,
             fallback,
+            master_parts,
+            layout_parts,
         }
     }
 
@@ -627,12 +679,22 @@ impl Masters {
     fn for_layout(&self, layout: Option<&str>) -> (&Palette, &Fonts, Option<&str>) {
         let found = layout.and_then(|g| self.by_layout.get(g));
         let entry = found
-            .and_then(|(i, _)| self.list.get(*i))
+            .and_then(|(i, _, _)| self.list.get(*i))
             .unwrap_or(&self.fallback);
         let bg = found
-            .and_then(|(_, bg)| bg.as_deref())
+            .and_then(|(_, bg, _)| bg.as_deref())
             .or(entry.2.as_deref());
         (&entry.0, &entry.1, bg)
+    }
+
+    /// The layout index and the master and layout parts for a slide on `layout`.
+    fn parts(&self, layout: Option<&str>) -> Option<(usize, &El, &El)> {
+        let (mi, _, li) = layout.and_then(|g| self.by_layout.get(g))?;
+        Some((
+            *li,
+            self.master_parts.get(*mi)?,
+            self.layout_parts.get(*li)?,
+        ))
     }
 }
 
@@ -812,6 +874,105 @@ fn convert_slide(
         }
     }
     Value::Object(s)
+}
+
+/// What a Story master and one of its layouts draw on every slide made from that
+/// layout: the master's objects under the layout's (the published player shows both,
+/// whatever `showMasterSp` says).
+#[derive(Default)]
+struct MasterParts {
+    /// The CourseCraft master holding the objects that never change, when any.
+    master: Option<Value>,
+    /// Objects that animate, wait on the timeline, change state or play media. A
+    /// master has no play-time behaviour, so these are copied onto each slide's base
+    /// layer instead, under the slide's own objects.
+    per_slide: Vec<Value>,
+}
+
+/// Whether a converted object does anything at play time.
+fn plays(o: &Value) -> bool {
+    let media = o
+        .get("kind")
+        .and_then(|k| k.get("type"))
+        .and_then(Value::as_str)
+        .is_some_and(|t| matches!(t, "audio" | "video" | "lottie"));
+    let starts_late = o
+        .get("timing")
+        .is_some_and(|t| t.get("start_ms").is_some() || t.get("end_ms").is_some());
+    media
+        || starts_late
+        || ["entrance", "exit", "emphasis", "motion_paths", "states"]
+            .iter()
+            .any(|k| o.get(*k).is_some())
+}
+
+fn convert_master(
+    cx: &mut Ctx<'_>,
+    (master, layout): (&El, &El),
+    slide_no: usize,
+    id: &str,
+    palette: &Palette,
+    fonts: &Fonts,
+    background: Option<&str>,
+) -> MasterParts {
+    let mut scx = SlideCx::new(slide_no, palette, fonts);
+    scx.in_master = true;
+    let mut objs = objects::surface(cx, &mut scx, master.child("shapeLst"), None);
+    objs.extend(objects::surface(
+        cx,
+        &mut scx,
+        layout.child("shapeLst"),
+        None,
+    ));
+    objects::attach_paths(cx, &mut scx, &mut [&mut objs]);
+    let (mut per_slide, objs): (Vec<Value>, Vec<Value>) = objs.into_iter().partition(plays);
+    // Groups stay with the master; a copied object draws on its own.
+    for o in &mut per_slide {
+        if let Value::Object(m) = o {
+            m.remove("group");
+        }
+    }
+    if objs.is_empty() {
+        return MasterParts {
+            master: None,
+            per_slide,
+        };
+    }
+    let used_groups: HashSet<&str> = objs
+        .iter()
+        .filter_map(|o| o.get("group").and_then(Value::as_str))
+        .collect();
+    let groups: Vec<Value> = std::mem::take(&mut scx.groups)
+        .into_iter()
+        .filter(|g| {
+            g.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| used_groups.contains(id))
+        })
+        .collect();
+    let name = [layout, master]
+        .iter()
+        .filter_map(|e| e.attr("name"))
+        .map(str::trim)
+        .find(|n| !n.is_empty())
+        .unwrap_or("Master");
+    let mut s = Map::new();
+    s.insert("id".into(), json!(id));
+    s.insert(
+        "title".into(),
+        json!(name.chars().take(200).collect::<String>()),
+    );
+    if let Some(bg) = background {
+        s.insert("background".into(), json!(bg));
+    }
+    s.insert("objects".into(), Value::Array(objs));
+    if !groups.is_empty() {
+        s.insert("groups".into(), Value::Array(groups));
+    }
+    MasterParts {
+        master: Some(Value::Object(s)),
+        per_slide,
+    }
 }
 
 fn layer_json(l: &El, id: &str, objects: Vec<Value>, triggers: Vec<Value>) -> Value {
