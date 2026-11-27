@@ -49,7 +49,7 @@ validation"), so an unusual project still opens.
 | `textEntry`, `slider`, `dial` | `text_entry`, `slider`, `dial` | bound to the converted variable |
 | `group` | `groups` record and `group` on members | objects in drawing order: the group tree, each level by `zOrder` |
 | `stateLst` | `states` | a Normal copy gives the base fill and text; other states keep the fill and text that differ; at most 32 |
-| `initState`, `state` bit `0x20` | `initial_state` | a known state name; an object hidden on the timeline (`0x20`) starts `hidden` |
+| `initState`, `state` bit `0x20` | `initial_state`, `editor_hidden` | a known state name; an object hidden on the timeline (`0x20`) gets the timeline eye off (`editor_hidden`) and starts `hidden` |
 | `animEffect › entr / exit` | `entrance` / `exit` | `fade`, `fly`→`fly_in`, `float`→`rise`, `growShrink`→`grow`, `wipe` (side from `wd`), `shpMask`→`shape`, `split`, `wheel`, `zoom`, `spin`, `swivel`, `bounce`; others play as fade. A reversed path started by its own object becomes Peek in (wipe) or Float in (fade) |
 | `linePath` | `motion_paths` on the moved object | relative two-point path; a reversed path starts at the offset and ends at `{0,0}` |
 | `sldLayerLst/sldLayer`, `feedBackLayer` | `layers` | `modal` → prevent base clicks, `pause` → pause base, `hideEnd` |

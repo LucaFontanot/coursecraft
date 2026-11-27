@@ -322,6 +322,8 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, mut kind: Value) -> 
         obj.insert("states".into(), Value::Array(states));
     }
     if hidden_on_timeline(el) {
+        // The eye on the timeline: hidden while editing and left out of the player.
+        obj.insert("editor_hidden".into(), json!(true));
         obj.insert("initial_state".into(), json!("hidden"));
     } else if let Some(initial) = el.attr("initState").filter(|s| !s.is_empty()) {
         let initial = state_name(initial);

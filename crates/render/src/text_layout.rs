@@ -1684,10 +1684,11 @@ fn layout_at(
 
     let y_offset = match valign {
         VAlign::Top => 0.0,
-        VAlign::Middle => ((rect.height() - y).max(0.0)) * 0.5,
+        // Text taller than its box stays centred and spills out evenly above and below.
+        VAlign::Middle => (rect.height() - y) * 0.5,
         VAlign::Bottom => (rect.height() - y).max(0.0),
     };
-    if y_offset > 0.0 {
+    if y_offset != 0.0 {
         for paragraph in &mut laid {
             paragraph.pos.y += y_offset;
             if let Some(marker) = &mut paragraph.marker {

@@ -593,6 +593,7 @@ fn paragraphs_read_in_text_order_with_their_padding_hidden_flag_and_first_start(
         (30.0, 7.0, 30.0, 8.0)
     );
     assert_eq!(t.initial_state, "hidden", "state bit 0x20");
+    assert!(t.editor_hidden, "the timeline eye is off");
     assert_eq!(
         t.timing.start_ms, 1500,
         "the first paragraph's start, even before the object's own"

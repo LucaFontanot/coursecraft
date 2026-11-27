@@ -10729,3 +10729,47 @@ fn m47_s2_paint_button_label_contrasts_with_fill_and_states() {
         Color32::WHITE
     );
 }
+
+#[test]
+fn middle_text_taller_than_its_box_spills_evenly() {
+    use coursecraft_course::{Autofit, VAlign};
+
+    let ctx = text_layout_context();
+    // A 32 px digit in a box only 20 px tall, like a number in a padded circle.
+    let rect = Rect::from_min_size(pos2(0.0, 100.0), vec2(80.0, 20.0));
+    let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
+        highlight: None,
+        shadow: false,
+        text: "3".into(),
+        size: 32.0,
+        color: Color32::BLACK,
+        bold: false,
+        italic: false,
+        underline: false,
+        link: None,
+        font: None,
+        strikethrough: false,
+        baseline: coursecraft_course::Baseline::Normal,
+        letter_spacing: 0.0,
+    }];
+    let laid = crate::text_layout::layout_text(
+        &ctx,
+        rect,
+        1.0,
+        &runs,
+        &[],
+        coursecraft_course::Align::Center,
+        VAlign::Middle,
+        Autofit::None,
+    );
+    let p = laid.paragraphs.first().expect("paragraph");
+    let h = p.galley.size().y;
+    assert!(h > rect.height(), "the line must overflow: {h}");
+    let centre = p.pos.y + h * 0.5;
+    assert!(
+        (centre - rect.center().y).abs() < 0.5,
+        "centred on the box: {centre} vs {}",
+        rect.center().y
+    );
+}
