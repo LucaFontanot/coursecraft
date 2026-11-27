@@ -271,7 +271,9 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, mut kind: Value) -> 
     obj.insert("kind".into(), kind);
     obj.insert("frame".into(), frame(el));
     let mut timing = timing(el);
-    // An entrance played by paragraph starts when the first paragraph does.
+    // An entrance played by paragraph starts when the first paragraph does, earlier
+    // or later than the object's own start: the published player shows the object
+    // with its first paragraph.
     let by_paragraph = el
         .child("animEffect")
         .and_then(|a| a.child("entr"))
@@ -279,15 +281,12 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, mut kind: Value) -> 
         .and_then(|e| e.attr("lvl"))
         .is_some_and(|l| l.starts_with("txt"));
     if by_paragraph && let Some(first) = paragraph_start(el) {
-        let own = timing
-            .as_ref()
-            .and_then(|t| t.get("start_ms"))
-            .and_then(Value::as_u64)
-            .unwrap_or(0);
-        if u64::from(first) > own {
-            let t = timing.get_or_insert_with(|| json!({}));
-            if let Value::Object(m) = t {
+        let t = timing.get_or_insert_with(|| json!({}));
+        if let Value::Object(m) = t {
+            if first > 0 {
                 m.insert("start_ms".into(), json!(first));
+            } else {
+                m.remove("start_ms");
             }
         }
     }
@@ -322,7 +321,9 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, mut kind: Value) -> 
         scx.states.insert(id.clone(), names);
         obj.insert("states".into(), Value::Array(states));
     }
-    if let Some(initial) = el.attr("initState").filter(|s| !s.is_empty()) {
+    if hidden_on_timeline(el) {
+        obj.insert("initial_state".into(), json!("hidden"));
+    } else if let Some(initial) = el.attr("initState").filter(|s| !s.is_empty()) {
         let initial = state_name(initial);
         if initial == "hidden" || scx.states.get(&id).is_some_and(|n| n.contains(&initial)) {
             obj.insert("initial_state".into(), json!(initial));
@@ -348,6 +349,41 @@ fn readable_kind(name: &str) -> &str {
 }
 
 /// The object's rectangle from `loc` (absolute slide pixels).
+/// Hidden with the timeline's eye toggle: bit `0x20` of the object's `state` flags.
+/// The published player leaves such an object out until a trigger shows it.
+fn hidden_on_timeline(el: &El) -> bool {
+    el.attr("state")
+        .and_then(|s| s.parse::<u64>().ok())
+        .is_some_and(|f| f & 0x20 != 0)
+}
+
+/// Text padding from `bounds`, the text area inside the object (`textMargin` plus
+/// `margins`, with `-1` margins already resolved to the defaults), as distances
+/// from the object's edges in slide pixels. `None` when it is missing or does not
+/// fit inside the object.
+fn text_insets(el: &El) -> Option<Value> {
+    let loc = el.child("loc")?;
+    let b = el.child("bounds")?;
+    let w = (num_f32(loc, "r")? - num_f32(loc, "l")?).abs();
+    let h = (num_f32(loc, "b")? - num_f32(loc, "t")?).abs();
+    let (l, t, r, bt) = (
+        num_f32(b, "l")?,
+        num_f32(b, "t")?,
+        num_f32(b, "r")?,
+        num_f32(b, "b")?,
+    );
+    let ins = [l, t, w - r, h - bt];
+    let ok = ins
+        .iter()
+        .all(|v| v.is_finite() && (0.0..=2_000.0).contains(v))
+        && l + (w - r) < w
+        && t + (h - bt) < h;
+    let round = |v: f32| (v * 10.0).round() / 10.0;
+    ok.then(|| {
+        json!({ "left": round(ins[0]), "top": round(ins[1]), "right": round(ins[2]), "bottom": round(ins[3]) })
+    })
+}
+
 fn frame(el: &El) -> Value {
     let loc = el.child("loc");
     let get = |k: &str| loc.and_then(|l| num_f32(l, k)).unwrap_or(0.0);
@@ -506,6 +542,9 @@ fn styled(mut t: RichText, el: &El) -> Map<String, Value> {
         && let Some(a) = halign(el)
     {
         t.style.insert("align".into(), json!(a));
+    }
+    if let Some(i) = text_insets(el) {
+        t.style.insert("insets".into(), i);
     }
     let mut m = Map::new();
     m.insert("text".into(), json!(t.text));

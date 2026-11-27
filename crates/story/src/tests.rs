@@ -460,6 +460,12 @@ fn styled_package() -> Vec<u8> {
     let spaced = esc(
         r##"<Document><Content><Block><Style Justification="Left" /><Span Text="SPACED"><Style FontSize="15" FontIsItalic="True" Spacing="3" /></Span></Block></Content></Document>"##,
     );
+    let first = esc(
+        r##"<Content><Block><Style /><Span Text="First&#xA;"><Style FontSize="15" /></Span></Block><Block><Style /><Span Text=""><Style FontSize="15" /></Span></Block></Content>"##,
+    );
+    let second = esc(
+        r##"<Content><Block><Style /><Span Text="Second"><Style FontSize="15" /></Span></Block></Content>"##,
+    );
     let slide = format!(
         r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="S"><shapeLst>
   <roundRect g="b1" name="Pill" initState="Normal" horzAlign="c" vertAlign="m">
@@ -477,6 +483,13 @@ fn styled_package() -> Vec<u8> {
     <parLst><p><tmCtxLst><paraTmCtx start="2250" dur="750" /></tmCtxLst></p></parLst>
     <trigLst><trig type="user"><data event="OnStart" action="Move"><other moveG="t2" motionPathG="m2" time="PT0S" /></data><condLst /></trig></trigLst></textBox>
   <linePath g="m2" shapeG="t2" aniDur="PT1S" reverse="true" easingType="cubic" easingDir="out"><loc l="0" t="0" r="1" b="-88" /></linePath>
+  <textBox g="t3" name="Paras" state="107047"><tmCtxLst><txtTmCtx start="5000" dur="2000" /></tmCtxLst><loc l="0" t="0" r="400" b="100" /><text>{spaced}</text>
+    <animEffect><entr><fade dur="PT0.5S" lvl="txt1" dir="none" /></entr></animEffect>
+    <bounds l="30" t="7" r="370" b="92" />
+    <parLst>
+      <p start="7" end="13"><tmCtxLst><paraTmCtx start="2500" /></tmCtxLst><fmtText>{second}</fmtText></p>
+      <p start="0" end="6"><tmCtxLst><paraTmCtx start="1500" /></tmCtxLst><fmtText>{first}</fmtText></p>
+    </parLst></textBox>
 </shapeLst>
 <trigLst><trig type="user"><data event="OnTimelineStart" action="moveOnPath"><other motionPathG="m1" /></data></trig></trigLst>
 </sld>"#
@@ -560,5 +573,28 @@ fn a_path_that_brings_its_object_in_becomes_the_entrance() {
             .any(|tr| format!("{:?}", tr.action).contains("MoveOnPath")
                 && format!("{:?}", tr.action).contains(&t.id)),
         "the move trigger is folded too"
+    );
+}
+
+#[test]
+fn paragraphs_read_in_text_order_with_their_padding_hidden_flag_and_first_start() {
+    let c = import_story(&styled_package(), "T").unwrap().course;
+    let t = &c.scenes[0].slides[0].objects[3];
+    let ObjectKind::Text { text, style, .. } = &t.kind else {
+        panic!("not text: {:?}", t.kind);
+    };
+    assert_eq!(
+        text, "First\nSecond",
+        "ordered by start, the paragraph's own break dropped"
+    );
+    let ins = style.insets.unwrap();
+    assert_eq!(
+        (ins.left, ins.top, ins.right, ins.bottom),
+        (30.0, 7.0, 30.0, 8.0)
+    );
+    assert_eq!(t.initial_state, "hidden", "state bit 0x20");
+    assert_eq!(
+        t.timing.start_ms, 1500,
+        "the first paragraph's start, even before the object's own"
     );
 }

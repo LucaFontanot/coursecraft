@@ -52,7 +52,9 @@ Some are omitted when empty.
 Units are **slide pixels**, origin top-left, as decimal numbers (fractions such as `140.026` are
 common). Objects store `loc@l,t,r,b` (absolute rectangle on the
 slide), `sldSz@w,h` (the slide size they were placed on) and `bounds@l,t,r,b` (the drawn box relative
-to `loc`, inset for text and outlines 🟡). `rot` is the rotation in degrees 🟡. Mapping to
+to `loc`, inset for text and outlines 🟡). For text, `bounds` is the text area: `margins` plus
+`textMargin`, where a `-1` `textMargin` is the default 10 px across and 5 px down ✅, so the
+padding on each side is `bounds@l`, `bounds@t`, `w − bounds@r` and `h − bounds@b`. `rot` is the rotation in degrees 🟡. Mapping to
 `course.json`: `x = l`, `y = t`, `w = r − l`, `h = b − t`, scaled if the project size differs from
 the CourseCraft course size.
 
@@ -96,7 +98,9 @@ The element name is the object kind; `typeName` refines it (empty for most).
 ### Common object attributes 🟡
 
 `g`, `verG`, `id`, `name`, `zOrder`, `acc` (accessibility: visible to screen readers ❓), `handCur`
-(hand cursor), `initState` (initial state name, empty = Normal), `state`, `rot`, `opac`, `shdw`,
+(hand cursor), `initState` (initial state name, empty = Normal), `state` (bit flags; `0x20` is set
+when the object is hidden with the timeline's eye toggle, and the published player leaves it out
+until a trigger shows it ✅), `rot`, `opac`, `shdw`,
 `horzAlign`, `vertAlign`, `defHorzAlign`, `wrap`, `autoFit`, `textDir`, `rtl`, `scrollOverflow`,
 `style` (→ default style), `editCtx`, `timeManagerVisibilityLocked`.
 
@@ -163,9 +167,9 @@ effect: `fade`, `fly`, `float`, `growShrink`, `wipe`, `split`, `wheel`, `zoom`, 
 `out`, `none`), `lvl` (`none` = whole object, `txt1` = by paragraph 🟡), and effect-specific `amt`,
 `sd`, `vp`. The entrance starts at the object's timeline `start`; the exit ends at `start + dur` 🟡.
 An entrance played by paragraph (`lvl="txt1"`) starts instead when each paragraph does:
-`parLst › p › tmCtxLst › paraTmCtx@start`, in ms on the slide's timeline, can be later than the
-object's own start, and the published player shows the object then ✅ (the importer takes the
-earliest paragraph).
+`parLst › p › tmCtxLst › paraTmCtx@start`, in ms on the slide's timeline, can be earlier or later
+than the object's own start, and the published player shows the object with its first paragraph ✅
+(the importer starts the object at the earliest paragraph; later paragraphs keep that start).
 A wipe usually carries `dir="none"` with its side in `wd` ✅. `shpMask` is the shape reveal: `mask`
 (`box`, `circle`, …) and `maskDir` (`out`, `in`) ✅; its `dir` adds a short travel from that side
 (the published player moves the button in from the slide edge) 🟡, not imported.

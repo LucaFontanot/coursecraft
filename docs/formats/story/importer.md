@@ -37,7 +37,7 @@ validation"), so an unusual project still opens.
 | `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, …) |
 | `sceneLst/scene` › `sldIdLst` | `scenes[].slides` in order | slide ids `slide1…` in play order |
 | slide `name`, `tmProps@min`, `note`, `trans`, `bg/solidFill` | `title`, `duration_ms`, `notes`, `transition`, `background` | no slide fill: the layout's `bg/solidFill`, else the master's; layout found by `internalG` (or `g`) |
-| `textBox`, `ph`, `feedbackTextBox` | `text` | rich text → style, runs and paragraphs (bullets, numbering, spacing, letter spacing, alignment); points become slide px (× 4/3). The per-paragraph `parLst` documents win over `text`; objects with only `text` get the project's measured size ratio between the two |
+| `textBox`, `ph`, `feedbackTextBox` | `text` | rich text → style, runs and paragraphs (bullets, numbering, spacing, letter spacing, alignment); points become slide px (× 4/3). The per-paragraph `parLst` documents win over `text`, read in text order (`p@start`, the list is not always in that order) without each paragraph's own trailing break; padding comes from `bounds`; objects with only `text` get the project's measured size ratio between the two |
 | `rect`, `roundRect`, `oval`, `triangle`, `star`, … | `shape` | element name → DrawingML preset → `shape_kind_for_ooxml`; solid fill, gradient (first stop), picture fill, outline, text; `rndC` corners → `adjust` |
 | `btn`, `btnPh`, `feedBackBtn`, `rsltBtn` | `shape` (`rounded_rectangle`) with centred text | |
 | `line` | `shape` line kinds | |
@@ -49,6 +49,7 @@ validation"), so an unusual project still opens.
 | `textEntry`, `slider`, `dial` | `text_entry`, `slider`, `dial` | bound to the converted variable |
 | `group` | `groups` record and `group` on members | objects in drawing order: the group tree, each level by `zOrder` |
 | `stateLst` | `states` | a Normal copy gives the base fill and text; other states keep the fill and text that differ; at most 32 |
+| `initState`, `state` bit `0x20` | `initial_state` | a known state name; an object hidden on the timeline (`0x20`) starts `hidden` |
 | `animEffect › entr / exit` | `entrance` / `exit` | `fade`, `fly`→`fly_in`, `float`→`rise`, `growShrink`→`grow`, `wipe` (side from `wd`), `shpMask`→`shape`, `split`, `wheel`, `zoom`, `spin`, `swivel`, `bounce`; others play as fade. A reversed path started by its own object becomes Peek in (wipe) or Float in (fade) |
 | `linePath` | `motion_paths` on the moved object | relative two-point path; a reversed path starts at the offset and ends at `{0,0}` |
 | `sldLayerLst/sldLayer`, `feedBackLayer` | `layers` | `modal` → prevent base clicks, `pause` → pause base, `hideEnd` |

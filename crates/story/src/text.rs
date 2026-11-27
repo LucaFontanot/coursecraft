@@ -137,7 +137,13 @@ fn read_span_fmt(
 pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
     let doc = inner_document(field)?;
     let content = content_of(&doc)?;
-    Some(read_contents(&[content], palette, fonts, fonts.scale))
+    Some(read_contents(
+        &[content],
+        palette,
+        fonts,
+        fonts.scale,
+        false,
+    ))
 }
 
 /// Read an object's text from its paragraph list (`parLst › p › fmtText`), one
@@ -145,15 +151,23 @@ pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichT
 /// whole-text document can lag behind them after a slide resize. `None` unless
 /// every paragraph has a readable document.
 pub(crate) fn read_paragraphs(par_lst: &El, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
+    // The list is not always in reading order: `start` is the paragraph's first
+    // character in the text.
+    let mut ps: Vec<&El> = par_lst.children("p").take(2_000).collect();
+    ps.sort_by_key(|p| {
+        p.attr("start")
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(0)
+    });
     let mut docs = Vec::new();
-    for p in par_lst.children("p").take(2_000) {
+    for p in ps {
         docs.push(inner_document(p.child("fmtText")?)?);
     }
     let contents: Vec<&El> = docs.iter().map(content_of).collect::<Option<_>>()?;
     if contents.is_empty() {
         return None;
     }
-    Some(read_contents(&contents, palette, fonts, 1.0))
+    Some(read_contents(&contents, palette, fonts, 1.0, true))
 }
 
 /// How much bigger the paragraph documents' font sizes are than the whole-text
@@ -208,7 +222,16 @@ fn content_of(doc: &El) -> Option<&El> {
     }
 }
 
-fn read_contents(contents: &[&El], palette: &Palette, fonts: &Fonts, scale: f64) -> RichText {
+/// `one_paragraph_each`: each content is one paragraph of a paragraph list, whose
+/// document can end with the paragraph's own break (a trailing line break and an
+/// empty block); those are dropped so paragraphs are not followed by blank lines.
+fn read_contents(
+    contents: &[&El],
+    palette: &Palette,
+    fonts: &Fonts,
+    scale: f64,
+    one_paragraph_each: bool,
+) -> RichText {
     let default_fmt = SpanFmt {
         font: Some(fonts.minor.clone()),
         size: Some((18.0 * PT_TO_PX).round()),
@@ -220,8 +243,19 @@ fn read_contents(contents: &[&El], palette: &Palette, fonts: &Fonts, scale: f64)
     let mut paragraphs: Vec<Value> = Vec::new();
     let mut align: Option<&'static str> = None;
     let mut chars = 0usize;
-    let blocks = contents.iter().flat_map(|c| c.children("Block"));
-    for (bi, block) in blocks.enumerate() {
+    let mut blocks: Vec<&El> = Vec::new();
+    let mut last_blocks: Vec<usize> = Vec::new();
+    for c in contents {
+        let mut own: Vec<&El> = c.children("Block").collect();
+        if one_paragraph_each {
+            while own.len() > 1 && own.last().is_some_and(|b| is_empty_block(b)) {
+                own.pop();
+            }
+        }
+        blocks.extend(own);
+        last_blocks.push(blocks.len().saturating_sub(1));
+    }
+    for (bi, block) in blocks.into_iter().enumerate() {
         if bi > 0 {
             pieces.push((
                 "\n".to_string(),
@@ -242,8 +276,20 @@ fn read_contents(contents: &[&El], palette: &Palette, fonts: &Fonts, scale: f64)
                 .and_then(map_align);
         }
         paragraphs.push(read_paragraph(bstyle, scale));
-        for span in block.children("Span") {
-            let text = span.attr("Text").unwrap_or_default();
+        let ends_paragraph = one_paragraph_each && last_blocks.contains(&bi);
+        let last_span = block
+            .children("Span")
+            .filter(|s| s.attr("Text").is_some_and(|t| !t.is_empty()))
+            .count();
+        for (si, span) in block
+            .children("Span")
+            .filter(|s| s.attr("Text").is_some_and(|t| !t.is_empty()))
+            .enumerate()
+        {
+            let mut text = span.attr("Text").unwrap_or_default();
+            if ends_paragraph && si + 1 == last_span {
+                text = text.trim_end_matches(['\n', '\r', '\u{b}']);
+            }
             if text.is_empty() || chars >= MAX_CHARS {
                 continue;
             }
@@ -256,6 +302,11 @@ fn read_contents(contents: &[&El], palette: &Palette, fonts: &Fonts, scale: f64)
         return RichText::default();
     }
     assemble(pieces, paragraphs, align)
+}
+
+fn is_empty_block(b: &El) -> bool {
+    b.children("Span")
+        .all(|s| s.attr("Text").is_none_or(str::is_empty))
 }
 
 /// Vertical tabs and carriage returns inside spans become paragraph-internal breaks
