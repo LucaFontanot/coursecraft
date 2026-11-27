@@ -54,7 +54,7 @@ const BUTTON: &str = "33333333-0000-0000-0000-000000000001";
 const LAYER: &str = "44444444-0000-0000-0000-000000000001";
 const ASSET: &str = "55555555-0000-0000-0000-000000000001";
 
-fn story_xml(media_hash: &str) -> String {
+fn story_xml(media_hash: &str, media_len: usize) -> String {
     format!(
         r#"<?xml version="1.0" encoding="utf-8"?><story id="p">
 <varLst>
@@ -70,7 +70,7 @@ fn story_xml(media_hash: &str) -> String {
 </sceneLst>
 <propLst><prop id="15"><sz w="1280" h="720" /></prop></propLst>
 </story>"#,
-        bytes = PNG_1X1.len()
+        bytes = media_len
     )
 }
 
@@ -118,9 +118,14 @@ fn slide_b() -> String {
 }
 
 fn package() -> Vec<u8> {
-    let hash = md5_hex(PNG_1X1);
+    package_with(PNG_1X1)
+}
+
+/// The test project with `media` as the picture's file.
+fn package_with(media: &[u8]) -> Vec<u8> {
+    let hash = md5_hex(media);
     zip(&[
-        ("story/story.xml", story_xml(&hash).into_bytes()),
+        ("story/story.xml", story_xml(&hash, media.len()).into_bytes()),
         (
             "_rels/.rels",
             br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
@@ -131,7 +136,7 @@ fn package() -> Vec<u8> {
         ),
         ("story/slides/slide.xml", slide_a().into_bytes()),
         ("story/slides/slide2.xml", slide_b().into_bytes()),
-        ("story/media/R5abcdefghij.jpg", PNG_1X1.to_vec()),
+        ("story/media/R5abcdefghij.jpg", media.to_vec()),
         ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
     ])
 }
@@ -213,6 +218,68 @@ fn pictures_find_their_file_through_the_library_hash() {
     assert_eq!(alt, "A dot");
     assert_eq!(imported.media.len(), 1);
     assert_eq!(imported.media[0].1, PNG_1X1);
+}
+
+/// A 100 × 50 pt clip-art picture: a red square, written as EMF or WMF.
+fn clip_art(wmf: bool) -> Vec<u8> {
+    use craft_metafile::write::{self, Op};
+    use kurbo::Shape as _;
+    let square = kurbo::Rect::new(10.0, 10.0, 30.0, 30.0).to_path(0.1);
+    let ops = [Op::Fill {
+        path: square,
+        even_odd: false,
+        rgb: [255, 0, 0],
+    }];
+    let region = kurbo::Rect::new(0.0, 0.0, 100.0, 50.0);
+    if wmf {
+        write::wmf(&ops, region).expect("WMF written").bytes
+    } else {
+        write::emf(&ops, region, "test", "clip art").expect("EMF written")
+    }
+}
+
+#[test]
+fn emf_and_wmf_clip_art_import_as_svg() {
+    for wmf in [false, true] {
+        let imported = import_story(&package_with(&clip_art(wmf)), "T").unwrap();
+        let pic = &imported.course.scenes[0].slides[0].objects[2];
+        let ObjectKind::Image { src, .. } = &pic.kind else {
+            panic!("not an image");
+        };
+        assert_eq!(src, "R5abcdefghij.svg");
+        assert_eq!(imported.media.len(), 1);
+        let (w, h) = coursecraft_media::svg_natural_size(&imported.media[0].1).unwrap();
+        assert!(w > 0.0 && h > 0.0);
+        assert!(
+            !imported
+                .report
+                .notes
+                .iter()
+                .any(|n| n.kind == NoteKind::Media),
+            "{:?}",
+            imported.report.notes
+        );
+    }
+}
+
+#[test]
+fn broken_clip_art_is_reported_not_fatal() {
+    let mut emf = clip_art(false);
+    emf.truncate(60);
+    let imported = import_story(&package_with(&emf), "T").unwrap();
+    let objects = &imported.course.scenes[0].slides[0].objects;
+    assert!(
+        !objects
+            .iter()
+            .any(|o| matches!(o.kind, ObjectKind::Image { .. }))
+    );
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.kind == NoteKind::Media)
+    );
 }
 
 #[test]

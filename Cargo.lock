@@ -1155,9 +1155,12 @@ name = "coursecraft-story"
 version = "0.6.5"
 dependencies = [
  "coursecraft-course",
+ "coursecraft-media",
  "craft-drawingml",
+ "craft-metafile",
  "craft-opc",
  "craft-xml",
+ "kurbo",
  "serde_json",
  "sha2",
  "thiserror 2.0.21",

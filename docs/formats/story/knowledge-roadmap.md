@@ -15,7 +15,7 @@ media, motion, variables, sliders, dials, several question kinds and many trigge
 |---|---|---|---|
 | **K0 Container** | Open the ZIP/OPC package safely, list parts, follow relationships, read id lists | package rows | ✅ enough to start |
 | **K1 Inspector** | A developer tool that unpacks, pretty-prints (including escaped inner XML), strips `verG` churn and diffs two saves; makes differential samples cheap | K0 | not started |
-| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | ✅ **built** (`coursecraft-story`): all 29 corpus samples import and validate; open: EMF pictures, tables, opacity, gradient fills (first stop only) |
+| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | ✅ **built** (`coursecraft-story`): all 29 corpus samples import and validate; open: tables, opacity, gradient fills (first stop only) |
 | **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | 🟡 multiple choice and multiple response import; freeform kinds, banks, draws and results slides are reported and left as objects |
 | **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | 🟡 audio, video, entrance/exit animations, transitions and straight motion paths import; curved paths, captions, cue points and player settings open |
 | **K5 Round-trip write** | Re-save an imported `.story` with edits, keeping every part and field we do not understand | K2–K4 plus write-side rows | design only |
@@ -79,7 +79,7 @@ The legal check in `docs/contributing.md` gates shipping K2 and later. K0–K1 a
 | Preset shape geometry names | 🟡 | K2 | sample: one of each common shape, with adjustments |
 | Imported vector geometry: `points/point@x,y` plus base64 `types` bytes (0 start, 1 line, 3 Bézier, 0x80 close), like a GDI+ path | ✅ | K2 | — |
 | Freeform shape geometry | ❓ | K2 | sample: a freeform |
-| EMF pictures (the vector clip-art format) | 🟡 parsed by `craft-metafile`, not drawn yet | K2 | render EMF to PNG or SVG on import |
+| EMF pictures (the vector clip-art format) | ✅ imported as SVG with vectors kept (`coursecraft_media::metafile_to_svg`) | K2 | — |
 | Object `opac` attribute (values 25–100) | ❓ | K2 | sample: the same shape at 25 %, 50 %, 100 % transparency |
 | Group members are siblings in the same `shapeLst` with `parentG`; the `group` element only lists them | ✅ | K2 | — |
 | Groups | 🟡 | K2 | sample: nested group |

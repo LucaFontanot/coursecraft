@@ -170,7 +170,7 @@ object@assetG ──► story.xml mediaLst › media|audio|video @g
 | The same library is written twice: `story.xml/mediaLst/mediaLst` and `theme.xml/assetLst/mediaLst` | 🟡 which one wins is ❓ |
 | Parts not matched by any library entry are editor caches (slide thumbnails, per-state previews). An importer skips them; a writer must decide whether to regenerate them (❓ if required) | 🟡 |
 | File extension and bytes can disagree: most `.jpg` parts are PNG, and videos are MP4 in `.mpeg` parts. Detect type from magic bytes, never from the extension | ✅ |
-| EMF images (vector) appear for imported clip art; CourseCraft cannot draw EMF yet, so import reports them or uses the cached preview | 🟡 |
+| EMF images (vector) appear for imported clip art; import converts them to SVG, vectors kept | ✅ |
 
 Library entries leak paths from the author's machine (`origFile`, `source`, and an audio
 `props@file` temp path with the OS user name). Never import or log them.

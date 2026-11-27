@@ -43,7 +43,7 @@ validation"), so an unusual project still opens.
 | `line` | `shape` line kinds | |
 | `clkAreaRect` | transparent `rectangle` | still takes clicks |
 | `importedVector` | `path` with `subpaths`, even-odd fill | GDI+ path points flattened, Béziers in 8 steps |
-| `pic`, `char` | `image` | file through the media library hash; alt text kept |
+| `pic`, `char` | `image` | file through the media library hash; alt text kept. EMF and WMF clip art becomes an SVG that keeps its vectors (`coursecraft_media::metafile_to_svg`); records it cannot play and characters no font draws are reported |
 | `sound`, `tts` | `audio` (autoplay, volume) | |
 | `video` | `video` (autoplay) | |
 | `textEntry`, `slider`, `dial` | `text_entry`, `slider`, `dial` | bound to the converted variable |
@@ -70,7 +70,7 @@ Prev button event, or a slide click with a player-frame button reference, is dro
 
 ## What is left out (and reported)
 
-- EMF pictures (vector clip art), tables, checkboxes, freeform shapes, and object kinds not yet
+- Tables, checkboxes, freeform shapes, and object kinds not yet
   sampled.
 - Curved, turning and freeform motion paths; captions; cue points; player settings; opacity.
 - Freeform pick and drag-and-drop questions, results slides, question banks and draw slides (their

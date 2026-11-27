@@ -18,7 +18,6 @@ use crate::{ImportReport, Imported, Limits, NoteKind, StoryError, repair};
 
 /// One media library entry (`story.xml › mediaLst`).
 struct MediaDef {
-    kind: String,
     bytes: Option<u64>,
     hash: Option<String>,
 }
@@ -119,14 +118,6 @@ impl<'p> Ctx<'p> {
             );
             return None;
         };
-        if matches!(def.kind.as_str(), "Emf" | "Wmf") {
-            self.report.note(
-                Some(slide),
-                NoteKind::Media,
-                format!("{what} in EMF format"),
-            );
-            return None;
-        }
         let hash = def.hash.clone();
         let size = def.bytes;
         let found = hash.and_then(|h| self.hash_index().get(&h).cloned());
@@ -147,7 +138,11 @@ impl<'p> Ctx<'p> {
         if let Some(path) = self.copied.get(&part) {
             return Some(path.clone());
         }
-        let bytes = self.pkg.get(&part)?.to_vec();
+        let bytes = self.pkg.get(&part)?;
+        if coursecraft_media::is_metafile(bytes) {
+            return self.metafile_media(part, slide, what);
+        }
+        let bytes = bytes.to_vec();
         let Some(ext) = sniff(&bytes) else {
             self.report.note(
                 Some(slide),
@@ -159,6 +154,41 @@ impl<'p> Ctx<'p> {
         let path = self.unique_name(&part, ext);
         self.copied.insert(part, path.clone());
         self.media.push((path.clone(), bytes));
+        Some(path)
+    }
+
+    /// EMF or WMF clip art, stored as an SVG that keeps its vectors.
+    fn metafile_media(&mut self, part: String, slide: usize, what: &str) -> Option<String> {
+        let bytes = self.pkg.get(&part)?;
+        let converted =
+            match coursecraft_media::metafile_to_svg(bytes, &coursecraft_media::BundledFonts) {
+                Ok(c) => c,
+                Err(e) => {
+                    self.report.note(
+                        Some(slide),
+                        NoteKind::Media,
+                        format!("{what} (EMF/WMF) could not be converted: {e}"),
+                    );
+                    return None;
+                }
+            };
+        let mut lost = Vec::new();
+        if converted.skipped_records > 0 {
+            lost.push("records the reader does not play");
+        }
+        if converted.missing_glyphs > 0 {
+            lost.push("characters no font draws");
+        }
+        if !lost.is_empty() {
+            self.report.note(
+                Some(slide),
+                NoteKind::Media,
+                format!("{what} (EMF/WMF) imported without {}", lost.join(" and ")),
+            );
+        }
+        let path = self.unique_name(&part, "svg");
+        self.copied.insert(part, path.clone());
+        self.media.push((path.clone(), converted.svg));
         Some(path)
     }
 
@@ -475,7 +505,7 @@ fn read_library(cx: &mut Ctx<'_>, story: &El) {
         })
     });
     for m in lists.take(50_000) {
-        let (Some(g), Some(kind)) = (guid(m, "g"), m.attr("type")) else {
+        let (Some(g), Some(_)) = (guid(m, "g"), m.attr("type")) else {
             continue;
         };
         let hash = m
@@ -485,14 +515,7 @@ fn read_library(cx: &mut Ctx<'_>, story: &El) {
             .map(|h| h.trim().to_ascii_lowercase())
             .filter(|h| !h.is_empty());
         let bytes = m.attr("bytes").and_then(|b| b.parse().ok());
-        cx.library.insert(
-            g.to_string(),
-            MediaDef {
-                kind: kind.to_string(),
-                bytes,
-                hash,
-            },
-        );
+        cx.library.insert(g.to_string(), MediaDef { bytes, hash });
     }
 }
 
