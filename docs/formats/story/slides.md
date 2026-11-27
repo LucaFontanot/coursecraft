@@ -144,8 +144,10 @@ other objects of the project show between the two.
 Colours in text are `#RRGGBB`, `#RRGGBB,AA` or a scheme name with a suffix (`dk1,00`, `lt1,00`).
 On a hex colour the suffix is an alpha byte: `#000000,00` is the "no colour" default of
 backgrounds, list markers and shadows. On a scheme name it selects a gallery variant (🟡, not
-decoded). Font sizes are points and the slide unit is the point too, so they carry over 1:1 ✅;
-how fractional sizes relate to autofit is ❓.
+decoded). Slide coordinates are pixels, but font sizes, `Spacing` (letter spacing) and paragraph
+spacing are points drawn at 96 per inch: one point is 4/3 px ✅ (the published player's measured
+ascent of a 20 pt line is 25.8 px, an em of 26.7 px). How fractional sizes relate to autofit is ❓.
+When a Block has no `Justification`, the object's `horzAlign` (`l`, `c`, `r`) aligns the text ✅.
 
 `plain` holds the same text without formatting (useful for search, titles and a fallback) ✅. Font
 names `+minor` / `+major` refer to the master's `fonts@minor` / `fonts@major` ✅.
@@ -160,6 +162,19 @@ effect: `fade`, `fly`, `float`, `growShrink`, `wipe`, `split`, `wheel`, `zoom`, 
 `tr`, `br`, `asc`, `none`), `wd` (wipe direction), `easingType` (`lin`, `cubic`), `easingDir` (`in`,
 `out`, `none`), `lvl` (`none` = whole object, `txt1` = by paragraph 🟡), and effect-specific `amt`,
 `sd`, `vp`. The entrance starts at the object's timeline `start`; the exit ends at `start + dur` 🟡.
+An entrance played by paragraph (`lvl="txt1"`) starts instead when each paragraph does:
+`parLst › p › tmCtxLst › paraTmCtx@start`, in ms on the slide's timeline, can be later than the
+object's own start, and the published player shows the object then ✅ (the importer takes the
+earliest paragraph).
+A wipe usually carries `dir="none"` with its side in `wd` ✅. `shpMask` is the shape reveal: `mask`
+(`box`, `circle`, …) and `maskDir` (`out`, `in`) ✅; its `dir` adds a short travel from that side
+(the published player moves the button in from the slide edge) 🟡, not imported.
+
+A reversed straight path whose only trigger is the object's own `OnStart` with no delay plays **as
+part of the entrance**: the published player writes it into the "Entrance" animation as a position
+tween beside the wipe or fade, both starting when the object appears ✅. The importer turns a wipe
+that travels into Peek in (from the wipe's side) and a fade, or no effect, that travels into Float
+in (from where the object comes), lasting the longer of the two.
 
 ## Motion paths ✅
 
@@ -171,7 +186,7 @@ A motion path is **its own object in the same `shapeLst`**, not a child of the o
 | `shapeG` | the object that moves |
 | `loc` | the path's offset relative to the object (`r` = −660 moves 660 px left); curve points are in the path's geometry ❓ |
 | `aniDur`, `easingType`, `easingDir`, `dir` | timing and easing |
-| `reverse`, `autoReverse`, `relativeStart`, `orientShape`, `originLocked` | path options |
+| `reverse`, `autoReverse`, `relativeStart`, `orientShape`, `originLocked` | path options. `reverse="true"` runs the path from its far end back to the object's place, so the object flies in and ends where it was drawn ✅ (common on decks converted from slides, where it stands in for a fly-in) |
 
 Paths run when a trigger `Move` names them (`other@motionPathG` → the path, `other@moveG` → the
 object), or on the timeline when no trigger does 🟡.
@@ -207,6 +222,14 @@ Mapping: `start` / `dur` → the object's timeline entrance and exit in `course.
 quickly: every state repeats every style field. Mapping: `course.json` states with per-state
 overrides (diff the state copy against the base object).
 
+A `Normal` state with its own copy **replaces the base look** ✅: the base element can keep an older
+fill and text that the player never draws, while the published output takes the Normal copy's fill
+and text. Other states are diffed against that Normal look.
+
+Rounded rectangles carry `rndC@rTL,rTR,rBL,rBR` with `usePc`: `true` gives each corner as a fraction
+of the shorter side (`0.5` is fully round, a pill), `false` in pixels; `DefAll` is the default
+(`0.16666667`) ✅. The importer keeps the largest corner.
+
 ## Layers ✅
 
 `sldLayerLst` › `sldLayer` (or `feedBackLayer`) is a surface with its own `shapeLst`, `trigLst` and
@@ -240,7 +263,7 @@ question and kept in sync by the tool 🟡), `edit`, `group`, `copiedG`. Each ho
 
 | Field | Reading |
 |---|---|
-| `@event` | `OnClick`, `OnStart` (timeline starts), `OnEnd` (timeline ends), `OnTimelineEvent` (at `other@time`), `OnNextButtonClick`, `OnVariableValueChange` (`other@varChangeG`), `OnAnimationComplete` (`other@animationG`), `OnMediaComplete`, `OnSliderMoves`, `OnDialTurns`, `OnStateChange`, `OnDrop`, `OnIntersect`, `OnMouseHover`, `OnHover`, `OnLeavesSlide` |
+| `@event` | `OnClick`, `OnStart` (timeline starts; in an object's own `trigLst`, when that object starts on the timeline ✅), `OnEnd` (timeline ends), `OnTimelineEvent` (at `other@time`), `OnNextButtonClick`, `OnVariableValueChange` (`other@varChangeG`), `OnAnimationComplete` (`other@animationG`), `OnMediaComplete`, `OnSliderMoves`, `OnDialTurns`, `OnStateChange`, `OnDrop`, `OnIntersect`, `OnMouseHover`, `OnHover`, `OnLeavesSlide` |
 | `@action` | `jumpToSlide`, `showSubSlide` (show layer), `hideSubSlide` (hide layer), `changeShapeState`, `adjustVar`, `Move` (motion path), `playMedia`, `pauseMedia`, `PauseTimeline`, `ResumeTimeline`, `SeekTimeline`, `submitInteraction`, `ResetQuizSL`, `restartProject`, `exitProject`, `CompleteCourse`, `jumpToFileUrl`, `executeJavaScript` |
 | `@actSubType` | `next`, `prev`, `me`, `spec`, `audio`, … — **not reliable as a target**: it is left over from the editor's last choice (an `adjustVar` with `actSubType="audio"` is common). Read the target from the `…G` fields instead; it only decides `jumpToSlide` next/previous when `slide@jumpG` is nil |
 | `@enabled` | trigger on/off |

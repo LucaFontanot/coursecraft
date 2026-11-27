@@ -3719,10 +3719,12 @@ fn check_object_motion_paths(cx: &mut Ctx<'_>, o: &Object) {
                     && path.relative
                     && let Some(first) = path.points.first()
                     && (first.x != 0.0 || first.y != 0.0)
+                    // A path that ends at {0,0} brings the object in to where it sits.
+                    && path.points.last().is_none_or(|l| l.x != 0.0 || l.y != 0.0)
                     && first.x.is_finite()
                     && first.y.is_finite()
                 {
-                    cx.warn_at("points/0", "relative motion path start point should be {0,0}");
+                    cx.warn_at("points/0", "relative motion path should start or end at {0,0}");
                 }
             });
             if cx.should_stop() {

@@ -8,10 +8,12 @@ use serde_json::{Map, Value, json};
 use crate::color::{Palette, text_color, to_hex};
 use crate::xml::{inner_document, num};
 
-/// Font size unit. The format's slide coordinates are points (a 720×540 slide is
-/// 10×7.5 in at 72 per inch) and font sizes are points too, so one point is one
-/// slide unit: sizes carry over unchanged.
-const PT_TO_PX: f64 = 1.0;
+/// Font size unit. Slide coordinates are pixels but font sizes, letter spacing and
+/// paragraph spacing are points, drawn at 96 per inch: one point is 4/3 slide px
+/// (a 20 pt line has an em of 26.7 px in the published player).
+const PT_TO_PX: f64 = 4.0 / 3.0;
+/// The model's letter-spacing range.
+const MAX_LETTER_SPACING: f64 = 50.0;
 /// Most runs kept per text object (the model's own limit is 1000).
 const MAX_RUNS: usize = 900;
 /// Most characters kept per text object.
@@ -86,6 +88,8 @@ struct SpanFmt {
     italic: Option<bool>,
     underline: Option<bool>,
     strike: Option<bool>,
+    /// Extra space after each letter, slide px.
+    spacing: Option<f64>,
 }
 
 fn bool_attr(style: &El, name: &str) -> Option<bool> {
@@ -121,6 +125,10 @@ fn read_span_fmt(
     f.italic = bool_attr(style, "FontIsItalic").or(f.italic);
     f.underline = bool_attr(style, "FontIsUnderline").or(f.underline);
     f.strike = bool_attr(style, "FontIsStrikeout").or(f.strike);
+    if let Some(sp) = num(style, "Spacing").filter(|v| v.is_finite()) {
+        let px = round1((sp * PT_TO_PX * scale).clamp(-5.0, MAX_LETTER_SPACING));
+        f.spacing = (px != 0.0).then_some(px);
+    }
     f
 }
 
@@ -359,6 +367,9 @@ fn assemble(
     if base.underline == Some(true) {
         style.insert("underline".into(), json!(true));
     }
+    if let Some(sp) = base.spacing {
+        style.insert("letter_spacing".into(), json!(sp));
+    }
     if let Some(a) = align {
         style.insert("align".into(), json!(a));
     }
@@ -409,6 +420,9 @@ fn run_json(text: &str, f: &SpanFmt, base: &SpanFmt) -> Value {
         && let Some(font) = &f.font
     {
         r.insert("font".into(), json!(font));
+    }
+    if f.spacing != base.spacing {
+        r.insert("letter_spacing".into(), json!(f.spacing.unwrap_or(0.0)));
     }
     for (key, a, b) in [
         ("bold", f.bold, base.bold),
@@ -496,8 +510,9 @@ mod tests {
         let fonts = Fonts::default();
         let t = read_paragraphs(el.child("parLst").unwrap(), &Palette::default(), &fonts).unwrap();
         assert_eq!(t.text, "One\nTwo");
-        assert_eq!(t.style["size"], 32.0);
-        assert_eq!(t.runs[1]["size"], 20.0);
+        // Points drawn at 4/3 px each.
+        assert_eq!(t.style["size"], 42.7);
+        assert_eq!(t.runs[1]["size"], 26.7);
 
         let scale = size_scale([&el]).unwrap();
         assert!((scale - 2.0).abs() < 1e-9);
@@ -509,6 +524,6 @@ mod tests {
         );
         let scaled = Fonts { scale, ..fonts };
         let t = read(lone.child("text").unwrap(), &Palette::default(), &scaled).unwrap();
-        assert_eq!(t.style["size"], 32.0);
+        assert_eq!(t.style["size"], 42.7);
     }
 }

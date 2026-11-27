@@ -133,8 +133,17 @@ fn event_json(
             m.insert("object".into(), json!(owner(p, event)?));
             "hover_start"
         }
+        // On an object, "timeline starts" is the object's own start on its timeline.
         "OnStart" => {
-            m.insert("event".into(), json!("timeline_starts"));
+            match p.owner.as_deref().and_then(|o| scx.starts.get(o)) {
+                Some(&ms) if ms > 0 => {
+                    m.insert("event".into(), json!("timeline_reaches"));
+                    m.insert("ms".into(), json!(ms));
+                }
+                _ => {
+                    m.insert("event".into(), json!("timeline_starts"));
+                }
+            }
             return Ok(with_layer(m, layer));
         }
         "OnEnd" => {

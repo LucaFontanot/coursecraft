@@ -1405,7 +1405,7 @@ fn marker_text(
     color: Color32,
 ) -> Option<(Arc<egui::Galley>, f32)> {
     let size = (marker_size.clamp(1.0, 400.0) * scale * shrink).max(1.0);
-    let font_id = crate::font::slide_font_weighted(
+    let (font_id, slant) = crate::font::slide_font_styled(
         ctx,
         run.font.as_deref(),
         coursecraft_course::effective_weight(run.bold, run.weight),
@@ -1422,6 +1422,7 @@ fn marker_text(
         0.0,
         TextFormat {
             font_id,
+            italics: slant,
             color,
             ..Default::default()
         },
@@ -1527,7 +1528,7 @@ fn layout_at(
             } else {
                 Stroke::NONE
             };
-            let font_id = crate::font::slide_font_weighted(
+            let (font_id, slant) = crate::font::slide_font_styled(
                 ctx,
                 run.font.as_deref(),
                 coursecraft_course::effective_weight(run.bold, run.weight),
@@ -1555,6 +1556,7 @@ fn layout_at(
                     0.0,
                     TextFormat {
                         font_id: font_id.clone(),
+                        italics: slant,
                         color: shadow_color,
                         line_height: Some(line_height),
                         extra_letter_spacing: letter_spacing,
@@ -1568,6 +1570,7 @@ fn layout_at(
                 0.0,
                 TextFormat {
                     font_id,
+                    italics: slant,
                     color: run.color,
                     line_height: Some(line_height),
                     strikethrough: strike,
@@ -2181,7 +2184,7 @@ pub fn inline_edit_layout_job_with_wrap(
         } else {
             Stroke::NONE
         };
-        let font_id = crate::font::slide_font_weighted(
+        let (font_id, slant) = crate::font::slide_font_styled(
             ctx,
             run.font.as_deref(),
             coursecraft_course::effective_weight(run.bold, run.weight),
@@ -2203,6 +2206,7 @@ pub fn inline_edit_layout_job_with_wrap(
                 0.0,
                 TextFormat {
                     font_id,
+                    italics: slant,
                     color: run.color,
                     background: run.highlight.unwrap_or(Color32::TRANSPARENT),
                     line_height: Some(line_height),
@@ -2229,6 +2233,7 @@ pub fn inline_edit_layout_job_with_wrap(
                 0.0,
                 TextFormat {
                     font_id: font_id.clone(),
+                    italics: slant,
                     color: run.color,
                     background: run.highlight.unwrap_or(Color32::TRANSPARENT),
                     line_height: Some(line_height),

@@ -111,8 +111,8 @@ pub use font::IndexFontProvider;
 pub use font::{
     SystemFontData, SystemFontProvider, UndrawableChar, course_face_family, course_weight_family,
     font_epoch, font_weights, install_course_fonts, install_fonts, set_system_font_provider,
-    slide_font, slide_font_named, slide_font_weighted, system_face_family, system_weight_family,
-    undrawable_chars,
+    slide_font, slide_font_named, slide_font_styled, slide_font_weighted, system_face_family,
+    system_weight_family, undrawable_chars,
 };
 pub use icons::{Icon, icon, icon_fill, icon_text};
 pub use layout::SlideTransform;

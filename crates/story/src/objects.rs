@@ -29,6 +29,18 @@ pub(crate) struct PendingPath {
     pub(crate) target_guid: String,
     pub(crate) path_guid: String,
     pub(crate) value: Value,
+    /// A reversed straight path: the object starts at `offset` and arrives where it
+    /// sits. Such a path started with its object can become part of the entrance.
+    pub(crate) arrive: Option<Arrival>,
+}
+
+/// A reversed straight path, as [`fold_arrival`] needs it.
+#[derive(Clone, Copy)]
+pub(crate) struct Arrival {
+    /// Where the object starts, relative to where it sits.
+    pub(crate) offset: (f32, f32),
+    pub(crate) duration_ms: u32,
+    pub(crate) easing: &'static str,
 }
 
 /// Per-slide conversion state.
@@ -44,6 +56,8 @@ pub(crate) struct SlideCx<'a> {
     pub(crate) states: HashMap<String, Vec<String>>,
     /// Object id → the variable an input object (slider, dial, text entry) writes.
     pub(crate) input_vars: HashMap<String, String>,
+    /// Object id → the time its timeline starts, ms.
+    pub(crate) starts: HashMap<String, u32>,
     pub(crate) groups: Vec<Value>,
     pub(crate) pending_paths: Vec<PendingPath>,
     pub(crate) triggers: Vec<PendingTrigger<'a>>,
@@ -60,6 +74,7 @@ impl<'a> SlideCx<'a> {
             paths: HashMap::new(),
             states: HashMap::new(),
             input_vars: HashMap::new(),
+            starts: HashMap::new(),
             groups: Vec::new(),
             pending_paths: Vec::new(),
             triggers: Vec::new(),
@@ -241,7 +256,8 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El) -> Option<Value> {
 }
 
 /// The common fields every object carries, around an already-built `kind`.
-fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, kind: Value) -> Value {
+fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, mut kind: Value) -> Value {
+    apply_normal_state(scx, el, &mut kind);
     let id = scx.new_id("obj", guid(el, "g"));
     let mut obj = Map::new();
     obj.insert("id".into(), json!(id));
@@ -254,7 +270,32 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, kind: Value) -> Valu
     }
     obj.insert("kind".into(), kind);
     obj.insert("frame".into(), frame(el));
-    if let Some(t) = timing(el) {
+    let mut timing = timing(el);
+    // An entrance played by paragraph starts when the first paragraph does.
+    let by_paragraph = el
+        .child("animEffect")
+        .and_then(|a| a.child("entr"))
+        .and_then(first_child)
+        .and_then(|e| e.attr("lvl"))
+        .is_some_and(|l| l.starts_with("txt"));
+    if by_paragraph && let Some(first) = paragraph_start(el) {
+        let own = timing
+            .as_ref()
+            .and_then(|t| t.get("start_ms"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        if u64::from(first) > own {
+            let t = timing.get_or_insert_with(|| json!({}));
+            if let Value::Object(m) = t {
+                m.insert("start_ms".into(), json!(first));
+            }
+        }
+    }
+    if let Some(t) = timing {
+        if let Some(start) = t.get("start_ms").and_then(Value::as_u64) {
+            scx.starts
+                .insert(id.clone(), u32::try_from(start).unwrap_or(u32::MAX));
+        }
         obj.insert("timing".into(), t);
     }
     if let Some(r) = num_f32(el, "rot").filter(|r| *r > 0.0 && *r < 360.0) {
@@ -317,6 +358,17 @@ fn frame(el: &El) -> Value {
 }
 
 /// When the object shows on its timeline: `start`, and an end unless it stays to the end.
+/// The earliest paragraph start (`parLst › p › tmCtxLst › paraTmCtx@start`), ms on
+/// the slide's timeline.
+fn paragraph_start(el: &El) -> Option<u32> {
+    el.child("parLst")?
+        .children("p")
+        .take(1000)
+        .filter_map(|p| p.child("tmCtxLst").and_then(first_child))
+        .filter_map(|c| ms(c, "start"))
+        .min()
+}
+
 fn timing(el: &El) -> Option<Value> {
     let ctx = el.child("tmCtxLst").and_then(first_child)?;
     let start = ms(ctx, "start").unwrap_or(0);
@@ -345,6 +397,7 @@ fn animation(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, effect: &El) -> Value {
         "spin" | "spinGrow" => ("spin", false),
         "swivel" => ("swivel", false),
         "bounce" => ("bounce", false),
+        "shpMask" => ("shape", false),
         other => {
             cx.report.note(
                 Some(scx.slide_no),
@@ -356,9 +409,27 @@ fn animation(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, effect: &El) -> Value {
     };
     let mut e = Map::new();
     e.insert("type".into(), json!(id));
-    let dir = effect.attr("dir").or(effect.attr("wd"));
-    if takes_side && let Some(side) = dir.and_then(side) {
+    // `dir` is often `none` while `wd` holds the wipe's side.
+    let dir = ["wd", "dir"]
+        .iter()
+        .find_map(|k| effect.attr(k).and_then(side));
+    if takes_side && let Some(side) = dir {
         e.insert("from".into(), json!(side));
+    }
+    if id == "shape" {
+        let shape = match effect.attr("mask") {
+            Some("box") => "box",
+            Some("diamond") => "diamond",
+            Some("plus") => "plus",
+            _ => "circle",
+        };
+        e.insert("shape".into(), json!(shape));
+        let inout = if effect.attr("maskDir") == Some("in") {
+            "in"
+        } else {
+            "out"
+        };
+        e.insert("inout".into(), json!(inout));
     }
     let duration = effect
         .attr("dur")
@@ -418,9 +489,23 @@ fn valign(el: &El) -> Option<&'static str> {
     }
 }
 
+/// The element's own horizontal alignment, used when its paragraphs set none.
+fn halign(el: &El) -> Option<&'static str> {
+    match el.attr("horzAlign")? {
+        "c" | "ctr" => Some("center"),
+        "r" => Some("right"),
+        _ => None,
+    }
+}
+
 fn styled(mut t: RichText, el: &El) -> Map<String, Value> {
     if let Some(v) = valign(el) {
         t.style.insert("valign".into(), json!(v));
+    }
+    if !t.style.contains_key("align")
+        && let Some(a) = halign(el)
+    {
+        t.style.insert("align".into(), json!(a));
     }
     let mut m = Map::new();
     m.insert("text".into(), json!(t.text));
@@ -502,10 +587,6 @@ fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El, shape: &str) -> Valu
             flag(p, "tile") == Some(true),
         ))
     });
-    let is_button = matches!(
-        el.name.as_str(),
-        "btn" | "btnPh" | "feedBackBtn" | "rsltBtn"
-    );
     let fill = match fill(bg, scx.palette) {
         Some(Some(c)) => to_hex(c),
         Some(None) => "#00000000".to_string(),
@@ -526,21 +607,101 @@ fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El, shape: &str) -> Valu
         m.insert("outline".into(), o);
     }
     if let Some(t) = rich(scx, el) {
-        let mut st = styled(t, el);
-        if is_button
-            && let Some(Value::Object(style)) = st.get_mut("style")
-            && !style.contains_key("align")
-        {
-            style.insert("align".into(), json!("center"));
-        }
-        if let Some(Value::Object(style)) = st.get_mut("style")
-            && !style.contains_key("valign")
-        {
-            style.insert("valign".into(), json!("middle"));
-        }
-        m.insert("text".into(), Value::Object(st));
+        m.insert("text".into(), shape_text(t, el));
+    }
+    if shape == "rounded_rectangle"
+        && let Some(r) = corner_fraction(el)
+    {
+        m.insert("adjust".into(), json!([r]));
     }
     Value::Object(m)
+}
+
+/// A shape's text: the element's alignment when the paragraphs set none (buttons
+/// centre by default), vertically centred unless the element says otherwise.
+fn shape_text(t: RichText, el: &El) -> Value {
+    let is_button = matches!(
+        el.name.as_str(),
+        "btn" | "btnPh" | "feedBackBtn" | "rsltBtn"
+    );
+    let mut st = styled(t, el);
+    if let Some(Value::Object(style)) = st.get_mut("style") {
+        if is_button && !style.contains_key("align") {
+            style.insert("align".into(), json!("center"));
+        }
+        if !style.contains_key("valign") {
+            style.insert("valign".into(), json!("middle"));
+        }
+    }
+    Value::Object(st)
+}
+
+/// Rounded corners (`rndC`) as the model's corner adjustment: a fraction of the
+/// shorter side, `0.5` fully round. Corners given in pixels (`usePc="false"`) are
+/// divided by the shorter side; the largest corner is kept.
+fn corner_fraction(el: &El) -> Option<f32> {
+    let c = el.child("rndC")?;
+    let r = ["rTL", "rTR", "rBL", "rBR"]
+        .iter()
+        .filter_map(|k| num_f32(c, k))
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .fold(None, |acc: Option<f32>, v| {
+            Some(acc.map_or(v, |a| a.max(v)))
+        })?;
+    let fraction = if flag(c, "usePc") == Some(false) {
+        let loc = el.child("loc");
+        let get = |k: &str| loc.and_then(|l| num_f32(l, k)).unwrap_or(0.0);
+        let short = (get("r") - get("l")).abs().min((get("b") - get("t")).abs());
+        if short < 1.0 {
+            return None;
+        }
+        r / short
+    } else {
+        r
+    };
+    Some(fraction.clamp(0.0, 0.5))
+}
+
+/// A `Normal` state that carries its own copy of the object replaces the base
+/// look: the published player draws the copy's fill and text, not the base's.
+fn apply_normal_state(scx: &SlideCx<'_>, el: &El, kind: &mut Value) {
+    let Some(copy) = el.child("stateLst").and_then(|list| {
+        list.elements()
+            .take(32)
+            .find(|s| state_name(s.attr("name").unwrap_or_default()) == "normal")
+            .and_then(|s| s.child("shapeLst"))
+            .and_then(first_child)
+    }) else {
+        return;
+    };
+    let Value::Object(k) = kind else { return };
+    match k.get("type").and_then(Value::as_str) {
+        Some("shape") => {
+            if k.get("fill_style").is_none() {
+                match fill(copy.child("bG"), scx.palette) {
+                    Some(Some(c)) => {
+                        k.insert("fill".into(), json!(to_hex(c)));
+                    }
+                    Some(None) => {
+                        k.insert("fill".into(), json!("#00000000"));
+                    }
+                    None => {}
+                }
+            }
+            if let Some(t) = rich(scx, copy) {
+                k.insert("text".into(), shape_text(t, el));
+            }
+        }
+        Some("text") => {
+            if let Some(t) = rich(scx, copy) {
+                for key in ["text", "style", "runs", "paragraphs"] {
+                    k.remove(key);
+                }
+                k.extend(styled(t, el));
+            }
+        }
+        _ => {}
+    }
 }
 
 fn line_kind(scx: &SlideCx<'_>, el: &El) -> Value {
@@ -785,16 +946,30 @@ fn motion_path(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El) {
         .and_then(iso_duration_ms)
         .unwrap_or(1000)
         .clamp(1, 60_000);
+    // A reversed path runs from its far end back to where the object sits, so the
+    // object arrives at its authored place.
+    let reversed = flag(el, "reverse") == Some(true);
+    let points = if reversed {
+        json!([{ "x": dx, "y": dy }, { "x": 0.0, "y": 0.0 }])
+    } else {
+        json!([{ "x": 0.0, "y": 0.0 }, { "x": dx, "y": dy }])
+    };
     let value = json!({
-        "points": [{ "x": 0.0, "y": 0.0 }, { "x": dx, "y": dy }],
+        "points": points,
         "duration_ms": duration,
         "easing": easing(el),
         "relative": true,
+    });
+    let arrive = reversed.then_some(Arrival {
+        offset: (dx, dy),
+        duration_ms: duration,
+        easing: easing(el),
     });
     scx.pending_paths.push(PendingPath {
         target_guid: target.to_string(),
         path_guid: path.to_string(),
         value,
+        arrive,
     });
 }
 
@@ -820,6 +995,13 @@ pub(crate) fn attach_paths(
         else {
             continue;
         };
+        if let Some(arrival) = p.arrive
+            && let Some(i) = starter_trigger(scx, &obj_id, &p.path_guid)
+            && fold_arrival(obj, arrival)
+        {
+            scx.triggers.remove(i);
+            continue;
+        }
         let path_id = scx.new_id("path", None);
         let mut value = p.value;
         if let Value::Object(m) = &mut value {
@@ -835,6 +1017,89 @@ pub(crate) fn attach_paths(
         }
         scx.paths.insert(p.path_guid, (obj_id, path_id));
     }
+}
+
+/// The only trigger that uses path `path_guid`, when it is the object's own "move
+/// when my timeline starts" with no delay, condition or other owner.
+fn starter_trigger(scx: &SlideCx<'_>, obj_id: &str, path_guid: &str) -> Option<usize> {
+    let uses = |t: &PendingTrigger<'_>| {
+        t.trig
+            .child("data")
+            .and_then(|d| d.child("other"))
+            .and_then(|o| guid(o, "motionPathG"))
+            == Some(path_guid)
+    };
+    let mut found = scx.triggers.iter().enumerate().filter(|(_, t)| uses(t));
+    let (i, t) = found.next()?;
+    if found.next().is_some() {
+        return None;
+    }
+    let data = t.trig.child("data")?;
+    let immediate = data
+        .child("other")
+        .and_then(|o| o.attr("time"))
+        .and_then(iso_duration_ms)
+        .unwrap_or(0)
+        == 0;
+    let unconditional = t
+        .trig
+        .child("condLst")
+        .is_none_or(|c| c.elements().next().is_none());
+    (t.owner.as_deref() == Some(obj_id)
+        && data.attr("event") == Some("OnStart")
+        && data.attr("action") == Some("Move")
+        && flag(data, "enabled") != Some(false)
+        && immediate
+        && unconditional)
+        .then_some(i)
+}
+
+/// Fold a path that brings the object in as it appears into its entrance, as the
+/// published player does: a wipe that also travels is Peek in (from the wipe's
+/// side), a fade or no entrance that travels is Float in (from where the object
+/// comes). False, leaving the path as it is, for any other entrance.
+fn fold_arrival(obj: &mut Value, a: Arrival) -> bool {
+    let entrance = obj.get("entrance");
+    let effect = entrance
+        .and_then(|e| e.get("effect"))
+        .and_then(|e| e.get("type"))
+        .and_then(Value::as_str);
+    let (dx, dy) = a.offset;
+    let comes_from = if dx.abs() >= dy.abs() {
+        if dx < 0.0 { "left" } else { "right" }
+    } else if dy < 0.0 {
+        "top"
+    } else {
+        "bottom"
+    };
+    let (id, from) = match effect {
+        Some("wipe") => {
+            let side = entrance
+                .and_then(|e| e.get("effect"))
+                .and_then(|e| e.get("from"))
+                .and_then(Value::as_str)
+                .filter(|s| matches!(*s, "left" | "right" | "top" | "bottom"))
+                .unwrap_or(comes_from);
+            ("peek", side.to_string())
+        }
+        Some("fade") | None => ("float", comes_from.to_string()),
+        _ => return false,
+    };
+    let own = entrance
+        .and_then(|e| e.get("duration_ms"))
+        .and_then(Value::as_u64)
+        .and_then(|d| u32::try_from(d).ok())
+        .unwrap_or(0);
+    let Value::Object(o) = obj else { return false };
+    o.insert(
+        "entrance".into(),
+        json!({
+            "effect": { "type": id, "from": from },
+            "duration_ms": own.max(a.duration_ms).clamp(1, 60_000),
+            "easing": a.easing,
+        }),
+    );
+    true
 }
 
 /// Most points kept when flattening a vector outline (the model's limit is 2000).

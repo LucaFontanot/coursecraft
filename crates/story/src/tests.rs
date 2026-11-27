@@ -174,10 +174,7 @@ fn rich_text_keeps_size_colour_weight_alignment_and_timing() {
         panic!("title is not text: {:?}", title.kind);
     };
     assert_eq!(text, "Hello");
-    assert!(
-        (style.size - 24.0).abs() < 0.01,
-        "points carry over unchanged"
-    );
+    assert!((style.size - 32.0).abs() < 0.01, "24 pt is 32 slide px");
     assert_eq!(style.color.0, "#112233");
     assert!(style.bold);
     assert_eq!(format!("{:?}", style.align), "Center");
@@ -448,5 +445,120 @@ fn slides_inherit_the_background_of_their_layout_or_master() {
         bg(&fill("445566"), &fill("112233")),
         "#445566",
         "the slide's own"
+    );
+}
+
+/// A pill button whose Normal state carries its own look, and a text that flies in
+/// along a reversed path with letter spacing.
+fn styled_package() -> Vec<u8> {
+    let normal = esc(
+        r##"<Document><Content><Block><Style /><Span Text="Start"><Style FontSize="10" ForegroundColor="#000000" /></Span></Block></Content></Document>"##,
+    );
+    let base = esc(
+        r##"<Document><Content><Block><Style /><Span Text="Old"><Style FontSize="10" /></Span></Block></Content></Document>"##,
+    );
+    let spaced = esc(
+        r##"<Document><Content><Block><Style Justification="Left" /><Span Text="SPACED"><Style FontSize="15" FontIsItalic="True" Spacing="3" /></Span></Block></Content></Document>"##,
+    );
+    let slide = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="S"><shapeLst>
+  <roundRect g="b1" name="Pill" initState="Normal" horzAlign="c" vertAlign="m">
+    <stateLst>
+      <state name="Normal"><shapeLst><roundRect><bG><solidFill><clr><srgbClr val="FFC20D" /></clr></solidFill></bG><text>{normal}</text></roundRect></shapeLst></state>
+      <state name="Hover"><shapeLst><roundRect><bG><solidFill><clr><srgbClr val="FFE905" /></clr></solidFill></bG></roundRect></shapeLst></state>
+    </stateLst>
+    <bG><solidFill><clr><srgbClr val="FFEA00" /></clr></solidFill></bG>
+    <loc l="0" t="0" r="372" b="72" /><text>{base}</text>
+    <rndC rTL="0.5" rTR="0.5" rBL="0.5" rBR="0.5" usePc="true" /></roundRect>
+  <textBox g="t1" name="Spaced"><loc l="100" t="200" r="600" b="260" /><text>{spaced}</text></textBox>
+  <linePath g="m1" shapeG="t1" aniDur="PT1S" reverse="true"><loc l="0" t="0" r="0" b="90" /></linePath>
+  <textBox g="t2" name="Peek"><tmCtxLst><txtTmCtx start="1000" dur="2000" /></tmCtxLst><loc l="100" t="300" r="600" b="360" /><text>{spaced}</text>
+    <animEffect><entr><wipe dur="PT0.5S" lvl="txt1" dir="none" wd="t" /></entr></animEffect>
+    <parLst><p><tmCtxLst><paraTmCtx start="2250" dur="750" /></tmCtxLst></p></parLst>
+    <trigLst><trig type="user"><data event="OnStart" action="Move"><other moveG="t2" motionPathG="m2" time="PT0S" /></data><condLst /></trig></trigLst></textBox>
+  <linePath g="m2" shapeG="t2" aniDur="PT1S" reverse="true" easingType="cubic" easingDir="out"><loc l="0" t="0" r="1" b="-88" /></linePath>
+</shapeLst>
+<trigLst><trig type="user"><data event="OnTimelineStart" action="moveOnPath"><other motionPathG="m1" /></data></trig></trigLst>
+</sld>"#
+    );
+    zip(&[
+        ("story/story.xml", story_xml(&md5_hex(PNG_1X1), PNG_1X1.len()).into_bytes()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="RslideA" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="RslideB" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide.into_bytes()),
+        ("story/slides/slide2.xml", slide_b().into_bytes()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ])
+}
+
+#[test]
+fn the_normal_state_gives_the_look_and_rounded_corners_carry_over() {
+    let c = import_story(&styled_package(), "T").unwrap().course;
+    let pill = &c.scenes[0].slides[0].objects[0];
+    let ObjectKind::Shape {
+        fill, text, adjust, ..
+    } = &pill.kind
+    else {
+        panic!("pill is not a shape: {:?}", pill.kind);
+    };
+    assert_eq!(fill.0, "#FFC20D", "the Normal state's fill, not the base's");
+    assert_eq!(adjust, &vec![0.5]);
+    let text = text.as_ref().unwrap();
+    assert_eq!(text.text, "Start");
+    assert_eq!(
+        format!("{:?}", text.style.align),
+        "Center",
+        "from horzAlign"
+    );
+    let hover = pill.states.iter().find(|s| s.name == "hover").unwrap();
+    assert_eq!(hover.fill.as_ref().unwrap().0, "#FFE905");
+}
+
+#[test]
+fn spacing_is_in_points_and_a_reversed_path_arrives_where_the_object_sits() {
+    let c = import_story(&styled_package(), "T").unwrap().course;
+    let t = &c.scenes[0].slides[0].objects[1];
+    let ObjectKind::Text { style, .. } = &t.kind else {
+        panic!("not text");
+    };
+    assert!((style.size - 20.0).abs() < 0.01);
+    assert!((style.letter_spacing - 4.0).abs() < 0.01);
+    assert!(style.italic);
+    let path = &t.motion_paths[0];
+    assert_eq!((path.points[0].x, path.points[0].y), (0.0, 90.0));
+    assert_eq!((path.points[1].x, path.points[1].y), (0.0, 0.0));
+}
+
+#[test]
+fn a_path_that_brings_its_object_in_becomes_the_entrance() {
+    let c = import_story(&styled_package(), "T").unwrap().course;
+    let slide = &c.scenes[0].slides[0];
+    let t = &slide.objects[2];
+    let entrance = t.entrance.as_ref().unwrap();
+    assert_eq!(entrance.effect.id, "peek", "a wipe that travels");
+    assert_eq!(
+        format!("{:?}", entrance.effect.from),
+        "Some(Top)",
+        "the wipe's side comes from wd"
+    );
+    assert_eq!(entrance.duration_ms, 1000, "the longer of the two");
+    assert_eq!(
+        t.timing.start_ms, 2250,
+        "played by paragraph, it starts with its first paragraph"
+    );
+    assert!(t.motion_paths.is_empty());
+    assert!(
+        !slide
+            .triggers
+            .iter()
+            .any(|tr| format!("{:?}", tr.action).contains("MoveOnPath")
+                && format!("{:?}", tr.action).contains(&t.id)),
+        "the move trigger is folded too"
     );
 }
