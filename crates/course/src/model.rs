@@ -303,6 +303,7 @@ pub fn is_valid_trigger_key(key: &str) -> bool {
 /// Built-in read-only variable names and kinds (see `docs/spec/triggers.md`).
 pub const BUILTIN_VARIABLES: &[(&str, ValueKind)] = &[
     ("Course.SlideNumber", ValueKind::Number),
+    ("Scene.Number", ValueKind::Number),
     ("Scene.SlideNumber", ValueKind::Number),
     ("Course.TotalSlides", ValueKind::Number),
     ("Course.Progress", ValueKind::Number),

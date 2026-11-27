@@ -363,7 +363,15 @@ pub(crate) fn run(
             scale,
             ..fonts.clone()
         };
-        let slide = convert_slide(&mut cx, root, n.saturating_add(1), &id, palette, &fonts);
+        let slide = convert_slide(
+            &mut cx,
+            root,
+            masters.parts(layout).map(|(_, m, l)| (m, l)),
+            n.saturating_add(1),
+            &id,
+            palette,
+            &fonts,
+        );
         let mut slide = with_background(slide, background);
         if let Some((li, master, layout_el)) = masters.parts(layout) {
             let (mid, per_slide) = master_for.entry(li).or_insert_with(|| {
@@ -463,6 +471,7 @@ fn builtin_equivalent(name: &str) -> Option<&'static str> {
         "Project.SlideNumber" | "Menu.SlideNumber" => "Course.SlideNumber",
         "Project.TotalSlides" | "Menu.TotalSlides" => "Course.TotalSlides",
         "Scene.SlideNumber" => "Scene.SlideNumber",
+        "Project.SceneNumber" => "Scene.Number",
         "Slide.ElapsedTime" => "Slide.ElapsedMs",
         n if n.ends_with(".ScorePoints") => "Course.ScorePoints",
         n if n.ends_with(".ScorePercent") => "Course.ScorePercent",
@@ -738,15 +747,27 @@ fn duration(el: &El) -> u32 {
         .clamp(100, 3_600_000)
 }
 
-fn convert_slide(
+fn convert_slide<'a>(
     cx: &mut Ctx<'_>,
-    root: &El,
+    root: &'a El,
+    parts: Option<(&'a El, &'a El)>,
     slide_no: usize,
     id: &str,
-    palette: &Palette,
-    fonts: &Fonts,
+    palette: &'a Palette,
+    fonts: &'a Fonts,
 ) -> Value {
     let mut scx = SlideCx::new(slide_no, palette, fonts);
+    if let Some((_, layout)) = parts {
+        for ph in layout
+            .child("shapeLst")
+            .into_iter()
+            .flat_map(|l| l.children("ph"))
+        {
+            if let Some(g) = guid(ph, "g") {
+                scx.placeholders.insert(g, ph);
+            }
+        }
+    }
     if root.name == "bankSld" {
         cx.report.note(
             Some(slide_no),
@@ -778,6 +799,20 @@ fn convert_slide(
             });
         }
     }
+    // The master's and the layout's own triggers run on every slide made from the
+    // layout, before the slide's own.
+    let inherited: Vec<objects::PendingTrigger<'a>> = parts
+        .into_iter()
+        .flat_map(|(m, l)| [m, l])
+        .flat_map(|e| e.child("trigLst"))
+        .flat_map(|t| t.children("trig"))
+        .map(|trig| objects::PendingTrigger {
+            layer: None,
+            owner: None,
+            trig,
+        })
+        .collect();
+    scx.triggers.splice(0..0, inherited);
     for trig in root
         .child("trigLst")
         .into_iter()

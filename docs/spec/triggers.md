@@ -412,6 +412,7 @@ The runtime provides read-only built-in variables computed on read from `PlayerS
 | Name | Type | Value |
 |---|---|---|
 | `Course.SlideNumber` | number | 1-based play-order index of the current slide (0 before `start`) |
+| `Scene.Number` | number | 1-based position of the current slide's scene in `scenes` (0 before `start`); a drawn bank question is in the scene it is drawn into |
 | `Scene.SlideNumber` | number | 1-based position of the current slide among the play-order slides of its scene (0 before `start`); drawn bank questions count in the scene they are drawn into |
 | `Course.TotalSlides` | number | number of slides in play order |
 | `Course.Progress` | number | `floor(visited slides * 100 / total slides)`, 0–100 (0 when there are no slides) |

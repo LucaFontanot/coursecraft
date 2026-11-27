@@ -64,6 +64,9 @@ pub(crate) struct SlideCx<'a> {
     /// Converting a master's and layout's own objects: layout placeholders are
     /// left out and ids start with `m`, so they never meet a slide's ids.
     pub(crate) in_master: bool,
+    /// The slide layout's placeholders by GUID: a slide object linked to one by a
+    /// `ph@g` child takes the alignment it leaves unset (`not`) from it.
+    pub(crate) placeholders: HashMap<&'a str, &'a El>,
     counter: u32,
 }
 
@@ -82,6 +85,7 @@ impl<'a> SlideCx<'a> {
             pending_paths: Vec::new(),
             triggers: Vec::new(),
             in_master: false,
+            placeholders: HashMap::new(),
             counter: 0,
         }
     }
@@ -569,8 +573,22 @@ fn rich(scx: &SlideCx<'_>, el: &El) -> Option<RichText> {
     None
 }
 
-fn valign(el: &El) -> Option<&'static str> {
-    match el.attr("vertAlign")? {
+/// The layout placeholder `el` is made from, when it names one.
+fn placeholder<'a>(scx: &SlideCx<'a>, el: &El) -> Option<&'a El> {
+    let g = el.child("ph").and_then(|p| guid(p, "g"))?;
+    scx.placeholders.get(g).copied()
+}
+
+/// `el`'s own value for `key`, else its placeholder's when `el` leaves it unset (`not`).
+fn own_or_placeholder<'e>(el: &'e El, ph: Option<&'e El>, key: &str) -> Option<&'e str> {
+    let set = |v: &&str| !v.is_empty() && *v != "not";
+    el.attr(key)
+        .filter(set)
+        .or_else(|| ph.and_then(|p| p.attr(key)).filter(set))
+}
+
+fn valign(el: &El, ph: Option<&El>) -> Option<&'static str> {
+    match own_or_placeholder(el, ph, "vertAlign")? {
         "m" | "ctr" => Some("middle"),
         "b" => Some("bottom"),
         _ => None,
@@ -578,20 +596,20 @@ fn valign(el: &El) -> Option<&'static str> {
 }
 
 /// The element's own horizontal alignment, used when its paragraphs set none.
-fn halign(el: &El) -> Option<&'static str> {
-    match el.attr("horzAlign")? {
+fn halign(el: &El, ph: Option<&El>) -> Option<&'static str> {
+    match own_or_placeholder(el, ph, "horzAlign")? {
         "c" | "ctr" => Some("center"),
         "r" => Some("right"),
         _ => None,
     }
 }
 
-fn styled(mut t: RichText, el: &El) -> Map<String, Value> {
-    if let Some(v) = valign(el) {
+fn styled(mut t: RichText, el: &El, ph: Option<&El>) -> Map<String, Value> {
+    if let Some(v) = valign(el, ph) {
         t.style.insert("valign".into(), json!(v));
     }
     if !t.style.contains_key("align")
-        && let Some(a) = halign(el)
+        && let Some(a) = halign(el, ph)
     {
         t.style.insert("align".into(), json!(a));
     }
@@ -612,7 +630,7 @@ fn styled(mut t: RichText, el: &El) -> Map<String, Value> {
 
 fn text_kind(scx: &SlideCx<'_>, el: &El) -> Option<Value> {
     let t = rich(scx, el)?;
-    let mut m = styled(t, el);
+    let mut m = styled(t, el, placeholder(scx, el));
     m.insert("type".into(), json!("text"));
     Some(Value::Object(m))
 }
@@ -698,7 +716,7 @@ fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El, shape: &str) -> Valu
         m.insert("outline".into(), o);
     }
     if let Some(t) = rich(scx, el) {
-        m.insert("text".into(), shape_text(t, el));
+        m.insert("text".into(), shape_text(t, el, placeholder(scx, el)));
     }
     if shape == "rounded_rectangle"
         && let Some(r) = corner_fraction(el)
@@ -710,12 +728,12 @@ fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El, shape: &str) -> Valu
 
 /// A shape's text: the element's alignment when the paragraphs set none (buttons
 /// centre by default), vertically centred unless the element says otherwise.
-fn shape_text(t: RichText, el: &El) -> Value {
+fn shape_text(t: RichText, el: &El, ph: Option<&El>) -> Value {
     let is_button = matches!(
         el.name.as_str(),
         "btn" | "btnPh" | "feedBackBtn" | "rsltBtn"
     );
-    let mut st = styled(t, el);
+    let mut st = styled(t, el, ph);
     if let Some(Value::Object(style)) = st.get_mut("style") {
         if is_button && !style.contains_key("align") {
             style.insert("align".into(), json!("center"));
@@ -780,7 +798,7 @@ fn apply_normal_state(scx: &SlideCx<'_>, el: &El, kind: &mut Value) {
                 }
             }
             if let Some(t) = rich(scx, copy) {
-                k.insert("text".into(), shape_text(t, el));
+                k.insert("text".into(), shape_text(t, el, placeholder(scx, el)));
             }
         }
         Some("text") => {
@@ -788,7 +806,7 @@ fn apply_normal_state(scx: &SlideCx<'_>, el: &El, kind: &mut Value) {
                 for key in ["text", "style", "runs", "paragraphs"] {
                     k.remove(key);
                 }
-                k.extend(styled(t, el));
+                k.extend(styled(t, el, placeholder(scx, el)));
             }
         }
         _ => {}

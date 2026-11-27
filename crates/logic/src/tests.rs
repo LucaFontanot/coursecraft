@@ -14147,8 +14147,10 @@ fn scene_slide_number_restarts_in_each_scene() {
     c.scenes.push(second);
     let mut p = Player::new(&c).expect("player");
     assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(0.0)));
+    assert_eq!(p.value("Scene.Number"), Some(Value::Number(0.0)));
     p.handle(&Input::Start);
     assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(1.0)));
+    assert_eq!(p.value("Scene.Number"), Some(Value::Number(1.0)));
     p.handle(&Input::Tick { ms: 1000 });
     p.handle(&click("btn-start"));
     assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(2.0)));
@@ -14158,4 +14160,5 @@ fn scene_slide_number_restarts_in_each_scene() {
     p.handle(&click("btn-next"));
     assert_eq!(p.value("Course.SlideNumber"), Some(Value::Number(3.0)));
     assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(1.0)));
+    assert_eq!(p.value("Scene.Number"), Some(Value::Number(2.0)));
 }

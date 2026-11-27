@@ -1841,12 +1841,12 @@ impl<'c> Player<'c> {
         (raw, max)
     }
 
-    /// 1-based position of the current slide among the play-order slides of its
-    /// scene (0 before `start`). Drawn bank questions count in the scene they are
-    /// drawn into.
-    fn scene_slide_number(&self) -> u32 {
+    /// The current slide's scene (1-based, in course order) and its 1-based position
+    /// among the play-order slides of that scene; both 0 before `start`. A drawn bank
+    /// question belongs to the scene it is drawn into.
+    fn scene_position(&self) -> (u32, u32) {
         if !self.st.started {
-            return 0;
+            return (0, 0);
         }
         let scene_of = |slide: &Slide| {
             self.course
@@ -1854,11 +1854,9 @@ impl<'c> Player<'c> {
                 .iter()
                 .position(|sc| sc.slides.iter().any(|s| s.id == slide.id))
         };
-        let Some(played) = self
-            .slides
-            .get(..=self.st.slide.min(self.slides.len().saturating_sub(1)))
-        else {
-            return 0;
+        let last = self.st.slide.min(self.slides.len().saturating_sub(1));
+        let Some(played) = self.slides.get(..=last) else {
+            return (0, 0);
         };
         let mut scene = None;
         let mut n: u32 = 0;
@@ -1870,7 +1868,10 @@ impl<'c> Player<'c> {
             }
             n = n.saturating_add(1);
         }
-        n
+        let number = scene
+            .and_then(|i| u32::try_from(i.saturating_add(1)).ok())
+            .unwrap_or(0);
+        (number, n)
     }
 
     /// Read a variable value, resolving built-in variables or user variables.
@@ -1885,7 +1886,8 @@ impl<'c> Player<'c> {
                 };
                 Some(Value::Number(num))
             }
-            "Scene.SlideNumber" => Some(Value::Number(f64::from(self.scene_slide_number()))),
+            "Scene.Number" => Some(Value::Number(f64::from(self.scene_position().0))),
+            "Scene.SlideNumber" => Some(Value::Number(f64::from(self.scene_position().1))),
             "Course.TotalSlides" => Some(Value::Number(self.slides.len() as f64)),
             "Course.Progress" => {
                 let total = self.slides.len() as u64;

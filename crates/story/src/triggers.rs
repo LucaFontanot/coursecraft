@@ -365,9 +365,14 @@ fn set_variable(cx: &mut Ctx<'_>, other: Option<&El>) -> Res<Value> {
     m.insert("op".into(), json!(op));
     if op != "toggle" {
         let value = if flag(other, "useVar") == Some(true) {
-            let source = other
-                .attr("varVal1")
-                .and_then(|v| cx.variable_name(v).or_else(|| cx.variable_by_name(v)))
+            // The source variable is named by GUID in `var1G`, or in `varVal1`.
+            let source = guid(other, "var1G")
+                .and_then(|g| cx.variable_name(g))
+                .or_else(|| {
+                    other
+                        .attr("varVal1")
+                        .and_then(|v| cx.variable_name(v).or_else(|| cx.variable_by_name(v)))
+                })
                 .map_or_else(|| skip("set from an unknown variable"), Ok)?;
             json!({ "variable": source })
         } else {

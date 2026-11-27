@@ -34,7 +34,7 @@ validation"), so an unusual project still opens.
 |---|---|---|
 | core properties title | `title` | falls back to the file name |
 | project setting 15 (`sz`) | `slide_size` | slide units are pixels; kept 1:1 |
-| `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, `Scene.SlideNumber` → `Scene.SlideNumber`, …) |
+| `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, `Scene.SlideNumber` → `Scene.SlideNumber`, `Project.SceneNumber` → `Scene.Number`, …); the master's and layout's triggers run on every slide made from the layout, before its own; a slide object linked to a layout placeholder (`ph@g`) takes the alignment it leaves `not` from it |
 | `sceneLst/scene` › `sldIdLst` | `scenes[].slides` in order | slide ids `slide1…` in play order |
 | slide `name`, `tmProps@min`, `note`, `trans`, `bg/solidFill` | `title`, `duration_ms`, `notes`, `transition`, `background` | no slide fill: the layout's `bg/solidFill`, else the master's; layout found by `internalG` (or `g`) |
 | `textBox`, `ph`, `feedbackTextBox` | `text` | rich text → style, runs and paragraphs (bullets, numbering, spacing, letter spacing, alignment); points become slide px (× 4/3). The per-paragraph `parLst` documents win over `text`, read in text order (`p@start`, the list is not always in that order) without each paragraph's own trailing break; padding comes from `bounds`; objects with only `text` get the project's measured size ratio between the two |
