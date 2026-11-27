@@ -377,3 +377,76 @@ fn looks_like_story_checks_for_the_project_part() {
     assert!(!crate::looks_like_story(&zip(&[("a.txt", b"a".to_vec())])));
     assert!(!crate::looks_like_story(b"nope"));
 }
+
+/// A project whose only slide names its layout by the layout's `internalG`; the
+/// slide, the layout and the master each may paint a background.
+fn themed_package(slide_bg: &str, layout_bg: &str) -> Vec<u8> {
+    let rels = |body: &str| {
+        format!(
+            r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{body}</Relationships>"#
+        )
+        .into_bytes()
+    };
+    zip(&[
+        (
+            "_rels/.rels",
+            rels(r#"<Relationship Type="main" Target="/story/story.xml" Id="R1" />"#),
+        ),
+        (
+            "story/story.xml",
+            br#"<story id="p"><sceneLst><scene g="s1" name="S"><sldIdLst><sldId>Rs</sldId></sldIdLst></scene></sceneLst></story>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            rels(
+                r#"<Relationship Type="slide" Target="/story/slides/slide.xml" Id="Rs" /><Relationship Type="theme" Target="/story/theme/theme.xml" Id="Rt" />"#,
+            ),
+        ),
+        ("story/theme/theme.xml", b"<theme />".to_vec()),
+        (
+            "story/theme/_rels/theme.xml.rels",
+            rels(
+                r#"<Relationship Type="slideMaster" Target="/story/slideMasters/slideMaster.xml" Id="Rm0" /><Relationship Type="slideMaster" Target="/story/slideMasters/slideMaster2.xml" Id="Rm" />"#,
+            ),
+        ),
+        (
+            "story/slideMasters/slideMaster.xml",
+            br#"<master g="m0"><bg><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill></bg></master>"#.to_vec(),
+        ),
+        (
+            "story/slideMasters/slideMaster2.xml",
+            br#"<master g="m1"><bg><solidFill><clr><schemeClr val="dk2" /></clr></solidFill></bg><clrLst><dk2><srgbClr val="001F35" /></dk2></clrLst></master>"#.to_vec(),
+        ),
+        (
+            "story/slideMasters/_rels/slideMaster2.xml.rels",
+            rels(r#"<Relationship Type="slideLayout" Target="/story/slideLayouts/slideLayout.xml" Id="Rl" />"#),
+        ),
+        (
+            "story/slideLayouts/slideLayout.xml",
+            format!(r#"<layout g="66666666-0000-0000-0000-000000000001" internalG="66666666-0000-0000-0000-000000000002"><bg>{layout_bg}</bg></layout>"#).into_bytes(),
+        ),
+        (
+            "story/slides/slide.xml",
+            format!(r#"<sld g="{SLIDE_A}" layoutG="66666666-0000-0000-0000-000000000002" name="A"><bg>{slide_bg}</bg><shapeLst /></sld>"#).into_bytes(),
+        ),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ])
+}
+
+#[test]
+fn slides_inherit_the_background_of_their_layout_or_master() {
+    let bg = |slide: &str, layout: &str| {
+        let c = import_story(&themed_package(slide, layout), "T")
+            .unwrap()
+            .course;
+        c.scenes[0].slides[0].background.clone().unwrap().0
+    };
+    let fill = |hex: &str| format!(r#"<solidFill><clr><srgbClr val="{hex}" /></clr></solidFill>"#);
+    assert_eq!(bg("", ""), "#001F35", "the master's, in its own palette");
+    assert_eq!(bg("", &fill("112233")), "#112233", "the layout's");
+    assert_eq!(
+        bg(&fill("445566"), &fill("112233")),
+        "#445566",
+        "the slide's own"
+    );
+}

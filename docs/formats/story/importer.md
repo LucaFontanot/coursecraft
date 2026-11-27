@@ -36,18 +36,18 @@ validation"), so an unusual project still opens.
 | project setting 15 (`sz`) | `slide_size` | slide units are points; kept 1:1 |
 | `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, …) |
 | `sceneLst/scene` › `sldIdLst` | `scenes[].slides` in order | slide ids `slide1…` in play order |
-| slide `name`, `tmProps@min`, `note`, `trans`, `bg/solidFill` | `title`, `duration_ms`, `notes`, `transition`, `background` | |
-| `textBox`, `ph`, `feedbackTextBox` | `text` | rich text → style, runs and paragraphs (bullets, numbering, spacing, alignment) |
+| slide `name`, `tmProps@min`, `note`, `trans`, `bg/solidFill` | `title`, `duration_ms`, `notes`, `transition`, `background` | no slide fill: the layout's `bg/solidFill`, else the master's; layout found by `internalG` (or `g`) |
+| `textBox`, `ph`, `feedbackTextBox` | `text` | rich text → style, runs and paragraphs (bullets, numbering, spacing, alignment). The per-paragraph `parLst` documents win over `text`; objects with only `text` get the project's measured size ratio between the two |
 | `rect`, `roundRect`, `oval`, `triangle`, `star`, … | `shape` | element name → DrawingML preset → `shape_kind_for_ooxml`; solid fill, gradient (first stop), picture fill, outline, text |
 | `btn`, `btnPh`, `feedBackBtn`, `rsltBtn` | `shape` (`rounded_rectangle`) with centred text | |
 | `line` | `shape` line kinds | |
 | `clkAreaRect` | transparent `rectangle` | still takes clicks |
 | `importedVector` | `path` with `subpaths`, even-odd fill | GDI+ path points flattened, Béziers in 8 steps |
-| `pic`, `char` | `image` | file through the media library hash; alt text kept. EMF and WMF clip art becomes an SVG that keeps its vectors (`coursecraft_media::metafile_to_svg`); records it cannot play and characters no font draws are reported |
+| `pic`, `char` | `image` | file through the media library hash; alt text kept, except alt text that is only a file path (it names a machine and its user). EMF and WMF clip art becomes an SVG that keeps its vectors (`coursecraft_media::metafile_to_svg`); records it cannot play and characters no font draws are reported |
 | `sound`, `tts` | `audio` (autoplay, volume) | |
 | `video` | `video` (autoplay) | |
 | `textEntry`, `slider`, `dial` | `text_entry`, `slider`, `dial` | bound to the converted variable |
-| `group` | `groups` record and `group` on members | |
+| `group` | `groups` record and `group` on members | objects in drawing order: the group tree, each level by `zOrder` |
 | `stateLst` | `states` | non-Normal states with the fill and text that differ; at most 32 |
 | `animEffect › entr / exit` | `entrance` / `exit` | `fade`, `fly`→`fly_in`, `float`→`rise`, `growShrink`→`grow`, `wipe`, `split`, `wheel`, `zoom`, `spin`, `swivel`, `bounce`; others play as fade |
 | `linePath` | `motion_paths` on the moved object | relative two-point path |

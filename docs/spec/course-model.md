@@ -308,7 +308,8 @@ An author can add TrueType or OpenType files with File ▸ Add font…, or throu
 - `TextStyle.font`, `TextRun.font` and `Theme.font` may name `Inter`, a registered course family, or (on desktop) an installed system font. A run's `font` overrides its style. Rendering resolves a family in order:
   1. course-embedded face (exact `(family, bold, italic)`, then `regular`),
   2. installed system face on desktop (exact `(family, bold, italic)`, then `regular`; absent in the web player),
-  3. `Inter` (exact bold/italic, then regular).
+  3. when the name ends in a weight word (`ExtraBold`, `SemiBold`, `Bold`, `Black`, `Light`, `Medium`…, after a space or hyphen) and steps 1–2 found nothing, the base family resolved again from step 1, drawn bold for the heavy words (`Montserrat ExtraBold` → `Montserrat`, bold),
+  4. `Inter` (exact bold/italic, then regular).
   An unknown or missing family renders in `Inter`.
 - Fonts are media: they are kept by `.ccraft` save/load, checked for missing files, and shipped by every publish standard. At publish on desktop, installed system font faces used by the course's text (whose OS/2 `fsType` permits embedding) are auto-embedded into the published package; restricted or missing fonts are warned (`Learners without <font> will see Inter.`) along with `Font licences are your responsibility.`. The player loads embedded fonts from `media/`.
 - `course.add_font` takes `{src, family, style}` and is undoable. `course.remove_font` takes `{family, style?}` or `{src}` and is undoable. Removing a font used by text is confirmed by the editor first; that text then falls back to Inter.

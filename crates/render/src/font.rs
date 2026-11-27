@@ -678,6 +678,11 @@ pub fn slide_font_named(
         if family_exists(ctx, &sys_regular) {
             return FontId::new(size, sys_regular);
         }
+        // No font has the full name: a weight in the name (`Montserrat ExtraBold`)
+        // becomes the base family drawn bold.
+        if let Some((base, heavy)) = coursecraft_course::split_font_weight(name) {
+            return slide_font_named(ctx, Some(base), bold || heavy, italic, size);
+        }
     }
 
     let target = FontFamily::Name(inter_family(bold, italic).into());
@@ -817,6 +822,14 @@ mod tests {
             assert_eq!(inter.family, FontFamily::Name("inter-bold".into()));
             let fallback = slide_font_named(&ctx, Some("UnknownFont"), false, false, 18.0);
             assert_eq!(fallback.family, FontFamily::Name("inter".into()));
+            // A weight in an unknown name: the base family, drawn bold.
+            let weighted = slide_font_named(&ctx, Some("CustomBrand Light"), false, false, 18.0);
+            assert_eq!(
+                weighted.family,
+                course_face_family("CustomBrand", FontStyle::Regular)
+            );
+            let heavy = slide_font_named(&ctx, Some("UnknownFont ExtraBold"), false, false, 18.0);
+            assert_eq!(heavy.family, FontFamily::Name("inter-bold".into()));
         }
 
         #[cfg(debug_assertions)]

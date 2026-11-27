@@ -349,11 +349,17 @@ pub(crate) fn run(
     }
     note_banks(&mut cx, &story);
 
+    let scale = text::size_scale(planned.iter().map(|(_, _, root)| root)).unwrap_or(1.0);
     let mut scene_slides: Vec<Vec<Value>> = vec![Vec::new(); scenes.len()];
     for (n, (si, _part, root)) in planned.iter().enumerate() {
         let id = format!("slide{}", n.saturating_add(1));
-        let (palette, fonts) = masters.for_layout(guid(root, "layoutG"));
-        let slide = convert_slide(&mut cx, root, n.saturating_add(1), &id, palette, fonts);
+        let (palette, fonts, background) = masters.for_layout(guid(root, "layoutG"));
+        let fonts = Fonts {
+            scale,
+            ..fonts.clone()
+        };
+        let slide = convert_slide(&mut cx, root, n.saturating_add(1), &id, palette, &fonts);
+        let slide = with_background(slide, background);
         if let Some(list) = scene_slides.get_mut(*si) {
             list.push(slide);
         }
@@ -536,11 +542,30 @@ fn note_banks(cx: &mut Ctx<'_>, story: &El) {
     }
 }
 
-/// Masters' colours and fonts, found from each layout's GUID.
+/// Masters' colours, fonts and backgrounds, found from each layout's GUID.
 struct Masters {
-    list: Vec<(Palette, Fonts)>,
-    by_layout: HashMap<String, usize>,
-    fallback: (Palette, Fonts),
+    list: Vec<(Palette, Fonts, Option<String>)>,
+    /// Layout GUID → (master index, the layout's own background colour).
+    by_layout: HashMap<String, (usize, Option<String>)>,
+    fallback: (Palette, Fonts, Option<String>),
+}
+
+/// A part's solid background colour (`bg › solidFill`), as `#RRGGBB`.
+fn bg_color(root: &El, palette: &Palette) -> Option<String> {
+    root.child("bg")
+        .and_then(|b| b.child("solidFill"))
+        .and_then(|f| resolve(f, palette))
+        .map(to_hex)
+}
+
+/// Give a slide the background its layout or master paints when it has none of its own.
+fn with_background(mut slide: Value, background: Option<&str>) -> Value {
+    if let (Some(bg), Some(s)) = (background, slide.as_object_mut())
+        && !s.contains_key("background")
+    {
+        s.insert("background".into(), json!(bg));
+    }
+    slide
 }
 
 impl Masters {
@@ -564,7 +589,9 @@ impl Masters {
                 let Some(master) = soft_part(pkg, &rel.target) else {
                     continue;
                 };
-                list.push((Palette::from_master(&master), Fonts::from_master(&master)));
+                let palette = Palette::from_master(&master);
+                let bg = bg_color(&master, &palette);
+                list.push((palette, Fonts::from_master(&master), bg));
                 let idx = list.len().saturating_sub(1);
                 let _ = i;
                 for lrel in pkg
@@ -574,10 +601,15 @@ impl Masters {
                     .filter(|r| r.kind() == "slideLayout")
                     .take(500)
                 {
-                    if let Some(layout) = soft_part(pkg, &lrel.target)
-                        && let Some(g) = guid(&layout, "g")
-                    {
-                        by_layout.insert(g.to_string(), idx);
+                    if let Some(layout) = soft_part(pkg, &lrel.target) {
+                        let bg = list.get(idx).and_then(|m| bg_color(&layout, &m.0));
+                        // Slides name their layout by its `internalG`, or by `g`
+                        // where the layout carries no `internalG`.
+                        for key in ["internalG", "g"] {
+                            if let Some(g) = guid(&layout, key) {
+                                by_layout.entry(g.to_string()).or_insert((idx, bg.clone()));
+                            }
+                        }
                     }
                 }
             }
@@ -590,12 +622,17 @@ impl Masters {
         }
     }
 
-    fn for_layout(&self, layout: Option<&str>) -> (&Palette, &Fonts) {
-        let entry = layout
-            .and_then(|g| self.by_layout.get(g))
-            .and_then(|i| self.list.get(*i))
+    /// The palette, fonts and inherited background (the layout's, else the
+    /// master's) for a slide on `layout`.
+    fn for_layout(&self, layout: Option<&str>) -> (&Palette, &Fonts, Option<&str>) {
+        let found = layout.and_then(|g| self.by_layout.get(g));
+        let entry = found
+            .and_then(|(i, _)| self.list.get(*i))
             .unwrap_or(&self.fallback);
-        (&entry.0, &entry.1)
+        let bg = found
+            .and_then(|(_, bg)| bg.as_deref())
+            .or(entry.2.as_deref());
+        (&entry.0, &entry.1, bg)
     }
 }
 

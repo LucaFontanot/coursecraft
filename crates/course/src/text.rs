@@ -2,6 +2,44 @@
 
 use crate::{Color, Link, Paragraph, TextRun};
 
+/// Weight words a font family name may end with, and whether each draws bold.
+/// Longer words come before the words they end with.
+const WEIGHT_WORDS: [(&str, bool); 14] = [
+    ("ExtraBold", true),
+    ("Extra Bold", true),
+    ("UltraBold", true),
+    ("SemiBold", true),
+    ("Semi Bold", true),
+    ("DemiBold", true),
+    ("Black", true),
+    ("Heavy", true),
+    ("Bold", true),
+    ("ExtraLight", false),
+    ("Light", false),
+    ("Medium", false),
+    ("Thin", false),
+    ("Regular", false),
+];
+
+/// Split a weight word off a family name: `Montserrat ExtraBold` gives
+/// `("Montserrat", true)`, `Lato Light` gives `("Lato", false)`. Decks and
+/// projects often name one weight of a family as a family of its own; when no
+/// font has that name, the base family with the weight as bold is the closest
+/// match. `None` when the name ends in no weight word, or the word is the whole
+/// name. Callers try the full name first, so families such as `Arial Black`
+/// still match an installed font of that name.
+#[must_use]
+pub fn split_font_weight(family: &str) -> Option<(&str, bool)> {
+    let family = family.trim();
+    WEIGHT_WORDS.iter().find_map(|(word, bold)| {
+        let base = family
+            .strip_suffix(word)?
+            .strip_suffix([' ', '-'])?
+            .trim_end();
+        (!base.is_empty()).then_some((base, *bold))
+    })
+}
+
 /// Normalize a list of text runs:
 /// - drops empty runs (`text.is_empty()`)
 /// - merges adjacent runs that have identical overrides.
@@ -728,4 +766,26 @@ pub fn apply_link_to_range(
         ..TextRunPatch::default()
     };
     apply_style_to_range(runs_or_plain, plain_text, char_range, &patch)
+}
+
+#[cfg(test)]
+mod weight_tests {
+    use super::split_font_weight;
+
+    #[test]
+    fn weight_words_split_off_family_names() {
+        assert_eq!(
+            split_font_weight("Montserrat ExtraBold"),
+            Some(("Montserrat", true))
+        );
+        assert_eq!(
+            split_font_weight("Open Sans SemiBold"),
+            Some(("Open Sans", true))
+        );
+        assert_eq!(split_font_weight("Roboto-Black"), Some(("Roboto", true)));
+        assert_eq!(split_font_weight("Lato Light"), Some(("Lato", false)));
+        assert_eq!(split_font_weight("Bold"), None);
+        assert_eq!(split_font_weight("Inter"), None);
+        assert_eq!(split_font_weight("Playbold"), None);
+    }
 }

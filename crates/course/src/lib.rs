@@ -116,6 +116,7 @@ pub use text::{
     CaseChange, TextRunPatch, align_paragraphs, apply_link_to_range, apply_style_to_range,
     apply_style_to_range_with_base, apply_text_edit, change_case_in_range,
     clear_formatting_in_range, normalize_runs, paragraph_range_at, paragraphs_for,
+    split_font_weight,
 };
 pub use validate::{Issue, MAX_CONDITION_DEPTH, Severity};
 

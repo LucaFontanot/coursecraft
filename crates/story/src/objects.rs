@@ -2,7 +2,7 @@
 //! (JSON in the course model's own shape), or a report note when it has no
 //! equivalent yet. See `docs/formats/story/slides.md`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use coursecraft_course::{MAX_OBJECT_FRAME_SIZE, shape_kind_for_ooxml};
 use craft_drawingml::color::Rgba;
@@ -87,7 +87,8 @@ pub(crate) fn surface<'a>(
 ) -> Vec<Value> {
     let mut out = Vec::new();
     let Some(list) = shape_list else { return out };
-    let children: Vec<&El> = list.elements().take(cx.limits.max_objects).collect();
+    let stored: Vec<&El> = list.elements().take(cx.limits.max_objects).collect();
+    let children = draw_order(&stored);
     // Groups first, so members can name the group whatever order they are stored in.
     for el in &children {
         if el.name == "group" {
@@ -106,6 +107,62 @@ pub(crate) fn surface<'a>(
             let owner = obj.get("id").and_then(Value::as_str).map(str::to_string);
             collect_triggers(scx, el, layer, owner);
             out.push(obj);
+        }
+    }
+    out
+}
+
+/// Order a `shapeLst` for drawing, back to front. Group members are stored as
+/// siblings naming their group in `parentG`, and `zOrder` counts within the parent,
+/// so the order is a walk of the group tree with each level sorted by `zOrder`.
+/// Elements the walk does not reach keep their stored order at the end.
+fn draw_order<'a>(stored: &[&'a El]) -> Vec<&'a El> {
+    let z = |e: &El| {
+        e.attr("zOrder")
+            .and_then(|v| v.trim().parse::<i64>().ok())
+            .unwrap_or(i64::MAX)
+    };
+    let groups: HashSet<&str> = stored
+        .iter()
+        .filter(|e| e.name == "group")
+        .filter_map(|e| guid(e, "g"))
+        .collect();
+    let mut roots: Vec<usize> = Vec::new();
+    let mut members: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (i, e) in stored.iter().enumerate() {
+        match guid(e, "parentG").filter(|p| groups.contains(p) && guid(e, "g") != Some(*p)) {
+            Some(p) => members.entry(p).or_default().push(i),
+            None => roots.push(i),
+        }
+    }
+    let by_z = |list: &mut Vec<usize>| {
+        list.sort_by_key(|i| stored.get(*i).map_or(i64::MAX, |e| z(e)));
+    };
+    by_z(&mut roots);
+    for list in members.values_mut() {
+        by_z(list);
+    }
+    let mut seen = vec![false; stored.len()];
+    let mut out = Vec::with_capacity(stored.len());
+    // Depth-first, with an explicit stack so hostile nesting cannot overflow it.
+    let mut stack: Vec<usize> = roots.into_iter().rev().collect();
+    while let Some(i) = stack.pop() {
+        let (Some(e), Some(done)) = (stored.get(i), seen.get_mut(i)) else {
+            continue;
+        };
+        if std::mem::replace(done, true) {
+            continue;
+        }
+        out.push(*e);
+        if e.name == "group"
+            && let Some(list) = guid(e, "g").and_then(|g| members.get(g))
+        {
+            stack.extend(list.iter().rev());
+        }
+    }
+    for (e, done) in stored.iter().zip(&seen) {
+        if !done {
+            out.push(*e);
         }
     }
     out
@@ -335,6 +392,13 @@ fn easing(el: &El) -> &'static str {
 }
 
 fn rich(scx: &SlideCx<'_>, el: &El) -> Option<RichText> {
+    if let Some(t) = el
+        .child("parLst")
+        .and_then(|pl| text::read_paragraphs(pl, scx.palette, scx.fonts))
+        .filter(|t| !t.is_blank())
+    {
+        return Some(t);
+    }
     for field in ["text", "fmtText"] {
         if let Some(f) = el.child(field)
             && let Some(t) = text::read(f, scx.palette, scx.fonts)
@@ -502,9 +566,22 @@ fn image_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El) -> Option<Value> {
     let src = cx.media_for(guid(el, "assetG"), scx.slide_no, "picture")?;
     let alt = el
         .child_text("alt")
-        .map(|a| clip(a.trim(), 2_000))
+        .map(|a| a.trim().to_string())
+        .filter(|a| !looks_like_path(a))
+        .map(|a| clip(&a, 2_000))
         .unwrap_or_default();
     Some(json!({ "type": "image", "src": src, "alt": alt }))
+}
+
+/// Alt text that is only the file path the picture came from. Importers fill it in
+/// from the source file, and a path names a machine and its user, so it is dropped.
+fn looks_like_path(alt: &str) -> bool {
+    let mut chars = alt.chars();
+    let drive = matches!(
+        (chars.next(), chars.next(), chars.next()),
+        (Some(d), Some(':'), Some('\\' | '/')) if d.is_ascii_alphabetic()
+    );
+    drive || alt.starts_with(['/', '\\', '~']) || alt.starts_with("file:")
 }
 
 fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El, kind: &str) -> Option<Value> {
@@ -909,4 +986,59 @@ fn decode_base64(text: &str) -> Option<Vec<u8>> {
         }
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use craft_xml::parse;
+
+    use super::{draw_order, looks_like_path};
+
+    #[test]
+    fn group_members_draw_in_tree_order_by_z() {
+        // A group holding a card (z 0) and a nested group (z 1) whose members are
+        // stored before the card.
+        let list = parse(
+            br#"<shapeLst>
+  <textBox g="t" zOrder="0" />
+  <oval g="dot" parentG="inner" zOrder="0" />
+  <pic g="icon" parentG="inner" zOrder="1" />
+  <roundRect g="card" parentG="outer" zOrder="0" />
+  <group g="inner" parentG="outer" zOrder="1" />
+  <group g="outer" zOrder="2" />
+  <textBox g="late" zOrder="1" />
+  <oval g="orphan" parentG="missing" />
+</shapeLst>"#,
+        )
+        .unwrap();
+        let stored: Vec<_> = list.elements().collect();
+        let order: Vec<&str> = draw_order(&stored)
+            .iter()
+            .map(|e| e.attr("g").unwrap())
+            .collect();
+        assert_eq!(
+            order,
+            [
+                "t", "late", "outer", "card", "inner", "dot", "icon", "orphan"
+            ]
+        );
+    }
+
+    #[test]
+    fn file_paths_are_not_alt_text() {
+        for path in [
+            "/home/someone/logo.png",
+            "C:\\Users\\someone\\pic.jpg",
+            "\\\\server\\share\\a.png",
+            "file:///tmp/a.png",
+            "~/a.png",
+        ] {
+            assert!(looks_like_path(path), "{path}");
+        }
+        for alt in ["A dot", "Logo of the company", "3:4 ratio chart", "and/or"] {
+            assert!(!looks_like_path(alt), "{alt}");
+        }
+    }
 }

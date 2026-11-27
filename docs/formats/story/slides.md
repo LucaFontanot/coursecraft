@@ -23,7 +23,8 @@ masters and layouts: `Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, 
 `linkType`, `showInReview`, `includeInSlideCounts`, `useNextTrans`, `zoomTransDur`.
 
 Masters and layouts add `internalG` (a stable id used by `story.xml/defmgs` 🟡), `copyG`,
-`copyVersionG` and `useCnt` (how many slides use it).
+`copyVersionG` and `useCnt` (how many slides use it). A slide's `layoutG` names its layout by the
+layout's `internalG`, not its `g` ✅.
 
 ## Slide children, in saved order 🟡
 
@@ -34,8 +35,8 @@ Some are omitted when empty.
 | Child | Reading | Status |
 |---|---|---|
 | `sz` | `0×0` on slides (inherit the project size from `story.xml` prop 15) | 🟡 |
-| `bg` | background: line style + gradient/overlay fill (see "Fills") | 🟡 |
-| `shapeLst` | the base layer's objects, **in z-order** (first = bottom) | 🟡 |
+| `bg` | background: line style + gradient/overlay fill (see "Fills"). With no `solidFill` the slide shows its layout's background, else its master's | 🟡 |
+| `shapeLst` | the base layer's objects. Group members are stored as siblings naming their group in `parentG` (the group's `childLst` lists their GUIDs), and `zOrder` counts within the parent, so stored order is not drawing order: draw a walk of the group tree with each level sorted by `zOrder` (first = bottom) | ✅ |
 | `sldLayerLst` | layers on this slide (`sldLayer`, or `feedBackLayer` on question slides) | ✅ |
 | `trigLst` | slide-level triggers | ✅ |
 | `trans` | slide transition: `trans@dur` (ISO 8601) and one child naming the kind (`none`, `fade` with `type` `smooth`/`thruBlack`, `push`, `cover`, `zoom`, … with `dir`) | ✅ |
@@ -122,6 +123,16 @@ Document › Content › Block (paragraph) › Style@Justification…
 A `Block` is a paragraph with its own `Style`; a `Span` is a run whose characters are in the `Text`
 attribute and whose formatting is a child `Style`. Unset properties inherit from the object's
 default style and then the master's text styles 🟡.
+
+Newer builds also keep one document per paragraph in `parLst › p › fmtText` (`<Content>` with one
+`Block`). These are what the published player draws. The whole-text document in `text` can lag
+behind them: in a project whose slides were enlarged, every `text` font size was half its
+paragraph copy while the paragraphs matched the published sizes ✅. Read the paragraph documents
+when every paragraph has one. For objects that have only `text`, scale its sizes by the ratio the
+other objects of the project show between the two.
+
+`FontFamily` can name one weight of a family as a family of its own (`Montserrat ExtraBold`) with
+`FontIsBold="False"`; the weight is in the name.
 
 | Level | `Style` attributes seen | Status |
 |---|---|---|

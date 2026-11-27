@@ -22,6 +22,9 @@ const MAX_CHARS: usize = 100_000;
 pub(crate) struct Fonts {
     pub(crate) minor: String,
     pub(crate) major: String,
+    /// Factor applied to sizes read from an object's whole-text document (see
+    /// [`size_scale`]). Per-paragraph documents are read unscaled.
+    pub(crate) scale: f64,
 }
 
 impl Default for Fonts {
@@ -29,6 +32,7 @@ impl Default for Fonts {
         Self {
             minor: "Open Sans".to_string(),
             major: "Open Sans".to_string(),
+            scale: 1.0,
         }
     }
 }
@@ -92,14 +96,20 @@ fn bool_attr(style: &El, name: &str) -> Option<bool> {
     }
 }
 
-fn read_span_fmt(style: Option<&El>, base: &SpanFmt, palette: &Palette, fonts: &Fonts) -> SpanFmt {
+fn read_span_fmt(
+    style: Option<&El>,
+    base: &SpanFmt,
+    palette: &Palette,
+    fonts: &Fonts,
+    scale: f64,
+) -> SpanFmt {
     let mut f = base.clone();
     let Some(style) = style else { return f };
     if let Some(family) = style.attr("FontFamily").filter(|s| !s.is_empty()) {
         f.font = Some(fonts.resolve(family));
     }
     if let Some(size) = num(style, "FontSize").filter(|s| *s > 0.0) {
-        f.size = Some((size * PT_TO_PX).clamp(1.0, 400.0));
+        f.size = Some((size * PT_TO_PX * scale).clamp(1.0, 400.0));
     }
     if let Some(c) = style
         .attr("ForegroundColor")
@@ -118,11 +128,79 @@ fn read_span_fmt(style: Option<&El>, base: &SpanFmt, palette: &Palette, fonts: &
 /// `None` when the field holds no document.
 pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
     let doc = inner_document(field)?;
-    let content = if doc.name == "Content" {
-        &doc
+    let content = content_of(&doc)?;
+    Some(read_contents(&[content], palette, fonts, fonts.scale))
+}
+
+/// Read an object's text from its paragraph list (`parLst › p › fmtText`), one
+/// document per paragraph. These carry the sizes the published player uses; the
+/// whole-text document can lag behind them after a slide resize. `None` unless
+/// every paragraph has a readable document.
+pub(crate) fn read_paragraphs(par_lst: &El, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
+    let mut docs = Vec::new();
+    for p in par_lst.children("p").take(2_000) {
+        docs.push(inner_document(p.child("fmtText")?)?);
+    }
+    let contents: Vec<&El> = docs.iter().map(content_of).collect::<Option<_>>()?;
+    if contents.is_empty() {
+        return None;
+    }
+    Some(read_contents(&contents, palette, fonts, 1.0))
+}
+
+/// How much bigger the paragraph documents' font sizes are than the whole-text
+/// document's, read from the objects under `root` that carry both. Applied to
+/// objects that have only the whole-text document. `None` when no object carries
+/// both or the objects disagree.
+pub(crate) fn size_scale<'a>(roots: impl IntoIterator<Item = &'a El>) -> Option<f64> {
+    let mut ratios: Vec<f64> = Vec::new();
+    for root in roots {
+        collect_ratios(root, 0, &mut ratios);
+    }
+    let first = *ratios.first()?;
+    let agree = ratios.iter().filter(|r| (*r - first).abs() < 0.02).count();
+    // Most objects must agree; a few hand-edited ones may differ.
+    (agree.saturating_mul(10) >= ratios.len().saturating_mul(8) && (0.25..=8.0).contains(&first))
+        .then_some(first)
+}
+
+fn collect_ratios(el: &El, depth: usize, out: &mut Vec<f64>) {
+    if depth > 64 || out.len() >= 500 {
+        return;
+    }
+    if let (Some(t), Some(pl)) = (el.child("text"), el.child("parLst"))
+        && let Some(a) = first_size(t)
+        && let Some(b) = pl
+            .children("p")
+            .next()
+            .and_then(|p| p.child("fmtText"))
+            .and_then(first_size)
+    {
+        out.push(b / a);
+    }
+    for c in el.elements() {
+        collect_ratios(c, depth.saturating_add(1), out);
+    }
+}
+
+fn first_size(field: &El) -> Option<f64> {
+    let doc = inner_document(field)?;
+    let block = content_of(&doc)?.children("Block").next()?;
+    block
+        .children("Span")
+        .find_map(|s| s.child("Style").and_then(|st| num(st, "FontSize")))
+        .filter(|s| *s > 0.0)
+}
+
+fn content_of(doc: &El) -> Option<&El> {
+    if doc.name == "Content" {
+        Some(doc)
     } else {
-        doc.child("Content")?
-    };
+        doc.child("Content")
+    }
+}
+
+fn read_contents(contents: &[&El], palette: &Palette, fonts: &Fonts, scale: f64) -> RichText {
     let default_fmt = SpanFmt {
         font: Some(fonts.minor.clone()),
         size: Some((18.0 * PT_TO_PX).round()),
@@ -134,7 +212,8 @@ pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichT
     let mut paragraphs: Vec<Value> = Vec::new();
     let mut align: Option<&'static str> = None;
     let mut chars = 0usize;
-    for (bi, block) in content.children("Block").enumerate() {
+    let blocks = contents.iter().flat_map(|c| c.children("Block"));
+    for (bi, block) in blocks.enumerate() {
         if bi > 0 {
             pieces.push((
                 "\n".to_string(),
@@ -147,27 +226,28 @@ pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichT
             &default_fmt,
             palette,
             fonts,
+            scale,
         );
         if bi == 0 {
             align = bstyle
                 .and_then(|s| s.attr("Justification"))
                 .and_then(map_align);
         }
-        paragraphs.push(read_paragraph(bstyle));
+        paragraphs.push(read_paragraph(bstyle, scale));
         for span in block.children("Span") {
             let text = span.attr("Text").unwrap_or_default();
             if text.is_empty() || chars >= MAX_CHARS {
                 continue;
             }
             chars = chars.saturating_add(text.chars().count());
-            let fmt = read_span_fmt(span.child("Style"), &para_base, palette, fonts);
+            let fmt = read_span_fmt(span.child("Style"), &para_base, palette, fonts, scale);
             pieces.push((normalize_breaks(text), fmt));
         }
     }
     if pieces.is_empty() {
-        return Some(RichText::default());
+        return RichText::default();
     }
-    Some(assemble(pieces, paragraphs, align))
+    assemble(pieces, paragraphs, align)
 }
 
 /// Vertical tabs and carriage returns inside spans become paragraph-internal breaks
@@ -186,7 +266,7 @@ fn map_align(j: &str) -> Option<&'static str> {
     }
 }
 
-fn read_paragraph(style: Option<&El>) -> Value {
+fn read_paragraph(style: Option<&El>, scale: f64) -> Value {
     let mut p = Map::new();
     let Some(style) = style else {
         return Value::Object(p);
@@ -223,7 +303,10 @@ fn read_paragraph(style: Option<&El>) -> Value {
         ("SpacingAfter", "space_after"),
     ] {
         if let Some(v) = num(style, attr).filter(|v| *v > 0.0) {
-            p.insert(key.into(), json!((v * PT_TO_PX).clamp(0.0, 200.0).round()));
+            p.insert(
+                key.into(),
+                json!((v * PT_TO_PX * scale).clamp(0.0, 200.0).round()),
+            );
         }
     }
     Value::Object(p)
@@ -363,4 +446,69 @@ pub(crate) fn plain_notes(field: &El) -> String {
     }
     let trimmed = out.trim();
     trimmed.chars().take(MAX_CHARS).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use craft_xml::parse;
+
+    use super::{Fonts, read, read_paragraphs, size_scale};
+    use crate::color::Palette;
+
+    fn esc(s: &str) -> String {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    }
+
+    fn span(text: &str, size: u32) -> String {
+        format!(
+            r#"<Block><Span Text="{text}"><Style FontFamily="Montserrat ExtraBold" FontSize="{size}" FontIsBold="False" /></Span></Block>"#
+        )
+    }
+
+    /// A text box whose whole-text document is at half the paragraph sizes, as it is
+    /// in projects whose slides were enlarged.
+    fn text_box(with_paragraphs: bool) -> String {
+        let whole = esc(&format!(
+            "<Document><Content>{}{}</Content></Document>",
+            span("One", 16),
+            span("Two", 10)
+        ));
+        let paragraphs = if with_paragraphs {
+            format!(
+                "<parLst><p><fmtText>{}</fmtText></p><p><fmtText>{}</fmtText></p></parLst>",
+                esc(&format!("<Content>{}</Content>", span("One", 32))),
+                esc(&format!("<Content>{}</Content>", span("Two", 20)))
+            )
+        } else {
+            "<parLst />".to_string()
+        };
+        format!("<textBox><text>{whole}</text>{paragraphs}</textBox>")
+    }
+
+    #[test]
+    fn paragraph_documents_give_the_sizes_and_scale_the_rest() {
+        let el = parse(text_box(true).as_bytes()).unwrap();
+        let fonts = Fonts::default();
+        let t = read_paragraphs(el.child("parLst").unwrap(), &Palette::default(), &fonts).unwrap();
+        assert_eq!(t.text, "One\nTwo");
+        assert_eq!(t.style["size"], 32.0);
+        assert_eq!(t.runs[1]["size"], 20.0);
+
+        let scale = size_scale([&el]).unwrap();
+        assert!((scale - 2.0).abs() < 1e-9);
+        let lone = parse(text_box(false).as_bytes()).unwrap();
+        assert_eq!(
+            size_scale([&lone]),
+            None,
+            "no object carries both documents"
+        );
+        let scaled = Fonts { scale, ..fonts };
+        let t = read(lone.child("text").unwrap(), &Palette::default(), &scaled).unwrap();
+        assert_eq!(t.style["size"], 32.0);
+    }
 }
