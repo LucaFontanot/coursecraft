@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | Project and file | 7 | 3 | 1 | 2 |
 | Structure: scenes, slides, masters | 10 | 1 | 6 | 0 |
-| Text | 21 | 3 | 0 | 0 |
+| Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 17 | 4 | 9 | 0 |
 | Media | 10 | 3 | 5 | 1 |
 | Interactivity | 12 | 3 | 2 | 0 |
@@ -25,7 +25,7 @@
 | Editor shell and panels | 12 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **129** | **36** | **47** | **12** |
+| **Total** | **131** | **36** | **47** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -76,6 +76,7 @@ Counted from the tables below; recount when a row changes.
 | Text boxes, point text, placeholders, autofit | `object.add`, `object.set_autofit`, `text.set_paragraph` `{wrap}` (click places point text; Wrap Text in Home › Paragraph and Text panel › Text Box converts to area text) | ✅ | — |
 | Font family and size, grow/shrink | `text.style_range`; Home › Font through `text_format.rs` | ✅ | — |
 | Bold, italic, underline, strikethrough | `text.style_range` | ✅ | — |
+| Font weight (Thin 100 … Black 900) | `TextStyle.weight`, `TextRun.weight`, `text.style_range {weight}`; Weight ▾ in the Format inspector and the Text panel lists the weights the font has (course faces, installed faces, Inter's four) drawn in each weight; Bold clears a chosen weight; course fonts and auto-embedding keep each face's weight | ✅ | — |
 | Superscript, subscript | `text.style_range` | ✅ | — |
 | Character spacing | `letter_spacing` | ✅ | — |
 | Font colour with theme colours and eyedropper | `eyedropper.rs` | ✅ | — |

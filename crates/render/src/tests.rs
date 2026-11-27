@@ -2872,6 +2872,7 @@ fn paint_without_install_fonts_falls_back_without_panic() {
             rect: egui::Rect::from_min_size(egui::pos2(10.0, 10.0), egui::vec2(200.0, 50.0)),
             visual: Visual::Text {
                 runs: vec![crate::compose::ResolvedTextRun {
+                    weight: None,
                     highlight: None,
                     shadow: false,
                     text: "Fallback test".to_owned(),
@@ -3121,6 +3122,7 @@ fn text_layout_bullets_hanging_indent_and_wrapping() {
     let ctx = text_layout_context();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(120.0, 200.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "A long bullet line that wraps at least once in this narrow box".into(),
@@ -3170,6 +3172,7 @@ fn text_layout_numbering_restarts_and_formats_by_level() {
     let ctx = text_layout_context();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 400.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree\nfour".into(),
@@ -3233,6 +3236,7 @@ fn text_layout_numbering_restarts_and_formats_by_level() {
     );
 
     let level_runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree".into(),
@@ -3294,6 +3298,7 @@ fn text_layout_line_spacing_changes_height() {
     let ctx = text_layout_context();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 400.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree".into(),
@@ -3349,6 +3354,7 @@ fn text_layout_shrink_stops_at_forty_percent_and_fits() {
     let ctx = text_layout_context();
     let narrow = Rect::from_min_size(pos2(0.0, 0.0), vec2(160.0, 110.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight".into(),
@@ -3420,6 +3426,7 @@ fn keyboard_focus_reaches_text_links() {
         text: "Go".into(),
         style: TextStyle::default(),
         runs: vec![TextRun {
+            weight: None,
             text: "Go".into(),
             bold: None,
             italic: None,
@@ -3458,6 +3465,7 @@ fn keyboard_focus_reaches_text_links() {
 fn runs_produce_layout_sections_with_format() {
     let runs = vec![
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "Bold part ".into(),
@@ -3473,6 +3481,7 @@ fn runs_produce_layout_sections_with_format() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "italic underline part ".into(),
@@ -3488,6 +3497,7 @@ fn runs_produce_layout_sections_with_format() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "large part".into(),
@@ -6743,6 +6753,7 @@ fn slide_font_resolves_exact_face_then_regular_then_inter() {
 
     let mut course = Course::from_json(HELLO_JSON).expect("course");
     course.fonts.push(FontFace {
+        weight: None,
         family: "Loud".into(),
         style: FontStyle::Regular,
         src: "fonts/loud.ttf".into(),
@@ -6756,20 +6767,17 @@ fn slide_font_resolves_exact_face_then_regular_then_inter() {
     let exact = crate::slide_font_named(&ctx, Some("Loud"), false, false, 20.0);
     assert_eq!(
         exact.family,
-        crate::course_face_family("Loud", FontStyle::Regular)
+        crate::course_weight_family("Loud", 400, false)
     );
 
     // No bold face: the family's regular face is used.
     let bold = crate::slide_font_named(&ctx, Some("Loud"), true, false, 20.0);
-    assert_eq!(
-        bold.family,
-        crate::course_face_family("Loud", FontStyle::Regular)
-    );
+    assert_eq!(bold.family, crate::course_weight_family("Loud", 400, false));
 
     let italic = crate::slide_font_named(&ctx, Some("Loud"), false, true, 20.0);
     assert_eq!(
         italic.family,
-        crate::course_face_family("Loud", FontStyle::Regular)
+        crate::course_weight_family("Loud", 400, false)
     );
 
     let unknown = crate::slide_font_named(&ctx, Some("Missing"), false, false, 20.0);
@@ -6827,6 +6835,7 @@ fn offscreen_render_differs_between_inter_and_a_course_font() {
     let loud_course = course_with_font_text(
         "Loud",
         vec![coursecraft_course::FontFace {
+            weight: None,
             family: "Loud".into(),
             style: coursecraft_course::FontStyle::Regular,
             src: "fonts/loud.ttf".into(),
@@ -8433,6 +8442,7 @@ fn compose_authoring_draw_slide_shows_the_draw_card_text() {
 
 fn effect_run(text: &str) -> crate::compose::ResolvedTextRun {
     crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: text.into(),
@@ -8630,6 +8640,7 @@ fn text_layout_custom_bullets_numbering_schemes_start_at_and_nested_continuation
     let ctx = text_layout_context();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(500.0, 500.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree\nsubA\nsubB\nfour\nrom1\nrom2\nalpha1\nstart5".into(),
@@ -8735,6 +8746,7 @@ fn underline_segments_cover_only_underlined_chars_and_stay_continuous() {
     let rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(500.0, 200.0));
     let runs = vec![
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "bold+ ".into(),
@@ -8750,6 +8762,7 @@ fn underline_segments_cover_only_underlined_chars_and_stay_continuous() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "italic".into(),
@@ -8765,6 +8778,7 @@ fn underline_segments_cover_only_underlined_chars_and_stay_continuous() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: " + underline\nnext ".into(),
@@ -8780,6 +8794,7 @@ fn underline_segments_cover_only_underlined_chars_and_stay_continuous() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "part".into(),
@@ -9121,6 +9136,7 @@ fn u03_base_definitions_covers_player_chrome_glyphs_without_default_fonts() {
 
     // Verify `▶` is handled by text_layout's vector bullet renderer without missing-glyph boxes.
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "Arrow bullet item".to_owned(),
@@ -9556,12 +9572,14 @@ fn u08_mid_pass_course_font_install_does_not_poison_text_layout_cache() {
     )
     .expect("course parses");
     course.fonts.push(FontFace {
+        weight: None,
         family: "WideCustom".into(),
         style: FontStyle::Regular,
         src: "fonts/wide.ttf".into(),
     });
 
     let runs = vec![ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "WWWWWWWWWWWWWW".to_owned(),
@@ -9634,6 +9652,7 @@ fn u08_mid_pass_course_font_install_does_not_poison_text_layout_cache() {
         .drop_without_applying_deltas();
 
     let earlier_runs = vec![ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "Earlier slide text".to_owned(),
@@ -10165,6 +10184,7 @@ fn pt_02_skrifa_matches_egui_unwrapped_layout() {
                     italic: bool,
                     letter_spacing: f32,
                     baseline: Baseline| ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: text.to_owned(),
@@ -10257,6 +10277,7 @@ fn pt_08_inline_edit_layout_job_respects_wrap_false() {
 
     let ctx = text_layout_context();
     let run = ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "A long unwrapped point text line that must never wrap".to_owned(),
@@ -10312,6 +10333,7 @@ fn pt_08_inline_edit_layout_job_respects_wrap_false() {
 
     // Explicit newlines still break lines when wrap=false and multiline=true.
     let multiline_run = ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "First line\nSecond line".to_owned(),

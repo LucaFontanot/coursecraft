@@ -168,6 +168,7 @@ struct RunKey {
     size_bits: u32,
     color: [u8; 4],
     bold: bool,
+    weight: Option<u16>,
     italic: bool,
     underline: bool,
     strikethrough: bool,
@@ -186,6 +187,7 @@ impl RunKey {
             size_bits: f32_bits(run.size),
             color: run.color.to_array(),
             bold: run.bold,
+            weight: run.weight,
             italic: run.italic,
             underline: run.underline,
             strikethrough: run.strikethrough,
@@ -202,6 +204,7 @@ impl RunKey {
         self.size_bits == f32_bits(run.size)
             && self.color == run.color.to_array()
             && self.bold == run.bold
+            && self.weight == run.weight
             && self.italic == run.italic
             && self.underline == run.underline
             && self.strikethrough == run.strikethrough
@@ -318,6 +321,7 @@ impl BorrowedTextKey<'_> {
                     | (u8::from(run.underline) << 2)
                     | (u8::from(run.strikethrough) << 3),
             );
+            h.write_u32(u32::from(run.weight.unwrap_or(0)));
             h.write_u8(baseline_tag(run.baseline));
             h.write_u32(f32_bits(run.letter_spacing));
             match run.highlight {
@@ -927,6 +931,7 @@ fn split_paragraphs(runs: &[ResolvedTextRun]) -> Vec<Vec<ResolvedTextRun>> {
                 size: template.size,
                 color: template.color,
                 bold: template.bold,
+                weight: template.weight,
                 italic: template.italic,
                 underline: false,
                 font: template.font.clone(),
@@ -939,6 +944,7 @@ fn split_paragraphs(runs: &[ResolvedTextRun]) -> Vec<Vec<ResolvedTextRun>> {
             });
         } else {
             paragraph.push(ResolvedTextRun {
+                weight: None,
                 text: " ".to_owned(),
                 size: FALLBACK_SIZE,
                 color: FALLBACK_COLOR,
@@ -1399,8 +1405,13 @@ fn marker_text(
     color: Color32,
 ) -> Option<(Arc<egui::Galley>, f32)> {
     let size = (marker_size.clamp(1.0, 400.0) * scale * shrink).max(1.0);
-    let font_id =
-        crate::font::slide_font_named(ctx, run.font.as_deref(), run.bold, run.italic, size);
+    let font_id = crate::font::slide_font_weighted(
+        ctx,
+        run.font.as_deref(),
+        coursecraft_course::effective_weight(run.bold, run.weight),
+        run.italic,
+        size,
+    );
     let mut job = LayoutJob {
         halign: egui::Align::RIGHT,
         break_on_newline: false,
@@ -1516,8 +1527,13 @@ fn layout_at(
             } else {
                 Stroke::NONE
             };
-            let font_id =
-                crate::font::slide_font_named(ctx, run.font.as_deref(), run.bold, run.italic, size);
+            let font_id = crate::font::slide_font_weighted(
+                ctx,
+                run.font.as_deref(),
+                coursecraft_course::effective_weight(run.bold, run.weight),
+                run.italic,
+                size,
+            );
             let row_height = ctx.fonts_mut(|fonts| fonts.row_height(&font_id));
             let line_height = (row_height * spacing).max(size * 0.5);
             let underline = if run.underline || run.link.is_some() {
@@ -2165,8 +2181,13 @@ pub fn inline_edit_layout_job_with_wrap(
         } else {
             Stroke::NONE
         };
-        let font_id =
-            crate::font::slide_font_named(ctx, run.font.as_deref(), run.bold, run.italic, size);
+        let font_id = crate::font::slide_font_weighted(
+            ctx,
+            run.font.as_deref(),
+            coursecraft_course::effective_weight(run.bold, run.weight),
+            run.italic,
+            size,
+        );
         let row_height = ctx.fonts_mut(|fonts| fonts.row_height(&font_id));
 
         if run.text.is_empty() {

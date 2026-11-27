@@ -57,6 +57,7 @@ fn minimal_course(title: &str) -> Course {
 fn ccraft_round_trip_keeps_fonts_and_their_media() {
     let mut course = minimal_course("Fonts");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: coursecraft_course::FontStyle::Bold,
         src: "fonts/lato-bold.ttf".into(),

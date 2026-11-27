@@ -24,7 +24,7 @@ fn select_title(harness: &mut TestHarness) {
 
 #[test]
 fn format_panel_sets_justify_wrap_direction_and_border_on_text_box() {
-    let mut harness = TestHarness::new_with_size(hello(), (1280.0, 900.0));
+    let mut harness = TestHarness::new_with_size(hello(), (1280.0, 1000.0));
     select_title(&mut harness);
 
     let right = harness.right_panel_rect();

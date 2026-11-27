@@ -57,6 +57,7 @@ fn find_galley_containing_in<'a>(
 
 fn run(text: &str, font: Option<&str>) -> TextRun {
     TextRun {
+        weight: None,
         text: text.into(),
         font: font.map(str::to_owned),
         bold: None,
@@ -150,7 +151,7 @@ fn f19_1_multi_run_installed_fonts_with_delayed_provider() {
     let text_shape =
         find_galley_containing_in(&shapes, central, "ALPHA BETA GAMMA").expect("text shape");
     let first_section_family = &text_shape.galley.job.sections[0].format.font_id.family;
-    let expected = coursecraft_render::system_face_family("DM Serif Display", FontStyle::Regular);
+    let expected = coursecraft_render::system_weight_family("DM Serif Display", 400, false);
     assert_eq!(
         first_section_family, &expected,
         "run 0 should use DM Serif Display system face, got {first_section_family:?}"
@@ -207,7 +208,8 @@ fn f19_1b_provider_before_reopen_case_whitespace_bold_italic_thumbnail_preview()
     harness.idle_frame();
     let shapes = harness.frame_shapes(vec![]);
 
-    let expected = coursecraft_render::system_face_family("DM Serif Display", FontStyle::Regular);
+    // The bold run asks for weight 700; the family's only face draws it.
+    let expected = coursecraft_render::system_weight_family("DM Serif Display", 700, false);
 
     // Canvas
     let central = harness.central_panel_rect();
@@ -227,7 +229,8 @@ fn f19_1b_provider_before_reopen_case_whitespace_bold_italic_thumbnail_preview()
             .format
             .font_id
             .family,
-        expected
+        // The italic run asks for an italic face; the same regular face draws it.
+        coursecraft_render::system_weight_family("DM Serif Display", 400, true)
     );
 
     // Slide thumbnail (left panel)
@@ -317,6 +320,7 @@ fn f19_1c_published_player_path_with_embedded_fonts() {
 
     let mut course = hello();
     course.fonts.push(FontFace {
+        weight: None,
         family: "DM Serif Display".into(),
         style: FontStyle::Regular,
         src: "fonts/dm.ttf".into(),
@@ -376,7 +380,7 @@ fn f19_1c_published_player_path_with_embedded_fonts() {
 
     let shape = find_galley_containing_in(&last_shapes, screen, "PLAYER EMBEDDED")
         .expect("player text shape");
-    let expected = coursecraft_render::course_face_family("DM Serif Display", FontStyle::Regular);
+    let expected = coursecraft_render::course_weight_family("DM Serif Display", 400, false);
     assert_eq!(
         &shape.galley.job.sections[0].format.font_id.family, &expected,
         "published player must render run 0 in embedded DM Serif Display"
@@ -409,6 +413,7 @@ fn f19_2_inline_edit_preserves_formatting_while_open() {
             },
             runs: vec![
                 TextRun {
+                    weight: None,
                     text: "Small".into(),
                     font: None,
                     bold: Some(true),
@@ -424,6 +429,7 @@ fn f19_2_inline_edit_preserves_formatting_while_open() {
                     link: None,
                 },
                 TextRun {
+                    weight: None,
                     text: "Big".into(),
                     font: None,
                     bold: None,
@@ -439,6 +445,7 @@ fn f19_2_inline_edit_preserves_formatting_while_open() {
                     link: None,
                 },
                 TextRun {
+                    weight: None,
                     text: "Red".into(),
                     font: None,
                     bold: None,
@@ -541,6 +548,7 @@ fn f19_2b_inline_edit_typing_boundary_backspace_undo_redo_and_insets() {
             },
             runs: vec![
                 TextRun {
+                    weight: None,
                     text: "Alpha".into(),
                     font: None,
                     bold: Some(true),
@@ -556,6 +564,7 @@ fn f19_2b_inline_edit_typing_boundary_backspace_undo_redo_and_insets() {
                     link: None,
                 },
                 TextRun {
+                    weight: None,
                     text: "Beta".into(),
                     font: None,
                     bold: None,

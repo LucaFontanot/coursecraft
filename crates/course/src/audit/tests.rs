@@ -508,6 +508,7 @@ fn runs_are_checked_separately_with_their_own_colours() {
         },
         runs: vec![
             TextRun {
+                weight: None,
                 text: "Readable".to_owned(),
                 bold: None,
                 italic: None,
@@ -523,6 +524,7 @@ fn runs_are_checked_separately_with_their_own_colours() {
                 shadow: None,
             },
             TextRun {
+                weight: None,
                 text: "Faint".to_owned(),
                 bold: None,
                 italic: None,

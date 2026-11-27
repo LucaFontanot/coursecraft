@@ -423,6 +423,7 @@ fn roman_numbering_unbounded_for_large_start_at() {
         };
         let style = coursecraft_course::TextStyle::default();
         let runs = vec![TextRun {
+            weight: None,
             text: "Item".to_owned(),
             bold: None,
             italic: None,

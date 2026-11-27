@@ -42,6 +42,13 @@ pub struct FontInfo {
     pub subfamily: String,
     /// The face style inferred from the subfamily and the OS/2 attributes.
     pub style: FontFileStyle,
+    /// The face weight `100..=900` (OS/2 `usWeightClass`, rounded to a step of 100).
+    pub weight: u16,
+    /// True for italic and oblique faces.
+    pub italic: bool,
+    /// The legacy family name (nameID 1) when it differs from `family`, such as
+    /// `Montserrat ExtraBold` for one face of `Montserrat`. It names this face only.
+    pub face_family: Option<String>,
     /// True when the OS/2 table's `fsType` has bit 0x0002 set (restricted
     /// licence embedding). False when there is no OS/2 table.
     pub embedding_restricted: bool,
@@ -212,6 +219,10 @@ fn extract_font_info(font: &skrifa::FontRef<'_>) -> Result<FontInfo, MediaError>
         || lower.contains("oblique")
         || !matches!(attributes.style, Style::Normal);
 
+    let weight = step_weight(attributes.weight.value()).unwrap_or(if bold { 700 } else { 400 });
+    let face_family = read(1)
+        .map(|value| clean_name(&value))
+        .filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case(&family));
     let style = match (bold, italic) {
         (false, false) => FontFileStyle::Regular,
         (true, false) => FontFileStyle::Bold,
@@ -223,9 +234,22 @@ fn extract_font_info(font: &skrifa::FontRef<'_>) -> Result<FontInfo, MediaError>
         family,
         subfamily,
         style,
+        weight,
+        italic,
+        face_family,
         embedding_restricted,
         licence,
     })
+}
+
+/// Round an OS/2 weight to the nearest of `100..=900` in steps of 100.
+fn step_weight(weight: f32) -> Option<u16> {
+    if !weight.is_finite() || weight <= 0.0 {
+        return None;
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let step = (weight / 100.0).round().clamp(1.0, 9.0) as u16;
+    Some(step * 100)
 }
 
 /// Trim, drop control characters, and cap the name to 64 characters.

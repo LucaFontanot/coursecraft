@@ -9,6 +9,7 @@ use crate::{Course, ListKind, NamedTextStyle, Object, ObjectKind, Paragraph, Tex
 pub fn clear_run_look(runs: &mut [TextRun]) {
     for run in runs {
         run.bold = None;
+        run.weight = None;
         run.italic = None;
         run.underline = None;
         run.strikethrough = None;

@@ -5725,6 +5725,7 @@ fn font_picker_lists_inter_and_a_course_family() {
 
     let mut course = Course::from_json(COURSE_JSON).expect("valid course");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: coursecraft_course::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
@@ -6095,6 +6096,7 @@ fn typing_in_styled_text_preserves_runs() {
 fn theme_dialog_picks_course_font_and_resets_to_defaults() {
     let mut course = Course::from_json(COURSE_JSON).expect("valid course");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: coursecraft_course::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),

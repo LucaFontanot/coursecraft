@@ -4545,6 +4545,7 @@ fn paint_marker(
     let text_width = (max_width - pad * 2.0).max(1.0);
     let title_color = apply_dim(theme_text_color, dimmed, opacity);
     let title_run = ResolvedTextRun {
+        weight: None,
         text: title.to_owned(),
         size: 16.0,
         color: title_color,

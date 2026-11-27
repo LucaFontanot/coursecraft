@@ -463,6 +463,7 @@ fn text_style_underline_align_valign_round_trip() {
 #[test]
 fn text_run_serialization_and_round_trip() {
     let run = crate::TextRun {
+        weight: None,
         text: "hello".into(),
         bold: Some(true),
         italic: None,
@@ -527,6 +528,7 @@ fn hostile_validation_theme_and_runs() {
         if let crate::ObjectKind::Text { runs, text, .. } = &mut s.objects[0].kind {
             *runs = (0..1001)
                 .map(|i| crate::TextRun {
+                    weight: None,
                     text: format!("{i}"),
                     bold: None,
                     italic: None,
@@ -553,6 +555,7 @@ fn hostile_validation_theme_and_runs() {
         let s = course.slide_mut("s-intro").unwrap();
         if let crate::ObjectKind::Text { runs, text, .. } = &mut s.objects[0].kind {
             *runs = vec![crate::TextRun {
+                weight: None,
                 text: "Part A".into(),
                 bold: Some(true),
                 italic: None,
@@ -586,6 +589,7 @@ fn normalize_runs_table() {
 
     let empty = vec![
         crate::TextRun {
+            weight: None,
             text: "".into(),
             bold: Some(true),
             italic: None,
@@ -601,6 +605,7 @@ fn normalize_runs_table() {
             shadow: None,
         },
         crate::TextRun {
+            weight: None,
             text: "Hello ".into(),
             bold: Some(true),
             italic: None,
@@ -616,6 +621,7 @@ fn normalize_runs_table() {
             shadow: None,
         },
         crate::TextRun {
+            weight: None,
             text: "World".into(),
             bold: Some(true),
             italic: None,
@@ -643,6 +649,7 @@ fn apply_text_edit_table() {
 
     let runs = vec![
         crate::TextRun {
+            weight: None,
             text: "Hello ".into(),
             bold: Some(true),
             italic: None,
@@ -658,6 +665,7 @@ fn apply_text_edit_table() {
             shadow: None,
         },
         crate::TextRun {
+            weight: None,
             text: "World".into(),
             bold: None,
             italic: Some(true),
@@ -703,6 +711,7 @@ fn apply_text_edit_table() {
     // Multibyte characters safe
     let runs_mb = vec![
         crate::TextRun {
+            weight: None,
             text: "🦀".into(),
             bold: Some(true),
             italic: None,
@@ -718,6 +727,7 @@ fn apply_text_edit_table() {
             shadow: None,
         },
         crate::TextRun {
+            weight: None,
             text: "🚀".into(),
             bold: None,
             italic: Some(true),
@@ -2389,6 +2399,7 @@ fn shape_with_outline_and_text() -> crate::ObjectKind {
             text: "Hello".to_owned(),
             style: crate::TextStyle::default(),
             runs: vec![crate::TextRun {
+                weight: None,
                 text: "Hello".to_owned(),
                 bold: Some(true),
                 italic: None,
@@ -2887,6 +2898,7 @@ fn paragraph_and_link_serde_defaults_and_omission() {
     );
 
     let plain = crate::TextRun {
+        weight: None,
         text: "plain".into(),
         bold: None,
         italic: None,
@@ -2994,6 +3006,7 @@ fn fonts_are_omitted_when_empty_and_round_trip() {
 
     let mut with_font = course;
     with_font.fonts.push(crate::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: crate::FontStyle::BoldItalic,
         src: "fonts/lato-bold-italic.ttf".into(),
@@ -3008,11 +3021,13 @@ fn fonts_are_omitted_when_empty_and_round_trip() {
 fn font_validation_rejects_duplicates_too_many_and_bad_names() {
     let mut course = Course::from_json(HELLO).unwrap();
     course.fonts.push(crate::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: crate::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
     });
     course.fonts.push(crate::FontFace {
+        weight: None,
         family: "lato".into(),
         style: crate::FontStyle::Regular,
         src: "fonts/lato-2.ttf".into(),
@@ -3028,6 +3043,7 @@ fn font_validation_rejects_duplicates_too_many_and_bad_names() {
     let mut course = Course::from_json(HELLO).unwrap();
     for i in 0..=crate::MAX_FONT_FACES {
         course.fonts.push(crate::FontFace {
+            weight: None,
             family: format!("Family{i}"),
             style: crate::FontStyle::Regular,
             src: format!("fonts/font{i}.ttf"),
@@ -3043,6 +3059,7 @@ fn font_validation_rejects_duplicates_too_many_and_bad_names() {
 
     let mut course = Course::from_json(HELLO).unwrap();
     course.fonts.push(crate::FontFace {
+        weight: None,
         family: "Bad\u{7}Name".into(),
         style: crate::FontStyle::Regular,
         src: "fonts/not-a-font.png".into(),
@@ -3065,6 +3082,7 @@ fn unknown_font_names_warn_and_known_course_families_do_not() {
     );
 
     course.fonts.push(crate::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: crate::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
@@ -3085,6 +3103,7 @@ fn links_are_validated_by_scheme_and_slide() {
         text: "Go".into(),
         style: crate::TextStyle::default(),
         runs: vec![crate::TextRun {
+            weight: None,
             text: "Go".into(),
             bold: None,
             italic: None,
@@ -4707,6 +4726,7 @@ fn text_effects_default_omitted_and_letter_spacing_repaired() {
     let run: TextRun = serde_json::from_str(r#"{"text": "a", "letter_spacing": 99}"#).expect("run");
     assert_eq!(run.letter_spacing, Some(50.0));
     let back = serde_json::to_value(&TextRun {
+        weight: None,
         text: "a".into(),
         bold: None,
         italic: None,

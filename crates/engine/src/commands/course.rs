@@ -516,6 +516,15 @@ pub(super) fn course_add_font(s: &mut Session, p: &Json) -> Result<Json> {
         return Err(bad(C, "`family` is empty"));
     }
     let style: FontStyle = req(C, p, "style")?;
+    // The face's weight from the file; the style's own (400 or 700) is not stored.
+    let weight = match opt::<f64>(C, p, "weight")? {
+        None => None,
+        Some(w) => Some(
+            coursecraft_course::normalize_weight(w)
+                .ok_or_else(|| bad(C, "`weight` must be a number from 100 to 900"))?,
+        ),
+    }
+    .filter(|w| *w != if style.is_bold() { 700 } else { 400 });
     let src: String = req(C, p, "src")?;
     if !font_src_is_valid(&src) {
         return Err(bad(
@@ -529,17 +538,26 @@ pub(super) fn course_add_font(s: &mut Session, p: &Json) -> Result<Json> {
             format!("a course may register at most {MAX_FONT_FACES} font faces"),
         ));
     }
-    if s.course
-        .fonts
-        .iter()
-        .any(|face| face.family.trim().eq_ignore_ascii_case(&family) && face.style == style)
-    {
+    let candidate = FontFace {
+        weight,
+        family: family.clone(),
+        style,
+        src: src.clone(),
+    };
+    if s.course.fonts.iter().any(|face| {
+        face.family.trim().eq_ignore_ascii_case(&family)
+            && face.style == style
+            && face.weight_value() == candidate.weight_value()
+    }) {
         return Err(bad(
             C,
-            format!("font face for {family:?} {style:?} already exists"),
+            format!(
+                "font face for {family:?} {style:?} weight {} already exists",
+                candidate.weight_value()
+            ),
         ));
     }
-    let face = FontFace { family, style, src };
+    let face = candidate;
     s.course.fonts.push(face.clone());
     keep_valid(s, was_valid)?;
     Ok(json!({ "font": face }))

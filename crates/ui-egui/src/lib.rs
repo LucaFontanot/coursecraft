@@ -3709,6 +3709,7 @@ impl Editor {
                 "src": src,
                 "family": info.family,
                 "style": style,
+                "weight": info.weight,
             }),
         );
         if result.is_none() {
@@ -3746,6 +3747,7 @@ impl Editor {
                     "src": face.src,
                     "family": new,
                     "style": face.style,
+                    "weight": face.weight_value(),
                 }),
             ));
         }

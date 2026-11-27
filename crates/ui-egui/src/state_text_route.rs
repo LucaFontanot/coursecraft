@@ -81,8 +81,18 @@ fn run_patch(params: &Json) -> TextRunPatch {
         Some(Json::Null) => Some(None),
         Some(value) => get_color(value).map(Some),
     };
+    let weight = match params.get("weight") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(value) => value
+            .as_f64()
+            .and_then(coursecraft_course::normalize_weight)
+            .map(Some),
+    };
+    let bold = get_bool(params, "bold").or_else(|| weight.flatten().map(|w| w >= 600));
     TextRunPatch {
-        bold: get_bool(params, "bold"),
+        bold,
+        weight,
         italic: get_bool(params, "italic"),
         underline: get_bool(params, "underline"),
         strikethrough: get_bool(params, "strikethrough"),

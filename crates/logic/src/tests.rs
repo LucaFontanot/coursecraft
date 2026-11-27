@@ -60,6 +60,7 @@ fn link_clicks_run_open_url_and_slide_jumps_without_firing_object_clicks() {
             text: "Go".into(),
             style: TextStyle::default(),
             runs: vec![TextRun {
+                weight: None,
                 text: "Go".into(),
                 bold: None,
                 italic: None,

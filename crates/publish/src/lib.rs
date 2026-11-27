@@ -622,6 +622,8 @@ pub enum PublishFontLookup {
     /// Embeddable font bytes (already validated).
     Found {
         style: FontStyle,
+        /// The face's weight `100..=900`; `None` means the style's (400 or 700).
+        weight: Option<u16>,
         bytes: Vec<u8>,
         extension: &'static str,
     },
@@ -636,6 +638,12 @@ pub enum PublishFontLookup {
 /// Optional provider of installed fonts for auto-embedding at publish.
 pub trait PublishFontProvider {
     fn lookup_font(&self, family: &str, style: FontStyle) -> PublishFontLookup;
+
+    /// The installed face of `family` closest to `weight` (`100..=900`). Defaults
+    /// to the regular or bold face.
+    fn lookup_font_weighted(&self, family: &str, weight: u16, italic: bool) -> PublishFontLookup {
+        self.lookup_font(family, font_style_for(weight >= 600, italic))
+    }
 }
 
 /// Result of auto-embedding installed fonts used by a course before packaging.
@@ -663,30 +671,39 @@ fn is_bundled_font(name: &str) -> bool {
         || trimmed.eq_ignore_ascii_case("Open Sans")
 }
 
-fn push_used_face(out: &mut Vec<(String, FontStyle)>, family: &str, style: FontStyle) {
+/// A face text uses: family, weight `100..=900`, italic.
+type UsedFace = (String, u16, bool);
+
+fn push_used_face(out: &mut Vec<UsedFace>, family: &str, weight: u16, italic: bool) {
     let trimmed = family.trim();
     if is_bundled_font(trimmed) {
         return;
     }
     if !out
         .iter()
-        .any(|(f, s)| f.eq_ignore_ascii_case(trimmed) && *s == style)
+        .any(|(f, w, i)| f.eq_ignore_ascii_case(trimmed) && *w == weight && *i == italic)
     {
-        out.push((trimmed.to_owned(), style));
+        out.push((trimmed.to_owned(), weight, italic));
     }
 }
 
-fn collect_runs_faces(out: &mut Vec<(String, FontStyle)>, style: &TextStyle, runs: &[TextRun]) {
-    push_used_face(out, &style.font, font_style_for(style.bold, style.italic));
+fn style_weight(style: &TextStyle) -> u16 {
+    coursecraft_course::effective_weight(style.bold, style.weight)
+}
+
+fn collect_runs_faces(out: &mut Vec<UsedFace>, style: &TextStyle, runs: &[TextRun]) {
+    push_used_face(out, &style.font, style_weight(style), style.italic);
     for run in runs {
         let fam = run.font.as_deref().unwrap_or(&style.font);
         let bold = run.bold.unwrap_or(style.bold);
+        let weight =
+            coursecraft_course::effective_weight(bold, coursecraft_course::run_weight(style, run));
         let italic = run.italic.unwrap_or(style.italic);
-        push_used_face(out, fam, font_style_for(bold, italic));
+        push_used_face(out, fam, weight, italic);
     }
 }
 
-fn collect_object_faces(out: &mut Vec<(String, FontStyle)>, obj: &Object) {
+fn collect_object_faces(out: &mut Vec<UsedFace>, obj: &Object) {
     match &obj.kind {
         ObjectKind::Text { style, runs, .. } => collect_runs_faces(out, style, runs),
         ObjectKind::Shape {
@@ -702,14 +719,14 @@ fn collect_object_faces(out: &mut Vec<(String, FontStyle)>, obj: &Object) {
         ObjectKind::Marker { runs, .. } => {
             for run in runs {
                 if let Some(font) = &run.font {
-                    let bold = run.bold.unwrap_or(false);
-                    let italic = run.italic.unwrap_or(false);
-                    push_used_face(out, font, font_style_for(bold, italic));
+                    let weight =
+                        coursecraft_course::effective_weight(run.bold.unwrap_or(false), run.weight);
+                    push_used_face(out, font, weight, run.italic.unwrap_or(false));
                 }
             }
         }
         ObjectKind::Timer { style, .. } => {
-            push_used_face(out, &style.font, font_style_for(style.bold, style.italic));
+            push_used_face(out, &style.font, style_weight(style), style.italic);
         }
         _ => {}
     }
@@ -722,7 +739,7 @@ fn collect_object_faces(out: &mut Vec<(String, FontStyle)>, obj: &Object) {
         match (&state.text_style, &state.runs) {
             (Some(ts), Some(runs)) => collect_runs_faces(out, ts, runs),
             (Some(ts), None) => {
-                push_used_face(out, &ts.font, font_style_for(ts.bold, ts.italic));
+                push_used_face(out, &ts.font, style_weight(ts), ts.italic);
             }
             (None, Some(runs)) => {
                 if let Some(bs) = base_style {
@@ -730,9 +747,11 @@ fn collect_object_faces(out: &mut Vec<(String, FontStyle)>, obj: &Object) {
                 } else {
                     for run in runs {
                         if let Some(font) = &run.font {
-                            let bold = run.bold.unwrap_or(false);
-                            let italic = run.italic.unwrap_or(false);
-                            push_used_face(out, font, font_style_for(bold, italic));
+                            let weight = coursecraft_course::effective_weight(
+                                run.bold.unwrap_or(false),
+                                run.weight,
+                            );
+                            push_used_face(out, font, weight, run.italic.unwrap_or(false));
                         }
                     }
                 }
@@ -758,19 +777,38 @@ fn collect_object_faces(out: &mut Vec<(String, FontStyle)>, obj: &Object) {
 }
 
 /// Collect every non-Inter `(family, style)` face used by text in `course`
-/// (excluding authoring-only templates, which are not published).
+/// (excluding authoring-only templates, which are not published). Weights of
+/// 600 and up count as bold.
 #[must_use]
 pub fn collect_used_font_faces(course: &Course) -> Vec<(String, FontStyle)> {
+    let mut out: Vec<(String, FontStyle)> = Vec::new();
+    for (family, weight, italic) in collect_used_font_weights(course) {
+        let style = font_style_for(weight >= 600, italic);
+        if !out
+            .iter()
+            .any(|(f, s)| f.eq_ignore_ascii_case(&family) && *s == style)
+        {
+            out.push((family, style));
+        }
+    }
+    out
+}
+
+/// Collect every non-Inter `(family, weight, italic)` face used by text in
+/// `course` (excluding authoring-only templates, which are not published).
+#[must_use]
+pub fn collect_used_font_weights(course: &Course) -> Vec<(String, u16, bool)> {
     let mut out = Vec::new();
-    push_used_face(&mut out, &course.theme.font, FontStyle::Regular);
+    push_used_face(&mut out, &course.theme.font, 400, false);
     if let Some(heading) = &course.theme.heading_font {
-        push_used_face(&mut out, heading, FontStyle::Regular);
+        push_used_face(&mut out, heading, 400, false);
     }
     for ts in &course.text_styles {
         push_used_face(
             &mut out,
             &ts.style.font,
-            font_style_for(ts.style.bold, ts.style.italic),
+            style_weight(&ts.style),
+            ts.style.italic,
         );
     }
     for slide in course.slides() {
@@ -851,49 +889,63 @@ pub fn auto_embed_fonts(
         }
     };
 
-    for (family, style) in collect_used_font_faces(course) {
-        let already_in_course = out_course
+    for (family, weight, italic) in collect_used_font_weights(course) {
+        let same_face = |f: &FontFace, w: u16, i: bool| {
+            f.family.eq_ignore_ascii_case(&family)
+                && f.weight_value() == w
+                && f.style.is_italic() == i
+        };
+        if out_course
             .fonts
             .iter()
-            .any(|f| f.family.eq_ignore_ascii_case(&family) && f.style == style);
-        if already_in_course {
+            .any(|f| same_face(f, weight, italic))
+        {
             continue;
         }
-        // If Regular is already embedded and the requested style isn't, only
-        // try to embed the exact style when available; otherwise Regular covers it.
-        let regular_in_course = out_course
+        // Any face of the family already embedded draws this text, if not at
+        // this weight, so a failed lookup is not worth a warning.
+        let family_in_course = out_course
             .fonts
             .iter()
-            .any(|f| f.family.eq_ignore_ascii_case(&family) && f.style == FontStyle::Regular);
+            .any(|f| f.family.eq_ignore_ascii_case(&family));
 
         let lookup = provider
-            .map(|p| p.lookup_font(&family, style))
+            .map(|p| p.lookup_font_weighted(&family, weight, italic))
             .unwrap_or(PublishFontLookup::Missing);
 
         match lookup {
             PublishFontLookup::Found {
                 style: actual_style,
+                weight: actual_weight,
                 bytes,
                 extension,
             } => {
-                let dup = out_course
+                let default_weight = if actual_style.is_bold() { 700 } else { 400 };
+                let face_weight = actual_weight.filter(|w| *w != default_weight);
+                let drawn = face_weight.unwrap_or(default_weight);
+                if out_course
                     .fonts
                     .iter()
-                    .any(|f| f.family.eq_ignore_ascii_case(&family) && f.style == actual_style);
-                if dup {
+                    .any(|f| same_face(f, drawn, actual_style.is_italic()))
+                {
                     continue;
                 }
                 let slug = sanitize_font_slug(&family);
-                let mut candidate = format!("fonts/{slug}-{}.{extension}", actual_style.as_str());
+                let tag = match face_weight {
+                    Some(w) => format!("{}-w{w}", actual_style.as_str()),
+                    None => actual_style.as_str().to_owned(),
+                };
+                let mut candidate = format!("fonts/{slug}-{tag}.{extension}");
                 let mut n = 2usize;
                 while used_paths.contains(&candidate.to_ascii_lowercase()) {
-                    candidate = format!("fonts/{slug}-{}-{n}.{extension}", actual_style.as_str());
+                    candidate = format!("fonts/{slug}-{tag}-{n}.{extension}");
                     n += 1;
                 }
                 used_paths.insert(candidate.to_ascii_lowercase());
                 let face = FontFace {
                     family: family.clone(),
                     style: actual_style,
+                    weight: face_weight,
                     src: candidate,
                 };
                 out_course.fonts.push(face.clone());
@@ -903,7 +955,7 @@ pub fn auto_embed_fonts(
             PublishFontLookup::Restricted
             | PublishFontLookup::Unreadable
             | PublishFontLookup::Missing => {
-                if !regular_in_course {
+                if !family_in_course {
                     push_unique(&mut unembedded_families, &family);
                 }
             }

@@ -603,6 +603,7 @@ fn show_success_details(editor: &mut Editor, ui: &mut egui::Ui) {
                     serde_json::json!({
                         "family": face.family,
                         "style": face.style,
+                        "weight": face.weight_value(),
                         "src": face.src,
                     }),
                 );

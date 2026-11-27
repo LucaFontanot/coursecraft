@@ -8503,6 +8503,7 @@ fn build_test_state_with_all_extras() -> coursecraft_course::StateDef {
         ..coursecraft_course::TextStyle::default()
     };
     let base_runs = vec![coursecraft_course::TextRun {
+        weight: None,
         text: "Hi".to_owned(),
         bold: None,
         italic: None,
@@ -8827,6 +8828,7 @@ fn populate_missed_base_fields(s: &mut Session, crop: coursecraft_course::CropRe
         ..coursecraft_course::TextStyle::default()
     };
     let runs = vec![coursecraft_course::TextRun {
+        weight: None,
         text: "Ab".to_owned(),
         bold: None,
         italic: None,
@@ -12811,10 +12813,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 25_847, "registry golden table byte length");
+    assert_eq!(table.len(), 25_896, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        498_912_864_581_733_648,
+        10_569_781_648_162_507_321,
         "registry golden table FNV-1a hash"
     );
 }

@@ -1719,6 +1719,7 @@ fn import_embedded_fonts(
             used_paths.insert(candidate.to_ascii_lowercase());
             imported_media.push((candidate.clone(), bytes));
             faces.push(FontFace {
+                weight: None,
                 family: family.clone(),
                 style,
                 src: candidate,
@@ -5468,6 +5469,7 @@ fn extract_text_runs(
                 last.text.push('\n');
             } else {
                 runs.push(TextRun {
+                    weight: None,
                     text: "\n".to_string(),
                     bold: None,
                     italic: None,
@@ -5515,6 +5517,7 @@ fn extract_text_runs(
                     let t_text = child.child("t").map(|t| t.text.as_str()).unwrap_or("");
                     if !t_text.is_empty() {
                         runs.push(TextRun {
+                            weight: None,
                             text: t_text.to_string(),
                             bold: run_props.bold.or(para_defaults.bold),
                             italic: run_props.italic.or(para_defaults.italic),
@@ -5538,6 +5541,7 @@ fn extract_text_runs(
                         last.text.push('\n');
                     } else {
                         runs.push(TextRun {
+                            weight: None,
                             text: "\n".to_string(),
                             bold: None,
                             italic: None,
@@ -5565,6 +5569,7 @@ fn extract_text_runs(
     // Paragraph default: the first explicit/inherited run size, else 18pt default.
     let default_size = runs.iter().find_map(|r| r.size).unwrap_or(default_18pt_px);
     let style = TextStyle {
+        weight: None,
         font: "Inter".to_string(),
         size: default_size,
         color: Color("#1F1F1F".to_string()),

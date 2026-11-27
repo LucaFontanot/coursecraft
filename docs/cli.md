@@ -258,7 +258,7 @@ text_style.update    -                        -          {"id": id, "name"?: str
 text_style.delete    -                        -          {"id": id}  (unlinks boxes, keeps their look)
 text_style.apply     -                        -          {"id": id, "slide": id, "objects": id[], "clear_overrides"?: bool}
 course.set_theme     -                        -          {"accent"?: color, "background"?: color, "text"?: color, "font"?: string, "heading_font"?: string|null, "bar"?: color, "bar_text"?: color}
-course.add_font      -                        -          {"src": "fonts/<file>.ttf", "family": string, "style": "regular"|"bold"|"italic"|"bold_italic"}
+course.add_font      -                        -          {"src": "fonts/<file>.ttf", "family": string, "style": "regular"|"bold"|"italic"|"bold_italic", "weight"?: 100..=900}
 course.remove_font   -                        -          {"family": string, "style"?: style} or {"src": "fonts/<file>.ttf"}
 course.export_xliff  -                        -          {"target_language": string}
 course.import_xliff  -                        -          {"xliff": string}
@@ -372,7 +372,7 @@ object.add_motion_path -                        -          {"slide": id, "object
 object.update_motion_path -                        -          {"slide": id, "object": id, "path": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool}
 object.remove_motion_path -                        -          {"slide": id, "object": id, "path": id}
 text.set             -                        -          {"slide": id, "object": id, "text": string}
-text.style_range     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "bold"?: bool, "italic"?: bool, "underline"?: bool, "strikethrough"?: bool, "baseline"?: "normal"|"superscript"|"subscript", "letter_spacing"?: number, "size"?: number, "color"?: string, "font"?: string, "highlight"?: Color|null, "shadow"?: bool}
+text.style_range     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "bold"?: bool, "weight"?: 100..=900|null, "italic"?: bool, "underline"?: bool, "strikethrough"?: bool, "baseline"?: "normal"|"superscript"|"subscript", "letter_spacing"?: number, "size"?: number, "color"?: string, "font"?: string, "highlight"?: Color|null, "shadow"?: bool}
 text.clear_formatting -                       -          {"slide": id, "object": id, "start": usize, "end": usize, "row"?: usize, "column"?: usize}
 text.change_case     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "case": "sentence"|"lower"|"upper"|"title"|"toggle", "row"?: usize, "column"?: usize}
 text.set_paragraph   -                        -          {"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}}

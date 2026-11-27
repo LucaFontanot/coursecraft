@@ -3463,6 +3463,7 @@ mod tests {
         // 12. fonts
         assert_header_field_roundtrip(&base, |c| {
             c.fonts.push(FontFace {
+                weight: None,
                 family: "Lato".to_owned(),
                 style: FontStyle::Regular,
                 src: "fonts/lato-regular.ttf".to_owned(),

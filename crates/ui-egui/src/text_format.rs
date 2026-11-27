@@ -57,6 +57,8 @@ pub struct TextState {
     pub font: Option<String>,
     pub size: Option<f32>,
     pub bold: Option<bool>,
+    /// The weight text draws at (`100..=900`); `None` where mixed.
+    pub weight: Option<u16>,
     pub italic: Option<bool>,
     pub underline: Option<bool>,
     pub strikethrough: Option<bool>,
@@ -84,6 +86,8 @@ pub struct TextState {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {
     Bold,
+    /// A font weight `100..=900`; also sets bold for 600 and up.
+    Weight(u16),
     Italic,
     Underline,
     Strikethrough,
@@ -383,6 +387,13 @@ fn one_state(editor: &Editor, target: &Target) -> Option<TextState> {
         }
     };
     let font = uniform(&|r| r.font.clone(), base.font.clone());
+    let weight = same_in_range(parts.runs, range, |r| match r {
+        Some(r) => coursecraft_course::effective_weight(
+            r.bold.unwrap_or(base.bold),
+            coursecraft_course::run_weight(base, r),
+        ),
+        None => coursecraft_course::effective_weight(base.bold, base.weight),
+    });
     let size = uniform(&|r| r.size.map(|v| v.to_string()), base.size.to_string())
         .and_then(|v| v.parse::<f32>().ok());
     let color = uniform(
@@ -410,6 +421,7 @@ fn one_state(editor: &Editor, target: &Target) -> Option<TextState> {
         font,
         size,
         bold,
+        weight,
         italic,
         underline,
         strikethrough,
@@ -452,6 +464,9 @@ fn one_state(editor: &Editor, target: &Target) -> Option<TextState> {
     {
         let patch = &pending.patch;
         state.bold = patch.bold.or(state.bold);
+        if let Some(w) = patch.weight {
+            state.weight = Some(w.unwrap_or(if state.bold == Some(true) { 700 } else { 400 }));
+        }
         state.italic = patch.italic.or(state.italic);
         state.underline = patch.underline.or(state.underline);
         state.strikethrough = patch.strikethrough.or(state.strikethrough);
@@ -482,6 +497,7 @@ pub fn state(editor: &Editor) -> Option<TextState> {
     let mut font = None;
     let mut size = None;
     let mut bold = None;
+    let mut weight = None;
     let mut italic = None;
     let mut underline = None;
     let mut strike = None;
@@ -502,6 +518,7 @@ pub fn state(editor: &Editor) -> Option<TextState> {
         merge(&mut font, s.font);
         merge(&mut size, s.size);
         merge(&mut bold, s.bold);
+        merge(&mut weight, s.weight);
         merge(&mut italic, s.italic);
         merge(&mut underline, s.underline);
         merge(&mut strike, s.strikethrough);
@@ -523,6 +540,7 @@ pub fn state(editor: &Editor) -> Option<TextState> {
         font: font.flatten(),
         size: size.flatten(),
         bold: bold.flatten(),
+        weight: weight.flatten(),
         italic: italic.flatten(),
         underline: underline.flatten(),
         strikethrough: strike.flatten(),
@@ -621,7 +639,9 @@ fn list_name(list: ListKind) -> &'static str {
 /// The character fields `change` sets, as `text.style_range` parameters.
 fn character_fields(change: &Change, now: &TextState, size: f32) -> Option<Json> {
     Some(match change {
-        Change::Bold => json!({ "bold": now.bold != Some(true) }),
+        // Bold drops a chosen weight, so the text draws plain Bold or Regular.
+        Change::Bold => json!({ "bold": now.bold != Some(true), "weight": null }),
+        Change::Weight(weight) => json!({ "weight": weight, "bold": *weight >= 600 }),
         Change::Italic => json!({ "italic": now.italic != Some(true) }),
         Change::Underline => json!({ "underline": now.underline != Some(true) }),
         Change::Strikethrough => json!({ "strikethrough": now.strikethrough != Some(true) }),
@@ -652,6 +672,15 @@ fn patch_pending(patch: &mut coursecraft_course::TextRunPatch, fields: &Json) {
     let number = |key: &str| fields.get(key).and_then(Json::as_f64).map(|v| v as f32);
     if let Some(v) = flag("bold") {
         patch.bold = Some(v);
+    }
+    match fields.get("weight") {
+        Some(Json::Null) => patch.weight = Some(None),
+        Some(v) => {
+            if let Some(w) = v.as_f64().and_then(coursecraft_course::normalize_weight) {
+                patch.weight = Some(Some(w));
+            }
+        }
+        None => {}
     }
     if let Some(v) = flag("italic") {
         patch.italic = Some(v);

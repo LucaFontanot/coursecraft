@@ -457,6 +457,7 @@ fn course_with_svg_image_packaged_under_media() {
 fn course_fonts_ship_as_media() {
     let mut course = minimal_course("Fonts");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: coursecraft_course::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
@@ -2034,6 +2035,7 @@ fn auto_embed_fonts_embeds_allowed_skips_restricted_and_warns_for_unembedded() {
         fn lookup_font(&self, family: &str, style: FontStyle) -> crate::PublishFontLookup {
             match family {
                 "OpenDisplay" => crate::PublishFontLookup::Found {
+                    weight: None,
                     style,
                     bytes: b"TTF-BYTES".to_vec(),
                     extension: "ttf",
@@ -3361,6 +3363,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
     {
         let mut c = base_empty.clone();
         c.fonts.push(FontFace {
+            weight: None,
             family: "Lato".into(),
             style: FontStyle::Regular,
             src: String::new(),
@@ -3390,6 +3393,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
         looping: true,
     });
     base_empty.fonts.push(FontFace {
+        weight: None,
         family: "Lato".into(),
         style: FontStyle::Regular,
         src: "fonts/missing.ttf".into(),
@@ -4032,6 +4036,7 @@ fn m39_collect_used_font_faces_includes_the_theme_heading_font() {
 fn m39_publish_ships_the_heading_font_face() {
     let mut course = minimal_course("Heading font");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lora".into(),
         style: coursecraft_course::FontStyle::Regular,
         src: "fonts/lora.ttf".into(),
@@ -4049,4 +4054,83 @@ fn m39_publish_ships_the_heading_font_face() {
     };
     let files = build_package(&input).expect("package builds");
     assert!(files.iter().any(|f| f.path == "media/fonts/lora.ttf"));
+}
+
+#[test]
+fn auto_embed_fonts_embeds_the_face_of_each_weight_used() {
+    use coursecraft_course::FontStyle;
+
+    struct WeightedProvider;
+    impl crate::PublishFontProvider for WeightedProvider {
+        fn lookup_font(&self, _family: &str, _style: FontStyle) -> crate::PublishFontLookup {
+            crate::PublishFontLookup::Missing
+        }
+        fn lookup_font_weighted(
+            &self,
+            _family: &str,
+            weight: u16,
+            italic: bool,
+        ) -> crate::PublishFontLookup {
+            crate::PublishFontLookup::Found {
+                style: if weight >= 600 {
+                    FontStyle::Bold
+                } else {
+                    FontStyle::Regular
+                },
+                weight: Some(weight),
+                bytes: format!("TTF-{weight}-{italic}").into_bytes(),
+                extension: "ttf",
+            }
+        }
+    }
+
+    let mut course = minimal_course("Weights");
+    let obj: coursecraft_course::Object = serde_json::from_value(serde_json::json!({
+        "id": "t1",
+        "name": "T1",
+        "kind": {
+            "type": "text",
+            "text": "Light Heavy",
+            "style": { "font": "Brand", "size": 18, "color": "#000000", "weight": 300 },
+            "runs": [
+                { "text": "Light " },
+                { "text": "Heavy", "weight": 800, "bold": true }
+            ]
+        },
+        "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 40.0 }
+    }))
+    .expect("valid object");
+    course.scenes[0].slides[0].objects.push(obj);
+
+    assert_eq!(
+        crate::collect_used_font_weights(&course),
+        [
+            ("Brand".to_owned(), 300, false),
+            ("Brand".to_owned(), 800, false)
+        ]
+    );
+    let res = crate::auto_embed_fonts(&course, Some(&WeightedProvider));
+    let faces: Vec<(FontStyle, Option<u16>, &str)> = res
+        .course
+        .fonts
+        .iter()
+        .map(|f| (f.style, f.weight, f.src.as_str()))
+        .collect();
+    assert_eq!(
+        faces,
+        [
+            (
+                FontStyle::Regular,
+                Some(300),
+                "fonts/brand-regular-w300.ttf"
+            ),
+            (FontStyle::Bold, Some(800), "fonts/brand-bold-w800.ttf"),
+        ]
+    );
+    assert!(
+        !res.course
+            .validate()
+            .iter()
+            .any(|i| i.severity == coursecraft_course::Severity::Error)
+    );
 }

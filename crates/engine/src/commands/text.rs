@@ -441,6 +441,20 @@ pub(super) fn text_style_range(s: &mut Session, p: &Json) -> Result<Json> {
     let color_str: Option<String> = opt(C, p, "color")?;
     let font: Option<String> = opt(C, p, "font")?;
     let shadow: Option<bool> = opt(C, p, "shadow")?;
+    // `weight` is `100..=900` (rounded to a step of 100), or `null` to remove the
+    // run's own weight. A weight also sets bold (600 and up) unless `bold` is given.
+    let weight: Option<Option<u16>> = match p.get("weight") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(value) => {
+            let w = value
+                .as_f64()
+                .and_then(coursecraft_course::normalize_weight)
+                .ok_or_else(|| bad(C, "weight must be a number from 100 to 900, or null"))?;
+            Some(Some(w))
+        }
+    };
+    let bold = bold.or_else(|| weight.flatten().map(|w| w >= 600));
     // `highlight` is a colour, or `null` to remove the highlight. Absent leaves it alone.
     let highlight: Option<Option<Color>> = match p.get("highlight") {
         None => None,
@@ -475,6 +489,7 @@ pub(super) fn text_style_range(s: &mut Session, p: &Json) -> Result<Json> {
     let (range_start, range_end) = clamped_range(start, end, parts.text.chars().count());
 
     let patch = TextRunPatch {
+        weight,
         bold,
         italic,
         underline,

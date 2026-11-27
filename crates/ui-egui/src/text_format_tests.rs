@@ -370,3 +370,42 @@ fn inspector_bold_italic_underline_tooltips_follow_platform_shortcuts() {
         );
     }
 }
+
+fn title_weight(h: &TestHarness) -> (Option<bool>, Option<u16>) {
+    let slide = h.editor.session.course.slide("s-intro").expect("slide");
+    let (obj, _) = slide.object("title").expect("title");
+    match &obj.kind {
+        ObjectKind::Text { runs, style, .. } => runs
+            .first()
+            .map_or((Some(style.bold), style.weight), |r| (r.bold, r.weight)),
+        other => panic!("expected text, got {other:?}"),
+    }
+}
+
+#[test]
+fn weight_row_shows_and_a_weight_then_bold_round_trips() {
+    let mut h = TestHarness::new(hello());
+    select_title(&mut h);
+    let panel = h.right_panel_rect();
+    assert!(
+        h.find_text_in("Weight", panel).is_some(),
+        "the Format inspector has a Weight row"
+    );
+
+    assert!(crate::text_format::apply(
+        &mut h.editor,
+        &crate::text_format::Change::Weight(300)
+    ));
+    assert_eq!(title_weight(&h), (Some(false), Some(300)));
+    let state = crate::text_format::state(&h.editor).expect("state");
+    assert_eq!(state.weight, Some(300));
+
+    // Bold drops the chosen weight.
+    assert!(crate::text_format::apply(
+        &mut h.editor,
+        &crate::text_format::Change::Bold
+    ));
+    assert_eq!(title_weight(&h), (Some(true), None));
+    let state = crate::text_format::state(&h.editor).expect("state");
+    assert_eq!(state.weight, Some(700));
+}

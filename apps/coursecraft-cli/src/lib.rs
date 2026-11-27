@@ -1895,30 +1895,53 @@ impl coursecraft_publish::PublishFontProvider for CliFontProvider<'_> {
         let Some((_, face)) = self.0.resolve_face(family, media_style) else {
             return coursecraft_publish::PublishFontLookup::Missing;
         };
-        if face.embedding_restricted {
-            return coursecraft_publish::PublishFontLookup::Restricted;
-        }
-        let Some(bytes) = self.0.load_face_bytes(face) else {
-            return coursecraft_publish::PublishFontLookup::Unreadable;
+        found_face(self.0, face)
+    }
+
+    fn lookup_font_weighted(
+        &self,
+        family: &str,
+        weight: u16,
+        italic: bool,
+    ) -> coursecraft_publish::PublishFontLookup {
+        let Some((_, face)) = self.0.resolve_weighted(family, weight, italic) else {
+            return coursecraft_publish::PublishFontLookup::Missing;
         };
-        let actual_style = match face.style {
-            FontFileStyle::Regular => FontStyle::Regular,
-            FontFileStyle::Bold => FontStyle::Bold,
-            FontFileStyle::Italic => FontStyle::Italic,
-            FontFileStyle::BoldItalic => FontStyle::BoldItalic,
-        };
-        let extension = if bytes.starts_with(b"OTTO") {
-            "otf"
-        } else if bytes.starts_with(b"ttcf") {
-            "ttc"
-        } else {
-            "ttf"
-        };
-        coursecraft_publish::PublishFontLookup::Found {
-            style: actual_style,
-            bytes: bytes.to_vec(),
-            extension,
-        }
+        found_face(self.0, face)
+    }
+}
+
+/// The publish lookup result for one installed face.
+fn found_face(
+    index: &coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex,
+    face: &coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontFace,
+) -> coursecraft_publish::PublishFontLookup {
+    use coursecraft_course::FontStyle;
+    use coursecraft_ui_egui::coursecraft_media::FontFileStyle;
+    if face.embedding_restricted {
+        return coursecraft_publish::PublishFontLookup::Restricted;
+    }
+    let Some(bytes) = index.load_face_bytes(face) else {
+        return coursecraft_publish::PublishFontLookup::Unreadable;
+    };
+    let actual_style = match face.style {
+        FontFileStyle::Regular => FontStyle::Regular,
+        FontFileStyle::Bold => FontStyle::Bold,
+        FontFileStyle::Italic => FontStyle::Italic,
+        FontFileStyle::BoldItalic => FontStyle::BoldItalic,
+    };
+    let extension = if bytes.starts_with(b"OTTO") {
+        "otf"
+    } else if bytes.starts_with(b"ttcf") {
+        "ttc"
+    } else {
+        "ttf"
+    };
+    coursecraft_publish::PublishFontLookup::Found {
+        style: actual_style,
+        weight: Some(face.weight),
+        bytes: bytes.to_vec(),
+        extension,
     }
 }
 

@@ -613,6 +613,26 @@ impl FontStyle {
             Self::BoldItalic => "bold_italic",
         }
     }
+
+    /// True for `bold` and `bold_italic`.
+    #[must_use]
+    pub fn is_bold(self) -> bool {
+        matches!(self, Self::Bold | Self::BoldItalic)
+    }
+
+    /// True for `italic` and `bold_italic`.
+    #[must_use]
+    pub fn is_italic(self) -> bool {
+        matches!(self, Self::Italic | Self::BoldItalic)
+    }
+}
+
+impl FontFace {
+    /// The weight this face draws at.
+    #[must_use]
+    pub fn weight_value(&self) -> u16 {
+        effective_weight(self.style.is_bold(), self.weight)
+    }
 }
 
 /// One custom font file, copied into the project's `media/fonts/`.
@@ -622,6 +642,14 @@ pub struct FontFace {
     /// Family name read from the file, e.g. `Lato`.
     pub family: String,
     pub style: FontStyle,
+    /// The face's weight `100..=900`, read from the file. `None` means `700`
+    /// for the bold styles, else `400`. Omitted when `None`.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_weight",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub weight: Option<u16>,
     /// Media path under `fonts/`, e.g. `fonts/lato-regular.ttf`.
     pub src: String,
 }
@@ -2998,6 +3026,14 @@ pub struct TextRun {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bold: Option<bool>,
+    /// Font weight `100..=900` (see [`TextStyle::weight`]). `None` inherits the
+    /// style's, as far as `bold` allows.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_weight",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub weight: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub italic: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3042,6 +3078,7 @@ impl TextRun {
         let Self {
             text: _,
             bold,
+            weight,
             italic,
             underline,
             strikethrough,
@@ -3055,6 +3092,7 @@ impl TextRun {
             shadow,
         } = self;
         bold.is_none()
+            && weight.is_none()
             && italic.is_none()
             && underline.is_none()
             && strikethrough.is_none()
@@ -4050,6 +4088,15 @@ pub struct TextStyle {
     pub color: Color,
     #[serde(default)]
     pub bold: bool,
+    /// Font weight `100..=900`, in steps of 100 (`300` Light, `400` Regular,
+    /// `700` Bold, `900` Black). `None` means `700` when `bold`, else `400`.
+    /// Read values are rounded to the nearest step. Omitted when `None`.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_weight",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub weight: Option<u16>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub italic: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -4141,6 +4188,62 @@ where
     Ok(clamp_letter_spacing(f32::deserialize(deserializer)?))
 }
 
+fn deserialize_weight<'de, D>(deserializer: D) -> Result<Option<u16>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<f64>::deserialize(deserializer)?.and_then(normalize_weight))
+}
+
+/// Round a font weight to the nearest of `100..=900` in steps of 100. `None`
+/// when it is not a finite number.
+#[must_use]
+pub fn normalize_weight(weight: f64) -> Option<u16> {
+    if !weight.is_finite() {
+        return None;
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let step = (weight / 100.0).round().clamp(1.0, 9.0) as u16;
+    Some(step * 100)
+}
+
+/// The weight text draws at: `weight`, else `700` when `bold`, else `400`.
+#[must_use]
+pub fn effective_weight(bold: bool, weight: Option<u16>) -> u16 {
+    weight.unwrap_or(if bold { 700 } else { 400 })
+}
+
+/// A run's own weight over its style's. A run that sets `bold` without a weight
+/// keeps the style's weight only when that weight agrees with it (a Light style
+/// made bold draws Bold, a Black style made not bold draws Regular).
+#[must_use]
+pub fn run_weight(style: &TextStyle, run: &TextRun) -> Option<u16> {
+    if run.weight.is_some() {
+        return run.weight;
+    }
+    match run.bold {
+        Some(true) => style.weight.filter(|w| *w >= 600),
+        Some(false) => style.weight.filter(|w| *w < 600),
+        None => style.weight,
+    }
+}
+
+/// The available weight closest to `target`, as CSS matches font weights: for
+/// targets up to 500, lighter faces first; above, heavier faces first. Ties
+/// go the same way.
+#[must_use]
+pub fn nearest_weight(available: impl IntoIterator<Item = u16>, target: u16) -> Option<u16> {
+    available.into_iter().min_by_key(|w| {
+        let d = w.abs_diff(target);
+        let wrong_side = if target <= 500 {
+            *w > target
+        } else {
+            *w < target
+        };
+        (d, wrong_side)
+    })
+}
+
 fn deserialize_run_letter_spacing<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -4191,6 +4294,7 @@ impl Default for TextStyle {
             size: default_size(),
             color: default_text_color(),
             bold: false,
+            weight: None,
             italic: false,
             underline: false,
             strikethrough: false,

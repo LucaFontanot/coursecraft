@@ -83,6 +83,7 @@ fn make_text_obj(id: &str, text: &str, x: f32, y: f32) -> Object {
 
 fn plain_run(text: &str) -> coursecraft_course::TextRun {
     coursecraft_course::TextRun {
+        weight: None,
         text: text.into(),
         bold: None,
         italic: None,
@@ -254,6 +255,7 @@ fn fixture_session() -> Session {
         paragraphs: None,
     }];
     c.fonts = vec![FontFace {
+        weight: None,
         src: "fonts/custom.ttf".into(),
         family: "CustomFont".into(),
         style: FontStyle::Regular,

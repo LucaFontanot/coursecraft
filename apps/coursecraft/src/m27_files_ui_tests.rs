@@ -306,6 +306,7 @@ fn minimal_course_with_rich_media(title: &str) -> (Course, Vec<(String, Vec<u8>)
 
     let mut course = editor.session.course;
     course.fonts.push(FontFace {
+        weight: None,
         family: "CourseCustom".into(),
         style: FontStyle::Regular,
         src: font_src.clone(),
