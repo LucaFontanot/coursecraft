@@ -11393,6 +11393,24 @@ fn show_slide_properties(
                 ));
             }
         });
+
+        inspector_row(ui, "", |ui| {
+            let mut hide = slide.hide_from_menu;
+            let resp = ui
+                .checkbox(&mut hide, tl!("Hide slide from navigation"))
+                .on_hover_text(tl!(
+                    "Leaves the slide out of the player's slide menu; it still plays in order"
+                ));
+            if resp.changed() {
+                action_to_run = Some((
+                    "slide.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "hide_from_menu": hide,
+                    }),
+                ));
+            }
+        });
     }
 
     inspector_row(ui, "Background", |ui| {

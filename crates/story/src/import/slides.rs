@@ -291,7 +291,14 @@ fn layer_json(
     let name = l.attr("name").unwrap_or_default().trim();
     let name = if name.is_empty() {
         if l.local() == "feedBackLayer" {
-            "Feedback".to_string()
+            // The kind of feedback (`Correct`, `Incorrect`, …) the layer was made as.
+            l.attr("defaultName")
+                .map(str::trim)
+                .filter(|n| !n.is_empty())
+                .unwrap_or("Feedback")
+                .chars()
+                .take(200)
+                .collect()
         } else {
             format!(
                 "Layer {}",

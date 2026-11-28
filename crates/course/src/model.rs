@@ -1088,6 +1088,10 @@ pub struct Slide {
     /// Per-slide player overrides. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<SlidePlayerOverrides>,
+    /// Left out of the player's slide menu; the slide still plays in order and can be
+    /// reached by navigation and triggers. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hide_from_menu: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -5087,6 +5091,11 @@ pub struct Question {
     pub attempts: u32,
     #[serde(default)]
     pub shuffle: bool,
+    /// A practice (self-check) question: answered and given feedback as usual, but it
+    /// adds nothing to the quiz score and does not hold up quiz completion. Omitted
+    /// when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub practice: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub correct_layer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -5204,6 +5213,12 @@ impl Question {
             self.kind,
             QuestionKind::Likert | QuestionKind::ShortAnswer | QuestionKind::Essay
         )
+    }
+
+    /// Whether the question counts toward the quiz score: graded and not practice.
+    #[must_use]
+    pub fn counts_toward_score(&self) -> bool {
+        !self.practice && self.max_points() > 0
     }
 
     /// The most points this question can award.

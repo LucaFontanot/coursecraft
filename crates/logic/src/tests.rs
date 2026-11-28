@@ -2691,6 +2691,30 @@ fn builtins_at_entry_and_navigation() {
 }
 
 #[test]
+fn a_practice_question_adds_nothing_to_the_score() {
+    let mut c = course();
+    for slide in c.scenes.iter_mut().flat_map(|s| s.slides.iter_mut()) {
+        if let Some(q) = slide.question.as_mut() {
+            q.practice = true;
+        }
+    }
+    assert!(
+        !c.has_graded_questions(),
+        "practice questions are not graded"
+    );
+    let mut p = Player::new(&c).expect("player");
+    to_quiz(&mut p);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("btn-submit"));
+    assert_eq!(p.value("Course.ScorePoints"), Some(Value::Number(0.0)));
+    assert_eq!(
+        p.value("Course.ScorePercent"),
+        Some(Value::Number(100.0)),
+        "as a course with no scored questions"
+    );
+}
+
+#[test]
 fn builtins_score_points_and_percent() {
     let c = course();
     let mut p = Player::new(&c).expect("player");
@@ -12006,6 +12030,7 @@ fn gb_03_course() -> Course {
     };
 
     let slide = Slide {
+        hide_from_menu: false,
         id: "s1".into(),
         title: "Interactive groups".into(),
         duration_ms: 5000,
@@ -12445,6 +12470,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
     };
 
     let slide = Slide {
+        hide_from_menu: false,
         id: "s1".into(),
         title: "Keyboard order".into(),
         duration_ms: 5000,
@@ -12806,6 +12832,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
     };
 
     let slide = Slide {
+        hide_from_menu: false,
         id: "s1".into(),
         title: "Suspend groups".into(),
         duration_ms: 5000,

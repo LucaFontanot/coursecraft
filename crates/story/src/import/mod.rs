@@ -38,7 +38,7 @@ pub(crate) mod timeline;
 pub(crate) mod triggers;
 pub(crate) mod values;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use coursecraft_course::SCHEMA_VERSION;
 use serde_json::{Value, json};
@@ -73,6 +73,14 @@ pub(crate) fn run(
 
     let story_rels = pkg.rels(&main);
     let scene_defs = project::scenes(story);
+    // Slides taken out of the menu sit in `toc › deleted`, not in the scene tree.
+    let hidden: HashSet<&str> = root
+        .child("toc")
+        .and_then(|t| t.child("deleted"))
+        .into_iter()
+        .flat_map(|d| d.elements().take(10_000))
+        .filter_map(|e| guid(e, "refG"))
+        .collect();
     let mut planned: Vec<(usize, Item)> = Vec::new();
     for (si, scene) in scene_defs.iter().enumerate() {
         for rid in &scene.slides {
@@ -96,6 +104,7 @@ pub(crate) fn run(
         return Err(StoryError::NoSlides);
     }
     project::note_banks(&mut cx, story);
+    let results_scene = practice_rule(&root, &planned);
 
     let scale = text::size_scale(planned.iter().map(|(_, root)| root)).unwrap_or(1.0);
     let mut scene_slides: Vec<Vec<Value>> = vec![Vec::new(); scene_defs.len()];
@@ -122,6 +131,16 @@ pub(crate) fn run(
             &fonts,
         );
         let mut slide = with_background(slide, background);
+        if guid(root, "g").is_some_and(|g| hidden.contains(g))
+            && let Value::Object(s) = &mut slide
+        {
+            s.insert("hide_from_menu".into(), json!(true));
+        }
+        if results_scene.is_some_and(|rs| rs != *si)
+            && let Some(Value::Object(q)) = slide.get_mut("question")
+        {
+            q.insert("practice".into(), json!(true));
+        }
         if let Some((li, master, layout_el)) = masters.parts(layout) {
             let (mid, per_slide) = master_for.entry(li).or_insert_with(|| {
                 let mid = format!("master{}", master_list.len().saturating_add(1));
@@ -194,4 +213,38 @@ pub(crate) fn run(
         media,
         report,
     })
+}
+
+/// The scene of the results slide whose quiz lists no questions of its own, when the
+/// project has one. Such a quiz is published scoring only the questions in that scene
+/// (the questions drawn there from banks); questions in other scenes are self-checks
+/// that add nothing to the score.
+fn practice_rule(root: &Item, planned: &[(usize, Item)]) -> Option<usize> {
+    let quizzes: Vec<&Item> = root
+        .child("quizMgr")?
+        .child("quizLst")?
+        .elements()
+        .take(100)
+        .collect();
+    if quizzes.is_empty()
+        || quizzes.iter().any(|q| {
+            q.child("questionIdLst")
+                .is_some_and(|l| l.elements().next().is_some())
+        })
+    {
+        return None;
+    }
+    let results: Vec<usize> = planned
+        .iter()
+        .filter(|(_, slide)| {
+            slide
+                .child("shapeLst")
+                .is_some_and(|l| l.elements().any(|e| e.local() == "rsltsIntr"))
+        })
+        .map(|(si, _)| *si)
+        .collect();
+    match results.as_slice() {
+        [one] => Some(*one),
+        _ => None,
+    }
 }

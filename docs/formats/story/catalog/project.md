@@ -247,7 +247,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 28 (28) |  | Entries taken out of the player menu (`tocSlideEntry@refG` → slide) → `hide_from_menu` | 🟡 | mapped |
 
 ### `duration`
 

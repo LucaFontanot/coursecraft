@@ -54,7 +54,7 @@ Course
       ├─ triggers[]     base-layer triggers
       └─ question?  {kind, prompt, choices[{id,text,correct,points=0,feedback_layer?}], points=10,
                      scoring=all_or_nothing (all_or_nothing|per_answer|partial),
-                     attempts=1 (0 = unlimited), shuffle, correct_layer?, incorrect_layer?,
+                     attempts=1 (0 = unlimited), shuffle, practice=false, correct_layer?, incorrect_layer?,
                      accepted[]?, case_sensitive?, pairs[{id,left,right}]?}
 ├─ masters[]?    Slide (omitted when empty)
 ├─ templates[]?  Slide (omitted when empty)
@@ -622,6 +622,10 @@ Slides optionally specify a transition when navigated to:
 Slides optionally contain speaker / slide notes:
 - `notes`: `String` (defaults to empty, omitted when empty).
 
+## Hidden from the menu
+
+- `hide_from_menu`: `bool` (default false, omitted when false). The player's slide menu lists no row for the slide. It still plays in order and can be reached by Next, Prev, `jump_to_slide` and other triggers.
+
 When importing presentations from PowerPoint (.pptx), speaker notes defined on the slide's notes page body placeholder are imported into this field. The editor displays notes read-only in slide properties.
 
 ## Theme
@@ -673,6 +677,8 @@ Validation limits and warnings: an object may have at most 32 custom states (`MA
 `timing` (`{start_ms, end_ms?}`, omitted when the rows show for the whole slide) and `entrance` (an animation, omitted when none) time the answer rows on the base timeline: they show from `start_ms` and play `entrance` as one block over `frame`. Before then the learner cannot pick a choice. `end_ms` must be after `start_ms`.
 
 A choice may name a `feedback_layer` (a layer id on the slide, omitted when unset). For multiple choice and true/false, submitting that one choice shows its layer instead of the correct or incorrect layer (feedback by choice). A layer id that is not on the slide is a validation error.
+
+`practice` (default false, omitted when false) marks a self-check question: it is answered, locked and given feedback as usual, but it adds nothing to `Course.ScorePoints`, `Course.ScorePercent` or the results, and the course quiz does not wait for it.
 
 Each choice may carry `points` (integer, -1000..=1000, default 0). `scoring` is `all_or_nothing` (default), `per_answer` or `partial`; validation restricts which kinds each applies to. `Question::max_points()` reports the question's value.
 

@@ -452,17 +452,22 @@ impl Course {
     #[must_use]
     pub fn has_graded_questions(&self) -> bool {
         self.slides().any(|slide| {
-            if slide.question.as_ref().is_some_and(|q| q.max_points() > 0) {
+            if slide
+                .question
+                .as_ref()
+                .is_some_and(Question::counts_toward_score)
+            {
                 return true;
             }
             if let Some(draw) = &slide.draw
                 && draw.count > 0
                 && let Some(bank) = self.bank(&draw.bank)
             {
-                return bank
-                    .slides
-                    .iter()
-                    .any(|bs| bs.question.as_ref().is_some_and(|q| q.max_points() > 0));
+                return bank.slides.iter().any(|bs| {
+                    bs.question
+                        .as_ref()
+                        .is_some_and(Question::counts_toward_score)
+                });
             }
             false
         })

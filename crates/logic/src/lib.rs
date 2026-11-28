@@ -1911,7 +1911,7 @@ impl<'c> Player<'c> {
         let mut raw: u64 = 0;
         let mut max: u64 = 0;
         for s in &self.slides {
-            if let Some(q) = &s.question {
+            if let Some(q) = s.question.as_ref().filter(|q| !q.practice) {
                 max += u64::from(q.max_points());
                 raw += self
                     .st

@@ -179,6 +179,7 @@ fn audio(id: &str, autoplay: bool, captions: Option<&str>) -> Object {
 
 fn question(kind: QuestionKind, prompt: &str, choices: Vec<Choice>) -> Question {
     Question {
+        practice: false,
         entrance: None,
         timing: Default::default(),
         kind,

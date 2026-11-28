@@ -2733,6 +2733,7 @@ fn describe_covers_all_action_and_event_variants() {
     };
 
     let slide = Slide {
+        hide_from_menu: false,
         id: "s1".to_owned(),
         title: "Slide 1".to_owned(),
         duration_ms: 5000,

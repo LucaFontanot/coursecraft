@@ -10,6 +10,7 @@ fn course_with_slides(count: usize) -> Course {
     course.scenes[0].slides.clear();
     for i in 1..=count {
         course.scenes[0].slides.push(Slide {
+            hide_from_menu: false,
             id: format!("s{i}"),
             title: format!("Slide {i}"),
             duration_ms: 5000,
@@ -135,6 +136,7 @@ fn multi_scene_course(counts: &[usize]) -> Course {
         let mut slides = Vec::new();
         for _ in 0..count {
             slides.push(Slide {
+                hide_from_menu: false,
                 id: format!("s{n}"),
                 title: format!("Slide {n}"),
                 duration_ms: 5000,

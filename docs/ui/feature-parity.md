@@ -14,18 +14,18 @@
 | Area | ✅ | 🟡 | ⛔ | 🚫 / — |
 |---|---|---|---|---|
 | Project and file | 7 | 3 | 1 | 2 |
-| Structure: scenes, slides, masters | 10 | 1 | 6 | 0 |
+| Structure: scenes, slides, masters | 11 | 1 | 6 | 0 |
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 17 | 4 | 9 | 0 |
 | Media | 10 | 3 | 5 | 1 |
 | Interactivity | 12 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 19 | 1 | 5 | 0 |
-| Questions and quizzes | 8 | 4 | 3 | 0 |
+| Questions and quizzes | 10 | 3 | 3 | 0 |
 | Player, preview, publish | 11 | 4 | 7 | 2 |
 | Editor shell and panels | 12 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **131** | **36** | **47** | **12** |
+| **Total** | **134** | **35** | **47** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -65,6 +65,7 @@ Counted from the tables below; recount when a row changes.
 | Feedback layouts | — | ⛔ | M41 |
 | Slide layers (new, duplicate, delete, dim, properties) | `layer.*` | ✅ | — |
 | Slide properties: advance, revisit, prev/next/submit | `slide.update`, `slide.set_player_overrides` | ✅ | — |
+| Hide slide from navigation (menu) | `slide.update` `{hide_from_menu}`: Slide inspector checkbox; the player menu skips the slide; imported from `.story` | ✅ | — |
 | Swipe gestures (prev/next) | — | ⛔ | M41 |
 | Focus order | Home › Slide › Focus Order window (`focus_order.rs`): the slide's Tab order from `coursecraft_render::focus_order_candidates`, Move Up/Down or drag inside a layer section (base first), Reset to default order; OK writes 1..n as one undo step. Text and pictures are not listed: the player reads them in drawing order, not `focus_order` (gap, not counted) | ✅ | — |
 | Themes: colours, fonts, gallery | `course.set_theme`, `theme.*`; Design › Themes gallery of built-in themes; Theme dialog uses the shared font picker; Design › Fonts ▾ offers font pairs and Create New Theme Fonts… | ✅ | — |
@@ -223,7 +224,8 @@ Counted from the tables below; recount when a row changes.
 | Question banks, draw from bank | `bank.*` | ✅ | — |
 | Results slide | `results.insert` | ✅ | — |
 | Certificate slide | `certificate.insert` | ✅ (CourseCraft extra) | — |
-| Feedback by choice | `question.set` with `Choice.feedback_layer`: played and imported from `.story`; no field in the question form yet | 🟡 | M41 |
+| Feedback by choice | `question.set` with `Choice.feedback_layer`: the question form's Feedback list (By question / By choice) shows a layer picker per choice; played and imported from `.story` | ✅ | M41 |
+| Practice question (not scored) | `question.set` with `practice`: question form checkbox; left out of score and results; imported from `.story` | ✅ | — |
 | Scoring by choice | | 🟡 | M41 |
 | Insert Question dialog with filters and preview | new-slide popup | 🟡 | M38 |
 | Question form view (grid editor) | inspector | ⛔ | M41 |

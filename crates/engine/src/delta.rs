@@ -159,6 +159,7 @@ pub(crate) struct SlideFieldPatch {
     pub(crate) master: Option<Option<String>>,
     pub(crate) revisit: Option<RevisitMode>,
     pub(crate) player: Option<Option<SlidePlayerOverrides>>,
+    pub(crate) hide_from_menu: Option<bool>,
 }
 
 impl SlideFieldPatch {
@@ -179,6 +180,7 @@ impl SlideFieldPatch {
             master: p_master,
             revisit: p_revisit,
             player: p_player,
+            hide_from_menu: p_hide_from_menu,
         } = self;
         let Slide {
             id,
@@ -197,6 +199,7 @@ impl SlideFieldPatch {
             master,
             revisit,
             player,
+            hide_from_menu,
         } = slide;
         swap_if_some(p_id, id);
         swap_if_some(p_title, title);
@@ -212,6 +215,7 @@ impl SlideFieldPatch {
         swap_if_some(p_master, master);
         swap_if_some(p_revisit, revisit);
         swap_if_some(p_player, player);
+        swap_if_some(p_hide_from_menu, hide_from_menu);
     }
 
     #[must_use]
@@ -305,6 +309,7 @@ impl SlideDelta {
             master: b_master,
             revisit: b_revisit,
             player: b_player,
+            hide_from_menu: b_hide_from_menu,
         } = before;
         let Slide {
             id: a_id,
@@ -323,6 +328,7 @@ impl SlideDelta {
             master: a_master,
             revisit: a_revisit,
             player: a_player,
+            hide_from_menu: a_hide_from_menu,
         } = after;
 
         let meta_changed = b_id != *a_id
@@ -338,7 +344,8 @@ impl SlideDelta {
             || b_notes != *a_notes
             || b_master != *a_master
             || b_revisit != *a_revisit
-            || b_player != *a_player;
+            || b_player != *a_player
+            || b_hide_from_menu != *a_hide_from_menu;
         let objects_eq = b_objects == *a_objects;
         let layers_eq = b_layers == *a_layers;
 
@@ -363,6 +370,7 @@ impl SlideDelta {
                 master: diff_field(b_master, a_master, &mut any),
                 revisit: diff_field(b_revisit, a_revisit, &mut any),
                 player: diff_field(b_player, a_player, &mut any),
+                hide_from_menu: diff_field(b_hide_from_menu, a_hide_from_menu, &mut any),
             };
             return Some(Self::Fields(Box::new(patch)));
         }
@@ -385,6 +393,7 @@ impl SlideDelta {
         }
 
         Some(Self::FullSlide(Box::new(Slide {
+            hide_from_menu: false,
             id: b_id,
             title: b_title,
             duration_ms: b_duration_ms,
@@ -3014,6 +3023,7 @@ mod tests {
 
     fn sample_slide() -> Slide {
         Slide {
+            hide_from_menu: false,
             id: "slide1".to_owned(),
             title: "Slide 1".to_owned(),
             duration_ms: 5000,
@@ -3320,6 +3330,7 @@ mod tests {
         // 9. question
         assert_slide_fields_roundtrip(&base, |s| {
             s.question = Some(Question {
+                practice: false,
                 entrance: None,
                 timing: Default::default(),
                 kind: QuestionKind::MultipleChoice,
@@ -3961,6 +3972,7 @@ mod tests {
             editor: None,
         }));
         let valid_slide_delta = SlideDelta::Fields(Box::new(SlideFieldPatch {
+            hide_from_menu: None,
             id: None,
             title: Some("Mutated Slide".to_owned()),
             duration_ms: None,

@@ -891,6 +891,55 @@ fn a_table_keeps_its_grid_cell_looks_and_merges() {
 }
 
 #[test]
+fn self_checks_outside_the_results_scene_are_practice_and_unlisted_slides_leave_the_menu() {
+    let question = |g: &str| {
+        format!(
+            r#"<sld g="{g}" name=""><shapeLst><multiChoiceIntr g="q{g}"><loc l="0" t="0" r="100" b="100" /><childLst><g>a{g}</g><g>b{g}</g></childLst><intrProps attempts="one" corPts="1" /></multiChoiceIntr><radio g="a{g}" parentG="q{g}"><loc l="0" t="0" r="10" b="10" /><plain>Yes</plain><scoreData correct="true" /></radio><radio g="b{g}" parentG="q{g}"><loc l="0" t="20" r="10" b="30" /><plain>No</plain><scoreData correct="false" /></radio></shapeLst><sldLayerLst><feedBackLayer g="f{g}" name="" defaultName="Incorrect"><shapeLst /></feedBackLayer></sldLayerLst></sld>"#
+        )
+    };
+    let story = r#"<story id="p"><sceneLst><scene g="s1" name="Module"><sldIdLst><sldId>R1</sldId></sldIdLst></scene><scene g="s2" name="Final"><sldIdLst><sldId>R2</sldId><sldId>R3</sldId></sldIdLst></scene></sceneLst>
+<toc g="t"><entryLst><tocSceneEntry refG="s1"><entryLst /></tocSceneEntry><tocSceneEntry refG="s2"><entryLst><tocSlideEntry refG="r" /></entryLst></tocSceneEntry></entryLst><deleted><tocSlideEntry refG="sa" /><tocSlideEntry refG="sb" /></deleted></toc>
+<quizMgr><quizLst><quiz g="qz" resultSldG="r" resultMode="qstn"><questionIdLst /><dataLst /></quiz></quizLst></quizMgr></story>"#;
+    let results = r#"<sld g="r" name="Results"><shapeLst><rsltsIntr g="ri" quizG="qz"><loc l="0" t="0" r="100" b="100" /></rsltsIntr></shapeLst></sld>"#;
+    let bytes = zip(&[
+        ("story/story.xml", story.as_bytes().to_vec()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R0" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide1.xml" Id="R1" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="R2" /><Relationship Type="slide" Target="/story/slides/slide3.xml" Id="R3" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide1.xml", question("sa").into_bytes()),
+        ("story/slides/slide2.xml", question("sb").into_bytes()),
+        ("story/slides/slide3.xml", results.as_bytes().to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ]);
+    let c = import_story(&bytes, "T").unwrap().course;
+    let module = &c.scenes[0].slides[0];
+    let final_q = &c.scenes[1].slides[0];
+    let results = &c.scenes[1].slides[1];
+    assert!(
+        module.hide_from_menu && final_q.hide_from_menu,
+        "in toc › deleted"
+    );
+    assert!(!results.hide_from_menu, "still in the menu");
+    assert!(
+        module.question.as_ref().unwrap().practice,
+        "outside the results slide's scene: a self-check"
+    );
+    assert!(
+        !final_q.question.as_ref().unwrap().practice,
+        "beside the results slide: scored"
+    );
+    assert_eq!(
+        module.layers[0].name, "Incorrect",
+        "named as the feedback it was made as"
+    );
+}
+
+#[test]
 fn a_layer_keeps_its_group_records_and_text_plays_its_placeholders_entrance() {
     let layout = r#"<ph g="pht"><loc l="0" t="0" r="100" b="20" /><animEffect><entr><wipe dur="PT0.5S" dir="none" wd="l" /></entr></animEffect><ph type="title" /></ph>"#;
     let member = |g: &str| {

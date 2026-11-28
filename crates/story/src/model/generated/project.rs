@@ -410,9 +410,9 @@ element! {
 }
 
 element! {
-    /// `<deleted>`: Player menu tree (`refG` → scene or slide)
+    /// `<deleted>`: Entries taken out of the player menu (`tocSlideEntry@refG` → slide) → `hide_from_menu`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `toc`.
     ///

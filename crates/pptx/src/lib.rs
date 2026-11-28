@@ -1517,6 +1517,7 @@ pub fn import_pptx_with_limits(
             .unwrap_or_else(|| format!("Slide {slide_idx}"));
 
         let slide = Slide {
+            hide_from_menu: false,
             id: format!("slide{slide_idx}"),
             title: final_title,
             duration_ms: slide_duration_ms,

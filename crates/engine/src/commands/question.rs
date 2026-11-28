@@ -17,6 +17,7 @@ use crate::{EngineError, Result, Session};
 /// `insert_question` defaults.
 pub(super) fn default_multiple_choice_question() -> Question {
     Question {
+        practice: false,
         entrance: None,
         timing: Default::default(),
         kind: QuestionKind::MultipleChoice,

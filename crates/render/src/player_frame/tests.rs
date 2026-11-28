@@ -1118,6 +1118,42 @@ fn next_is_disabled_while_the_slide_requirement_is_unmet() {
 }
 
 #[test]
+fn slides_hidden_from_the_menu_get_no_row() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    let hidden = course.slides().nth(1).expect("second slide").id.clone();
+    if let Some(slide) = course
+        .scenes
+        .iter_mut()
+        .flat_map(|s| s.slides.iter_mut())
+        .find(|s| s.id == hidden)
+    {
+        slide.hide_from_menu = true;
+    }
+    let boxed: &'static Course = Box::leak(Box::new(course));
+    let mut player = Player::new(boxed).expect("valid player");
+    player.handle(&Input::Start);
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    harness.run(&player, vec![key(egui::Key::M)]);
+    harness.run(&player, Vec::new());
+    harness.run(&player, Vec::new());
+    let first = boxed.slides().next().expect("first slide").id.clone();
+    assert!(
+        harness
+            .frame
+            .chrome_rect(&ChromeButton::DrawerRow(first))
+            .is_some()
+    );
+    assert!(
+        harness
+            .frame
+            .chrome_rect(&ChromeButton::DrawerRow(hidden))
+            .is_none(),
+        "a hidden slide still plays but is not listed"
+    );
+}
+
+#[test]
 fn locked_menu_rows_send_nothing() {
     let mut course = Course::from_json(HELLO_JSON).expect("valid course");
     course.player.navigation = coursecraft_course::NavMode::Locked;

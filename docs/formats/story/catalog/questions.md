@@ -517,7 +517,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
+| (element) | 4 (4) |  | Questions the quiz scores; seen empty only. With an empty list and one results slide, questions in other scenes are imported as `practice` (the published quiz scored only the questions in the results slide's scene) | 🟡 | mapped |
 
 ### `questionLst`
 

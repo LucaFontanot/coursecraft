@@ -117,6 +117,7 @@ fn make_shape_obj(id: &str, x: f32, y: f32, w: f32, h: f32, fill: &str) -> Objec
 
 fn make_empty_slide(id: &str, title: &str) -> Slide {
     Slide {
+        hide_from_menu: false,
         id: id.into(),
         title: title.into(),
         duration_ms: 5000,
@@ -138,6 +139,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
 
 fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
     Question {
+        practice: false,
         entrance: None,
         timing: Default::default(),
         kind,

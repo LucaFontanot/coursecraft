@@ -582,7 +582,7 @@ impl<'c> Player<'c> {
                         Effect::QuestionAnswered { slide, .. }
                             if self.slides.iter().any(|s| {
                                 s.id == *slide
-                                    && s.question.as_ref().is_some_and(|q| q.max_points() > 0)
+                                    && s.question.as_ref().is_some_and(coursecraft_course::Question::counts_toward_score)
                             })
                     )
                 });
@@ -590,7 +590,10 @@ impl<'c> Player<'c> {
                     let mut has_graded = false;
                     let mut all_locked = true;
                     for s in &self.slides {
-                        if s.question.as_ref().is_some_and(|q| q.max_points() > 0) {
+                        if s.question
+                            .as_ref()
+                            .is_some_and(coursecraft_course::Question::counts_toward_score)
+                        {
                             has_graded = true;
                             if !self.question_locked_on_slide(s) {
                                 all_locked = false;

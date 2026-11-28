@@ -56,9 +56,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         clr_scheme: String = "clrScheme",
-        /// `@defaultName`: Default name (Correct, Incorrect, …)
+        /// `@defaultName`: Default name (Correct, Incorrect, …) → the feedback layer's `name` when `@name` is empty.
         ///
-        /// 🟡 Import: ignored. Seen as: empty, token.
+        /// 🟡 Import: mapped. Seen as: empty, token.
         default_name: String = "defaultName",
         /// `@describedBy`: Accessibility links.
         ///

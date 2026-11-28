@@ -3015,6 +3015,8 @@ fn draw_drawer(
                     cursor = cursor.saturating_add(1);
                 }
             }
+            // Slides hidden from the menu still play; they just get no row.
+            expanded.retain(|s| !s.hide_from_menu);
             outline.push((scene, expanded));
         }
         outline

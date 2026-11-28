@@ -237,6 +237,7 @@ pub(super) fn slide_add(s: &mut Session, p: &Json) -> Result<Json> {
         "title",
     )?;
     let new = Slide {
+        hide_from_menu: false,
         id: id.clone(),
         title,
         duration_ms: 5000,
@@ -306,7 +307,11 @@ pub(super) fn slide_update(s: &mut Session, p: &Json) -> Result<Json> {
     let revisit: Option<RevisitMode> = opt(C, p, "revisit")?;
     let notes: Option<String> = opt(C, p, "notes")?;
     let notes = notes.map(|n| text(C, n, "notes")).transpose()?;
+    let hide_from_menu: Option<bool> = opt(C, p, "hide_from_menu")?;
     let slide = slide_mut(s, &sid)?;
+    if let Some(hide) = hide_from_menu {
+        slide.hide_from_menu = hide;
+    }
     if let Some(n) = notes {
         slide.notes = n;
     }
@@ -593,6 +598,7 @@ pub(super) fn master_add(s: &mut Session, p: &Json) -> Result<Json> {
         return Err(bad(C, "title is empty"));
     }
     s.course.masters.push(Slide {
+        hide_from_menu: false,
         id: id.clone(),
         title,
         duration_ms: 5000,
@@ -804,6 +810,7 @@ pub(super) fn new_bank_slide_with_id(
     customise: &dyn Fn(&mut Question),
 ) -> Result<Slide> {
     let mut slide = Slide {
+        hide_from_menu: false,
         id,
         title,
         duration_ms: 5000,
@@ -942,6 +949,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let id = fresh_id("slide", s.course.all_slide_ids());
     let slide = Slide {
+        hide_from_menu: false,
         id: id.clone(),
         title: bank_title,
         duration_ms: 5000,
@@ -1465,6 +1473,7 @@ fn outline_slide(
         "title_content"
     };
     let mut slide = Slide {
+        hide_from_menu: false,
         id: id.to_owned(),
         title: os.title.clone(),
         duration_ms: 5000,
@@ -2410,6 +2419,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size, passing_percent: u8)
     let second_x = first_x + button_width + gap;
 
     let mut slide = Slide {
+        hide_from_menu: false,
         id: id.to_owned(),
         title: "Results".to_owned(),
         duration_ms: 5000,
@@ -2648,6 +2658,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     };
 
     let mut slide = Slide {
+        hide_from_menu: false,
         id: id.to_owned(),
         title: "Certificate".to_owned(),
         duration_ms: 5000,

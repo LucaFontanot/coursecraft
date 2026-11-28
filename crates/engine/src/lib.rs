@@ -260,6 +260,7 @@ impl Session {
                 id: "scene1".into(),
                 title: "Scene 1".into(),
                 slides: vec![Slide {
+                    hide_from_menu: false,
                     id: "slide1".into(),
                     title: "Slide 1".into(),
                     duration_ms: 5000,

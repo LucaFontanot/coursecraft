@@ -53,7 +53,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | (element) | 359 (7) |  | A question's feedback layer → `layers[]` (named "Feedback" when unnamed) | ✅ | mapped |
 | `@choiceG` | 359 (7) | guid | Choice the feedback belongs to | 🟡 | ignored |
 | `@clrScheme` | 359 (7) | token | Colour scheme name | 🟡 | ignored |
-| `@defaultName` | 359 (7) | empty, token | Default name (Correct, Incorrect, …) | 🟡 | ignored |
+| `@defaultName` | 359 (7) | empty, token | Default name (Correct, Incorrect, …) → the feedback layer's `name` when `@name` is empty | 🟡 | mapped |
 | `@describedBy` | 292 (3) | guid | Accessibility links | 🟡 | ignored |
 | `@g` | 359 (7) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
 | `@hideEnd` | 359 (7) | bool | Hide when its timeline ends → `hide_when_timeline_ends` | ✅ | mapped |

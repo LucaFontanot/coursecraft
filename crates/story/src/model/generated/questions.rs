@@ -1604,9 +1604,9 @@ element! {
 }
 
 element! {
-    /// `<questionIdLst>`: ❓ Not studied yet.
+    /// `<questionIdLst>`: Questions the quiz scores; seen empty only. With an empty list and one results slide, questions in other scenes are imported as `practice` (the published quiz scored only the questions in the results slide's scene)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `quiz`.
     QuestionIdLst = "questionIdLst" {
