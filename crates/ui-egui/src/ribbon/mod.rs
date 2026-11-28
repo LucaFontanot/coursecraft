@@ -112,6 +112,25 @@ pub fn disabled_reason(action: Action) -> Option<String> {
 }
 
 /// Whether `action` can run now, with the reason when it cannot.
+pub(crate) fn action_availability(
+    editor: &Editor,
+    action: Action,
+    blocked: Option<&'static str>,
+) -> Result<(), String> {
+    availability(editor, action, blocked)
+}
+
+/// Dispatch an enabled ribbon/command action from the ribbon or Command Search.
+pub(crate) fn dispatch_action(
+    editor: &mut Editor,
+    action: Action,
+    ctx: &egui::Context,
+    requests: &mut Vec<EditorRequest>,
+) {
+    run_with(editor, action, ctx, None, requests);
+}
+
+/// Whether `action` can run now, with the reason when it cannot.
 pub fn availability(
     editor: &Editor,
     action: Action,
@@ -430,9 +449,19 @@ pub(crate) fn run_command(editor: &mut Editor, id: &'static str) {
 
 /// Run an enabled control's action.
 fn run(editor: &mut Editor, action: Action, resp: &Response, requests: &mut Vec<EditorRequest>) {
+    run_with(editor, action, &resp.ctx, Some(resp), requests);
+}
+
+fn run_with(
+    editor: &mut Editor,
+    action: Action,
+    ctx: &egui::Context,
+    resp: Option<&Response>,
+    requests: &mut Vec<EditorRequest>,
+) {
     match action {
         Action::Command(id) => run_command(editor, id),
-        Action::Ui(ui_action) => run_ui(editor, ui_action, resp, requests),
+        Action::Ui(ui_action) => run_ui(editor, ui_action, ctx, resp, requests),
         Action::Text(op) => {
             if let Some(change) = text_change(editor, op) {
                 apply_text_change(editor, &change);
@@ -445,31 +474,54 @@ fn run(editor: &mut Editor, action: Action, resp: &Response, requests: &mut Vec<
 fn run_ui(
     editor: &mut Editor,
     action: UiAction,
-    resp: &Response,
+    ctx: &egui::Context,
+    resp: Option<&Response>,
     requests: &mut Vec<EditorRequest>,
 ) {
     match action {
-        UiAction::Paste => crate::menu::paste_now(editor, &resp.ctx),
-        UiAction::PasteKeepSource => crate::clipboard::paste_now_with(
-            editor,
-            &resp.ctx,
-            crate::clipboard::PasteMode::KeepSource,
-        ),
-        UiAction::PasteTextOnly => crate::clipboard::paste_now_with(
-            editor,
-            &resp.ctx,
-            crate::clipboard::PasteMode::TextOnly,
-        ),
+        UiAction::Paste => crate::menu::paste_now(editor, ctx),
+        UiAction::PasteKeepSource => {
+            crate::clipboard::paste_now_with(editor, ctx, crate::clipboard::PasteMode::KeepSource)
+        }
+        UiAction::PasteTextOnly => {
+            crate::clipboard::paste_now_with(editor, ctx, crate::clipboard::PasteMode::TextOnly)
+        }
         UiAction::PasteSpecial => editor.open_paste_special(),
         UiAction::FocusOrder => editor.open_focus_order(),
         UiAction::Cut => crate::clipboard::cut(editor),
         UiAction::Copy => crate::clipboard::copy(editor),
-        UiAction::FormatPainter => crate::toolbar::format_painter_clicked(editor, resp),
-        UiAction::AnimationPainter => crate::toolbar::painter_clicked(
-            editor,
-            resp,
-            crate::format_painter::PainterKind::Animation,
-        ),
+        UiAction::FormatPainter => {
+            if let Some(resp) = resp {
+                crate::toolbar::format_painter_clicked(editor, resp);
+            } else if editor
+                .ui
+                .format_painter
+                .as_ref()
+                .is_some_and(|p| p.kind == crate::format_painter::PainterKind::Format)
+            {
+                editor.ui.format_painter = None;
+            } else {
+                editor.arm_format_painter(false);
+            }
+        }
+        UiAction::AnimationPainter => {
+            if let Some(resp) = resp {
+                crate::toolbar::painter_clicked(
+                    editor,
+                    resp,
+                    crate::format_painter::PainterKind::Animation,
+                );
+            } else if editor
+                .ui
+                .format_painter
+                .as_ref()
+                .is_some_and(|p| p.kind == crate::format_painter::PainterKind::Animation)
+            {
+                editor.ui.format_painter = None;
+            } else {
+                editor.arm_animation_painter(false);
+            }
+        }
         UiAction::NewSlide => crate::toolbar::add_new_slide(editor),
         UiAction::NewScene => crate::toolbar::add_new_scene(editor),
         UiAction::DuplicateSlide => {
@@ -588,21 +640,21 @@ fn run_ui(
                 crate::dock::request_inspector_tab(editor, InspectorTab::Animate);
             }
         }
-        UiAction::Guide => crate::report::open_link(&resp.ctx, GUIDE_URL),
+        UiAction::Guide => crate::report::open_link(ctx, GUIDE_URL),
         UiAction::Shortcuts => editor.ui.show_shortcuts_dialog = true,
         UiAction::Welcome => {
             editor.ui.file_page.section = crate::file_page::FileSection::Start;
             editor.ui.show_welcome = true;
         }
-        UiAction::GitHub => crate::report::open_link(&resp.ctx, crate::project_links::REPO_URL),
+        UiAction::GitHub => crate::report::open_link(ctx, crate::project_links::REPO_URL),
         UiAction::ReportProblem => editor.open_report(),
-        UiAction::SuggestFeature => crate::report::open_feature_request(&resp.ctx),
+        UiAction::SuggestFeature => crate::report::open_feature_request(ctx),
         // The desktop app checks and reports; the web build shows the releases page.
         UiAction::CheckUpdates if editor.updates_available => {
             requests.push(EditorRequest::CheckForUpdates);
         }
         UiAction::CheckUpdates => {
-            crate::report::open_link(&resp.ctx, &crate::project_links::releases_url());
+            crate::report::open_link(ctx, &crate::project_links::releases_url());
         }
         UiAction::ConnectAgent => editor.open_agent_settings(),
         UiAction::AiSettings => editor.open_ai_settings(),
@@ -1262,7 +1314,7 @@ fn show_group(
 
 /// The keyboard shortcut of a control, from the command registry or the shell
 /// shortcuts, if it has one.
-fn shortcut_of(action: Action) -> Option<&'static str> {
+pub(crate) fn shortcut_of(action: Action) -> Option<&'static str> {
     use crate::shortcuts::{ShortcutAction as S, shortcut_for_action, shortcut_for_command};
     let shell = match action {
         Action::Command(id) => return shortcut_for_command(id),

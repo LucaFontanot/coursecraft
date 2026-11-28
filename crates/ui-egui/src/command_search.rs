@@ -1,0 +1,1089 @@
+//! Command Search (`Ctrl+K` / `Cmd+K`): quick-open palette for actions, slides, objects,
+//! panels, and view toggles.
+
+use std::collections::HashSet;
+
+use coursecraft_course::ObjectKind;
+use coursecraft_render::{ThemePref, dialog_shadow, palette, theme_mode};
+use egui::{
+    Area, Color32, CornerRadius, FontId, Id, Key, Modifiers, Order, Rect, RichText, ScrollArea,
+    Sense, Stroke, TextEdit, pos2, vec2,
+};
+use serde_json::json;
+
+use crate::dock::Panel;
+use crate::ribbon::spec::{Action, CONTEXT_TABS, Item, MASTER_TAB, Menu, TABS, TabWhen, UiAction};
+use crate::{Editor, EditorRequest, tl};
+
+const DIALOG_WIDTH: f32 = 560.0;
+const DIALOG_MAX_HEIGHT: f32 = 460.0;
+const MAX_RESULTS: usize = 60;
+const MAX_RECENT_EMPTY: usize = 8;
+const MAX_RECENT_STORED: usize = 12;
+
+/// Persistent UI state for the Command Search overlay.
+#[derive(Debug, Clone, Default)]
+pub struct CommandSearchState {
+    pub open: bool,
+    pub query: String,
+    pub selected_index: usize,
+    pub focus_input: bool,
+    pub scroll_to_selected: bool,
+}
+
+impl CommandSearchState {
+    pub fn open_fresh(&mut self) {
+        self.open = true;
+        self.query.clear();
+        self.selected_index = 0;
+        self.focus_input = true;
+        self.scroll_to_selected = false;
+    }
+
+    pub fn close(&mut self) {
+        self.open = false;
+        self.query.clear();
+        self.selected_index = 0;
+        self.focus_input = false;
+        self.scroll_to_selected = false;
+    }
+}
+
+#[derive(Clone)]
+enum EntryTarget {
+    Ribbon {
+        action: Action,
+    },
+    Distribute {
+        axis: &'static str,
+    },
+    Slide {
+        slide_id: String,
+    },
+    Object {
+        layer_id: Option<String>,
+        object_id: String,
+    },
+    Panel(Panel),
+    ViewToggle(ViewToggleKind),
+}
+
+#[derive(Clone, Copy)]
+enum ViewToggleKind {
+    ThemeLight,
+    ThemeDark,
+    ThemeSystem,
+    Rulers,
+    Grid,
+    Guides,
+    SnapToGrid,
+    SnapToGuides,
+}
+
+struct SearchEntry {
+    id: String,
+    label: String,
+    english_label: String,
+    category: String,
+    english_category: String,
+    shortcut: Option<&'static str>,
+    synonyms: String,
+    target: EntryTarget,
+    disabled_reason: Option<String>,
+    recent_rank: Option<usize>,
+    is_common: bool,
+}
+
+struct ScoredEntry {
+    entry: SearchEntry,
+    score: i32,
+}
+
+struct SynonymRule {
+    triggers: &'static [&'static str],
+    targets: &'static [&'static str],
+}
+
+const SYNONYM_RULES: &[SynonymRule] = &[
+    SynonymRule {
+        triggers: &["delete", "erase", "trash"],
+        targets: &["remove", "delete", "cut"],
+    },
+    SynonymRule {
+        triggers: &["picture", "photo", "img"],
+        targets: &["image", "picture"],
+    },
+    SynonymRule {
+        triggers: &["sound", "voice", "mic"],
+        targets: &["audio", "sound", "narration", "record"],
+    },
+    SynonymRule {
+        triggers: &["movie", "clip", "film"],
+        targets: &["video", "movie"],
+    },
+    SynonymRule {
+        triggers: &["theme", "appearance", "color"],
+        targets: &["dark", "light", "system", "themes"],
+    },
+    SynonymRule {
+        triggers: &["box", "rect", "rectangle"],
+        targets: &["shape", "text box"],
+    },
+    SynonymRule {
+        triggers: &["quiz", "test", "exam"],
+        targets: &["question", "results"],
+    },
+    SynonymRule {
+        triggers: &["export", "scorm", "xapi"],
+        targets: &["publish", "export"],
+    },
+];
+
+fn object_kind_label(kind: &ObjectKind) -> &'static str {
+    match kind {
+        ObjectKind::Text { .. } => "Text Box",
+        ObjectKind::Shape { .. } => "Shape",
+        ObjectKind::Image { .. } => "Image",
+        ObjectKind::Video { .. } => "Video",
+        ObjectKind::Audio { .. } => "Audio",
+        ObjectKind::Button { .. } => "Button",
+        ObjectKind::Web { .. } => "Web Object",
+        ObjectKind::Slider { .. } => "Slider",
+        ObjectKind::Dial { .. } => "Dial",
+        ObjectKind::TextEntry { .. } => "Text Entry",
+        ObjectKind::Checkbox { .. } => "Checkbox",
+        ObjectKind::RadioGroup { .. } => "Radio Group",
+        ObjectKind::Marker { .. } => "Marker",
+        ObjectKind::ScrollPanel { .. } => "Scroll Panel",
+        ObjectKind::Timer { .. } => "Timer",
+        ObjectKind::ProgressMeter { .. } => "Progress Meter",
+        ObjectKind::Lottie { .. } => "Lottie",
+        ObjectKind::Table { .. } => "Table",
+        ObjectKind::Path { .. } => "Path",
+    }
+}
+
+fn localized_synonyms_for(english_label: &str, id: &str) -> String {
+    let label_lc = english_label.to_ascii_lowercase();
+    let id_lc = id.to_ascii_lowercase();
+    let mut terms = Vec::new();
+    for rule in SYNONYM_RULES {
+        let matches_target = rule
+            .targets
+            .iter()
+            .any(|t| label_lc.contains(t) || id_lc.contains(t));
+        if matches_target {
+            for &trig in rule.triggers {
+                terms.push(tl!(trig).to_owned());
+                terms.push(trig.to_owned());
+            }
+        }
+    }
+    terms.join(" ")
+}
+
+fn is_common_action(id: &str) -> bool {
+    matches!(
+        id,
+        "slide.add"
+            | "slide.duplicate"
+            | "ribbon.slide.new"
+            | "ribbon.insert.text_box"
+            | "ribbon.insert.shape"
+            | "ribbon.insert.picture"
+            | "ribbon.insert.button"
+            | "ribbon.home.preview"
+            | "ribbon.home.publish"
+            | "edit.undo"
+            | "edit.redo"
+    )
+}
+
+fn should_skip_ribbon_action(action: Action) -> bool {
+    matches!(
+        action,
+        Action::Ui(UiAction::Arrange) | Action::Ui(UiAction::Gallery(_))
+    )
+}
+
+struct CollectCtx {
+    seen_commands: HashSet<&'static str>,
+    seen_panels: HashSet<Panel>,
+    seen_ui: Vec<UiAction>,
+    entries: Vec<SearchEntry>,
+}
+
+fn collect_ribbon_item(
+    editor: &Editor,
+    item: &'static Item,
+    path_en: &str,
+    path_loc: &str,
+    slide_open_only: bool,
+    ctx: &mut CollectCtx,
+) {
+    if item.is_hidden() {
+        return;
+    }
+
+    if !should_skip_ribbon_action(item.action) {
+        let mut already_seen = false;
+        match item.action {
+            Action::Command(cmd_id) => {
+                if !ctx.seen_commands.insert(cmd_id) {
+                    already_seen = true;
+                }
+            }
+            Action::Ui(UiAction::Panel(panel)) => {
+                if !ctx.seen_panels.insert(panel) {
+                    already_seen = true;
+                }
+            }
+            Action::Ui(ui_action) => {
+                if ctx.seen_ui.contains(&ui_action) {
+                    already_seen = true;
+                } else {
+                    ctx.seen_ui.push(ui_action);
+                }
+            }
+            Action::Text(_) | Action::NotYet(_) | Action::NotPlanned(_) => {}
+        }
+
+        if !already_seen {
+            let blocked = (slide_open_only && editor.ui.story_view).then_some("Open a slide first");
+            let avail = crate::ribbon::action_availability(editor, item.action, blocked);
+            let id = match item.action {
+                Action::Command(cmd_id) => cmd_id.to_owned(),
+                _ => format!("ribbon.{}", item.id),
+            };
+            let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
+            let is_common = is_common_action(&id);
+            ctx.entries.push(SearchEntry {
+                synonyms: localized_synonyms_for(item.label, &id),
+                id,
+                label: tl!(item.label).to_owned(),
+                english_label: item.label.to_owned(),
+                category: path_loc.to_owned(),
+                english_category: path_en.to_owned(),
+                shortcut: crate::ribbon::shortcut_of(item.action),
+                target: EntryTarget::Ribbon {
+                    action: item.action,
+                },
+                disabled_reason: avail.err(),
+                recent_rank,
+                is_common,
+            });
+        }
+    }
+
+    if let Menu::Items(sub_items) = item.menu {
+        let sub_en = format!("{path_en} › {}", item.label);
+        let sub_loc = format!("{path_loc} › {}", tl!(item.label));
+        for sub in sub_items {
+            collect_ribbon_item(editor, sub, &sub_en, &sub_loc, slide_open_only, ctx);
+        }
+    }
+}
+
+fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
+    let mut ctx = CollectCtx {
+        seen_commands: HashSet::new(),
+        seen_panels: HashSet::new(),
+        seen_ui: Vec::new(),
+        entries: Vec::new(),
+    };
+
+    // 1. Ribbon tabs (main + master + contextual)
+    let all_tabs = TABS
+        .iter()
+        .chain(std::iter::once(&MASTER_TAB))
+        .chain(CONTEXT_TABS.iter().map(|ct| &ct.tab));
+
+    for tab in all_tabs {
+        let slide_open_only = tab.when == TabWhen::SlideOpen;
+        let tab_loc = tl!(tab.label);
+        for group in tab.groups {
+            if !group.has_visible_items() {
+                continue;
+            }
+            let path_en = format!("{} › {}", tab.label, group.label);
+            let path_loc = format!("{tab_loc} › {}", tl!(group.label));
+            for item in group.items {
+                collect_ribbon_item(editor, item, &path_en, &path_loc, slide_open_only, &mut ctx);
+            }
+        }
+    }
+
+    let CollectCtx {
+        mut seen_commands,
+        mut seen_panels,
+        mut seen_ui,
+        mut entries,
+    } = ctx;
+
+    // 2. Remaining user-callable commands from the engine registry
+    for cmd in coursecraft_engine::registry() {
+        if cmd.menu.is_empty() || !seen_commands.insert(cmd.id) {
+            continue;
+        }
+        let action = Action::Command(cmd.id);
+        let avail = crate::ribbon::action_availability(editor, action, None);
+        let id = cmd.id.to_owned();
+        let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
+        let menu_loc = cmd
+            .menu
+            .split('/')
+            .map(|part| tl!(part))
+            .collect::<Vec<_>>()
+            .join(" › ");
+        entries.push(SearchEntry {
+            synonyms: localized_synonyms_for(cmd.label, &id),
+            id,
+            label: tl!(cmd.label).to_owned(),
+            english_label: cmd.label.to_owned(),
+            category: menu_loc,
+            english_category: cmd.menu.replace('/', " › "),
+            shortcut: crate::shortcuts::shortcut_for_command(cmd.id),
+            target: EntryTarget::Ribbon { action },
+            disabled_reason: avail.err(),
+            recent_rank,
+            is_common: is_common_action(cmd.id),
+        });
+    }
+
+    // 2b. Arrange › Distribute (from UiMenu::Arrange)
+    for (eng_label, axis, id_str) in [
+        (
+            "Distribute horizontally",
+            "horizontal",
+            "arrange.distribute_horizontal",
+        ),
+        (
+            "Distribute vertically",
+            "vertical",
+            "arrange.distribute_vertical",
+        ),
+    ] {
+        let disabled_reason = if crate::menu::distribute_params(editor, axis).is_some() {
+            None
+        } else {
+            Some(tl!("Select at least three objects").to_owned())
+        };
+        let recent_rank = editor.recent_commands().iter().position(|r| r == id_str);
+        entries.push(SearchEntry {
+            synonyms: localized_synonyms_for(eng_label, id_str),
+            id: id_str.to_owned(),
+            label: tl!(eng_label).to_owned(),
+            english_label: eng_label.to_owned(),
+            category: format!("{} › {}", tl!("Home"), tl!("Arrange")),
+            english_category: "Home › Arrange".to_owned(),
+            shortcut: None,
+            target: EntryTarget::Distribute { axis },
+            disabled_reason,
+            recent_rank,
+            is_common: false,
+        });
+    }
+
+    // 3. Panels (any not already added via ribbon)
+    for &panel in &Panel::ALL {
+        if panel == Panel::Canvas || !seen_panels.insert(panel) {
+            continue;
+        }
+        let id = format!("panel.{panel:?}");
+        let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
+        let eng_label = panel.label();
+        entries.push(SearchEntry {
+            synonyms: localized_synonyms_for(eng_label, &id),
+            id,
+            label: tl!(eng_label).to_owned(),
+            english_label: eng_label.to_owned(),
+            category: tl!("Panel").to_owned(),
+            english_category: "Panel".to_owned(),
+            shortcut: None,
+            target: EntryTarget::Panel(panel),
+            disabled_reason: None,
+            recent_rank,
+            is_common: false,
+        });
+    }
+
+    // 4. View toggles (deduped against ribbon UiActions)
+    let view_toggles: &[(UiAction, ViewToggleKind, &str, &str)] = &[
+        (
+            UiAction::ThemeDark,
+            ViewToggleKind::ThemeDark,
+            "toggle.theme_dark",
+            "Dark theme",
+        ),
+        (
+            UiAction::ThemeLight,
+            ViewToggleKind::ThemeLight,
+            "toggle.theme_light",
+            "Light theme",
+        ),
+        (
+            UiAction::ThemeSystem,
+            ViewToggleKind::ThemeSystem,
+            "toggle.theme_system",
+            "System theme",
+        ),
+        (
+            UiAction::Rulers,
+            ViewToggleKind::Rulers,
+            "toggle.rulers",
+            "Rulers",
+        ),
+        (UiAction::Grid, ViewToggleKind::Grid, "toggle.grid", "Grid"),
+        (
+            UiAction::Guides,
+            ViewToggleKind::Guides,
+            "toggle.guides",
+            "Guides",
+        ),
+        (
+            UiAction::SnapToGrid,
+            ViewToggleKind::SnapToGrid,
+            "toggle.snap_to_grid",
+            "Snap to Grid",
+        ),
+        (
+            UiAction::SnapToGuides,
+            ViewToggleKind::SnapToGuides,
+            "toggle.snap_to_guides",
+            "Snap to Guides",
+        ),
+    ];
+    for &(ui_act, kind, id_str, eng_label) in view_toggles {
+        if seen_ui.contains(&ui_act) {
+            continue;
+        }
+        seen_ui.push(ui_act);
+        let recent_rank = editor.recent_commands().iter().position(|r| r == id_str);
+        entries.push(SearchEntry {
+            synonyms: localized_synonyms_for(eng_label, id_str),
+            id: id_str.to_owned(),
+            label: tl!(eng_label).to_owned(),
+            english_label: eng_label.to_owned(),
+            category: tl!("View").to_owned(),
+            english_category: "View".to_owned(),
+            shortcut: None,
+            target: EntryTarget::ViewToggle(kind),
+            disabled_reason: None,
+            recent_rank,
+            is_common: false,
+        });
+    }
+
+    // 5. Slides
+    let slide_word = tl!("Slide");
+    for (idx, slide) in editor.session.course.slides().enumerate() {
+        let num = idx + 1;
+        let eng_label = if slide.title.trim().is_empty() {
+            format!("Slide {num}")
+        } else {
+            format!("Slide {num} — {}", slide.title.trim())
+        };
+        let loc_label = if slide.title.trim().is_empty() {
+            format!("{slide_word} {num}")
+        } else {
+            format!("{slide_word} {num} — {}", slide.title.trim())
+        };
+        let id = format!("slide:{}", slide.id);
+        let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
+        entries.push(SearchEntry {
+            synonyms: format!("s{num}"),
+            id,
+            label: loc_label,
+            english_label: eng_label,
+            category: slide_word.to_owned(),
+            english_category: "Slide".to_owned(),
+            shortcut: None,
+            target: EntryTarget::Slide {
+                slide_id: slide.id.clone(),
+            },
+            disabled_reason: None,
+            recent_rank,
+            is_common: false,
+        });
+    }
+
+    // 6. Objects on the current slide (base + layers)
+    if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
+        let obj_word = tl!("Object");
+        for obj in &slide.objects {
+            let kind_en = object_kind_label(&obj.kind);
+            let (loc_label, eng_label) = if obj.name.trim().is_empty() {
+                (
+                    format!("{} ({})", tl!(kind_en), obj.id),
+                    format!("{kind_en} ({})", obj.id),
+                )
+            } else {
+                (obj.name.clone(), obj.name.clone())
+            };
+            let id = format!("object:base:{}", obj.id);
+            entries.push(SearchEntry {
+                synonyms: format!("{kind_en} {} {}", tl!(kind_en), obj.id),
+                id,
+                label: loc_label,
+                english_label: eng_label,
+                category: obj_word.to_owned(),
+                english_category: "Object".to_owned(),
+                shortcut: None,
+                target: EntryTarget::Object {
+                    layer_id: None,
+                    object_id: obj.id.clone(),
+                },
+                disabled_reason: None,
+                recent_rank: None,
+                is_common: false,
+            });
+        }
+        for layer in &slide.layers {
+            for obj in &layer.objects {
+                let kind_en = object_kind_label(&obj.kind);
+                let (loc_label, eng_label) = if obj.name.trim().is_empty() {
+                    (
+                        format!("{} ({})", tl!(kind_en), obj.id),
+                        format!("{kind_en} ({})", obj.id),
+                    )
+                } else {
+                    (obj.name.clone(), obj.name.clone())
+                };
+                let cat = if layer.name.trim().is_empty() {
+                    obj_word.to_owned()
+                } else {
+                    format!("{obj_word} › {}", layer.name)
+                };
+                let id = format!("object:{}:{}", layer.id, obj.id);
+                entries.push(SearchEntry {
+                    synonyms: format!("{kind_en} {} {}", tl!(kind_en), obj.id),
+                    id,
+                    label: loc_label,
+                    english_label: eng_label,
+                    category: cat,
+                    english_category: "Object".to_owned(),
+                    shortcut: None,
+                    target: EntryTarget::Object {
+                        layer_id: Some(layer.id.clone()),
+                        object_id: obj.id.clone(),
+                    },
+                    disabled_reason: None,
+                    recent_rank: None,
+                    is_common: false,
+                });
+            }
+        }
+    }
+
+    entries
+}
+
+/// Forgiving case-insensitive matcher returning a score (higher is better).
+fn match_text_score(haystack: &str, query_lc: &str) -> Option<i32> {
+    if query_lc.is_empty() {
+        return Some(0);
+    }
+    let hay_lc = haystack.to_ascii_lowercase();
+    if hay_lc == query_lc {
+        return Some(1000);
+    }
+    if hay_lc.starts_with(query_lc) {
+        return Some(850);
+    }
+    // Word-boundary prefix
+    if hay_lc
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|word| word.starts_with(query_lc))
+    {
+        return Some(750);
+    }
+    // Substring match
+    if let Some(pos) = hay_lc.find(query_lc) {
+        return Some(650 - (pos as i32).min(100));
+    }
+    // Ordered subsequence match (e.g. "algn" -> "Align", "s2" -> "Slide 2")
+    let mut q_chars = query_lc.chars();
+    let mut current = q_chars.next()?;
+    let mut gaps = 0i32;
+    let mut started = false;
+    for hc in hay_lc.chars() {
+        if hc == current {
+            started = true;
+            if let Some(next_q) = q_chars.next() {
+                current = next_q;
+            } else {
+                return Some(400 - gaps.min(150));
+            }
+        } else if started {
+            gaps += 1;
+        }
+    }
+    None
+}
+
+fn score_entry(entry: &SearchEntry, query_lc: &str) -> Option<i32> {
+    if query_lc.is_empty() {
+        if let Some(rank) = entry.recent_rank {
+            return Some(1000 - rank as i32);
+        }
+        if entry.is_common {
+            return Some(500);
+        }
+        return None;
+    }
+
+    let mut best: Option<i32> = None;
+    let mut consider = |candidate: Option<i32>, penalty: i32| {
+        if let Some(s) = candidate {
+            let adjusted = s - penalty;
+            best = Some(best.map_or(adjusted, |b| b.max(adjusted)));
+        }
+    };
+
+    consider(match_text_score(&entry.label, query_lc), 0);
+    consider(match_text_score(&entry.english_label, query_lc), 20);
+    consider(match_text_score(&entry.synonyms, query_lc), 60);
+    consider(match_text_score(&entry.category, query_lc), 120);
+    consider(match_text_score(&entry.english_category, query_lc), 140);
+    consider(match_text_score(&entry.id, query_lc), 160);
+
+    // Multi-word query fallback: all whitespace-separated tokens must match somewhere
+    if best.is_none() && query_lc.contains(' ') {
+        let combined = format!(
+            "{} {} {} {} {}",
+            entry.label, entry.english_label, entry.category, entry.synonyms, entry.id
+        );
+        let all_match = query_lc
+            .split_whitespace()
+            .all(|tok| match_text_score(&combined, tok).is_some());
+        if all_match {
+            best = Some(300);
+        }
+    }
+
+    best.map(|s| {
+        let recent_bonus = entry
+            .recent_rank
+            .map_or(0, |r| 40_i32.saturating_sub(r as i32 * 3));
+        let avail_penalty = if entry.disabled_reason.is_some() {
+            -50
+        } else {
+            0
+        };
+        s + recent_bonus + avail_penalty
+    })
+}
+
+fn build_results(editor: &Editor, query: &str) -> Vec<ScoredEntry> {
+    let entries = collect_entries(editor);
+    let query_lc = query.trim().to_ascii_lowercase();
+    let mut scored: Vec<ScoredEntry> = entries
+        .into_iter()
+        .filter_map(|entry| {
+            let score = score_entry(&entry, &query_lc)?;
+            Some(ScoredEntry { entry, score })
+        })
+        .collect();
+
+    scored.sort_by(|a, b| {
+        b.score
+            .cmp(&a.score)
+            .then_with(|| a.entry.label.cmp(&b.entry.label))
+    });
+
+    if query_lc.is_empty() {
+        // Recent items first (up to MAX_RECENT_EMPTY), then common actions
+        let mut recent_count = 0usize;
+        scored.retain(|s| {
+            if s.entry.recent_rank.is_some() {
+                if recent_count < MAX_RECENT_EMPTY {
+                    recent_count += 1;
+                    true
+                } else {
+                    false
+                }
+            } else {
+                true
+            }
+        });
+    }
+    scored.truncate(MAX_RESULTS);
+    scored
+}
+
+fn record_recent(editor: &mut Editor, id: &str) {
+    let mut recent = editor.recent_commands().to_vec();
+    recent.retain(|existing| existing != id);
+    recent.insert(0, id.to_owned());
+    recent.truncate(MAX_RECENT_STORED);
+    editor.set_recent_commands(recent);
+}
+
+fn execute_entry(
+    editor: &mut Editor,
+    entry: &SearchEntry,
+    ctx: &egui::Context,
+    requests: &mut Vec<EditorRequest>,
+) -> bool {
+    if entry.disabled_reason.is_some() {
+        return false;
+    }
+    let id = entry.id.clone();
+    match &entry.target {
+        EntryTarget::Ribbon { action } => {
+            crate::ribbon::dispatch_action(editor, *action, ctx, requests);
+        }
+        EntryTarget::Distribute { axis } => {
+            if let Some(params) = crate::menu::distribute_params(editor, axis) {
+                editor.run("object.distribute", params);
+            }
+        }
+        EntryTarget::Slide { slide_id } => {
+            editor.ui.story_view = false;
+            if editor.ui.master_view {
+                editor.toggle_master_view();
+            }
+            editor.selection.slide = slide_id.clone();
+            editor.selection.layer = None;
+            editor.selection.object = None;
+            editor.selection.also.clear();
+            editor.selection.also_slides.clear();
+        }
+        EntryTarget::Object {
+            layer_id,
+            object_id,
+        } => {
+            editor.ui.story_view = false;
+            if editor.ui.master_view {
+                editor.toggle_master_view();
+            }
+            editor.selection.layer = layer_id.clone();
+            editor.selection.object = Some(object_id.clone());
+            editor.selection.also.clear();
+            editor.ui.scroll_to_object = Some(object_id.clone());
+        }
+        EntryTarget::Panel(panel) => {
+            crate::panels::open_at(editor, *panel, None);
+        }
+        EntryTarget::ViewToggle(kind) => match kind {
+            ViewToggleKind::ThemeLight => {
+                editor.theme_pref = ThemePref::Light;
+                requests.push(EditorRequest::SetTheme(ThemePref::Light));
+            }
+            ViewToggleKind::ThemeDark => {
+                editor.theme_pref = ThemePref::Dark;
+                requests.push(EditorRequest::SetTheme(ThemePref::Dark));
+            }
+            ViewToggleKind::ThemeSystem => {
+                editor.theme_pref = ThemePref::System;
+                requests.push(EditorRequest::SetTheme(ThemePref::System));
+            }
+            ViewToggleKind::Rulers => {
+                let on = !editor.session.course.editor.show_rulers;
+                editor.run("view.set", json!({ "show_rulers": on }));
+            }
+            ViewToggleKind::Grid => {
+                let on = !editor.session.course.editor.show_grid;
+                editor.run("view.set", json!({ "show_grid": on }));
+            }
+            ViewToggleKind::Guides => {
+                let on = !editor.session.course.editor.show_guides;
+                editor.run("view.set", json!({ "show_guides": on }));
+            }
+            ViewToggleKind::SnapToGrid => {
+                let on = !editor.session.course.editor.snap_to_grid;
+                editor.run("view.set", json!({ "snap_to_grid": on }));
+            }
+            ViewToggleKind::SnapToGuides => {
+                editor.ui.snap_to_guides = !editor.ui.snap_to_guides;
+            }
+        },
+    }
+    record_recent(editor, &id);
+    true
+}
+
+/// Render the Command Search modal overlay when `editor.ui.command_search.open` is true.
+pub fn show_command_search(
+    editor: &mut Editor,
+    ctx: &egui::Context,
+    requests: &mut Vec<EditorRequest>,
+) {
+    if !editor.ui.command_search.open {
+        return;
+    }
+
+    if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+        editor.ui.command_search.close();
+        return;
+    }
+
+    let p = palette(ctx);
+    let mode = theme_mode(ctx);
+    let screen_rect = ctx.content_rect();
+    let mut close = false;
+
+    // Backdrop
+    Area::new(Id::unique("command_search_backdrop"))
+        .order(Order::Middle)
+        .fixed_pos(screen_rect.min)
+        .show(ctx, |ui| {
+            ui.painter()
+                .rect_filled(screen_rect, 0.0, crate::widgets::modal_backdrop_color(mode));
+            let (_, resp) = ui.allocate_exact_size(screen_rect.size(), Sense::click());
+            if resp.clicked() {
+                close = true;
+            }
+        });
+
+    if close {
+        editor.ui.command_search.close();
+        return;
+    }
+
+    let results = build_results(editor, &editor.ui.command_search.query);
+    if results.is_empty() {
+        editor.ui.command_search.selected_index = 0;
+    } else if editor.ui.command_search.selected_index >= results.len() {
+        editor.ui.command_search.selected_index = results.len() - 1;
+    }
+
+    // Keyboard navigation before TextEdit eats Enter/Arrows
+    let mut execute_selected = false;
+    if !results.is_empty() {
+        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown)) {
+            editor.ui.command_search.selected_index =
+                (editor.ui.command_search.selected_index + 1) % results.len();
+            editor.ui.command_search.scroll_to_selected = true;
+        }
+        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowUp)) {
+            editor.ui.command_search.selected_index =
+                if editor.ui.command_search.selected_index == 0 {
+                    results.len() - 1
+                } else {
+                    editor.ui.command_search.selected_index - 1
+                };
+            editor.ui.command_search.scroll_to_selected = true;
+        }
+        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
+            execute_selected = true;
+        }
+    }
+
+    if execute_selected
+        && let Some(sel) = results.get(editor.ui.command_search.selected_index)
+        && execute_entry(editor, &sel.entry, ctx, requests)
+    {
+        editor.ui.command_search.close();
+        return;
+    }
+
+    let area = crate::dialog::dialog_area(ctx);
+    let dialog_w = DIALOG_WIDTH.min((area.width() - 32.0).max(240.0));
+    let dialog_h = DIALOG_MAX_HEIGHT.min((area.height() - 32.0).max(200.0));
+    let dialog_x = area.min.x + (area.width() - dialog_w) * 0.5;
+    let dialog_y = area.min.y + (area.height() - dialog_h) * 0.35;
+    let dialog_pos = pos2(dialog_x, dialog_y);
+
+    let mut clicked_idx: Option<usize> = None;
+
+    Area::new(Id::unique("command_search_dialog"))
+        .order(Order::Foreground)
+        .fade_in(false)
+        .constrain_to(area)
+        .fixed_pos(dialog_pos)
+        .show(ctx, |ui| {
+            let frame = egui::Frame::NONE
+                .fill(p.raised)
+                .corner_radius(CornerRadius::same(10))
+                .stroke(Stroke::new(1.0, p.border))
+                .shadow(dialog_shadow(mode))
+                .inner_margin(12.0);
+
+            frame.show(ui, |ui| {
+                let inner_w = dialog_w - 24.0;
+                ui.set_width(inner_w);
+                ui.set_max_height(dialog_h - 24.0);
+
+                // Search input
+                let edit_resp = ui.add_sized(
+                    vec2(inner_w, 32.0),
+                    TextEdit::singleline(&mut editor.ui.command_search.query)
+                        .id(Id::unique("command_search_input"))
+                        .hint_text(tl!("Search commands, slides, objects…"))
+                        .font(FontId::proportional(14.0)),
+                );
+                if editor.ui.command_search.focus_input {
+                    edit_resp.request_focus();
+                    editor.ui.command_search.focus_input = false;
+                }
+                if edit_resp.changed() {
+                    editor.ui.command_search.selected_index = 0;
+                    editor.ui.command_search.scroll_to_selected = true;
+                }
+
+                ui.add_space(8.0);
+                ui.separator();
+                ui.add_space(4.0);
+
+                if results.is_empty() {
+                    ui.add_space(16.0);
+                    ui.centered_and_justified(|ui| {
+                        ui.label(
+                            RichText::new(tl!("No matching commands"))
+                                .color(p.text_secondary)
+                                .size(13.0),
+                        );
+                    });
+                    ui.add_space(16.0);
+                    return;
+                }
+
+                let list_h = (dialog_h - 86.0).max(100.0);
+                ScrollArea::vertical()
+                    .id_salt("command_search_results")
+                    .max_height(list_h)
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        for (idx, item) in results.iter().enumerate() {
+                            let is_selected = idx == editor.ui.command_search.selected_index;
+                            let entry = &item.entry;
+                            let enabled = entry.disabled_reason.is_none();
+                            let row_h = if entry.disabled_reason.is_some() {
+                                42.0
+                            } else {
+                                32.0
+                            };
+
+                            let (row_rect, row_resp) = ui.allocate_exact_size(
+                                vec2(ui.available_width(), row_h),
+                                if enabled {
+                                    Sense::click()
+                                } else {
+                                    Sense::hover()
+                                },
+                            );
+
+                            if is_selected && editor.ui.command_search.scroll_to_selected {
+                                ui.scroll_to_rect(row_rect, None);
+                            }
+
+                            if is_selected {
+                                ui.painter()
+                                    .rect_filled(row_rect, CornerRadius::same(6), p.hover);
+                            } else if enabled && row_resp.hovered() {
+                                ui.painter().rect_filled(
+                                    row_rect,
+                                    CornerRadius::same(6),
+                                    Color32::from_rgba_unmultiplied(
+                                        p.hover.r(),
+                                        p.hover.g(),
+                                        p.hover.b(),
+                                        120,
+                                    ),
+                                );
+                            }
+
+                            let text_color = if enabled { p.text } else { p.text_disabled };
+                            let mut content_rect = row_rect.shrink2(vec2(10.0, 4.0));
+
+                            // Shortcut keycap on the right
+                            if let Some(sc) = entry.shortcut {
+                                let sc_label = crate::menu::shortcut_label(ctx, sc);
+                                let galley = ui.painter().layout_no_wrap(
+                                    sc_label,
+                                    FontId::proportional(11.0),
+                                    p.text_secondary,
+                                );
+                                let cap_w = galley.size().x + 12.0;
+                                let cap_h = 20.0;
+                                let cap_rect = Rect::from_min_size(
+                                    pos2(
+                                        content_rect.max.x - cap_w,
+                                        row_rect.center().y - cap_h * 0.5,
+                                    ),
+                                    vec2(cap_w, cap_h),
+                                );
+                                ui.painter().rect(
+                                    cap_rect,
+                                    CornerRadius::same(4),
+                                    p.panel,
+                                    Stroke::new(1.0, p.border),
+                                    egui::StrokeKind::Inside,
+                                );
+                                ui.painter().galley(
+                                    pos2(
+                                        cap_rect.min.x + 6.0,
+                                        cap_rect.center().y - galley.size().y * 0.5,
+                                    ),
+                                    galley,
+                                    p.text_secondary,
+                                );
+                                content_rect.max.x = cap_rect.min.x - 8.0;
+                            }
+
+                            // Primary label + category pill
+                            let label_galley = ui.painter().layout_no_wrap(
+                                entry.label.clone(),
+                                FontId::proportional(13.0),
+                                text_color,
+                            );
+                            let label_y = if entry.disabled_reason.is_some() {
+                                content_rect.min.y + 1.0
+                            } else {
+                                row_rect.center().y - label_galley.size().y * 0.5
+                            };
+                            let label_w = label_galley.size().x;
+                            ui.painter().galley(
+                                pos2(content_rect.min.x, label_y),
+                                label_galley,
+                                text_color,
+                            );
+
+                            if !entry.category.is_empty() {
+                                let cat_x = content_rect.min.x + label_w + 8.0;
+                                if cat_x + 20.0 < content_rect.max.x {
+                                    let cat_galley = ui.painter().layout_no_wrap(
+                                        entry.category.clone(),
+                                        FontId::proportional(11.0),
+                                        p.text_secondary,
+                                    );
+                                    let cat_y = label_y + 1.5;
+                                    ui.painter().galley(
+                                        pos2(cat_x, cat_y),
+                                        cat_galley,
+                                        p.text_secondary,
+                                    );
+                                }
+                            }
+
+                            if let Some(reason) = &entry.disabled_reason {
+                                let reason_galley = ui.painter().layout_no_wrap(
+                                    reason.clone(),
+                                    FontId::proportional(11.0),
+                                    p.text_disabled,
+                                );
+                                ui.painter().galley(
+                                    pos2(content_rect.min.x, content_rect.min.y + 18.0),
+                                    reason_galley,
+                                    p.text_disabled,
+                                );
+                            }
+
+                            if enabled && row_resp.clicked() {
+                                clicked_idx = Some(idx);
+                            }
+                        }
+                    });
+
+                editor.ui.command_search.scroll_to_selected = false;
+            });
+        });
+
+    if let Some(idx) = clicked_idx
+        && let Some(sel) = results.get(idx)
+        && execute_entry(editor, &sel.entry, ctx, requests)
+    {
+        editor.ui.command_search.close();
+    }
+}

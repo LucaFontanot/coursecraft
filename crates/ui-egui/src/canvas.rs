@@ -8582,6 +8582,16 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             return;
         };
 
+        if let Some(target_id) = editor.ui.scroll_to_object.take()
+            && let Some((obj, _)) = slide.object(&target_id)
+        {
+            let obj_rect = t.to_screen_rect(Rect::from_min_size(
+                pos2(obj.frame.x, obj.frame.y),
+                vec2(obj.frame.w, obj.frame.h),
+            ));
+            ui.scroll_to_rect(obj_rect, Some(egui::Align::Center));
+        }
+
         let extra_layers = editor
             .ui
             .layers

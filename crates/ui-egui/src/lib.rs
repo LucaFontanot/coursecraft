@@ -28,6 +28,7 @@ pub mod audio_ai;
 pub mod canvas;
 pub mod clipboard;
 pub mod coach;
+pub(crate) mod command_search;
 pub mod connect_agent;
 mod content_region;
 pub mod course_map;
@@ -260,6 +261,8 @@ mod m48_split_buttons_tests;
 mod m49_group_anim_ui_tests;
 #[cfg(test)]
 mod m49_master_anim_ui_tests;
+#[cfg(test)]
+mod m50_command_search_tests;
 #[cfg(test)]
 mod m50_content_media_tests;
 #[cfg(test)]
@@ -1210,6 +1213,10 @@ pub struct UiState {
     pub(crate) applied_cache_profile: Option<coursecraft_render::PerfProfile>,
     /// Last performance profile applied to `egui::Context` via `set_render_profile`.
     pub(crate) applied_ctx_profile: Option<coursecraft_render::PerfProfile>,
+    /// One-shot object id to scroll the canvas to center on the next frame.
+    pub(crate) scroll_to_object: Option<String>,
+    /// Command Search (`Ctrl+K` / `Cmd+K`) state.
+    pub(crate) command_search: command_search::CommandSearchState,
 }
 
 /// Cached composed draw items for the main authoring canvas.
@@ -1503,6 +1510,8 @@ pub struct Editor {
     pub spell_version: u64,
     /// Optional provider of installed desktop fonts (unset on wasm).
     pub system_font_provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
+    /// Recently executed Command Search action ids (most recent first).
+    recent_commands: Vec<String>,
 }
 
 /// Text tone of a [`quiet_button`].
@@ -1834,6 +1843,8 @@ impl Editor {
                 memory_pressure_warned: false,
                 applied_cache_profile: None,
                 applied_ctx_profile: None,
+                scroll_to_object: None,
+                command_search: command_search::CommandSearchState::default(),
             },
             preview: None,
             recent_files: Vec::new(),
@@ -1874,11 +1885,23 @@ impl Editor {
             spell_cache: spell_check::SpellCache::default(),
             spell_version: 0,
             system_font_provider: None,
+            recent_commands: Vec::new(),
         };
         editor.sync_perf_profile(None);
         editor.check_revision();
         editor.refresh_audit_now();
         editor
+    }
+
+    /// Recently executed Command Search action ids (most recent first).
+    #[must_use]
+    pub fn recent_commands(&self) -> &[String] {
+        &self.recent_commands
+    }
+
+    /// Replace the stored list of recent Command Search action ids.
+    pub fn set_recent_commands(&mut self, ids: Vec<String>) {
+        self.recent_commands = ids;
     }
 
     /// Tell the editor whether the host detected a constrained/low-memory device.
@@ -2261,6 +2284,8 @@ impl Editor {
         self.ui.file_page.open = false;
         self.ui.has_loaded_course = true;
         self.ui.show_shortcuts_dialog = false;
+        self.ui.scroll_to_object = None;
+        self.ui.command_search.close();
         self.ui.last_active_area = ActiveArea::Canvas;
         self.ui.clipboard = None;
         self.ui.clipboard_text = None;
@@ -4485,6 +4510,7 @@ impl Editor {
             || ui.focus_order.open
             || ui.theme_dialog.fonts_open
             || ui.show_shortcuts_dialog
+            || ui.command_search.open
             || ui.show_outline_dialog
             || ui.show_export_video
             || ui.show_export_review
@@ -5260,6 +5286,27 @@ impl Editor {
             }
         }
 
+        // Escape closes Command Search before the canvas can act on it.
+        if self.ui.command_search.open
+            && ui
+                .ctx()
+                .input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+        {
+            self.ui.command_search.close();
+        }
+        // Ctrl+K / Cmd+K opens Command Search when no text field or modal owns the keys.
+        if !preview_has_focus
+            && !text_focus
+            && self.ui.inline_edit.is_none()
+            && !self.is_cropping()
+            && !self.global_keys_blocked()
+            && !ui.ctx().egui_wants_keyboard_input()
+            && ui
+                .ctx()
+                .input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::K))
+        {
+            self.ui.command_search.open_fresh();
+        }
         // Escape disarms the format painter before the canvas can act on it.
         if !preview_has_focus && !text_focus {
             self.consume_format_painter_escape(ui.ctx());
@@ -5951,6 +5998,9 @@ impl Editor {
 
         // Keyboard shortcuts dialog
         shortcuts::show_shortcuts_dialog(self, ui.ctx());
+
+        // Command Search overlay
+        command_search::show_command_search(self, ui.ctx(), &mut requests);
 
         // Custom font manager
         fonts::show_fonts_window(self, ui.ctx());
