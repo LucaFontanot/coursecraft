@@ -1109,6 +1109,9 @@ pub fn effect_options_menu(editor: &mut Editor, ui: &mut Ui, motion: Motion) {
             OptionValue::Spokes(n) if n != 1 => {
                 craft_i18n::fmt(tl!(v.label()), &[("n", n.to_string().as_str())])
             }
+            OptionValue::Distance(n) => {
+                craft_i18n::fmt(tl!(v.label()), &[("n", n.to_string().as_str())])
+            }
             _ => tl!(v.label()).to_owned(),
         };
         let mut button = |ui: &mut Ui, v: OptionValue, size: egui::Vec2, text: bool| {

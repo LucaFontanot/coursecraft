@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "coursecraft-story"
-version = "0.6.5"
+version = "0.6.7"
 dependencies = [
  "coursecraft-course",
  "coursecraft-media",

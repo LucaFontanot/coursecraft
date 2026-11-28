@@ -387,6 +387,7 @@ pub enum OptionValue {
     InOut(InOut),
     Spokes(u8),
     Orientation(Orientation),
+    Distance(u16),
 }
 
 impl OptionValue {
@@ -408,6 +409,9 @@ impl OptionValue {
                 .into_iter()
                 .map(Self::Orientation)
                 .collect(),
+            EffectOptionDef::Distance { allowed, .. } => {
+                allowed.iter().copied().map(Self::Distance).collect()
+            }
         }
     }
 
@@ -422,6 +426,7 @@ impl OptionValue {
             Self::Spokes(1) => "1 spoke",
             Self::Spokes(_) => "{n} spokes",
             Self::Orientation(o) => o.label(),
+            Self::Distance(_) => "{n} px",
         }
     }
 
@@ -444,6 +449,7 @@ impl OptionValue {
             Self::Spokes(n) => Glyph::Spokes(n),
             Self::Orientation(Orientation::Horizontal) => Glyph::Icon(Icon::Rows),
             Self::Orientation(Orientation::Vertical) => Glyph::Turned(Icon::Rows, 90.0),
+            Self::Distance(_) => Glyph::Icon(Icon::ArrowsOut),
         }
     }
 
@@ -456,6 +462,7 @@ impl OptionValue {
             Self::InOut(v) => effect.inout() == Some(v),
             Self::Spokes(n) => effect.spokes() == Some(n),
             Self::Orientation(o) => effect.orientation() == Some(o),
+            Self::Distance(n) => effect.distance() == Some(n),
         }
     }
 
@@ -467,6 +474,7 @@ impl OptionValue {
             Self::InOut(v) => effect.inout = Some(v),
             Self::Spokes(n) => effect.spokes = Some(n),
             Self::Orientation(o) => effect.orientation = Some(o),
+            Self::Distance(n) => effect.distance = Some(n),
         }
     }
 }

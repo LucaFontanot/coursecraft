@@ -1794,6 +1794,9 @@ pub struct AnimEffect {
     /// Horizontal or vertical (Split, Random bars, Blinds, Checkerboard, Swivel, Flip).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub orientation: Option<Orientation>,
+    /// How far the object travels, in slide pixels (Float & peek).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub distance: Option<u16>,
 }
 
 /// A side or corner of the slide or object.
