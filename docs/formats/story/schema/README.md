@@ -45,9 +45,12 @@ text content or media, and prints values only when all of these hold:
 1. the value is a short token without spaces (no free text, paths, GUIDs, colours or base64);
 2. the field's name does not suggest it holds names, titles, text, values typed by an author,
    paths, addresses or credentials (`name`, `title`, `text`, `value`, `str…`, `path`, `url`,
-   `user`, `pass…`, `server`, …);
+   `user`, `pass…`, `server`, `key`, `secret`, `token`, `auth`, `account`, `tenant`, …). An
+   element's own text counts as a field named after the element, in both outputs;
 3. the value was seen in at least `--min-files` projects (default 3). The only exception is an
    enum-shaped field, where the common values already cover 90 % of uses: its rarer values are
-   listed too, with their project count.
+   listed too, with their project count, but only when they look like format vocabulary (a
+   number, a boolean, or an identifier of at most 32 characters made of letters first, then
+   letters, digits, `_` or `-`).
 
 Review the diff for anything that looks like content before committing a regenerated census.

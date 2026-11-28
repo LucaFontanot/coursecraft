@@ -33,7 +33,7 @@ Parents: `Properties` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | token | 19 not listed |
+| `text` | 28 (28 proj.) | token | `3.25.18088.0` 4, 18 not listed |
 
 ## `Application`
 
@@ -254,7 +254,7 @@ Parents: `player` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | bool | 2 not listed |
+| `text` | 28 (28 proj.) | bool | `true` 27, `false` 1 (1 proj.) |
 
 ## `FeedbackMasterProperties`
 
@@ -294,7 +294,7 @@ Parents: `textlabels` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | bool | 2 not listed |
+| `text` | 28 (28 proj.) | bool | `true` 25, `false` 3 |
 
 ## `IsUserDefinedTitle`
 
@@ -399,7 +399,7 @@ Parents: `player` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | token | 2 not listed |
+| `text` | 28 (28 proj.) | token | `free` 27, `restricted` 1 (1 proj.) |
 
 ## `ModernButtonStyle`
 
@@ -438,7 +438,7 @@ Parents: `textlabels` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | bool | 2 not listed |
+| `text` | 28 (28 proj.) | bool | `false` 27, `true` 1 (1 proj.) |
 
 ## `MultipleQuizTracking`
 
@@ -469,7 +469,7 @@ Parents: `player` 26.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 26 (26 proj.) | token | 2 not listed |
+| `text` | 26 (26 proj.) | token | `icon` 24, `icontext` 2 (2 proj.) |
 
 ## `NotesTextStyles`
 
@@ -516,7 +516,7 @@ Parents: `player` 26.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 26 (26 proj.) | token | 2 not listed |
+| `text` | 26 (26 proj.) | token | `icon` 24, `icontext` 2 (2 proj.) |
 
 ## `Properties`
 
@@ -581,7 +581,7 @@ Parents: `player` 8.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 8 (8 proj.) | bool | 1 not listed |
+| `text` | 8 (8 proj.) | bool | `false` 8 |
 
 ## `SeekTimeline`
 
@@ -632,7 +632,7 @@ Parents: `player` 7.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 7 (7 proj.) | bool | 1 not listed |
+| `text` | 7 (7 proj.) | bool | `false` 7 |
 
 ## `ShowPlaybackSpeedControl`
 
@@ -641,7 +641,7 @@ Parents: `player` 7.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 7 (7 proj.) | bool | 1 not listed |
+| `text` | 7 (7 proj.) | bool | `false` 7 |
 
 ## `ShowPresenter`
 
@@ -650,7 +650,7 @@ Parents: `player` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | bool | 1 not listed |
+| `text` | 28 (28 proj.) | bool | `false` 28 |
 
 ## `ShowSeekBar`
 
@@ -659,7 +659,7 @@ Parents: `player` 8.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 8 (8 proj.) | bool | 2 not listed |
+| `text` | 8 (8 proj.) | bool | `false` 6, 1 not listed |
 
 ## `ShowSettingsControl`
 
@@ -668,7 +668,7 @@ Parents: `player` 8.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 8 (8 proj.) | bool | 2 not listed |
+| `text` | 8 (8 proj.) | bool | `false` 4, `true` 4 |
 
 ## `ShowVolumeControl`
 
@@ -677,7 +677,7 @@ Parents: `player` 8.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 8 (8 proj.) | bool | 2 not listed |
+| `text` | 8 (8 proj.) | bool | `true` 7, 1 not listed |
 
 ## `SlideNumbers`
 
@@ -807,7 +807,7 @@ Parents: `player` 26.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 26 (26 proj.) | token | 2 not listed |
+| `text` | 26 (26 proj.) | token | `icon` 24, `icontext` 2 (2 proj.) |
 
 ## `Tables`
 
@@ -873,7 +873,7 @@ Parents: `player` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 6 (6 proj.) | token | 3 not listed |
+| `text` | 6 (6 proj.) | token | `elapsed` 4, 2 not listed |
 
 ## `TriggersSeekTimeline`
 
@@ -1906,7 +1906,7 @@ Parents: `player` 26.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 26 (26 proj.) | bool | 2 not listed |
+| `text` | 26 (26 proj.) | bool | `false` 21, `true` 5 |
 
 ## `clickLst`
 
@@ -3025,7 +3025,7 @@ Parents: `importedVector` 85.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 85 (7 proj.) | token | 2 not listed |
+| `text` | 85 (7 proj.) | token | `Alternate` 33, 1 not listed |
 
 ## `fillRect`
 
@@ -3700,7 +3700,7 @@ Parents: `player` 4.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 4 (4 proj.) | token | 1 not listed |
+| `text` | 4 (4 proj.) | token | `Disabled` 4 |
 
 ## `intersectLst`
 
@@ -3748,7 +3748,7 @@ Children: `exclQuizLst` 126, `tipText` 126.
 | `@incFbG` | 126 (8 proj.) | guid | open |
 | `@incPts` | 126 (8 proj.) | int [0 … 0] | `0` 126 |
 | `@intrG` | 126 (8 proj.) | guid | open |
-| `@keys` | 126 (8 proj.) | token | `None` 126 |
+| `@keys` | 126 (8 proj.) | token | 1 not listed |
 | `@max` | 126 (8 proj.) | int [10 … 10] | `10` 126 |
 | `@mediaG` | 126 (8 proj.) | guid | open |
 | `@nextBtnG` | 126 (8 proj.) | guid | open |
@@ -3793,7 +3793,7 @@ Children: `txtHlink` 5, `AssetGuid` 1, `Icon` 1.
 |---|---|---|---|
 | `@guid` | 1 (1 proj.) | guid | open |
 | `@id` | 5 (1 proj.) | guid | open |
-| `@key` | 54 (27 proj.) | token | `Content` 27, `Feedback` 27 |
+| `@key` | 54 (27 proj.) | token | 2 not listed |
 | `@originalurl` | 1 (1 proj.) | path | open |
 | `@title` | 1 (1 proj.) | text | open |
 | `@url` | 1 (1 proj.) | token | 1 not listed |
@@ -3822,7 +3822,7 @@ Parents: `data` 9150.
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
 | `@case` | 9150 (28 proj.) | bool | `false` 9150 |
-| `@keys` | 9150 (28 proj.) | token | `None` 9150 |
+| `@keys` | 9150 (28 proj.) | token | 1 not listed |
 
 ## `lang`
 
@@ -5400,7 +5400,7 @@ Parents: `player` 26.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 26 (26 proj.) | token | 2 not listed |
+| `text` | 26 (26 proj.) | token | `unified` 24, `classic` 2 (2 proj.) |
 
 ## `playlists`
 
@@ -6069,7 +6069,7 @@ Parents: `player` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | bool | 1 not listed |
+| `text` | 28 (28 proj.) | bool | `false` 28 |
 
 ## `rndC`
 
@@ -6426,7 +6426,7 @@ Parents: `player` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | bool | 1 not listed |
+| `text` | 28 (28 proj.) | bool | `false` 28 |
 
 ## `settingsAnalytics`
 
@@ -6566,7 +6566,7 @@ Parents: `player` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | bool | 2 not listed |
+| `text` | 28 (28 proj.) | bool | `false` 24, `true` 4 |
 
 ## `showsettingscontrol`
 
@@ -6575,7 +6575,7 @@ Parents: `player` 9.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 9 (9 proj.) | bool | 2 not listed |
+| `text` | 9 (9 proj.) | bool | `true` 5, `false` 4 |
 
 ## `showvolumecontrol`
 
@@ -6584,7 +6584,7 @@ Parents: `player` 28.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 28 (28 proj.) | bool | 2 not listed |
+| `text` | 28 (28 proj.) | bool | `true` 18, `false` 10 |
 
 ## `shpMask`
 
@@ -6869,7 +6869,7 @@ Parents: `trackingData` 18.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 18 (18 proj.) | int [-1 … -1] | 1 not listed |
+| `text` | 18 (18 proj.) | int [-1 … -1] | `-1` 18 |
 
 ## `sndProps`
 
@@ -7631,7 +7631,7 @@ Parents: `player` 7.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 7 (7 proj.) | token | 2 not listed |
+| `text` | 7 (7 proj.) | token | `dark` 6, 1 not listed |
 
 ## `themecolor`
 
@@ -7682,7 +7682,7 @@ Parents: `picFormat` 2105, `picFill` 9.
 | `@scaleY` | 848 (19 proj.) | int [10 … 100] | `100` 845, `20` 2 (1 proj.), `10` 1 (1 proj.) |
 | `@x` | 847 (19 proj.) | int [0 … 0] | `0` 847 |
 | `@y` | 847 (19 proj.) | int [0 … 0] | `0` 847 |
-| `text` | 902 (13 proj.) | token | 1 not listed |
+| `text` | 902 (13 proj.) | token | `Clamp` 902 |
 
 With:
 
@@ -7872,7 +7872,7 @@ Parents: `trackingData` 18.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 18 (18 proj.) | token | 1 not listed |
+| `text` | 18 (18 proj.) | token | `def` 18 |
 
 ## `trans`
 
@@ -8053,7 +8053,7 @@ Children: `ChicoStageObjectId` 3, `ChicoValueType` 3, `NewMotionPath` 3, `clicko
 | `@lightboxslideguid` | 3 (3 proj.) | guid | open |
 | `@motionPathGuid` | 3 (3 proj.) | guid | open |
 | `@moveShapeGuid` | 3 (3 proj.) | guid | open |
-| `@onkeypressdata` | 3 (3 proj.) | token | `None` 3 |
+| `@onkeypressdata` | 3 (3 proj.) | token | 1 not listed |
 | `@onstringevent` | 3 (3 proj.) | token | 1 not listed |
 | `@open` | 3 (3 proj.) | empty | `""` 3 |
 | `@pausesoundguid` | 3 (3 proj.) | guid | open |
@@ -8330,7 +8330,7 @@ Parents: `course` 20.
 
 | Field | Seen | Kinds | Values |
 |---|---|---|---|
-| `text` | 20 (20 proj.) | int [1 … 1] | 1 not listed |
+| `text` | 20 (20 proj.) | int [1 … 1] | `1` 20 |
 
 ## `vert`
 

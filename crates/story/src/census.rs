@@ -152,7 +152,8 @@ fn private_field(name: &str) -> bool {
     [
         "name", "title", "alt", "text", "author", "user", "path", "url", "uri", "file", "pwd",
         "pass", "email", "mail", "server", "login", "host", "desc", "note", "caption", "label",
-        "tooltip", "value", "str", "font", "family", "lang",
+        "tooltip", "value", "str", "font", "family", "lang", "key", "secret", "token", "auth",
+        "account", "tenant", "actor", "endpoint", "cred", "sign",
     ]
     .iter()
     .any(|p| n.contains(p))
@@ -526,7 +527,12 @@ impl Census {
             out.push_str("\n| Field | Seen | Kinds | Values |\n|---|---|---|---|\n");
             let mut variants = String::new();
             for (field, f) in &fields {
-                let key = field.trim_start_matches('@');
+                // Element text follows the same rule as a field named after its element.
+                let key = if field == "text" {
+                    name.as_str()
+                } else {
+                    field.trim_start_matches('@')
+                };
                 let shown = shown_values(key, f, min_files);
                 out.push_str(&format!(
                     "| `{field}` | {} ({} proj.) | {} | {} |\n",
@@ -587,10 +593,26 @@ fn shown_values<'a>(
         .values
         .iter()
         .map(|(k, s)| (k, s, s.seen.files < min_files))
-        .filter(|(_, _, rare)| !rare || enum_shaped)
+        .filter(|(v, _, rare)| !rare || (enum_shaped && vocabulary(v)))
         .collect();
     v.sort_by(|a, b| b.1.seen.count.cmp(&a.1.seen.count).then(a.0.cmp(b.0)));
     v
+}
+
+/// A rare value may print only if it looks like format vocabulary: a number,
+/// a boolean or a short identifier (letters first, then letters, digits, `_`
+/// or `-`). Anything else seen in few projects could be one author's content.
+fn vocabulary(v: &str) -> bool {
+    match classify(v) {
+        Kind::Empty | Kind::Bool | Kind::Int | Kind::Float | Kind::Sentinel => true,
+        Kind::Token => {
+            v.len() <= 32
+                && v.starts_with(|c: char| c.is_ascii_alphabetic())
+                && v.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        }
+        _ => false,
+    }
 }
 
 fn kinds(f: &FieldStats) -> String {
@@ -706,11 +728,44 @@ fn field_json(key: &str, f: &FieldStats, e: &ElementStats, min_files: u32) -> Va
 
 #[cfg(test)]
 mod tests {
-    use super::{Census, Kind, classify};
+    use super::{Census, Kind, classify, private_field, vocabulary};
     use crate::xml::parse;
 
     fn add(c: &mut Census, xml: &str) {
         c.add_document(&parse(xml.as_bytes()).unwrap());
+    }
+
+    #[test]
+    fn rare_values_must_look_like_vocabulary_and_secrets_stay_private() {
+        assert!(vocabulary("jumpToScene"));
+        assert!(vocabulary("12"));
+        assert!(!vocabulary("acme.example"));
+        assert!(!vocabulary("2024Client"));
+        assert!(!vocabulary("0a1b2c3d-0000-0000-0000-000000000000"));
+        for f in [
+            "apiKey",
+            "secret",
+            "authToken",
+            "tenantG",
+            "endpoint",
+            "accountRef",
+        ] {
+            assert!(private_field(f), "{f}");
+        }
+        // Element text follows its element's name, in JSON as in Markdown.
+        let mut c = Census::new();
+        for _ in 0..3 {
+            add(&mut c, "<r><note>hello</note><mode>free</mode></r>");
+        }
+        let j = c.to_json(1);
+        assert_eq!(
+            j["elements"]["note"]["text"]["values"],
+            serde_json::json!({})
+        );
+        assert!(j["elements"]["mode"]["text"]["values"]["free"].is_object());
+        let md = c.to_markdown(1);
+        assert!(!md.contains("`hello`"));
+        assert!(md.contains("`free`"));
     }
 
     #[test]
