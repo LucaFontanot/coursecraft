@@ -82,7 +82,7 @@ The element name is the object kind; `typeName` refines it (empty for most).
 | `char` | illustrated or photo character: a picture whose `assetG` points at the pose image; poses and expressions are states | 🟡 |
 | `sound`, `tts` | audio object (`tts` = generated from text); `assetG` → `audio` entry; `sndProps@volume,mute,loop,playAll,advMode`; usually placed off the slide (negative `loc`) | ✅ |
 | `video` | video object; `assetG` → `video` entry (MP4, with `userState@w,h`) | 🟡 |
-| `table` | table: `prstGeom/tableShapeRenderer`, inner `table@bandedRows,headerRow` › `columns` › … | 🟡 |
+| `table` | table: `prstGeom/tableShapeRenderer`, inner `table@bandedRows,headerRow` › `columns/tableColumn@width` and `rows/tableRow@height` › `cells/tableCell` (`text` document, `rowSpan`, `columnSpan`, `horizontalMerge`, `verticalMerge`) with a `style` holding `background/fillColor`, four `*Border@dashType,weight` edges with a `themeColor`, `margins` and `@verticalAlign`; every cell stores its look explicitly | ✅ |
 | `textEntry` | text field: `createVarG` → the text variable it writes, `multi`, `numeric`, `maxLength`, placeholder in `plain` | ✅ |
 | `slider` | slider: `varG` (bound number variable), `defVarG`, `action="drag"`, `track@start,end` and thumb/track fills | 🟡 range and step ❓ |
 | `dial` | dial: `dialData@dialType,varG,increment,rotation` and `values@start,end`; any picture can become a dial (`dialType="Dial"` on a `pic`) | 🟡 |

@@ -270,6 +270,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
         "slider" => slider_kind(cx, scx, el)?,
         "dial" => dial_kind(cx, scx, el)?,
         "line" => line_kind(scx, el),
+        "table" => super::tables::table_kind(cx, scx, el)?,
         "importedVector" | "freeForm" => match vector_kind(scx, el) {
             Some(kind) => kind,
             None => {

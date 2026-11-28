@@ -31,7 +31,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 267 (2) |  | Background style picked by the author | 🟡 | ignored |
+| (element) | 267 (2) |  | Cell background → `fill` | ✅ | mapped |
 | `@isUserAppliedStyle` | 267 (2) | bool | Background style picked by the author | 🟡 | ignored |
 
 ### `cover`
@@ -85,7 +85,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 267 (2) |  | Background fill colour | 🟡 | ignored |
+| (element) | 267 (2) |  | Cell background colour → `fill` | ✅ | mapped |
 
 ### `localizedName`
 

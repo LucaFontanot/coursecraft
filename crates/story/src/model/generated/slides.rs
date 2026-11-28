@@ -6,9 +6,9 @@
 use crate::model::{Duration, Flag, Guid, Num};
 
 element! {
-    /// `<background>`: Background style picked by the author.
+    /// `<background>`: Cell background → `fill`.
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `style`.
     ///
@@ -160,9 +160,9 @@ element! {
 }
 
 element! {
-    /// `<fillColor>`: Background fill colour.
+    /// `<fillColor>`: Cell background colour → `fill`.
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `background`.
     ///

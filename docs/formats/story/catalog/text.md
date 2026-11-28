@@ -257,11 +257,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 17510 (28) |  |  | ❓ | ignored |
-| `@b` | 17510 (28) | int [0.0 … 67.0] |  | ❓ | ignored |
-| `@l` | 17510 (28) | int [0.0 … 67.0] |  | ❓ | ignored |
-| `@r` | 17510 (28) | int [0.0 … 67.0] |  | ❓ | ignored |
-| `@t` | 17510 (28) | int [0.0 … 67.0] |  | ❓ | ignored |
+| (element) | 17510 (28) |  | Inner margins; in a table cell style → `margins` | 🟡 | mapped |
+| `@b` | 17510 (28) | int [0.0 … 67.0] | Bottom margin, pixels | 🟡 | mapped |
+| `@l` | 17510 (28) | int [0.0 … 67.0] | Left margin, pixels | 🟡 | mapped |
+| `@r` | 17510 (28) | int [0.0 … 67.0] | Right margin, pixels | 🟡 | mapped |
+| `@t` | 17510 (28) | int [0.0 … 67.0] | Top margin, pixels | 🟡 | mapped |
 
 ### `p`
 

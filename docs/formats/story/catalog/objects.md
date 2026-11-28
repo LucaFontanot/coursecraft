@@ -27,7 +27,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Audio, text to speech, video | `sound`, `tts`, `video` + `sndProps@volume` | ✅ | Autoplay; captions and trimming not read |
 | Text entry, slider, dial | `textEntry`, `slider` + `track`, `dial` + `dialData` | ✅ | Bound to their variable |
 | Vector graphics | `importedVector`, `freeForm` + `points`, `types` | ✅ | Bézier curves kept |
-| Tables, checkboxes | `table`, `checkBox` | 📝 | |
+| Tables | `table` › `table` › `columns`, `rows`, `tableCell` + `style` | ✅ | Cell fills, edges, margins and merges kept; edge `weight` taken as pixels 🟡 |
+| Checkboxes | `checkBox` | 📝 | |
 | Web objects | `webObject` | — | Not seen in the census |
 
 ## Fields
@@ -170,9 +171,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 267 (2) |  |  | ❓ | ignored |
-| `@dashType` | 267 (2) | token |  | ❓ | ignored |
-| `@weight` | 267 (2) | float, int [0.5 … 1.0] |  | ❓ | ignored |
+| (element) | 267 (2) |  | Cell bottom edge → `borders.bottom` | ✅ | mapped |
+| `@dashType` | 267 (2) | token | Edge dash: `Solid`, `None` (no edge), dashes and dots | 🟡 | mapped |
+| `@weight` | 267 (2) | float, int [0.5 … 1.0] | Edge width, taken as slide pixels | 🟡 | mapped |
 
 ### `bottomSz`
 
@@ -281,7 +282,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 55 (2) |  |  | ❓ | ignored |
+| (element) | 55 (2) |  | A row's cells, one per column | ✅ | mapped |
 
 ### `centerPt`
 
@@ -445,7 +446,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 19 (2) |  |  | ❓ | ignored |
+| (element) | 19 (2) |  | Table columns, in order | ✅ | mapped |
 
 ### `contour`
 
@@ -920,9 +921,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 267 (2) |  |  | ❓ | ignored |
-| `@dashType` | 267 (2) | token |  | ❓ | ignored |
-| `@weight` | 267 (2) | float, int [0.5 … 1.0] |  | ❓ | ignored |
+| (element) | 267 (2) |  | Cell left edge → `borders.left` | ✅ | mapped |
+| `@dashType` | 267 (2) | token | Edge dash: `Solid`, `None` (no edge), dashes and dots | 🟡 | mapped |
+| `@weight` | 267 (2) | float, int [0.5 … 1.0] | Edge width, taken as slide pixels | 🟡 | mapped |
 
 ### `legacyRoundRectCall`
 
@@ -1569,9 +1570,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 267 (2) |  |  | ❓ | ignored |
-| `@dashType` | 267 (2) | token |  | ❓ | ignored |
-| `@weight` | 267 (2) | float, int [0.5 … 1.0] |  | ❓ | ignored |
+| (element) | 267 (2) |  | Cell right edge → `borders.right` | ✅ | mapped |
+| `@dashType` | 267 (2) | token | Edge dash: `Solid`, `None` (no edge), dashes and dots | 🟡 | mapped |
+| `@weight` | 267 (2) | float, int [0.5 … 1.0] | Edge width, taken as slide pixels | 🟡 | mapped |
 
 ### `rndC`
 
@@ -1735,7 +1736,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 19 (2) |  |  | ❓ | ignored |
+| (element) | 19 (2) |  | Table rows, in order | ✅ | mapped |
 
 ### `satMod`
 
@@ -1994,8 +1995,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 267 (2) |  | Table cell style | 🟡 | ignored |
-| `@verticalAlign` | 123 (1) | token |  | ❓ | ignored |
+| (element) | 267 (2) |  | Table cell style → cell fill, edges, margins and vertical alignment | ✅ | mapped |
+| `@verticalAlign` | 123 (1) | token | Cell vertical alignment (`Top`, `Middle`, `Bottom`) → `valign` | ✅ | mapped |
 
 ### `sz`
 
@@ -2013,15 +2014,15 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 38 (2) |  | Table; reported and left out | 🟡 | reported |
+| (element) | 38 (2) |  | Table object; its grid is the inner `table` → a `table` object | ✅ | mapped |
 | `@acc` | 19 (2) | bool |  | ❓ | ignored |
 | `@autoFit` | 19 (2) | token |  | ❓ | ignored |
-| `@bandedRows` | 19 (2) | bool |  | ❓ | ignored |
+| `@bandedRows` | 19 (2) | bool | Alternate rows banded → `banded_rows` | ✅ | mapped |
 | `@defHorzAlign` | 19 (2) | token |  | ❓ | ignored |
 | `@editCtx` | 19 (2) | token |  | ❓ | ignored |
 | `@g` | 19 (2) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@handCur` | 19 (2) | bool |  | ❓ | ignored |
-| `@headerRow` | 19 (2) | bool |  | ❓ | ignored |
+| `@headerRow` | 19 (2) | bool | First row is a header → `header_row` | ✅ | mapped |
 | `@horzAlign` | 19 (2) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
 | `@id` | 19 (2) | int [-1.0 … 1.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
 | `@initState` | 19 (2) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
@@ -2045,16 +2046,16 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 267 (2) |  |  | ❓ | ignored |
-| `@columnSpan` | 267 (2) | int [1.0 … 1.0] |  | ❓ | ignored |
+| (element) | 267 (2) |  | One table cell → a cell | ✅ | mapped |
+| `@columnSpan` | 267 (2) | int [1.0 … 1.0] | Columns the merged cell covers → `col_span` | ✅ | mapped |
 | `@g` | 267 (2) | guid |  | ❓ | ignored |
-| `@horizontalMerge` | 267 (2) | bool |  | ❓ | ignored |
+| `@horizontalMerge` | 267 (2) | bool | Covered by a merge from the left; imported empty | ✅ | mapped |
 | `@isAccessible` | 267 (2) | bool |  | ❓ | ignored |
-| `@rowSpan` | 267 (2) | int [1.0 … 1.0] |  | ❓ | ignored |
-| `@text` | 267 (2) | xml |  | ❓ | ignored |
+| `@rowSpan` | 267 (2) | int [1.0 … 1.0] | Rows the merged cell covers → `row_span` | ✅ | mapped |
+| `@text` | 267 (2) | xml | Cell rich text as an escaped `Document` → cell text, runs and paragraphs | ✅ | mapped |
 | `@textShadow` | 267 (2) | bool |  | ❓ | ignored |
 | `@verG` | 267 (2) | guid |  | ❓ | ignored |
-| `@verticalMerge` | 267 (2) | bool |  | ❓ | ignored |
+| `@verticalMerge` | 267 (2) | bool | Covered by a merge from above; imported empty | ✅ | mapped |
 
 ### `tableColumn`
 
@@ -2062,10 +2063,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 164 (2) |  |  | ❓ | ignored |
+| (element) | 164 (2) |  | One table column | ✅ | mapped |
 | `@g` | 164 (2) | guid |  | ❓ | ignored |
 | `@verG` | 164 (2) | guid |  | ❓ | ignored |
-| `@width` | 164 (2) | float, int [15.0 … 1286.3518] |  | ❓ | ignored |
+| `@width` | 164 (2) | float, int [15.0 … 1286.3518] | Column width in pixels → column fraction | ✅ | mapped |
 
 ### `tableRow`
 
@@ -2073,9 +2074,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 55 (2) |  |  | ❓ | ignored |
+| (element) | 55 (2) |  | One table row | ✅ | mapped |
 | `@g` | 55 (2) | guid |  | ❓ | ignored |
-| `@height` | 55 (2) | float, int [39.0 … 103.0] |  | ❓ | ignored |
+| `@height` | 55 (2) | float, int [39.0 … 103.0] | Row height in pixels → row fraction | ✅ | mapped |
 | `@verG` | 55 (2) | guid |  | ❓ | ignored |
 
 ### `tableShapeRenderer`
@@ -2199,7 +2200,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1068 (2) |  |  | ❓ | ignored |
+| (element) | 1068 (2) |  | Colour of a table cell edge | ✅ | mapped |
 
 ### `ticks`
 
@@ -2243,9 +2244,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 267 (2) |  |  | ❓ | ignored |
-| `@dashType` | 267 (2) | token |  | ❓ | ignored |
-| `@weight` | 267 (2) | float, int [0.5 … 1.0] |  | ❓ | ignored |
+| (element) | 267 (2) |  | Cell top edge → `borders.top` | ✅ | mapped |
+| `@dashType` | 267 (2) | token | Edge dash: `Solid`, `None` (no edge), dashes and dots | 🟡 | mapped |
+| `@weight` | 267 (2) | float, int [0.5 … 1.0] | Edge width, taken as slide pixels | 🟡 | mapped |
 
 ### `topSz`
 

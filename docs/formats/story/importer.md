@@ -50,6 +50,7 @@ table is the overview.
 | `sound`, `tts` | `audio` (autoplay, volume) | |
 | `video` | `video` (autoplay) | |
 | `textEntry`, `slider`, `dial` | `text_entry`, `slider`, `dial` | bound to the converted variable |
+| `table` › `table` › `columns`, `rows` › `tableRow` › `cells` › `tableCell` | `table` | column widths and row heights become fractions; `headerRow`, `bandedRows` → `header_row`, `banded_rows`; each cell keeps its rich text, spans, and its `style`: `background/fillColor` → `fill`, the four `*Border` edges (`weight`, `dashType`, `themeColor`) → `borders`, `margins` → `margins`, `verticalAlign` → `valign`. Cells covered by a merge are kept empty. A grid past 50 rows or columns or 2500 cells is reported and left out |
 | `group` | `groups` record and `group` on members | objects in drawing order: the group tree, each level by `zOrder`. An outermost group becomes one group record that plays its own entrance and exit as one, as the published player does; groups inside it stand for that record (CourseCraft groups do not nest) and their animations play on members without their own. Members keep their own start: the published player shows a group with its first member, and the group's own timing context is not kept up to date |
 | master objects, then layout objects (not `ph`, `btnPh`) | `masters` (one per layout used) and `slide.master`; per-slide objects | objects and groups stay on the master with their entrance, exit and timing, which the master plays on every slide from its start; objects with states or motion paths, and media, are copied onto each slide's base layer, under its own objects (a master has no triggers and holds no media) |
 | `stateLst` | `states` | a Normal copy gives the base fill and text; other states keep the fill and text that differ; at most 32 |
@@ -75,7 +76,7 @@ Prev button event, or a slide click with a player-frame button reference, is dro
 
 ## What is left out (and reported)
 
-- Tables, checkboxes, freeform shapes, and object kinds not yet
+- Checkboxes, freeform shapes, and object kinds not yet
   sampled.
 - Curved, turning and freeform motion paths; captions; cue points; player settings; opacity.
 - Freeform pick and drag-and-drop questions, results slides, question banks and draw slides (their

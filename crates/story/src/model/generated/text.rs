@@ -558,27 +558,27 @@ element! {
 }
 
 element! {
-    /// `<margins>`: ❓ Not studied yet.
+    /// `<margins>`: Inner margins; in a table cell style → `margins`.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `shapePath`, `slider`, `star`, `style`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`.
     Margins = "margins" {
-        /// `@b`: ❓ Not studied yet.
+        /// `@b`: Bottom margin, pixels.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 67.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 67.0].
         b: Num = "b",
-        /// `@l`: ❓ Not studied yet.
+        /// `@l`: Left margin, pixels.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 67.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 67.0].
         l: Num = "l",
-        /// `@r`: ❓ Not studied yet.
+        /// `@r`: Right margin, pixels.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 67.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 67.0].
         r: Num = "r",
-        /// `@t`: ❓ Not studied yet.
+        /// `@t`: Top margin, pixels.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 67.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 67.0].
         t: Num = "t",
     }
 }

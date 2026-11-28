@@ -75,15 +75,15 @@ claims more than the code can do, not every mistake.
 | Page | Elements | Rows | mapped | parsed | reported | ignored | unreviewed | ✅ | 🟡 | ❓ | To study |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | [masters.md](masters.md) | 43 | 336 | 65 | 17 | 0 | 254 | 0 | 85 | 119 | 132 | 102 |
-| [objects.md](objects.md) | 143 | 1457 | 345 | 90 | 2 | 1020 | 0 | 427 | 116 | 914 | 895 |
+| [objects.md](objects.md) | 143 | 1457 | 376 | 90 | 1 | 990 | 0 | 450 | 122 | 885 | 866 |
 | [package.md](package.md) | 42 | 218 | 0 | 8 | 0 | 210 | 0 | 31 | 160 | 27 | 27 |
 | [player.md](player.md) | 91 | 312 | 0 | 0 | 0 | 312 | 0 | 0 | 1 | 311 | 311 |
 | [project.md](project.md) | 100 | 339 | 9 | 15 | 0 | 315 | 0 | 65 | 148 | 126 | 126 |
 | [questions.md](questions.md) | 33 | 494 | 41 | 17 | 6 | 430 | 0 | 60 | 240 | 194 | 186 |
-| [slides.md](slides.md) | 18 | 145 | 22 | 8 | 0 | 115 | 0 | 36 | 79 | 30 | 0 |
+| [slides.md](slides.md) | 18 | 145 | 24 | 8 | 0 | 113 | 0 | 38 | 77 | 30 | 0 |
 | [states.md](states.md) | 7 | 79 | 4 | 2 | 0 | 73 | 0 | 8 | 60 | 11 | 0 |
-| [text.md](text.md) | 24 | 126 | 49 | 0 | 0 | 77 | 0 | 48 | 3 | 75 | 75 |
+| [text.md](text.md) | 24 | 126 | 54 | 0 | 0 | 72 | 0 | 48 | 8 | 70 | 70 |
 | [timeline.md](timeline.md) | 34 | 381 | 134 | 10 | 20 | 217 | 0 | 137 | 216 | 28 | 28 |
 | [triggers.md](triggers.md) | 30 | 268 | 78 | 24 | 24 | 142 | 0 | 105 | 153 | 10 | 0 |
-| **Total** | 565 | 4155 | 747 | 191 | 52 | 3165 | 0 | 1002 | 1295 | 1858 | 1750 |
+| **Total** | 565 | 4155 | 785 | 191 | 51 | 3128 | 0 | 1027 | 1304 | 1824 | 1716 |
 <!-- /summary -->

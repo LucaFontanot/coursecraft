@@ -811,3 +811,81 @@ fn a_question_keeps_its_prompt_box_and_reads_choices_from_their_normal_state() {
     assert_eq!(style.color.0, "#FFFFFF", "the placeholder's colour");
     assert!(style.font.contains("Montserrat"), "{}", style.font);
 }
+
+#[test]
+fn a_table_keeps_its_grid_cell_looks_and_merges() {
+    let doc = |text: &str| {
+        let d = format!(
+            r##"<Document><Content><Block><Span Text="{text}"><Style FontSize="12" ForegroundColor="#FFFFFF" /></Span></Block></Content></Document>"##
+        );
+        d.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    };
+    let edge = |side: &str| {
+        format!(
+            r#"<{side} dashType="Solid" weight="0.5"><themeColor><srgbClr val="D5DCE4" /></themeColor></{side}>"#
+        )
+    };
+    let edges = format!(
+        "{}{}{}{}",
+        edge("bottomBorder"),
+        edge("leftBorder"),
+        edge("rightBorder"),
+        edge("topBorder")
+    );
+    let cell = |text: &str, span: u8, covered: bool, fill: &str| {
+        format!(
+            r#"<tableCell rowSpan="1" columnSpan="{span}" verticalMerge="false" horizontalMerge="{covered}" text="{}"><style verticalAlign="Middle"><background><fillColor><srgbClr val="{fill}" /></fillColor></background>{edges}<margins l="20" t="15" r="20" b="15" /></style></tableCell>"#,
+            doc(text)
+        )
+    };
+    let shapes = format!(
+        r#"<table g="tbl" name="Table 0"><tmCtxLst><txtTmCtx start="0" dur="5000" /></tmCtxLst><loc l="100" t="200" r="700" b="400" /><prstGeom><tableShapeRenderer /></prstGeom><table bandedRows="true" headerRow="false"><columns><tableColumn width="200" /><tableColumn width="400" /></columns><rows><tableRow height="75"><cells>{}{}</cells></tableRow><tableRow height="25"><cells>{}{}</cells></tableRow></rows></table></table>"#,
+        cell("Compito", 2, false, "001F35"),
+        cell("", 1, true, "001F35"),
+        cell("A", 1, false, "FFFFFF"),
+        cell("B", 1, false, "EEF1F5"),
+    );
+    let result = import_story(&themed_package_with("", "", ["", "", &shapes]), "T").unwrap();
+    let c = result.course;
+    let table = c.scenes[0].slides[0]
+        .objects
+        .iter()
+        .find(|o| o.name == "Table 0")
+        .expect("the table is imported");
+    let coursecraft_course::ObjectKind::Table {
+        columns,
+        rows,
+        banded_rows,
+        header_row,
+        style,
+        ..
+    } = &table.kind
+    else {
+        panic!("a table");
+    };
+    assert_eq!(columns.len(), 2);
+    assert!((columns[0] - 1.0 / 3.0).abs() < 0.001);
+    assert!((rows[0].height - 0.75).abs() < 0.001);
+    assert!(*banded_rows && !*header_row && style.is_none());
+    let head = &rows[0].cells[0];
+    assert_eq!(head.text, "Compito");
+    assert_eq!(head.col_span, 2);
+    assert_eq!(head.fill.as_ref().map(|f| f.0.as_str()), Some("#001F35"));
+    assert_eq!(head.valign, coursecraft_course::VAlign::Middle);
+    let top = head.borders.top.as_ref().expect("own top edge");
+    assert_eq!(top.color.0, "#D5DCE4");
+    assert!((top.width - 0.5).abs() < 0.001);
+    let m = head.margins.expect("own margins");
+    assert_eq!((m.left, m.top, m.right, m.bottom), (20.0, 15.0, 20.0, 15.0));
+    let covered = &rows[0].cells[1];
+    assert!(covered.text.is_empty() && covered.col_span == 1);
+    assert_eq!(rows[1].cells[1].text, "B");
+    assert!(
+        c.validate()
+            .iter()
+            .all(|i| i.severity != coursecraft_course::Severity::Error)
+    );
+}

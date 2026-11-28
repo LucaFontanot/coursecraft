@@ -344,21 +344,21 @@ element! {
 }
 
 element! {
-    /// `<bottomBorder>`: ❓ Not studied yet.
+    /// `<bottomBorder>`: Cell bottom edge → `borders.bottom`.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `style`.
     ///
     /// Holds: `themeColor`.
     BottomBorder = "bottomBorder" {
-        /// `@dashType`: ❓ Not studied yet.
+        /// `@dashType`: Edge dash: `Solid`, `None` (no edge), dashes and dots.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         dash_type: String = "dashType",
-        /// `@weight`: ❓ Not studied yet.
+        /// `@weight`: Edge width, taken as slide pixels.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.5 … 1.0].
+        /// 🟡 Import: mapped. Seen as: float, int [0.5 … 1.0].
         weight: Num = "weight",
     }
 }
@@ -720,9 +720,9 @@ element! {
 }
 
 element! {
-    /// `<cells>`: ❓ Not studied yet.
+    /// `<cells>`: A row's cells, one per column.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `tableRow`.
     ///
@@ -1220,9 +1220,9 @@ element! {
 }
 
 element! {
-    /// `<columns>`: ❓ Not studied yet.
+    /// `<columns>`: Table columns, in order.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `table`.
     ///
@@ -2696,21 +2696,21 @@ element! {
 }
 
 element! {
-    /// `<leftBorder>`: ❓ Not studied yet.
+    /// `<leftBorder>`: Cell left edge → `borders.left`.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `style`.
     ///
     /// Holds: `themeColor`.
     LeftBorder = "leftBorder" {
-        /// `@dashType`: ❓ Not studied yet.
+        /// `@dashType`: Edge dash: `Solid`, `None` (no edge), dashes and dots.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         dash_type: String = "dashType",
-        /// `@weight`: ❓ Not studied yet.
+        /// `@weight`: Edge width, taken as slide pixels.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.5 … 1.0].
+        /// 🟡 Import: mapped. Seen as: float, int [0.5 … 1.0].
         weight: Num = "weight",
     }
 }
@@ -4698,21 +4698,21 @@ element! {
 }
 
 element! {
-    /// `<rightBorder>`: ❓ Not studied yet.
+    /// `<rightBorder>`: Cell right edge → `borders.right`.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `style`.
     ///
     /// Holds: `themeColor`.
     RightBorder = "rightBorder" {
-        /// `@dashType`: ❓ Not studied yet.
+        /// `@dashType`: Edge dash: `Solid`, `None` (no edge), dashes and dots.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         dash_type: String = "dashType",
-        /// `@weight`: ❓ Not studied yet.
+        /// `@weight`: Edge width, taken as slide pixels.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.5 … 1.0].
+        /// 🟡 Import: mapped. Seen as: float, int [0.5 … 1.0].
         weight: Num = "weight",
     }
 }
@@ -5298,9 +5298,9 @@ element! {
 }
 
 element! {
-    /// `<rows>`: ❓ Not studied yet.
+    /// `<rows>`: Table rows, in order.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `table`.
     ///
@@ -5980,17 +5980,17 @@ element! {
 }
 
 element! {
-    /// `<style>`: Table cell style.
+    /// `<style>`: Table cell style → cell fill, edges, margins and vertical alignment.
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `tableCell`.
     ///
     /// Holds: `background`, `bottomBorder`, `leftBorder`, `margins`, `rightBorder`, `topBorder`.
     Style = "style" {
-        /// `@verticalAlign`: ❓ Not studied yet.
+        /// `@verticalAlign`: Cell vertical alignment (`Top`, `Middle`, `Bottom`) → `valign`.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         vertical_align: String = "verticalAlign",
     }
 }
@@ -6014,9 +6014,9 @@ element! {
 }
 
 element! {
-    /// `<table>`: Table; reported and left out.
+    /// `<table>`: Table object; its grid is the inner `table` → a `table` object.
     ///
-    /// 🟡 Import: reported.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `shapeLst`, `table`.
     ///
@@ -6030,9 +6030,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         auto_fit: String = "autoFit",
-        /// `@bandedRows`: ❓ Not studied yet.
+        /// `@bandedRows`: Alternate rows banded → `banded_rows`.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         banded_rows: Flag = "bandedRows",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
@@ -6050,9 +6050,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         hand_cur: Flag = "handCur",
-        /// `@headerRow`: ❓ Not studied yet.
+        /// `@headerRow`: First row is a header → `header_row`.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         header_row: Flag = "headerRow",
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
@@ -6122,37 +6122,37 @@ element! {
 }
 
 element! {
-    /// `<tableCell>`: ❓ Not studied yet.
+    /// `<tableCell>`: One table cell → a cell.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `cells`.
     ///
     /// Holds: `localizedAltText`, `localizedText`, `style`.
     TableCell = "tableCell" {
-        /// `@columnSpan`: ❓ Not studied yet.
+        /// `@columnSpan`: Columns the merged cell covers → `col_span`.
         ///
-        /// ❓ Import: ignored. Seen as: int [1.0 … 1.0].
+        /// ✅ Import: mapped. Seen as: int [1.0 … 1.0].
         column_span: Num = "columnSpan",
         /// `@g`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@horizontalMerge`: ❓ Not studied yet.
+        /// `@horizontalMerge`: Covered by a merge from the left; imported empty.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         horizontal_merge: Flag = "horizontalMerge",
         /// `@isAccessible`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
         is_accessible: Flag = "isAccessible",
-        /// `@rowSpan`: ❓ Not studied yet.
+        /// `@rowSpan`: Rows the merged cell covers → `row_span`.
         ///
-        /// ❓ Import: ignored. Seen as: int [1.0 … 1.0].
+        /// ✅ Import: mapped. Seen as: int [1.0 … 1.0].
         row_span: Num = "rowSpan",
-        /// `@text`: ❓ Not studied yet.
+        /// `@text`: Cell rich text as an escaped `Document` → cell text, runs and paragraphs.
         ///
-        /// ❓ Import: ignored. Seen as: xml.
+        /// ✅ Import: mapped. Seen as: xml.
         text: String = "text",
         /// `@textShadow`: ❓ Not studied yet.
         ///
@@ -6162,17 +6162,17 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: guid.
         ver_g: Guid = "verG",
-        /// `@verticalMerge`: ❓ Not studied yet.
+        /// `@verticalMerge`: Covered by a merge from above; imported empty.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         vertical_merge: Flag = "verticalMerge",
     }
 }
 
 element! {
-    /// `<tableColumn>`: ❓ Not studied yet.
+    /// `<tableColumn>`: One table column.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `columns`.
     TableColumn = "tableColumn" {
@@ -6184,17 +6184,17 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: guid.
         ver_g: Guid = "verG",
-        /// `@width`: ❓ Not studied yet.
+        /// `@width`: Column width in pixels → column fraction.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [15.0 … 1286.3518].
+        /// ✅ Import: mapped. Seen as: float, int [15.0 … 1286.3518].
         width: Num = "width",
     }
 }
 
 element! {
-    /// `<tableRow>`: ❓ Not studied yet.
+    /// `<tableRow>`: One table row.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `rows`.
     ///
@@ -6204,9 +6204,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@height`: ❓ Not studied yet.
+        /// `@height`: Row height in pixels → row fraction.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [39.0 … 103.0].
+        /// ✅ Import: mapped. Seen as: float, int [39.0 … 103.0].
         height: Num = "height",
         /// `@verG`: ❓ Not studied yet.
         ///
@@ -6638,9 +6638,9 @@ element! {
 }
 
 element! {
-    /// `<themeColor>`: ❓ Not studied yet.
+    /// `<themeColor>`: Colour of a table cell edge.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `bottomBorder`, `leftBorder`, `rightBorder`, `topBorder`.
     ///
@@ -6732,21 +6732,21 @@ element! {
 }
 
 element! {
-    /// `<topBorder>`: ❓ Not studied yet.
+    /// `<topBorder>`: Cell top edge → `borders.top`.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `style`.
     ///
     /// Holds: `themeColor`.
     TopBorder = "topBorder" {
-        /// `@dashType`: ❓ Not studied yet.
+        /// `@dashType`: Edge dash: `Solid`, `None` (no edge), dashes and dots.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         dash_type: String = "dashType",
-        /// `@weight`: ❓ Not studied yet.
+        /// `@weight`: Edge width, taken as slide pixels.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.5 … 1.0].
+        /// 🟡 Import: mapped. Seen as: float, int [0.5 … 1.0].
         weight: Num = "weight",
     }
 }

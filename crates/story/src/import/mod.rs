@@ -32,6 +32,7 @@ pub(crate) mod project;
 pub(crate) mod questions;
 pub(crate) mod slides;
 pub(crate) mod states;
+pub(crate) mod tables;
 pub(crate) mod text;
 pub(crate) mod timeline;
 pub(crate) mod triggers;
