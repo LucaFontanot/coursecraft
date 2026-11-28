@@ -2171,6 +2171,7 @@ impl Editor {
         self.ui.timeline.slide_cue_drag = None;
         self.ui.timeline.slide_cue_selected = None;
         self.ui.timeline.slide_cue_rename = None;
+        self.ui.timeline.pending_delete_cue = None;
         self.audio_waveforms.clear();
         self.audio_durations.clear();
         self.ui.last_seen_revision = u64::MAX;
@@ -5868,6 +5869,9 @@ impl Editor {
 
         // Delete-master confirmation
         slides::show_master_delete_dialog(self, ui.ctx());
+
+        // Delete-cue confirmation (kept top-level so switching tabs never orphans modal_dialog_open)
+        timeline::show_cue_delete_confirm_window(self, ui.ctx());
 
         // Trigger Editor dialog window
         triggers::show_trigger_editor_window(self, ui.ctx());

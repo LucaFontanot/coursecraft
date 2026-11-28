@@ -3311,14 +3311,14 @@ fn count_slide_cue_triggers(
             .sum::<usize>()
 }
 
-fn show_cue_delete_confirm_window(
-    editor: &mut Editor,
-    ui: &mut Ui,
-    actions: &mut Vec<(&'static str, Json)>,
-) {
+pub(crate) fn show_cue_delete_confirm_window(editor: &mut Editor, ctx: &egui::Context) {
     let Some(pending) = editor.ui.timeline.pending_delete_cue.clone() else {
         return;
     };
+    if editor.session.course.slide(&pending.slide).is_none() {
+        editor.ui.timeline.pending_delete_cue = None;
+        return;
+    }
     let mut open = true;
     let mut confirm = false;
     let mut cancel = false;
@@ -3337,7 +3337,7 @@ fn show_cue_delete_confirm_window(
     Dialog::new(tl!("Delete cue?"))
         .width(360.0)
         .open(&mut open)
-        .show_with_footer(ui.ctx(), |dialog| {
+        .show_with_footer(ctx, |dialog| {
             dialog.body(|ui| {
                 ui.label(message);
             });
@@ -3354,14 +3354,14 @@ fn show_cue_delete_confirm_window(
         });
     if confirm {
         if let Some(oid) = &pending.object {
-            actions.push((
+            editor.run(
                 "video.remove_cue",
                 serde_json::json!({
                     "slide": pending.slide,
                     "object": oid,
                     "cue": pending.cue,
                 }),
-            ));
+            );
             editor.ui.timeline.cue_selected = None;
         } else {
             let mut params = serde_json::json!({
@@ -3371,7 +3371,7 @@ fn show_cue_delete_confirm_window(
             if let Some(lid) = &pending.layer {
                 params["layer"] = serde_json::json!(lid);
             }
-            actions.push(("slide.remove_cue", params));
+            editor.run("slide.remove_cue", params);
             editor.ui.timeline.slide_cue_selected = None;
         }
         editor.ui.timeline.pending_delete_cue = None;
@@ -3836,7 +3836,6 @@ pub(crate) fn show_timeline_content(
 
     show_cue_rename_window(editor, ui, actions);
     show_slide_cue_rename_window(editor, ui, actions);
-    show_cue_delete_confirm_window(editor, ui, actions);
 
     let row_area = Rect::from_min_max(pos2(total_area.min.x, ruler_rect.max.y), total_area.max);
     if row_area.height() > 0.0 {

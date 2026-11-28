@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use coursecraft_course::{Course, ObjectKind};
 use coursecraft_playback::record::Recording;
-use egui::{Rect, pos2, vec2};
+use egui::{Rect, pos2};
 
 use crate::audio_ai::AudioPhase;
 use crate::media_library::{MediaKindFilter, kind_for};
@@ -110,6 +110,15 @@ fn m50_s5_right_click_cue_opens_menu_without_silent_delete_and_confirms_wired_de
     );
     assert!(h.find_text("Jump to cue").is_some());
     assert!(h.find_text("Rename").is_some());
+    // Jump to cue seeks the timeline playhead to the cue's timestamp.
+    let jump_pos = h
+        .find_text_last("Jump to cue")
+        .expect("Jump to cue menu item");
+    h.click_at(jump_pos);
+    assert_eq!(h.editor.ui.timeline.playhead_ms, 1000);
+
+    // Re-open the slide cue context menu and delete (wired -> confirmation dialog).
+    h.right_click_at(cue_rect.center());
     let del_pos = h
         .find_text_last("Delete cue")
         .expect("Delete cue menu item");
@@ -118,6 +127,15 @@ fn m50_s5_right_click_cue_opens_menu_without_silent_delete_and_confirms_wired_de
         h.editor.ui.timeline.pending_delete_cue.is_some(),
         "deleting a cue used by a trigger must ask for confirmation"
     );
+    // Switching away from Timeline while the confirmation is open must NOT orphan the dialog.
+    h.editor.ui.bottom_tab = BottomTab::Triggers;
+    h.idle_frame();
+    assert!(
+        h.find_text_last("Delete cue?").is_some(),
+        "confirmation dialog must stay visible even when Timeline tab is not active"
+    );
+    h.editor.ui.bottom_tab = BottomTab::Timeline;
+    h.idle_frame();
     assert!(
         h.editor
             .session
@@ -141,6 +159,49 @@ fn m50_s5_right_click_cue_opens_menu_without_silent_delete_and_confirms_wired_de
             .iter()
             .any(|c| c.id == slide_cue_id),
         "confirming deletion should remove the slide cue"
+    );
+
+    // 1b. Unwired slide cue (0 triggers) deletes directly without opening confirmation.
+    let unwired_res = h
+        .editor
+        .run(
+            "slide.add_cue",
+            serde_json::json!({ "slide": slide_id, "at_ms": 2000, "name": "UnwiredCue" }),
+        )
+        .expect("add unwired slide cue");
+    let unwired_id = unwired_res["cue"]
+        .as_str()
+        .or_else(|| unwired_res["id"].as_str())
+        .expect("unwired cue id")
+        .to_owned();
+    h.idle_frame();
+    h.idle_frame();
+    let unwired_rect = *h
+        .editor
+        .ui
+        .timeline
+        .slide_cue_rects
+        .get(&unwired_id)
+        .expect("unwired slide cue rect");
+    h.right_click_at(unwired_rect.center());
+    let del_unwired = h
+        .find_text_last("Delete cue")
+        .expect("Delete cue menu item");
+    h.click_at(del_unwired);
+    assert!(
+        h.editor.ui.timeline.pending_delete_cue.is_none(),
+        "deleting an unwired cue must not ask for confirmation"
+    );
+    assert!(
+        !h.editor
+            .session
+            .course
+            .slide(&slide_id)
+            .expect("slide")
+            .cue_points
+            .iter()
+            .any(|c| c.id == unwired_id),
+        "unwired cue should be deleted directly"
     );
 
     // 2. Video cue wired to a trigger.
@@ -215,6 +276,10 @@ fn m50_s5_right_click_cue_opens_menu_without_silent_delete_and_confirms_wired_de
         "right-clicking a video cue must not silently delete it"
     );
     assert!(h.find_text("Jump to cue").is_some());
+    assert!(
+        h.find_text("Duplicate").is_none(),
+        "right-clicking a video cue must open the cue menu, not the object row menu"
+    );
     let del_pos = h
         .find_text_last("Delete cue")
         .expect("Delete cue menu item");
@@ -261,13 +326,30 @@ fn m50_s5_rerecord_stops_playback_and_use_take_reuses_wav() {
         truncated: false,
     });
     h.editor.ui.record_narration.wav = Some(custom_wav.clone());
-    h.editor.ui.record_narration.playing = true;
-    h.editor.ui.record_narration.player = Some(Box::new(coursecraft_playback::NullBackend::new()));
+    let backend = coursecraft_playback::NullBackend::new();
+    h.editor.ui.record_narration.player = Some(Box::new(backend.clone()));
     h.idle_frame();
+
+    // Start preview playback so the backend is actively playing before Re-record.
+    let play_pos = h.find_text("Play").expect("Play button");
+    h.click_at(play_pos);
+    assert!(h.editor.ui.record_narration.playing);
+    assert!(
+        backend.is_playing("record-narration-preview"),
+        "preview backend should be playing before Re-record"
+    );
 
     let rerecord_pos = h.find_text("Re-record").expect("Re-record button");
     h.click_at(rerecord_pos);
     assert!(!h.editor.ui.record_narration.playing);
+    assert!(
+        !backend.is_playing("record-narration-preview"),
+        "Re-record must stop active preview playback on the backend"
+    );
+    assert!(
+        backend.recorded_calls().iter().any(|c| c == "stop_all"),
+        "Re-record must invoke stop_all() on the playback backend"
+    );
     assert!(h.editor.ui.record_narration.take.is_none());
     assert!(h.editor.ui.record_narration.wav.is_none());
 
@@ -451,15 +533,41 @@ fn m50_s5_media_library_aspect_ratio_ttc_otc_fonts_and_media_fit() {
     assert_eq!(kind_for("font.ttc"), MediaKindFilter::Fonts);
     assert_eq!(kind_for("font.otc"), MediaKindFilter::Fonts);
 
-    // 2. Wide thumbnail keeps aspect ratio instead of stretching into 40x40.
-    let thumb_rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(40.0, 40.0));
-    let dest = coursecraft_render::paint::image_dest_rect(thumb_rect, (200.0, 100.0), None)
-        .expect("dest rect");
-    assert!((dest.width() - 40.0).abs() < 0.01);
-    assert!((dest.height() - 20.0).abs() < 0.01);
+    // 2. Wide image thumbnail in Media Library keeps its 2:1 aspect ratio instead of stretching 40x40.
+    let (mut h, slide_id) = blank_harness();
+    let wide_svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><rect width="200" height="100" fill="#ff0000"/></svg>"##;
+    h.editor.media.push(
+        "media/wide_banner.svg".to_owned(),
+        Arc::from(wide_svg.as_slice()),
+    );
+    h.editor.ui.show_media_library = true;
+    h.idle_frame();
+    let shapes = h.frame_shapes(Vec::new());
+    let mut image_rects: Vec<Rect> = Vec::new();
+    fn collect_image_meshes(shape: &egui::epaint::Shape, out: &mut Vec<Rect>) {
+        match shape {
+            egui::epaint::Shape::Mesh(mesh) if mesh.texture_id != egui::TextureId::Managed(0) => {
+                out.push(mesh.calc_bounds());
+            }
+            egui::epaint::Shape::Vec(v) => {
+                for s in v {
+                    collect_image_meshes(s, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    for clipped in &shapes {
+        collect_image_meshes(&clipped.shape, &mut image_rects);
+    }
+    assert!(
+        image_rects
+            .iter()
+            .any(|r| { (r.width() - 40.0).abs() < 1.0 && (r.height() - 20.0).abs() < 1.0 }),
+        "expected wide_banner.svg thumbnail to paint at ~40x20 (2:1), got rects: {image_rects:?}"
+    );
 
     // 3. Inserting long audio from Media Library lengthens base slide in one undo step.
-    let (mut h, slide_id) = blank_harness();
     let orig_duration = h
         .editor
         .session
