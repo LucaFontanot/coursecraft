@@ -667,23 +667,28 @@ fn rise(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
     }
 }
 
-fn spin(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
+/// Spin and Spin & grow turn `turn` degrees clockwise as they show.
+fn spin(effect: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
     let s = ctx.shown();
     ObjectSample {
-        rotation_deg: -360.0 * (1.0 - s),
+        rotation_deg: -turn(effect) * (1.0 - s),
         opacity: s,
         ..ObjectSample::IDENTITY
     }
 }
 
-fn spin_grow(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
+fn spin_grow(effect: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
     let s = ctx.shown();
     ObjectSample {
-        rotation_deg: -360.0 * (1.0 - s),
+        rotation_deg: -turn(effect) * (1.0 - s),
         scale: ObjectSample::uniform(s),
         opacity: s,
         ..ObjectSample::IDENTITY
     }
+}
+
+fn turn(effect: &AnimEffect) -> f32 {
+    f32::from(effect.turn().unwrap_or(360))
 }
 
 fn grow_turn(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
@@ -1155,6 +1160,17 @@ mod tests {
                     })
                     .collect();
             }
+            if let Some((_, allowed)) = def.turn() {
+                variants = variants
+                    .iter()
+                    .flat_map(|v| {
+                        allowed.iter().map(|&x| AnimEffect {
+                            turn: Some(x),
+                            ..v.clone()
+                        })
+                    })
+                    .collect();
+            }
             out.extend(variants);
         }
         out
@@ -1447,6 +1463,39 @@ mod tests {
                 from: Direction::Left
             }
         );
+    }
+
+    #[test]
+    fn spin_and_spin_grow_turn_their_turn_clockwise() {
+        for id in ["spin", "spin_grow"] {
+            let half = AnimEffect {
+                turn: Some(180),
+                ..AnimEffect::new(id)
+            };
+            let start = sample_effect(&half, &ctx_at(0.0));
+            assert!((start.rotation_deg + 180.0).abs() < 1e-3, "{id}: {start:?}");
+            let mid = sample_effect(&half, &ctx_at(0.5));
+            assert!((mid.rotation_deg + 90.0).abs() < 1e-3, "{id}: {mid:?}");
+            assert_eq!(sample_effect(&half, &ctx_at(1.0)), ObjectSample::IDENTITY);
+            let unset = AnimEffect {
+                turn: None,
+                ..AnimEffect::new(id)
+            };
+            let start = sample_effect(&unset, &ctx_at(0.0));
+            assert!(
+                (start.rotation_deg + 360.0).abs() < 1e-3,
+                "one turn by default"
+            );
+            let wild = AnimEffect {
+                turn: Some(60_000),
+                ..AnimEffect::new(id)
+            };
+            let start = sample_effect(&wild, &ctx_at(0.0));
+            assert!(
+                (start.rotation_deg + 360.0).abs() < 1e-3,
+                "out of range plays the default"
+            );
+        }
     }
 
     #[test]

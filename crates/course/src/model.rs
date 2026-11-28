@@ -1797,6 +1797,9 @@ pub struct AnimEffect {
     /// How far the object travels, in slide pixels (Float & peek).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distance: Option<u16>,
+    /// How far the object turns, in degrees clockwise (Spin, Spin & grow).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<u16>,
 }
 
 /// A side or corner of the slide or object.

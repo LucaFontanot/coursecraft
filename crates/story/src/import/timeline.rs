@@ -108,7 +108,8 @@ pub(crate) fn animation(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, effect: &Item) -> V
         "split" => ("split", false),
         "wheel" => ("wheel", false),
         "zoom" => ("zoom", false),
-        "spin" | "spinGrow" => ("spin", false),
+        "spin" => ("spin", false),
+        "spinGrow" => ("spin_grow", false),
         "swivel" => ("swivel", false),
         "bounce" => ("bounce", false),
         "shpMask" => ("shape", false),
@@ -144,6 +145,16 @@ pub(crate) fn animation(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, effect: &Item) -> V
             "out"
         };
         e.insert("inout".into(), json!(inout));
+    }
+    if id.starts_with("spin") {
+        // `amt`: how far it turns. Only clockwise turns are kept.
+        let turn = match effect.attr("amt") {
+            Some("quarter") => 90,
+            Some("half") => 180,
+            Some("two") => 720,
+            _ => 360,
+        };
+        e.insert("turn".into(), json!(turn));
     }
     let duration = effect
         .attr("dur")

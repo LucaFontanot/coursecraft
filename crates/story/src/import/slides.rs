@@ -227,31 +227,22 @@ pub(crate) fn convert<'a>(
     {
         s.insert("background".into(), json!(to_hex(bg)));
     }
+    // Each group record goes with the surface whose objects use it.
+    let mut records = std::mem::take(&mut scx.groups);
+    let groups = take_used_groups(&mut records, &base);
     s.insert("objects".into(), Value::Array(base));
     let layers: Vec<Value> = layer_els
         .iter()
         .zip(layer_ids.iter())
         .zip(layer_objects.into_iter().zip(layer_triggers))
-        .map(|((l, lid), (objs, trigs))| layer_json(l, lid, objs, trigs))
+        .map(|((l, lid), (objs, trigs))| {
+            let groups = take_used_groups(&mut records, &objs);
+            layer_json(l, lid, objs, trigs, groups)
+        })
         .collect();
     if !layers.is_empty() {
         s.insert("layers".into(), Value::Array(layers));
     }
-    let used_groups: HashSet<String> = s
-        .get("objects")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|o| o.get("group").and_then(Value::as_str).map(str::to_string))
-        .collect();
-    let groups: Vec<Value> = std::mem::take(&mut scx.groups)
-        .into_iter()
-        .filter(|g| {
-            g.get("id")
-                .and_then(Value::as_str)
-                .is_some_and(|id| used_groups.contains(id))
-        })
-        .collect();
     if !groups.is_empty() {
         s.insert("groups".into(), Value::Array(groups));
     }
@@ -274,7 +265,29 @@ pub(crate) fn convert<'a>(
 }
 
 /// One layer: `sldLayer` or `feedBackLayer`, read by name.
-fn layer_json(l: &Item, id: &str, objects: Vec<Value>, triggers: Vec<Value>) -> Value {
+/// The group records `objects` name, taken out of `records`.
+fn take_used_groups(records: &mut Vec<Value>, objects: &[Value]) -> Vec<Value> {
+    let used: HashSet<&str> = objects
+        .iter()
+        .filter_map(|o| o.get("group").and_then(Value::as_str))
+        .collect();
+    let (mine, rest): (Vec<Value>, Vec<Value>) =
+        std::mem::take(records).into_iter().partition(|g| {
+            g.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| used.contains(id))
+        });
+    *records = rest;
+    mine
+}
+
+fn layer_json(
+    l: &Item,
+    id: &str,
+    objects: Vec<Value>,
+    triggers: Vec<Value>,
+    groups: Vec<Value>,
+) -> Value {
     let name = l.attr("name").unwrap_or_default().trim();
     let name = if name.is_empty() {
         if l.local() == "feedBackLayer" {
@@ -297,6 +310,9 @@ fn layer_json(l: &Item, id: &str, objects: Vec<Value>, triggers: Vec<Value>) -> 
     }
     if !triggers.is_empty() {
         m.insert("triggers".into(), Value::Array(triggers));
+    }
+    if !groups.is_empty() {
+        m.insert("groups".into(), Value::Array(groups));
     }
     let on = |k: &str| matches!(l.attr(k), Some("true" | "True"));
     m.insert("pause_base_timeline".into(), json!(on("pause")));

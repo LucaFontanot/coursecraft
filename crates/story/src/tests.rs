@@ -5,7 +5,7 @@
 
 use std::io::Write as _;
 
-use coursecraft_course::{Action, Condition, Event, ObjectKind, SlideTarget};
+use coursecraft_course::{Action, Condition, Direction, Event, ObjectKind, SlideTarget};
 
 use crate::hash::md5_hex;
 use crate::{NoteKind, StoryError, import_story};
@@ -888,6 +888,38 @@ fn a_table_keeps_its_grid_cell_looks_and_merges() {
             .iter()
             .all(|i| i.severity != coursecraft_course::Severity::Error)
     );
+}
+
+#[test]
+fn a_layer_keeps_its_group_records_and_text_plays_its_placeholders_entrance() {
+    let layout = r#"<ph g="pht"><loc l="0" t="0" r="100" b="20" /><animEffect><entr><wipe dur="PT0.5S" dir="none" wd="l" /></entr></animEffect><ph type="title" /></ph>"#;
+    let member = |g: &str| {
+        format!(
+            r#"<oval g="{g}" name="{g}" parentG="gear"><loc l="0" t="0" r="72" b="72" /><animEffect /></oval>"#
+        )
+    };
+    let slide = format!(
+        r#"</shapeLst><sldLayerLst><sldLayer g="la" name="Gears"><shapeLst><group g="gear" name="Gear&#xD;&#xA;"><loc l="0" t="0" r="72" b="72" /><animEffect><entr><spinGrow dur="PT1S" amt="half" sd="clock" /></entr></animEffect></group>{}{}<textBox g="tt" name="Title"><loc l="0" t="100" r="400" b="160" /><text>{}</text><ph g="pht" type="title" /><animEffect /></textBox></shapeLst></sldLayer></sldLayerLst><shapeLst>"#,
+        member("cog"),
+        member("hub"),
+        doc("Wrong", 12)
+    );
+    let c = import_story(&themed_package_with("", "", ["", layout, &slide]), "T")
+        .unwrap()
+        .course;
+    let s = &c.scenes[0].slides[0];
+    assert!(s.groups.is_empty(), "the base uses no group");
+    let layer = &s.layers[0];
+    let group = layer.groups.first().expect("the layer's group record");
+    assert_eq!(group.name, "Gear");
+    let spin = group.entrance.as_ref().expect("the group's entrance");
+    assert_eq!(spin.effect.id, "spin_grow");
+    assert_eq!(spin.effect.turn, Some(180), "a half turn");
+    assert_eq!(spin.duration_ms, 1000);
+    let title = layer.objects.iter().find(|o| o.name == "Title").unwrap();
+    let wipe = title.entrance.as_ref().expect("the placeholder's entrance");
+    assert_eq!(wipe.effect.id, "wipe");
+    assert_eq!(wipe.effect.from, Some(Direction::Left));
 }
 
 #[test]

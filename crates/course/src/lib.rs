@@ -37,8 +37,8 @@ pub use connector_route::{
 };
 pub use effects::{
     DISTANCE_RANGE, EFFECTS, EMPHASIS, EffectCategory, EffectDef, EffectOptionDef, EmphasisDef,
-    FALLBACK_EFFECT, FALLBACK_EMPHASIS, OPTION_FIELDS, TRANSITIONS, TransitionDef, effect_def,
-    emphasis_def, transition_def,
+    FALLBACK_EFFECT, FALLBACK_EMPHASIS, OPTION_FIELDS, TRANSITIONS, TURN_RANGE, TransitionDef,
+    effect_def, emphasis_def, transition_def,
 };
 
 pub use course_map::{

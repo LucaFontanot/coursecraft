@@ -127,7 +127,7 @@ pub(crate) fn surface<'a>(
             continue;
         }
         let id = scx.new_id("group", Some(g));
-        let name = el.attr("name").unwrap_or_default();
+        let name = el.attr("name").unwrap_or_default().trim();
         let mut record = Map::new();
         record.insert("id".into(), json!(id));
         record.insert("name".into(), json!(clip(name, 200)));
@@ -363,11 +363,16 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
     if let Some(r) = num_f32(el, "rot").filter(|r| *r > 0.0 && *r < 360.0) {
         obj.insert("rotation".into(), json!(r));
     }
-    if let Some(anim) = el.child("animEffect") {
-        for (key, field) in [("entr", "entrance"), ("exit", "exit")] {
-            if let Some(a) = anim.child(key).and_then(first_child) {
-                obj.insert(field.into(), animation(cx, scx, a));
-            }
+    // An object without an entrance or exit of its own plays its layout
+    // placeholder's.
+    let ph = placeholder(scx, el);
+    for (key, field) in [("entr", "entrance"), ("exit", "exit")] {
+        let effect = [Some(el), ph]
+            .into_iter()
+            .flatten()
+            .find_map(|e| e.child("animEffect")?.child(key).and_then(first_child));
+        if let Some(a) = effect {
+            obj.insert(field.into(), animation(cx, scx, a));
         }
     }
     if let Some(group) = guid(el, "parentG").and_then(|g| scx.ids.get(g))

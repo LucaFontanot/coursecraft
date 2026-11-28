@@ -426,13 +426,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 8 (2) |  | Spin → `spin` | ✅ | mapped |
-| `@amt` | 8 (2) | token |  | ❓ | ignored |
+| `@amt` | 8 (2) | token | How far it turns (`quarter`, `half`, `full`, `two`) → `turn` (90, 180, 360, 720 degrees) | 🟡 | mapped |
 | `@dir` | 8 (2) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
 | `@dur` | 8 (2) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
 | `@easingDir` | 8 (2) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
 | `@easingType` | 8 (2) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
 | `@lvl` | 8 (2) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
-| `@sd` | 8 (2) | token |  | ❓ | ignored |
+| `@sd` | 8 (2) | token | Turn direction (`clock` seen); only clockwise is played | 🟡 | ignored |
 
 ### `spinGrow`
 
@@ -440,14 +440,14 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5 (3) |  | Spin → `spin` | ✅ | mapped |
-| `@amt` | 5 (3) | token |  | ❓ | ignored |
+| (element) | 5 (3) |  | Spin & grow → `spin_grow` | ✅ | mapped |
+| `@amt` | 5 (3) | token | How far it turns (`quarter`, `half`, `full`, `two`) → `turn` (90, 180, 360, 720 degrees) | 🟡 | mapped |
 | `@dir` | 5 (3) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
 | `@dur` | 5 (3) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
 | `@easingDir` | 5 (3) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
 | `@easingType` | 5 (3) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
 | `@lvl` | 5 (3) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
-| `@sd` | 5 (3) | token |  | ❓ | ignored |
+| `@sd` | 5 (3) | token | Turn direction (`clock` seen); only clockwise is played | 🟡 | ignored |
 
 ### `split`
 

@@ -69,19 +69,29 @@ pub enum EffectOptionDef {
         default: u16,
         allowed: &'static [u16],
     },
+    /// `turn`: how far the object turns, in degrees clockwise. `allowed` are the values the
+    /// Effect Options menu offers; any value in [`TURN_RANGE`] is valid.
+    Turn {
+        default: u16,
+        allowed: &'static [u16],
+    },
 }
 
 /// The travel distances, in slide pixels, a `distance` option accepts.
 pub const DISTANCE_RANGE: std::ops::RangeInclusive<u16> = 1..=4000;
 
+/// The turns, in degrees, a `turn` option accepts.
+pub const TURN_RANGE: std::ops::RangeInclusive<u16> = 1..=3600;
+
 /// Every JSON field an effect option can be stored in, in menu order.
-pub const OPTION_FIELDS: [&str; 6] = [
+pub const OPTION_FIELDS: [&str; 7] = [
     "from",
     "shape",
     "inout",
     "spokes",
     "orientation",
     "distance",
+    "turn",
 ];
 
 impl EffectOptionDef {
@@ -95,6 +105,7 @@ impl EffectOptionDef {
             Self::Spokes { .. } => "spokes",
             Self::Orientation { .. } => "orientation",
             Self::Distance { .. } => "distance",
+            Self::Turn { .. } => "turn",
         }
     }
 
@@ -108,6 +119,7 @@ impl EffectOptionDef {
             Self::Spokes { .. } => "Spokes",
             Self::Orientation { .. } => "Orientation",
             Self::Distance { .. } => "Distance",
+            Self::Turn { .. } => "Turn",
         }
     }
 }
@@ -194,6 +206,15 @@ impl EffectDef {
         })
     }
 
+    /// The turn option, if the effect has one.
+    #[must_use]
+    pub fn turn(&self) -> Option<(u16, &'static [u16])> {
+        self.options.iter().find_map(|o| match *o {
+            EffectOptionDef::Turn { default, allowed } => Some((default, allowed)),
+            _ => None,
+        })
+    }
+
     /// Whether the effect takes the option stored in `field`.
     #[must_use]
     pub fn takes(&self, field: &str) -> bool {
@@ -244,6 +265,12 @@ impl EffectDef {
             effect.distance.is_some(),
             self.distance()
                 .map(|_| effect.distance.is_some_and(|v| DISTANCE_RANGE.contains(&v))),
+        );
+        check(
+            "turn",
+            effect.turn.is_some(),
+            self.turn()
+                .map(|_| effect.turn.is_some_and(|v| TURN_RANGE.contains(&v))),
         );
         out
     }
@@ -299,6 +326,11 @@ const HORIZONTAL: EffectOptionDef = EffectOptionDef::Orientation {
 const DISTANCE: EffectOptionDef = EffectOptionDef::Distance {
     default: 100,
     allowed: &[50, 100, 150, 200, 300],
+};
+
+const TURN: EffectOptionDef = EffectOptionDef::Turn {
+    default: 360,
+    allowed: &[90, 180, 360, 720],
 };
 
 const VERTICAL: EffectOptionDef = EffectOptionDef::Orientation {
@@ -377,12 +409,12 @@ pub static EFFECTS: &[EffectDef] = &[
     def("expand", Subtle, ("Expand", "Contract"), &[], 750),
     def("rise", Subtle, ("Rise up", "Sink down"), &[], 750),
     // Moderate
-    def("spin", Moderate, ("Spin", "Spin"), &[], 750),
+    def("spin", Moderate, ("Spin", "Spin"), &[TURN], 750),
     def(
         "spin_grow",
         Moderate,
         ("Spin & grow", "Spin & shrink"),
-        &[],
+        &[TURN],
         1000,
     ),
     def(
@@ -527,6 +559,7 @@ impl AnimEffect {
             spokes: d.and_then(EffectDef::spokes).map(|(v, _)| v),
             orientation: d.and_then(EffectDef::orientation),
             distance: d.and_then(EffectDef::distance).map(|(v, _)| v),
+            turn: d.and_then(EffectDef::turn).map(|(v, _)| v),
         }
     }
 
@@ -601,6 +634,18 @@ impl AnimEffect {
         )
     }
 
+    /// The turn to play, in degrees clockwise: the stored one when it is in [`TURN_RANGE`],
+    /// else the effect's default; `None` when the effect has no turn.
+    #[must_use]
+    pub fn turn(&self) -> Option<u16> {
+        let (default, _) = self.def()?.turn()?;
+        Some(
+            self.turn
+                .filter(|v| TURN_RANGE.contains(v))
+                .unwrap_or(default),
+        )
+    }
+
     /// Change the effect, keeping every option the new effect also takes with that value.
     #[must_use]
     pub fn switched_to(&self, id: &str) -> Self {
@@ -633,6 +678,11 @@ impl AnimEffect {
             && DISTANCE_RANGE.contains(&v)
         {
             next.distance = Some(v);
+        }
+        if let (Some(v), Some(_)) = (self.turn, d.turn())
+            && TURN_RANGE.contains(&v)
+        {
+            next.turn = Some(v);
         }
         next
     }

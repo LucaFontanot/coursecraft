@@ -1234,9 +1234,9 @@ element! {
     ///
     /// Inside: `entr`.
     Spin = "spin" {
-        /// `@amt`: ❓ Not studied yet.
+        /// `@amt`: How far it turns (`quarter`, `half`, `full`, `two`) → `turn` (90, 180, 360, 720 degrees)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         amt: String = "amt",
         /// `@dir`: Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side.
         ///
@@ -1258,23 +1258,23 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: token.
         lvl: String = "lvl",
-        /// `@sd`: ❓ Not studied yet.
+        /// `@sd`: Turn direction (`clock` seen); only clockwise is played.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         sd: String = "sd",
     }
 }
 
 element! {
-    /// `<spinGrow>`: Spin → `spin`.
+    /// `<spinGrow>`: Spin & grow → `spin_grow`.
     ///
     /// ✅ Import: mapped.
     ///
     /// Inside: `entr`, `exit`.
     SpinGrow = "spinGrow" {
-        /// `@amt`: ❓ Not studied yet.
+        /// `@amt`: How far it turns (`quarter`, `half`, `full`, `two`) → `turn` (90, 180, 360, 720 degrees)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         amt: String = "amt",
         /// `@dir`: Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side.
         ///
@@ -1296,9 +1296,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: token.
         lvl: String = "lvl",
-        /// `@sd`: ❓ Not studied yet.
+        /// `@sd`: Turn direction (`clock` seen); only clockwise is played.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         sd: String = "sd",
     }
 }
