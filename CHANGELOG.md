@@ -2,6 +2,27 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## Unreleased
+
+**Editor**
+- Added live hover previews on the slide for Themes, Theme fonts, Text styles, Slide layouts, and Transitions (with a 150 ms settle delay, reduced-motion / Lite profile support, and a "Preview choices on hover" setting in Preferences).
+- Added Command Search (`Ctrl+K` / `Cmd+K` and a Search button on the ribbon tab strip) to quickly find and run actions, jump to slides, select objects on the current slide, open panels, or toggle view settings, with recently used actions persisted in preferences and listed in Keyboard Shortcuts.
+- Single-object resize dragging now snaps only the moving edge(s) without drifting the fixed anchor edge, and locked objects show a high-contrast white lock icon on their selection badge.
+- Quick Access Toolbar Undo and Redo tooltips now name the step and explain when nothing is available to undo or redo; first-run coach marks are localized with updated ribbon copy and handle closed panels safely.
+- Polished editor copy and dialogs: renamed timer "Valign" to "Vertical align", removed the trailing colon from "Base slide", kept "Custom" slide size in Preferences from altering dimensions by 1 px, updated the Start page file-open tooltip, and localized the Keyboard Shortcuts dialog with all canvas and timeline shortcuts.
+- Fixed trigger, state, variable, and Course Map issues: Course Map now ignores disabled triggers and detects isolated slide loops as unreachable; the Triggers panel preserves execution order with working Up/Down reordering, truncated-row tooltips, slide/scene titles, cue names, layer empty-state copy, dynamic True/False labels, filtered media/marker pickers, and `Timer.<id>.Remaining` in variable pickers; renaming or deleting an interactive group member's state updates and protects group-level references; variable creation validates names without wiping invalid input; and Check Course trigger links open the Triggers tab.
+- Polished content and media authoring: right-clicking a timeline cue now opens a Jump/Rename/Delete context menu with confirmation when triggers depend on it; Record Narration stops preview playback on Re-record and reuses the encoded WAV; "Reset to style" clears inline text overrides while keeping links; AI Captions no longer mentions ElevenLabs, AI Speech offers Regenerate when audio is ready, and variable warnings ignore percentages like `50%/50%`; Markdown outline imports use real bullet paragraphs; and the Media Library keeps thumbnail aspect ratios, recognizes `.ttc`/`.otc` fonts, and lengthens base slides to fit inserted audio or video in one undo step.
+
+**Player**
+- `Space` now toggles Play/Pause when no control has visible keyboard focus (while still deferring to focused controls, text fields, drawers, lightboxes, and `space` key triggers), and active captions remain visible while media is paused.
+- Screen readers no longer hear "not pressed" on Play/Pause, glossary definitions and answer-review marks are preserved in `aria-description`, and selectable buttons expose `aria-pressed`.
+- When restart is enabled, the course-complete card now shows a reachable "Start over" button (also activatable via `Enter`, `Space`, and screen readers), light and dark brand accents maintain legible contrast across player chrome, and the web player boot ground matches `#0E0E10` with no `#202124` flash.
+
+**Quizzes and publishing**
+- Results slides can now be inserted in courses whose questions live only in a drawn question bank, and new Results slides use the read-only `%Quiz.PassingPercent%` built-in variable instead of a hardcoded percentage so changes in Course Settings stay in sync.
+- Published xAPI statements, `cmi5.xml`, and `tincan.xml` manifests now carry the course language (`course.language`) instead of hardcoding `en-US` (falling back to `en-US` when unset).
+- Disabled Submit triggers no longer hide the Question panel's missing-Submit warning, Check Course shows readable slide/object titles instead of raw JSON pointers and internal command IDs, contrast checks now cover all question types, and the AI Translate dialog reflects bundled Latin, Greek, and Cyrillic font coverage.
+
 ## 0.6.7
 
 Luca's two animation ideas: groups that animate as one picture and animations on slide masters. Also a dark app icon on macOS, the Windows portable download is back, and the matching question lists open again.
