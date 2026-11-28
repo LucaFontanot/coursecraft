@@ -1,22 +1,26 @@
 //! Table cell, row/column, merge/split, and border commands.
 
 use coursecraft_course::{
-    Color, ObjectKind, Paragraph, TableBorders, TableCell, TableRow, TextRun, VAlign,
-    align_paragraphs, apply_text_edit, normalize_table_fractions, table_cell_owners,
+    CellBorders, Color, ObjectKind, Outline, Paragraph, TableBorders, TableCell, TableRow,
+    TableStyle, TextInsets, TextRun, VAlign, align_paragraphs, apply_text_edit,
+    normalize_table_fractions, table_cell_owners,
 };
 use serde_json::{Value as Json, json};
 
 use super::{bad, find_object_mut, keep_valid, obj, opt, req, slide_mut, text, validate_color};
 use crate::{EngineError, Result, Session};
 
-type TableRefs<'a> = (
-    &'a mut Vec<f32>,
-    &'a mut Vec<TableRow>,
-    &'a mut TableBorders,
-    &'a mut bool,
-);
+/// The parts of one table a command may change.
+struct TableMut<'a> {
+    columns: &'a mut Vec<f32>,
+    rows: &'a mut Vec<TableRow>,
+    borders: &'a mut TableBorders,
+    header_row: &'a mut bool,
+    banded_rows: &'a mut bool,
+    style: &'a mut Option<TableStyle>,
+}
 
-fn table_mut<'a>(s: &'a mut Session, sid: &str, oid: &str, cmd: &str) -> Result<TableRefs<'a>> {
+fn table_mut<'a>(s: &'a mut Session, sid: &str, oid: &str, cmd: &str) -> Result<TableMut<'a>> {
     let slide = slide_mut(s, sid)?;
     let object = find_object_mut(slide, oid)?;
     match &mut object.kind {
@@ -25,7 +29,16 @@ fn table_mut<'a>(s: &'a mut Session, sid: &str, oid: &str, cmd: &str) -> Result<
             rows,
             borders,
             header_row,
-        } => Ok((columns, rows, borders, header_row)),
+            banded_rows,
+            style,
+        } => Ok(TableMut {
+            columns,
+            rows,
+            borders,
+            header_row,
+            banded_rows,
+            style,
+        }),
         _ => Err(bad(cmd, format!("object {oid:?} is not a table"))),
     }
 }
@@ -50,7 +63,7 @@ pub(super) fn table_set_cell(s: &mut Session, p: &Json) -> Result<Json> {
     let paragraphs: Option<Vec<Paragraph>> = opt(C, p, "paragraphs")?;
     let valign: Option<VAlign> = opt(C, p, "valign")?;
 
-    let (_, rows, _, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { rows, .. } = table_mut(s, &sid, &oid, C)?;
     let cell = rows
         .get_mut(row)
         .and_then(|line| line.cells.get_mut(column))
@@ -107,7 +120,7 @@ pub(super) fn table_insert_row(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let index: Option<usize> = opt(C, p, "index")?;
-    let (columns, rows, _, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
     if rows.len() >= coursecraft_course::TABLE_MAX_AXIS {
         return Err(bad(C, "a table may have at most 50 rows"));
     }
@@ -150,7 +163,7 @@ pub(super) fn table_delete_row(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let index: usize = req(C, p, "index")?;
-    let (_, rows, _, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { rows, .. } = table_mut(s, &sid, &oid, C)?;
     if rows.len() <= 1 {
         return Err(bad(C, "a table needs at least one row"));
     }
@@ -186,7 +199,7 @@ pub(super) fn table_insert_column(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let index: Option<usize> = opt(C, p, "index")?;
-    let (columns, rows, _, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
     if columns.len() >= coursecraft_course::TABLE_MAX_AXIS {
         return Err(bad(C, "a table may have at most 50 columns"));
     }
@@ -225,7 +238,7 @@ pub(super) fn table_delete_column(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let index: usize = req(C, p, "index")?;
-    let (columns, rows, _, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
     if columns.len() <= 1 {
         return Err(bad(C, "a table needs at least one column"));
     }
@@ -263,7 +276,7 @@ pub(super) fn table_resize(s: &mut Session, p: &Json) -> Result<Json> {
     let oid: String = req(C, p, "object")?;
     let new_columns: Option<Vec<f32>> = opt(C, p, "columns")?;
     let new_rows: Option<Vec<f32>> = opt(C, p, "rows")?;
-    let (columns, rows, _, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
     if let Some(mut values) = new_columns {
         if values.len() != columns.len() || values.is_empty() {
             return Err(bad(C, "columns must have one fraction per column"));
@@ -299,7 +312,7 @@ pub(super) fn table_merge(s: &mut Session, p: &Json) -> Result<Json> {
     let column: usize = req(C, p, "column")?;
     let row_count: usize = req(C, p, "rows")?;
     let column_count: usize = req(C, p, "columns")?;
-    let (columns, rows, _, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
     let row_end = row.saturating_add(row_count);
     let column_end = column.saturating_add(column_count);
     if row_count == 0 || column_count == 0 || row_end > rows.len() || column_end > columns.len() {
@@ -380,7 +393,7 @@ pub(super) fn table_split(s: &mut Session, p: &Json) -> Result<Json> {
     let oid: String = req(C, p, "object")?;
     let row: usize = req(C, p, "row")?;
     let column: usize = req(C, p, "column")?;
-    let (columns, rows, _, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { columns, rows, .. } = table_mut(s, &sid, &oid, C)?;
     let owners = table_cell_owners(rows, columns.len());
     let Some(owner) = owners
         .get(row)
@@ -417,7 +430,7 @@ pub(super) fn table_set_borders(s: &mut Session, p: &Json) -> Result<Json> {
         if has_outer { opt(C, p, "outer")? } else { None };
     let inner: Option<coursecraft_course::Outline> =
         if has_inner { opt(C, p, "inner")? } else { None };
-    let (_, _, borders, _) = table_mut(s, &sid, &oid, C)?;
+    let TableMut { borders, .. } = table_mut(s, &sid, &oid, C)?;
     if has_outer {
         borders.outer = outer;
     }
@@ -434,8 +447,190 @@ pub(super) fn table_set_header_row(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let header_row: bool = req(C, p, "header_row")?;
-    let (_, _, _, current) = table_mut(s, &sid, &oid, C)?;
+    let TableMut {
+        header_row: current,
+        ..
+    } = table_mut(s, &sid, &oid, C)?;
     *current = header_row;
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+pub(super) fn table_set_options(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "table.set_options";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let oid: String = req(C, p, "object")?;
+    let header: Option<bool> = opt(C, p, "header_row")?;
+    let banded: Option<bool> = opt(C, p, "banded_rows")?;
+    let t = table_mut(s, &sid, &oid, C)?;
+    if let Some(value) = header {
+        *t.header_row = value;
+    }
+    if let Some(value) = banded {
+        *t.banded_rows = value;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+/// Apply or clear a built-in style. Applying one clears the cells' own fills
+/// and edges and the table lines, so the style shows, unless `keep_cells` is
+/// true.
+pub(super) fn table_set_style(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "table.set_style";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let oid: String = req(C, p, "object")?;
+    let style: Option<TableStyle> = opt(C, p, "style")?;
+    let keep_cells: bool = opt(C, p, "keep_cells")?.unwrap_or(false);
+    if let Some(style) = &style {
+        validate_color(C, &style.color)?;
+    }
+    let t = table_mut(s, &sid, &oid, C)?;
+    if style.is_some() && !keep_cells {
+        *t.borders = TableBorders::default();
+        for cell in t.rows.iter_mut().flat_map(|row| row.cells.iter_mut()) {
+            cell.fill = None;
+            cell.borders = CellBorders::default();
+        }
+    }
+    *t.style = style;
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+/// Which edges of a cell range a border change touches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum BorderSet {
+    All,
+    Outside,
+    Inside,
+    Top,
+    Bottom,
+    Left,
+    Right,
+    InsideHorizontal,
+    InsideVertical,
+}
+
+/// Set the fill, margins, vertical alignment or edges of every cell in a
+/// range. `rows` and `columns` count from `row` and `column` (default 1); a
+/// covered cell is skipped, its anchor carries the format.
+pub(super) fn table_format_cells(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "table.format_cells";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let oid: String = req(C, p, "object")?;
+    let row: usize = req(C, p, "row")?;
+    let column: usize = req(C, p, "column")?;
+    let row_count: usize = opt(C, p, "rows")?.unwrap_or(1);
+    let column_count: usize = opt(C, p, "columns")?.unwrap_or(1);
+    let map = obj(C, p)?;
+    let fill: Option<Option<Color>> = match map.get("fill") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(value) => {
+            let color: Color = serde_json::from_value(value.clone())
+                .map_err(|e| bad(C, format!("`fill`: {e}")))?;
+            validate_color(C, &color)?;
+            Some(Some(color))
+        }
+    };
+    let margins: Option<Option<TextInsets>> = match map.get("margins") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(value) => {
+            let m: TextInsets = serde_json::from_value(value.clone())
+                .map_err(|e| bad(C, format!("`margins`: {e}")))?;
+            if ![m.left, m.top, m.right, m.bottom]
+                .iter()
+                .all(|v| v.is_finite() && (0.0..=500.0).contains(v))
+            {
+                return Err(bad(C, "margins must be finite and within 0..=500"));
+            }
+            Some(Some(m))
+        }
+    };
+    let valign: Option<VAlign> = opt(C, p, "valign")?;
+    let border_set: Option<BorderSet> = opt(C, p, "border")?;
+    let line: Option<Outline> = if map.contains_key("line") {
+        opt(C, p, "line")?
+    } else {
+        None
+    };
+    if border_set.is_some() && !map.contains_key("line") {
+        return Err(bad(
+            C,
+            "`border` needs `line` (an outline, or null to clear)",
+        ));
+    }
+    if let Some(line) = &line {
+        validate_color(C, &line.color)?;
+        if !line.width.is_finite() || !(0.0..=50.0).contains(&line.width) {
+            return Err(bad(C, "line width must be finite and within 0..=50"));
+        }
+    }
+    let t = table_mut(s, &sid, &oid, C)?;
+    let (rows_len, columns_len) = (t.rows.len(), t.columns.len());
+    if row >= rows_len || column >= columns_len || row_count == 0 || column_count == 0 {
+        return Err(EngineError::NotFound(format!(
+            "no table cell {row},{column}"
+        )));
+    }
+    let row_end = row.saturating_add(row_count).min(rows_len);
+    let column_end = column.saturating_add(column_count).min(columns_len);
+    let owners = table_cell_owners(t.rows, columns_len);
+    for r in row..row_end {
+        for c in column..column_end {
+            if owners
+                .get(r)
+                .and_then(|line| line.get(c))
+                .copied()
+                .flatten()
+                != Some((r, c))
+            {
+                continue;
+            }
+            let Some(cell) = t.rows.get_mut(r).and_then(|line| line.cells.get_mut(c)) else {
+                continue;
+            };
+            if let Some(fill) = &fill {
+                cell.fill.clone_from(fill);
+            }
+            if let Some(margins) = margins {
+                cell.margins = margins;
+            }
+            if let Some(valign) = valign {
+                cell.valign = valign;
+                cell.style.valign = valign;
+            }
+            let Some(set) = border_set else {
+                continue;
+            };
+            let last_row = r.saturating_add(usize::from(cell.row_span.max(1))) >= row_end;
+            let last_column = c.saturating_add(usize::from(cell.col_span.max(1))) >= column_end;
+            // Top, right, bottom, left: whether this edge is on the range's rim.
+            let rim = [r == row, last_column, last_row, c == column];
+            let wanted: [bool; 4] = match set {
+                BorderSet::All => [true; 4],
+                BorderSet::Outside => rim,
+                BorderSet::Inside => rim.map(|on| !on),
+                BorderSet::Top => [rim[0], false, false, false],
+                BorderSet::Right => [false, rim[1], false, false],
+                BorderSet::Bottom => [false, false, rim[2], false],
+                BorderSet::Left => [false, false, false, rim[3]],
+                BorderSet::InsideHorizontal => [!rim[0], false, !rim[2], false],
+                BorderSet::InsideVertical => [false, !rim[1], false, !rim[3]],
+            };
+            for (slot, on) in cell.borders.sides_mut().into_iter().zip(wanted) {
+                if on {
+                    slot.clone_from(&line);
+                }
+            }
+        }
+    }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }

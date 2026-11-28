@@ -1960,7 +1960,8 @@ fn paint_table(
     let heights: Vec<f32> = table.rows.iter().map(|row| row.height).collect();
     let row_offsets = coursecraft_course::table_fraction_offsets(&heights);
     let owners = table_owner_grid(table);
-    let pad = 6.0 * scale;
+    // Cell edges draw last, over the table lines.
+    let mut edges: Vec<(Rect, &[Option<ResolvedOutline>; 4])> = Vec::new();
 
     for (row_index, row) in table.rows.iter().enumerate() {
         for (column, cell) in row.cells.iter().enumerate() {
@@ -1986,7 +1987,10 @@ fn paint_table(
             if let Some(fill) = cell.fill {
                 painter.rect_filled(rect, CornerRadius::ZERO, apply_dim(fill, dimmed, opacity));
             }
-            let inner = rect.shrink(pad.min(rect.width() * 0.5).min(rect.height() * 0.5));
+            if cell.edges.iter().any(Option::is_some) {
+                edges.push((rect, &cell.edges));
+            }
+            let inner = cell_text_rect(rect, cell.margins, scale);
             if !inner.is_positive() {
                 continue;
             }
@@ -2146,6 +2150,51 @@ fn paint_table(
             }
         }
     }
+    paint_cell_edges(painter, &edges, scale, dimmed, opacity);
+}
+
+/// Draw each cell's own edges (top, right, bottom, left) over the table lines.
+fn paint_cell_edges(
+    painter: &Painter,
+    edges: &[(Rect, &[Option<ResolvedOutline>; 4])],
+    scale: f32,
+    dimmed: bool,
+    opacity: f32,
+) {
+    for (rect, sides) in edges {
+        let corners = [
+            (rect.left_top(), rect.right_top()),
+            (rect.right_top(), rect.right_bottom()),
+            (rect.right_bottom(), rect.left_bottom()),
+            (rect.left_bottom(), rect.left_top()),
+        ];
+        for ((a, b), outline) in corners.into_iter().zip(sides.iter()) {
+            let Some(outline) = outline else {
+                continue;
+            };
+            let stroke = Stroke::new(
+                (outline.width * scale).max(1.0),
+                apply_dim(outline.color, dimmed, opacity),
+            );
+            if outline.dash == DashStyle::Solid && outline.dash_pattern.is_none() {
+                painter.line_segment([a, b], stroke);
+            } else {
+                paint_dashed_polyline(painter, &[a, b], false, outline, stroke);
+            }
+        }
+    }
+}
+
+/// The text area of a cell: its rectangle less the margins, which never
+/// take more than half of either side.
+fn cell_text_rect(rect: Rect, margins: [f32; 4], scale: f32) -> Rect {
+    let [left, top, right, bottom] = margins.map(|m| m * scale);
+    let half_w = rect.width() * 0.5;
+    let half_h = rect.height() * 0.5;
+    Rect::from_min_max(
+        rect.min + vec2(left.min(half_w), top.min(half_h)),
+        rect.max - vec2(right.min(half_w), bottom.min(half_h)),
+    )
 }
 
 /// Stroke a polyline with the outline's dash style or pattern.

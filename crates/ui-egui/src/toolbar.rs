@@ -145,6 +145,8 @@ pub fn insert_table(editor: &mut Editor) {
             inner: Some(outline),
         },
         header_row: false,
+        banded_rows: false,
+        style: None,
     };
     let Ok(kind) = serde_json::to_value(kind) else {
         return;

@@ -175,6 +175,7 @@ fn make_table_obj(id: &str) -> Object {
         valign: Default::default(),
         col_span: 1,
         row_span: 1,
+        ..TableCell::default()
     };
     let mut r0c0 = cell("H0");
     r0c0.col_span = 2;
@@ -199,6 +200,8 @@ fn make_table_obj(id: &str) -> Object {
             ],
             borders: TableBorders::default(),
             header_row: false,
+            banded_rows: false,
+            style: None,
         },
         Rect {
             x: 50.0,
@@ -1460,6 +1463,18 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "table.set_header_row",
             json!({ "slide": "slide1", "object": "obj_table", "header_row": true }),
+        ),
+        (
+            "table.set_options",
+            json!({ "slide": "slide1", "object": "obj_table", "banded_rows": true }),
+        ),
+        (
+            "table.set_style",
+            json!({ "slide": "slide1", "object": "obj_table", "style": { "preset": "medium2", "color": "#2F6FEB" } }),
+        ),
+        (
+            "table.format_cells",
+            json!({ "slide": "slide1", "object": "obj_table", "row": 0, "column": 0, "rows": 2, "columns": 2, "fill": "#00FF00", "border": "outside", "line": { "color": "#FF0000", "width": 2 } }),
         ),
         (
             "trigger.add",

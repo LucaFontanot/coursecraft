@@ -3457,6 +3457,7 @@ fn process_table(frame_node: &XmlNode, transform: GroupTransform, cx: &mut Slide
                             row_span: u8::try_from(row_span.max(1)).unwrap_or(u8::MAX),
                             col_span: u8::try_from(col_span.max(1)).unwrap_or(u8::MAX),
                             valign: info.style.valign,
+                            ..TableCell::default()
                         }
                     })
                     .unwrap_or_else(|| TableCell {
@@ -3517,6 +3518,8 @@ fn process_table(frame_node: &XmlNode, transform: GroupTransform, cx: &mut Slide
             rows,
             borders,
             header_row: first_row,
+            banded_rows: false,
+            style: None,
         },
         frame,
         timing: Timing::default(),

@@ -389,6 +389,9 @@ table.merge          -                        -          {"slide": id, "object":
 table.split          -                        -          {"slide": id, "object": id, "row": usize, "column": usize}
 table.set_borders    -                        -          {"slide": id, "object": id, "outer"?: Outline|null, "inner"?: Outline|null}
 table.set_header_row -                        -          {"slide": id, "object": id, "header_row": bool}
+table.set_options    -                        -          {"slide": id, "object": id, "header_row"?: bool, "banded_rows"?: bool}
+table.set_style      -                        -          {"slide": id, "object": id, "style": {"preset": "grid"|"light1"|"light2"|"light3"|"medium1"|"medium2"|"medium3"|"dark1"|"dark2", "color": Color}|null, "keep_cells"?: bool}
+table.format_cells   -                        -          {"slide": id, "object": id, "row": usize, "column": usize, "rows"?: usize, "columns"?: usize, "fill"?: Color|null, "margins"?: {"left": number, "top": number, "right": number, "bottom": number}|null, "valign"?: "top"|"middle"|"bottom", "border"?: "all"|"outside"|"inside"|"top"|"bottom"|"left"|"right"|"inside_horizontal"|"inside_vertical", "line"?: Outline|null}
 trigger.add          Insert/Trigger           -          {"slide": id, "layer"?: id, "trigger": Trigger, "index"?: usize}
 trigger.update       -                        -          {"slide": id, "layer"?: id, "index": usize, "trigger": Trigger}
 trigger.move         -                        -          {"slide": id, "layer"?: id, "from": usize, "to": usize}
@@ -481,7 +484,7 @@ A `table` is a grid of rich-text cells:
 }
 ```
 
-Column widths and row heights are fractions and are normalised to sum to 1 when loaded. A row keeps one cell per column even when a merge covers it; covered cells stay empty and are not drawn. Use `table.set_cell`, `table.insert_row`, `table.delete_row`, `table.insert_column`, `table.delete_column`, `table.resize`, `table.merge`, `table.split`, `table.set_borders` and `table.set_header_row` rather than writing a table through `object.update`. `text.set`, `text.style_range`, `text.set_paragraph`, `text.set_paragraphs` and `text.set_link` also accept `row` and `column` to format one table cell. See [course-model.md](spec/course-model.md#tables).
+Column widths and row heights are fractions and are normalised to sum to 1 when loaded. A row keeps one cell per column even when a merge covers it; covered cells stay empty and are not drawn. Use `table.set_cell`, `table.insert_row`, `table.delete_row`, `table.insert_column`, `table.delete_column`, `table.resize`, `table.merge`, `table.split`, `table.set_borders`, `table.set_header_row`, `table.set_options`, `table.set_style` and `table.format_cells` rather than writing a table through `object.update`. `table.format_cells` sets fill, margins, vertical alignment and edges on a range of cells; `border` picks which edges of the range take `line` (`null` clears them). `table.set_style` applies a built-in look and clears the cells' own fills and edges unless `keep_cells` is true. `text.set`, `text.style_range`, `text.set_paragraph`, `text.set_paragraphs` and `text.set_link` also accept `row` and `column` to format one table cell. See [course-model.md](spec/course-model.md#tables).
 
 A shape or button may add `fill_style` instead of drawing its solid `fill`:
 

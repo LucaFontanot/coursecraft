@@ -10786,3 +10786,79 @@ fn middle_text_taller_than_its_box_spills_evenly() {
         rect.center().y
     );
 }
+
+#[test]
+fn a_table_style_fills_and_edges_cells_that_set_none_of_their_own() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "styled-table",
+        "title": "Table",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{ "id": "scene1", "title": "Scene 1", "slides": [{
+            "id": "slide1", "title": "Slide 1", "duration_ms": 5000,
+            "objects": [{
+                "id": "table1",
+                "kind": {
+                    "type": "table",
+                    "columns": [0.5, 0.5],
+                    "rows": [
+                        { "height": 0.34, "cells": [{ "text": "H" }, { "text": "H2" }] },
+                        { "height": 0.33, "cells": [
+                            { "text": "A", "fill": "#00FF00",
+                              "borders": { "left": { "color": "#FF0000", "width": 3 } },
+                              "margins": { "left": 20, "top": 15, "right": 20, "bottom": 15 } },
+                            { "text": "B" }
+                        ] },
+                        { "height": 0.33, "cells": [{ "text": "C" }, { "text": "D" }] }
+                    ],
+                    "header_row": true,
+                    "banded_rows": true,
+                    "style": { "preset": "medium2", "color": "#2F6FEB" }
+                },
+                "frame": { "x": 100, "y": 100, "w": 400, "h": 300 }
+            }]
+        }]}]
+    });
+    let course = Course::from_json(&json.to_string()).expect("valid styled table");
+    assert!(
+        course
+            .validate()
+            .iter()
+            .all(|i| i.severity != coursecraft_course::Severity::Error)
+    );
+    let slide = course.play_slide("slide1").expect("slide");
+    let (object, _) = slide.object("table1").expect("table");
+    let item = crate::compose_object_with_theme(object, "normal", Some(&course.theme))
+        .expect("composed table");
+    let Visual::Table(table) = item.visual else {
+        panic!("expected a table");
+    };
+    let header = &table.rows[0].cells[0];
+    assert_eq!(header.fill, Some(Color32::from_rgb(0x2F, 0x6F, 0xEB)));
+    assert!(
+        header
+            .text
+            .runs
+            .iter()
+            .all(|run| run.bold && run.color == Color32::WHITE)
+    );
+    assert!(
+        header.edges.iter().all(Option::is_some),
+        "the style's white grid"
+    );
+    let own = &table.rows[1].cells[0];
+    assert_eq!(
+        own.fill,
+        Some(Color32::from_rgb(0, 0xFF, 0)),
+        "own fill wins"
+    );
+    assert_eq!(
+        own.edges[3].as_ref().map(|e| e.color),
+        Some(Color32::from_rgb(0xFF, 0, 0))
+    );
+    assert_eq!(own.margins, [20.0, 15.0, 20.0, 15.0]);
+    let body = &table.rows[1].cells[1];
+    let band = &table.rows[2].cells[1];
+    assert!(body.fill.is_some() && band.fill.is_some() && body.fill != band.fill);
+    assert_eq!(body.margins, [coursecraft_course::TABLE_CELL_MARGIN; 4]);
+}

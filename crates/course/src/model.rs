@@ -2846,6 +2846,12 @@ pub enum ObjectKind {
         borders: TableBorders,
         #[serde(default, skip_serializing_if = "is_false")]
         header_row: bool,
+        /// Alternate body rows take the style's band look. Omitted when false.
+        #[serde(default, skip_serializing_if = "is_false")]
+        banded_rows: bool,
+        /// A built-in look for cells that set no fill or border of their own.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        style: Option<TableStyle>,
     },
 }
 
@@ -2879,6 +2885,92 @@ pub struct TableCell {
     pub col_span: u8,
     #[serde(default, skip_serializing_if = "is_default_valign")]
     pub valign: VAlign,
+    /// The cell's own edges; a set side wins over the table and style borders.
+    #[serde(default, skip_serializing_if = "CellBorders::is_empty")]
+    pub borders: CellBorders,
+    /// Space between the cell edge and its text, in slide pixels. Omitted
+    /// means 6 on every side.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub margins: Option<TextInsets>,
+}
+
+/// The four edges of one table cell. A missing edge falls back to the table.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CellBorders {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top: Option<Outline>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right: Option<Outline>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bottom: Option<Outline>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left: Option<Outline>,
+}
+
+impl CellBorders {
+    /// True when the cell sets no edge of its own.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.top.is_none() && self.right.is_none() && self.bottom.is_none() && self.left.is_none()
+    }
+
+    /// The edges in drawing order: top, right, bottom, left.
+    #[must_use]
+    pub fn sides(&self) -> [Option<&Outline>; 4] {
+        [
+            self.top.as_ref(),
+            self.right.as_ref(),
+            self.bottom.as_ref(),
+            self.left.as_ref(),
+        ]
+    }
+
+    /// The edges as mutable slots, in the order of [`CellBorders::sides`].
+    pub fn sides_mut(&mut self) -> [&mut Option<Outline>; 4] {
+        [
+            &mut self.top,
+            &mut self.right,
+            &mut self.bottom,
+            &mut self.left,
+        ]
+    }
+}
+
+/// Cell margin used when a cell sets none, in slide pixels.
+pub const TABLE_CELL_MARGIN: f32 = 6.0;
+
+/// A built-in table look: a preset drawn in one colour.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TableStyle {
+    pub preset: TablePreset,
+    /// `#RRGGBB` the preset is drawn in.
+    pub color: Color,
+}
+
+/// The table style presets, light to dark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TablePreset {
+    /// Plain grid in the theme text colour, no fills.
+    Grid,
+    /// No fills; a rule under the header and banded tints.
+    Light1,
+    /// Solid header, a thin grid in the colour, banded tints.
+    Light2,
+    /// Coloured header text and rules, no fills.
+    Light3,
+    /// Solid header, white body with banded tints, a grid in the colour.
+    Medium1,
+    /// Solid header, tinted body, white grid.
+    Medium2,
+    /// Dark header, tinted body, no grid.
+    Medium3,
+    /// Dark header and shaded body with white text.
+    Dark1,
+    /// Solid body in the colour with white text and a white grid.
+    Dark2,
 }
 
 impl Default for TableCell {
@@ -2892,6 +2984,8 @@ impl Default for TableCell {
             row_span: 1,
             col_span: 1,
             valign: VAlign::Top,
+            borders: CellBorders::default(),
+            margins: None,
         }
     }
 }

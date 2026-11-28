@@ -10406,6 +10406,7 @@ fn show_object_properties(
             rows,
             borders,
             header_row,
+            ..
         } => {
             show_table_controls(
                 ui,

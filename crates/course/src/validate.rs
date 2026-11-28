@@ -2331,12 +2331,50 @@ fn check_table_cell(
         );
     }
     check_font_name(course, cx, &cell.style.font, "style/font");
+    for (name, edge) in ["top", "right", "bottom", "left"]
+        .into_iter()
+        .zip(cell.borders.sides())
+    {
+        let Some(outline) = edge else {
+            continue;
+        };
+        cx.with_field("borders", |cx| {
+            cx.with_field(name, |cx| check_table_line(cx, outline));
+        });
+    }
+    if let Some(m) = &cell.margins
+        && ![m.left, m.top, m.right, m.bottom]
+            .iter()
+            .all(|v| v.is_finite() && (0.0..=MAX_CELL_MARGIN).contains(v))
+    {
+        cx.err_at(
+            "margins",
+            format!("cell margins must be finite and within 0..={MAX_CELL_MARGIN}"),
+        );
+    }
     if !cx.should_stop() {
         check_text_runs(course, cx, Some(&cell.text), &cell.runs);
     }
     if !cx.should_stop() {
         check_paragraphs(cx, &cell.paragraphs);
     }
+}
+
+/// Largest cell margin, in slide pixels.
+const MAX_CELL_MARGIN: f32 = 500.0;
+
+/// One table line: a valid colour and a width within `0..=50`.
+fn check_table_line(cx: &mut Ctx<'_>, outline: &crate::Outline) {
+    if !outline.color.is_valid() {
+        cx.err_at(
+            "color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", outline.color.0),
+        );
+    }
+    if !outline.width.is_finite() || !(0.0..=50.0).contains(&outline.width) {
+        cx.err_at("width", "border width must be finite and within 0..=50");
+    }
+    check_dash_pattern(cx, outline.dash_pattern.as_deref());
 }
 
 fn check_table(
@@ -3169,9 +3207,18 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             columns,
             rows,
             borders,
-            header_row: _,
+            style,
+            ..
         } => {
             check_table(course, cx, columns, rows, borders);
+            if let Some(style) = style
+                && !style.color.is_valid()
+            {
+                cx.err_at(
+                    "kind/style/color",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
+                );
+            }
         }
         ObjectKind::Button { fill_style, .. } => {
             if let Some(fill_style) = fill_style {

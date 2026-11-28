@@ -10916,7 +10916,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 198, "unexpected registry command count");
+    assert_eq!(cmds.len(), 201, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -12432,7 +12432,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 198);
+    assert_eq!(reg.len(), 201);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -12661,6 +12661,9 @@ fn r5_01_registry_golden_lock() {
         ("table.split", true, UndoScope::SingleSlide, true),
         ("table.set_borders", true, UndoScope::SingleSlide, true),
         ("table.set_header_row", true, UndoScope::SingleSlide, true),
+        ("table.set_options", true, UndoScope::SingleSlide, true),
+        ("table.set_style", true, UndoScope::SingleSlide, true),
+        ("table.format_cells", true, UndoScope::SingleSlide, true),
         ("trigger.add", true, UndoScope::SingleSlide, false),
         ("trigger.update", true, UndoScope::SingleSlide, false),
         ("trigger.move", true, UndoScope::SingleSlide, false),
@@ -12813,10 +12816,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 25_896, "registry golden table byte length");
+    assert_eq!(table.len(), 26_699, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        10_569_781_648_162_507_321,
+        11_554_814_854_259_452_743,
         "registry golden table FNV-1a hash"
     );
 }
@@ -16350,4 +16353,60 @@ fn m49_s1_copy_object_to_group_and_shift_group_emphasis_on_timing_update() {
         json!({ "slide": "slide1", "from": plain, "objects": [gid] }),
     );
     assert!(s.course.slide("slide1").unwrap().groups.is_empty());
+}
+
+#[test]
+fn table_format_cells_draws_a_range_rim_and_a_style_clears_cells() {
+    let (mut s, id) = table_session();
+    ok(
+        &mut s,
+        "table.format_cells",
+        json!({
+            "slide": "slide1", "object": id, "row": 0, "column": 0, "rows": 2, "columns": 2,
+            "fill": "#00FF00", "valign": "middle",
+            "margins": { "left": 20, "top": 15, "right": 20, "bottom": 15 },
+            "border": "outside", "line": { "color": "#FF0000", "width": 2 }
+        }),
+    );
+    let coursecraft_course::ObjectKind::Table { rows, .. } = &table_object(&s, &id).kind else {
+        panic!("table");
+    };
+    let top_left = &rows[0].cells[0];
+    assert!(top_left.fill.is_some() && top_left.margins.is_some());
+    assert_eq!(top_left.valign, coursecraft_course::VAlign::Middle);
+    assert!(top_left.borders.top.is_some() && top_left.borders.left.is_some());
+    assert!(top_left.borders.right.is_none() && top_left.borders.bottom.is_none());
+    let bottom_right = &rows[1].cells[1];
+    assert!(bottom_right.borders.right.is_some() && bottom_right.borders.bottom.is_some());
+    assert!(bottom_right.borders.top.is_none());
+    assert!(rows[2].cells[2].fill.is_none(), "outside the range");
+
+    ok(
+        &mut s,
+        "table.set_style",
+        json!({ "slide": "slide1", "object": id, "style": { "preset": "light2", "color": "#2F6FEB" } }),
+    );
+    ok(
+        &mut s,
+        "table.set_options",
+        json!({ "slide": "slide1", "object": id, "banded_rows": true }),
+    );
+    let coursecraft_course::ObjectKind::Table {
+        rows,
+        borders,
+        style,
+        banded_rows,
+        ..
+    } = &table_object(&s, &id).kind
+    else {
+        panic!("table");
+    };
+    assert!(style.is_some() && *banded_rows && borders.is_empty());
+    assert!(rows[0].cells[0].fill.is_none() && rows[0].cells[0].borders.is_empty());
+    assert!(rows[0].cells[0].margins.is_some(), "a style keeps margins");
+    let err = s.execute(
+        "table.format_cells",
+        &json!({ "slide": "slide1", "object": id, "row": 0, "column": 0, "border": "all" }),
+    );
+    assert!(err.is_err(), "a border change needs a line");
 }

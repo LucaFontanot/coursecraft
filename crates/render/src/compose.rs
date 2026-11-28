@@ -183,6 +183,11 @@ pub struct ResolvedTableCell {
     pub fill: Option<egui::Color32>,
     pub row_span: u8,
     pub col_span: u8,
+    /// Edges drawn over the table lines: top, right, bottom, left. The cell's
+    /// own edge wins over the style's.
+    pub edges: [Option<ResolvedOutline>; 4],
+    /// Space around the text in slide pixels: left, top, right, bottom.
+    pub margins: [f32; 4],
 }
 
 /// One resolved table row.
@@ -912,27 +917,60 @@ fn resolve_glow(glow: &coursecraft_course::Glow) -> Option<ResolvedGlow> {
     })
 }
 
-/// Resolve a table, bolding the header row and giving it a faint accent wash
-/// when a cell has no fill of its own.
+/// A table's options as stored on the object.
+pub(crate) struct TableLook<'a> {
+    pub header_row: bool,
+    pub banded_rows: bool,
+    pub style: Option<&'a coursecraft_course::TableStyle>,
+}
+
+/// A cell margin, or the default when missing or out of range.
+fn cell_margin(value: f32) -> f32 {
+    if value.is_finite() && (0.0..=500.0).contains(&value) {
+        value
+    } else {
+        coursecraft_course::TABLE_CELL_MARGIN
+    }
+}
+
+/// Resolve a table. With a style, cells without a fill or edge of their own
+/// take the style's; without one the header row is bold and unfilled header
+/// cells get a faint accent wash.
 fn resolve_table(
     columns: &[f32],
     rows: &[coursecraft_course::TableRow],
     borders: &coursecraft_course::TableBorders,
-    header_row: bool,
+    look: &TableLook<'_>,
     accent: egui::Color32,
     theme: Option<&coursecraft_course::Theme>,
 ) -> ResolvedTable {
+    let header_row = look.header_row;
     let theme_font = theme.map(|theme| theme.font.as_str());
+    let theme_text = theme.map_or_else(
+        || coursecraft_course::Color("#000000".into()),
+        |t| t.text.clone(),
+    );
+    // Table-wide lines replace the style's grid.
+    let style_edges = borders.is_empty();
     let resolved_rows = rows
         .iter()
         .enumerate()
         .map(|(row_index, row)| {
             let header = header_row && row_index == 0;
+            let place = coursecraft_course::CellPlace::of(row_index, header_row, look.banded_rows);
+            let styled = look
+                .style
+                .map(|style| coursecraft_course::cell_look(style, place, &theme_text));
             let cells = row
                 .cells
                 .iter()
                 .map(|cell| {
-                    let style_color = parse_color(&cell.style.color).unwrap_or(DEFAULT_TEXT_COLOR);
+                    let own_color = parse_color(&cell.style.color).unwrap_or(DEFAULT_TEXT_COLOR);
+                    let style_color = styled
+                        .as_ref()
+                        .and_then(|l| l.text.as_ref())
+                        .and_then(parse_color)
+                        .unwrap_or(own_color);
                     let mut runs = resolve_text_runs(
                         &cell.text,
                         &cell.style,
@@ -942,21 +980,31 @@ fn resolve_table(
                         accent,
                         theme_font,
                     );
-                    if header {
+                    let bold = styled.as_ref().map_or(header, |l| l.bold);
+                    if bold {
                         for run in &mut runs {
                             run.bold = true;
                         }
                     }
-                    let fill = cell.fill.as_ref().and_then(parse_color).or_else(|| {
-                        header.then(|| {
-                            egui::Color32::from_rgba_unmultiplied(
-                                accent.r(),
-                                accent.g(),
-                                accent.b(),
-                                38,
-                            )
-                        })
-                    });
+                    let style_fill = styled
+                        .as_ref()
+                        .and_then(|l| l.fill.as_ref())
+                        .and_then(parse_color);
+                    let fill = cell
+                        .fill
+                        .as_ref()
+                        .and_then(parse_color)
+                        .or(style_fill)
+                        .or_else(|| {
+                            (header && styled.is_none()).then(|| {
+                                egui::Color32::from_rgba_unmultiplied(
+                                    accent.r(),
+                                    accent.g(),
+                                    accent.b(),
+                                    38,
+                                )
+                            })
+                        });
                     ResolvedTableCell {
                         text: ResolvedCellText {
                             runs,
@@ -967,6 +1015,29 @@ fn resolve_table(
                         fill,
                         row_span: cell.row_span.max(1),
                         col_span: cell.col_span.max(1),
+                        edges: {
+                            let own = cell.borders.sides();
+                            std::array::from_fn(|side| {
+                                own[side].and_then(resolve_outline).or_else(|| {
+                                    styled
+                                        .as_ref()
+                                        .filter(|_| style_edges)
+                                        .and_then(|l| l.edges[side].as_ref())
+                                        .and_then(resolve_outline)
+                                })
+                            })
+                        },
+                        margins: cell.margins.map_or(
+                            [coursecraft_course::TABLE_CELL_MARGIN; 4],
+                            |m| {
+                                [
+                                    cell_margin(m.left),
+                                    cell_margin(m.top),
+                                    cell_margin(m.right),
+                                    cell_margin(m.bottom),
+                                ]
+                            },
+                        ),
                     }
                 })
                 .collect();
@@ -1857,11 +1928,17 @@ fn compose_object_opts(
             rows,
             borders,
             header_row,
+            banded_rows,
+            style,
         } => Visual::Table(resolve_table(
             columns,
             rows,
             borders,
-            *header_row,
+            &TableLook {
+                header_row: *header_row,
+                banded_rows: *banded_rows,
+                style: style.as_ref(),
+            },
             default_btn_color,
             theme,
         )),

@@ -3163,6 +3163,8 @@ fn table_kind(columns: Vec<f32>, rows: Vec<crate::TableRow>) -> crate::ObjectKin
         rows,
         borders: crate::TableBorders::default(),
         header_row: false,
+        banded_rows: false,
+        style: None,
     }
 }
 
@@ -3251,6 +3253,8 @@ fn table_validation_accepts_a_merged_header_table() {
         ],
         borders: crate::TableBorders::default(),
         header_row: true,
+        banded_rows: false,
+        style: None,
     };
     assert!(course.is_playable(), "{:#?}", course.validate());
 }
@@ -7261,6 +7265,8 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
                 }],
                 borders: crate::TableBorders::default(),
                 header_row: false,
+                banded_rows: false,
+                style: None,
             },
         ),
     ];
