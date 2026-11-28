@@ -120,6 +120,13 @@ pub(crate) fn action_availability(
     availability(editor, action, blocked)
 }
 
+/// Recompute the cached text-format target state used by `Action::Text(_)` availability.
+pub(crate) fn refresh_text_state(editor: &mut Editor) {
+    editor.ui.ribbon.text = crate::text_format::targets(editor).and_then(|_| {
+        crate::text_format::state(editor).ok_or("Select a text box, or a shape that holds text")
+    });
+}
+
 /// Dispatch an enabled ribbon/command action from the ribbon or Command Search.
 pub(crate) fn dispatch_action(
     editor: &mut Editor,
@@ -442,6 +449,8 @@ pub(crate) fn run_command(editor: &mut Editor, id: &'static str) {
     if id == "object.duplicate" && editor.selection.is_multi() {
         // Every selected object, as Ctrl+D does (`N97`).
         editor.duplicate_selection();
+    } else if id == "object.delete" && editor.selection.is_multi() {
+        editor.delete_selection();
     } else if let Some(params) = crate::menu::adapter(editor, id) {
         editor.run(id, params);
     }
@@ -752,9 +761,7 @@ pub fn show(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>)
     }
     contextual::follow_selection(editor);
     editor.ui.ribbon.rect = ui.max_rect();
-    editor.ui.ribbon.text = crate::text_format::targets(editor).and_then(|_| {
-        crate::text_format::state(editor).ok_or("Select a text box, or a shape that holds text")
-    });
+    refresh_text_state(editor);
     tab_strip(editor, ui, requests);
     if editor.ui.ribbon.collapsed {
         return;
@@ -786,6 +793,7 @@ fn collapse_shortcut_blocked(editor: &Editor, ctx: &egui::Context) -> bool {
         || editor.ui.show_welcome
         || editor.ui.file_page.open
         || editor.ui.show_shortcuts_dialog
+        || editor.ui.command_search.open
         || crate::dialog::any_open(ctx)
 }
 

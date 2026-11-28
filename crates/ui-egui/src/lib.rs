@@ -5234,6 +5234,7 @@ impl Editor {
             && !self.ui.alt.open
             && !self.ui.translate.open
             && !self.ui.show_shortcuts_dialog
+            && !self.ui.command_search.open
             && !matches!(self.ui.publish.phase, PublishPhase::Busy);
         let file_shortcuts_allowed = file_shortcuts_base && !ui.ctx().egui_wants_keyboard_input();
         // Ctrl+S in a text field commits the field first (it loses focus), then

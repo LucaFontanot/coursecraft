@@ -45,18 +45,20 @@ fn m50_s6_typing_align_and_fuzzy_algn_lists_align_actions() {
     assert!(h.editor.ui.command_search.open);
 
     h.type_text("align");
-    h.idle_frame();
     assert!(
-        h.find_text_containing("Align Left").is_some(),
-        "typing 'align' should list Align Left"
+        h.find_text_containing("Align left").is_some(),
+        "typing 'align' should list object Align left immediately on the same frame"
+    );
+    assert!(
+        h.find_text_containing("Arrange › Align").is_some(),
+        "object align actions should show their Arrange › Align path"
     );
 
     h.editor.ui.command_search.query.clear();
     h.type_text("algn");
-    h.idle_frame();
     assert!(
-        h.find_text_containing("Align Left").is_some(),
-        "fuzzy 'algn' should list Align Left"
+        h.find_text_containing("Align left").is_some(),
+        "fuzzy 'algn' should list Align left"
     );
 }
 
@@ -66,19 +68,26 @@ fn m50_s6_synonyms_match_remove_and_image() {
     h.press(Key::K, Modifiers::COMMAND);
     h.idle_frame();
 
-    h.type_text("delete");
-    h.idle_frame();
+    // Non-substring synonym: "erase" must match Delete actions
+    h.type_text("erase");
     assert!(
-        h.find_text_containing("Delete").is_some() || h.find_text_containing("Remove").is_some(),
-        "synonym 'delete' should match delete/remove actions"
+        h.find_text_containing("Delete").is_some(),
+        "synonym 'erase' should match Delete actions"
+    );
+
+    // Non-substring synonym: "image" and "photo" must match Picture insertion
+    h.editor.ui.command_search.query.clear();
+    h.type_text("image");
+    assert!(
+        h.find_text_containing("Picture").is_some(),
+        "synonym 'image' should match Picture insertion"
     );
 
     h.editor.ui.command_search.query.clear();
-    h.type_text("picture");
-    h.idle_frame();
+    h.type_text("photo");
     assert!(
-        h.find_text_containing("Picture").is_some() || h.find_text_containing("Image").is_some(),
-        "synonym 'picture' should match image/picture insertion"
+        h.find_text_containing("Picture").is_some(),
+        "synonym 'photo' should match Picture insertion"
     );
 }
 
@@ -247,4 +256,94 @@ fn m50_s6_localized_label_matches_and_english_fallback_works() {
         h.find_text_containing("⟦Align Left⟧").is_some(),
         "English fallback query should still match in pseudo locale"
     );
+}
+
+#[test]
+fn m50_s6_no_unimplemented_registry_duplicates() {
+    let mut h = hello_harness();
+    h.press(Key::K, Modifiers::COMMAND);
+    h.idle_frame();
+
+    for query in ["find", "results", "trigger", "course settings"] {
+        h.editor.ui.command_search.query.clear();
+        h.type_text(query);
+        assert!(
+            h.find_text_containing("Command not yet implemented")
+                .is_none(),
+            "query '{query}' must not show unimplemented registry duplicates"
+        );
+    }
+}
+
+#[test]
+fn m50_s6_text_actions_work_when_ribbon_is_hidden() {
+    let mut h = hello_harness();
+    assert!(!h.editor.ui.ribbon.visible);
+    let slide_id = h.editor.selection.slide.clone();
+    let add_res = h
+        .editor
+        .run(
+            "object.add",
+            serde_json::json!({
+                "slide": slide_id,
+                "name": "BodyText",
+                "frame": { "x": 100.0, "y": 100.0, "w": 200.0, "h": 80.0 },
+                "kind": { "type": "text", "text": "Hello" }
+            }),
+        )
+        .expect("add text");
+    let obj_id = add_res["id"].as_str().expect("obj id").to_owned();
+    h.editor.selection.object = Some(obj_id);
+    h.idle_frame();
+
+    let rev_before = h.editor.session.revision;
+    h.press(Key::K, Modifiers::COMMAND);
+    h.idle_frame();
+    h.type_text("Bold");
+    assert!(h.find_text_containing("Bold").is_some());
+    h.press(Key::Enter, Modifiers::NONE);
+    h.idle_frame();
+
+    assert!(
+        !h.editor.ui.command_search.open,
+        "Bold should be enabled and execute even when the ribbon is hidden"
+    );
+    assert!(
+        h.editor.session.revision > rev_before,
+        "Bold should mutate the selected text object"
+    );
+    h.editor
+        .run("edit.undo", serde_json::json!({}))
+        .expect("undo bold");
+}
+
+#[test]
+fn m50_s6_unicode_case_insensitive_match() {
+    let mut h = hello_harness();
+    let slide_id = h.editor.selection.slide.clone();
+    let add_res = h
+        .editor
+        .run(
+            "object.add",
+            serde_json::json!({
+                "slide": slide_id,
+                "name": "Übersicht",
+                "frame": { "x": 50.0, "y": 50.0, "w": 160.0, "h": 60.0 },
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#3B82F6" }
+            }),
+        )
+        .expect("add accented object");
+    let obj_id = add_res["id"].as_str().expect("obj id").to_owned();
+    h.editor.selection.object = None;
+
+    h.press(Key::K, Modifiers::COMMAND);
+    h.idle_frame();
+    h.type_text("übersicht");
+    assert!(
+        h.find_text_containing("Übersicht").is_some(),
+        "lowercase accented query should match uppercase accented object name"
+    );
+    h.press(Key::Enter, Modifiers::NONE);
+    h.idle_frame();
+    assert_eq!(h.editor.selection.object.as_deref(), Some(obj_id.as_str()));
 }

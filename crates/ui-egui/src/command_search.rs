@@ -12,7 +12,10 @@ use egui::{
 use serde_json::json;
 
 use crate::dock::Panel;
-use crate::ribbon::spec::{Action, CONTEXT_TABS, Item, MASTER_TAB, Menu, TABS, TabWhen, UiAction};
+use crate::ribbon::spec::{
+    Action, CONTEXT_TABS, ContextOp, EffectOp, Item, MASTER_TAB, Menu, TABS, TabWhen, TextOp,
+    UiAction,
+};
 use crate::{Editor, EditorRequest, tl};
 
 const DIALOG_WIDTH: f32 = 560.0;
@@ -54,8 +57,14 @@ enum EntryTarget {
     Ribbon {
         action: Action,
     },
+    Align {
+        edge: &'static str,
+    },
     Distribute {
         axis: &'static str,
+    },
+    MatchSize {
+        dimension: &'static str,
     },
     Slide {
         slide_id: String,
@@ -86,6 +95,8 @@ struct SearchEntry {
     english_label: String,
     category: String,
     english_category: String,
+    help: String,
+    english_help: &'static str,
     shortcut: Option<&'static str>,
     synonyms: String,
     target: EntryTarget,
@@ -106,15 +117,15 @@ struct SynonymRule {
 
 const SYNONYM_RULES: &[SynonymRule] = &[
     SynonymRule {
-        triggers: &["delete", "erase", "trash"],
+        triggers: &["delete", "remove", "erase", "trash"],
         targets: &["remove", "delete", "cut"],
     },
     SynonymRule {
-        triggers: &["picture", "photo", "img"],
+        triggers: &["picture", "photo", "img", "image"],
         targets: &["image", "picture"],
     },
     SynonymRule {
-        triggers: &["sound", "voice", "mic"],
+        triggers: &["sound", "voice", "mic", "audio"],
         targets: &["audio", "sound", "narration", "record"],
     },
     SynonymRule {
@@ -185,31 +196,56 @@ fn localized_synonyms_for(english_label: &str, id: &str) -> String {
 fn is_common_action(id: &str) -> bool {
     matches!(
         id,
-        "slide.add"
-            | "slide.duplicate"
-            | "ribbon.slide.new"
+        "ribbon.slide.new"
+            | "ribbon.slide.duplicate"
             | "ribbon.insert.text_box"
             | "ribbon.insert.shape"
             | "ribbon.insert.picture"
             | "ribbon.insert.button"
-            | "ribbon.home.preview"
-            | "ribbon.home.publish"
+            | "ribbon.publish.preview"
+            | "ribbon.publish.publish"
             | "edit.undo"
             | "edit.redo"
     )
 }
 
 fn should_skip_ribbon_action(action: Action) -> bool {
-    matches!(
-        action,
-        Action::Ui(UiAction::Arrange) | Action::Ui(UiAction::Gallery(_))
-    )
+    match action {
+        Action::Ui(
+            UiAction::Arrange
+            | UiAction::Gallery(_)
+            | UiAction::Context(ContextOp::Frame(_))
+            | UiAction::Effect(EffectOp::Options(_) | EffectOp::Duration(_)),
+        ) => true,
+        Action::Text(op) if op.main_opens() => true,
+        _ => false,
+    }
+}
+
+/// Engine command ids already represented by a ribbon `UiAction`, so the registry
+/// fallback does not emit duplicates.
+fn ribbon_covered_command_id(action: UiAction) -> Option<&'static str> {
+    match action {
+        UiAction::NewSlide => Some("slide.add"),
+        UiAction::NewScene => Some("scene.add"),
+        UiAction::SlideLayer => Some("layer.add"),
+        UiAction::Question => Some("question.insert"),
+        UiAction::ResultsSlide => Some("results.insert"),
+        UiAction::Certificate => Some("certificate.insert"),
+        UiAction::Trigger => Some("trigger.add"),
+        UiAction::FindReplace => Some("course.find"),
+        UiAction::ImportOutline => Some("course.import_outline"),
+        UiAction::Player => Some("course.set_player"),
+        UiAction::Themes => Some("course.set_theme"),
+        _ => None,
+    }
 }
 
 struct CollectCtx {
     seen_commands: HashSet<&'static str>,
     seen_panels: HashSet<Panel>,
     seen_ui: Vec<UiAction>,
+    seen_text: Vec<TextOp>,
     entries: Vec<SearchEntry>,
 }
 
@@ -239,13 +275,23 @@ fn collect_ribbon_item(
                 }
             }
             Action::Ui(ui_action) => {
+                if let Some(cmd_id) = ribbon_covered_command_id(ui_action) {
+                    ctx.seen_commands.insert(cmd_id);
+                }
                 if ctx.seen_ui.contains(&ui_action) {
                     already_seen = true;
                 } else {
                     ctx.seen_ui.push(ui_action);
                 }
             }
-            Action::Text(_) | Action::NotYet(_) | Action::NotPlanned(_) => {}
+            Action::Text(op) => {
+                if ctx.seen_text.contains(&op) {
+                    already_seen = true;
+                } else {
+                    ctx.seen_text.push(op);
+                }
+            }
+            Action::NotYet(_) | Action::NotPlanned(_) => {}
         }
 
         if !already_seen {
@@ -257,6 +303,11 @@ fn collect_ribbon_item(
             };
             let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
             let is_common = is_common_action(&id);
+            let help_loc = if item.help.is_empty() {
+                String::new()
+            } else {
+                tl!(item.help).to_owned()
+            };
             ctx.entries.push(SearchEntry {
                 synonyms: localized_synonyms_for(item.label, &id),
                 id,
@@ -264,6 +315,8 @@ fn collect_ribbon_item(
                 english_label: item.label.to_owned(),
                 category: path_loc.to_owned(),
                 english_category: path_en.to_owned(),
+                help: help_loc,
+                english_help: item.help,
                 shortcut: crate::ribbon::shortcut_of(item.action),
                 target: EntryTarget::Ribbon {
                     action: item.action,
@@ -284,11 +337,188 @@ fn collect_ribbon_item(
     }
 }
 
+fn collect_registry_entries(
+    editor: &Editor,
+    seen_commands: &mut HashSet<&'static str>,
+    entries: &mut Vec<SearchEntry>,
+) {
+    for cmd in coursecraft_engine::registry() {
+        if cmd.menu.is_empty() || !seen_commands.insert(cmd.id) {
+            continue;
+        }
+        if crate::menu::adapter(editor, cmd.id).is_none()
+            && crate::menu::adapter_reason(editor, cmd.id) == "Command not yet implemented"
+        {
+            continue;
+        }
+        let action = Action::Command(cmd.id);
+        let disabled_reason =
+            if cmd.id == "slide.delete" && editor.session.course.slides().count() <= 1 {
+                Some(tl!("A course needs at least one slide").to_owned())
+            } else {
+                crate::ribbon::action_availability(editor, action, None).err()
+            };
+        let eng_label = if cmd.id == "object.reorder" {
+            "Bring forward"
+        } else {
+            cmd.label
+        };
+        let id = cmd.id.to_owned();
+        let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
+        let menu_loc = cmd
+            .menu
+            .split('/')
+            .map(|part| tl!(part))
+            .collect::<Vec<_>>()
+            .join(" › ");
+        entries.push(SearchEntry {
+            synonyms: localized_synonyms_for(eng_label, &id),
+            id,
+            label: tl!(eng_label).to_owned(),
+            english_label: eng_label.to_owned(),
+            category: menu_loc,
+            english_category: cmd.menu.replace('/', " › "),
+            help: String::new(),
+            english_help: "",
+            shortcut: crate::shortcuts::shortcut_for_command(cmd.id),
+            target: EntryTarget::Ribbon { action },
+            disabled_reason,
+            recent_rank,
+            is_common: is_common_action(cmd.id),
+        });
+    }
+
+    // Send backward (paired with Bring forward in menu::adapter)
+    let action = Action::Command("object.send_backward");
+    let disabled_reason = crate::ribbon::action_availability(editor, action, None).err();
+    let id = "object.send_backward";
+    let eng_label = "Send backward";
+    entries.push(SearchEntry {
+        synonyms: localized_synonyms_for(eng_label, id),
+        id: id.to_owned(),
+        label: tl!(eng_label).to_owned(),
+        english_label: eng_label.to_owned(),
+        category: format!("{} › {}", tl!("Arrange"), tl!("Order")),
+        english_category: "Arrange › Order".to_owned(),
+        help: String::new(),
+        english_help: "",
+        shortcut: None,
+        target: EntryTarget::Ribbon { action },
+        disabled_reason,
+        recent_rank: editor.recent_commands().iter().position(|r| r == id),
+        is_common: false,
+    });
+}
+
+fn collect_arrange_entries(editor: &Editor, entries: &mut Vec<SearchEntry>) {
+    let align_cat = format!("{} › {}", tl!("Arrange"), tl!("Align"));
+    for (eng_label, edge, id_str) in [
+        ("Align left", "left", "arrange.align_left"),
+        ("Align center", "center", "arrange.align_center"),
+        ("Align right", "right", "arrange.align_right"),
+        ("Align top", "top", "arrange.align_top"),
+        ("Align middle", "middle", "arrange.align_middle"),
+        ("Align bottom", "bottom", "arrange.align_bottom"),
+    ] {
+        let disabled_reason = if editor.ui.story_view {
+            Some(tl!("Open a slide first").to_owned())
+        } else if crate::menu::align_params(editor, edge).is_some() {
+            None
+        } else {
+            Some(tl!("Select an object first").to_owned())
+        };
+        let recent_rank = editor.recent_commands().iter().position(|r| r == id_str);
+        entries.push(SearchEntry {
+            synonyms: localized_synonyms_for(eng_label, id_str),
+            id: id_str.to_owned(),
+            label: tl!(eng_label).to_owned(),
+            english_label: eng_label.to_owned(),
+            category: align_cat.clone(),
+            english_category: "Arrange › Align".to_owned(),
+            help: String::new(),
+            english_help: "",
+            shortcut: None,
+            target: EntryTarget::Align { edge },
+            disabled_reason,
+            recent_rank,
+            is_common: false,
+        });
+    }
+
+    let arrange_cat = format!("{} › {}", tl!("Home"), tl!("Arrange"));
+    for (eng_label, axis, id_str) in [
+        (
+            "Distribute horizontally",
+            "horizontal",
+            "arrange.distribute_horizontal",
+        ),
+        (
+            "Distribute vertically",
+            "vertical",
+            "arrange.distribute_vertical",
+        ),
+    ] {
+        let disabled_reason = if editor.ui.story_view {
+            Some(tl!("Open a slide first").to_owned())
+        } else if crate::menu::distribute_params(editor, axis).is_some() {
+            None
+        } else {
+            Some(tl!("Select at least three objects").to_owned())
+        };
+        let recent_rank = editor.recent_commands().iter().position(|r| r == id_str);
+        entries.push(SearchEntry {
+            synonyms: localized_synonyms_for(eng_label, id_str),
+            id: id_str.to_owned(),
+            label: tl!(eng_label).to_owned(),
+            english_label: eng_label.to_owned(),
+            category: arrange_cat.clone(),
+            english_category: "Home › Arrange".to_owned(),
+            help: String::new(),
+            english_help: "",
+            shortcut: None,
+            target: EntryTarget::Distribute { axis },
+            disabled_reason,
+            recent_rank,
+            is_common: false,
+        });
+    }
+
+    for (eng_label, dimension, id_str) in [
+        ("Match width", "width", "arrange.match_width"),
+        ("Match height", "height", "arrange.match_height"),
+    ] {
+        let disabled_reason = if editor.ui.story_view {
+            Some(tl!("Open a slide first").to_owned())
+        } else if crate::menu::match_size_params(editor, dimension).is_some() {
+            None
+        } else {
+            Some(tl!("Select at least two objects").to_owned())
+        };
+        let recent_rank = editor.recent_commands().iter().position(|r| r == id_str);
+        entries.push(SearchEntry {
+            synonyms: localized_synonyms_for(eng_label, id_str),
+            id: id_str.to_owned(),
+            label: tl!(eng_label).to_owned(),
+            english_label: eng_label.to_owned(),
+            category: arrange_cat.clone(),
+            english_category: "Home › Arrange".to_owned(),
+            help: String::new(),
+            english_help: "",
+            shortcut: None,
+            target: EntryTarget::MatchSize { dimension },
+            disabled_reason,
+            recent_rank,
+            is_common: false,
+        });
+    }
+}
+
 fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
     let mut ctx = CollectCtx {
         seen_commands: HashSet::new(),
         seen_panels: HashSet::new(),
         seen_ui: Vec::new(),
+        seen_text: Vec::new(),
         entries: Vec::new(),
     };
 
@@ -317,72 +547,13 @@ fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
         mut seen_commands,
         mut seen_panels,
         mut seen_ui,
+        seen_text: _,
         mut entries,
     } = ctx;
 
-    // 2. Remaining user-callable commands from the engine registry
-    for cmd in coursecraft_engine::registry() {
-        if cmd.menu.is_empty() || !seen_commands.insert(cmd.id) {
-            continue;
-        }
-        let action = Action::Command(cmd.id);
-        let avail = crate::ribbon::action_availability(editor, action, None);
-        let id = cmd.id.to_owned();
-        let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
-        let menu_loc = cmd
-            .menu
-            .split('/')
-            .map(|part| tl!(part))
-            .collect::<Vec<_>>()
-            .join(" › ");
-        entries.push(SearchEntry {
-            synonyms: localized_synonyms_for(cmd.label, &id),
-            id,
-            label: tl!(cmd.label).to_owned(),
-            english_label: cmd.label.to_owned(),
-            category: menu_loc,
-            english_category: cmd.menu.replace('/', " › "),
-            shortcut: crate::shortcuts::shortcut_for_command(cmd.id),
-            target: EntryTarget::Ribbon { action },
-            disabled_reason: avail.err(),
-            recent_rank,
-            is_common: is_common_action(cmd.id),
-        });
-    }
-
-    // 2b. Arrange › Distribute (from UiMenu::Arrange)
-    for (eng_label, axis, id_str) in [
-        (
-            "Distribute horizontally",
-            "horizontal",
-            "arrange.distribute_horizontal",
-        ),
-        (
-            "Distribute vertically",
-            "vertical",
-            "arrange.distribute_vertical",
-        ),
-    ] {
-        let disabled_reason = if crate::menu::distribute_params(editor, axis).is_some() {
-            None
-        } else {
-            Some(tl!("Select at least three objects").to_owned())
-        };
-        let recent_rank = editor.recent_commands().iter().position(|r| r == id_str);
-        entries.push(SearchEntry {
-            synonyms: localized_synonyms_for(eng_label, id_str),
-            id: id_str.to_owned(),
-            label: tl!(eng_label).to_owned(),
-            english_label: eng_label.to_owned(),
-            category: format!("{} › {}", tl!("Home"), tl!("Arrange")),
-            english_category: "Home › Arrange".to_owned(),
-            shortcut: None,
-            target: EntryTarget::Distribute { axis },
-            disabled_reason,
-            recent_rank,
-            is_common: false,
-        });
-    }
+    // 2. Remaining user-callable commands from the engine registry and Arrange menu
+    collect_registry_entries(editor, &mut seen_commands, &mut entries);
+    collect_arrange_entries(editor, &mut entries);
 
     // 3. Panels (any not already added via ribbon)
     for &panel in &Panel::ALL {
@@ -399,6 +570,8 @@ fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
             english_label: eng_label.to_owned(),
             category: tl!("Panel").to_owned(),
             english_category: "Panel".to_owned(),
+            help: String::new(),
+            english_help: "",
             shortcut: None,
             target: EntryTarget::Panel(panel),
             disabled_reason: None,
@@ -466,6 +639,8 @@ fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
             english_label: eng_label.to_owned(),
             category: tl!("View").to_owned(),
             english_category: "View".to_owned(),
+            help: String::new(),
+            english_help: "",
             shortcut: None,
             target: EntryTarget::ViewToggle(kind),
             disabled_reason: None,
@@ -477,7 +652,7 @@ fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
     // 5. Slides
     let slide_word = tl!("Slide");
     for (idx, slide) in editor.session.course.slides().enumerate() {
-        let num = idx + 1;
+        let num = idx.saturating_add(1);
         let eng_label = if slide.title.trim().is_empty() {
             format!("Slide {num}")
         } else {
@@ -489,7 +664,6 @@ fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
             format!("{slide_word} {num} — {}", slide.title.trim())
         };
         let id = format!("slide:{}", slide.id);
-        let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
         entries.push(SearchEntry {
             synonyms: format!("s{num}"),
             id,
@@ -497,12 +671,14 @@ fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
             english_label: eng_label,
             category: slide_word.to_owned(),
             english_category: "Slide".to_owned(),
+            help: String::new(),
+            english_help: "",
             shortcut: None,
             target: EntryTarget::Slide {
                 slide_id: slide.id.clone(),
             },
             disabled_reason: None,
-            recent_rank,
+            recent_rank: None,
             is_common: false,
         });
     }
@@ -528,6 +704,8 @@ fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
                 english_label: eng_label,
                 category: obj_word.to_owned(),
                 english_category: "Object".to_owned(),
+                help: String::new(),
+                english_help: "",
                 shortcut: None,
                 target: EntryTarget::Object {
                     layer_id: None,
@@ -562,6 +740,8 @@ fn collect_entries(editor: &Editor) -> Vec<SearchEntry> {
                     english_label: eng_label,
                     category: cat,
                     english_category: "Object".to_owned(),
+                    help: String::new(),
+                    english_help: "",
                     shortcut: None,
                     target: EntryTarget::Object {
                         layer_id: Some(layer.id.clone()),
@@ -583,7 +763,10 @@ fn match_text_score(haystack: &str, query_lc: &str) -> Option<i32> {
     if query_lc.is_empty() {
         return Some(0);
     }
-    let hay_lc = haystack.to_ascii_lowercase();
+    if haystack.is_empty() {
+        return None;
+    }
+    let hay_lc = haystack.to_lowercase();
     if hay_lc == query_lc {
         return Some(1000);
     }
@@ -599,7 +782,7 @@ fn match_text_score(haystack: &str, query_lc: &str) -> Option<i32> {
     }
     // Substring match
     if let Some(pos) = hay_lc.find(query_lc) {
-        return Some(650 - (pos as i32).min(100));
+        return Some(650 - pos.min(100) as i32);
     }
     // Ordered subsequence match (e.g. "algn" -> "Align", "s2" -> "Slide 2")
     let mut q_chars = query_lc.chars();
@@ -615,16 +798,31 @@ fn match_text_score(haystack: &str, query_lc: &str) -> Option<i32> {
                 return Some(400 - gaps.min(150));
             }
         } else if started {
-            gaps += 1;
+            gaps = gaps.saturating_add(1);
         }
     }
     None
 }
 
+/// Non-fuzzy substring / word-boundary matcher for longer prose such as help text.
+fn match_help_score(haystack: &str, query_lc: &str) -> Option<i32> {
+    if query_lc.is_empty() || haystack.is_empty() {
+        return None;
+    }
+    let hay_lc = haystack.to_lowercase();
+    if hay_lc
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|word| word.starts_with(query_lc))
+    {
+        return Some(620);
+    }
+    hay_lc.find(query_lc).map(|pos| 520 - pos.min(100) as i32)
+}
+
 fn score_entry(entry: &SearchEntry, query_lc: &str) -> Option<i32> {
     if query_lc.is_empty() {
         if let Some(rank) = entry.recent_rank {
-            return Some(1000 - rank as i32);
+            return Some(1000 - rank.min(1000) as i32);
         }
         if entry.is_common {
             return Some(500);
@@ -646,12 +844,14 @@ fn score_entry(entry: &SearchEntry, query_lc: &str) -> Option<i32> {
     consider(match_text_score(&entry.category, query_lc), 120);
     consider(match_text_score(&entry.english_category, query_lc), 140);
     consider(match_text_score(&entry.id, query_lc), 160);
+    consider(match_help_score(&entry.help, query_lc), 180);
+    consider(match_help_score(entry.english_help, query_lc), 200);
 
     // Multi-word query fallback: all whitespace-separated tokens must match somewhere
     if best.is_none() && query_lc.contains(' ') {
         let combined = format!(
-            "{} {} {} {} {}",
-            entry.label, entry.english_label, entry.category, entry.synonyms, entry.id
+            "{} {} {} {} {} {}",
+            entry.label, entry.english_label, entry.category, entry.synonyms, entry.help, entry.id
         );
         let all_match = query_lc
             .split_whitespace()
@@ -664,7 +864,7 @@ fn score_entry(entry: &SearchEntry, query_lc: &str) -> Option<i32> {
     best.map(|s| {
         let recent_bonus = entry
             .recent_rank
-            .map_or(0, |r| 40_i32.saturating_sub(r as i32 * 3));
+            .map_or(0, |r| 40_i32.saturating_sub(r.min(20) as i32 * 3));
         let avail_penalty = if entry.disabled_reason.is_some() {
             -50
         } else {
@@ -676,7 +876,7 @@ fn score_entry(entry: &SearchEntry, query_lc: &str) -> Option<i32> {
 
 fn build_results(editor: &Editor, query: &str) -> Vec<ScoredEntry> {
     let entries = collect_entries(editor);
-    let query_lc = query.trim().to_ascii_lowercase();
+    let query_lc = query.trim().to_lowercase();
     let mut scored: Vec<ScoredEntry> = entries
         .into_iter()
         .filter_map(|entry| {
@@ -729,17 +929,29 @@ fn execute_entry(
         return false;
     }
     let id = entry.id.clone();
+    let mut record = true;
     match &entry.target {
         EntryTarget::Ribbon { action } => {
             crate::ribbon::dispatch_action(editor, *action, ctx, requests);
+        }
+        EntryTarget::Align { edge } => {
+            if let Some(params) = crate::menu::align_params(editor, edge) {
+                editor.run("object.align", params);
+            }
         }
         EntryTarget::Distribute { axis } => {
             if let Some(params) = crate::menu::distribute_params(editor, axis) {
                 editor.run("object.distribute", params);
             }
         }
+        EntryTarget::MatchSize { dimension } => {
+            if let Some(params) = crate::menu::match_size_params(editor, dimension) {
+                editor.run("object.match_size", params);
+            }
+        }
         EntryTarget::Slide { slide_id } => {
             editor.ui.story_view = false;
+            editor.ui.editing_state = None;
             if editor.ui.master_view {
                 editor.toggle_master_view();
             }
@@ -748,19 +960,20 @@ fn execute_entry(
             editor.selection.object = None;
             editor.selection.also.clear();
             editor.selection.also_slides.clear();
+            record = false;
         }
         EntryTarget::Object {
             layer_id,
             object_id,
         } => {
             editor.ui.story_view = false;
-            if editor.ui.master_view {
-                editor.toggle_master_view();
-            }
+            editor.ui.editing_state = None;
             editor.selection.layer = layer_id.clone();
             editor.selection.object = Some(object_id.clone());
             editor.selection.also.clear();
             editor.ui.scroll_to_object = Some(object_id.clone());
+            ctx.request_repaint();
+            record = false;
         }
         EntryTarget::Panel(panel) => {
             crate::panels::open_at(editor, *panel, None);
@@ -799,7 +1012,9 @@ fn execute_entry(
             }
         },
     }
-    record_recent(editor, &id);
+    if record {
+        record_recent(editor, &id);
+    }
     true
 }
 
@@ -841,42 +1056,14 @@ pub fn show_command_search(
         return;
     }
 
-    let results = build_results(editor, &editor.ui.command_search.query);
-    if results.is_empty() {
-        editor.ui.command_search.selected_index = 0;
-    } else if editor.ui.command_search.selected_index >= results.len() {
-        editor.ui.command_search.selected_index = results.len() - 1;
+    if !editor.ui.ribbon.visible {
+        crate::ribbon::refresh_text_state(editor);
     }
 
-    // Keyboard navigation before TextEdit eats Enter/Arrows
-    let mut execute_selected = false;
-    if !results.is_empty() {
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown)) {
-            editor.ui.command_search.selected_index =
-                (editor.ui.command_search.selected_index + 1) % results.len();
-            editor.ui.command_search.scroll_to_selected = true;
-        }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowUp)) {
-            editor.ui.command_search.selected_index =
-                if editor.ui.command_search.selected_index == 0 {
-                    results.len() - 1
-                } else {
-                    editor.ui.command_search.selected_index - 1
-                };
-            editor.ui.command_search.scroll_to_selected = true;
-        }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
-            execute_selected = true;
-        }
-    }
-
-    if execute_selected
-        && let Some(sel) = results.get(editor.ui.command_search.selected_index)
-        && execute_entry(editor, &sel.entry, ctx, requests)
-    {
-        editor.ui.command_search.close();
-        return;
-    }
+    // Consume navigation and execution keys before TextEdit sees them.
+    let arrow_down = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown));
+    let arrow_up = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowUp));
+    let enter_pressed = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
 
     let area = crate::dialog::dialog_area(ctx);
     let dialog_w = DIALOG_WIDTH.min((area.width() - 32.0).max(240.0));
@@ -885,7 +1072,7 @@ pub fn show_command_search(
     let dialog_y = area.min.y + (area.height() - dialog_h) * 0.35;
     let dialog_pos = pos2(dialog_x, dialog_y);
 
-    let mut clicked_idx: Option<usize> = None;
+    let mut chosen_entry: Option<SearchEntry> = None;
 
     Area::new(Id::unique("command_search_dialog"))
         .order(Order::Foreground)
@@ -905,7 +1092,8 @@ pub fn show_command_search(
                 ui.set_width(inner_w);
                 ui.set_max_height(dialog_h - 24.0);
 
-                // Search input
+                // Search input runs before build_results so every keystroke updates
+                // the list on the same frame with zero lag.
                 let edit_resp = ui.add_sized(
                     vec2(inner_w, 32.0),
                     TextEdit::singleline(&mut editor.ui.command_search.query)
@@ -920,6 +1108,30 @@ pub fn show_command_search(
                 if edit_resp.changed() {
                     editor.ui.command_search.selected_index = 0;
                     editor.ui.command_search.scroll_to_selected = true;
+                }
+
+                let mut results = build_results(editor, &editor.ui.command_search.query);
+                if results.is_empty() {
+                    editor.ui.command_search.selected_index = 0;
+                } else {
+                    if editor.ui.command_search.selected_index >= results.len() {
+                        editor.ui.command_search.selected_index = results.len() - 1;
+                    }
+                    if arrow_down {
+                        editor.ui.command_search.selected_index =
+                            editor.ui.command_search.selected_index.saturating_add(1)
+                                % results.len();
+                        editor.ui.command_search.scroll_to_selected = true;
+                    }
+                    if arrow_up {
+                        editor.ui.command_search.selected_index =
+                            if editor.ui.command_search.selected_index == 0 {
+                                results.len() - 1
+                            } else {
+                                editor.ui.command_search.selected_index - 1
+                            };
+                        editor.ui.command_search.scroll_to_selected = true;
+                    }
                 }
 
                 ui.add_space(8.0);
@@ -939,6 +1151,7 @@ pub fn show_command_search(
                     return;
                 }
 
+                let mut clicked_idx: Option<usize> = None;
                 let list_h = (dialog_h - 86.0).max(100.0);
                 ScrollArea::vertical()
                     .id_salt("command_search_results")
@@ -1077,13 +1290,21 @@ pub fn show_command_search(
                     });
 
                 editor.ui.command_search.scroll_to_selected = false;
+
+                let chosen_idx = clicked_idx
+                    .or_else(|| enter_pressed.then_some(editor.ui.command_search.selected_index));
+                if let Some(idx) = chosen_idx
+                    && idx < results.len()
+                {
+                    chosen_entry = Some(results.swap_remove(idx).entry);
+                }
             });
         });
 
-    if let Some(idx) = clicked_idx
-        && let Some(sel) = results.get(idx)
-        && execute_entry(editor, &sel.entry, ctx, requests)
+    if let Some(entry) = chosen_entry
+        && execute_entry(editor, &entry, ctx, requests)
     {
         editor.ui.command_search.close();
+        ctx.request_repaint();
     }
 }
