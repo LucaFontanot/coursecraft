@@ -25,7 +25,7 @@
 | Editor shell and panels | 13 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **130** | **35** | **47** | **12** |
+| **Total** | **131** | **35** | **47** | **12** |
 
 Counted from the tables below; recount when a row changes.
 

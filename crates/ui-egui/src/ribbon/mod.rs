@@ -1040,9 +1040,11 @@ fn tab_strip_search_button(editor: &mut Editor, ui: &mut Ui, tabs_right_x: f32) 
         icon_font,
         p.text_secondary,
     );
-    let label_galley =
-        ui.painter()
-            .layout_no_wrap(tl!("Search").to_owned(), label_font, p.text_secondary);
+    let label_galley = ui.painter().layout_no_wrap(
+        tl!("Search").to_owned(),
+        label_font,
+        egui::Color32::PLACEHOLDER,
+    );
     let hint_text = crate::menu::shortcut_label(ui.ctx(), "Ctrl+K");
     let hint_galley = ui
         .painter()

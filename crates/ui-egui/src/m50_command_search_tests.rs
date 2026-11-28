@@ -358,11 +358,36 @@ fn m50_s7_ribbon_search_button_opens_command_search() {
     let pos = h
         .find_text("Search")
         .expect("ribbon tab strip should show Search button");
+    let help_pos = h
+        .find_text("Help")
+        .expect("ribbon tab strip should show Help tab");
+    assert!(
+        pos.x > help_pos.x,
+        "Search button should sit to the right of the ribbon tabs"
+    );
     h.click_at(pos);
     h.idle_frame();
     assert!(
         h.editor.ui.command_search.open,
         "clicking the ribbon strip Search button should open Command Search"
+    );
+
+    // Narrow strip: button hides rather than overlapping tabs.
+    h.editor.ui.command_search.close();
+    h.screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(520.0, 900.0));
+    h.idle_frame();
+    assert!(
+        h.find_text("Search").is_none(),
+        "Search label must hide when the ribbon strip is too narrow"
+    );
+
+    // Localization: Search label goes through tl!.
+    h.screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0));
+    h.editor.set_language("pseudo");
+    h.idle_frame();
+    assert!(
+        h.find_text("⟦Search⟧").is_some(),
+        "ribbon Search button label should be localized via tl!"
     );
 }
 
@@ -392,31 +417,74 @@ fn m50_s7_recent_commands_appear_first_and_emit_persist_request() {
         "most recently executed action should be first in SetRecentCommands"
     );
 
-    // Unknown/stale IDs in recent_commands are skipped without crashing, and known ones appear first.
+    // Oversized/duplicate recent_commands input is deduplicated and capped.
+    let mut hostile: Vec<String> = (0..50).map(|i| format!("stale.{i}")).collect();
+    hostile.insert(0, "edit.undo".to_owned());
+    hostile.insert(1, "edit.undo".to_owned());
+    h.editor.set_recent_commands(hostile);
+    assert_eq!(
+        h.editor.recent_commands().len(),
+        crate::command_search::MAX_RECENT_STORED
+    );
+    assert_eq!(
+        h.editor
+            .recent_commands()
+            .iter()
+            .filter(|id| id.as_str() == "edit.undo")
+            .count(),
+        1
+    );
+
+    // Unknown/stale IDs are skipped, recents appear in MRU order (reverse-alphabetical
+    // Undo -> Match width), and recents appear above common actions (Duplicate).
     h.editor.set_recent_commands(vec![
         "nonexistent.stale.command".to_owned(),
-        "ribbon.slide.duplicate".to_owned(),
+        "edit.undo".to_owned(),
+        "arrange.match_width".to_owned(),
     ]);
     h.press(Key::K, Modifiers::COMMAND);
     h.idle_frame();
+    let undo_pos = h
+        .find_text("Undo")
+        .expect("recent Undo action should appear in empty-query list");
+    let match_pos = h
+        .find_text("Match width")
+        .expect("non-common recent Match width should appear in empty-query list");
     let dup_pos = h
-        .find_text_containing("Duplicate")
-        .expect("recent Duplicate action should appear in empty-query list");
-    if let Some(new_slide_pos) = h.find_text("New Slide") {
-        assert!(
-            dup_pos.y < new_slide_pos.y,
-            "recent command should appear above common actions when query is empty"
-        );
-    }
+        .find_text("Duplicate")
+        .expect("common Duplicate action should appear below recents");
+    assert!(
+        undo_pos.y < match_pos.y,
+        "recents must appear in MRU order even when alphabetically later ({} vs {})",
+        undo_pos.y,
+        match_pos.y
+    );
+    assert!(
+        match_pos.y < dup_pos.y,
+        "recents must appear above common actions even when alphabetically later ({} vs {})",
+        match_pos.y,
+        dup_pos.y
+    );
 }
 
 #[test]
 fn m50_s7_shortcuts_dialog_lists_command_search() {
+    assert_eq!(
+        crate::shortcuts::shortcut_for_action(crate::shortcuts::ShortcutAction::CommandSearch),
+        "Ctrl+K"
+    );
     let mut h = hello_harness();
     h.editor.ui.show_shortcuts_dialog = true;
     h.idle_frame();
+    let label_pos = h
+        .find_text_containing("Command search")
+        .expect("Shortcuts dialog should list Command search");
+    let expected_key = crate::menu::shortcut_label(&h.ctx, "Ctrl+K");
+    let key_pos = h
+        .find_text(&expected_key)
+        .expect("Shortcuts dialog should render the Ctrl+K / Cmd+K keycap chip");
     assert!(
-        h.find_text_containing("Command search").is_some(),
-        "Shortcuts dialog should list Command search"
+        (label_pos.y - key_pos.y).abs() < 6.0,
+        "Command search shortcut chip should align with the Command search row"
     );
 }

@@ -1901,9 +1901,18 @@ impl Editor {
         &self.recent_commands
     }
 
-    /// Replace the stored list of recent Command Search action ids.
+    /// Replace the stored list of recent Command Search action ids (deduplicated, MRU order).
     pub fn set_recent_commands(&mut self, ids: Vec<String>) {
-        self.recent_commands = ids;
+        let mut clean = Vec::with_capacity(ids.len().min(command_search::MAX_RECENT_STORED));
+        for id in ids {
+            if !id.is_empty() && !clean.contains(&id) {
+                clean.push(id);
+                if clean.len() >= command_search::MAX_RECENT_STORED {
+                    break;
+                }
+            }
+        }
+        self.recent_commands = clean;
     }
 
     /// Tell the editor whether the host detected a constrained/low-memory device.

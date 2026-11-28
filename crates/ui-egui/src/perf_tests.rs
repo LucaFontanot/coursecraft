@@ -705,6 +705,10 @@ fn m50_s7_command_search_300_slides_50_objects_under_16ms() {
         for ch in query.chars() {
             samples.push(timed(&mut h, vec![Event::Text(ch.to_string())]));
         }
+        assert_eq!(
+            h.editor.ui.command_search.query, query,
+            "Command Search input must stay focused and receive every keystroke"
+        );
     }
 
     let p95 = report("command search 300x50", 16.0, &samples);

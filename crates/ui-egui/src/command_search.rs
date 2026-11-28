@@ -22,7 +22,7 @@ const DIALOG_WIDTH: f32 = 560.0;
 const DIALOG_MAX_HEIGHT: f32 = 460.0;
 const MAX_RESULTS: usize = 60;
 const MAX_RECENT_EMPTY: usize = 8;
-const MAX_RECENT_STORED: usize = 12;
+pub(crate) const MAX_RECENT_STORED: usize = 12;
 
 /// Persistent UI state for the Command Search overlay.
 #[derive(Debug, Clone, Default)]
