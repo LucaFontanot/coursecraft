@@ -193,6 +193,19 @@ fn m50_s8_hover_theme_fonts_and_slide_layout_preview_without_mutating() {
     let mut course = Course::from_json(HELLO_COURSE).expect("hello course parses");
     course.scenes[0].slides[0].background = None;
     course.scenes[0].slides[0].master = None;
+    course.fonts.push(coursecraft_course::FontFace {
+        family: "Lora".to_owned(),
+        style: coursecraft_course::FontStyle::Regular,
+        src: "fonts/lora-regular.ttf".to_owned(),
+    });
+    for obj in &mut course.scenes[0].slides[0].objects {
+        if let ObjectKind::Text { style, runs, .. } = &mut obj.kind {
+            style.font = "Open Sans".to_owned();
+            for run in runs {
+                run.font = None;
+            }
+        }
+    }
     let mut master = course.scenes[0].slides[0].clone();
     master.id = "master_1".to_owned();
     master.title = "Dark Master".to_owned();
@@ -202,24 +215,37 @@ fn m50_s8_hover_theme_fonts_and_slide_layout_preview_without_mutating() {
 
     let mut h = harness_with_ribbon(course);
     let rev_before = h.editor.session.revision;
+    let font_before = h.editor.session.course.theme.font.clone();
     let canvas_rect = h.central_panel_rect();
 
-    // 1. Hover Theme Fonts item in Design -> Fonts menu.
+    // 1. Hover Theme Fonts item ("Inter / Lora") in Design -> Fonts menu.
     let design_tab = find_widget_center(&h, "Design").expect("Design tab");
     h.click_at(design_tab);
     h.idle_frame();
     let fonts_options = find_widget_center(&h, "Fonts options").expect("Fonts options button");
     h.click_at(fonts_options);
     h.idle_frame();
-    let font_pair = h
-        .last_widgets
-        .iter()
-        .find(|w| w.label.as_deref().is_some_and(|l| l.contains(" / ")))
-        .map(|w| w.bounds.center())
-        .expect("font pair entry");
+    let font_pair = find_widget_center(&h, "Inter / Lora").expect("Inter / Lora font pair entry");
     h.hover_at(font_pair);
     h.advance_time(0.20);
     h.frame(vec![egui::Event::PointerMoved(font_pair)]);
+    let preview_has_lora = h
+        .editor
+        .ui
+        .canvas_compose_cache
+        .items()
+        .iter()
+        .any(|item| match &item.visual {
+            coursecraft_render::Visual::Text { runs, .. } => {
+                runs.iter().any(|r| r.font.as_deref() == Some("Lora"))
+            }
+            _ => false,
+        });
+    assert!(
+        preview_has_lora,
+        "hovering Inter / Lora should compose canvas text items with Lora"
+    );
+    assert_eq!(h.editor.session.course.theme.font, font_before);
     assert_eq!(h.editor.session.revision, rev_before);
     assert!(h.editor.session.undo_names().is_empty());
 
@@ -251,6 +277,80 @@ fn m50_s8_hover_theme_fonts_and_slide_layout_preview_without_mutating() {
     );
     assert_eq!(h.editor.session.revision, rev_before);
     assert!(h.editor.session.undo_names().is_empty());
+}
+
+#[test]
+fn m50_s8_hover_slide_layout_works_in_docked_mode() {
+    let mut course = Course::from_json(HELLO_COURSE).expect("hello course parses");
+    course.theme.background = Color("#FFFFFF".to_owned());
+    course.scenes[0].slides[0].background = None;
+    course.scenes[0].slides[0].master = None;
+    let mut master = course.scenes[0].slides[0].clone();
+    master.id = "master_dock".to_owned();
+    master.title = "Docked Master".to_owned();
+    master.background = Some(Color("#223344".to_owned()));
+    master.objects.clear();
+    course.masters.push(master);
+
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    h.editor.set_layout_prefs(&crate::dock::LayoutPrefs {
+        ribbon: true,
+        docked: true,
+        workspace: None,
+    });
+    h.editor.selection.set_many(Vec::<String>::new());
+    h.idle_frame();
+    // Activate the Slide inspector tab in the docked Inspector group.
+    if let Some(slide_tab) = h.find_text("Slide") {
+        h.click_at(slide_tab);
+    }
+    h.idle_frame();
+
+    let canvas_rect = h
+        .editor
+        .ui
+        .dock
+        .rect(crate::dock::Panel::Canvas)
+        .expect("docked canvas rect");
+    let base_shapes = h.frame_shapes(Vec::new());
+    let base_fills = collect_rect_fills(&base_shapes, canvas_rect);
+    let master_bg = Color32::from_rgb(0x22, 0x33, 0x44);
+    assert!(!base_fills.contains(&master_bg));
+
+    let master_label = h
+        .find_text("Master")
+        .expect("Master label in docked Slide panel");
+    let master_row = egui::Rect::from_min_max(
+        egui::pos2(master_label.x, master_label.y - 18.0),
+        egui::pos2(h.screen_rect.max.x, master_label.y + 18.0),
+    );
+    let master_combo = h.find_text_in("None", master_row).expect("Master combo");
+    h.click_at(master_combo);
+    h.idle_frame();
+    let docked_master_pos = h
+        .find_text("Docked Master")
+        .or_else(|| find_widget_center(&h, "Docked Master"))
+        .expect("Docked Master option");
+
+    // First hover frame (canvas renders before docked Inspector).
+    h.hover_at(docked_master_pos);
+    h.advance_time(0.20);
+    let layout_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(docked_master_pos)]);
+    let layout_fills = collect_rect_fills(&layout_shapes, canvas_rect);
+    assert!(
+        layout_fills.contains(&master_bg),
+        "expected docked Slide Inspector hover preview {master_bg:?} in canvas fills"
+    );
+
+    // Moving pointer away clears at end_pass and restores on the repaint frame.
+    let away = canvas_rect.center();
+    h.frame(vec![egui::Event::PointerMoved(away)]);
+    let restored_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(away)]);
+    let restored_fills = collect_rect_fills(&restored_shapes, canvas_rect);
+    assert!(
+        !restored_fills.contains(&master_bg),
+        "expected canvas to restore after pointer leaves docked inspector option"
+    );
 }
 
 #[test]

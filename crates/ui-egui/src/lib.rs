@@ -1290,6 +1290,11 @@ struct CanvasComposeKey {
 }
 
 impl CanvasComposeCache {
+    #[cfg(test)]
+    pub(crate) fn items(&self) -> &[coursecraft_render::DrawItem] {
+        &self.items
+    }
+
     pub(crate) fn clear(&mut self) {
         self.key = None;
         self.items = std::sync::Arc::from([]);
@@ -5920,6 +5925,7 @@ impl Editor {
                 .frame(egui::Frame::NONE.fill(p.canvas))
                 .show(ui, |ui| self.canvas_body(ui));
         }
+        self.ui.hover_preview.end_pass(ui.ctx());
 
         // Insert menu's shape gallery (search needs a real text field).
         shape_gallery::show_shape_gallery_window(self, ui.ctx());

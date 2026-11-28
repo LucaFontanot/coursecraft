@@ -9043,7 +9043,7 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                 .slide(&editor.selection.slide)
                 .map(|slide| {
                     let master = (!hide_base_view)
-                        .then_some(slide.master.as_deref())
+                        .then_some(paint_ov.master.unwrap_or(slide.master.as_deref()))
                         .flatten()
                         .and_then(|id| editor.session.course.master(id));
                     timeline_animated_items(

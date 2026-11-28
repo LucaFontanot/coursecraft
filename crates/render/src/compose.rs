@@ -4074,22 +4074,42 @@ mod tests {
         let base_items = compose_authoring_layers_opts(&course, &slide, None, &[], false, true);
         assert_eq!(base_items.len(), 2);
 
-        // 1. Theme override changes slide background helper without mutating course.
+        // 1. Theme override changes composed draw items and background without mutating course.
         let alt_theme = Theme {
             background: Color("#101820".to_owned()),
+            font: "Lora".to_owned(),
             ..Theme::default()
         };
         let theme_ov = AuthoringPreviewOverride {
             theme: Some(&alt_theme),
             ..AuthoringPreviewOverride::default()
         };
+        let themed_items = compose_authoring_layers_with_override(
+            &course,
+            &slide,
+            None,
+            &[],
+            false,
+            true,
+            &theme_ov,
+        );
+        assert_eq!(themed_items.len(), 2);
+        let has_lora = themed_items.iter().any(|item| match &item.visual {
+            Visual::Text { runs, .. } => runs.iter().any(|r| r.font.as_deref() == Some("Lora")),
+            _ => false,
+        });
+        assert!(
+            has_lora,
+            "theme override should apply theme font to composed items"
+        );
         assert_eq!(
             slide_background_with_override(&course, &slide, &theme_ov).0,
             "#101820"
         );
         assert_eq!(course.theme.background.0, "#FFFFFF");
 
-        // 2. Master override adds master objects and uses master background.
+        // 2. Master override adds master objects and uses master background;
+        // Some(None) previews removing an assigned master.
         let master_ov = AuthoringPreviewOverride {
             master: Some(Some("m1")),
             ..AuthoringPreviewOverride::default()
@@ -4107,6 +4127,26 @@ mod tests {
         assert_eq!(
             slide_background_with_override(&course, &slide, &master_ov).0,
             "#112233"
+        );
+        let mut slide_with_master = slide.clone();
+        slide_with_master.master = Some("m1".to_owned());
+        let no_master_ov = AuthoringPreviewOverride {
+            master: Some(None),
+            ..AuthoringPreviewOverride::default()
+        };
+        let cleared_master_items = compose_authoring_layers_with_override(
+            &course,
+            &slide_with_master,
+            None,
+            &[],
+            false,
+            true,
+            &no_master_ov,
+        );
+        assert_eq!(cleared_master_items.len(), 2);
+        assert_eq!(
+            slide_background_with_override(&course, &slide_with_master, &no_master_ov).0,
+            "#FFFFFF"
         );
 
         // 3. Text style override updates ONLY the listed object IDs.

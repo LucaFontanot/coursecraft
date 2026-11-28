@@ -70,6 +70,12 @@ pub struct HoverPreviewState {
     candidate_key: Option<HoverPreviewKey>,
     candidate_since: f64,
     last_pass: u64,
+    /// Pass number when [`Self::active`] was last queried by the canvas.
+    last_canvas_pass: Option<u64>,
+    /// True when the hovered panel drew after the canvas (e.g. docked Inspector).
+    after_canvas: bool,
+    /// True if [`Self::active`] returned `Some` on `last_canvas_pass`.
+    shown_on_canvas: bool,
     revision: u64,
     slide_id: String,
 }
@@ -85,24 +91,38 @@ impl HoverPreviewState {
     ) {
         let now = ctx.input(|i| i.time);
         let pass = ctx.cumulative_pass_nr();
+        let after_canvas = self.last_canvas_pass == Some(pass);
         let key = target.key();
         if self.revision != revision
             || self.slide_id != slide_id
             || self.candidate_key.as_ref() != Some(&key)
         {
+            let was_shown = self.shown_on_canvas && after_canvas;
             self.candidate = Some(target);
             self.candidate_key = Some(key);
             self.candidate_since = now;
             self.revision = revision;
             self.slide_id = slide_id.to_owned();
+            self.shown_on_canvas = false;
+            if was_shown {
+                ctx.request_repaint();
+            }
             ctx.request_repaint_after(Duration::from_millis(160));
-        } else if now - self.candidate_since < SETTLE_DELAY_SECS {
-            ctx.request_repaint_after(Duration::from_millis(160));
+        } else {
+            let elapsed = now - self.candidate_since;
+            if !elapsed.is_finite() || elapsed < SETTLE_DELAY_SECS {
+                let remaining = (SETTLE_DELAY_SECS - elapsed).clamp(0.0, SETTLE_DELAY_SECS);
+                let wait_ms = ((remaining * 1000.0) as u64).saturating_add(10);
+                ctx.request_repaint_after(Duration::from_millis(wait_ms));
+            } else if after_canvas && !self.shown_on_canvas {
+                ctx.request_repaint();
+            }
         }
+        self.after_canvas = after_canvas;
         self.last_pass = pass;
     }
 
-    /// Return the active hover preview if it was refreshed this pass and has settled.
+    /// Return the active hover preview if it was refreshed and has settled.
     pub fn active(
         &mut self,
         now: f64,
@@ -110,15 +130,42 @@ impl HoverPreviewState {
         revision: u64,
         slide_id: &str,
     ) -> Option<&HoverTarget> {
+        self.last_canvas_pass = Some(pass);
+        self.shown_on_canvas = false;
         self.candidate.as_ref()?;
-        if self.revision != revision || self.slide_id != slide_id || self.last_pass != pass {
+        let alive = if self.after_canvas {
+            self.last_pass.saturating_add(1) >= pass
+        } else {
+            self.last_pass == pass
+        };
+        if self.revision != revision || self.slide_id != slide_id || !alive {
             self.clear();
             return None;
         }
         if now - self.candidate_since >= SETTLE_DELAY_SECS {
+            self.shown_on_canvas = true;
             self.candidate.as_ref()
         } else {
             None
+        }
+    }
+
+    /// End-of-pass cleanup after all panels have rendered.
+    ///
+    /// Clears a hover candidate from a panel drawn after the canvas if that
+    /// panel did not refresh it this pass, and requests a repaint when the
+    /// canvas just painted it so the slide restores on the next frame.
+    pub fn end_pass(&mut self, ctx: &egui::Context) {
+        if self.candidate.is_none() {
+            return;
+        }
+        let pass = ctx.cumulative_pass_nr();
+        if self.last_pass != pass {
+            let needs_restore = self.shown_on_canvas;
+            self.clear();
+            if needs_restore {
+                ctx.request_repaint();
+            }
         }
     }
 
@@ -127,5 +174,7 @@ impl HoverPreviewState {
         self.candidate = None;
         self.candidate_key = None;
         self.candidate_since = 0.0;
+        self.after_canvas = false;
+        self.shown_on_canvas = false;
     }
 }
