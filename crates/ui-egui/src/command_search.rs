@@ -911,12 +911,13 @@ fn build_results(editor: &Editor, query: &str) -> Vec<ScoredEntry> {
     scored
 }
 
-fn record_recent(editor: &mut Editor, id: &str) {
+fn record_recent(editor: &mut Editor, id: &str, requests: &mut Vec<EditorRequest>) {
     let mut recent = editor.recent_commands().to_vec();
     recent.retain(|existing| existing != id);
     recent.insert(0, id.to_owned());
     recent.truncate(MAX_RECENT_STORED);
-    editor.set_recent_commands(recent);
+    editor.set_recent_commands(recent.clone());
+    requests.push(EditorRequest::SetRecentCommands(recent));
 }
 
 fn execute_entry(
@@ -1013,7 +1014,7 @@ fn execute_entry(
         },
     }
     if record {
-        record_recent(editor, &id);
+        record_recent(editor, &id, requests);
     }
     true
 }

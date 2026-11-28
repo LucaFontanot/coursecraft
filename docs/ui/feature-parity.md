@@ -22,10 +22,10 @@
 | Animation, transitions, timeline | 19 | 1 | 5 | 0 |
 | Questions and quizzes | 8 | 4 | 3 | 0 |
 | Player, preview, publish | 11 | 4 | 7 | 2 |
-| Editor shell and panels | 12 | 9 | 2 | 0 |
+| Editor shell and panels | 13 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **129** | **35** | **47** | **12** |
+| **Total** | **130** | **35** | **47** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -262,6 +262,7 @@ Counted from the tables below; recount when a row changes.
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
 | Undo / redo with history | `edit.history` | ✅ | — |
+| Command search (`Ctrl+K`) | `command_search.rs`, ribbon strip Search button | ✅ | — |
 | Keyboard shortcuts sheet | `shortcuts.rs` | ✅ | — |
 | Light / dark editor | View › Theme | ✅ | — |
 | Scenes panel with scene combo | `slides.rs` | ✅ | — |

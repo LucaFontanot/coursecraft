@@ -141,10 +141,11 @@ New Slide ▸, New Scene, Apply Layout ▸, Duplicate, Delete, Rename, Move to S
 | Media Library | Insert › Picture ▾ | `media_library.rs` | ✅ |
 | Spelling | Home › Spelling | `spell_check.rs` | ✅ |
 | Accessibility (Alt text) | context menu | `alt_text.rs` | ✅ |
+| Command Search | `Ctrl+K` / `Cmd+K`, ribbon strip Search button | `command_search.rs` | ✅ |
 
 ## Keyboard
 
-Keep the existing shortcuts (`shortcuts.rs`). Add: Ctrl+F1 collapse ribbon ✅, Alt key tips on
+Keep the existing shortcuts (`shortcuts.rs`). Add: Ctrl+K / Cmd+K Command Search ✅, Ctrl+F1 collapse ribbon ✅, Alt key tips on
 Windows ⛔, **C** add cue point while the timeline plays (verify), F12 preview slide ✅,
 Ctrl+F12 preview course (verify), Ctrl+wheel zoom in Course Map and canvas, Shift+wheel zoom
 canvas ⛔.

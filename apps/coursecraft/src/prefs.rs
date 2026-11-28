@@ -238,6 +238,9 @@ impl From<PerformanceModePref> for coursecraft_ui_egui::coursecraft_render::Perf
 pub struct Prefs {
     #[serde(default)]
     pub recent: Vec<String>,
+    /// Recently used Command Search action IDs (MRU order).
+    #[serde(default)]
+    pub recent_commands: Vec<String>,
     #[serde(default = "default_true")]
     pub automation_enabled: bool,
     #[serde(default)]
@@ -452,6 +455,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             recent: Vec::new(),
+            recent_commands: Vec::new(),
             automation_enabled: true,
             theme: ThemePref::default(),
             coach_marks_done: false,
@@ -648,6 +652,34 @@ mod tests {
         save_prefs(&dir, &populated).expect("save prefs");
         let reloaded = load_prefs(&dir);
         assert!(!reloaded.auto_check_updates);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn m50_s7_prefs_roundtrip_recent_commands_and_defaults_empty() {
+        let dir =
+            std::env::temp_dir().join(format!("coursecraft-prefs-m50s7-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+
+        std::fs::write(dir.join("prefs.json"), r#"{"recent": []}"#).expect("write legacy prefs");
+        let legacy = load_prefs(&dir);
+        assert!(legacy.recent_commands.is_empty());
+
+        let populated = Prefs {
+            recent_commands: vec![
+                "ribbon.slide.duplicate".to_owned(),
+                "panel.Triggers".to_owned(),
+            ],
+            ..Prefs::default()
+        };
+        save_prefs(&dir, &populated).expect("save prefs");
+        let reloaded = load_prefs(&dir);
+        assert_eq!(
+            reloaded.recent_commands,
+            vec!["ribbon.slide.duplicate", "panel.Triggers"]
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

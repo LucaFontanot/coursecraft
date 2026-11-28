@@ -405,6 +405,7 @@ impl EditorApp {
 
         let mut editor = Editor::new(course);
         editor.set_recent(prefs.recent.clone());
+        editor.set_recent_commands(prefs.recent_commands.clone());
         if let Some(dir) = config_dir.as_deref() {
             editor.set_library_templates_available(true);
             editor.set_library_templates(
@@ -1563,6 +1564,10 @@ impl EditorApp {
             }
             EditorRequest::SaveLayout(layout) => {
                 self.prefs.set_layout(layout);
+                self.persist_prefs();
+            }
+            EditorRequest::SetRecentCommands(ids) => {
+                self.prefs.recent_commands = ids;
                 self.persist_prefs();
             }
             EditorRequest::SetLanguage(setting) => {
@@ -3627,6 +3632,7 @@ impl EditorApp {
                     EditorRequest::SaveImage { .. } => {
                         self.editor.set_status("Saving works in the desktop app.");
                     }
+                    EditorRequest::SetRecentCommands(_) => {}
                     _ => {}
                 }
             }

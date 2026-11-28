@@ -1019,6 +1019,115 @@ fn tab_strip(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>
         }
         x += 2.0;
     }
+
+    tab_strip_search_button(editor, ui, x);
+}
+
+/// Compact Command Search button at the right end of the ribbon tab strip.
+/// Shrinks to icon-only or hides when the strip is narrow so it never overlaps tabs.
+fn tab_strip_search_button(editor: &mut Editor, ui: &mut Ui, tabs_right_x: f32) {
+    let p = coursecraft_render::palette(ui.ctx());
+    let top = ui.max_rect().min;
+    let max_x = ui.max_rect().max.x - 6.0;
+    let avail = (max_x - (tabs_right_x + 8.0)).max(0.0);
+
+    let icon_font = FontId::new(13.0, egui::FontFamily::Name("phosphor".into()));
+    let label_font = FontId::proportional(12.0);
+    let hint_font = FontId::proportional(11.0);
+
+    let icon_galley = ui.painter().layout_no_wrap(
+        Icon::MagnifyingGlass.codepoint().to_string(),
+        icon_font,
+        p.text_secondary,
+    );
+    let label_galley =
+        ui.painter()
+            .layout_no_wrap(tl!("Search").to_owned(), label_font, p.text_secondary);
+    let hint_text = crate::menu::shortcut_label(ui.ctx(), "Ctrl+K");
+    let hint_galley = ui
+        .painter()
+        .layout_no_wrap(hint_text, hint_font, p.text_tertiary);
+
+    let pad_x = 8.0;
+    let gap = 5.0;
+    let hint_gap = 8.0;
+    let icon_w = icon_galley.size().x;
+    let full_w =
+        pad_x * 2.0 + icon_w + gap + label_galley.size().x + hint_gap + hint_galley.size().x;
+    let compact_w = pad_x * 2.0 + icon_w + gap + label_galley.size().x;
+    let icon_only_w = (STRIP_H - 4.0).max(icon_w + 10.0);
+
+    let (btn_w, show_label, show_hint) = if avail >= full_w {
+        (full_w, true, true)
+    } else if avail >= compact_w {
+        (compact_w, true, false)
+    } else if avail >= icon_only_w {
+        (icon_only_w, false, false)
+    } else {
+        return;
+    };
+
+    let btn_rect =
+        Rect::from_min_size(pos2(max_x - btn_w, top.y + 3.0), vec2(btn_w, STRIP_H - 6.0));
+    let resp = ui.interact(
+        btn_rect,
+        ui.scope_id().with("ribbon_command_search"),
+        Sense::click(),
+    );
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Search")));
+
+    let fill = if resp.hovered() { p.hover } else { p.input };
+    ui.painter().rect(
+        btn_rect,
+        egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
+        fill,
+        egui::Stroke::new(1.0, p.border),
+        egui::StrokeKind::Inside,
+    );
+
+    let cy = btn_rect.center().y;
+    if show_label {
+        let mut cursor_x = btn_rect.min.x + pad_x;
+        ui.painter().galley(
+            pos2(cursor_x, cy - icon_galley.size().y * 0.5),
+            icon_galley,
+            p.text_secondary,
+        );
+        cursor_x += icon_w + gap;
+        let label_color = if resp.hovered() {
+            p.text
+        } else {
+            p.text_secondary
+        };
+        ui.painter().galley(
+            pos2(cursor_x, cy - label_galley.size().y * 0.5),
+            label_galley,
+            label_color,
+        );
+        if show_hint {
+            let hint_x = btn_rect.max.x - pad_x - hint_galley.size().x;
+            ui.painter().galley(
+                pos2(hint_x, cy - hint_galley.size().y * 0.5),
+                hint_galley,
+                p.text_tertiary,
+            );
+        }
+    } else {
+        let icon_pos = pos2(
+            btn_rect.center().x - icon_galley.size().x * 0.5,
+            cy - icon_galley.size().y * 0.5,
+        );
+        ui.painter().galley(icon_pos, icon_galley, p.text_secondary);
+    }
+
+    let tip = format!(
+        "{} ({})",
+        tl!("Command search"),
+        crate::menu::shortcut_label(ui.ctx(), "Ctrl+K")
+    );
+    if resp.on_hover_text(tip).clicked() {
+        editor.ui.command_search.open_fresh();
+    }
 }
 
 /// One tab of the strip; `caption` names a contextual tab's tools.

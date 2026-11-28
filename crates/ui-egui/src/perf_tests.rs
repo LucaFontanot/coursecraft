@@ -657,3 +657,59 @@ fn picture_budget_bounds_editor_cache() {
     assert!(h.editor.media_cache.texture_id("img/p0.png").is_some());
     assert!(h.editor.media_cache.decoded_picture_count() <= 20);
 }
+
+/// M50 s7: Command Search keystroke latency on a 300-slide × 50-object course
+/// (15,000 objects total) must stay under one 16 ms frame in release mode.
+#[test]
+#[ignore = "timing test: run in release with --ignored --nocapture"]
+fn m50_s7_command_search_300_slides_50_objects_under_16ms() {
+    let mut scenes = Vec::with_capacity(10);
+    for scene in 0..10 {
+        let mut slides = Vec::with_capacity(30);
+        for n in scene * 30..(scene + 1) * 30 {
+            let mut objs = Vec::with_capacity(50);
+            for k in 0..50 {
+                let x = (k % 10) * 110 + 40;
+                let y = (k / 10) * 120 + 40;
+                objs.push(format!(
+                    r##"{{"id":"o-{n}-{k}","name":"Obj {n}-{k}","kind":{{"type":"shape","shape":"rectangle","fill":"#3B82F6"}},"frame":{{"x":{x},"y":{y},"w":90,"h":80}}}}"##
+                ));
+            }
+            slides.push(format!(
+                r#"{{"id":"s-{n}","title":"Slide {n}","duration_ms":3000,"objects":[{}]}}"#,
+                objs.join(",")
+            ));
+        }
+        scenes.push(format!(
+            r#"{{"id":"sc{scene}","title":"Scene {scene}","slides":[{}]}}"#,
+            slides.join(",")
+        ));
+    }
+    let json = format!(
+        r#"{{"schema_version":1,"id":"cs-300x50","title":"CS 300x50","slide_size":{{"w":1280,"h":720}},"scenes":[{}]}}"#,
+        scenes.join(",")
+    );
+    let course = Course::from_json(&json).expect("300x50 course parses");
+    let mut h = TestHarness::new(course);
+    h.editor.selection.slide = "s-0".into();
+    for _ in 0..3 {
+        h.idle_frame();
+    }
+
+    h.editor.ui.command_search.open_fresh();
+    h.idle_frame();
+
+    let mut samples = Vec::new();
+    for query in ["align", "slide 250", "obj", "duplicate", "theme", "o-0-49"] {
+        h.editor.ui.command_search.query.clear();
+        for ch in query.chars() {
+            samples.push(timed(&mut h, vec![Event::Text(ch.to_string())]));
+        }
+    }
+
+    let p95 = report("command search 300x50", 16.0, &samples);
+    assert!(
+        p95 < 16.0,
+        "Command Search keystroke p95 ({p95:.2} ms) must be strictly under 16.0 ms"
+    );
+}

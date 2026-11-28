@@ -347,3 +347,76 @@ fn m50_s6_unicode_case_insensitive_match() {
     h.idle_frame();
     assert_eq!(h.editor.selection.object.as_deref(), Some(obj_id.as_str()));
 }
+
+#[test]
+fn m50_s7_ribbon_search_button_opens_command_search() {
+    let mut h = hello_harness();
+    h.editor.ui.ribbon.visible = true;
+    h.idle_frame();
+    assert!(!h.editor.ui.command_search.open);
+
+    let pos = h
+        .find_text("Search")
+        .expect("ribbon tab strip should show Search button");
+    h.click_at(pos);
+    h.idle_frame();
+    assert!(
+        h.editor.ui.command_search.open,
+        "clicking the ribbon strip Search button should open Command Search"
+    );
+}
+
+#[test]
+fn m50_s7_recent_commands_appear_first_and_emit_persist_request() {
+    let mut h = hello_harness();
+    h.press(Key::K, Modifiers::COMMAND);
+    h.idle_frame();
+    h.type_text("Duplicate");
+    h.idle_frame();
+    let reqs = h.frame(vec![egui::Event::Key {
+        key: Key::Enter,
+        physical_key: Some(Key::Enter),
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    }]);
+
+    let persisted = reqs.iter().find_map(|r| match r {
+        crate::EditorRequest::SetRecentCommands(ids) => Some(ids),
+        _ => None,
+    });
+    let ids = persisted.expect("running a Command Search action should emit SetRecentCommands");
+    assert_eq!(
+        ids.first().map(String::as_str),
+        Some("ribbon.slide.duplicate"),
+        "most recently executed action should be first in SetRecentCommands"
+    );
+
+    // Unknown/stale IDs in recent_commands are skipped without crashing, and known ones appear first.
+    h.editor.set_recent_commands(vec![
+        "nonexistent.stale.command".to_owned(),
+        "ribbon.slide.duplicate".to_owned(),
+    ]);
+    h.press(Key::K, Modifiers::COMMAND);
+    h.idle_frame();
+    let dup_pos = h
+        .find_text_containing("Duplicate")
+        .expect("recent Duplicate action should appear in empty-query list");
+    if let Some(new_slide_pos) = h.find_text("New Slide") {
+        assert!(
+            dup_pos.y < new_slide_pos.y,
+            "recent command should appear above common actions when query is empty"
+        );
+    }
+}
+
+#[test]
+fn m50_s7_shortcuts_dialog_lists_command_search() {
+    let mut h = hello_harness();
+    h.editor.ui.show_shortcuts_dialog = true;
+    h.idle_frame();
+    assert!(
+        h.find_text_containing("Command search").is_some(),
+        "Shortcuts dialog should list Command search"
+    );
+}

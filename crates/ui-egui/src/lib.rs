@@ -738,6 +738,8 @@ pub enum EditorRequest {
     CheckForUpdates,
     /// Persist whether CourseCraft checks for updates automatically on desktop startup.
     SetAutoCheckUpdates(bool),
+    /// Persist recently used Command Search action IDs (MRU order).
+    SetRecentCommands(Vec<String>),
 }
 
 /// An installed font family offered by the picker. No file paths cross into

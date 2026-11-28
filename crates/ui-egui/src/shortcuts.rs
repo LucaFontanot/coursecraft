@@ -42,6 +42,7 @@ pub enum ShortcutAction {
     PreviewWholeCourse,
     FormatPainter,
     RenameSlide,
+    CommandSearch,
     KeyboardShortcuts,
     Bold,
     Italic,
@@ -72,6 +73,7 @@ pub const fn shortcut_for_action(action: ShortcutAction) -> &'static str {
         ShortcutAction::PreviewWholeCourse => "Shift+F12",
         ShortcutAction::FormatPainter => "Ctrl+Alt+C",
         ShortcutAction::RenameSlide => "F2",
+        ShortcutAction::CommandSearch => "Ctrl+K",
         ShortcutAction::KeyboardShortcuts => "?",
         ShortcutAction::Bold => "Ctrl+B",
         ShortcutAction::Italic => "Ctrl+I",
@@ -417,6 +419,10 @@ pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
     ];
 
     let general_items = vec![
+        ShortcutRow {
+            action: tl!("Command search"),
+            shortcut: Cow::Borrowed(shortcut_for_action(ShortcutAction::CommandSearch)),
+        },
         ShortcutRow {
             action: tl!("Delete selected objects"),
             shortcut: Cow::Borrowed(shortcut_for_command("object.delete").unwrap_or("Delete")),
