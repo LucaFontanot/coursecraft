@@ -291,7 +291,7 @@ fn draw_keycap_chip(ui: &mut Ui, right_x: f32, center_y: f32, key_text: &str) {
         .layout_no_wrap(key_text.to_owned(), font_id, p.text);
 
     let pad_x = 8.0f32;
-    let pad_y = 2.0f32;
+    let pad_y = 1.0f32;
     let chip_w = galley.size().x + pad_x * 2.0;
     let chip_h = galley.size().y + pad_y * 2.0;
 

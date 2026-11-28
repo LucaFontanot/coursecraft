@@ -155,6 +155,7 @@ fn format_single_shortcut(
             }
         }
         "escape" | "esc" => "Esc".to_owned(),
+        "drag" => "Drag".to_owned(),
         _ => {
             if key_part.len() == 1 || is_function_key(key_part) {
                 key_part.to_ascii_uppercase()

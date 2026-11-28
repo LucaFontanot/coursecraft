@@ -1,7 +1,7 @@
 //! Milestone 50 step 1: Editor quick-fix regression tests.
 
 use coursecraft_course::Course;
-use egui::{Color32, Modifiers, Pos2, Rect, pos2};
+use egui::{Color32, Modifiers, Pos2, pos2};
 
 use crate::test_harness::TestHarness;
 
@@ -87,6 +87,42 @@ fn m50_s1_resize_snap_keeps_anchor_fixed_and_snaps_moving_edge() {
         obj.frame.w, 300.0,
         "moving right edge must snap to box-b left edge (x=300)"
     );
+
+    // Also test an unaligned anchor (x=25, not on any snap line): before the fix,
+    // move-snap ran during resize and drifted the left anchor from 25 to 27.
+    h.editor
+        .run(
+            "object.set_frame",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": box_a,
+                "frame": { "x": 25.0, "y": 100.0, "w": 175.0, "h": 100.0 }
+            }),
+        )
+        .expect("move box-a to unaligned x=25");
+    h.idle_frame();
+    h.idle_frame();
+
+    let start_screen = slide_to_screen(&mut h, 200.0, 150.0);
+    let target_screen = slide_to_screen(&mut h, 298.0, 150.0);
+    h.drag_by(
+        start_screen,
+        target_screen - start_screen,
+        6,
+        Modifiers::NONE,
+    );
+    h.idle_frame();
+
+    let slide = h.editor.session.course.slide(&slide_id).expect("slide");
+    let (obj, _) = slide.object(&box_a).expect("box-a");
+    assert_eq!(
+        obj.frame.x, 25.0,
+        "unaligned anchor left edge must not drift during resize snap"
+    );
+    assert_eq!(
+        obj.frame.w, 275.0,
+        "moving right edge must snap to box-b left edge (x=300, w=275)"
+    );
 }
 
 #[test]
@@ -99,11 +135,13 @@ fn m50_s1_locked_object_badge_uses_white_icon_on_accent() {
     h.editor.selection.set_many([box_a.as_str()]);
     h.idle_frame();
 
+    let central = h.central_panel_rect();
     let lock_cp = coursecraft_render::Icon::Lock.codepoint().to_string();
     let shapes = h.frame_shapes(vec![]);
     let mut found_white_lock = false;
     for clipped in &shapes {
         if let egui::Shape::Text(text) = &clipped.shape
+            && central.contains(text.pos)
             && text.galley.text() == lock_cp
             && (text.override_text_color == Some(Color32::WHITE)
                 || text
@@ -119,7 +157,7 @@ fn m50_s1_locked_object_badge_uses_white_icon_on_accent() {
     }
     assert!(
         found_white_lock,
-        "locked object badge should draw Icon::Lock in Color32::WHITE"
+        "locked object badge on canvas should draw Icon::Lock in Color32::WHITE"
     );
 }
 
@@ -129,27 +167,68 @@ fn m50_s1_coach_marks_localized_ribbon_copy_and_safe_with_closed_panels() {
     h.editor.set_language("pseudo");
     h.editor.ui.show_welcome = false;
     h.editor.set_coach_marks_done(false);
-    h.editor.ui.current_coach_mark = Some(1);
-    crate::coach::set_chrome_rects(&h.ctx, Rect::NOTHING, Rect::NOTHING, Rect::NOTHING);
+    // Close the docked Slides and Inspector panels so Editor::ui genuinely passes
+    // Rect::NOTHING into coach::set_chrome_rects on every frame.
+    h.editor.ui.dock.enabled = true;
+    crate::dock::set_open(&mut h.editor, crate::dock::Panel::Slides, false);
+    for panel in crate::dock::Panel::INSPECTORS {
+        crate::dock::set_open(&mut h.editor, panel, false);
+    }
+    h.idle_frame();
+    assert!(
+        h.editor.ui.dock.rect(crate::dock::Panel::Slides).is_none(),
+        "Slides panel should be closed"
+    );
+    assert!(
+        h.editor.ui.dock.inspector_rect().is_none(),
+        "Inspector panels should be closed"
+    );
 
     for step in 1..=3 {
         h.editor.ui.current_coach_mark = Some(step);
         let shapes = h.frame_shapes(vec![]);
         let step_counter = format!("⟦{step} of 3⟧");
-        assert!(
-            h.find_text(&step_counter).is_some(),
-            "step {step} counter should be localized: {step_counter}"
-        );
+        let counter_pos = h
+            .find_text(&step_counter)
+            .unwrap_or_else(|| panic!("step {step} counter should be localized: {step_counter}"));
         assert!(
             h.find_text("⟦Skip⟧").is_some(),
             "Skip button should be localized on step {step}"
         );
-        if step == 2 {
-            assert!(
-                h.find_text_containing("ribbon").is_some()
-                    && h.find_text_containing("add text").is_some(),
-                "step 2 coach mark should mention ribbon and add text"
-            );
+        let action_btn = if step == 3 {
+            "⟦Done⟧"
+        } else {
+            "⟦Next⟧"
+        };
+        assert!(
+            h.find_text(action_btn).is_some(),
+            "action button {action_btn} should be localized on step {step}"
+        );
+        match step {
+            1 => {
+                // With Slides closed (Rect::NOTHING), step 1 uses default_left fallback
+                // rather than clamping -inf to the left edge / bottom of the screen.
+                assert!(
+                    counter_pos.x > 100.0 && counter_pos.y < 300.0,
+                    "step 1 should anchor near default left panel fallback, got {counter_pos:?}"
+                );
+            }
+            2 => {
+                assert!(
+                    h.find_text_containing("ribbon").is_some()
+                        && h.find_text_containing("add text").is_some(),
+                    "step 2 coach mark should mention ribbon and add text"
+                );
+            }
+            3 => {
+                // With Inspector closed (Rect::NOTHING), step 3 uses default_right fallback
+                // on the right half rather than clamping +inf to min_x on the left.
+                assert!(
+                    counter_pos.x > 500.0,
+                    "step 3 should anchor near default right inspector fallback, got {counter_pos:?}"
+                );
+            }
+            _ => {}
         }
         for clipped in &shapes {
             if let egui::Shape::Text(text) = &clipped.shape
@@ -297,20 +376,35 @@ fn m50_s1_rough_edges_valign_base_slide_custom_size_welcome_and_shortcuts() {
             .any(|r| matches!(r, crate::EditorRequest::SetPreferences { .. })),
         "clicking Custom should not emit SetPreferences or alter dimensions"
     );
+    h.idle_frame();
+    assert!(
+        h.find_text("Custom").is_some(),
+        "combo should show Custom after clicking Custom"
+    );
+    assert!(
+        h.find_text("16:9 HD (1280 × 720)").is_none(),
+        "preset label should no longer be selected after clicking Custom"
+    );
     h.editor.ui.prefs.open = false;
 
     // 4. Start page Open tooltip does not say "desktop-only"
     h.editor.file_ops_available = false;
     h.editor.ui.show_welcome = true;
     h.idle_frame();
+    let open_tile = h
+        .last_widgets
+        .iter()
+        .find(|w| w.label.as_deref() == Some("Open…"))
+        .map(|w| w.bounds)
+        .expect("Start page Open… tile");
+    let open_tip = h
+        .probe_tooltip(open_tile.center())
+        .expect("hovering disabled Open… tile should show a tooltip");
     assert!(
-        !h.last_widgets.iter().any(|w| {
-            w.label
-                .as_deref()
-                .is_some_and(|l| l.contains("desktop-only"))
-        }),
-        "Start page should not show stale 'desktop-only' wording"
+        !open_tip.contains("desktop-only"),
+        "Start page Open… tooltip should not show stale 'desktop-only' wording: {open_tip:?}"
     );
+    assert_eq!(open_tip, "File open is unavailable in this host");
     h.editor.ui.show_welcome = false;
 
     // 5. Shortcuts dialog is localized and includes newly added shortcuts
@@ -318,6 +412,20 @@ fn m50_s1_rough_edges_valign_base_slide_custom_size_welcome_and_shortcuts() {
     h.editor.ui.show_shortcuts_dialog = true;
     h.idle_frame();
     assert!(h.find_text("⟦Keyboard shortcuts⟧").is_some());
+    assert!(h.find_text("⟦View & canvas⟧").is_some());
+    assert!(h.find_text("⟦Collapse or expand ribbon⟧").is_some());
+    assert_eq!(
+        crate::menu::format_shortcut("Ctrl + Drag", true, |_| true),
+        "⌘Drag"
+    );
+    assert_eq!(
+        crate::menu::format_shortcut("Alt + Drag", true, |_| true),
+        "⌥Drag"
+    );
+    assert_eq!(
+        crate::menu::format_shortcut("Ctrl + Drag", false, |_| true),
+        "Ctrl+Drag"
+    );
 
     let groups = crate::shortcuts::build_shortcut_groups();
     let all_shortcuts: Vec<&str> = groups
