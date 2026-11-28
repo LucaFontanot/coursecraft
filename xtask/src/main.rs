@@ -12,13 +12,15 @@
 //! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline),
 //! `story-schema` (census of `.story` samples), `story-catalog` (sync or
 //! `--check` the `.story` field catalog) and `story-model` (generate or `--check` the
-//! typed `.story` model, or `--verify` it against a sample folder).
+//! typed `.story` model, or `--verify` it against a sample folder) and `story-import`
+//! (snapshot the import of a sample folder, or compare it with a snapshot).
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod mock_ai;
 mod mock_lrs;
 mod story_catalog;
+mod story_import;
 mod story_model;
 
 use std::fmt::Write as _;
@@ -824,9 +826,6 @@ fn format_wasm_size_section(dist: &Path) -> String {
     out
 }
 
-/// `cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]`: census every
-/// `.story` under a local sample folder and write `census.md` and `census.json`
-/// (default `docs/formats/story/schema/`). Sample names are never printed or written.
 /// Every `.story` file under `folder`, sorted.
 fn story_files(folder: std::path::PathBuf) -> Result<Vec<std::path::PathBuf>, String> {
     let mut files = Vec::new();
@@ -852,6 +851,9 @@ fn story_files(folder: std::path::PathBuf) -> Result<Vec<std::path::PathBuf>, St
     Ok(files)
 }
 
+/// `cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]`: census every
+/// `.story` under a local sample folder and write `census.md` and `census.json`
+/// (default `docs/formats/story/schema/`). Sample names are never printed or written.
 fn story_schema(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut folder: Option<std::path::PathBuf> = None;
     let mut out = std::path::PathBuf::from("docs/formats/story/schema");
@@ -923,6 +925,9 @@ fn main() -> ExitCode {
         "story-schema" => story_schema(std::env::args().skip(2))
             .map_err(|e| eprintln!("story-schema: {e}"))
             .is_ok(),
+        "story-import" => story_import::run(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-import: {e}"))
+            .is_ok(),
         "story-model" => story_model::run(std::env::args().skip(2))
             .map_err(|e| eprintln!("story-model: {e}"))
             .is_ok(),
@@ -970,7 +975,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai|story-schema|story-catalog|story-model>"
+                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai|story-schema|story-catalog|story-model|story-import>"
             );
             false
         }
