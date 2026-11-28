@@ -1392,17 +1392,17 @@ token_enum! {
 }
 
 element! {
-    /// `<string>`: ❓ Not studied yet.
+    /// `<string>`: One player string in the course language; the feedback titles name a feedback layer's title.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: parsed.
     ///
     /// Text: ❓ Not studied yet. (❓)
     ///
     /// Inside: `strings`.
     StringEl = "string" {
-        /// `@id`: ❓ Not studied yet.
+        /// `@id`: Which string (`KnownPlayerString.…`)
         ///
-        /// ❓ Import: ignored. Seen as: text, token.
+        /// 🟡 Import: parsed. Seen as: text, token.
         id: String = "id",
         /// `@products`: ❓ Not studied yet.
         ///

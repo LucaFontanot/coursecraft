@@ -17,16 +17,20 @@ use crate::{EngineError, Result, Session};
 /// `insert_question` defaults.
 pub(super) fn default_multiple_choice_question() -> Question {
     Question {
+        entrance: None,
+        timing: Default::default(),
         kind: QuestionKind::MultipleChoice,
         prompt: "Enter question prompt here".to_owned(),
         choices: vec![
             Choice {
+                feedback_layer: None,
                 id: "a".to_owned(),
                 text: "Choice 1".to_owned(),
                 correct: true,
                 points: 0,
             },
             Choice {
+                feedback_layer: None,
                 id: "b".to_owned(),
                 text: "Choice 2".to_owned(),
                 correct: false,
@@ -807,6 +811,7 @@ fn push_choice(choices: &mut Vec<Choice>, label: &str, correct: bool) {
     let n = choices.len().saturating_add(1);
     let id = fresh_choice_id(choices);
     choices.push(Choice {
+        feedback_layer: None,
         id,
         text: format!("{label} {n}"),
         correct,
@@ -871,12 +876,14 @@ pub(super) fn apply_question_kind(
         QuestionKind::TrueFalse => {
             q.choices = vec![
                 Choice {
+                    feedback_layer: None,
                     id: "true".into(),
                     text: "True".into(),
                     correct: true,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "false".into(),
                     text: "False".into(),
                     correct: false,
@@ -1003,30 +1010,35 @@ pub(super) fn apply_question_kind(
         QuestionKind::Likert => {
             q.choices = vec![
                 Choice {
+                    feedback_layer: None,
                     id: "1".into(),
                     text: "Strongly disagree".into(),
                     correct: false,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "2".into(),
                     text: "Disagree".into(),
                     correct: false,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "3".into(),
                     text: "Neutral".into(),
                     correct: false,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "4".into(),
                     text: "Agree".into(),
                     correct: false,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "5".into(),
                     text: "Strongly agree".into(),
                     correct: false,

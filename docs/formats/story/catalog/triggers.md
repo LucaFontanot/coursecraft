@@ -184,7 +184,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@event` = `OnNextButtonClick` | 241 (17) | with `<frame>@actionG`, `<other>@cuePoint`, `<shape>@setstateop` | Player Next button; a plain jump to the next slide is dropped (the player does it), other actions are reported | ✅ | mapped |
 | `@event` = `OnEnd` | 132 (7) |  | Timeline ends → `timeline_ends` | ✅ | mapped |
 | `@event` = `OnMediaComplete` | 81 (4) | with `<audio>@playG`, `<video>@playG` | Owner media ends → `media_ends` | ✅ | mapped |
-| `@event` = `OnStateChange` | 72 (4) | with `<shape>@stateName`, `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Owner changes state → `state_changes` | ✅ | mapped |
+| `@event` = `OnStateChange` | 72 (4) | with `<shape>@stateName`, `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | The one object in `<shape>›stateLst` (else the owner) changes state → `state_changes`; a question's choices becoming Selected → `choice_selected`; several other objects are reported | ✅ | mapped |
 | `@event` = `OnAnimationComplete` | 62 (5) | with `<other>@animationG`, `<sldLayer>@showG` | Owner's animation `other@animationG` completes → `animation_completes` | ✅ | mapped |
 | `@event` = `OnDrop` | 31 (2) | with `<other>@cuePoint`, `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Drag item dropped on a target (`shape` drop lists) | 🟡 | reported |
 | `@event` = `OnIntersect` | 28 (2) | with `<sldLayer>@showG` | Object starts to overlap another (`intersectLst`) | 🟡 | reported |
@@ -378,13 +378,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@setStateG` | 2427 (19) | guid | Object whose state changes | ✅ | parsed |
 | `@setStateName` | 9150 (28) | bool, empty, int, text, token [0.0 … 100.0] | State to change to (Normal when empty) | ✅ | mapped |
 | `@setstateop` | 3298 (7) | token | State operation | ❓ | ignored |
-| `@stateInclude` | 9150 (28) | token | Whether all or any listed states match | 🟡 | ignored |
+| `@stateInclude` | 9150 (28) | token | Whether all or any listed objects must be in the state | 🟡 | ignored |
 | `@stateInclude` = `all` | 9081 (28) |  | All of them | 🟡 | ignored |
 | `@stateInclude` = `any` | 69 (2) | with `@setStateG`, `@setStateName`, `@setstateop`, `@stateName` | Any of them | 🟡 | ignored |
-| `@stateName` | 9150 (28) | empty, text, token | State watched by `OnStateChange` | 🟡 | ignored |
-| `@statesNot` | 9150 (28) | token | State test negation | 🟡 | ignored |
-| `@statesNot` = `are` | 9149 (28) |  | Is in the state | 🟡 | ignored |
-| `@statesNot` = `not` | 1 (1) | with `@stateName` | Is not in the state | 🟡 | ignored |
+| `@stateName` | 9150 (28) | empty, text, token | State watched by `OnStateChange` → `to`; a question's choices becoming Selected → `choice_selected` | ✅ | mapped |
+| `@statesNot` | 9150 (28) | token | State test negation; a negated watch keeps no `to` | ✅ | mapped |
+| `@statesNot` = `are` | 9149 (28) |  | Is in the state | ✅ | mapped |
+| `@statesNot` = `not` | 1 (1) | with `@stateName` | Is not in the state | ✅ | mapped |
 
 ### `shapeState`
 

@@ -84,9 +84,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         labeled_by: Guid = "labeledBy",
-        /// `@layoutG`: Layout the surface is made from, by the layout's `internalG` (or `g`)
+        /// `@layoutG`: Layout the surface is made from, by the layout's `internalG` (or `g`). A layout other than the slide's draws its own objects under the layer's and its placeholders shape the layer's text.
         ///
-        /// ✅ Import: parsed. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         layout_g: Guid = "layoutG",
         /// `@modal`: Block clicks on the base layer → `prevent_base_clicks`.
         ///

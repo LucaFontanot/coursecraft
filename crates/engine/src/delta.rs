@@ -3320,9 +3320,12 @@ mod tests {
         // 9. question
         assert_slide_fields_roundtrip(&base, |s| {
             s.question = Some(Question {
+                entrance: None,
+                timing: Default::default(),
                 kind: QuestionKind::MultipleChoice,
                 prompt: "2 + 2?".to_owned(),
                 choices: vec![Choice {
+                    feedback_layer: None,
                     id: "a".to_owned(),
                     text: "4".to_owned(),
                     correct: true,

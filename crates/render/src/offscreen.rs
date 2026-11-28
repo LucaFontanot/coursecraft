@@ -390,6 +390,9 @@ fn rasterise_triangle(
 ///
 /// # Errors
 /// Returns [`RenderError::Other`] if the egui context fails to produce a valid frame.
+/// Clock step when a player-mode render ticks to its time.
+const RENDER_TICK_MS: u32 = 50;
+
 pub fn render_ui(
     width: u32,
     height: u32,
@@ -621,8 +624,13 @@ pub fn render_slide_rgba(
 
         let duration = slide.duration_ms;
         let target_ms = opts.at_ms.unwrap_or(duration).min(duration);
-        if target_ms > 0 {
-            player.handle(&Input::Tick { ms: target_ms });
+        // Step like a playing player does: a path or animation a trigger starts
+        // part-way through then runs for the time that is left.
+        let mut at = 0;
+        while at < target_ms {
+            let step = (target_ms - at).min(RENDER_TICK_MS);
+            player.handle(&Input::Tick { ms: step });
+            at += step;
         }
 
         let mut extra_items = Vec::new();

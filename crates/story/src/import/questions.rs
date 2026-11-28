@@ -2,12 +2,15 @@
 //! response question becomes the slide's question. Other kinds stay as plain objects
 //! and are reported.
 
+use std::collections::HashMap;
+
 use serde_json::{Map, Value, json};
 
 use super::context::Ctx;
 use super::objects::{self, SlideCx};
 use super::text;
-use super::values::{elements, g, guid, n};
+use super::timeline;
+use super::values::{elements, first_child, g, guid, n};
 use crate::NoteKind;
 use crate::model::{
     ChildLst, Element, FmtText, G, IntrProps, Item, Plain, Radio, ScoreData, StateLst, Text, raw,
@@ -16,11 +19,14 @@ use crate::model::{
 /// The slide's question, read from its `…Intr` object and the `radio` choices that
 /// name it as parent. The prompt box stays on the slide in its own style and place;
 /// the player then lays out only the answer rows.
+/// `choices` receives each choice's id by the GUID of its `radio`, for triggers
+/// that watch the choices.
 pub(crate) fn convert(
     cx: &mut Ctx<'_>,
     scx: &SlideCx<'_>,
     root: &Item,
     base: &[Value],
+    choices_by_guid: &mut HashMap<String, String>,
 ) -> Option<Value> {
     let shapes = root.child("shapeLst")?;
     let intr = shapes.elements().find(|e| e.local().ends_with("Intr"))?;
@@ -53,15 +59,27 @@ pub(crate) fn convert(
             .position(|g| Some(g.as_str()) == raw(&r.g))
             .unwrap_or(usize::MAX)
     });
+    let props = intr.first::<IntrProps>();
+    let by_choice = props.and_then(|p| raw(&p.feedbk)) == Some("choice");
     let mut choices = Vec::new();
     for (i, r) in radios.iter().take(20).enumerate() {
         let text = choice_text(scx, r);
-        let correct = r
-            .first::<ScoreData>()
-            .is_some_and(|d| raw(&d.correct) == Some("true"));
-        choices.push(
-            json!({ "id": format!("c{}", i.saturating_add(1)), "text": text, "correct": correct }),
-        );
+        let score = r.first::<ScoreData>();
+        let correct = score.is_some_and(|d| raw(&d.correct) == Some("true"));
+        let id = format!("c{}", i.saturating_add(1));
+        if let Some(rg) = raw(&r.g) {
+            choices_by_guid.insert(rg.to_string(), id.clone());
+        }
+        let mut c = json!({ "id": id, "text": text, "correct": correct });
+        if by_choice
+            && let Some(layer) = score
+                .and_then(|d| g(&d.feed_bk_g))
+                .and_then(|g| scx.ids.get(g))
+                .filter(|id| id.starts_with("layer"))
+        {
+            c["feedback_layer"] = json!(layer);
+        }
+        choices.push(c);
     }
     // Scored by choice: a choice worth points is a correct one.
     if !choices.iter().any(|c| c["correct"] == json!(true)) {
@@ -92,7 +110,6 @@ pub(crate) fn convert(
         );
         return None;
     }
-    let props = intr.first::<IntrProps>();
     let title_g = props.and_then(|p| g(&p.title_box_g));
     let mut prompt = String::new();
     let mut prompt_object = None;
@@ -118,6 +135,31 @@ pub(crate) fn convert(
     }
     // The answer rows sit where the question's choice list does.
     q.insert("frame".into(), objects::frame(intr));
+    // They show when the first choice does, with the list's entrance (its own, else
+    // the one its layout placeholder gives).
+    let start = radios
+        .iter()
+        .filter_map(|r| raw(&r.g))
+        .filter_map(|g| shapes.elements().find(|e| e.attr("g") == Some(g)))
+        .filter_map(|e| timeline::timing(e).and_then(|t| t.get("start_ms").and_then(Value::as_u64)))
+        .min()
+        .unwrap_or(0);
+    if start > 0 {
+        q.insert("timing".into(), json!({ "start_ms": start }));
+    }
+    let entrance = intr
+        .child("animEffect")
+        .and_then(|a| a.child("entr"))
+        .and_then(first_child)
+        .or_else(|| {
+            interaction_placeholder(scx)
+                .and_then(|ph| ph.child("animEffect"))
+                .and_then(|a| a.child("entr"))
+                .and_then(first_child)
+        });
+    if let Some(effect) = entrance {
+        q.insert("entrance".into(), timeline::animation(cx, scx, effect));
+    }
     q.insert("kind".into(), json!(kind));
     q.insert(
         "prompt".into(),
@@ -153,6 +195,24 @@ pub(crate) fn convert(
         }
     }
     Some(Value::Object(q))
+}
+
+/// The layout placeholder a question's choice list is made from (`ph@type="text"`,
+/// `@subType="Interaction"`); the list names it by kind only.
+fn interaction_placeholder<'a>(scx: &SlideCx<'a>) -> Option<&'a Item> {
+    let mut found: Vec<&Item> = scx
+        .placeholders
+        .values()
+        .copied()
+        .filter(|ph| {
+            ph.child("ph").is_some_and(|p| {
+                p.attr("type") == Some("text") && p.attr("subType") == Some("Interaction")
+            })
+        })
+        .collect();
+    // One per layout in practice; pick a stable one if there are more.
+    found.sort_by_key(|ph| ph.attr("g"));
+    found.first().copied()
 }
 
 fn choice_text(scx: &SlideCx<'_>, r: &Radio) -> String {

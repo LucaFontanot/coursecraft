@@ -1529,6 +1529,7 @@ fn outline_question(q: &OutlineQuestion) -> Question {
         .iter()
         .enumerate()
         .map(|(i, c)| Choice {
+            feedback_layer: None,
             id: choice_id(i),
             text: c.text.clone(),
             correct: c.correct,
@@ -1816,7 +1817,7 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
             remap_object(a, r) && remap_object(b, r)
         }
         Event::TimerEnds { timer } => remap_object(timer, r),
-        Event::Submit => true,
+        Event::Submit | Event::ChoiceSelected { .. } => true,
     }
 }
 

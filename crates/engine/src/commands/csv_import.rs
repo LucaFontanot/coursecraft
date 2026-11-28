@@ -340,12 +340,14 @@ fn true_false(q: &mut ParsedQuestion, correct: &str, row: usize, problems: &mut 
     };
     q.choices = vec![
         Choice {
+            feedback_layer: None,
             id: "true".to_owned(),
             text: "True".to_owned(),
             correct: truth,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "false".to_owned(),
             text: "False".to_owned(),
             correct: !truth,
@@ -417,6 +419,7 @@ fn choice_question(
         .into_iter()
         .enumerate()
         .map(|(i, text)| Choice {
+            feedback_layer: None,
             id: choice_letter(i),
             text,
             correct: numbers.contains(&(i + 1)),

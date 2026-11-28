@@ -400,6 +400,13 @@ pub fn describe_event(event: &Event, slide: &Slide) -> String {
             object_name(slide, b)
         ),
         Event::Submit => "the user submits".to_owned(),
+        Event::ChoiceSelected { choice } => match choice
+            .as_deref()
+            .and_then(|id| slide.question.as_ref()?.choices.iter().find(|c| c.id == id))
+        {
+            Some(c) => format!("the user selects the choice \"{}\"", c.text),
+            None => "the user selects a choice".to_owned(),
+        },
         Event::AnimationCompletes { object, path } => match path {
             Some(p) => format!("{} finishes moving along {p}", object_name(slide, object)),
             None => format!("{}'s entrance finishes", object_name(slide, object)),
@@ -876,6 +883,7 @@ pub enum EventKindTag {
     ObjectsIntersect,
     ObjectsStopIntersecting,
     Submit,
+    ChoiceSelected,
     AnimationCompletes,
     MarkerOpened,
     MarkerClosed,
@@ -901,6 +909,7 @@ impl EventKindTag {
             Self::ObjectsIntersect => "Objects intersect",
             Self::ObjectsStopIntersecting => "Objects stop intersecting",
             Self::Submit => "User submits",
+            Self::ChoiceSelected => "User selects a choice",
             Self::AnimationCompletes => "Animation completes",
             Self::MarkerOpened => "Marker opens",
             Self::MarkerClosed => "Marker closes",
@@ -908,7 +917,7 @@ impl EventKindTag {
         }
     }
 
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 20] = [
         Self::Click,
         Self::HoverStart,
         Self::HoverEnd,
@@ -924,6 +933,7 @@ impl EventKindTag {
         Self::ObjectsIntersect,
         Self::ObjectsStopIntersecting,
         Self::Submit,
+        Self::ChoiceSelected,
         Self::AnimationCompletes,
         Self::MarkerOpened,
         Self::MarkerClosed,
@@ -1325,6 +1335,10 @@ impl TriggerFormState {
                 s.event_timer_object = timer.clone();
             }
             Event::Submit => s.event_tag = EventKindTag::Submit,
+            Event::ChoiceSelected { choice } => {
+                s.event_tag = EventKindTag::ChoiceSelected;
+                s.event_object = choice.clone().unwrap_or_default();
+            }
             Event::AnimationCompletes { object, path } => {
                 s.event_tag = EventKindTag::AnimationCompletes;
                 s.anim_complete_object = object.clone();
@@ -1568,6 +1582,9 @@ impl TriggerFormState {
                 b: self.event_intersect_other.clone(),
             },
             EventKindTag::Submit => Event::Submit,
+            EventKindTag::ChoiceSelected => Event::ChoiceSelected {
+                choice: Some(self.event_object.clone()).filter(|c| !c.is_empty()),
+            },
             EventKindTag::AnimationCompletes => {
                 if self.anim_complete_object.trim().is_empty() {
                     return Err("Target object cannot be empty".to_owned());
@@ -2490,7 +2507,8 @@ fn event_object_id(event: &Event) -> Option<&str> {
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
-        | Event::Submit => None,
+        | Event::Submit
+        | Event::ChoiceSelected { .. } => None,
     }
 }
 
@@ -3552,6 +3570,36 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
             });
         }
         EventKindTag::Submit => {}
+        EventKindTag::ChoiceSelected => {
+            let choices = slide
+                .question
+                .as_ref()
+                .map_or(&[][..], |q| q.choices.as_slice());
+            let label = |id: &str| {
+                choices
+                    .iter()
+                    .find(|c| c.id == id)
+                    .map_or_else(|| tl!("Any choice").to_string(), |c| c.text.clone())
+            };
+            trigger_row(ui, "Choice", |ui| {
+                tall_combo(ui, "event_choice_combo")
+                    .selected_text(label(&form.event_object))
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut form.event_object,
+                            String::new(),
+                            tl!("Any choice"),
+                        );
+                        for c in choices {
+                            ui.selectable_value(
+                                &mut form.event_object,
+                                c.id.clone(),
+                                c.text.clone(),
+                            );
+                        }
+                    });
+            });
+        }
         EventKindTag::AnimationCompletes => {
             trigger_row(ui, "Object", |ui| {
                 tall_combo(ui, "event_anim_complete_obj_combo")

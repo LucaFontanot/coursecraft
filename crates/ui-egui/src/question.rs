@@ -97,6 +97,10 @@ pub struct QuestionState {
     pub frame: Option<coursecraft_course::Rect>,
     /// The object that shows the prompt, kept as authored; the panel does not edit it.
     pub prompt_object: Option<String>,
+    /// When the answer rows show; kept as loaded (no editor for it yet).
+    pub timing: coursecraft_course::Timing,
+    /// How the answer rows appear; kept as loaded (no editor for it yet).
+    pub entrance: Option<coursecraft_course::Animation>,
     pub selected_region: Option<String>,
 
     /// Prompt field rect for headless tests.
@@ -140,6 +144,8 @@ impl Default for QuestionState {
             correct_when: None,
             frame: None,
             prompt_object: None,
+            timing: coursecraft_course::Timing::default(),
+            entrance: None,
             selected_region: None,
             prompt_edit_rect: None,
             scroll_offset_y: 0.0,
@@ -199,6 +205,8 @@ impl QuestionState {
             self.correct_when = q.correct_when.clone();
             self.frame = q.frame;
             self.prompt_object.clone_from(&q.prompt_object);
+            self.timing = q.timing;
+            self.entrance.clone_from(&q.entrance);
             if let Some(ref r_id) = self.selected_region {
                 if !q.regions.iter().any(|r| &r.id == r_id) {
                     self.selected_region = q.regions.first().map(|r| r.id.clone());
@@ -231,6 +239,8 @@ impl QuestionState {
             self.correct_when = None;
             self.frame = None;
             self.prompt_object = None;
+            self.timing = coursecraft_course::Timing::default();
+            self.entrance = None;
             self.selected_region = None;
         }
     }
@@ -263,6 +273,8 @@ impl QuestionState {
             correct_when: self.correct_when.clone(),
             frame: self.frame,
             prompt_object: self.prompt_object.clone(),
+            timing: self.timing,
+            entrance: self.entrance.clone(),
         }
     }
 }
@@ -813,6 +825,7 @@ fn show_choice_rows(
             let next_id = next_choice_id(&editor.ui.question.choices);
             let is_first = editor.ui.question.choices.is_empty();
             editor.ui.question.choices.push(Choice {
+                feedback_layer: None,
                 id: next_id,
                 text: String::new(),
                 correct: marks && is_first,
@@ -1159,6 +1172,7 @@ fn show_sequence(
             let next_id = next_choice_id(&editor.ui.question.choices);
             let label = format!("Item {}", n.saturating_add(1));
             editor.ui.question.choices.push(Choice {
+                feedback_layer: None,
                 id: next_id,
                 text: label,
                 correct: false,

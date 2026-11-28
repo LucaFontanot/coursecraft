@@ -608,6 +608,8 @@ fn t8_5_drag_drop_combos_fit_long_names_and_twelve_item_popup() {
     raw["scenes"][0]["slides"][0]["objects"] = serde_json::Value::Array(objs);
     course = serde_json::from_value(raw).expect("deserialize");
     course.scenes[0].slides[0].question = Some(coursecraft_course::Question {
+        entrance: None,
+        timing: Default::default(),
         kind: QuestionKind::DragDrop,
         prompt: "Match each item".to_owned(),
         choices: vec![],

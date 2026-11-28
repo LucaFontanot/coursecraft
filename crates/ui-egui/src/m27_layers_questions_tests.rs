@@ -901,18 +901,21 @@ fn d8_1_mc_mr_tf_crud_scoring_modes_and_shuffle() {
     q_val.shuffle = true;
     q_val.choices = vec![
         coursecraft_course::Choice {
+            feedback_layer: None,
             id: "a".into(),
             text: "Opt A".into(),
             correct: true,
             points: 5,
         },
         coursecraft_course::Choice {
+            feedback_layer: None,
             id: "b".into(),
             text: "Opt B".into(),
             correct: false,
             points: -2,
         },
         coursecraft_course::Choice {
+            feedback_layer: None,
             id: "c".into(),
             text: "Opt C".into(),
             correct: false,
@@ -1599,6 +1602,7 @@ fn d8_6_freeform_and_survey_kinds_likert_short_answer_essay() {
     let l_slide = insert_question_slide(&mut h, "likert");
     let mut choices: Vec<coursecraft_course::Choice> = (1..=11)
         .map(|i| coursecraft_course::Choice {
+            feedback_layer: None,
             id: format!("c{i}"),
             text: format!("Scale {i}"),
             correct: false,
@@ -1622,6 +1626,7 @@ fn d8_6_freeform_and_survey_kinds_likert_short_answer_essay() {
         )
         .expect("likert 11");
     choices.push(coursecraft_course::Choice {
+        feedback_layer: None,
         id: "c12".into(),
         text: "Scale 12".into(),
         correct: false,

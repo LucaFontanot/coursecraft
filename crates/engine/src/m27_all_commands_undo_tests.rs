@@ -138,6 +138,8 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
 
 fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
     Question {
+        entrance: None,
+        timing: Default::default(),
         kind,
         prompt: prompt.into(),
         choices: Vec::new(),
@@ -328,12 +330,14 @@ fn fixture_session() -> Session {
     let mut bq = make_empty_question(QuestionKind::TrueFalse, "Is Rust safe?");
     bq.choices = vec![
         Choice {
+            feedback_layer: None,
             id: "t".into(),
             text: "True".into(),
             correct: true,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "f".into(),
             text: "False".into(),
             correct: false,
@@ -729,12 +733,14 @@ fn fixture_session() -> Session {
     let mut q_mc = make_empty_question(QuestionKind::MultipleChoice, "Pick A");
     q_mc.choices = vec![
         Choice {
+            feedback_layer: None,
             id: "c1".into(),
             text: "A".into(),
             correct: true,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "c2".into(),
             text: "B".into(),
             correct: false,
@@ -773,18 +779,21 @@ fn fixture_session() -> Session {
     let mut q_seq = make_empty_question(QuestionKind::Sequence, "Order");
     q_seq.choices = vec![
         Choice {
+            feedback_layer: None,
             id: "sq1".into(),
             text: "First".into(),
             correct: true,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "sq2".into(),
             text: "Second".into(),
             correct: true,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "sq3".into(),
             text: "Third".into(),
             correct: true,

@@ -2375,6 +2375,38 @@ impl<'c> Player<'c> {
         )
     }
 
+    /// Sample the current slide question's entrance on the base timeline, over its
+    /// `frame` (the whole slide when it has none). `None` while the answer rows
+    /// are not on screen: before `timing.start_ms`, after `timing.end_ms`, or while
+    /// a layer hides base objects.
+    #[must_use]
+    pub fn sample_question(&self) -> Option<ObjectSample> {
+        let slide = self.current_slide()?;
+        let question = slide.question.as_ref()?;
+        if self.base_objects_hidden() {
+            return None;
+        }
+        let size = self.course.slide_size;
+        let frame = question.frame.unwrap_or(coursecraft_course::Rect {
+            x: 0.0,
+            y: 0.0,
+            w: size.w as f32,
+            h: size.h as f32,
+        });
+        sample_timed_anim_fields(
+            question.timing,
+            frame,
+            question.entrance.as_ref(),
+            None,
+            &[],
+            self.st.base.ms,
+            slide.duration_ms,
+            size,
+            (0, 1),
+            self.reduced_motion(),
+        )
+    }
+
     /// Sample a slide master object's entrance, exit, and emphasis animations
     /// on the current slide's base timeline.
     ///

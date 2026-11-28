@@ -825,7 +825,8 @@ fn event_references_target(event: &Event, target_id: &str) -> bool {
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
-        | Event::Submit => false,
+        | Event::Submit
+        | Event::ChoiceSelected { .. } => false,
     }
 }
 

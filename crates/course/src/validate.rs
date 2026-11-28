@@ -4080,6 +4080,22 @@ fn check_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, e: &Event) {
                 cx.warn("submit trigger on a slide without a question never fires");
             }
         }
+        Event::ChoiceSelected { choice } => match &slide.question {
+            None => {
+                if !cx.skip_warnings {
+                    cx.warn("choice_selected trigger on a slide without a question never fires");
+                }
+            }
+            Some(q) => {
+                if let Some(id) = choice
+                    && !q.choices.iter().any(|c| &c.id == id)
+                {
+                    cx.err(format!(
+                        "choice {id:?} is not a choice of this slide's question"
+                    ));
+                }
+            }
+        },
         Event::AnimationCompletes { object, path } => {
             if check_object_ref(cx, slide, object).is_some()
                 && let (Some(path_id), Some((obj, _))) = (path, slide.object(object))
@@ -4925,7 +4941,12 @@ fn check_question(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
 }
 
 fn check_question_layers(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
-    for l in [&q.correct_layer, &q.incorrect_layer].into_iter().flatten() {
+    let by_choice = q.choices.iter().filter_map(|c| c.feedback_layer.as_ref());
+    for l in [&q.correct_layer, &q.incorrect_layer]
+        .into_iter()
+        .flatten()
+        .chain(by_choice)
+    {
         check_layer_ref(cx, slide, l);
         if cx.should_stop() {
             return;
@@ -4940,6 +4961,12 @@ fn check_question_layers(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
             slide.id
         ));
     }
+    if let Some(end) = q.timing.end_ms
+        && end <= q.timing.start_ms
+    {
+        cx.err("question timing end_ms must be after start_ms");
+    }
+    check_animations(cx, q.entrance.as_ref(), None, &[], "a question");
     if !cx.skip_warnings
         && let Some(id) = &q.prompt_object
         && !matches!(slide.object(id), Some((_, None)))

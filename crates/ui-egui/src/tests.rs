@@ -157,12 +157,14 @@ fn piece_1d_to_question_carries_per_answer_scoring_and_choice_points() {
         prompt: "p".to_owned(),
         choices: vec![
             Choice {
+                feedback_layer: None,
                 id: "a".to_owned(),
                 text: "x".to_owned(),
                 correct: true,
                 points: 5,
             },
             Choice {
+                feedback_layer: None,
                 id: "b".to_owned(),
                 text: "y".to_owned(),
                 correct: false,
@@ -3415,18 +3417,21 @@ fn adding_multiple_choice_question_with_choices_commits_question_set() {
         prompt: "You see a spill in the corridor. What do you do first?".to_owned(),
         choices: vec![
             Choice {
+                feedback_layer: None,
                 id: "a".to_owned(),
                 text: "Walk around it".to_owned(),
                 correct: false,
                 points: 0,
             },
             Choice {
+                feedback_layer: None,
                 id: "b".to_owned(),
                 text: "Clean it or mark it, then report it".to_owned(),
                 correct: true,
                 points: 0,
             },
             Choice {
+                feedback_layer: None,
                 id: "c".to_owned(),
                 text: "Email facilities tomorrow".to_owned(),
                 correct: false,
@@ -3765,6 +3770,7 @@ fn question_tab_scrolls_with_mouse_wheel_in_small_window() {
             .question
             .choices
             .push(coursecraft_course::Choice {
+                feedback_layer: None,
                 id: String::new(),
                 text: "extra".into(),
                 correct: false,

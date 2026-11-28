@@ -162,7 +162,7 @@ Counted from the tables below; recount when a row changes.
 
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
-| Triggers: actions, events, conditions | `trigger.*` | ✅ | — |
+| Triggers: actions, events (including the learner picking a question choice), conditions | `trigger.*` | ✅ | — |
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
 | Variables | `variable.*` | ✅ | — |
 | Buttons, hotspots, markers | `object.add`, `object.set_marker`; no hotspot object yet (hotspot questions and the Hotspot reveal interaction only) | 🟡 | M38 |
@@ -223,7 +223,7 @@ Counted from the tables below; recount when a row changes.
 | Question banks, draw from bank | `bank.*` | ✅ | — |
 | Results slide | `results.insert` | ✅ | — |
 | Certificate slide | `certificate.insert` | ✅ (CourseCraft extra) | — |
-| Feedback by choice | | 🟡 verify | M41 |
+| Feedback by choice | `question.set` with `Choice.feedback_layer`: played and imported from `.story`; no field in the question form yet | 🟡 | M41 |
 | Scoring by choice | | 🟡 | M41 |
 | Insert Question dialog with filters and preview | new-slide popup | 🟡 | M38 |
 | Question form view (grid editor) | inspector | ⛔ | M41 |

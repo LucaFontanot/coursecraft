@@ -41,6 +41,8 @@ pub(crate) struct Ctx<'p> {
     copied: HashMap<String, String>,
     used_names: HashSet<String>,
     pub(crate) media: Vec<(String, Vec<u8>)>,
+    /// The player's own strings (`playerProps.xml` › `string@id`), by id.
+    pub(crate) player_strings: HashMap<String, String>,
 }
 
 impl<'p> Ctx<'p> {
@@ -57,6 +59,7 @@ impl<'p> Ctx<'p> {
             copied: HashMap::new(),
             used_names: HashSet::new(),
             media: Vec::new(),
+            player_strings: player_strings(pkg),
         }
     }
 
@@ -266,6 +269,32 @@ pub(crate) fn xml_part(pkg: &Package, part: &str) -> Result<Option<Item>, StoryE
                 message,
             }),
     }
+}
+
+/// The player's strings, translated to the course language, by `id`. Empty when
+/// the part is missing.
+fn player_strings(pkg: &Package) -> HashMap<String, String> {
+    let Some(props) = soft_part(pkg, "story/playerProps.xml") else {
+        return HashMap::new();
+    };
+    let mut out = HashMap::new();
+    let mut stack: Vec<(&Item, usize)> = vec![(&props, 0)];
+    while let Some((el, depth)) = stack.pop() {
+        if out.len() >= 2_000 {
+            break;
+        }
+        if el.local() == "string"
+            && let Some(id) = el.attr("id")
+        {
+            let text: String = el.text().chars().take(500).collect();
+            out.insert(id.to_string(), text);
+            continue;
+        }
+        if depth < 8 {
+            stack.extend(el.elements().map(|c| (c, depth + 1)));
+        }
+    }
+    out
 }
 
 /// An optional part: unreadable is the same as absent.

@@ -746,7 +746,7 @@ token_enum! {
 }
 
 element! {
-    /// `<feedbackTextBox>`: Feedback text → `text` object.
+    /// `<feedbackTextBox>`: Feedback text → `text` object. It sits where the layer layout's master placeholder of the same `ph@type` sits and takes its look; a title still holding the player's English default ("Correct", "Incorrect", "Thank you") shows the player's string for it.
     ///
     /// ✅ Import: mapped.
     ///
@@ -1194,13 +1194,13 @@ token_enum! {
 token_enum! {
     /// The values of `<intrProps>`'s `@feedbk`.
     IntrPropsFeedbk {
-        /// `intr`: ❓ Not studied yet.
+        /// `intr`: By question: correct and incorrect layers.
         ///
-        /// ❓ Import: ignored.
+        /// ✅ Import: mapped.
         Intr = "intr",
-        /// `none`: ❓ Not studied yet.
+        /// `none`: No feedback.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: ignored.
         None = "none",
     }
 }
@@ -1248,9 +1248,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         def_fb: Flag = "defFb",
-        /// `@feedbk`: ❓ Not studied yet.
+        /// `@feedbk`: How feedback is given; `choice` gives each choice its own layer.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         feedbk: IntrPropsFeedbk = "feedbk",
         /// `@incFbG`: Incorrect feedback layer → `incorrect_layer`.
         ///
@@ -2248,9 +2248,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: bool.
         correct: Flag = "correct",
-        /// `@feedBkG`: ❓ Not studied yet.
+        /// `@feedBkG`: The choice's own feedback layer, used when the question gives feedback by choice → `feedback_layer`.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         feed_bk_g: Guid = "feedBkG",
         /// `@pts`: Points; when no choice is marked correct, a choice worth points is correct.
         ///

@@ -889,3 +889,65 @@ fn a_table_keeps_its_grid_cell_looks_and_merges() {
             .all(|i| i.severity != coursecraft_course::Severity::Error)
     );
 }
+
+#[test]
+fn a_question_times_its_rows_gives_feedback_by_choice_and_enables_submit_on_a_pick() {
+    let plain_doc =
+        esc(r#"<Document><Content><Block><Span Text="Which one?" /></Block></Content></Document>"#);
+    let layout = format!(
+        r#"<ph g="phg"><loc l="0" t="0" r="100" b="20" /><text>{}</text><ph type="title" /><defaults font="Montserrat ExtraBold" sz="12"><foreClr><schemeClr val="lt1" /></foreClr></defaults></ph><ph g="phi"><loc l="0" t="0" r="100" b="20" /><animEffect><entr><fade dur="PT0.5S" /></entr></animEffect><ph type="text" subType="Interaction" /></ph>"#,
+        doc("Question Title", 12)
+    );
+    let radio = |g: &str, words: &str, correct: bool, layer: &str| {
+        format!(
+            r#"<radio g="{g}" name="Radio" parentG="q"><tmCtxLst><txtTmCtx start="2750" dur="2250" untilEnd="true" /></tmCtxLst><loc l="500" t="400" r="1600" b="470" /><text>{}</text><scoreData correct="{correct}" feedBkG="{layer}" /></radio>"#,
+            doc(words, 10)
+        )
+    };
+    let slide = format!(
+        r#"<textBox g="title" name="Title"><loc l="500" t="200" r="1700" b="300" /><text>{plain_doc}</text><ph g="phg" type="title" /><plain>Which one?</plain></textBox>
+<multiChoiceIntr g="q" name="Question"><loc l="506" t="370" r="1647" b="712" /><childLst><g>a</g><g>b</g></childLst><intrProps feedbk="choice" titleBoxG="title" attempts="one" corPts="1" /></multiChoiceIntr>{}{}
+<btn g="btn" name="Submit" initState="Disabled"><loc l="800" t="900" r="1000" b="960" /><trigLst><trig><data enabled="true" event="OnStateChange" action="changeShapeState"><shape setStateG="btn" setStateName="Normal" stateInclude="any" statesNot="are" stateName="Selected"><stateLst><g>a</g><g>b</g></stateLst></shape></data></trig></trigLst></btn>
+</shapeLst><sldLayerLst><feedBackLayer g="fa" name="Wrong"><shapeLst /></feedBackLayer><feedBackLayer g="fb" name="Right"><shapeLst /></feedBackLayer></sldLayerLst><shapeLst>"#,
+        radio("a", "First", false, "fa"),
+        radio("b", "Second", true, "fb")
+    );
+    let c = import_story(&themed_package_with("", "", ["", &layout, &slide]), "T")
+        .unwrap()
+        .course;
+    let s = &c.scenes[0].slides[0];
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(
+        q.timing.start_ms, 2750,
+        "the rows show with the first choice"
+    );
+    let entrance = q
+        .entrance
+        .as_ref()
+        .expect("the list placeholder's entrance");
+    assert_eq!(entrance.duration_ms, 500);
+    let layers: Vec<Option<&str>> = q
+        .choices
+        .iter()
+        .map(|c| c.feedback_layer.as_deref())
+        .collect();
+    let ids: Vec<&str> = s.layers.iter().map(|l| l.id.as_str()).collect();
+    assert_eq!(layers, [Some(ids[0]), Some(ids[1])], "feedback by choice");
+
+    let (title, _) = s.object(q.prompt_object.as_deref().unwrap()).unwrap();
+    let ObjectKind::Text { style, .. } = &title.kind else {
+        panic!("a text")
+    };
+    assert_eq!(
+        style.color.0, "#FFFFFF",
+        "unstyled text takes the placeholder's look"
+    );
+    assert!(style.font.contains("Montserrat"), "{}", style.font);
+
+    let pick = s
+        .triggers
+        .iter()
+        .find(|t| matches!(t.when, Event::ChoiceSelected { choice: None }))
+        .expect("watching the choices become Selected is picking a choice");
+    assert!(matches!(&pick.action, Action::ChangeState { state, .. } if state == "normal"));
+}

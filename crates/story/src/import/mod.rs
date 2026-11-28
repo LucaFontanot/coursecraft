@@ -115,6 +115,7 @@ pub(crate) fn run(
             &mut cx,
             root,
             masters.parts(layout).map(|(_, m, l)| (m, l)),
+            &|g| masters.parts(Some(g)).map(|(_, m, l)| (m, l)),
             n.saturating_add(1),
             &id,
             palette,

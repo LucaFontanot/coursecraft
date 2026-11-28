@@ -4,7 +4,7 @@
 //! A slide root is a `sld` or a `bankSld` and a layer a `sldLayer` or a
 //! `feedBackLayer`, so both are read by name; their parts are typed.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
@@ -72,10 +72,40 @@ fn own_triggers(el: &Item) -> impl Iterator<Item = &Trig> {
         .flat_map(|l| l.all::<Trig>())
 }
 
+/// A layout's placeholders by GUID.
+fn placeholders_of(layout: &Item) -> HashMap<&str, &Item> {
+    layout
+        .first::<ShapeLst>()
+        .into_iter()
+        .flat_map(|l| l.children.iter())
+        .filter(|i| i.get::<Ph>().is_some())
+        .filter_map(|ph| guid(ph, "g").map(|g| (g, ph)))
+        .collect()
+}
+
+/// A master's placeholders by kind (`ph@type`); the first of each kind wins.
+fn placeholders_by_kind(master: &Item) -> HashMap<&str, &Item> {
+    let mut out = HashMap::new();
+    for ph in master
+        .first::<ShapeLst>()
+        .into_iter()
+        .flat_map(|l| l.children.iter())
+    {
+        if let Some(kind) = ph.child("ph").and_then(|p| p.attr("type")) {
+            out.entry(kind).or_insert(ph);
+        }
+    }
+    out
+}
+
+/// `layout_of` finds a master and layout part by the GUID a slide or layer names
+/// the layout by.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn convert<'a>(
     cx: &mut Ctx<'_>,
     root: &'a Item,
     parts: Option<(&'a Item, &'a Item)>,
+    layout_of: &dyn Fn(&str) -> Option<(&'a Item, &'a Item)>,
     slide_no: usize,
     id: &str,
     palette: &'a Palette,
@@ -83,16 +113,7 @@ pub(crate) fn convert<'a>(
 ) -> Value {
     let mut scx = SlideCx::new(slide_no, palette, fonts);
     if let Some((_, layout)) = parts {
-        for ph in layout
-            .first::<ShapeLst>()
-            .into_iter()
-            .flat_map(|l| l.children.iter())
-            .filter(|i| i.get::<Ph>().is_some())
-        {
-            if let Some(g) = guid(ph, "g") {
-                scx.placeholders.insert(g, ph);
-            }
-        }
+        scx.placeholders = placeholders_of(layout);
     }
     if root.local() == "bankSld" {
         cx.report.note(
@@ -111,8 +132,27 @@ pub(crate) fn convert<'a>(
         layer_ids.push(scx.new_id("layer", guid(l, "g")));
     }
     let mut layer_objects: Vec<Vec<Value>> = Vec::new();
+    let slide_layout = guid(root, "layoutG");
     for (i, l) in layer_els.iter().enumerate() {
-        layer_objects.push(objects::surface(cx, &mut scx, l.child("shapeLst"), Some(i)));
+        // A layer on a layout of its own (a feedback layer, say) draws that layout's
+        // objects under its own, and its placeholders shape the layer's text.
+        let own_layout = guid(l, "layoutG")
+            .filter(|g| Some(*g) != slide_layout)
+            .and_then(layout_of);
+        let mut objs = Vec::new();
+        let saved = own_layout.map(|(master, lay)| {
+            scx.skip_placeholders = true;
+            objs = objects::surface(cx, &mut scx, lay.child("shapeLst"), Some(i));
+            scx.skip_placeholders = false;
+            scx.master_placeholders = placeholders_by_kind(master);
+            std::mem::replace(&mut scx.placeholders, placeholders_of(lay))
+        });
+        objs.extend(objects::surface(cx, &mut scx, l.child("shapeLst"), Some(i)));
+        if let Some(p) = saved {
+            scx.placeholders = p;
+            scx.master_placeholders.clear();
+        }
+        layer_objects.push(objs);
         for trig in own_triggers(l) {
             scx.triggers.push(PendingTrigger {
                 layer: Some(i),
@@ -147,10 +187,15 @@ pub(crate) fn convert<'a>(
         timeline::attach_paths(cx, &mut scx, &mut surfaces);
     }
 
-    let question = questions::convert(cx, &scx, root, &base);
+    let mut choices = HashMap::new();
+    let question = questions::convert(cx, &scx, root, &base, &mut choices);
+    if question.is_none() {
+        choices.clear();
+    }
     let info = SlideInfo {
         layer_ids: &layer_ids,
         has_question: question.is_some(),
+        choices: &choices,
     };
     let pending = std::mem::take(&mut scx.triggers);
     let mut base_triggers = Vec::new();

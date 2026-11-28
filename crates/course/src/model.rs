@@ -4597,6 +4597,14 @@ pub struct Timing {
     pub end_ms: Option<u32>,
 }
 
+impl Timing {
+    /// From the start of the timeline to its end.
+    #[must_use]
+    pub fn is_whole(&self) -> bool {
+        self.start_ms == 0 && self.end_ms.is_none()
+    }
+}
+
 /// Maximum number of emphasis animations on a single object.
 pub const MAX_EMPHASIS_PER_OBJECT: usize = 16;
 
@@ -4843,6 +4851,13 @@ pub enum Event {
     },
     /// The learner presses Submit on a question slide.
     Submit,
+    /// The learner selects one of the slide question's choices (multiple choice,
+    /// multiple response, true/false, Likert). `choice: None` = any choice.
+    /// Clearing a choice does not fire it.
+    ChoiceSelected {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        choice: Option<String>,
+    },
     /// An object's entrance animation or motion path finishes.
     AnimationCompletes {
         object: String,
@@ -5121,6 +5136,14 @@ pub struct Question {
     /// Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_object: Option<String>,
+    /// When the answer rows show on the base timeline. Omitted when they show from
+    /// the start of the slide to its end.
+    #[serde(default, skip_serializing_if = "Timing::is_whole")]
+    pub timing: Timing,
+    /// How the answer rows appear, played as one block over `frame`. Omitted when
+    /// they just show.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entrance: Option<Animation>,
 }
 
 fn default_points() -> u32 {
@@ -5216,6 +5239,11 @@ pub struct Choice {
     pub correct: bool,
     #[serde(default, skip_serializing_if = "is_zero_i32")]
     pub points: i32,
+    /// Layer shown when this choice is submitted, in place of the question's
+    /// correct or incorrect layer (feedback by choice). Multiple choice and
+    /// true/false only. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback_layer: Option<String>,
 }
 
 /// One row of a matching question. `id` identifies both the left item and its correct right.

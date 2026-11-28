@@ -254,7 +254,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 590 (4) |  | Feedback text → `text` object | ✅ | mapped |
+| (element) | 590 (4) |  | Feedback text → `text` object. It sits where the layer layout's master placeholder of the same `ph@type` sits and takes its look; a title still holding the player's English default ("Correct", "Incorrect", "Thank you") shows the player's string for it | ✅ | mapped |
 | `@acc` | 590 (4) | bool |  | ❓ | ignored |
 | `@autoFit` | 590 (4) | token |  | ❓ | ignored |
 | `@autoFit` = `def` | 584 (3) |  |  | ❓ | ignored |
@@ -403,9 +403,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@corFbG` | 126 (8) | guid | Correct feedback layer → `correct_layer` | ✅ | parsed |
 | `@corPts` | 126 (8) | int [1.0 … 10.0] | Points for a correct answer → `points` | ✅ | mapped |
 | `@defFb` | 126 (8) | bool |  | ❓ | ignored |
-| `@feedbk` | 126 (8) | token |  | ❓ | ignored |
-| `@feedbk` = `intr` | 41 (6) | with `@corFbG`, `@incFbG` |  | ❓ | ignored |
-| `@feedbk` = `none` | 16 (4) | with `@corFbG`, `@incFbG` |  | ❓ | ignored |
+| `@feedbk` | 126 (8) | token | How feedback is given; `choice` gives each choice its own layer | ✅ | mapped |
+| `@feedbk` = `intr` | 41 (6) | with `@corFbG`, `@incFbG` | By question: correct and incorrect layers | ✅ | mapped |
+| `@feedbk` = `none` | 16 (4) | with `@corFbG`, `@incFbG` | No feedback | 🟡 | ignored |
 | `@incFbG` | 126 (8) | guid | Incorrect feedback layer → `incorrect_layer` | ✅ | parsed |
 | `@incPts` | 126 (8) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@intrG` | 126 (8) | guid |  | ❓ | ignored |
@@ -712,7 +712,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 370 (4) |  | Scoring of a choice | ✅ | mapped |
 | `@correct` | 370 (4) | bool | Correct choice → `correct` | ✅ | mapped |
-| `@feedBkG` | 370 (4) | guid |  | ❓ | ignored |
+| `@feedBkG` | 370 (4) | guid | The choice's own feedback layer, used when the question gives feedback by choice → `feedback_layer` | ✅ | mapped |
 | `@pts` | 370 (4) | int [0.0 … 5.0] | Points; when no choice is marked correct, a choice worth points is correct | ✅ | mapped |
 | `@showFeedBk` | 370 (4) | bool |  | ❓ | ignored |
 | `@shuffle` | 370 (4) | bool | Shuffled with the others | 🟡 | ignored |

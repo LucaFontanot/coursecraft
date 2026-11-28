@@ -805,8 +805,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4772 (28) |  |  | ❓ | ignored |
-| `@id` | 4772 (28) | text, token |  | ❓ | ignored |
+| (element) | 4772 (28) |  | One player string in the course language; the feedback titles name a feedback layer's title | 🟡 | parsed |
+| `@id` | 4772 (28) | text, token | Which string (`KnownPlayerString.…`) | 🟡 | parsed |
 | `@products` | 4772 (28) | empty, token |  | ❓ | ignored |
 | `@products` = `` | 2213 (28) |  |  | ❓ | ignored |
 | `@products` = `sl,qm` | 1093 (28) |  |  | ❓ | ignored |

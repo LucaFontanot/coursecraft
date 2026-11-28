@@ -60,7 +60,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@id` | 359 (7) | int [1.0 … 4.0] | Small index within the parent | 🟡 | ignored |
 | `@isDrawingThemeUpgraded` | 359 (7) | bool | Editor upgrade marker | 🟡 | ignored |
 | `@labeledBy` | 292 (3) | guid | Accessibility links | 🟡 | ignored |
-| `@layoutG` | 359 (7) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
+| `@layoutG` | 359 (7) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`). A layout other than the slide's draws its own objects under the layer's and its placeholders shape the layer's text | ✅ | mapped |
 | `@modal` | 359 (7) | bool | Block clicks on the base layer → `prevent_base_clicks` | ✅ | mapped |
 | `@name` | 359 (7) | empty, text | Layer name → `name` | ✅ | mapped |
 | `@pause` | 359 (7) | bool | Pause the base timeline while shown → `pause_base_timeline` | ✅ | mapped |

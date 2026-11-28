@@ -14678,3 +14678,58 @@ fn m49_s4_next_wake_ms_wakes_for_master_animations() {
     p.handle(&Input::Tick { ms: 3600 });
     assert_eq!(p.next_wake_ms(), Some(0));
 }
+
+#[test]
+fn choices_wait_for_their_timing_fire_choice_selected_and_give_feedback_by_choice() {
+    let mut c = true_false_course();
+    {
+        let slide = c.slide_mut("s-quiz").expect("quiz slide");
+        for id in ["fb-true", "fb-false", "picked"] {
+            slide.layers.push(
+                serde_json::from_value(serde_json::json!({ "id": id, "name": id }))
+                    .expect("a layer"),
+            );
+        }
+        slide.triggers.push(
+            serde_json::from_value(serde_json::json!({
+                "action": { "action": "show_layer", "layer": "picked" },
+                "when": { "event": "choice_selected", "choice": "false" }
+            }))
+            .expect("a trigger"),
+        );
+        let question = slide.question.as_mut().expect("question");
+        question.timing.start_ms = 1000;
+        question.correct_layer = Some("fb-true".into());
+        for choice in &mut question.choices {
+            choice.feedback_layer = Some(format!("fb-{}", choice.id));
+        }
+    }
+
+    let mut p = open_quiz(&c);
+    let early = p.handle(&Input::SelectChoice {
+        choice: "false".into(),
+    });
+    assert!(
+        messages(&early).iter().any(|m| m.contains("not on screen")),
+        "{early:?}"
+    );
+    assert!(p.state().selected.is_empty());
+
+    p.handle(&Input::Tick { ms: 1000 });
+    let picked = p.handle(&Input::SelectChoice {
+        choice: "false".into(),
+    });
+    assert!(has(
+        &picked,
+        &Effect::LayerShown {
+            layer: "picked".into()
+        }
+    ));
+    let effects = submit(&mut p);
+    assert!(has(
+        &effects,
+        &Effect::LayerShown {
+            layer: "fb-false".into()
+        }
+    ));
+}

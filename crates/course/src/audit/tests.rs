@@ -179,6 +179,8 @@ fn audio(id: &str, autoplay: bool, captions: Option<&str>) -> Object {
 
 fn question(kind: QuestionKind, prompt: &str, choices: Vec<Choice>) -> Question {
     Question {
+        entrance: None,
+        timing: Default::default(),
         kind,
         prompt: prompt.to_owned(),
         choices,
@@ -572,12 +574,14 @@ fn question_prompts_and_choices_use_theme_colours() {
         "Pick one",
         vec![
             Choice {
+                feedback_layer: None,
                 id: "a".to_owned(),
                 text: "First".to_owned(),
                 correct: true,
                 points: 0,
             },
             Choice {
+                feedback_layer: None,
                 id: "b".to_owned(),
                 text: "Second".to_owned(),
                 correct: false,

@@ -137,6 +137,17 @@ fn read_span_fmt(
 /// Read the escaped document held in a `text`, `fmtText` or `note` field's text.
 /// `None` when the field holds no document.
 pub(crate) fn read(field: &str, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
+    read_on(field, palette, fonts, &Map::new())
+}
+
+/// [`read`], with `base` (font, size, colour, bold) in place of the theme's
+/// default look for text that sets none: the look a layout placeholder gives.
+pub(crate) fn read_on(
+    field: &str,
+    palette: &Palette,
+    fonts: &Fonts,
+    base: &Map<String, Value>,
+) -> Option<RichText> {
     let doc = inner_document(field)?;
     let content = content_of(&doc)?;
     Some(read_contents(
@@ -145,6 +156,7 @@ pub(crate) fn read(field: &str, palette: &Palette, fonts: &Fonts) -> Option<Rich
         fonts,
         fonts.scale,
         false,
+        base,
     ))
 }
 
@@ -173,13 +185,14 @@ pub(crate) fn defaults_style(
 }
 
 /// Read an object's text from its paragraph list (`parLst › p › fmtText`), one
-/// document per paragraph. These carry the sizes the published player uses; the
-/// whole-text document can lag behind them after a slide resize. `None` unless
-/// every paragraph has a readable document.
-pub(crate) fn read_paragraphs(
+/// document per paragraph, on `base` as [`read_on`]. These carry the sizes the
+/// published player uses; the whole-text document can lag behind them after a
+/// slide resize. `None` unless every paragraph has a readable document.
+pub(crate) fn read_paragraphs_on(
     par_lst: &Item,
     palette: &Palette,
     fonts: &Fonts,
+    base: &Map<String, Value>,
 ) -> Option<RichText> {
     // The list is not always in reading order: `start` is the paragraph's first
     // character in the text.
@@ -197,7 +210,7 @@ pub(crate) fn read_paragraphs(
     if contents.is_empty() {
         return None;
     }
-    Some(read_contents(&contents, palette, fonts, 1.0, true))
+    Some(read_contents(&contents, palette, fonts, 1.0, true, base))
 }
 
 /// How much bigger the paragraph documents' font sizes are than the whole-text
@@ -264,11 +277,17 @@ fn read_contents(
     fonts: &Fonts,
     scale: f64,
     one_paragraph_each: bool,
+    base: &Map<String, Value>,
 ) -> RichText {
+    let text = |key: &str| base.get(key).and_then(Value::as_str).map(str::to_string);
     let default_fmt = SpanFmt {
-        font: Some(fonts.minor.clone()),
-        size: Some((18.0 * PT_TO_PX).round()),
-        color: Some(to_hex(palette.text())),
+        font: text("font").or_else(|| Some(fonts.minor.clone())),
+        size: base
+            .get("size")
+            .and_then(Value::as_f64)
+            .or(Some((18.0 * PT_TO_PX).round())),
+        color: text("color").or_else(|| Some(to_hex(palette.text()))),
+        bold: base.get("bold").and_then(Value::as_bool),
         ..SpanFmt::default()
     };
 
@@ -540,9 +559,10 @@ pub(crate) fn plain_notes(field: &str) -> String {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-    use super::{Fonts, read, read_paragraphs, size_scale};
+    use super::{Fonts, read, read_paragraphs_on, size_scale};
     use crate::import::colors::Palette;
     use crate::model::parse_document as parse;
+    use serde_json::Map;
 
     fn esc(s: &str) -> String {
         s.replace('&', "&amp;")
@@ -581,7 +601,13 @@ mod tests {
     fn paragraph_documents_give_the_sizes_and_scale_the_rest() {
         let el = parse(text_box(true).as_bytes()).unwrap();
         let fonts = Fonts::default();
-        let t = read_paragraphs(el.child("parLst").unwrap(), &Palette::default(), &fonts).unwrap();
+        let t = read_paragraphs_on(
+            el.child("parLst").unwrap(),
+            &Palette::default(),
+            &fonts,
+            &Map::new(),
+        )
+        .unwrap();
         assert_eq!(t.text, "One\nTwo");
         // Points drawn at 4/3 px each.
         assert_eq!(t.style["size"], 42.7);

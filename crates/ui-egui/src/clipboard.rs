@@ -217,7 +217,8 @@ fn event_object_ref(event: &Event) -> Option<&str> {
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
-        | Event::Submit => None,
+        | Event::Submit
+        | Event::ChoiceSelected { .. } => None,
     }
 }
 

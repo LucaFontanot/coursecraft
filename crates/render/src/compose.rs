@@ -3297,6 +3297,10 @@ fn push_question_items(
     if base_hidden {
         return;
     }
+    let Some(sample) = player.sample_question() else {
+        return;
+    };
+    let first = items.len();
     let reviewing = player.is_reviewing() && player.state().answers.contains_key(&slide.id);
     compose_question(
         &QuestionCompose {
@@ -3317,7 +3321,31 @@ fn push_question_items(
         },
         items,
     );
+    // The rows appear as one block over the question's frame.
+    if sample != coursecraft_logic::ObjectSample::IDENTITY {
+        let size = &player.course().slide_size;
+        let frame = question.frame.map_or_else(
+            || {
+                egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(size.w as f32, size.h as f32),
+                )
+            },
+            |f| egui::Rect::from_min_size(egui::pos2(f.x, f.y), egui::vec2(f.w, f.h)),
+        );
+        let ga = std::sync::Arc::new(GroupAnim {
+            id: QUESTION_ANIM_ID.to_owned(),
+            frame,
+            sample,
+        });
+        for item in items.iter_mut().skip(first) {
+            item.group_anim = Some(ga.clone());
+        }
+    }
 }
+
+/// [`GroupAnim::id`] of the question's answer rows while they animate.
+pub const QUESTION_ANIM_ID: &str = "question";
 
 /// Compose the draw items for the current slide of `player` in bottom-to-top order.
 ///

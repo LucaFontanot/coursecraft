@@ -52,7 +52,7 @@ Course
       │   ├─ groups[]?
       │   └─ triggers[]
       ├─ triggers[]     base-layer triggers
-      └─ question?  {kind, prompt, choices[{id,text,correct,points=0}], points=10,
+      └─ question?  {kind, prompt, choices[{id,text,correct,points=0,feedback_layer?}], points=10,
                      scoring=all_or_nothing (all_or_nothing|per_answer|partial),
                      attempts=1 (0 = unlimited), shuffle, correct_layer?, incorrect_layer?,
                      accepted[]?, case_sensitive?, pairs[{id,left,right}]?}
@@ -670,6 +670,10 @@ Validation limits and warnings: an object may have at most 32 custom states (`MA
 
 `prompt_object` is an optional id of a base-layer object that shows the prompt in its own style, omitted when unset. The player then does not draw the prompt: the answer rows start at the top of `frame` (or at y = 160 without a frame). `prompt` still names the question for the LMS record and assistive technology. An id that is not a base-layer object on the slide is a validation warning. Importers use it for a prompt box drawn by the source tool.
 
+`timing` (`{start_ms, end_ms?}`, omitted when the rows show for the whole slide) and `entrance` (an animation, omitted when none) time the answer rows on the base timeline: they show from `start_ms` and play `entrance` as one block over `frame`. Before then the learner cannot pick a choice. `end_ms` must be after `start_ms`.
+
+A choice may name a `feedback_layer` (a layer id on the slide, omitted when unset). For multiple choice and true/false, submitting that one choice shows its layer instead of the correct or incorrect layer (feedback by choice). A layer id that is not on the slide is a validation error.
+
 Each choice may carry `points` (integer, -1000..=1000, default 0). `scoring` is `all_or_nothing` (default), `per_answer` or `partial`; validation restricts which kinds each applies to. `Question::max_points()` reports the question's value.
 
 | `kind` | rules |
@@ -709,7 +713,7 @@ Pair ids and hotspot region ids follow the id rule below (1–128 characters of 
 
 Actions: `jump_to_slide {target: "next"|"previous"|{"id": …}}`, `show_layer`, `hide_layer`, `change_state`, `set_variable {variable, op, value}`, `play/pause/stop_media`, `pause/resume_timeline`, `submit_question`, `submit_results`, `complete_course {status}`, `exit_course`, `open_url` (http(s) and mailto only), `move_on_path {object, path}`, `run_javascript {code}`, `lightbox_slide {slide}` and `close_lightbox`.
 
-Events: `timeline_starts`, `timeline_ends`, `timeline_reaches {ms}` (each with optional `layer`), `click`, `hover_start`, `hover_end`, `media_ends`, `state_changes {object, to?}`, `variable_changes`, `key_pressed {key, object?}`, `dropped_on {object, target}`, `objects_intersect {a, b}`, `objects_stop_intersecting {a, b}`, `submit`, `animation_completes {object, path?}`.
+Events: `timeline_starts`, `timeline_ends`, `timeline_reaches {ms}` (each with optional `layer`), `click`, `hover_start`, `hover_end`, `media_ends`, `state_changes {object, to?}`, `variable_changes`, `key_pressed {key, object?}`, `dropped_on {object, target}`, `objects_intersect {a, b}`, `objects_stop_intersecting {a, b}`, `submit`, `choice_selected {choice?}` (the slide question's choice becomes selected; no `choice` = any), `animation_completes {object, path?}`.
 
 ## Validation
 

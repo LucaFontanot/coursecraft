@@ -410,7 +410,7 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         OnMediaComplete = "OnMediaComplete",
-        /// `OnStateChange`: Owner changes state → `state_changes`.
+        /// `OnStateChange`: The one object in `<shape>›stateLst` (else the owner) changes state → `state_changes`; a question's choices becoming Selected → `choice_selected`; several other objects are reported.
         ///
         /// ✅ Import: mapped.
         OnStateChange = "OnStateChange",
@@ -938,11 +938,11 @@ token_enum! {
     ShapeStatesNot {
         /// `are`: Is in the state.
         ///
-        /// 🟡 Import: ignored.
+        /// ✅ Import: mapped.
         Are = "are",
         /// `not`: Is not in the state.
         ///
-        /// 🟡 Import: ignored.
+        /// ✅ Import: mapped.
         Not = "not",
     }
 }
@@ -968,17 +968,17 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         setstateop: String = "setstateop",
-        /// `@stateInclude`: Whether all or any listed states match.
+        /// `@stateInclude`: Whether all or any listed objects must be in the state.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         state_include: ShapeStateInclude = "stateInclude",
-        /// `@stateName`: State watched by `OnStateChange`.
+        /// `@stateName`: State watched by `OnStateChange` → `to`; a question's choices becoming Selected → `choice_selected`.
         ///
-        /// 🟡 Import: ignored. Seen as: empty, text, token.
+        /// ✅ Import: mapped. Seen as: empty, text, token.
         state_name: String = "stateName",
-        /// `@statesNot`: State test negation.
+        /// `@statesNot`: State test negation; a negated watch keeps no `to`.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         states_not: ShapeStatesNot = "statesNot",
     }
 }

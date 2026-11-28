@@ -175,6 +175,7 @@ fn matches(pattern: &Event, fired: &Event) -> bool {
             },
             Event::StateChanges { object: b, .. },
         ) => a == b,
+        (Event::ChoiceSelected { choice: None }, Event::ChoiceSelected { .. }) => true,
         (
             Event::KeyPressed {
                 key: pat_key,
@@ -424,7 +425,7 @@ impl<'c> Player<'c> {
                 });
                 return;
             }
-            Input::SelectChoice { choice } => self.select_choice(choice, out),
+            Input::SelectChoice { choice } => self.select_choice(choice, &mut q, out),
             Input::Submit => self.push(&mut q, Event::Submit),
             Input::Next | Input::Previous => {
                 if self.st.lightbox.is_some() {
@@ -1864,11 +1865,18 @@ impl<'c> Player<'c> {
             && let (Some(question), Some(answer)) =
                 (&slide.question, self.st.answers.get(&slide.id).copied())
         {
-            let outcome = if answer.correct {
-                question.correct_layer.clone()
-            } else {
-                question.incorrect_layer.clone()
-            };
+            let by_choice = self
+                .st
+                .review_answers
+                .get(&slide.id)
+                .and_then(|a| choice_feedback(question, &a.selected));
+            let outcome = by_choice.or_else(|| {
+                if answer.correct {
+                    question.correct_layer.clone()
+                } else {
+                    question.incorrect_layer.clone()
+                }
+            });
             if let Some(layer) = outcome
                 && !self.st.visible_layers.contains(&layer)
             {
@@ -3767,12 +3775,16 @@ impl<'c> Player<'c> {
         self.question_locked_on(slide)
     }
 
-    fn select_choice(&mut self, choice: &str, out: &mut Vec<Effect>) {
+    fn select_choice(&mut self, choice: &str, q: &mut Queue, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;
         };
+        if !self.question_on_screen(question) {
+            warn(out, "the question's choices are not on screen yet");
+            return;
+        }
         if !is_choice_kind(question.kind) {
             warn(out, "select_choice does not apply to this question");
             return;
@@ -3796,6 +3808,14 @@ impl<'c> Player<'c> {
                 choice: choice.to_owned(),
                 selected,
             });
+            if selected {
+                self.push(
+                    q,
+                    Event::ChoiceSelected {
+                        choice: Some(choice.to_owned()),
+                    },
+                );
+            }
             return;
         }
         for prev in std::mem::take(&mut self.st.selected) {
@@ -3811,6 +3831,19 @@ impl<'c> Player<'c> {
             choice: choice.to_owned(),
             selected: true,
         });
+        self.push(
+            q,
+            Event::ChoiceSelected {
+                choice: Some(choice.to_owned()),
+            },
+        );
+    }
+
+    /// Whether the question's answer rows are inside their timing window on the
+    /// base timeline, so the learner can see and pick them.
+    fn question_on_screen(&self, question: &coursecraft_course::Question) -> bool {
+        let at = self.st.base.ms;
+        at >= question.timing.start_ms && question.timing.end_ms.is_none_or(|end| at < end)
     }
 
     fn text_entered(&mut self, text: &str, out: &mut Vec<Effect>) {
@@ -4310,13 +4343,15 @@ impl<'c> Player<'c> {
         let prev = self.st.answers.get(&slide_id).map_or(0, |a| a.attempts);
         let attempts = prev.saturating_add(1);
         let still_open = !correct && (limit == 0 || attempts < limit);
-        let feedback = if correct {
-            question.correct_layer.clone()
-        } else if still_open && question.try_again_layer.is_some() {
-            question.try_again_layer.clone()
-        } else {
-            question.incorrect_layer.clone()
-        };
+        let feedback = choice_feedback(question, &self.st.selected).or_else(|| {
+            if correct {
+                question.correct_layer.clone()
+            } else if still_open && question.try_again_layer.is_some() {
+                question.try_again_layer.clone()
+            } else {
+                question.incorrect_layer.clone()
+            }
+        });
         let points = awarded_points(
             question,
             correct,
@@ -4559,6 +4594,27 @@ impl<'c> Player<'c> {
 
 const TEXT_CAP: usize = 2000;
 const SHORT_ANSWER_CAP: usize = 250;
+
+/// The layer the one selected choice shows when submitted (feedback by choice),
+/// for multiple choice and true/false.
+fn choice_feedback(
+    question: &coursecraft_course::Question,
+    selected: &std::collections::BTreeSet<String>,
+) -> Option<String> {
+    if !matches!(
+        question.kind,
+        QuestionKind::MultipleChoice | QuestionKind::TrueFalse
+    ) || selected.len() != 1
+    {
+        return None;
+    }
+    let id = selected.iter().next()?;
+    question
+        .choices
+        .iter()
+        .find(|c| &c.id == id)
+        .and_then(|c| c.feedback_layer.clone())
+}
 
 fn is_choice_kind(kind: QuestionKind) -> bool {
     matches!(

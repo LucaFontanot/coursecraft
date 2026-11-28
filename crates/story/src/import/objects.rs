@@ -51,9 +51,15 @@ pub(crate) struct SlideCx<'a> {
     /// Converting a master's and layout's own objects: layout placeholders are
     /// left out and ids start with `m`, so they never meet a slide's ids.
     pub(crate) in_master: bool,
+    /// Converting a layer layout's own objects onto a layer: its placeholders only
+    /// shape the layer's objects and are not drawn.
+    pub(crate) skip_placeholders: bool,
     /// The slide layout's placeholders by GUID: a slide object linked to one by a
     /// `ph@g` child takes the alignment it leaves unset (`not`) from it.
     pub(crate) placeholders: HashMap<&'a str, &'a Item>,
+    /// While converting a layer on a layout of its own: that layout's master's
+    /// placeholders by `ph@type`. A feedback text box takes its place and look.
+    pub(crate) master_placeholders: HashMap<&'a str, &'a Item>,
     counter: u32,
 }
 
@@ -72,7 +78,9 @@ impl<'a> SlideCx<'a> {
             pending_paths: Vec::new(),
             triggers: Vec::new(),
             in_master: false,
+            skip_placeholders: false,
             placeholders: HashMap::new(),
+            master_placeholders: HashMap::new(),
             counter: 0,
         }
     }
@@ -143,7 +151,7 @@ pub(crate) fn surface<'a>(
             continue;
         }
         // A layout's placeholders shape the slides made from it; they are not drawn.
-        if scx.in_master && matches!(el.local(), "ph" | "btnPh") {
+        if (scx.in_master || scx.skip_placeholders) && matches!(el.local(), "ph" | "btnPh") {
             continue;
         }
         if let Some(mut obj) = object(cx, scx, el) {
@@ -262,7 +270,8 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
         return None;
     }
     let kind = match name {
-        "textBox" | "ph" | "feedbackTextBox" => text_kind(scx, el)?,
+        "textBox" | "ph" => text_kind(scx, el)?,
+        "feedbackTextBox" => feedback_title(cx, text_kind(scx, el)?),
         "pic" | "char" => image_kind(cx, scx, el)?,
         "sound" | "tts" => media_kind(cx, scx, el, "audio")?,
         "video" => media_kind(cx, scx, el, "video")?,
@@ -316,7 +325,14 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
         scx.input_vars.insert(id.clone(), var.to_string());
     }
     obj.insert("kind".into(), kind);
-    obj.insert("frame".into(), frame(el));
+    // A feedback text box sits where its master's placeholder of the same kind
+    // does; its own place is not kept up to date.
+    let place = if el.local() == "feedbackTextBox" {
+        master_placeholder(scx, el).unwrap_or(el)
+    } else {
+        el
+    };
+    obj.insert("frame".into(), frame(place));
     let mut timing = timing(el);
     // An entrance played by paragraph starts when the first paragraph does, earlier
     // or later than the object's own start: the published player shows the object
@@ -448,20 +464,21 @@ pub(crate) fn rich(scx: &SlideCx<'_>, el: &Item) -> Option<RichText> {
 
 /// [`rich`], following at most one placeholder link for the style of plain text.
 fn rich_at(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Option<RichText> {
-    if let Some(t) = el
+    // Text that sets no look of its own takes its placeholder's.
+    let base = placeholder_style(scx, el, depth);
+    let own = el
         .child("parLst")
-        .and_then(|pl| text::read_paragraphs(pl, scx.palette, scx.fonts))
+        .and_then(|pl| text::read_paragraphs_on(pl, scx.palette, scx.fonts, &base))
         .filter(|t| !t.is_blank())
-    {
-        return Some(t);
-    }
-    for field in ["text", "fmtText"] {
-        if let Some(f) = el.child(field)
-            && let Some(t) = text::read(&f.text(), scx.palette, scx.fonts)
-            && !t.is_blank()
-        {
-            return Some(t);
-        }
+        .or_else(|| {
+            ["text", "fmtText"].into_iter().find_map(|field| {
+                el.child(field)
+                    .and_then(|f| text::read_on(&f.text(), scx.palette, scx.fonts, &base))
+                    .filter(|t| !t.is_blank())
+            })
+        });
+    if own.is_some() {
+        return own;
     }
     // Text typed into a layout placeholder may be stored as plain text only; it
     // takes the placeholder's look (the style of the placeholder's own sample text).
@@ -470,20 +487,44 @@ fn rich_at(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Option<RichText> {
     if plain.is_empty() {
         return None;
     }
-    let ph = placeholder(scx, el).filter(|_| depth == 0);
-    let mut style = ph
-        .and_then(|ph| rich_at(scx, ph, depth.saturating_add(1)))
-        .map(|t| t.style)
-        .unwrap_or_default();
-    if let Some(defaults) = ph.and_then(|ph| ph.child("defaults")) {
-        style.extend(text::defaults_style(defaults, scx.palette, scx.fonts));
-    }
     Some(RichText {
         text: plain.chars().take(MAX_PLAIN_TEXT).collect(),
-        style,
+        style: base,
         runs: Vec::new(),
         paragraphs: Vec::new(),
     })
+}
+
+/// The look `el`'s layout placeholder gives its text: the style of the
+/// placeholder's sample text, then its `defaults`. Empty past the first link.
+fn placeholder_style(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Map<String, Value> {
+    if depth > 0 {
+        return Map::new();
+    }
+    // The master's placeholder of the same kind first, then the layout's on top.
+    let mut style = Map::new();
+    for ph in [master_placeholder(scx, el), placeholder(scx, el)]
+        .into_iter()
+        .flatten()
+    {
+        if let Some(t) = rich_at(scx, ph, depth.saturating_add(1)) {
+            style.extend(t.style);
+        }
+        if let Some(defaults) = ph.child("defaults") {
+            style.extend(text::defaults_style(defaults, scx.palette, scx.fonts));
+        }
+    }
+    style
+}
+
+/// The master placeholder of the same kind (`ph@type`) as `el`'s layout
+/// placeholder, while a layer on a layout of its own is converted.
+fn master_placeholder<'a>(scx: &SlideCx<'a>, el: &Item) -> Option<&'a Item> {
+    if scx.master_placeholders.is_empty() {
+        return None;
+    }
+    let kind = el.child("ph").and_then(|p| p.attr("type"))?;
+    scx.master_placeholders.get(kind).copied()
 }
 
 /// Longest plain-only text kept from one object.
@@ -549,6 +590,28 @@ fn text_kind(scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let mut m = styled(t, el, placeholder(scx, el));
     m.insert("type".into(), json!("text"));
     Some(Value::Object(m))
+}
+
+/// A feedback layer's title still holding the player's built-in English text
+/// ("Correct", "Incorrect", "Thank you") shows the player's string for it, in the
+/// course language.
+fn feedback_title(cx: &Ctx<'_>, mut kind: Value) -> Value {
+    let key = match kind.get("text").and_then(Value::as_str).map(str::trim) {
+        Some("Correct") => "KnownPlayerString.CorrectFeedbackTitle",
+        Some("Incorrect") => "KnownPlayerString.IncorrectFeedbackTitle",
+        Some("Thank you") => "KnownPlayerString.ThankYouFeedbackTitle",
+        _ => return kind,
+    };
+    if kind.get("runs").is_none()
+        && let Some(text) = cx
+            .player_strings
+            .get(key)
+            .map(|t| t.trim())
+            .filter(|t| !t.is_empty())
+    {
+        kind["text"] = json!(text);
+    }
+    kind
 }
 
 /// The CourseCraft shape for an element, by its element name (and `prstGeom` child).

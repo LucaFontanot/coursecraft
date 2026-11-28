@@ -4,6 +4,8 @@
 //! Anything without an equivalent is dropped and reported; runtime semantics
 //! stay those of `docs/spec/triggers.md`.
 
+use std::collections::HashMap;
+
 use serde_json::{Map, Value, json};
 
 use super::context::Ctx;
@@ -12,8 +14,8 @@ use super::states::state_name;
 use super::values::{elements, f, g, guid, n};
 use crate::NoteKind;
 use crate::model::{
-    CondLst, Data, DataActSubType, DataAction, DataEvent, Duration, Element, Frame, Other, Shape,
-    ShapeState, SldLayer, Slide, TrigCond, TrigCondAndOr, raw,
+    CondLst, Data, DataActSubType, DataAction, DataEvent, Duration, Element, Frame, G, Other,
+    Shape, ShapeState, ShapeStatesNot, SldLayer, Slide, StateLst, TrigCond, TrigCondAndOr, raw,
 };
 
 /// Most JavaScript kept from an Execute JavaScript trigger (the model's limit).
@@ -24,6 +26,8 @@ pub(crate) struct SlideInfo<'a> {
     /// CourseCraft layer ids in order, so `layer: Some(i)` names `layer_ids[i]`.
     pub(crate) layer_ids: &'a [String],
     pub(crate) has_question: bool,
+    /// The question's choice ids by the GUID of each choice's `radio`.
+    pub(crate) choices: &'a HashMap<String, String>,
 }
 
 /// Why a trigger was not converted, for the report.
@@ -192,10 +196,7 @@ fn event_json(
             m.insert("object".into(), json!(owner(p, event)?));
             "media_ends"
         }
-        DataEvent::OnStateChange => {
-            m.insert("object".into(), json!(owner(p, event)?));
-            "state_changes"
-        }
+        DataEvent::OnStateChange => return state_change_event(scx, info, p, data, event),
         DataEvent::OnAnimationComplete => {
             let obj = owner(p, event)?;
             if let Some((target, path)) = other
@@ -211,6 +212,52 @@ fn event_json(
         _ => return skip(format!("event {event}")),
     };
     m.insert("event".into(), json!(tag));
+    Ok(Value::Object(m))
+}
+
+/// `OnStateChange`: the objects in `shape › stateLst` (else the trigger's owner)
+/// change to `shape@stateName`. Watching a question's choices become Selected is
+/// the learner selecting a choice.
+fn state_change_event(
+    scx: &SlideCx<'_>,
+    info: &SlideInfo<'_>,
+    p: &PendingTrigger<'_>,
+    data: &Data,
+    event: &str,
+) -> Res<Value> {
+    let shape = data.first::<Shape>();
+    let watched: Vec<String> = shape
+        .and_then(|s| s.first::<StateLst>())
+        .map(|l| l.all::<G>().map(|g| g.text().trim().to_string()).collect())
+        .unwrap_or_default();
+    let negated = shape.is_some_and(|s| matches!(s.states_not, Some(ShapeStatesNot::Not)));
+    let to = shape
+        .and_then(|s| raw(&s.state_name))
+        .filter(|n| !n.trim().is_empty())
+        .map(state_name);
+    let mut m = Map::new();
+    if !watched.is_empty() && watched.iter().all(|g| info.choices.contains_key(g)) {
+        if negated || to.as_deref() != Some("selected") {
+            return skip("event OnStateChange on question choices other than selected");
+        }
+        m.insert("event".into(), json!("choice_selected"));
+        if let [one] = watched.as_slice()
+            && let Some(id) = info.choices.get(one)
+        {
+            m.insert("choice".into(), json!(id));
+        }
+        return Ok(Value::Object(m));
+    }
+    let object = match watched.as_slice() {
+        [] => owner(p, event)?,
+        [one] => object_ref(scx, Some(one.as_str()), "event OnStateChange")?,
+        _ => return skip("event OnStateChange on several objects"),
+    };
+    m.insert("event".into(), json!("state_changes"));
+    m.insert("object".into(), json!(object));
+    if let Some(to) = to.filter(|_| !negated) {
+        m.insert("to".into(), json!(to));
+    }
     Ok(Value::Object(m))
 }
 
