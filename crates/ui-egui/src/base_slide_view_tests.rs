@@ -52,7 +52,7 @@ fn base_slide_toggle_controls_painting_and_selection_when_layer_active() {
     let canvas = harness.central_panel_rect();
     // On Base, the toggle is hidden and the base button "Start" is painted at full alpha.
     assert!(
-        harness.find_text_in("Base slide:", canvas).is_none(),
+        harness.find_text_in("Base slide", canvas).is_none(),
         "toggle should not show on Base"
     );
     let base_shapes = harness.frame_shapes(vec![]);
@@ -74,7 +74,7 @@ fn base_slide_toggle_controls_painting_and_selection_when_layer_active() {
     );
 
     // Toggle appears next to the layer pills; Dim is default and reduces alpha (~35%).
-    assert!(harness.find_text_in("Base slide:", canvas).is_some());
+    assert!(harness.find_text_in("Base slide", canvas).is_some());
     let dim_shapes = harness.frame_shapes(vec![]);
     let dim_color = text_color_in(&dim_shapes, "Start", canvas).expect("Start dimmed");
     assert!(
@@ -126,7 +126,7 @@ fn base_slide_toggle_controls_painting_and_selection_when_layer_active() {
     harness.click_at(base_pill);
     harness.idle_frame();
     assert_eq!(harness.editor.selection.layer, None);
-    assert!(harness.find_text_in("Base slide:", canvas).is_none());
+    assert!(harness.find_text_in("Base slide", canvas).is_none());
     let back_shapes = harness.frame_shapes(vec![]);
     let back_color = text_color_in(&back_shapes, "Start", canvas).expect("Start back on Base");
     assert_eq!(back_color.a(), full_color.a());

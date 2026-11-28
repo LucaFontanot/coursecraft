@@ -2049,7 +2049,7 @@ fn show_layer_bar(editor: &mut Editor, ui: &mut Ui) {
                     pills_ui.add_space(8.0);
                     pills_ui.add(
                         egui::Label::new(
-                            coursecraft_render::small(tl!("Base slide:")).color(p.text_secondary),
+                            coursecraft_render::small(tl!("Base slide")).color(p.text_secondary),
                         )
                         .wrap_mode(egui::TextWrapMode::Extend),
                     );
@@ -5332,7 +5332,7 @@ fn process_active_drag(editor: &mut Editor, items: &mut [DrawItem], t: &SlideTra
     {
         let threshold = 6.0 / scale;
         let targets = snap_targets(editor, &drag.frames);
-        if is_move {
+        if is_move && !is_resize {
             if let Some(bbox) = frames_rotated_bbox(editor, &preview_frames) {
                 let mut result = crate::snap::snap_rect_lines(
                     bbox,
@@ -5372,7 +5372,7 @@ fn process_active_drag(editor: &mut Editor, items: &mut [DrawItem], t: &SlideTra
                 editor.ui.snap_guides = result.guides;
                 editor.ui.spacing_guides = spacing_guides;
             }
-        } else if is_resize && drag.frames.len() == 1 && !shift_held {
+        } else if is_move && is_resize && drag.frames.len() == 1 && !shift_held {
             editor.ui.spacing_guides.clear();
             // Snapping moves edges on their own, which would break Shift's proportions.
             if let (Some(raw), &DragOp::Resize { handle, rotation }) = (resize_bbox, &drag.op) {
@@ -5381,14 +5381,6 @@ fn process_active_drag(editor: &mut Editor, items: &mut [DrawItem], t: &SlideTra
                     // snapping its axis-aligned raw frame would move that anchor.
                     editor.ui.snap_guides.clear();
                 } else {
-                    let result = crate::snap::snap_rect_lines(
-                        raw,
-                        &targets,
-                        slide_space_rect(editor),
-                        threshold,
-                        editor.ui.snap_to_guides,
-                        &lines,
-                    );
                     let moves_left = matches!(
                         handle,
                         ResizeHandle::Left | ResizeHandle::TopLeft | ResizeHandle::BottomLeft
@@ -5404,6 +5396,30 @@ fn process_active_drag(editor: &mut Editor, items: &mut [DrawItem], t: &SlideTra
                     let moves_bottom = matches!(
                         handle,
                         ResizeHandle::Bottom | ResizeHandle::BottomLeft | ResizeHandle::BottomRight
+                    );
+                    let moving_x = if moves_left {
+                        Some(raw.left())
+                    } else if moves_right {
+                        Some(raw.right())
+                    } else {
+                        None
+                    };
+                    let moving_y = if moves_top {
+                        Some(raw.top())
+                    } else if moves_bottom {
+                        Some(raw.bottom())
+                    } else {
+                        None
+                    };
+                    let result = crate::snap::snap_resize_lines(
+                        raw,
+                        moving_x,
+                        moving_y,
+                        &targets,
+                        slide_space_rect(editor),
+                        threshold,
+                        editor.ui.snap_to_guides,
+                        &lines,
                     );
                     let affects_x = moves_left || moves_right;
                     let affects_y = moves_top || moves_bottom;
@@ -7899,7 +7915,7 @@ fn draw_handles_and_outline(
             Align2::CENTER_CENTER,
             coursecraft_render::Icon::Lock.codepoint().to_string(),
             FontId::new(11.0, egui::FontFamily::Name("phosphor".into())),
-            p.accent_text,
+            Color32::WHITE,
         );
         return;
     }

@@ -8284,7 +8284,7 @@ fn show_timer_controls(
             }
         });
     });
-    inspector_row(ui, "Valign", |ui| {
+    inspector_row(ui, tl!("Vertical align"), |ui| {
         ui.horizontal(|ui| {
             for (valign, name) in [
                 (VAlign::Top, "Top"),

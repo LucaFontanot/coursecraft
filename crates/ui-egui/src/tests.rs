@@ -7542,7 +7542,7 @@ fn test_coach_marks_progression_and_skip() {
     assert!(harness.find_text("2 of 3").is_some());
     assert!(
         harness
-            .find_text("Add text, shapes, media, buttons and questions.")
+            .find_text("Use the ribbon tabs above: Insert to add text, shapes, media, buttons and questions, and Home to style them.")
             .is_some()
     );
 

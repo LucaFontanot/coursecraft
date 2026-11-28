@@ -261,6 +261,8 @@ mod m49_group_anim_ui_tests;
 #[cfg(test)]
 mod m49_master_anim_ui_tests;
 #[cfg(test)]
+mod m50_editor_tests;
+#[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
 mod neon_editor_fix_tests;

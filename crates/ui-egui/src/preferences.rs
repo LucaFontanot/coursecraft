@@ -183,27 +183,39 @@ pub fn show_preferences_window(
             language_picker(ui, &mut language);
             ui.separator();
             ui.label(tl!("Default slide size for new courses"));
-            let selected_preset = PRESETS.iter().find(|p| (p.w, p.h) == prefs.default_slide);
-            let selected_label = selected_preset.map_or("Custom", |p| p.label);
+            let custom_mode_id = egui::Id::unique("prefs_custom_slide_size_mode");
+            let mut custom_mode = ui
+                .ctx()
+                .data(|d| d.get_temp::<bool>(custom_mode_id))
+                .unwrap_or(false);
+            let selected_preset = if custom_mode {
+                None
+            } else {
+                PRESETS.iter().find(|p| (p.w, p.h) == prefs.default_slide)
+            };
+            let selected_label = selected_preset.map_or(tl!("Custom"), |p| p.label);
             crate::widgets::styled_combo(ui, "prefs_default_slide_combo", 240.0)
                 .selected_text(selected_label)
                 .show_ui(ui, |ui| {
                     for preset in PRESETS {
                         if ui
                             .selectable_label(
-                                prefs.default_slide == (preset.w, preset.h),
+                                !custom_mode && prefs.default_slide == (preset.w, preset.h),
                                 preset.label,
                             )
                             .clicked()
                         {
                             prefs.default_slide = (preset.w, preset.h);
+                            custom_mode = false;
                         }
                     }
                     let is_custom = selected_preset.is_none();
-                    if ui.selectable_label(is_custom, "Custom").clicked() && !is_custom {
-                        prefs.default_slide.0 = prefs.default_slide.0.saturating_add(1).min(7680);
+                    if ui.selectable_label(is_custom, tl!("Custom")).clicked() {
+                        custom_mode = true;
                     }
                 });
+            ui.ctx()
+                .data_mut(|d| d.insert_temp(custom_mode_id, custom_mode));
             ui.horizontal(|ui| {
                 ui.label("W");
                 ui.add(

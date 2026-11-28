@@ -114,7 +114,7 @@ fn m48_s3_01_all_pills_outside_slide_and_inside_clip_across_zooms() {
         "Correct",
         "Incorrect",
         "Extra",
-        "Base slide:",
+        "Base slide",
         "Show",
         "Dim",
         "Hide",
@@ -216,7 +216,7 @@ fn m48_s3_02_narrow_window_wrapping_bar_never_overlaps_slide_and_hide_clicks() {
         "Feedback Correct Layer",
         "Feedback Incorrect Layer",
         "Additional Hint Layer",
-        "Base slide:",
+        "Base slide",
         "Show",
         "Dim",
         "Hide",
@@ -280,7 +280,7 @@ fn m48_s3_03_rulers_and_zoom_scroll_do_not_overlap_or_jump_bar() {
         "Correct",
         "Incorrect",
         "Extra",
-        "Base slide:",
+        "Base slide",
         "Show",
         "Dim",
         "Hide",
@@ -382,7 +382,7 @@ fn m48_s3_04_master_view_hides_layer_bar_cleanly() {
     let central = h.central_panel_rect();
     assert!(h.find_text_in("Base", central).is_none());
     assert!(h.find_text_in("Correct", central).is_none());
-    assert!(h.find_text_in("Base slide:", central).is_none());
+    assert!(h.find_text_in("Base slide", central).is_none());
 
     let slide_rect = h.editor.ui.last_slide_rect.expect("master slide rect");
     assert!(
@@ -422,7 +422,7 @@ fn m48_s3_05_question_slide_feedback_layers_bar_above_slide_and_clickable() {
         "Base",
         "Correct",
         "Incorrect",
-        "Base slide:",
+        "Base slide",
         "Show",
         "Dim",
         "Hide",

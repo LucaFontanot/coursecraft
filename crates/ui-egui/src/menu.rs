@@ -1261,7 +1261,7 @@ fn show_project_help_items(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<
     }
 }
 
-fn format_undo_redo_label(prefix: &str, name: &str) -> String {
+pub(crate) fn format_undo_redo_label(prefix: &str, name: &str) -> String {
     const KEEP_CAPS: &[&str] = &[
         "AI",
         "CSV",

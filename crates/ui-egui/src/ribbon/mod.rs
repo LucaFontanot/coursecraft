@@ -802,17 +802,43 @@ fn quick_access(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorReque
     {
         requests.push(EditorRequest::Save);
     }
-    for (id, icon, label, shortcut) in [
-        ("edit.undo", Icon::ArrowCounterClockwise, "Undo", "Ctrl+Z"),
-        ("edit.redo", Icon::ArrowClockwise, "Redo", "Ctrl+Y"),
+    let undo_step = editor.session.undo_names().first().map(|s| (*s).to_owned());
+    let redo_step = editor.session.redo_names().first().map(|s| (*s).to_owned());
+    for (id, icon, label, shortcut, step_name, disabled_reason) in [
+        (
+            "edit.undo",
+            Icon::ArrowCounterClockwise,
+            "Undo",
+            "Ctrl+Z",
+            undo_step,
+            tl!("Nothing to undo"),
+        ),
+        (
+            "edit.redo",
+            Icon::ArrowClockwise,
+            "Redo",
+            "Ctrl+Y",
+            redo_step,
+            tl!("Nothing to redo"),
+        ),
     ] {
         let params = crate::menu::adapter(editor, id);
+        let action_label = match step_name.as_deref() {
+            Some(step) => crate::menu::format_undo_redo_label(tl!(label), step),
+            None => tl!(label).to_owned(),
+        };
         let tip = format!(
-            "{} ({})",
-            tl!(label),
+            "{action_label} ({})",
             crate::menu::shortcut_label(ui.ctx(), shortcut)
         );
-        if crate::widgets::icon_button_enabled(&mut bar, icon, params.is_some(), &tip).clicked()
+        if crate::widgets::icon_button_enabled_reason(
+            &mut bar,
+            icon,
+            params.is_some(),
+            &tip,
+            disabled_reason,
+        )
+        .clicked()
             && let Some(params) = params
         {
             editor.run(id, params);
