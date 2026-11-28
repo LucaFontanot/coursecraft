@@ -85,6 +85,58 @@ fn m50_s4_check_course_shows_readable_slide_titles_instead_of_json_pointers() {
 
     let obj_label = format_issue_path(&course, "/scenes/0/slides/0/objects/0");
     assert_eq!(obj_label, "Slide 1 (Quiz Slide) › Submit Button");
+
+    // Hostile usize::MAX indices must not overflow or panic.
+    let max_trigger = format!("/scenes/0/slides/0/triggers/{}", usize::MAX);
+    assert_eq!(
+        format_issue_path(&course, &max_trigger),
+        format!("Slide 1 (Quiz Slide) › Trigger {}", usize::MAX)
+    );
+    let max_cue = format!("/scenes/0/slides/0/cue_points/{}", usize::MAX);
+    assert_eq!(
+        format_issue_path(&course, &max_cue),
+        format!("Slide 1 (Quiz Slide) › Cue {}", usize::MAX)
+    );
+
+    // Multi-scene courses use global play-order slide numbers, and blank cue names fall back cleanly.
+    let mut multi = course.clone();
+    multi.scenes[0].slides[0]
+        .cue_points
+        .push(coursecraft_course::SlideCue {
+            id: "c1".into(),
+            name: "   ".into(),
+            at_ms: 1000,
+        });
+    assert_eq!(
+        format_issue_path(&multi, "/scenes/0/slides/0/cue_points/0"),
+        "Slide 1 (Quiz Slide) › Cue 1"
+    );
+    multi.scenes.push(coursecraft_course::Scene {
+        id: "sc2".into(),
+        title: "Part 2".into(),
+        slides: vec![coursecraft_course::Slide {
+            id: "s2".into(),
+            title: "Summary".into(),
+            ..multi.scenes[0].slides[0].clone()
+        }],
+    });
+    assert_eq!(
+        format_issue_path(&multi, "/scenes/1/slides/0/question"),
+        "Slide 2 (Summary) › Question"
+    );
+
+    // Open Check Course UI and confirm readable titles appear instead of raw JSON pointers.
+    let mut h = TestHarness::new(course);
+    h.editor.ui.show_validation_window = true;
+    h.frame(Vec::new());
+    assert!(
+        has_text_containing(&mut h, "Slide 1 (Quiz Slide) › Question"),
+        "Check Course window should display readable slide title"
+    );
+    assert!(
+        !has_text_containing(&mut h, "/scenes/0/slides/0/question"),
+        "Check Course window must not display raw JSON pointer"
+    );
 }
 
 #[test]

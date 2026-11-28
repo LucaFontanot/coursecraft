@@ -142,17 +142,30 @@ pub fn format_issue_path(course: &Course, path: &str) -> String {
                     && let Some(li) = segments.get(3).and_then(|s| s.parse::<usize>().ok())
                     && let Some(slide) = scene.slides.get(li)
                 {
+                    let slide_num = course
+                        .scenes
+                        .get(..si)
+                        .into_iter()
+                        .flatten()
+                        .map(|s| s.slides.len())
+                        .fold(0usize, usize::saturating_add)
+                        .saturating_add(li)
+                        .saturating_add(1);
                     let slide_label = if slide.title.trim().is_empty() {
-                        format!("Slide {}", li + 1)
+                        format!("Slide {slide_num}")
                     } else {
-                        format!("Slide {} ({})", li + 1, slide.title.trim())
+                        format!("Slide {slide_num} ({})", slide.title.trim())
                     };
                     parts.push(slide_label);
                     push_slide_subpath(slide, &segments[4..], &mut parts);
                 } else if scene.title.trim().is_empty() {
-                    parts.push(format!("Scene {}", si + 1));
+                    parts.push(format!("Scene {}", si.saturating_add(1)));
                 } else {
-                    parts.push(format!("Scene {} ({})", si + 1, scene.title.trim()));
+                    parts.push(format!(
+                        "Scene {} ({})",
+                        si.saturating_add(1),
+                        scene.title.trim()
+                    ));
                 }
             }
         }
@@ -161,7 +174,7 @@ pub fn format_issue_path(course: &Course, path: &str) -> String {
                 && let Some(bank) = course.banks.get(bi)
             {
                 let bank_label = if bank.title.trim().is_empty() {
-                    format!("Question bank {}", bi + 1)
+                    format!("Question bank {}", bi.saturating_add(1))
                 } else {
                     bank.title.trim().to_owned()
                 };
@@ -171,7 +184,7 @@ pub fn format_issue_path(course: &Course, path: &str) -> String {
                     && let Some(slide) = bank.slides.get(si)
                 {
                     let slide_label = if slide.title.trim().is_empty() {
-                        format!("Question {}", si + 1)
+                        format!("Question {}", si.saturating_add(1))
                     } else {
                         slide.title.trim().to_owned()
                     };
@@ -185,7 +198,7 @@ pub fn format_issue_path(course: &Course, path: &str) -> String {
                 && let Some(master) = course.masters.get(mi)
             {
                 let master_label = if master.title.trim().is_empty() {
-                    format!("Master {}", mi + 1)
+                    format!("Master {}", mi.saturating_add(1))
                 } else {
                     format!("Master ({})", master.title.trim())
                 };
@@ -241,7 +254,7 @@ fn push_slide_subpath(slide: &coursecraft_course::Slide, rest: &[&str], parts: &
                 && let Some(layer) = slide.layers.get(lyi)
             {
                 let layer_label = if layer.name.trim().is_empty() {
-                    format!("Layer {}", lyi + 1)
+                    format!("Layer {}", lyi.saturating_add(1))
                 } else {
                     layer.name.trim().to_owned()
                 };
@@ -277,7 +290,9 @@ fn push_slide_subpath(slide: &coursecraft_course::Slide, rest: &[&str], parts: &
                 let label = slide
                     .cue_points
                     .get(ci)
-                    .map_or_else(|| format!("Cue {}", ci + 1), |c| c.name.clone());
+                    .map(|c| c.name.trim())
+                    .filter(|name| !name.is_empty())
+                    .map_or_else(|| format!("Cue {}", ci.saturating_add(1)), str::to_owned);
                 parts.push(label);
             } else {
                 parts.push("Cue points".to_owned());
@@ -299,7 +314,7 @@ fn push_object_subpath(obj: &coursecraft_course::Object, rest: &[&str], parts: &
 
 fn push_trigger_subpath(rest: &[&str], parts: &mut Vec<String>) {
     if let Some(ti) = rest.first().and_then(|s| s.parse::<usize>().ok()) {
-        parts.push(format!("Trigger {}", ti + 1));
+        parts.push(format!("Trigger {}", ti.saturating_add(1)));
     } else {
         parts.push("Triggers".to_owned());
     }
