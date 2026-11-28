@@ -8630,14 +8630,19 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             .ui
             .hover_preview
             .set_enabled(editor.ui.prefs.preview_choices_on_hover);
+        editor
+            .ui
+            .anim_preview
+            .set_hover_enabled(editor.ui.prefs.preview_choices_on_hover);
         let active_hover = editor
             .ui
             .hover_preview
             .active(now, pass, editor.session.revision, &editor.selection.slide)
             .cloned();
-        let hover_preview_key = active_hover
-            .as_ref()
-            .map(crate::hover_preview::HoverTarget::key);
+        let hover_preview_key = active_hover.as_ref().and_then(|target| match target {
+            crate::hover_preview::HoverTarget::Transition(_) => None,
+            other => Some(other.key()),
+        });
 
         let cached_items = if let Some(hit) = editor.ui.canvas_compose_cache.get_if_matching(
             editor.session.revision,

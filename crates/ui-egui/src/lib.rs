@@ -1945,12 +1945,16 @@ impl Editor {
     /// Set whether reduced motion is active in the editor.
     pub fn set_reduced_motion(&mut self, reduced: bool) {
         self.reduced_motion = reduced;
+        if let Some(preview) = &mut self.preview {
+            preview.frame.reduced_motion = reduced;
+        }
     }
 
     /// Set whether hovering gallery and picker choices previews them live on the slide.
     pub fn set_preview_choices_on_hover(&mut self, enabled: bool) {
         self.ui.prefs.preview_choices_on_hover = enabled;
         self.ui.hover_preview.set_enabled(enabled);
+        self.ui.anim_preview.set_hover_enabled(enabled);
     }
 
     /// Resolve the active editor [`coursecraft_render::PerfProfile`] for the current course and device.
@@ -2278,6 +2282,10 @@ impl Editor {
         self.ui.draw = None;
         self.ui.table_cell = None;
         self.ui.anim_preview = anim_preview::PreviewState::default();
+        self.ui
+            .anim_preview
+            .set_hover_enabled(self.ui.prefs.preview_choices_on_hover);
+        self.ui.hover_preview.clear();
         self.ui.record_narration = record_narration::RecordNarrationState::default();
         self.ui.properties = PropertiesState::default();
         self.ui.layers = LayersState::default();
@@ -4047,6 +4055,7 @@ impl Editor {
         self.exit_edit_state();
         let slide = slide.filter(|id| self.session.course.bank_slide(id).is_none());
         let mut preview = Preview::new(&self.session.course, slide);
+        preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         self.preview = Some(preview);
     }
@@ -4065,6 +4074,7 @@ impl Editor {
         } else {
             Preview::new(&self.session.course, None)
         };
+        preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         self.preview = Some(preview);
     }
@@ -4084,6 +4094,7 @@ impl Editor {
         } else {
             Preview::new_subset(&self.session.course, Some(&filtered))
         };
+        preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         self.preview = Some(preview);
     }

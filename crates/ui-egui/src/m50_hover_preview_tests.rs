@@ -457,6 +457,25 @@ fn m50_s9_transition_hover_plays_and_stops_on_leave() {
     assert!(!restored_fills.contains(&prev_red));
 }
 
+fn has_translucent_mesh_in(shapes: &[ClippedShape], within: Rect) -> bool {
+    shapes
+        .iter()
+        .any(|cs| shape_has_translucent_mesh(&cs.shape, within))
+}
+
+fn shape_has_translucent_mesh(shape: &Shape, within: Rect) -> bool {
+    match shape {
+        Shape::Mesh(m) => {
+            m.vertices.iter().any(|v| within.contains(v.pos))
+                && m.vertices
+                    .iter()
+                    .any(|v| v.color.a() > 0 && v.color.a() < 255)
+        }
+        Shape::Vec(v) => v.iter().any(|s| shape_has_translucent_mesh(s, within)),
+        _ => false,
+    }
+}
+
 #[test]
 fn m50_s9_transition_hover_respects_reduced_motion_and_lite_profile() {
     let mut course = two_slide_transition_course();
@@ -477,6 +496,7 @@ fn m50_s9_transition_hover_respects_reduced_motion_and_lite_profile() {
         .find(|(_, c)| *c == Color32::WHITE)
         .map(|(r, _)| r)
         .expect("base white slide rect");
+    let prev_red = Color32::from_rgb(0xFF, 0x00, 0x00);
 
     let push_pos = find_widget_center(&h, "Push").expect("Push transition tile");
 
@@ -496,6 +516,28 @@ fn m50_s9_transition_hover_respects_reduced_motion_and_lite_profile() {
         "expected Push to shift/clip slide rect when full motion is enabled: base={base_white_rect:?}, full={full_white_rect:?}"
     );
 
+    let assert_cross_fade = |shapes: &[ClippedShape], label: &str| {
+        let rects = collect_rect_bounds(shapes, canvas_rect);
+        let red_rect = rects
+            .iter()
+            .find(|(_, c)| *c == prev_red)
+            .map(|(r, _)| *r)
+            .unwrap_or_else(|| panic!("{label}: expected unshifted previous slide red rect"));
+        assert!(
+            (red_rect.min.x - base_white_rect.min.x).abs() < 0.5
+                && (red_rect.width() - base_white_rect.width()).abs() < 0.5,
+            "{label}: expected full unshifted previous slide rect (no Push slide): base={base_white_rect:?}, red={red_rect:?}"
+        );
+        assert!(
+            !rects.iter().any(|(_, c)| *c == Color32::WHITE),
+            "{label}: expected next slide to cross-fade via translucent mesh, not an opaque shifted rect"
+        );
+        assert!(
+            has_translucent_mesh_in(shapes, base_white_rect),
+            "{label}: expected translucent cross-fade mesh inside slide rect"
+        );
+    };
+
     // Leave to reset hover state, then enable reduced motion.
     let away = canvas_rect.center();
     h.frame(vec![egui::Event::PointerMoved(away)]);
@@ -503,16 +545,7 @@ fn m50_s9_transition_hover_respects_reduced_motion_and_lite_profile() {
     h.hover_at(push_pos);
     h.advance_time(0.25);
     let reduced_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(push_pos)]);
-    let reduced_rects: Vec<_> = collect_rect_bounds(&reduced_shapes, canvas_rect)
-        .into_iter()
-        .filter(|(r, _)| (r.width() - base_white_rect.width()).abs() < 2.0)
-        .collect();
-    assert!(
-        reduced_rects
-            .iter()
-            .all(|(r, _)| (r.min.x - base_white_rect.min.x).abs() < 0.5),
-        "expected reduced_motion to use cross-fade with no horizontal slide shift"
-    );
+    assert_cross_fade(&reduced_shapes, "reduced_motion");
 
     // Leave, disable reduced motion, and switch to Lite performance profile.
     h.frame(vec![egui::Event::PointerMoved(away)]);
@@ -522,16 +555,7 @@ fn m50_s9_transition_hover_respects_reduced_motion_and_lite_profile() {
     h.hover_at(push_pos);
     h.advance_time(0.25);
     let lite_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(push_pos)]);
-    let lite_rects: Vec<_> = collect_rect_bounds(&lite_shapes, canvas_rect)
-        .into_iter()
-        .filter(|(r, _)| (r.width() - base_white_rect.width()).abs() < 2.0)
-        .collect();
-    assert!(
-        lite_rects
-            .iter()
-            .all(|(r, _)| (r.min.x - base_white_rect.min.x).abs() < 0.5),
-        "expected Lite profile to use reduced-motion fade with no horizontal slide shift"
-    );
+    assert_cross_fade(&lite_shapes, "Lite profile");
 }
 
 #[test]
@@ -621,7 +645,7 @@ fn m50_s9_preference_off_disables_all_hover_previews() {
     h.frame(vec![egui::Event::PointerMoved(push_pos)]);
     assert!(h.editor.ui.hover_preview.play_started_at().is_none());
 
-    // 4. Animations hover is suppressed.
+    // 4. Animations hover is suppressed (both ribbon and Animate inspector panel paths).
     let anim_tab = find_widget_center(&h, "Animations").expect("Animations tab");
     h.click_at(anim_tab);
     let fade_pos = find_widget_center(&h, "Fade in").expect("Fade in entrance tile");
@@ -629,4 +653,51 @@ fn m50_s9_preference_off_disables_all_hover_previews() {
     h.advance_time(0.25);
     h.frame(vec![egui::Event::PointerMoved(fade_pos)]);
     assert!(!h.editor.ui.anim_preview.is_playing());
+
+    // Direct PreviewState hover (used by the Animate inspector panel) is also suppressed.
+    h.editor.ui.anim_preview.hover(
+        "s1_curr",
+        vec!["pref_t1".to_owned()],
+        crate::anim_preview::Slot::Entrance,
+        coursecraft_course::AnimEffect::new("fade"),
+        500,
+        coursecraft_course::Easing::default(),
+        1,
+    );
+    assert!(!h.editor.ui.anim_preview.is_playing());
+}
+
+#[test]
+fn m50_s9_prev_slide_missing_id_and_course_replace_clears_cache() {
+    let course_a = two_slide_transition_course();
+    let mut h = harness_with_ribbon(course_a);
+
+    // Unknown slide id must not fall back to the last slide of the course.
+    let (missing_items, missing_bg) = h.editor.ui.hover_preview.prev_slide_for_transition(
+        &h.editor.session.course,
+        "does_not_exist",
+        h.editor.session.revision,
+    );
+    assert!(missing_items.is_empty());
+    assert_eq!(missing_bg, &h.editor.session.course.theme.background);
+
+    // Populate the prev-slide cache for s1_curr at revision 0 (prev bg is #FF0000).
+    let (_, bg_a) = h.editor.ui.hover_preview.prev_slide_for_transition(
+        &h.editor.session.course,
+        "s1_curr",
+        h.editor.session.revision,
+    );
+    assert_eq!(bg_a.0, "#FF0000");
+
+    // Replace with a second course that also starts at revision 0 with the same slide ids
+    // but a different previous-slide background (#00FF00).
+    let mut course_b = two_slide_transition_course();
+    course_b.scenes[0].slides[0].background = Some(Color("#00FF00".to_owned()));
+    h.editor.replace_course(course_b);
+    let (_, bg_b) = h.editor.ui.hover_preview.prev_slide_for_transition(
+        &h.editor.session.course,
+        "s1_curr",
+        h.editor.session.revision,
+    );
+    assert_eq!(bg_b.0, "#00FF00");
 }

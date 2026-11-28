@@ -234,12 +234,15 @@ impl HoverPreviewState {
         }
         let cache = self.prev_slide_cache.get_or_insert_with(|| {
             let mut prev_slide = None;
+            let mut found = false;
             for s in course.slides() {
                 if s.id == current_slide_id {
+                    found = true;
                     break;
                 }
                 prev_slide = Some(s);
             }
+            let prev_slide = if found { prev_slide } else { None };
             let (items, bg) = if let Some(prev) = prev_slide {
                 let composed =
                     coursecraft_render::compose_authoring_layers(course, prev, None, &[], false);

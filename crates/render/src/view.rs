@@ -2251,8 +2251,9 @@ fn paint_transition_sample(
     to_highlight: Highlight,
     mut media: Option<(&mut MediaCache, &dyn MediaSource)>,
 ) {
+    let slide_painter = painter.with_clip_rect(painter.clip_rect().intersect(t.slide_rect()));
     if let Some([r, g, b]) = sample.backdrop {
-        painter.rect_filled(
+        slide_painter.rect_filled(
             t.slide_rect(),
             CornerRadius::ZERO,
             Color32::from_rgb(r, g, b),
@@ -2260,7 +2261,7 @@ fn paint_transition_sample(
     }
     if sample.prev_on_top {
         paint_transition_slide(
-            painter,
+            &slide_painter,
             t,
             theme,
             to_bg,
@@ -2270,7 +2271,7 @@ fn paint_transition_sample(
             &sample.next,
         );
         paint_transition_slide(
-            painter,
+            &slide_painter,
             t,
             theme,
             from_bg,
@@ -2281,7 +2282,7 @@ fn paint_transition_sample(
         );
     } else {
         paint_transition_slide(
-            painter,
+            &slide_painter,
             t,
             theme,
             from_bg,
@@ -2291,7 +2292,7 @@ fn paint_transition_sample(
             &sample.prev,
         );
         paint_transition_slide(
-            painter,
+            &slide_painter,
             t,
             theme,
             to_bg,
@@ -2441,6 +2442,93 @@ mod transition_paint_tests {
             ..SlideLook::REST
         });
         assert_ne!(px(&none, 100, 50)[..3], [255, 0, 0]);
+    }
+
+    #[test]
+    fn paint_transition_clips_to_slide_rect_and_handles_nan_progress() {
+        let img = crate::offscreen::render_ui(
+            240,
+            140,
+            1.0,
+            |_| {},
+            |ctx| {
+                let painter = ctx.layer_painter(egui::LayerId::background());
+                let Some(t) = SlideTransform::fit(
+                    Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(200.0, 100.0)),
+                    coursecraft_course::Size { w: 200, h: 100 },
+                ) else {
+                    return;
+                };
+                let trans = coursecraft_course::Transition {
+                    effect: coursecraft_course::TransitionEffect::Push {
+                        from: coursecraft_course::Direction::Right,
+                    },
+                    duration_ms: 600,
+                };
+                let red = Color("#FF0000".into());
+                let blue = Color("#0000FF".into());
+                paint_transition(
+                    &painter,
+                    &t,
+                    &trans,
+                    0.5,
+                    coursecraft_course::Size { w: 200, h: 100 },
+                    None,
+                    Some(&red),
+                    &[],
+                    Some(&blue),
+                    &[],
+                    Highlight::default(),
+                    None,
+                );
+            },
+        )
+        .expect("render");
+        // Inside slide_rect: left half is previous red, right half is next blue.
+        assert_eq!(px(&img, 60, 70)[..3], [255, 0, 0]);
+        assert_eq!(px(&img, 180, 70)[..3], [0, 0, 255]);
+        // Outside slide_rect: untouched white pasteboard.
+        assert_ne!(px(&img, 5, 70)[..3], [255, 0, 0]);
+        assert_ne!(px(&img, 235, 70)[..3], [0, 0, 255]);
+
+        // NaN progress settles cleanly to the end state (next slide).
+        let nan_img = crate::offscreen::render_ui(
+            200,
+            100,
+            1.0,
+            |_| {},
+            |ctx| {
+                let painter = ctx.layer_painter(egui::LayerId::background());
+                let Some(t) = SlideTransform::fit(
+                    Rect::from_min_size(Pos2::ZERO, egui::vec2(200.0, 100.0)),
+                    coursecraft_course::Size { w: 200, h: 100 },
+                ) else {
+                    return;
+                };
+                let trans = coursecraft_course::Transition {
+                    effect: coursecraft_course::TransitionEffect::Fade,
+                    duration_ms: 600,
+                };
+                let red = Color("#FF0000".into());
+                let blue = Color("#0000FF".into());
+                paint_transition(
+                    &painter,
+                    &t,
+                    &trans,
+                    f32::NAN,
+                    coursecraft_course::Size { w: 200, h: 100 },
+                    None,
+                    Some(&red),
+                    &[],
+                    Some(&blue),
+                    &[],
+                    Highlight::default(),
+                    None,
+                );
+            },
+        )
+        .expect("render nan");
+        assert_eq!(px(&nan_img, 100, 50)[..3], [0, 0, 255]);
     }
 }
 
