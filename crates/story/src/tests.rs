@@ -561,12 +561,13 @@ fn a_path_that_brings_its_object_in_becomes_the_entrance() {
     let slide = &c.scenes[0].slides[0];
     let t = &slide.objects[2];
     let entrance = t.entrance.as_ref().unwrap();
-    assert_eq!(entrance.effect.id, "peek", "a wipe that travels");
+    assert_eq!(entrance.effect.id, "float_peek", "a wipe that travels");
     assert_eq!(
         format!("{:?}", entrance.effect.from),
         "Some(Top)",
-        "the wipe's side comes from wd"
+        "it comes from where the path starts"
     );
+    assert_eq!(entrance.effect.distance, Some(88), "the path's length");
     assert_eq!(entrance.duration_ms, 1000, "the longer of the two");
     assert_eq!(
         t.timing.start_ms, 2250,
@@ -631,25 +632,24 @@ fn master_and_layout_objects_draw_on_their_slides() {
     let m = &c.masters[0];
     assert_eq!(m.title, "Title Only");
     let names: Vec<&str> = m.objects.iter().map(|o| o.name.as_str()).collect();
-    assert_eq!(names, ["footer", "note"], "placeholders are not drawn");
+    assert_eq!(
+        names,
+        ["footer", "note", "Dot"],
+        "placeholders are not drawn"
+    );
     assert_eq!(m.objects[1].initial_state, "hidden");
     assert!(m.objects[1].editor_hidden);
+    assert!(
+        m.objects[2].entrance.is_some(),
+        "an animated layout object plays on the master"
+    );
     let slide = &c.scenes[0].slides[0];
     assert_eq!(slide.master.as_deref(), Some(m.id.as_str()));
-    let dot = &slide.objects[0];
-    assert_eq!(
-        dot.name, "Dot",
-        "an animated layout object plays on the slide"
-    );
-    assert!(dot.entrance.is_some());
-    assert!(
-        m.objects.iter().all(|o| o.id != dot.id),
-        "master and slide ids never meet"
-    );
+    assert!(slide.objects.is_empty());
 }
 
 #[test]
-fn members_play_their_group_entrance_from_their_own_start() {
+fn a_group_plays_its_entrance_as_one() {
     let member = |g: &str, start: u32, anim: &str| {
         format!(
             r#"<oval g="{g}" name="{g}" parentG="grp"><tmCtxLst><txtTmCtx start="{start}" dur="1000" /></tmCtxLst><loc l="0" t="0" r="72" b="72" />{anim}</oval>"#
@@ -667,16 +667,64 @@ fn members_play_their_group_entrance_from_their_own_start() {
     let c = import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
         .unwrap()
         .course;
-    let objs = &c.scenes[0].slides[0].objects;
+    let slide = &c.scenes[0].slides[0];
+    let objs = &slide.objects;
     let disc = objs.iter().find(|o| o.name == "disc").unwrap();
     let digit = objs.iter().find(|o| o.name == "digit").unwrap();
-    let disc_in = disc.entrance.as_ref().expect("the group's entrance");
-    assert_eq!(disc_in.duration_ms, 750);
+    let group = slide.groups.first().expect("a group record");
+    assert_eq!(disc.group.as_deref(), Some(group.id.as_str()));
+    assert_eq!(digit.group.as_deref(), Some(group.id.as_str()));
+    let group_in = group.entrance.as_ref().expect("the group's entrance");
+    assert_eq!(group_in.effect.id, "shape");
+    assert_eq!(group_in.duration_ms, 750);
+    assert!(
+        disc.entrance.is_none(),
+        "the group plays it, not each member"
+    );
     assert_eq!(disc.timing.start_ms, 3500, "its own start, not the group's");
     assert_eq!(
         digit.entrance.as_ref().unwrap().duration_ms,
         500,
         "its own entrance wins"
+    );
+}
+
+#[test]
+fn a_group_that_travels_in_floats_and_peeks_as_one() {
+    let member = |g: &str| {
+        format!(
+            r#"<oval g="{g}" name="{g}" parentG="grp"><loc l="0" t="0" r="50" b="50" /><animEffect /></oval>"#
+        )
+    };
+    let shapes = format!(
+        r#"<group g="grp" name="Icon"><loc l="0" t="0" r="100" b="100" />
+<animEffect><entr><wipe dur="PT0.25S" dir="none" wd="t" /></entr></animEffect>
+<trigLst><trig type="user"><data event="OnStart" action="Move"><other moveG="grp" motionPathG="p1" time="PT0S" /></data><condLst /></trig></trigLst></group>
+{}{}
+<linePath g="p1" shapeG="grp" aniDur="PT2S" reverse="true" easingType="quin" easingDir="out"><loc l="0" t="0" r="0" b="-84" /></linePath>"#,
+        member("a"),
+        member("b")
+    );
+    let c = import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
+        .unwrap()
+        .course;
+    let slide = &c.scenes[0].slides[0];
+    let group = slide.groups.first().expect("a group record");
+    assert!(
+        slide
+            .objects
+            .iter()
+            .all(|o| o.group.as_deref() == Some(group.id.as_str()) && o.entrance.is_none()),
+        "the pieces stay one group and do not animate on their own"
+    );
+    let entrance = group.entrance.as_ref().expect("the group's entrance");
+    assert_eq!(entrance.effect.id, "float_peek");
+    assert_eq!(format!("{:?}", entrance.effect.from), "Some(Top)");
+    assert_eq!(entrance.effect.distance, Some(84));
+    assert_eq!(entrance.duration_ms, 2000, "the longer of wipe and travel");
+    assert!(
+        slide.triggers.is_empty(),
+        "the starter trigger is folded in"
     );
 }
 

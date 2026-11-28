@@ -31,10 +31,11 @@ pub(crate) struct Arrival {
     pub(crate) easing: &'static str,
 }
 
-/// A group's entrance and exit play on the members that have none of their own,
-/// from the nearest group up the tree that has one. CourseCraft groups carry no
-/// animation, and a group is shown when its first member starts (its own timing
-/// context is not kept up to date), so the members keep their own timing.
+/// A nested group's entrance and exit play on the members that have none of their
+/// own, from the nearest group up the tree that has one. The outermost group is a
+/// CourseCraft group record that plays its own animation, so the walk stops below it.
+/// A group is shown when its first member starts (its own timing context is not kept
+/// up to date), so the members keep their own timing.
 pub(crate) fn inherit_group_animation(
     cx: &mut Ctx<'_>,
     scx: &SlideCx<'_>,
@@ -53,6 +54,10 @@ pub(crate) fn inherit_group_animation(
             let Some(group) = parent.and_then(|g| groups.get(g)) else {
                 break;
             };
+            // The outermost group animates as a whole.
+            if guid(group, "parentG").is_none_or(|p| !groups.contains_key(p)) {
+                break;
+            }
             if let Some(a) = group
                 .child("animEffect")
                 .and_then(|a| a.child(key))
@@ -241,6 +246,27 @@ pub(crate) fn attach_paths(
             );
             continue;
         };
+        // A path on a group: a group record has no paths, only its entrance.
+        if let Some(i) = scx
+            .groups
+            .iter()
+            .position(|g| g.get("id").and_then(Value::as_str) == Some(obj_id.as_str()))
+        {
+            let folded = p.arrive.is_some_and(|arrival| {
+                starter_trigger(scx, &obj_id, &p.target_guid, &p.path_guid).is_some_and(|t| {
+                    scx.groups
+                        .get_mut(i)
+                        .is_some_and(|g| fold_arrival(g, arrival))
+                        .then(|| scx.triggers.remove(t))
+                        .is_some()
+                })
+            });
+            if !folded {
+                cx.report
+                    .note(Some(scx.slide_no), NoteKind::MotionPath, "path on a group");
+            }
+            continue;
+        }
         let Some(obj) = surfaces
             .iter_mut()
             .flat_map(|s| s.iter_mut())
@@ -249,7 +275,7 @@ pub(crate) fn attach_paths(
             continue;
         };
         if let Some(arrival) = p.arrive
-            && let Some(i) = starter_trigger(scx, &obj_id, &p.path_guid)
+            && let Some(i) = starter_trigger(scx, &obj_id, &p.target_guid, &p.path_guid)
             && fold_arrival(obj, arrival)
         {
             scx.triggers.remove(i);
@@ -273,8 +299,15 @@ pub(crate) fn attach_paths(
 }
 
 /// The only trigger that uses path `path_guid`, when it is the object's own "move
-/// when my timeline starts" with no delay, condition or other owner.
-fn starter_trigger(scx: &SlideCx<'_>, obj_id: &str, path_guid: &str) -> Option<usize> {
+/// when my timeline starts" with no delay, condition or other owner. A group's own
+/// triggers and the slide's have no owner object: theirs must move the target itself
+/// (`other@moveG`).
+fn starter_trigger(
+    scx: &SlideCx<'_>,
+    obj_id: &str,
+    target_guid: &str,
+    path_guid: &str,
+) -> Option<usize> {
     let uses = |t: &PendingTrigger<'_>| {
         t.trig
             .first::<Data>()
@@ -298,8 +331,21 @@ fn starter_trigger(scx: &SlideCx<'_>, obj_id: &str, path_guid: &str) -> Option<u
         .trig
         .first::<CondLst>()
         .is_none_or(|c| elements(&c.children).next().is_none());
-    (t.owner.as_deref() == Some(obj_id)
-        && data.event == Some(DataEvent::OnStart)
+    // With no owner, the trigger is a group's own or the slide's. Either moves the target
+    // when its timeline starts only if the target is the group itself or starts with
+    // the slide.
+    let own = match t.owner.as_deref() {
+        Some(owner) => owner == obj_id,
+        None => {
+            let group = scx
+                .groups
+                .iter()
+                .any(|r| r.get("id").and_then(Value::as_str) == Some(obj_id));
+            data.first::<Other>().and_then(|o| g(&o.move_g)) == Some(target_guid)
+                && (group || scx.starts.get(obj_id).is_none_or(|s| *s == 0))
+        }
+    };
+    (own && data.event == Some(DataEvent::OnStart)
         && data.action == Some(DataAction::Move)
         && f(&data.enabled) != Some(false)
         && immediate
@@ -308,9 +354,10 @@ fn starter_trigger(scx: &SlideCx<'_>, obj_id: &str, path_guid: &str) -> Option<u
 }
 
 /// Fold a path that brings the object in as it appears into its entrance, as the
-/// published player does: a wipe that also travels is Peek in (from the wipe's
-/// side), a fade or no entrance that travels is Float in (from where the object
-/// comes). False, leaving the path as it is, for any other entrance.
+/// published player does: a wipe that also travels is Float & peek in (it travels the
+/// path's length from where it comes, revealed from its leading edge), a fade or no
+/// entrance that travels is Float in. False, leaving the path as it is, for any other
+/// entrance.
 fn fold_arrival(obj: &mut Value, a: Arrival) -> bool {
     let entrance = obj.get("entrance");
     let effect = entrance
@@ -325,17 +372,9 @@ fn fold_arrival(obj: &mut Value, a: Arrival) -> bool {
     } else {
         "bottom"
     };
-    let (id, from) = match effect {
-        Some("wipe") => {
-            let side = entrance
-                .and_then(|e| e.get("effect"))
-                .and_then(|e| e.get("from"))
-                .and_then(Value::as_str)
-                .filter(|s| matches!(*s, "left" | "right" | "top" | "bottom"))
-                .unwrap_or(comes_from);
-            ("peek", side.to_string())
-        }
-        Some("fade") | None => ("float", comes_from.to_string()),
+    let id = match effect {
+        Some("wipe") => "float_peek",
+        Some("fade") | None => "float",
         _ => return false,
     };
     let own = entrance
@@ -344,10 +383,22 @@ fn fold_arrival(obj: &mut Value, a: Arrival) -> bool {
         .and_then(|d| u32::try_from(d).ok())
         .unwrap_or(0);
     let Value::Object(o) = obj else { return false };
+    let mut effect = json!({ "type": id, "from": comes_from });
+    if id == "float_peek"
+        && let Value::Object(e) = &mut effect
+    {
+        let distance = dx.hypot(dy).round();
+        let distance = if distance.is_finite() {
+            distance.clamp(1.0, 4000.0) as u16
+        } else {
+            100
+        };
+        e.insert("distance".into(), json!(distance));
+    }
     o.insert(
         "entrance".into(),
         json!({
-            "effect": { "type": id, "from": from },
+            "effect": effect,
             "duration_ms": own.max(a.duration_ms).clamp(1, 60_000),
             "easing": a.easing,
         }),

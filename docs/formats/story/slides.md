@@ -176,9 +176,15 @@ A wipe usually carries `dir="none"` with its side in `wd` ✅. `shpMask` is the 
 
 A reversed straight path whose only trigger is the object's own `OnStart` with no delay plays **as
 part of the entrance**: the published player writes it into the "Entrance" animation as a position
-tween beside the wipe or fade, both starting when the object appears ✅. The importer turns a wipe
-that travels into Peek in (from the wipe's side) and a fade, or no effect, that travels into Float
-in (from where the object comes), lasting the longer of the two.
+tween beside the wipe or fade, both starting when the object appears ✅. The authoring tool calls
+the wipe that travels Float in, and it plays as a short wipe from `wd` while the object travels the
+path's length (a preset: 88 to 128 px, a wipe of 0.25 to 0.5 s against a travel of 1 to 2 s) ✅.
+The importer turns it into Float & peek in (`float_peek`: travel `distance` = the path's length,
+revealed from the leading edge over the first half), and a fade, or no effect, that travels into
+Float in, both from where the object comes and lasting the longer of the two. The trigger may also
+be the group's own (a path whose `shapeG` is a group: the group enters as one, as the published
+player shows a group, `objgroup`, with one Entrance animation) or the slide's, for an object that
+starts with the slide.
 
 ## Motion paths ✅
 

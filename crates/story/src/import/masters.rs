@@ -138,25 +138,22 @@ impl Masters {
 pub(crate) struct MasterParts {
     /// The CourseCraft master holding the objects that never change, when any.
     pub(crate) master: Option<Value>,
-    /// Objects that animate, wait on the timeline, change state or play media. A
-    /// master has no play-time behaviour, so these are copied onto each slide's base
-    /// layer instead, under the slide's own objects.
+    /// Objects a master cannot hold: media, and objects that change state or move on a
+    /// path (a master has no triggers). These are copied onto each slide's base layer
+    /// instead, under the slide's own objects. Entrances, exits and timing stay on the
+    /// master, which plays them on every slide from the slide's start.
     pub(crate) per_slide: Vec<Value>,
 }
 
-/// Whether a converted object does anything at play time.
+/// Whether a converted object needs a slide to play.
 fn plays(o: &Value) -> bool {
     let media = o
         .get("kind")
         .and_then(|k| k.get("type"))
         .and_then(Value::as_str)
         .is_some_and(|t| matches!(t, "audio" | "video" | "lottie"));
-    let starts_late = o
-        .get("timing")
-        .is_some_and(|t| t.get("start_ms").is_some() || t.get("end_ms").is_some());
     media
-        || starts_late
-        || ["entrance", "exit", "emphasis", "motion_paths", "states"]
+        || ["motion_paths", "states"]
             .iter()
             .any(|k| o.get(*k).is_some())
 }

@@ -100,20 +100,43 @@ pub(crate) fn surface<'a>(
     let Some(list) = shape_list else { return out };
     let stored: Vec<&Item> = list.elements().take(cx.limits.max_objects).collect();
     let children = draw_order(&stored);
-    // Groups first, so members can name the group whatever order they are stored in.
-    for el in &children {
-        if el.local() == "group" {
-            let id = scx.new_id("group", guid(el, "g"));
-            let name = el.attr("name").unwrap_or_default();
-            scx.groups
-                .push(json!({ "id": id, "name": clip(name, 200) }));
-        }
-    }
     let group_els: HashMap<&str, &Item> = children
         .iter()
         .filter(|e| e.local() == "group")
         .filter_map(|e| guid(e, "g").map(|g| (g, *e)))
         .collect();
+    // Groups first, so members can name the group whatever order they are stored in.
+    // CourseCraft groups do not nest: an outermost group becomes one group record with
+    // its own entrance and exit, and every group inside it stands for that record.
+    let mut inner: Vec<(&str, &str)> = Vec::new();
+    for el in &children {
+        let Some(g) = guid(el, "g").filter(|_| el.local() == "group") else {
+            continue;
+        };
+        let top = outermost(g, &group_els);
+        if top != g {
+            inner.push((g, top));
+            continue;
+        }
+        let id = scx.new_id("group", Some(g));
+        let name = el.attr("name").unwrap_or_default();
+        let mut record = Map::new();
+        record.insert("id".into(), json!(id));
+        record.insert("name".into(), json!(clip(name, 200)));
+        if let Some(anim) = el.child("animEffect") {
+            for (key, field) in [("entr", "entrance"), ("exit", "exit")] {
+                if let Some(a) = anim.child(key).and_then(first_child) {
+                    record.insert(field.into(), animation(cx, scx, a));
+                }
+            }
+        }
+        scx.groups.push(Value::Object(record));
+    }
+    for (g, top) in inner {
+        if let Some(id) = scx.ids.get(top).cloned() {
+            scx.ids.insert(g.to_string(), id);
+        }
+    }
     for el in children {
         if el.local() == "group" {
             collect_triggers(scx, el, layer, None);
@@ -131,6 +154,23 @@ pub(crate) fn surface<'a>(
         }
     }
     out
+}
+
+/// The outermost group holding group `g` (itself when no group holds it). Bounded: a
+/// malformed file may loop its parents.
+pub(crate) fn outermost<'a>(g: &'a str, groups: &HashMap<&'a str, &'a Item>) -> &'a str {
+    let mut top = g;
+    for _ in 0..32 {
+        match groups
+            .get(top)
+            .and_then(|e| guid(e, "parentG"))
+            .filter(|p| *p != top && groups.contains_key(p))
+        {
+            Some(p) => top = p,
+            None => break,
+        }
+    }
+    top
 }
 
 /// Order a `shapeLst` for drawing, back to front. Group members are stored as
@@ -314,7 +354,10 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
         }
     }
     if let Some(group) = guid(el, "parentG").and_then(|g| scx.ids.get(g))
-        && group.starts_with("group")
+        && scx
+            .groups
+            .iter()
+            .any(|r| r.get("id").and_then(Value::as_str) == Some(group.as_str()))
     {
         obj.insert("group".into(), json!(group));
     }
