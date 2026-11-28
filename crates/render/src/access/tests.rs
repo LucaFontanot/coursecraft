@@ -2162,4 +2162,8 @@ fn m50_s3_ended_card_exposes_start_over_button_when_can_restart() {
         .find(|n| n.target == Some(FocusTarget::Chrome(crate::focus::ChromeButton::StartOver)))
         .expect("Start over node when can_restart is true");
     assert_eq!(start_over.role, AccessRole::Button);
+    assert!(
+        start_over.screen,
+        "chrome_rect is in screen coordinates; screen must be true so DOM apply_rect does not double-transform it"
+    );
 }

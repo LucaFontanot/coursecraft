@@ -402,7 +402,7 @@ pub fn build_access_tree(
                 rect: frame
                     .chrome_rect(&ChromeButton::StartOver)
                     .unwrap_or(Rect::NOTHING),
-                screen: false,
+                screen: true,
             });
         }
         return AccessTree { title, nodes };

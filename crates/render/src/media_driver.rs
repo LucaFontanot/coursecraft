@@ -875,5 +875,22 @@ mod tests {
             paused.as_ref().map(|c| c.text.as_str()),
             Some("Hello while paused")
         );
+        assert!(
+            driver.media_time_inputs(&player, 100).is_empty(),
+            "paused media must not emit MediaTime inputs"
+        );
+
+        let resume_effects = player.handle(&Input::PlayerResume);
+        driver.apply(&player, &resume_effects, Some(&source));
+        let end_effects = player.handle(&Input::MediaEnded {
+            object: "aud1".to_owned(),
+        });
+        driver.apply(&player, &end_effects, Some(&source));
+        assert!(
+            driver
+                .caption_frame(&player, Some(&source), &view)
+                .is_none(),
+            "ended media must clear captions"
+        );
     }
 }
