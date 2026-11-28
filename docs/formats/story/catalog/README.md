@@ -50,9 +50,13 @@ It keeps the Meaning, Mark and Status cells, adds rows for new elements, attribu
 no longer has, and refreshes the summary below. Everything above `## Fields` is hand-written and
 kept as it is.
 
+The typed model (`coursecraft_story::model`) takes its doc comments from these pages. After
+editing a Meaning, Mark or Status, or moving a block between pages, run
+`cargo xtask story-model` too; its `--check` in `cargo xtask ci` fails until you do.
+
 `cargo xtask story-catalog --check` runs in `cargo xtask ci`. It fails when a page is out of date,
-when a Mark or Status is not one of the above, or when a row says `mapped` or `parsed` but the
-importer's code (`crates/story/src`, except the census and tests) never names the element and the
+when a Mark or Status is not one of the above, when a row with no Meaning is not marked ❓, or when a row says `mapped` or `parsed` but the
+importer's code (`crates/story/src`, except the census, the tests and the generated `model/`) never names the element and the
 attribute. Names are found as string literals, as DrawingML preset names for shape elements, or in
 this list of names the importer reaches without spelling them: a part's root, every child of a
 list (timing contexts, palette slots), and the relationships the package reader follows:

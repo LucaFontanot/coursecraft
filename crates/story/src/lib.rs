@@ -5,6 +5,10 @@
 //! a `.ccraft` project. The format notes this follows are in
 //! `docs/formats/story/`. Writing `.story` files is planned and not built yet.
 //!
+//! [`model`] is a typed, lossless view of every element the format uses,
+//! generated from the format catalog (`docs/formats/story/model.md`). The
+//! importer does not read through it yet.
+//!
 //! The file is hostile input: the package, every XML part and every escaped
 //! inner document are read with size, count and depth limits, and nothing is
 //! indexed by an input-derived number without a bounds check. No filesystem
@@ -28,6 +32,7 @@ pub mod census;
 mod color;
 mod convert;
 mod hash;
+pub mod model;
 mod objects;
 mod repair;
 mod text;

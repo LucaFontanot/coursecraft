@@ -56,4 +56,5 @@ text content or media, and prints values only when all of these hold:
 Review the diff for anything that looks like content before committing a regenerated census.
 
 After regenerating, run `cargo xtask story-catalog` so the [catalog](../catalog/README.md) gains rows
-for new elements, attributes and values.
+for new elements, attributes and values, then `cargo xtask story-model` so the typed model gains
+their structs, fields and enum variants.

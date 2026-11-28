@@ -34,17 +34,17 @@ const UNNAMED: &str = "<!-- read-without-name:";
 
 /// The hand-written cells of one row.
 #[derive(Clone)]
-struct Notes {
-    meaning: String,
-    mark: String,
-    status: String,
+pub(crate) struct Notes {
+    pub(crate) meaning: String,
+    pub(crate) mark: String,
+    pub(crate) status: String,
 }
 
-struct Page {
-    file: String,
+pub(crate) struct Page {
+    pub(crate) file: String,
     /// Everything before `## Fields`, kept as written.
     head: String,
-    elements: Vec<String>,
+    pub(crate) elements: Vec<String>,
 }
 
 /// What a row names, for the code check.
@@ -195,7 +195,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 }
 
 /// Every page in the catalog folder except README.md, with its head and elements.
-fn read_pages(dir: &Path) -> Result<Vec<Page>, String> {
+pub(crate) fn read_pages(dir: &Path) -> Result<Vec<Page>, String> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -248,7 +248,7 @@ fn cells(line: &str) -> Vec<String> {
     out
 }
 
-fn parse_rows(text: &str, notes: &mut BTreeMap<(String, String), Notes>) {
+pub(crate) fn parse_rows(text: &str, notes: &mut BTreeMap<(String, String), Notes>) {
     let Some(i) = text.find(&format!("\n{FIELDS}\n")) else {
         return;
     };
@@ -285,7 +285,7 @@ fn seen(v: &Value) -> String {
     )
 }
 
-fn kinds(f: &Value) -> String {
+pub(crate) fn kinds(f: &Value) -> String {
     let mut s = f["kinds"]
         .as_object()
         .map(|k| k.keys().cloned().collect::<Vec<_>>().join(", "))
@@ -297,7 +297,7 @@ fn kinds(f: &Value) -> String {
 }
 
 /// The listed values of a token enum, most used first.
-fn enum_values(f: &Value) -> Vec<(&String, &Value)> {
+pub(crate) fn enum_values(f: &Value) -> Vec<(&String, &Value)> {
     let is_token = f["kinds"].get("token").is_some();
     let Some(values) = f["values"].as_object() else {
         return Vec::new();
@@ -397,6 +397,11 @@ fn element_block(
         }
         if !MARKS.contains(&n.mark.as_str()) {
             problems.push(format!("`{name}` {key}: unknown mark `{}`", n.mark));
+        }
+        if n.meaning.is_empty() && n.mark != "❓" {
+            problems.push(format!(
+                "`{name}` {key} has no meaning, so its mark must be ❓"
+            ));
         }
         if matches!(n.status.as_str(), "mapped" | "parsed") && !field_in_code {
             problems.push(format!(
@@ -523,7 +528,11 @@ fn code_literals(dir: &Path) -> Result<BTreeSet<String>, String> {
         for entry in std::fs::read_dir(&d).map_err(|e| format!("{}: {e}", d.display()))? {
             let path = entry.map_err(|e| e.to_string())?.path();
             if path.is_dir() {
-                stack.push(path);
+                // The generated model names every element and attribute; it reads
+                // everything, so it says nothing about what the importer uses.
+                if path.file_name().is_none_or(|n| n != "model") {
+                    stack.push(path);
+                }
                 continue;
             }
             let skip = path

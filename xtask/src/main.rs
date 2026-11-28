@@ -10,14 +10,16 @@
 //! `target/mock-lms/scorm2004/` and `target/showcase-2004.zip`), `perf` (run
 //! the ignored timing tests in release and write `target/perf/report.md`) and
 //! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline),
-//! `story-schema` (census of `.story` samples) and `story-catalog` (sync or
-//! `--check` the `.story` field catalog).
+//! `story-schema` (census of `.story` samples), `story-catalog` (sync or
+//! `--check` the `.story` field catalog) and `story-model` (generate or `--check` the
+//! typed `.story` model, or `--verify` it against a sample folder).
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod mock_ai;
 mod mock_lrs;
 mod story_catalog;
+mod story_model;
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -825,26 +827,8 @@ fn format_wasm_size_section(dist: &Path) -> String {
 /// `cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]`: census every
 /// `.story` under a local sample folder and write `census.md` and `census.json`
 /// (default `docs/formats/story/schema/`). Sample names are never printed or written.
-fn story_schema(mut args: impl Iterator<Item = String>) -> Result<(), String> {
-    let mut folder: Option<std::path::PathBuf> = None;
-    let mut out = std::path::PathBuf::from("docs/formats/story/schema");
-    let mut min_files: u32 = 3;
-    while let Some(arg) = args.next() {
-        match arg.as_str() {
-            "-o" | "--out" => out = args.next().ok_or("-o needs a folder")?.into(),
-            "--min-files" => {
-                min_files = args
-                    .next()
-                    .and_then(|n| n.parse().ok())
-                    .filter(|n| *n >= 1)
-                    .ok_or("--min-files needs a number of at least 1")?;
-            }
-            _ if folder.is_none() => folder = Some(arg.into()),
-            other => return Err(format!("unexpected argument {other}")),
-        }
-    }
-    let folder =
-        folder.ok_or("usage: cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]")?;
+/// Every `.story` file under `folder`, sorted.
+fn story_files(folder: std::path::PathBuf) -> Result<Vec<std::path::PathBuf>, String> {
     let mut files = Vec::new();
     let mut pending = vec![folder];
     while let Some(dir) = pending.pop() {
@@ -865,6 +849,30 @@ fn story_schema(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     if files.is_empty() {
         return Err("no .story files in the folder".into());
     }
+    Ok(files)
+}
+
+fn story_schema(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut folder: Option<std::path::PathBuf> = None;
+    let mut out = std::path::PathBuf::from("docs/formats/story/schema");
+    let mut min_files: u32 = 3;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "-o" | "--out" => out = args.next().ok_or("-o needs a folder")?.into(),
+            "--min-files" => {
+                min_files = args
+                    .next()
+                    .and_then(|n| n.parse().ok())
+                    .filter(|n| *n >= 1)
+                    .ok_or("--min-files needs a number of at least 1")?;
+            }
+            _ if folder.is_none() => folder = Some(arg.into()),
+            other => return Err(format!("unexpected argument {other}")),
+        }
+    }
+    let folder =
+        folder.ok_or("usage: cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]")?;
+    let files = story_files(folder)?;
     let mut census = coursecraft_story::census::Census::new();
     for (i, path) in files.iter().enumerate() {
         match std::fs::read(path) {
@@ -915,6 +923,9 @@ fn main() -> ExitCode {
         "story-schema" => story_schema(std::env::args().skip(2))
             .map_err(|e| eprintln!("story-schema: {e}"))
             .is_ok(),
+        "story-model" => story_model::run(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-model: {e}"))
+            .is_ok(),
         "story-catalog" => story_catalog::run(std::env::args().skip(2))
             .map_err(|e| eprintln!("story-catalog: {e}"))
             .is_ok(),
@@ -952,11 +963,14 @@ fn main() -> ExitCode {
                 && story_catalog::run(["--check".to_string()].into_iter())
                     .map_err(|e| eprintln!("story-catalog: {e}"))
                     .is_ok()
+                && story_model::run(["--check".to_string()].into_iter())
+                    .map_err(|e| eprintln!("story-model: {e}"))
+                    .is_ok()
                 && check_wasm()
         }
         _ => {
             eprintln!(
-                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai|story-schema|story-catalog>"
+                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai|story-schema|story-catalog|story-model>"
             );
             false
         }

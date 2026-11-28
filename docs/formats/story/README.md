@@ -16,6 +16,7 @@ course plus media (File › Open, drag and drop, `coursecraft-cli import-story`)
 | [slides.md](slides.md) | Slides, layers, objects, text, timeline, states, triggers, questions, masters and layouts |
 | [schema/](schema/README.md) | Generated census of every element and attribute, with value kinds and enum values (`cargo xtask story-schema`) |
 | [catalog/](catalog/README.md) | Every element, attribute and enum value by area, with features, meaning, confidence and import status (`cargo xtask story-catalog`) |
+| [model.md](model.md) | The typed Rust model of every element (`coursecraft_story::model`, `cargo xtask story-model`): how it is generated, typed and kept lossless |
 | [importer.md](importer.md) | How `coursecraft-story` maps the format to `course.json`, and what it leaves out |
 | [knowledge-roadmap.md](knowledge-roadmap.md) | What we know, what we only suspect, what we don't know, and the samples that will close each gap |
 

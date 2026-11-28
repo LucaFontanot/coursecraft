@@ -261,11 +261,8 @@ fn soft_part(pkg: &Package, part: &str) -> Option<El> {
     pkg.get(part).and_then(|b| parse(b).ok())
 }
 
-pub(crate) fn run(
-    bytes: &[u8],
-    fallback_title: &str,
-    limits: Limits,
-) -> Result<Imported, StoryError> {
+/// Open the package with the importer's limits.
+pub(crate) fn open_package(bytes: &[u8], limits: Limits) -> Result<Package, StoryError> {
     let opc = craft_opc::Limits {
         max_entries: limits.max_entries,
         max_part: limits.max_part_bytes,
@@ -273,13 +270,25 @@ pub(crate) fn run(
         max_work: limits.max_total_bytes,
         oversized: Oversized::Skip,
     };
-    let pkg = Package::open(bytes, &opc).map_err(|e| StoryError::Package(e.to_string()))?;
-    let main = pkg
-        .rels("")
+    Package::open(bytes, &opc).map_err(|e| StoryError::Package(e.to_string()))
+}
+
+/// The main project part, as the package relationships name it.
+pub(crate) fn main_part(pkg: &Package) -> String {
+    pkg.rels("")
         .list
         .iter()
         .find(|r| r.kind() == "main" && !r.external)
-        .map_or_else(|| "story/story.xml".to_string(), |r| r.target.clone());
+        .map_or_else(|| "story/story.xml".to_string(), |r| r.target.clone())
+}
+
+pub(crate) fn run(
+    bytes: &[u8],
+    fallback_title: &str,
+    limits: Limits,
+) -> Result<Imported, StoryError> {
+    let pkg = open_package(bytes, limits)?;
+    let main = main_part(&pkg);
     let story = xml_part(&pkg, &main)?.ok_or(StoryError::MissingProject)?;
 
     let mut cx = Ctx {
