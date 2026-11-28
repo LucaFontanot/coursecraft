@@ -58,6 +58,7 @@ pub type InlineEditSelection = (String, String, Option<(usize, usize)>, usize);
 pub mod font_picker;
 pub mod format_painter;
 pub mod history;
+pub(crate) mod hover_preview;
 pub mod input_insert;
 pub mod insert_text;
 pub mod interaction_gallery;
@@ -267,6 +268,8 @@ mod m50_command_search_tests;
 mod m50_content_media_tests;
 #[cfg(test)]
 mod m50_editor_tests;
+#[cfg(test)]
+mod m50_hover_preview_tests;
 #[cfg(test)]
 mod m50_quiz_publish_tests;
 #[cfg(test)]
@@ -1219,6 +1222,8 @@ pub struct UiState {
     pub(crate) scroll_to_object: Option<String>,
     /// Command Search (`Ctrl+K` / `Cmd+K`) state.
     pub(crate) command_search: command_search::CommandSearchState,
+    /// Live hover preview state for Themes, Theme fonts, Text styles, and Slide layouts.
+    pub(crate) hover_preview: hover_preview::HoverPreviewState,
 }
 
 /// Cached composed draw items for the main authoring canvas.
@@ -1281,6 +1286,7 @@ struct CanvasComposeKey {
     editing_state: Option<String>,
     inline_edit_target: Option<InlineEditTargetKey>,
     media_fingerprint: (usize, u64),
+    hover_preview_key: Option<hover_preview::HoverPreviewKey>,
 }
 
 impl CanvasComposeCache {
@@ -1302,6 +1308,7 @@ impl CanvasComposeCache {
         editing_state: Option<&str>,
         inline_edit_target: Option<InlineEditTargetRef<'_>>,
         media_fingerprint: (usize, u64),
+        hover_preview_key: Option<&hover_preview::HoverPreviewKey>,
     ) -> Option<std::sync::Arc<[coursecraft_render::DrawItem]>> {
         let key = self.key.as_ref()?;
         let matches = key.revision == revision
@@ -1321,7 +1328,8 @@ impl CanvasComposeCache {
                 .as_ref()
                 .map(InlineEditTargetKey::as_ref)
                 == inline_edit_target
-            && key.media_fingerprint == media_fingerprint;
+            && key.media_fingerprint == media_fingerprint
+            && key.hover_preview_key.as_ref() == hover_preview_key;
         matches.then(|| std::sync::Arc::clone(&self.items))
     }
 
@@ -1338,6 +1346,7 @@ impl CanvasComposeCache {
         editing_state: Option<&str>,
         inline_edit_target: Option<InlineEditTargetRef<'_>>,
         media_fingerprint: (usize, u64),
+        hover_preview_key: Option<hover_preview::HoverPreviewKey>,
         items: std::sync::Arc<[coursecraft_render::DrawItem]>,
     ) {
         self.key = Some(CanvasComposeKey {
@@ -1351,6 +1360,7 @@ impl CanvasComposeCache {
             editing_state: editing_state.map(str::to_owned),
             inline_edit_target: inline_edit_target.map(InlineEditTargetKey::from_ref),
             media_fingerprint,
+            hover_preview_key,
         });
         self.items = items;
     }
@@ -1847,6 +1857,7 @@ impl Editor {
                 applied_ctx_profile: None,
                 scroll_to_object: None,
                 command_search: command_search::CommandSearchState::default(),
+                hover_preview: hover_preview::HoverPreviewState::default(),
             },
             preview: None,
             recent_files: Vec::new(),

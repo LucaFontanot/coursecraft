@@ -2155,12 +2155,16 @@ fn text_styles_menu(editor: &mut Editor, ui: &mut Ui) {
         .map(|t| t.object.clone())
         .collect();
     let mut action: Option<(&'static str, serde_json::Value)> = None;
+    let mut hovered_style: Option<String> = None;
     if course.text_styles.is_empty() {
         ui.label(tl!("No styles yet"));
     }
     for named in &course.text_styles {
         let resp = ui.add_enabled(!boxes.is_empty(), egui::Button::new(&named.name));
         let resp = resp.on_disabled_hover_text(tl!("Text styles apply to text boxes"));
+        if !boxes.is_empty() && resp.hovered() {
+            hovered_style = Some(named.id.clone());
+        }
         if resp.clicked() {
             action = Some((
                 "text_style.apply",
@@ -2196,7 +2200,20 @@ fn text_styles_menu(editor: &mut Editor, ui: &mut Ui) {
         ui.close();
     }
     if let Some((id, params)) = action {
+        editor.ui.hover_preview.clear();
         editor.run(id, params);
         ui.close();
+    } else if let Some(style_id) = hovered_style {
+        let rev = editor.session.revision;
+        let slide_id = editor.selection.slide.clone();
+        editor.ui.hover_preview.hover(
+            ui.ctx(),
+            crate::hover_preview::HoverTarget::TextStyle {
+                style_id,
+                objects: boxes,
+            },
+            rev,
+            &slide_id,
+        );
     }
 }

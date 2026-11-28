@@ -89,14 +89,16 @@ pub use chrome::{
 };
 pub use color::parse_color;
 pub use compose::{
-    AnimLook, DEFAULT_BUTTON_COLOR, DEFAULT_TEXT_COLOR, DrawItem, GroupAnim, Hit, PlacedMask,
-    ResolvedCellText, ResolvedLinkRect, ResolvedOutline, ResolvedPath, ResolvedShapeText,
-    ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun, ReviewMark, Visual,
-    apply_sample_to_items, compose, compose_authoring, compose_authoring_layers,
-    compose_authoring_layers_opts, compose_object, compose_object_items, compose_object_with_theme,
-    compose_object_with_value, compose_with_pointer, flip_point, item_bounds, item_corners,
-    item_hit_test, item_hit_test_scaled, item_link_at, item_local_point, overlay_screen_rect,
-    question_prompt_rect, question_prompt_rect_in, resolve_text_runs, rotate_point,
+    AnimLook, AuthoringPreviewOverride, DEFAULT_BUTTON_COLOR, DEFAULT_TEXT_COLOR, DrawItem,
+    GroupAnim, Hit, PlacedMask, ResolvedCellText, ResolvedLinkRect, ResolvedOutline, ResolvedPath,
+    ResolvedShapeText, ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun,
+    ReviewMark, Visual, apply_sample_to_items, compose, compose_authoring,
+    compose_authoring_layers, compose_authoring_layers_opts,
+    compose_authoring_layers_with_override, compose_object, compose_object_items,
+    compose_object_with_theme, compose_object_with_value, compose_with_pointer, flip_point,
+    item_bounds, item_corners, item_hit_test, item_hit_test_scaled, item_link_at, item_local_point,
+    overlay_screen_rect, question_prompt_rect, question_prompt_rect_in, resolve_text_runs,
+    rotate_point, slide_background_with_override,
 };
 pub use design::{
     CONTROL_COMPACT, CONTROL_PRIMARY, CONTROL_TOOLBAR, ICON_SM, ICON_TOOLBAR, PANEL_MARGIN,

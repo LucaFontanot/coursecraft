@@ -4977,23 +4977,29 @@ fn show_slide_tab(
                 .map(|master| master.title.clone())
                 .unwrap_or_else(|| "None".to_owned());
             let mut set_to: Option<Option<String>> = None;
+            let mut hovered_master: Option<Option<String>> = None;
             inspector_row(ui, "Master", |ui| {
                 let rem_w = ui.available_width().max(30.0);
                 crate::widgets::styled_combo(ui, "prop_master", rem_w)
                     .selected_text(selected_label)
                     .show_ui(ui, |ui| {
-                        if ui.selectable_label(current.is_none(), "None").clicked() {
+                        let none_resp = ui.selectable_label(current.is_none(), "None");
+                        if none_resp.hovered() {
+                            hovered_master = Some(None);
+                        }
+                        if none_resp.clicked() {
                             set_to = Some(None);
                             ui.close();
                         }
                         for master in &masters {
-                            if ui
-                                .selectable_label(
-                                    current.as_deref() == Some(master.id.as_str()),
-                                    &master.title,
-                                )
-                                .clicked()
-                            {
+                            let resp = ui.selectable_label(
+                                current.as_deref() == Some(master.id.as_str()),
+                                &master.title,
+                            );
+                            if resp.hovered() {
+                                hovered_master = Some(Some(master.id.clone()));
+                            }
+                            if resp.clicked() {
                                 set_to = Some(Some(master.id.clone()));
                                 ui.close();
                             }
@@ -5001,10 +5007,20 @@ fn show_slide_tab(
                     });
             });
             if let Some(master) = set_to {
+                editor.ui.hover_preview.clear();
                 actions_to_run.push((
                     "slide.set_master",
                     serde_json::json!({ "slides": [slide_id], "master": master }),
                 ));
+            } else if let Some(master_id) = hovered_master {
+                let rev = editor.session.revision;
+                let slide_key = editor.selection.slide.clone();
+                editor.ui.hover_preview.hover(
+                    ui.ctx(),
+                    crate::hover_preview::HoverTarget::SlideLayout(master_id),
+                    rev,
+                    &slide_key,
+                );
             }
         }
         inspector_separator(ui);
@@ -10294,17 +10310,41 @@ fn show_object_properties(
         }
     }
 
+    let mut hovered_text_style: Option<String> = None;
     if state_edit_locked {
         // The named text style is shared across all states.
         ui.add_enabled_ui(false, |ui| {
-            crate::text_styles_ui::show_style_section(ui, &editor.session.course, &slide.id, obj)
+            crate::text_styles_ui::show_style_section(
+                ui,
+                &editor.session.course,
+                &slide.id,
+                obj,
+                &mut hovered_text_style,
+            )
         })
         .response
         .on_disabled_hover_text(crate::STATE_LOCK_TOOLTIP);
-    } else if let Some(action) =
-        crate::text_styles_ui::show_style_section(ui, &editor.session.course, &slide.id, obj)
-    {
+    } else if let Some(action) = crate::text_styles_ui::show_style_section(
+        ui,
+        &editor.session.course,
+        &slide.id,
+        obj,
+        &mut hovered_text_style,
+    ) {
+        editor.ui.hover_preview.clear();
         action_to_run = Some(action);
+    } else if let Some(style_id) = hovered_text_style {
+        let rev = editor.session.revision;
+        let slide_key = editor.selection.slide.clone();
+        editor.ui.hover_preview.hover(
+            ui.ctx(),
+            crate::hover_preview::HoverTarget::TextStyle {
+                style_id,
+                objects: vec![obj.id.clone()],
+            },
+            rev,
+            &slide_key,
+        );
     }
     inspector_separator(ui);
 

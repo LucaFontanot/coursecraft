@@ -1047,9 +1047,31 @@ pub fn show(
             });
         });
     });
+    let hovered_index = hovered;
     let hovered = hovered.and_then(|i| tiles.get(i));
     if let Some(index) = picked {
+        editor.ui.hover_preview.clear();
         apply(editor, gallery, index);
+    } else if enabled
+        && gallery == Gallery::Themes
+        && let Some(idx) = hovered_index
+        && let Some(preset) = THEMES.get(idx)
+    {
+        let mut preview_theme = editor.session.course.theme.clone();
+        preview_theme.accent = coursecraft_course::Color(preset.accent.to_owned());
+        preview_theme.background = coursecraft_course::Color(preset.background.to_owned());
+        preview_theme.text = coursecraft_course::Color(preset.text.to_owned());
+        let rev = editor.session.revision;
+        let slide_id = editor.selection.slide.clone();
+        editor.ui.hover_preview.hover(
+            ui.ctx(),
+            crate::hover_preview::HoverTarget::Theme {
+                index: idx,
+                theme: preview_theme,
+            },
+            rev,
+            &slide_id,
+        );
     } else if enabled && let Some((effect, _)) = hovered.and_then(|t| t.effect.as_ref()) {
         preview_hover(editor, ui.ctx(), motion_of(gallery), effect);
     } else if enabled && let Some(effect) = hovered.and_then(|t| t.emphasis.as_ref()) {
