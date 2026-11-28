@@ -13,9 +13,10 @@
 //! `--check` (part of `cargo xtask ci`) fails when the pages differ from what
 //! the tool would write, when a Mark or Status is not one of the known ones,
 //! or when a row says `mapped` or `parsed` but the importer's code never names
-//! the element or attribute (as a string literal, or for an element also as a
-//! DrawingML preset name; a coarse guard, since a name such as `type` also
-//! appears as a JSON key).
+//! the element or attribute: as a string literal, through the typed model (the
+//! element's generated type, the attribute's field after a `.`, a value's enum
+//! variant), or for an element also as a DrawingML preset name. A coarse guard,
+//! since a name such as `type` also appears as a JSON key.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -73,7 +74,11 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let elements = census["elements"]
         .as_object()
         .ok_or("census.json has no elements")?;
-    let mut literals = code_literals(&root.join("crates/story/src"))?;
+    let (mut literals, idents) = code_names(&root.join("crates/story/src"))?;
+    literals.extend(model_names(
+        &root.join("crates/story/src/model/generated"),
+        &idents,
+    )?);
     let dir = story.join("catalog");
     let readme = dir.join("README.md");
     let readme_text =
@@ -520,9 +525,12 @@ fn with_summary(
     ))
 }
 
-/// Every string literal in the importer's sources (not the census or tests).
-fn code_literals(dir: &Path) -> Result<BTreeSet<String>, String> {
+/// Every string literal and identifier in the importer's sources (not the census, the
+/// tests or the generated model). An identifier right after a `.` is also kept as
+/// `.name`, a field access.
+fn code_names(dir: &Path) -> Result<(BTreeSet<String>, BTreeSet<String>), String> {
     let mut out = BTreeSet::new();
+    let mut idents = BTreeSet::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
         for entry in std::fs::read_dir(&d).map_err(|e| format!("{}: {e}", d.display()))? {
@@ -542,16 +550,88 @@ fn code_literals(dir: &Path) -> Result<BTreeSet<String>, String> {
                 continue;
             }
             let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-            string_literals(&text, &mut out);
+            scan(&text, &mut out, &mut idents);
+        }
+    }
+    Ok((out, idents))
+}
+
+/// The XML names the importer reaches through the typed model: an element whose type it
+/// names, an attribute whose field it reads (`.field`), a value whose enum and variant it
+/// names. The mapping is read from the generated model.
+fn model_names(dir: &Path, idents: &BTreeSet<String>) -> Result<BTreeSet<String>, String> {
+    let mut out = BTreeSet::new();
+    for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        // `Name = "xml" {` opens an element; `Name {` inside `token_enum!` an enum.
+        let mut block: Option<String> = None;
+        for line in text.lines() {
+            let t = line.trim();
+            if let Some(head) = t.strip_suffix(" {") {
+                block = match head.split_once(" = ") {
+                    Some((rust, xml)) => {
+                        if idents.contains(rust) {
+                            out.insert(xml.trim_matches('"').to_string());
+                        }
+                        Some(String::new())
+                    }
+                    None if !head.contains('!') && !head.contains(' ') => Some(head.to_string()),
+                    None => block,
+                };
+                continue;
+            }
+            if t == "}" {
+                block = None;
+                continue;
+            }
+            let Some(block) = &block else { continue };
+            let Some((left, xml)) = t.strip_suffix(',').and_then(|r| r.split_once(" = ")) else {
+                continue;
+            };
+            let xml = xml.trim_matches('"').to_string();
+            match left.split_once(": ") {
+                // A field: `name: Type`.
+                Some((field, _)) if idents.contains(&format!(".{field}")) => {
+                    out.insert(xml);
+                }
+                // An enum variant, named with its enum.
+                None if !block.is_empty() && idents.contains(block) && idents.contains(left) => {
+                    out.insert(xml);
+                }
+                _ => {}
+            }
         }
     }
     Ok(out)
 }
 
-/// String literals in Rust source, skipping comments and the `'"'` character.
-fn string_literals(src: &str, out: &mut BTreeSet<String>) {
+/// String literals and identifiers in Rust source, skipping comments and the `'"'`
+/// character.
+fn scan(src: &str, out: &mut BTreeSet<String>, idents: &mut BTreeSet<String>) {
     let mut chars = src.chars().peekable();
+    let mut prev = ' ';
     while let Some(c) = chars.next() {
+        if c.is_alphabetic() || c == '_' {
+            let mut id = String::from(c);
+            while let Some(&n) = chars.peek() {
+                if n.is_alphanumeric() || n == '_' {
+                    id.push(n);
+                    chars.next();
+                } else {
+                    break;
+                }
+            }
+            if prev == '.' {
+                idents.insert(format!(".{id}"));
+            }
+            idents.insert(id);
+            prev = 'a';
+            continue;
+        }
+        if !c.is_whitespace() {
+            prev = c;
+        }
         match c {
             '/' if chars.peek() == Some(&'/') => {
                 for c in chars.by_ref() {
@@ -594,18 +674,22 @@ fn string_literals(src: &str, out: &mut BTreeSet<String>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{cells, string_literals};
+    use super::{cells, scan};
     use std::collections::BTreeSet;
 
     #[test]
     fn literals_skip_comments_and_quote_chars() {
         let mut out = BTreeSet::new();
-        string_literals(
-            "let q = '\"'; // \"comment\"\nf(\"trig\", \"a\\\"b\"); let c = '\\'';\nx(\"varG\")",
+        let mut idents = BTreeSet::new();
+        scan(
+            "let q = '\"'; // \"comment\" Hidden\nf(\"trig\", \"a\\\"b\"); let c = '\\'';\nx(\"varG\").var_g",
             &mut out,
+            &mut idents,
         );
         let got: Vec<&str> = out.iter().map(String::as_str).collect();
         assert_eq!(got, ["ab", "trig", "varG"]);
+        assert!(idents.contains(".var_g") && idents.contains("x") && !idents.contains("Hidden"));
+        assert!(!idents.contains(".x") && !idents.contains("comment"));
     }
 
     #[test]

@@ -42,6 +42,8 @@ pub trait Element: Sized {
     fn children(&self) -> &[Item];
     /// Attributes not typed on this element, as written.
     fn other_attrs(&self) -> &[(String, String)];
+    /// An attribute's text by its name, typed or not.
+    fn attr(&self, name: &str) -> Option<&str>;
     /// This type, if `item` holds it.
     fn from_item(item: &Item) -> Option<&Self>;
 
@@ -125,7 +127,12 @@ raw_value!(
 impl Flag {
     /// The value, or `None` when it is not a boolean.
     pub fn get(&self) -> Option<bool> {
-        match self.0.as_str() {
+        Self::read(&self.0)
+    }
+
+    /// [`Flag::get`] for text read by name.
+    pub fn read(raw: &str) -> Option<bool> {
+        match raw {
             "true" | "True" | "1" => Some(true),
             "false" | "False" | "0" => Some(false),
             _ => None,
@@ -137,13 +144,23 @@ impl Num {
     /// The value; `None` for the "not set" sentinels (`±3.4028235E+38`, `-2147483648`,
     /// `NaN`) and for text that is not a number.
     pub fn get(&self) -> Option<f64> {
-        let v: f64 = self.0.trim().parse().ok()?;
-        (v.is_finite() && v.abs() < 3.0e38 && v > -2_147_483_648.0).then_some(v)
+        Self::read(&self.0)
     }
 
     /// The value as whole milliseconds (`start`, `dur`), when it is not negative.
     pub fn ms(&self) -> Option<u32> {
-        let v = self.get()?;
+        Self::read_ms(&self.0)
+    }
+
+    /// [`Num::get`] for text read by name.
+    pub fn read(raw: &str) -> Option<f64> {
+        let v: f64 = raw.trim().parse().ok()?;
+        (v.is_finite() && v.abs() < 3.0e38 && v > -2_147_483_648.0).then_some(v)
+    }
+
+    /// [`Num::ms`] for text read by name.
+    pub fn read_ms(raw: &str) -> Option<u32> {
+        let v = Self::read(raw)?;
         (v >= 0.0).then(|| v.min(f64::from(u32::MAX)).round() as u32)
     }
 }
@@ -151,7 +168,12 @@ impl Num {
 impl Guid {
     /// The GUID, or `None` when it is empty or the nil GUID.
     pub fn get(&self) -> Option<&str> {
-        Some(self.0.as_str()).filter(|g| !g.is_empty() && *g != crate::xml::NIL_GUID)
+        Self::read(&self.0)
+    }
+
+    /// [`Guid::get`] for text read by name.
+    pub fn read(raw: &str) -> Option<&str> {
+        Some(raw).filter(|g| !g.is_empty() && *g != crate::xml::NIL_GUID)
     }
 }
 
@@ -160,6 +182,11 @@ impl Duration {
     pub fn ms(&self) -> Option<u32> {
         crate::xml::iso_duration_ms(&self.0)
     }
+}
+
+/// The text of an attribute slot, if set.
+pub fn raw<T: AttrValue>(slot: &Option<T>) -> Option<&str> {
+    slot.as_ref().map(AttrValue::raw)
 }
 
 /// Store an attribute in its typed slot; a repeated attribute comes back to go to
@@ -263,6 +290,15 @@ macro_rules! element {
                 &self.other_attrs
             }
 
+            fn attr(&self, name: &str) -> Option<&str> {
+                #[allow(clippy::match_single_binding)]
+                match name {
+                    $($attr => return self.$field.as_ref().map($crate::model::AttrValue::raw),)*
+                    _ => {}
+                }
+                self.other_attrs.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
+            }
+
             fn from_item(item: &$crate::model::Item) -> Option<&Self> {
                 match item {
                     $crate::model::Item::$name(x) => Some(x),
@@ -308,11 +344,21 @@ macro_rules! items {
                 }
             }
 
-            /// The element's children; none for an unknown element or a text node.
-            pub fn children(&self) -> &[Item] {
+            /// The element's children in document order; none for an unknown element or a
+            /// text node.
+            pub fn items(&self) -> &[Item] {
                 match self {
                     $(Self::$name(x) => &x.children,)*
                     Self::Unknown(_) | Self::Node(_) => &[],
+                }
+            }
+
+            /// An attribute's text by its name, typed or not; `None` for a text node.
+            pub fn attr(&self, name: &str) -> Option<&str> {
+                match self {
+                    $(Self::$name(x) => $crate::model::Element::attr(&**x, name),)*
+                    Self::Unknown(el) => el.attr(name),
+                    Self::Node(_) => None,
                 }
             }
 
@@ -354,6 +400,60 @@ impl Item {
     pub fn get<T: Element>(&self) -> Option<&T> {
         T::from_item(self)
     }
+
+    /// The first child of type `T`.
+    pub fn first<T: Element>(&self) -> Option<&T> {
+        self.items().iter().find_map(T::from_item)
+    }
+
+    /// Every child of type `T`, in order.
+    pub fn all<'a, T: Element + 'a>(&'a self) -> impl Iterator<Item = &'a T> + 'a {
+        self.items().iter().filter_map(T::from_item)
+    }
+
+    // Name-based reading, for code that handles a family of elements alike (every kind of
+    // slide object, every effect). Code that knows the element uses its typed fields.
+
+    /// The element's local name; empty for a text node.
+    pub fn local(&self) -> &str {
+        self.name().unwrap_or_default()
+    }
+
+    /// Child elements in document order.
+    pub fn elements(&self) -> impl Iterator<Item = &Item> {
+        self.items().iter().filter(|i| !matches!(i, Item::Node(_)))
+    }
+
+    /// The first child element named `name`.
+    pub fn child(&self, name: &str) -> Option<&Item> {
+        self.elements().find(|e| e.local() == name)
+    }
+
+    /// Every child element named `name`.
+    pub fn children<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Item> + 'a {
+        self.elements().filter(move |e| e.local() == name)
+    }
+
+    /// The element's own character data: its text and CDATA children joined.
+    pub fn text(&self) -> String {
+        let mut out = String::new();
+        for c in self.items() {
+            if let Item::Node(xml::Node::Text(t) | xml::Node::CData(t)) = c {
+                out.push_str(t);
+            }
+        }
+        out
+    }
+
+    /// [`Item::text`] of the first child named `name`.
+    pub fn child_text(&self, name: &str) -> Option<String> {
+        self.child(name).map(Item::text)
+    }
+
+    /// An attribute as a whole number, as craft-xml reads one.
+    pub fn attr_u32(&self, name: &str) -> Option<u32> {
+        self.attr(name).and_then(xml::value::to_u32)
+    }
 }
 
 /// Parse one XML document (a part or an escaped document held in a text field) into the
@@ -389,7 +489,7 @@ pub struct Verified {
 /// counts and format vocabulary (element and attribute names) come out, never part names
 /// or content.
 pub fn verify(bytes: &[u8], limits: Limits) -> Result<Verified, StoryError> {
-    let pkg = crate::convert::open_package(bytes, limits)?;
+    let pkg = crate::import::package::open(bytes, limits)?;
     let mut out = Verified::default();
     let options = xml::Options {
         ns_decls: true,
@@ -428,7 +528,7 @@ pub fn verify(bytes: &[u8], limits: Limits) -> Result<Verified, StoryError> {
                         .or_default() += 1;
                 }
             }
-            stack.extend(item.children());
+            stack.extend(item.items());
         }
     }
     Ok(out)
@@ -465,8 +565,8 @@ pub struct Package {
 impl Package {
     /// Read a `.story` package with the importer's limits.
     pub fn read(bytes: &[u8], limits: Limits) -> Result<Package, StoryError> {
-        let pkg = crate::convert::open_package(bytes, limits)?;
-        let main = crate::convert::main_part(&pkg);
+        let pkg = crate::import::package::open(bytes, limits)?;
+        let main = crate::import::package::main_part(&pkg);
         let mut out = Package {
             main,
             ..Package::default()

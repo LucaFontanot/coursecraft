@@ -5,9 +5,9 @@
 use std::collections::HashMap;
 
 use craft_drawingml::color::{ColorTransform, Rgba, apply};
-use craft_xml::El;
 
-use crate::xml::first_child;
+use super::values::{elements, first_child};
+use crate::model::{ClrLst, Item};
 
 /// A master's named colours (`clrLst`): the Office twelve plus the tool's own slots.
 #[derive(Debug, Clone, Default)]
@@ -17,13 +17,13 @@ pub(crate) struct Palette {
 
 impl Palette {
     /// Read `master/clrLst`. Unknown or malformed entries are skipped.
-    pub(crate) fn from_master(master: &El) -> Self {
+    pub(crate) fn from_master(master: &Item) -> Self {
         let mut named = HashMap::new();
-        if let Some(list) = master.child("clrLst") {
-            for slot in list.elements() {
+        if let Some(list) = master.first::<ClrLst>() {
+            for slot in elements(&list.children) {
                 if let Some(rgba) = first_child(slot).and_then(|c| base_color(c, &Self::default()))
                 {
-                    named.insert(slot.name.clone(), rgba);
+                    named.insert(slot.local().to_string(), rgba);
                 }
             }
         }
@@ -74,8 +74,8 @@ fn default_slot(name: &str) -> Option<Rgba> {
 }
 
 /// A colour element (`srgbClr`, `schemeClr`, `sysClr`, `prstClr`) with its transforms.
-fn base_color(el: &El, palette: &Palette) -> Option<Rgba> {
-    let base = match el.name.as_str() {
+fn base_color(el: &Item, palette: &Palette) -> Option<Rgba> {
+    let base = match el.local() {
         "srgbClr" => Rgba::from_hex(el.attr("val")?)?,
         "schemeClr" => palette.get(el.attr("val")?)?,
         "sysClr" => Rgba::from_hex(el.attr("lastClr").unwrap_or("000000"))?,
@@ -86,26 +86,24 @@ fn base_color(el: &El, palette: &Palette) -> Option<Rgba> {
         },
         _ => return None,
     };
-    let transforms: Vec<ColorTransform> = el
-        .elements()
-        .filter_map(|t| ColorTransform::from_xml(&t.name, t.attr_i32("val")))
-        .collect();
+    let transforms: Vec<ColorTransform> = el.elements().filter_map(transform).collect();
     Some(apply(base, &transforms))
 }
 
-/// The colour inside a holder such as `clr`, `solidFill` or `foreClr`: its first
-/// colour child, or a `clr` child's first colour child.
-pub(crate) fn resolve(holder: &El, palette: &Palette) -> Option<Rgba> {
-    for child in holder.elements() {
-        if child.name == "clr" {
+fn transform(t: &Item) -> Option<ColorTransform> {
+    ColorTransform::from_xml(t.local(), t.attr("val").and_then(craft_xml::value::to_i32))
+}
+
+/// The colour inside a holder such as `clr`, `solidFill` or `foreClr`, given the
+/// holder's children: its first colour child, or a `clr` child's first colour child.
+pub(crate) fn resolve(holder: &[Item], palette: &Palette) -> Option<Rgba> {
+    for child in elements(holder) {
+        if child.local() == "clr" {
             if let Some(c) = first_child(child).and_then(|c| base_color(c, palette)) {
                 // Transforms may also sit beside the colour, inside `clr`
                 // (`<clr><srgbClr/><alpha val="15000"/></clr>`).
-                let beside: Vec<ColorTransform> = child
-                    .elements()
-                    .skip(1)
-                    .filter_map(|t| ColorTransform::from_xml(&t.name, t.attr_i32("val")))
-                    .collect();
+                let beside: Vec<ColorTransform> =
+                    child.elements().skip(1).filter_map(transform).collect();
                 return Some(if beside.is_empty() {
                     c
                 } else {

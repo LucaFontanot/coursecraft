@@ -2,11 +2,11 @@
 //! in text, `fmtText` and note fields, turned into CourseCraft text, style,
 //! runs and paragraphs (see `docs/formats/story/slides.md`, "Text").
 
-use craft_xml::El;
 use serde_json::{Map, Value, json};
 
-use crate::color::{Palette, resolve, text_color, to_hex};
-use crate::xml::{inner_document, num};
+use super::colors::{Palette, resolve, text_color, to_hex};
+use super::values::{elements, inner_document, n, num};
+use crate::model::{self, Block, Element, FmtText, Item, ListStyle, P, Span, StyleUpper, raw};
 
 /// Font size unit. Slide coordinates are pixels but font sizes, letter spacing and
 /// paragraph spacing are points, drawn at 96 per inch: one point is 4/3 slide px
@@ -40,13 +40,13 @@ impl Default for Fonts {
 }
 
 impl Fonts {
-    pub(crate) fn from_master(master: &El) -> Self {
+    pub(crate) fn from_master(master: &Item) -> Self {
         let mut fonts = Self::default();
-        if let Some(f) = master.child("fonts") {
-            if let Some(minor) = f.attr("minor").filter(|s| !s.is_empty()) {
+        if let Some(f) = master.first::<model::Fonts>() {
+            if let Some(minor) = raw(&f.minor).filter(|s| !s.is_empty()) {
                 minor.clone_into(&mut fonts.minor);
             }
-            if let Some(major) = f.attr("major").filter(|s| !s.is_empty()) {
+            if let Some(major) = raw(&f.major).filter(|s| !s.is_empty()) {
                 major.clone_into(&mut fonts.major);
             }
         }
@@ -92,7 +92,7 @@ struct SpanFmt {
     spacing: Option<f64>,
 }
 
-fn bool_attr(style: &El, name: &str) -> Option<bool> {
+fn bool_attr(style: &Item, name: &str) -> Option<bool> {
     match style.attr(name)? {
         "True" | "true" => Some(true),
         "False" | "false" => Some(false),
@@ -100,8 +100,10 @@ fn bool_attr(style: &El, name: &str) -> Option<bool> {
     }
 }
 
+/// A span's look: `Style` on a span, `BaseSpanStyle` in a block's style. Both carry the
+/// same attributes, so they are read by name.
 fn read_span_fmt(
-    style: Option<&El>,
+    style: Option<&Item>,
     base: &SpanFmt,
     palette: &Palette,
     fonts: &Fonts,
@@ -132,9 +134,9 @@ fn read_span_fmt(
     f
 }
 
-/// Read the escaped document inside `field` (a `text`, `fmtText` or `note` element).
+/// Read the escaped document held in a `text`, `fmtText` or `note` field's text.
 /// `None` when the field holds no document.
-pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
+pub(crate) fn read(field: &str, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
     let doc = inner_document(field)?;
     let content = content_of(&doc)?;
     Some(read_contents(
@@ -149,7 +151,7 @@ pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichT
 /// The text look a layout placeholder gives text typed into it (`defaults@font`,
 /// `@sz` in points, `foreClr`), as base-style fields. Unset values are left out.
 pub(crate) fn defaults_style(
-    defaults: &El,
+    defaults: &Item,
     palette: &Palette,
     fonts: &Fonts,
 ) -> Map<String, Value> {
@@ -161,7 +163,10 @@ pub(crate) fn defaults_style(
         let px = (size * PT_TO_PX * fonts.scale).clamp(1.0, 400.0);
         m.insert("size".into(), json!(round1(px)));
     }
-    if let Some(c) = defaults.child("foreClr").and_then(|c| resolve(c, palette)) {
+    if let Some(c) = defaults
+        .child("foreClr")
+        .and_then(|c| resolve(c.items(), palette))
+    {
         m.insert("color".into(), json!(to_hex(c)));
     }
     m
@@ -171,20 +176,24 @@ pub(crate) fn defaults_style(
 /// document per paragraph. These carry the sizes the published player uses; the
 /// whole-text document can lag behind them after a slide resize. `None` unless
 /// every paragraph has a readable document.
-pub(crate) fn read_paragraphs(par_lst: &El, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
+pub(crate) fn read_paragraphs(
+    par_lst: &Item,
+    palette: &Palette,
+    fonts: &Fonts,
+) -> Option<RichText> {
     // The list is not always in reading order: `start` is the paragraph's first
     // character in the text.
-    let mut ps: Vec<&El> = par_lst.children("p").take(2_000).collect();
+    let mut ps: Vec<&P> = par_lst.all::<P>().take(2_000).collect();
     ps.sort_by_key(|p| {
-        p.attr("start")
+        raw(&p.start)
             .and_then(|v| v.parse::<u64>().ok())
             .unwrap_or(0)
     });
     let mut docs = Vec::new();
     for p in ps {
-        docs.push(inner_document(p.child("fmtText")?)?);
+        docs.push(inner_document(&p.first::<FmtText>()?.text())?);
     }
-    let contents: Vec<&El> = docs.iter().map(content_of).collect::<Option<_>>()?;
+    let contents: Vec<&Item> = docs.iter().map(content_of).collect::<Option<_>>()?;
     if contents.is_empty() {
         return None;
     }
@@ -195,7 +204,7 @@ pub(crate) fn read_paragraphs(par_lst: &El, palette: &Palette, fonts: &Fonts) ->
 /// document's, read from the objects under `root` that carry both. Applied to
 /// objects that have only the whole-text document. `None` when no object carries
 /// both or the objects disagree.
-pub(crate) fn size_scale<'a>(roots: impl IntoIterator<Item = &'a El>) -> Option<f64> {
+pub(crate) fn size_scale<'a>(roots: impl IntoIterator<Item = &'a Item>) -> Option<f64> {
     let mut ratios: Vec<f64> = Vec::new();
     for root in roots {
         collect_ratios(root, 0, &mut ratios);
@@ -207,17 +216,16 @@ pub(crate) fn size_scale<'a>(roots: impl IntoIterator<Item = &'a El>) -> Option<
         .then_some(first)
 }
 
-fn collect_ratios(el: &El, depth: usize, out: &mut Vec<f64>) {
+fn collect_ratios(el: &Item, depth: usize, out: &mut Vec<f64>) {
     if depth > 64 || out.len() >= 500 {
         return;
     }
     if let (Some(t), Some(pl)) = (el.child("text"), el.child("parLst"))
-        && let Some(a) = first_size(t)
+        && let Some(a) = first_size(&t.text())
         && let Some(b) = pl
-            .children("p")
-            .next()
-            .and_then(|p| p.child("fmtText"))
-            .and_then(first_size)
+            .first::<P>()
+            .and_then(|p| p.first::<FmtText>())
+            .and_then(|f| first_size(&f.text()))
     {
         out.push(b / a);
     }
@@ -226,17 +234,21 @@ fn collect_ratios(el: &El, depth: usize, out: &mut Vec<f64>) {
     }
 }
 
-fn first_size(field: &El) -> Option<f64> {
+fn first_size(field: &str) -> Option<f64> {
     let doc = inner_document(field)?;
-    let block = content_of(&doc)?.children("Block").next()?;
+    let block = content_of(&doc)?.first::<Block>()?;
     block
-        .children("Span")
-        .find_map(|s| s.child("Style").and_then(|st| num(st, "FontSize")))
+        .all::<Span>()
+        .find_map(|s| span_style(s).and_then(|st| num(st, "FontSize")))
         .filter(|s| *s > 0.0)
 }
 
-fn content_of(doc: &El) -> Option<&El> {
-    if doc.name == "Content" {
+fn span_style(span: &Span) -> Option<&Item> {
+    elements(&span.children).find(|e| e.local() == "Style")
+}
+
+fn content_of(doc: &Item) -> Option<&Item> {
+    if doc.local() == "Content" {
         Some(doc)
     } else {
         doc.child("Content")
@@ -247,7 +259,7 @@ fn content_of(doc: &El) -> Option<&El> {
 /// document can end with the paragraph's own break (a trailing line break and an
 /// empty block); those are dropped so paragraphs are not followed by blank lines.
 fn read_contents(
-    contents: &[&El],
+    contents: &[&Item],
     palette: &Palette,
     fonts: &Fonts,
     scale: f64,
@@ -264,10 +276,10 @@ fn read_contents(
     let mut paragraphs: Vec<Value> = Vec::new();
     let mut align: Option<&'static str> = None;
     let mut chars = 0usize;
-    let mut blocks: Vec<&El> = Vec::new();
+    let mut blocks: Vec<&Block> = Vec::new();
     let mut last_blocks: Vec<usize> = Vec::new();
     for c in contents {
-        let mut own: Vec<&El> = c.children("Block").collect();
+        let mut own: Vec<&Block> = c.all::<Block>().collect();
         if one_paragraph_each {
             while own.len() > 1 && own.last().is_some_and(|b| is_empty_block(b)) {
                 own.pop();
@@ -283,9 +295,9 @@ fn read_contents(
                 pieces.last().map(|p| p.1.clone()).unwrap_or_default(),
             ));
         }
-        let bstyle = block.child("Style");
+        let bstyle = block.first::<StyleUpper>();
         let para_base = read_span_fmt(
-            bstyle.and_then(|s| s.child("BaseSpanStyle")),
+            bstyle.and_then(|s| elements(&s.children).find(|e| e.local() == "BaseSpanStyle")),
             &default_fmt,
             palette,
             fonts,
@@ -293,21 +305,15 @@ fn read_contents(
         );
         if bi == 0 {
             align = bstyle
-                .and_then(|s| s.attr("Justification"))
+                .and_then(|s| raw(&s.justification))
                 .and_then(map_align);
         }
         paragraphs.push(read_paragraph(bstyle, scale));
         let ends_paragraph = one_paragraph_each && last_blocks.contains(&bi);
-        let last_span = block
-            .children("Span")
-            .filter(|s| s.attr("Text").is_some_and(|t| !t.is_empty()))
-            .count();
-        for (si, span) in block
-            .children("Span")
-            .filter(|s| s.attr("Text").is_some_and(|t| !t.is_empty()))
-            .enumerate()
-        {
-            let mut text = span.attr("Text").unwrap_or_default();
+        let has_text = |s: &&Span| raw(&s.text).is_some_and(|t| !t.is_empty());
+        let last_span = block.all::<Span>().filter(has_text).count();
+        for (si, span) in block.all::<Span>().filter(has_text).enumerate() {
+            let mut text = raw(&span.text).unwrap_or_default();
             if ends_paragraph && si + 1 == last_span {
                 text = text.trim_end_matches(['\n', '\r', '\u{b}']);
             }
@@ -315,7 +321,7 @@ fn read_contents(
                 continue;
             }
             chars = chars.saturating_add(text.chars().count());
-            let fmt = read_span_fmt(span.child("Style"), &para_base, palette, fonts, scale);
+            let fmt = read_span_fmt(span_style(span), &para_base, palette, fonts, scale);
             pieces.push((normalize_breaks(text), fmt));
         }
     }
@@ -325,9 +331,9 @@ fn read_contents(
     assemble(pieces, paragraphs, align)
 }
 
-fn is_empty_block(b: &El) -> bool {
-    b.children("Span")
-        .all(|s| s.attr("Text").is_none_or(str::is_empty))
+fn is_empty_block(b: &Block) -> bool {
+    b.all::<Span>()
+        .all(|s| raw(&s.text).is_none_or(str::is_empty))
 }
 
 /// Vertical tabs and carriage returns inside spans become paragraph-internal breaks
@@ -346,13 +352,13 @@ fn map_align(j: &str) -> Option<&'static str> {
     }
 }
 
-fn read_paragraph(style: Option<&El>, scale: f64) -> Value {
+fn read_paragraph(style: Option<&StyleUpper>, scale: f64) -> Value {
     let mut p = Map::new();
     let Some(style) = style else {
         return Value::Object(p);
     };
-    if let Some(list) = style.child("ListStyle") {
-        match list.attr("ListType").unwrap_or("None") {
+    if let Some(list) = style.first::<ListStyle>() {
+        match raw(&list.list_type).unwrap_or("None") {
             "None" => {}
             "Bullet" => {
                 p.insert("list".into(), json!("bullet"));
@@ -363,14 +369,14 @@ fn read_paragraph(style: Option<&El>, scale: f64) -> Value {
         }
     }
     if p.contains_key("list")
-        && let Some(level) = num(style, "ListLevel")
+        && let Some(level) = n(&style.list_level)
     {
         let level = level.clamp(0.0, 4.0) as u8;
         if level > 0 {
             p.insert("level".into(), json!(level));
         }
     }
-    let line = match style.attr("LineSpacingRule") {
+    let line = match raw(&style.line_spacing_rule) {
         Some("SinglePt5") => Some(1.5),
         Some("Double") => Some(2.0),
         _ => None,
@@ -378,11 +384,11 @@ fn read_paragraph(style: Option<&El>, scale: f64) -> Value {
     if let Some(l) = line {
         p.insert("line_spacing".into(), json!(l));
     }
-    for (attr, key) in [
-        ("SpacingBefore", "space_before"),
-        ("SpacingAfter", "space_after"),
+    for (value, key) in [
+        (n(&style.spacing_before), "space_before"),
+        (n(&style.spacing_after), "space_after"),
     ] {
-        if let Some(v) = num(style, attr).filter(|v| *v > 0.0) {
+        if let Some(v) = value.filter(|v| *v > 0.0) {
             p.insert(
                 key.into(),
                 json!((v * PT_TO_PX * scale).clamp(0.0, 200.0).round()),
@@ -510,24 +516,20 @@ fn run_json(text: &str, f: &SpanFmt, base: &SpanFmt) -> Value {
 }
 
 /// The plain text of a notes document, paragraphs joined by newlines.
-pub(crate) fn plain_notes(field: &El) -> String {
+pub(crate) fn plain_notes(field: &str) -> String {
     let Some(doc) = inner_document(field) else {
-        return field.text().trim().to_string();
+        return field.trim().to_string();
     };
-    let Some(content) = (if doc.name == "Content" {
-        Some(&doc)
-    } else {
-        doc.child("Content")
-    }) else {
+    let Some(content) = content_of(&doc) else {
         return String::new();
     };
     let mut out = String::new();
-    for (i, block) in content.children("Block").enumerate() {
+    for (i, block) in content.all::<Block>().enumerate() {
         if i > 0 {
             out.push('\n');
         }
-        for span in block.children("Span") {
-            out.push_str(span.attr("Text").unwrap_or_default());
+        for span in block.all::<Span>() {
+            out.push_str(raw(&span.text).unwrap_or_default());
         }
     }
     let trimmed = out.trim();
@@ -538,10 +540,9 @@ pub(crate) fn plain_notes(field: &El) -> String {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-    use craft_xml::parse;
-
     use super::{Fonts, read, read_paragraphs, size_scale};
-    use crate::color::Palette;
+    use crate::import::colors::Palette;
+    use crate::model::parse_document as parse;
 
     fn esc(s: &str) -> String {
         s.replace('&', "&amp;")
@@ -595,7 +596,12 @@ mod tests {
             "no object carries both documents"
         );
         let scaled = Fonts { scale, ..fonts };
-        let t = read(lone.child("text").unwrap(), &Palette::default(), &scaled).unwrap();
+        let t = read(
+            &lone.child("text").unwrap().text(),
+            &Palette::default(),
+            &scaled,
+        )
+        .unwrap();
         assert_eq!(t.style["size"], 42.7);
     }
 }

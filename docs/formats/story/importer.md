@@ -86,6 +86,35 @@ Prev button event, or a slide click with a player-frame button reference, is dro
 
 Each gap has a row in the [knowledge roadmap](knowledge-roadmap.md).
 
+## Code layout
+
+Every part is read into the typed [model](model.md), then one transformer per structure turns it
+into course JSON. The modules under `crates/story/src/import/` follow the
+[catalog](catalog/README.md) pages, so a row's import status points at the module that reads it:
+
+| Module | Catalog page | Reads |
+|---|---|---|
+| `package.rs` | package | The container, the main part, the authoring version, the title |
+| `project.rs` | project | Slide size, variables, media library, scenes, question banks |
+| `masters.rs` | masters | Master palettes, fonts, backgrounds and objects |
+| `slides.rs` | slides | Slides, layers, transitions, notes |
+| `objects.rs` | objects | Slide objects of every kind, frames, fills, outlines, media, inputs, vectors |
+| `states.rs` | states | Object states |
+| `timeline.rs` | timeline | Object timing, entrance and exit effects, motion paths |
+| `text.rs` | text | Rich text documents and notes |
+| `triggers.rs` | triggers | Triggers, events, actions, conditions |
+| `questions.rs` | questions | Multiple choice and multiple response questions |
+
+`mod.rs` is the pipeline, `context.rs` the import-wide state (variables, slide ids, media files),
+`colors.rs` the colour model. A transformer reads typed fields where it knows the element
+(`Trig`, `Data`, `TrigCond`, `Var`, `IntrProps`, `Loc`…). Where one piece of code handles a family
+of elements alike (every kind of slide object, every effect, `sld` and `bankSld`, `sldLayer` and
+`feedBackLayer`, span styles), it reads attributes by name through `import/values.rs`, which reads
+values the same way as the model's value types.
+
+The core properties part is the one exception: no sample carries it, so the census and the model
+do not know it, and the title is read from its raw XML.
+
 ## Testing
 
 - Unit tests build small packages in code from these notes (`crates/story/src/tests.rs`); no
@@ -95,4 +124,14 @@ Each gap has a row in the [knowledge roadmap](knowledge-roadmap.md).
 
 ```sh
 STORY_CORPUS=/path/to/samples cargo test -p coursecraft-story --test corpus -- --ignored --nocapture
+```
+
+- `cargo xtask story-import` proves a refactor does not change the output. Write a snapshot of
+  every sample's import (course, report, media fingerprints) to a folder outside the repository
+  before the change, and compare after it; the comparison prints project numbers and JSON paths
+  only, never values or file names:
+
+```sh
+cargo xtask story-import /path/to/samples --write /tmp/story-before
+cargo xtask story-import /path/to/samples --compare /tmp/story-before
 ```

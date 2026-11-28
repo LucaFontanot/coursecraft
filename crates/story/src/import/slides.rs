@@ -1,0 +1,263 @@
+//! Slides and layers (catalog page `slides.md`): a slide's objects, layers, triggers,
+//! question, transition and notes, as one CourseCraft slide.
+//!
+//! A slide root is a `sld` or a `bankSld` and a layer a `sldLayer` or a
+//! `feedBackLayer`, so both are read by name; their parts are typed.
+
+use std::collections::HashSet;
+
+use serde_json::{Map, Value, json};
+
+use super::colors::{Palette, resolve, to_hex};
+use super::context::Ctx;
+use super::objects::{self, PendingTrigger, SlideCx};
+use super::questions;
+use super::text::{self, Fonts};
+use super::timeline;
+use super::triggers::{self, SlideInfo};
+use super::values::{elements, guid};
+use crate::NoteKind;
+use crate::model::{
+    Bg, Element, Item, Note, Ph, ShapeLst, SolidFill, TmProps, Trans, Trig, TrigLst,
+};
+
+/// `trans`: the transition into the slide.
+fn transition(root: &Item) -> Option<Value> {
+    let t = root.first::<Trans>()?;
+    let kind = elements(&t.children).next()?;
+    let dur = t
+        .dur
+        .as_ref()
+        .map(|d| d.0.as_str())
+        .or(kind.attr("dur"))
+        .and_then(crate::xml::iso_duration_ms)
+        .unwrap_or(500)
+        .clamp(100, 10_000);
+    let from = match kind.attr("dir") {
+        Some("l") => "left",
+        Some("r") => "right",
+        Some("t" | "up") => "top",
+        Some("d" | "down" | "b") => "bottom",
+        _ => "right",
+    };
+    let mut v = match kind.local() {
+        "none" => return None,
+        "fade" if kind.attr("type") == Some("thruBlack") => json!({ "type": "fade_black" }),
+        "push" => json!({ "type": "push", "from": from }),
+        "cover" => json!({ "type": "cover", "from": from }),
+        "uncover" => json!({ "type": "uncover", "from": from }),
+        "wipe" => json!({ "type": "wipe", "from": from }),
+        "zoom" => json!({ "type": "zoom" }),
+        "dissolve" => json!({ "type": "dissolve" }),
+        _ => json!({ "type": "fade" }),
+    };
+    if let Value::Object(m) = &mut v {
+        m.insert("duration_ms".into(), json!(dur));
+    }
+    Some(v)
+}
+
+/// `tmProps@min`: the timeline's length.
+fn duration(el: &Item) -> u32 {
+    el.first::<TmProps>()
+        .and_then(|t| t.min.as_ref()?.ms())
+        .unwrap_or(5_000)
+        .clamp(100, 3_600_000)
+}
+
+/// A slide's or layer's own triggers (`trigLst › trig`).
+fn own_triggers(el: &Item) -> impl Iterator<Item = &Trig> {
+    el.first::<TrigLst>()
+        .into_iter()
+        .flat_map(|l| l.all::<Trig>())
+}
+
+pub(crate) fn convert<'a>(
+    cx: &mut Ctx<'_>,
+    root: &'a Item,
+    parts: Option<(&'a Item, &'a Item)>,
+    slide_no: usize,
+    id: &str,
+    palette: &'a Palette,
+    fonts: &'a Fonts,
+) -> Value {
+    let mut scx = SlideCx::new(slide_no, palette, fonts);
+    if let Some((_, layout)) = parts {
+        for ph in layout
+            .first::<ShapeLst>()
+            .into_iter()
+            .flat_map(|l| l.children.iter())
+            .filter(|i| i.get::<Ph>().is_some())
+        {
+            if let Some(g) = guid(ph, "g") {
+                scx.placeholders.insert(g, ph);
+            }
+        }
+    }
+    if root.local() == "bankSld" {
+        cx.report.note(
+            Some(slide_no),
+            NoteKind::Bank,
+            "slide that draws from a question bank",
+        );
+    }
+    let mut base = objects::surface(cx, &mut scx, root.child("shapeLst"), None);
+    let layer_els: Vec<&Item> = root
+        .child("sldLayerLst")
+        .map(|l| l.elements().take(200).collect())
+        .unwrap_or_default();
+    let mut layer_ids = Vec::new();
+    for l in &layer_els {
+        layer_ids.push(scx.new_id("layer", guid(l, "g")));
+    }
+    let mut layer_objects: Vec<Vec<Value>> = Vec::new();
+    for (i, l) in layer_els.iter().enumerate() {
+        layer_objects.push(objects::surface(cx, &mut scx, l.child("shapeLst"), Some(i)));
+        for trig in own_triggers(l) {
+            scx.triggers.push(PendingTrigger {
+                layer: Some(i),
+                owner: None,
+                trig,
+            });
+        }
+    }
+    // The master's and the layout's own triggers run on every slide made from the
+    // layout, before the slide's own.
+    let inherited: Vec<PendingTrigger<'a>> = parts
+        .into_iter()
+        .flat_map(|(m, l)| [m, l])
+        .flat_map(own_triggers)
+        .map(|trig| PendingTrigger {
+            layer: None,
+            owner: None,
+            trig,
+        })
+        .collect();
+    scx.triggers.splice(0..0, inherited);
+    for trig in own_triggers(root) {
+        scx.triggers.push(PendingTrigger {
+            layer: None,
+            owner: None,
+            trig,
+        });
+    }
+    {
+        let mut surfaces: Vec<&mut Vec<Value>> = vec![&mut base];
+        surfaces.extend(layer_objects.iter_mut());
+        timeline::attach_paths(cx, &mut scx, &mut surfaces);
+    }
+
+    let question = questions::convert(cx, &scx, root, &base);
+    let info = SlideInfo {
+        layer_ids: &layer_ids,
+        has_question: question.is_some(),
+    };
+    let pending = std::mem::take(&mut scx.triggers);
+    let mut base_triggers = Vec::new();
+    let mut layer_triggers: Vec<Vec<Value>> = vec![Vec::new(); layer_els.len()];
+    for p in &pending {
+        let Some(t) = triggers::convert(cx, &scx, &info, p) else {
+            continue;
+        };
+        match p.layer.and_then(|i| layer_triggers.get_mut(i)) {
+            Some(list) => list.push(t),
+            None => base_triggers.push(t),
+        }
+    }
+
+    let mut s = Map::new();
+    s.insert("id".into(), json!(id));
+    let name = root.attr("name").unwrap_or_default().trim();
+    let title = if name.is_empty() {
+        format!("Slide {slide_no}")
+    } else {
+        name.chars().take(200).collect()
+    };
+    s.insert("title".into(), json!(title));
+    s.insert("duration_ms".into(), json!(duration(root)));
+    if let Some(bg) = root
+        .first::<Bg>()
+        .and_then(|b| b.first::<SolidFill>())
+        .and_then(|f| resolve(&f.children, palette))
+    {
+        s.insert("background".into(), json!(to_hex(bg)));
+    }
+    s.insert("objects".into(), Value::Array(base));
+    let layers: Vec<Value> = layer_els
+        .iter()
+        .zip(layer_ids.iter())
+        .zip(layer_objects.into_iter().zip(layer_triggers))
+        .map(|((l, lid), (objs, trigs))| layer_json(l, lid, objs, trigs))
+        .collect();
+    if !layers.is_empty() {
+        s.insert("layers".into(), Value::Array(layers));
+    }
+    let used_groups: HashSet<String> = s
+        .get("objects")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|o| o.get("group").and_then(Value::as_str).map(str::to_string))
+        .collect();
+    let groups: Vec<Value> = std::mem::take(&mut scx.groups)
+        .into_iter()
+        .filter(|g| {
+            g.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| used_groups.contains(id))
+        })
+        .collect();
+    if !groups.is_empty() {
+        s.insert("groups".into(), Value::Array(groups));
+    }
+    if !base_triggers.is_empty() {
+        s.insert("triggers".into(), Value::Array(base_triggers));
+    }
+    if let Some(q) = question {
+        s.insert("question".into(), q);
+    }
+    if let Some(t) = transition(root) {
+        s.insert("transition".into(), t);
+    }
+    if let Some(note) = root.first::<Note>() {
+        let notes = text::plain_notes(&note.text());
+        if !notes.is_empty() {
+            s.insert("notes".into(), json!(notes));
+        }
+    }
+    Value::Object(s)
+}
+
+/// One layer: `sldLayer` or `feedBackLayer`, read by name.
+fn layer_json(l: &Item, id: &str, objects: Vec<Value>, triggers: Vec<Value>) -> Value {
+    let name = l.attr("name").unwrap_or_default().trim();
+    let name = if name.is_empty() {
+        if l.local() == "feedBackLayer" {
+            "Feedback".to_string()
+        } else {
+            format!(
+                "Layer {}",
+                id.trim_start_matches(|c: char| !c.is_ascii_digit())
+            )
+        }
+    } else {
+        name.chars().take(200).collect()
+    };
+    let mut m = Map::new();
+    m.insert("id".into(), json!(id));
+    m.insert("name".into(), json!(name));
+    m.insert("duration_ms".into(), json!(duration(l)));
+    if !objects.is_empty() {
+        m.insert("objects".into(), Value::Array(objects));
+    }
+    if !triggers.is_empty() {
+        m.insert("triggers".into(), Value::Array(triggers));
+    }
+    let on = |k: &str| matches!(l.attr(k), Some("true" | "True"));
+    m.insert("pause_base_timeline".into(), json!(on("pause")));
+    m.insert("prevent_base_clicks".into(), json!(on("modal")));
+    if on("hideEnd") {
+        m.insert("hide_when_timeline_ends".into(), json!(true));
+    }
+    Value::Object(m)
+}

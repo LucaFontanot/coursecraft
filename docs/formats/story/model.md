@@ -4,8 +4,8 @@
 found. It is the layer between the XML and the import transformers: it knows the format's
 structure and value types, and nothing about `course.json`.
 
-Status: **built, not used by the importer yet.** The importer still reads the XML trees directly;
-moving each area onto the model is step S4 of the [roadmap](knowledge-roadmap.md).
+Status: **built and used.** The importer reads every part through the model, with one transformer
+per structure ([importer.md](importer.md#code-layout)).
 
 ## How it is made
 
@@ -35,6 +35,7 @@ the declaring macros, the `Item` child type, and the package reader.
 | Element text | `text()` |
 | Escaped document in a text field | stays a `String`; `model::parse_document` reads it into the model |
 | Every XML part of a package | `model::Package::read`, with `story()` and `roots::<T>()` |
+| An attribute of an element whose type the caller does not know | `Item::attr(name)`; `Item::child`, `children`, `elements`, `text` read by name; `Item::first::<T>()` types a child |
 
 Attribute types come from the value kinds the census saw:
 
@@ -43,6 +44,9 @@ Attribute types come from the value kinds the census saw:
 | `bool` | `Flag` | `get()`: `true`/`True`/`1`, `false`/`False`/`0` |
 | `int`, `float`, `unset` | `Num` | `get()` with the "not set" sentinels as `None`; `ms()` |
 | `guid` | `Guid` | `get()`: empty and the nil GUID are `None` |
+
+Each type's `read(&str)` reads text found by name the same way, so code reading by name and code
+reading typed fields agree.
 | `duration` | `Duration` | `ms()` from ISO 8601 |
 | `color` | `Color` | raw text |
 | token with listed values | generated enum | variant per value, `Unlisted` for the rest |

@@ -7,7 +7,7 @@
 //!
 //! [`model`] is a typed, lossless view of every element the format uses,
 //! generated from the format catalog (`docs/formats/story/model.md`). The
-//! importer does not read through it yet.
+//! importer reads every part through it, with one transformer per structure.
 //!
 //! The file is hostile input: the package, every XML part and every escaped
 //! inner document are read with size, count and depth limits, and nothing is
@@ -29,14 +29,10 @@
 )]
 
 pub mod census;
-mod color;
-mod convert;
 mod hash;
+mod import;
 pub mod model;
-mod objects;
 mod repair;
-mod text;
-mod triggers;
 mod xml;
 
 #[cfg(test)]
@@ -282,7 +278,7 @@ pub fn import_story_with_limits(
     fallback_title: &str,
     limits: Limits,
 ) -> Result<Imported, StoryError> {
-    convert::run(bytes, fallback_title, limits)
+    import::run(bytes, fallback_title, limits)
 }
 
 /// True when `bytes` look like a `.story` package (a ZIP with a `story/story.xml` part),

@@ -57,7 +57,9 @@ editing a Meaning, Mark or Status, or moving a block between pages, run
 `cargo xtask story-catalog --check` runs in `cargo xtask ci`. It fails when a page is out of date,
 when a Mark or Status is not one of the above, when a row with no Meaning is not marked ❓, or when a row says `mapped` or `parsed` but the
 importer's code (`crates/story/src`, except the census, the tests and the generated `model/`) never names the element and the
-attribute. Names are found as string literals, as DrawingML preset names for shape elements, or in
+attribute. Names are found as string literals, through the typed model (the element's generated
+type, the attribute's field after a `.`, a value's enum and variant, mapped back to XML names from
+`model/generated/`), as DrawingML preset names for shape elements, or in
 this list of names the importer reaches without spelling them: a part's root, every child of a
 list (timing contexts, palette slots), and the relationships the package reader follows:
 

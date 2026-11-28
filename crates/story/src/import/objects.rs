@@ -1,19 +1,25 @@
 //! Slide objects: each element of a `shapeLst` becomes a CourseCraft object
 //! (JSON in the course model's own shape), or a report note when it has no
-//! equivalent yet. See `docs/formats/story/slides.md`.
+//! equivalent yet (catalog page `objects.md`). Every kind of object is its own element, so
+//! objects are read by name; their parts (`loc`, `bounds`, `rndC`, `trigLst`) are typed.
 
 use std::collections::{HashMap, HashSet};
 
 use coursecraft_course::{MAX_OBJECT_FRAME_SIZE, shape_kind_for_ooxml};
 use craft_drawingml::color::Rgba;
-use craft_xml::El;
 use serde_json::{Map, Value, json};
 
+use super::colors::{Palette, resolve, to_hex};
+use super::context::Ctx;
+use super::states::{apply_normal_state, hidden_on_timeline, state_name, states};
+use super::text::{self, Fonts, RichText};
+use super::timeline::{
+    PendingPath, animation, inherit_group_animation, is_motion_path, motion_path, paragraph_start,
+    timing,
+};
+use super::values::{first_child, flag, guid, n_f32, num, num_f32};
 use crate::NoteKind;
-use crate::color::{Palette, resolve, to_hex};
-use crate::convert::Ctx;
-use crate::text::{self, Fonts, RichText};
-use crate::xml::{first_child, flag, guid, iso_duration_ms, ms, num, num_f32};
+use crate::model::{Bounds, Element, Item, Loc, RndC, Trig, TrigLst};
 
 /// One trigger waiting for every object id on its slide to be known.
 pub(crate) struct PendingTrigger<'a> {
@@ -21,26 +27,7 @@ pub(crate) struct PendingTrigger<'a> {
     pub(crate) layer: Option<usize>,
     /// The CourseCraft id of the object that owns the trigger, if an object does.
     pub(crate) owner: Option<String>,
-    pub(crate) trig: &'a El,
-}
-
-/// A motion path waiting for its target object.
-pub(crate) struct PendingPath {
-    pub(crate) target_guid: String,
-    pub(crate) path_guid: String,
-    pub(crate) value: Value,
-    /// A reversed straight path: the object starts at `offset` and arrives where it
-    /// sits. Such a path started with its object can become part of the entrance.
-    pub(crate) arrive: Option<Arrival>,
-}
-
-/// A reversed straight path, as [`fold_arrival`] needs it.
-#[derive(Clone, Copy)]
-pub(crate) struct Arrival {
-    /// Where the object starts, relative to where it sits.
-    pub(crate) offset: (f32, f32),
-    pub(crate) duration_ms: u32,
-    pub(crate) easing: &'static str,
+    pub(crate) trig: &'a Trig,
 }
 
 /// Per-slide conversion state.
@@ -66,7 +53,7 @@ pub(crate) struct SlideCx<'a> {
     pub(crate) in_master: bool,
     /// The slide layout's placeholders by GUID: a slide object linked to one by a
     /// `ph@g` child takes the alignment it leaves unset (`not`) from it.
-    pub(crate) placeholders: HashMap<&'a str, &'a El>,
+    pub(crate) placeholders: HashMap<&'a str, &'a Item>,
     counter: u32,
 }
 
@@ -106,34 +93,34 @@ impl<'a> SlideCx<'a> {
 pub(crate) fn surface<'a>(
     cx: &mut Ctx<'_>,
     scx: &mut SlideCx<'a>,
-    shape_list: Option<&'a El>,
+    shape_list: Option<&'a Item>,
     layer: Option<usize>,
 ) -> Vec<Value> {
     let mut out = Vec::new();
     let Some(list) = shape_list else { return out };
-    let stored: Vec<&El> = list.elements().take(cx.limits.max_objects).collect();
+    let stored: Vec<&Item> = list.elements().take(cx.limits.max_objects).collect();
     let children = draw_order(&stored);
     // Groups first, so members can name the group whatever order they are stored in.
     for el in &children {
-        if el.name == "group" {
+        if el.local() == "group" {
             let id = scx.new_id("group", guid(el, "g"));
             let name = el.attr("name").unwrap_or_default();
             scx.groups
                 .push(json!({ "id": id, "name": clip(name, 200) }));
         }
     }
-    let group_els: HashMap<&str, &El> = children
+    let group_els: HashMap<&str, &Item> = children
         .iter()
-        .filter(|e| e.name == "group")
+        .filter(|e| e.local() == "group")
         .filter_map(|e| guid(e, "g").map(|g| (g, *e)))
         .collect();
     for el in children {
-        if el.name == "group" {
+        if el.local() == "group" {
             collect_triggers(scx, el, layer, None);
             continue;
         }
         // A layout's placeholders shape the slides made from it; they are not drawn.
-        if scx.in_master && matches!(el.name.as_str(), "ph" | "btnPh") {
+        if scx.in_master && matches!(el.local(), "ph" | "btnPh") {
             continue;
         }
         if let Some(mut obj) = object(cx, scx, el) {
@@ -146,54 +133,19 @@ pub(crate) fn surface<'a>(
     out
 }
 
-/// A group's entrance and exit play on the members that have none of their own,
-/// from the nearest group up the tree that has one. CourseCraft groups carry no
-/// animation, and a group is shown when its first member starts (its own timing
-/// context is not kept up to date), so the members keep their own timing.
-fn inherit_group_animation(
-    cx: &mut Ctx<'_>,
-    scx: &SlideCx<'_>,
-    el: &El,
-    groups: &HashMap<&str, &El>,
-    obj: &mut Value,
-) {
-    let Value::Object(obj) = obj else { return };
-    for (key, field) in [("entr", "entrance"), ("exit", "exit")] {
-        if obj.contains_key(field) {
-            continue;
-        }
-        let mut parent = guid(el, "parentG");
-        // Bounded walk: a malformed file may loop its parents.
-        for _ in 0..32 {
-            let Some(group) = parent.and_then(|g| groups.get(g)) else {
-                break;
-            };
-            if let Some(a) = group
-                .child("animEffect")
-                .and_then(|a| a.child(key))
-                .and_then(first_child)
-            {
-                obj.insert(field.into(), animation(cx, scx, a));
-                break;
-            }
-            parent = guid(group, "parentG");
-        }
-    }
-}
-
 /// Order a `shapeLst` for drawing, back to front. Group members are stored as
 /// siblings naming their group in `parentG`, and `zOrder` counts within the parent,
 /// so the order is a walk of the group tree with each level sorted by `zOrder`.
 /// Elements the walk does not reach keep their stored order at the end.
-fn draw_order<'a>(stored: &[&'a El]) -> Vec<&'a El> {
-    let z = |e: &El| {
+fn draw_order<'a>(stored: &[&'a Item]) -> Vec<&'a Item> {
+    let z = |e: &Item| {
         e.attr("zOrder")
             .and_then(|v| v.trim().parse::<i64>().ok())
             .unwrap_or(i64::MAX)
     };
     let groups: HashSet<&str> = stored
         .iter()
-        .filter(|e| e.name == "group")
+        .filter(|e| e.local() == "group")
         .filter_map(|e| guid(e, "g"))
         .collect();
     let mut roots: Vec<usize> = Vec::new();
@@ -223,7 +175,7 @@ fn draw_order<'a>(stored: &[&'a El]) -> Vec<&'a El> {
             continue;
         }
         out.push(*e);
-        if e.name == "group"
+        if e.local() == "group"
             && let Some(list) = guid(e, "g").and_then(|g| members.get(g))
         {
             stack.extend(list.iter().rev());
@@ -239,12 +191,12 @@ fn draw_order<'a>(stored: &[&'a El]) -> Vec<&'a El> {
 
 fn collect_triggers<'a>(
     scx: &mut SlideCx<'a>,
-    el: &'a El,
+    el: &'a Item,
     layer: Option<usize>,
     owner: Option<String>,
 ) {
-    if let Some(list) = el.child("trigLst") {
-        for trig in list.children("trig") {
+    if let Some(list) = el.first::<TrigLst>() {
+        for trig in list.all::<Trig>() {
             scx.triggers.push(PendingTrigger {
                 layer,
                 owner: owner.clone(),
@@ -259,8 +211,8 @@ pub(crate) fn is_question_part(name: &str) -> bool {
     name.ends_with("Intr") || name == "radio"
 }
 
-fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El) -> Option<Value> {
-    let name = el.name.as_str();
+fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
+    let name = el.local();
     if is_question_part(name) {
         // Questions are read by the slide (convert.rs); their parts never become objects.
         return None;
@@ -310,7 +262,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El) -> Option<Value> {
 }
 
 /// The common fields every object carries, around an already-built `kind`.
-fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, mut kind: Value) -> Value {
+fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -> Value {
     apply_normal_state(scx, el, &mut kind);
     let id = scx.new_id("obj", guid(el, "g"));
     let mut obj = Map::new();
@@ -388,7 +340,7 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El, mut kind: Value) -> 
     Value::Object(obj)
 }
 
-fn clip(s: &str, max: usize) -> String {
+pub(crate) fn clip(s: &str, max: usize) -> String {
     s.chars().take(max).collect()
 }
 
@@ -404,30 +356,16 @@ fn readable_kind(name: &str) -> &str {
     }
 }
 
-/// The object's rectangle from `loc` (absolute slide pixels).
-/// Hidden with the timeline's eye toggle: bit `0x20` of the object's `state` flags.
-/// The published player leaves such an object out until a trigger shows it.
-fn hidden_on_timeline(el: &El) -> bool {
-    el.attr("state")
-        .and_then(|s| s.parse::<u64>().ok())
-        .is_some_and(|f| f & 0x20 != 0)
-}
-
 /// Text padding from `bounds`, the text area inside the object (`textMargin` plus
 /// `margins`, with `-1` margins already resolved to the defaults), as distances
 /// from the object's edges in slide pixels. `None` when it is missing or does not
 /// fit inside the object.
-fn text_insets(el: &El) -> Option<Value> {
-    let loc = el.child("loc")?;
-    let b = el.child("bounds")?;
-    let w = (num_f32(loc, "r")? - num_f32(loc, "l")?).abs();
-    let h = (num_f32(loc, "b")? - num_f32(loc, "t")?).abs();
-    let (l, t, r, bt) = (
-        num_f32(b, "l")?,
-        num_f32(b, "t")?,
-        num_f32(b, "r")?,
-        num_f32(b, "b")?,
-    );
+fn text_insets(el: &Item) -> Option<Value> {
+    let loc = el.first::<Loc>()?;
+    let b = el.first::<Bounds>()?;
+    let w = (n_f32(&loc.r)? - n_f32(&loc.l)?).abs();
+    let h = (n_f32(&loc.b)? - n_f32(&loc.t)?).abs();
+    let (l, t, r, bt) = (n_f32(&b.l)?, n_f32(&b.t)?, n_f32(&b.r)?, n_f32(&b.b)?);
     let ins = [l, t, w - r, h - bt];
     let ok = ins
         .iter()
@@ -440,126 +378,32 @@ fn text_insets(el: &El) -> Option<Value> {
     })
 }
 
-pub(crate) fn frame(el: &El) -> Value {
-    let loc = el.child("loc");
-    let get = |k: &str| loc.and_then(|l| num_f32(l, k)).unwrap_or(0.0);
-    let (l, t, r, b) = (get("l"), get("t"), get("r"), get("b"));
+/// `loc@l,t,r,b`, unset sides read as 0.
+pub(crate) fn ltrb(el: &Item) -> (f32, f32, f32, f32) {
+    let loc = el.first::<Loc>();
+    let get = |side: fn(&Loc) -> Option<f32>| loc.and_then(side).unwrap_or(0.0);
+    (
+        get(|l| n_f32(&l.l)),
+        get(|l| n_f32(&l.t)),
+        get(|l| n_f32(&l.r)),
+        get(|l| n_f32(&l.b)),
+    )
+}
+
+/// The object's rectangle from `loc` (absolute slide pixels).
+pub(crate) fn frame(el: &Item) -> Value {
+    let (l, t, r, b) = ltrb(el);
     let w = (r - l).abs().clamp(1.0, MAX_OBJECT_FRAME_SIZE);
     let h = (b - t).abs().clamp(1.0, MAX_OBJECT_FRAME_SIZE);
     json!({ "x": l.min(r), "y": t.min(b), "w": w, "h": h })
 }
 
-/// When the object shows on its timeline: `start`, and an end unless it stays to the end.
-/// The earliest paragraph start (`parLst › p › tmCtxLst › paraTmCtx@start`), ms on
-/// the slide's timeline.
-fn paragraph_start(el: &El) -> Option<u32> {
-    el.child("parLst")?
-        .children("p")
-        .take(1000)
-        .filter_map(|p| p.child("tmCtxLst").and_then(first_child))
-        .filter_map(|c| ms(c, "start"))
-        .min()
-}
-
-fn timing(el: &El) -> Option<Value> {
-    let ctx = el.child("tmCtxLst").and_then(first_child)?;
-    let start = ms(ctx, "start").unwrap_or(0);
-    let dur = ms(ctx, "dur").unwrap_or(0);
-    let stays = flag(ctx, "untilEnd").unwrap_or(true) || flag(ctx, "alwysShw").unwrap_or(false);
-    let mut t = Map::new();
-    if start > 0 {
-        t.insert("start_ms".into(), json!(start));
-    }
-    if !stays && dur > 0 {
-        t.insert("end_ms".into(), json!(start.saturating_add(dur)));
-    }
-    (!t.is_empty()).then_some(Value::Object(t))
-}
-
-fn animation(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, effect: &El) -> Value {
-    let (id, takes_side) = match effect.name.as_str() {
-        "fade" => ("fade", false),
-        "fly" => ("fly_in", true),
-        "float" => ("rise", false),
-        "growShrink" => ("grow", false),
-        "wipe" => ("wipe", true),
-        "split" => ("split", false),
-        "wheel" => ("wheel", false),
-        "zoom" => ("zoom", false),
-        "spin" | "spinGrow" => ("spin", false),
-        "swivel" => ("swivel", false),
-        "bounce" => ("bounce", false),
-        "shpMask" => ("shape", false),
-        other => {
-            cx.report.note(
-                Some(scx.slide_no),
-                NoteKind::Animation,
-                format!("{other} effect played as fade"),
-            );
-            ("fade", false)
-        }
-    };
-    let mut e = Map::new();
-    e.insert("type".into(), json!(id));
-    // `dir` is often `none` while `wd` holds the wipe's side.
-    let dir = ["wd", "dir"]
-        .iter()
-        .find_map(|k| effect.attr(k).and_then(side));
-    if takes_side && let Some(side) = dir {
-        e.insert("from".into(), json!(side));
-    }
-    if id == "shape" {
-        let shape = match effect.attr("mask") {
-            Some("box") => "box",
-            Some("diamond") => "diamond",
-            Some("plus") => "plus",
-            _ => "circle",
-        };
-        e.insert("shape".into(), json!(shape));
-        let inout = if effect.attr("maskDir") == Some("in") {
-            "in"
-        } else {
-            "out"
-        };
-        e.insert("inout".into(), json!(inout));
-    }
-    let duration = effect
-        .attr("dur")
-        .and_then(iso_duration_ms)
-        .unwrap_or(500)
-        .clamp(1, 60_000);
-    json!({ "effect": e, "duration_ms": duration, "easing": easing(effect) })
-}
-
-fn side(code: &str) -> Option<&'static str> {
-    Some(match code {
-        "t" => "top",
-        "b" => "bottom",
-        "l" => "left",
-        "r" => "right",
-        "tl" => "top_left",
-        "tr" => "top_right",
-        "bl" => "bottom_left",
-        "br" => "bottom_right",
-        _ => return None,
-    })
-}
-
-fn easing(el: &El) -> &'static str {
-    match (el.attr("easingType"), el.attr("easingDir")) {
-        (Some("lin") | None, _) | (_, Some("none")) => "linear",
-        (_, Some("in")) => "ease_in",
-        (_, Some("inOut" | "both")) => "ease_in_out",
-        _ => "ease_out",
-    }
-}
-
-fn rich(scx: &SlideCx<'_>, el: &El) -> Option<RichText> {
+pub(crate) fn rich(scx: &SlideCx<'_>, el: &Item) -> Option<RichText> {
     rich_at(scx, el, 0)
 }
 
 /// [`rich`], following at most one placeholder link for the style of plain text.
-fn rich_at(scx: &SlideCx<'_>, el: &El, depth: u8) -> Option<RichText> {
+fn rich_at(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Option<RichText> {
     if let Some(t) = el
         .child("parLst")
         .and_then(|pl| text::read_paragraphs(pl, scx.palette, scx.fonts))
@@ -569,7 +413,7 @@ fn rich_at(scx: &SlideCx<'_>, el: &El, depth: u8) -> Option<RichText> {
     }
     for field in ["text", "fmtText"] {
         if let Some(f) = el.child(field)
-            && let Some(t) = text::read(f, scx.palette, scx.fonts)
+            && let Some(t) = text::read(&f.text(), scx.palette, scx.fonts)
             && !t.is_blank()
         {
             return Some(t);
@@ -602,20 +446,20 @@ fn rich_at(scx: &SlideCx<'_>, el: &El, depth: u8) -> Option<RichText> {
 const MAX_PLAIN_TEXT: usize = 10_000;
 
 /// The layout placeholder `el` is made from, when it names one.
-fn placeholder<'a>(scx: &SlideCx<'a>, el: &El) -> Option<&'a El> {
+pub(crate) fn placeholder<'a>(scx: &SlideCx<'a>, el: &Item) -> Option<&'a Item> {
     let g = el.child("ph").and_then(|p| guid(p, "g"))?;
     scx.placeholders.get(g).copied()
 }
 
 /// `el`'s own value for `key`, else its placeholder's when `el` leaves it unset (`not`).
-fn own_or_placeholder<'e>(el: &'e El, ph: Option<&'e El>, key: &str) -> Option<&'e str> {
+fn own_or_placeholder<'e>(el: &'e Item, ph: Option<&'e Item>, key: &str) -> Option<&'e str> {
     let set = |v: &&str| !v.is_empty() && *v != "not";
     el.attr(key)
         .filter(set)
         .or_else(|| ph.and_then(|p| p.attr(key)).filter(set))
 }
 
-fn valign(el: &El, ph: Option<&El>) -> Option<&'static str> {
+fn valign(el: &Item, ph: Option<&Item>) -> Option<&'static str> {
     match own_or_placeholder(el, ph, "vertAlign")? {
         "m" | "ctr" => Some("middle"),
         "b" => Some("bottom"),
@@ -624,7 +468,7 @@ fn valign(el: &El, ph: Option<&El>) -> Option<&'static str> {
 }
 
 /// The element's own horizontal alignment, used when its paragraphs set none.
-fn halign(el: &El, ph: Option<&El>) -> Option<&'static str> {
+fn halign(el: &Item, ph: Option<&Item>) -> Option<&'static str> {
     match own_or_placeholder(el, ph, "horzAlign")? {
         "c" | "ctr" => Some("center"),
         "r" => Some("right"),
@@ -632,7 +476,7 @@ fn halign(el: &El, ph: Option<&El>) -> Option<&'static str> {
     }
 }
 
-fn styled(mut t: RichText, el: &El, ph: Option<&El>) -> Map<String, Value> {
+pub(crate) fn styled(mut t: RichText, el: &Item, ph: Option<&Item>) -> Map<String, Value> {
     if let Some(v) = valign(el, ph) {
         t.style.insert("valign".into(), json!(v));
     }
@@ -656,7 +500,7 @@ fn styled(mut t: RichText, el: &El, ph: Option<&El>) -> Map<String, Value> {
     m
 }
 
-fn text_kind(scx: &SlideCx<'_>, el: &El) -> Option<Value> {
+fn text_kind(scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let t = rich(scx, el)?;
     let mut m = styled(t, el, placeholder(scx, el));
     m.insert("type".into(), json!("text"));
@@ -664,8 +508,8 @@ fn text_kind(scx: &SlideCx<'_>, el: &El) -> Option<Value> {
 }
 
 /// The CourseCraft shape for an element, by its element name (and `prstGeom` child).
-fn shape_name(el: &El) -> Option<String> {
-    let tag = el.name.as_str();
+fn shape_name(el: &Item) -> Option<String> {
+    let tag = el.local();
     let ooxml = match tag {
         "btn" | "btnPh" | "feedBackBtn" | "rsltBtn" | "roundRect" => "roundRect",
         "oval" => "ellipse",
@@ -685,35 +529,35 @@ fn shape_name(el: &El) -> Option<String> {
 
 /// `solidFill` / `noFill` / `gradFill` in `bG`: `Some(None)` is "no fill", `None` is
 /// "not set here" (inherit the default).
-fn fill(bg: Option<&El>, palette: &Palette) -> Option<Option<Rgba>> {
+pub(crate) fn fill(bg: Option<&Item>, palette: &Palette) -> Option<Option<Rgba>> {
     let bg = bg?;
     if bg.child("noFill").is_some() {
         return Some(None);
     }
     if let Some(solid) = bg.child("solidFill") {
-        return Some(resolve(solid, palette));
+        return Some(resolve(solid.items(), palette));
     }
     if let Some(grad) = bg.child("gradFill") {
         // A gradient is approximated by its first stop.
         let stop = grad.child("stops").and_then(|s| s.children("stop").next());
-        return Some(stop.and_then(|s| resolve(s, palette)));
+        return Some(stop.and_then(|s| resolve(s.items(), palette)));
     }
     None
 }
 
-fn outline(bg: Option<&El>, palette: &Palette) -> Option<Value> {
+fn outline(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
     let bg = bg?;
     if bg.child("noLine").is_some() {
         return None;
     }
     let color = match bg.child("solidLine") {
-        Some(line) => resolve(line, palette)?,
+        Some(line) => resolve(line.items(), palette)?,
         // A gradient outline is approximated by its first stop.
         None => bg
             .child("gradLine")?
             .child("stops")
             .and_then(|s| s.children("stop").next())
-            .and_then(|s| resolve(s, palette))?,
+            .and_then(|s| resolve(s.items(), palette))?,
     };
     let width = bg
         .child("lineStyle")
@@ -724,7 +568,7 @@ fn outline(bg: Option<&El>, palette: &Palette) -> Option<Value> {
     Some(json!({ "color": to_hex(color), "width": width }))
 }
 
-fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El, shape: &str) -> Value {
+fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, shape: &str) -> Value {
     let bg = el.child("bG");
     let picture = bg.and_then(|b| b.child("picFill")).and_then(|p| {
         Some((
@@ -764,11 +608,8 @@ fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El, shape: &str) -> Valu
 
 /// A shape's text: the element's alignment when the paragraphs set none (buttons
 /// centre by default), vertically centred unless the element says otherwise.
-fn shape_text(t: RichText, el: &El, ph: Option<&El>) -> Value {
-    let is_button = matches!(
-        el.name.as_str(),
-        "btn" | "btnPh" | "feedBackBtn" | "rsltBtn"
-    );
+pub(crate) fn shape_text(t: RichText, el: &Item, ph: Option<&Item>) -> Value {
+    let is_button = matches!(el.local(), "btn" | "btnPh" | "feedBackBtn" | "rsltBtn");
     let mut st = styled(t, el, ph);
     if let Some(Value::Object(style)) = st.get_mut("style") {
         if is_button && !style.contains_key("align") {
@@ -784,19 +625,18 @@ fn shape_text(t: RichText, el: &El, ph: Option<&El>) -> Value {
 /// Rounded corners (`rndC`) as the model's corner adjustment: a fraction of the
 /// shorter side, `0.5` fully round. Corners given in pixels (`usePc="false"`) are
 /// divided by the shorter side; the largest corner is kept.
-fn corner_fraction(el: &El) -> Option<f32> {
-    let c = el.child("rndC")?;
-    let r = ["rTL", "rTR", "rBL", "rBR"]
-        .iter()
-        .filter_map(|k| num_f32(c, k))
+fn corner_fraction(el: &Item) -> Option<f32> {
+    let c = el.first::<RndC>()?;
+    let r = [&c.r_tl, &c.r_tr, &c.r_bl, &c.r_br]
+        .into_iter()
+        .filter_map(n_f32)
         .filter(|v| v.is_finite() && *v >= 0.0)
         .fold(None, |acc: Option<f32>, v| {
             Some(acc.map_or(v, |a| a.max(v)))
         })?;
-    let fraction = if flag(c, "usePc") == Some(false) {
-        let loc = el.child("loc");
-        let get = |k: &str| loc.and_then(|l| num_f32(l, k)).unwrap_or(0.0);
-        let short = (get("r") - get("l")).abs().min((get("b") - get("t")).abs());
+    let fraction = if super::values::f(&c.use_pc) == Some(false) {
+        let (l, t, r, b) = ltrb(el);
+        let short = (r - l).abs().min((b - t).abs());
         if short < 1.0 {
             return None;
         }
@@ -807,52 +647,9 @@ fn corner_fraction(el: &El) -> Option<f32> {
     Some(fraction.clamp(0.0, 0.5))
 }
 
-/// A `Normal` state that carries its own copy of the object replaces the base
-/// look: the published player draws the copy's fill and text, not the base's.
-fn apply_normal_state(scx: &SlideCx<'_>, el: &El, kind: &mut Value) {
-    let Some(copy) = el.child("stateLst").and_then(|list| {
-        list.elements()
-            .take(32)
-            .find(|s| state_name(s.attr("name").unwrap_or_default()) == "normal")
-            .and_then(|s| s.child("shapeLst"))
-            .and_then(first_child)
-    }) else {
-        return;
-    };
-    let Value::Object(k) = kind else { return };
-    match k.get("type").and_then(Value::as_str) {
-        Some("shape") => {
-            if k.get("fill_style").is_none() {
-                match fill(copy.child("bG"), scx.palette) {
-                    Some(Some(c)) => {
-                        k.insert("fill".into(), json!(to_hex(c)));
-                    }
-                    Some(None) => {
-                        k.insert("fill".into(), json!("#00000000"));
-                    }
-                    None => {}
-                }
-            }
-            if let Some(t) = rich(scx, copy) {
-                k.insert("text".into(), shape_text(t, el, placeholder(scx, el)));
-            }
-        }
-        Some("text") => {
-            if let Some(t) = rich(scx, copy) {
-                for key in ["text", "style", "runs", "paragraphs"] {
-                    k.remove(key);
-                }
-                k.extend(styled(t, el, placeholder(scx, el)));
-            }
-        }
-        _ => {}
-    }
-}
-
-fn line_kind(scx: &SlideCx<'_>, el: &El) -> Value {
-    let loc = el.child("loc");
-    let get = |k: &str| loc.and_then(|l| num_f32(l, k)).unwrap_or(0.0);
-    let (w, h) = ((get("r") - get("l")).abs(), (get("b") - get("t")).abs());
+fn line_kind(scx: &SlideCx<'_>, el: &Item) -> Value {
+    let (l, t, r, b) = ltrb(el);
+    let (w, h) = ((r - l).abs(), (b - t).abs());
     let shape = if h < 2.0 {
         "line_horizontal"
     } else if w < 2.0 {
@@ -863,12 +660,12 @@ fn line_kind(scx: &SlideCx<'_>, el: &El) -> Value {
     let color = el
         .child("bG")
         .and_then(|bg| bg.child("solidLine"))
-        .and_then(|l| resolve(l, scx.palette))
+        .and_then(|l| resolve(l.items(), scx.palette))
         .unwrap_or_else(|| scx.palette.text());
     json!({ "type": "shape", "shape": shape, "fill": to_hex(color) })
 }
 
-fn image_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El) -> Option<Value> {
+fn image_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let src = cx.media_for(guid(el, "assetG"), scx.slide_no, "picture")?;
     let alt = el
         .child_text("alt")
@@ -890,7 +687,7 @@ fn looks_like_path(alt: &str) -> bool {
     drive || alt.starts_with(['/', '\\', '~']) || alt.starts_with("file:")
 }
 
-fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El, kind: &str) -> Option<Value> {
+fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &str) -> Option<Value> {
     let src = cx.media_for(guid(el, "assetG"), scx.slide_no, kind)?;
     let mut m = Map::new();
     m.insert("type".into(), json!(kind));
@@ -924,7 +721,7 @@ fn variable_or_note(
     name
 }
 
-fn text_entry_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El) -> Option<Value> {
+fn text_entry_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let variable = variable_or_note(
         cx,
         scx,
@@ -956,7 +753,7 @@ fn range(lo: Option<f64>, hi: Option<f64>, default_hi: f64) -> (f64, f64) {
     if hi > lo { (lo, hi) } else { (lo, lo + 1.0) }
 }
 
-fn slider_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El) -> Option<Value> {
+fn slider_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let variable = variable_or_note(cx, scx, guid(el, "varG"), "slider")?;
     let track = el.child("track");
     let (min, max) = range(
@@ -967,7 +764,7 @@ fn slider_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El) -> Option<Value> {
     Some(json!({ "type": "slider", "variable": variable, "min": min, "max": max, "step": 1.0 }))
 }
 
-fn dial_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El) -> Option<Value> {
+fn dial_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let data = el.child("dialData");
     let variable = variable_or_note(cx, scx, data.and_then(|d| guid(d, "varG")), "dial")?;
     let values = data.and_then(|d| d.child("values"));
@@ -983,274 +780,12 @@ fn dial_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &El) -> Option<Value> {
     Some(json!({ "type": "dial", "variable": variable, "min": min, "max": max, "step": step }))
 }
 
-/// Built-in state names as CourseCraft spells them; custom names kept as written.
-pub(crate) fn state_name(name: &str) -> String {
-    match name {
-        "Normal" => "normal".into(),
-        "Hover" => "hover".into(),
-        "Down" => "down".into(),
-        "Visited" => "visited".into(),
-        "Selected" => "selected".into(),
-        "Disabled" => "disabled".into(),
-        "Hidden" => "hidden".into(),
-        other => clip(other.trim(), 64),
-    }
-}
-
-/// States other than Normal, each as a `StateDef` carrying what differs from the
-/// base object: text, fill or picture.
-fn states(scx: &SlideCx<'_>, el: &El, base: &Map<String, Value>) -> Vec<Value> {
-    let Some(list) = el.child("stateLst") else {
-        return Vec::new();
-    };
-    let base_kind = base.get("kind");
-    let mut out: Vec<Value> = Vec::new();
-    for state in list.elements().take(32) {
-        let name = state_name(state.attr("name").unwrap_or_default());
-        if name.is_empty() || name == "normal" || name == "hidden" {
-            continue;
-        }
-        if out
-            .iter()
-            .any(|s| s.get("name").and_then(Value::as_str) == Some(name.as_str()))
-        {
-            continue;
-        }
-        let mut def = Map::new();
-        def.insert("name".into(), json!(name));
-        if let Some(copy) = state.child("shapeLst").and_then(first_child) {
-            state_overrides(scx, copy, base_kind, &mut def);
-        }
-        out.push(Value::Object(def));
-    }
-    out
-}
-
-fn state_overrides(
-    scx: &SlideCx<'_>,
-    copy: &El,
-    base_kind: Option<&Value>,
-    def: &mut Map<String, Value>,
-) {
-    let base_type = base_kind
-        .and_then(|k| k.get("type"))
-        .and_then(Value::as_str);
-    if base_type == Some("shape")
-        && let Some(Some(c)) = fill(copy.child("bG"), scx.palette)
-    {
-        let hex = to_hex(c);
-        if base_kind
-            .and_then(|k| k.get("fill"))
-            .and_then(Value::as_str)
-            != Some(hex.as_str())
-        {
-            def.insert("fill".into(), json!(hex));
-        }
-    }
-    if matches!(base_type, Some("shape" | "text"))
-        && let Some(t) = rich(scx, copy)
-    {
-        let base_text = match base_type {
-            Some("shape") => base_kind
-                .and_then(|k| k.get("text"))
-                .and_then(|t| t.get("text")),
-            _ => base_kind.and_then(|k| k.get("text")),
-        };
-        if base_text.and_then(Value::as_str) != Some(t.text.as_str()) {
-            def.insert("text".into(), json!(t.text));
-        }
-    }
-}
-
-fn is_motion_path(name: &str) -> bool {
-    matches!(
-        name,
-        "linePath" | "arcPath" | "turnPath" | "customPath" | "shapePath"
-    )
-}
-
-/// A straight-line motion path becomes a relative two-point path on its target.
-/// Curved and freeform paths are reported: their geometry is not decoded yet.
-fn motion_path(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &El) {
-    let (Some(target), Some(path)) = (guid(el, "shapeG"), guid(el, "g")) else {
-        return;
-    };
-    if el.name != "linePath" {
-        cx.report.note(
-            Some(scx.slide_no),
-            NoteKind::MotionPath,
-            format!("{} path", el.name),
-        );
-        return;
-    }
-    let loc = el.child("loc");
-    let get = |k: &str| loc.and_then(|l| num_f32(l, k)).unwrap_or(0.0);
-    let (dx, dy) = (get("r") - get("l"), get("b") - get("t"));
-    let duration = el
-        .attr("aniDur")
-        .and_then(iso_duration_ms)
-        .unwrap_or(1000)
-        .clamp(1, 60_000);
-    // A reversed path runs from its far end back to where the object sits, so the
-    // object arrives at its authored place.
-    let reversed = flag(el, "reverse") == Some(true);
-    let points = if reversed {
-        json!([{ "x": dx, "y": dy }, { "x": 0.0, "y": 0.0 }])
-    } else {
-        json!([{ "x": 0.0, "y": 0.0 }, { "x": dx, "y": dy }])
-    };
-    let value = json!({
-        "points": points,
-        "duration_ms": duration,
-        "easing": easing(el),
-        "relative": true,
-    });
-    let arrive = reversed.then_some(Arrival {
-        offset: (dx, dy),
-        duration_ms: duration,
-        easing: easing(el),
-    });
-    scx.pending_paths.push(PendingPath {
-        target_guid: target.to_string(),
-        path_guid: path.to_string(),
-        value,
-        arrive,
-    });
-}
-
-/// Attach motion paths to the objects they move, once every object has an id.
-pub(crate) fn attach_paths(
-    cx: &mut Ctx<'_>,
-    scx: &mut SlideCx<'_>,
-    surfaces: &mut [&mut Vec<Value>],
-) {
-    for p in std::mem::take(&mut scx.pending_paths) {
-        let Some(obj_id) = scx.ids.get(&p.target_guid).cloned() else {
-            cx.report.note(
-                Some(scx.slide_no),
-                NoteKind::MotionPath,
-                "path on an object that was not imported",
-            );
-            continue;
-        };
-        let Some(obj) = surfaces
-            .iter_mut()
-            .flat_map(|s| s.iter_mut())
-            .find(|o| o.get("id").and_then(Value::as_str) == Some(obj_id.as_str()))
-        else {
-            continue;
-        };
-        if let Some(arrival) = p.arrive
-            && let Some(i) = starter_trigger(scx, &obj_id, &p.path_guid)
-            && fold_arrival(obj, arrival)
-        {
-            scx.triggers.remove(i);
-            continue;
-        }
-        let path_id = scx.new_id("path", None);
-        let mut value = p.value;
-        if let Value::Object(m) = &mut value {
-            m.insert("id".into(), json!(path_id));
-        }
-        if let Value::Object(o) = obj {
-            match o.get_mut("motion_paths") {
-                Some(Value::Array(list)) => list.push(value),
-                _ => {
-                    o.insert("motion_paths".into(), json!([value]));
-                }
-            }
-        }
-        scx.paths.insert(p.path_guid, (obj_id, path_id));
-    }
-}
-
-/// The only trigger that uses path `path_guid`, when it is the object's own "move
-/// when my timeline starts" with no delay, condition or other owner.
-fn starter_trigger(scx: &SlideCx<'_>, obj_id: &str, path_guid: &str) -> Option<usize> {
-    let uses = |t: &PendingTrigger<'_>| {
-        t.trig
-            .child("data")
-            .and_then(|d| d.child("other"))
-            .and_then(|o| guid(o, "motionPathG"))
-            == Some(path_guid)
-    };
-    let mut found = scx.triggers.iter().enumerate().filter(|(_, t)| uses(t));
-    let (i, t) = found.next()?;
-    if found.next().is_some() {
-        return None;
-    }
-    let data = t.trig.child("data")?;
-    let immediate = data
-        .child("other")
-        .and_then(|o| o.attr("time"))
-        .and_then(iso_duration_ms)
-        .unwrap_or(0)
-        == 0;
-    let unconditional = t
-        .trig
-        .child("condLst")
-        .is_none_or(|c| c.elements().next().is_none());
-    (t.owner.as_deref() == Some(obj_id)
-        && data.attr("event") == Some("OnStart")
-        && data.attr("action") == Some("Move")
-        && flag(data, "enabled") != Some(false)
-        && immediate
-        && unconditional)
-        .then_some(i)
-}
-
-/// Fold a path that brings the object in as it appears into its entrance, as the
-/// published player does: a wipe that also travels is Peek in (from the wipe's
-/// side), a fade or no entrance that travels is Float in (from where the object
-/// comes). False, leaving the path as it is, for any other entrance.
-fn fold_arrival(obj: &mut Value, a: Arrival) -> bool {
-    let entrance = obj.get("entrance");
-    let effect = entrance
-        .and_then(|e| e.get("effect"))
-        .and_then(|e| e.get("type"))
-        .and_then(Value::as_str);
-    let (dx, dy) = a.offset;
-    let comes_from = if dx.abs() >= dy.abs() {
-        if dx < 0.0 { "left" } else { "right" }
-    } else if dy < 0.0 {
-        "top"
-    } else {
-        "bottom"
-    };
-    let (id, from) = match effect {
-        Some("wipe") => {
-            let side = entrance
-                .and_then(|e| e.get("effect"))
-                .and_then(|e| e.get("from"))
-                .and_then(Value::as_str)
-                .filter(|s| matches!(*s, "left" | "right" | "top" | "bottom"))
-                .unwrap_or(comes_from);
-            ("peek", side.to_string())
-        }
-        Some("fade") | None => ("float", comes_from.to_string()),
-        _ => return false,
-    };
-    let own = entrance
-        .and_then(|e| e.get("duration_ms"))
-        .and_then(Value::as_u64)
-        .and_then(|d| u32::try_from(d).ok())
-        .unwrap_or(0);
-    let Value::Object(o) = obj else { return false };
-    o.insert(
-        "entrance".into(),
-        json!({
-            "effect": { "type": id, "from": from },
-            "duration_ms": own.max(a.duration_ms).clamp(1, 60_000),
-            "easing": a.easing,
-        }),
-    );
-    true
-}
-
 /// Most points in one path outline (the model's limit).
 const MAX_PATH_POINTS: usize = 2_000;
+
 /// Most extra outlines (subpaths) kept from one vector graphic.
 const MAX_SUBPATHS: usize = 200;
+
 /// Samples per cubic segment used only to measure a curve's bounds.
 const BOUNDS_STEPS: usize = 16;
 
@@ -1266,7 +801,7 @@ struct Figure {
 /// It becomes a `bezier` path, so the curves stay curves and are drawn at any size:
 /// the first figure is the outline and the rest its `subpaths`, filled with the
 /// even-odd rule so holes stay open. The curves' bounds are fitted to the frame.
-fn vector_kind(scx: &SlideCx<'_>, el: &El) -> Option<Value> {
+fn vector_kind(scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let pts: Vec<(f32, f32)> = el
         .child("points")?
         .children("point")
@@ -1452,9 +987,8 @@ fn decode_base64(text: &str) -> Option<Vec<u8>> {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use craft_xml::parse;
-
     use super::{draw_order, looks_like_path};
+    use crate::model::parse_document as parse;
 
     #[test]
     fn group_members_draw_in_tree_order_by_z() {
