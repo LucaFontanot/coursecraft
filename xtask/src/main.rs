@@ -819,6 +819,72 @@ fn format_wasm_size_section(dist: &Path) -> String {
     out
 }
 
+/// `cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]`: census every
+/// `.story` under a local sample folder and write `census.md` and `census.json`
+/// (default `docs/formats/story/schema/`). Sample names are never printed or written.
+fn story_schema(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut folder: Option<std::path::PathBuf> = None;
+    let mut out = std::path::PathBuf::from("docs/formats/story/schema");
+    let mut min_files: u32 = 3;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "-o" | "--out" => out = args.next().ok_or("-o needs a folder")?.into(),
+            "--min-files" => {
+                min_files = args
+                    .next()
+                    .and_then(|n| n.parse().ok())
+                    .filter(|n| *n >= 1)
+                    .ok_or("--min-files needs a number of at least 1")?;
+            }
+            _ if folder.is_none() => folder = Some(arg.into()),
+            other => return Err(format!("unexpected argument {other}")),
+        }
+    }
+    let folder =
+        folder.ok_or("usage: cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]")?;
+    let mut files = Vec::new();
+    let mut pending = vec![folder];
+    while let Some(dir) = pending.pop() {
+        let entries = std::fs::read_dir(&dir).map_err(|e| format!("cannot read folder: {e}"))?;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("story"))
+            {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    if files.is_empty() {
+        return Err("no .story files in the folder".into());
+    }
+    let mut census = coursecraft_story::census::Census::new();
+    for (i, path) in files.iter().enumerate() {
+        match std::fs::read(path) {
+            Ok(bytes) => census.add_story(&bytes),
+            Err(e) => eprintln!("story-schema: project {} unreadable: {e}", i + 1),
+        }
+        println!("story-schema: {}/{} projects", i + 1, files.len());
+    }
+    std::fs::create_dir_all(&out).map_err(|e| format!("cannot create output folder: {e}"))?;
+    let json =
+        serde_json::to_string_pretty(&census.to_json(min_files)).map_err(|e| e.to_string())?;
+    std::fs::write(out.join("census.json"), json + "\n").map_err(|e| e.to_string())?;
+    std::fs::write(out.join("census.md"), census.to_markdown(min_files))
+        .map_err(|e| e.to_string())?;
+    println!(
+        "story-schema: {} elements from {} projects written to {}",
+        census.element_count(),
+        census.files(),
+        out.display()
+    );
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let task = std::env::args().nth(1).unwrap_or_default();
     let layers = || match check_layers() {
@@ -842,6 +908,9 @@ fn main() -> ExitCode {
             .is_ok(),
         "package-example" => package_example()
             .map_err(|e| eprintln!("package-example: {e}"))
+            .is_ok(),
+        "story-schema" => story_schema(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-schema: {e}"))
             .is_ok(),
         "perf" => perf().map_err(|e| eprintln!("perf: {e}")).is_ok(),
         "mock-lrs" => match parse_port(std::env::args().skip(2)) {
@@ -878,7 +947,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai>"
+                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai|story-schema>"
             );
             false
         }

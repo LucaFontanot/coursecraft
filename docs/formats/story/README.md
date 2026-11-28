@@ -14,6 +14,7 @@ course plus media (File › Open, drag and drop, `coursecraft-cli import-story`)
 | [package.md](package.md) | The container: ZIP, OPC parts, content types, relationships, naming, encoding |
 | [story-part.md](story-part.md) | The project part: variables, scenes, menu, quiz manager, project settings |
 | [slides.md](slides.md) | Slides, layers, objects, text, timeline, states, triggers, questions, masters and layouts |
+| [schema/](schema/README.md) | Generated census of every element and attribute, with value kinds and enum values (`cargo xtask story-schema`) |
 | [importer.md](importer.md) | How `coursecraft-story` maps the format to `course.json`, and what it leaves out |
 | [knowledge-roadmap.md](knowledge-roadmap.md) | What we know, what we only suspect, what we don't know, and the samples that will close each gap |
 

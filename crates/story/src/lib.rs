@@ -24,6 +24,7 @@
     clippy::unreachable
 )]
 
+pub mod census;
 mod color;
 mod convert;
 mod hash;
