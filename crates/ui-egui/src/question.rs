@@ -95,6 +95,8 @@ pub struct QuestionState {
     pub correct_when: Option<Condition>,
     /// The question's own frame, kept as authored; the panel does not edit it.
     pub frame: Option<coursecraft_course::Rect>,
+    /// The object that shows the prompt, kept as authored; the panel does not edit it.
+    pub prompt_object: Option<String>,
     pub selected_region: Option<String>,
 
     /// Prompt field rect for headless tests.
@@ -137,6 +139,7 @@ impl Default for QuestionState {
             one_per_target: true,
             correct_when: None,
             frame: None,
+            prompt_object: None,
             selected_region: None,
             prompt_edit_rect: None,
             scroll_offset_y: 0.0,
@@ -195,6 +198,7 @@ impl QuestionState {
             self.one_per_target = q.one_per_target;
             self.correct_when = q.correct_when.clone();
             self.frame = q.frame;
+            self.prompt_object.clone_from(&q.prompt_object);
             if let Some(ref r_id) = self.selected_region {
                 if !q.regions.iter().any(|r| &r.id == r_id) {
                     self.selected_region = q.regions.first().map(|r| r.id.clone());
@@ -226,6 +230,7 @@ impl QuestionState {
             self.one_per_target = true;
             self.correct_when = None;
             self.frame = None;
+            self.prompt_object = None;
             self.selected_region = None;
         }
     }
@@ -257,6 +262,7 @@ impl QuestionState {
             one_per_target: self.one_per_target,
             correct_when: self.correct_when.clone(),
             frame: self.frame,
+            prompt_object: self.prompt_object.clone(),
         }
     }
 }

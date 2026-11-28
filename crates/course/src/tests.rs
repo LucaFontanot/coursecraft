@@ -8489,3 +8489,30 @@ fn m47_s1_state_extra_path_table_bank_and_pairs_refs_are_found_without_run_dupli
         );
     }
 }
+
+#[test]
+fn a_prompt_object_round_trips_and_a_missing_one_warns() {
+    let mut course = Course::from_json(HELLO).expect("hello");
+    let raw = course.to_json().expect("serialize");
+    assert!(!raw.contains("prompt_object"), "omitted when unset");
+    let slide = course.slide_mut("s-quiz").expect("quiz slide");
+    let first = slide.objects.first().map(|o| o.id.clone());
+    let question = slide.question.as_mut().expect("question");
+    question.prompt_object = Some("missing".into());
+    let warns = |c: &Course| {
+        c.validate()
+            .into_iter()
+            .filter(|d| d.severity == Severity::Warning && d.message.contains("prompt_object"))
+            .count()
+    };
+    let round_tripped = Course::from_json(&course.to_json().expect("serialize")).expect("parse");
+    assert_eq!(warns(&round_tripped), 1);
+    assert!(errors(&round_tripped).is_empty());
+    if let Some(id) = first {
+        let slide = course.slide_mut("s-quiz").expect("quiz slide");
+        if let Some(q) = slide.question.as_mut() {
+            q.prompt_object = Some(id);
+        }
+        assert_eq!(warns(&course), 0, "a base-layer object");
+    }
+}

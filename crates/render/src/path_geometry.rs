@@ -207,6 +207,44 @@ fn catmull_rom(points: &[Pt], closed: bool) -> Vec<Pt> {
     out
 }
 
+/// Expand a Bézier chain (start, then control, control, end per segment) into a
+/// polyline sampled adaptively at the scale of `points`. A segment whose controls
+/// sit on its ends stays one straight step. Segments with a non-finite point are
+/// skipped; points after the last full segment join straight.
+fn bezier_chain(points: &[Pt]) -> Vec<Pt> {
+    let Some(first) = points.iter().position(|p| finite(*p)) else {
+        return Vec::new();
+    };
+    let Some(&start) = points.get(first) else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(points.len().min(MAX_FLAT_POINTS));
+    out.push(start);
+    let rest = points.get(first.saturating_add(1)..).unwrap_or_default();
+    let (segments, remainder) = rest.as_chunks::<3>();
+    for &[c1, c2, end] in segments {
+        if out.len() >= MAX_FLAT_POINTS {
+            return out;
+        }
+        if !(finite(c1) && finite(c2) && finite(end)) {
+            continue;
+        }
+        let from = out.last().copied().unwrap_or(start);
+        let straight = point_line_distance(c1, from, end).max(point_line_distance(c2, from, end));
+        if straight <= EPS {
+            out.push(end);
+        } else {
+            flatten_cubic(from, c1, c2, end, &mut out);
+        }
+    }
+    for &point in remainder {
+        if finite(point) && out.len() < MAX_FLAT_POINTS {
+            out.push(point);
+        }
+    }
+    out
+}
+
 fn elbow(points: &[Pt]) -> Vec<Pt> {
     let Some(&first) = points.first() else {
         return Vec::new();
@@ -245,7 +283,8 @@ fn curved_connector(points: &[Pt]) -> Vec<Pt> {
 /// Flatten a path into a polyline.
 ///
 /// Straight joins the cleaned points. `Curved` is a Catmull-Rom spline through
-/// them, converted to cubic Béziers and sampled adaptively. A connector routes
+/// them, converted to cubic Béziers and sampled adaptively. `Bezier` reads the
+/// points as a chain of cubic segments and samples them the same way. A connector routes
 /// its two ends as an elbow (right-angle bends through the horizontal midpoint)
 /// or one S-shaped cubic. Duplicate points are dropped, so no step divides by a
 /// zero length.
@@ -256,7 +295,12 @@ pub fn flatten(
     connector: Option<ConnectorStyle>,
     closed: bool,
 ) -> Vec<Pt> {
-    let points = clean(points, closed);
+    let points = if connector.is_none() && style == PathStyle::Bezier {
+        // Controls may repeat an end point, so the chain is expanded before cleaning.
+        clean(&bezier_chain(points), closed)
+    } else {
+        clean(points, closed)
+    };
     if points.len() < 2 {
         return points;
     }
@@ -267,6 +311,7 @@ pub fn flatten(
         None => match style {
             PathStyle::Straight => points,
             PathStyle::Curved => catmull_rom(&points, closed),
+            PathStyle::Bezier => points,
         },
     };
     if closed
@@ -672,6 +717,50 @@ mod tests {
         assert!(curved.len() > straight.len());
         assert!(finite_points(&curved));
         assert!(curved.iter().any(|p| p.1 > 20.0));
+    }
+
+    #[test]
+    fn bezier_chains_sample_curves_by_size_and_keep_lines_straight() {
+        // A line, then a quarter-circle-like cubic, then one leftover point.
+        let chain = [
+            (0.0, 0.0),
+            (0.0, 0.0),
+            (100.0, 0.0),
+            (100.0, 0.0),
+            (155.0, 0.0),
+            (200.0, 45.0),
+            (200.0, 100.0),
+            (200.0, 150.0),
+        ];
+        let small = flatten(&chain, PathStyle::Bezier, None, false);
+        assert_eq!(small.get(1), Some(&(100.0, 0.0)), "the line is one step");
+        assert_eq!(
+            small.last(),
+            Some(&(200.0, 150.0)),
+            "a leftover joins straight"
+        );
+        assert!(finite_points(&small));
+        let big: Vec<Pt> = chain.iter().map(|p| (p.0 * 20.0, p.1 * 20.0)).collect();
+        let big = flatten(&big, PathStyle::Bezier, None, false);
+        assert!(
+            big.len() > small.len(),
+            "a bigger drawing gets more samples"
+        );
+        let mid = small
+            .iter()
+            .find(|p| p.0 > 150.0 && p.0 < 199.0)
+            .expect("a point on the curve");
+        assert!(
+            mid.1 > 0.0 && mid.1 < 100.0,
+            "{mid:?} bends, not cuts the corner"
+        );
+        let hostile = [(0.0, 0.0), (f32::NAN, 1.0), (2.0, 2.0), (3.0, 3.0)];
+        assert!(finite_points(&flatten(
+            &hostile,
+            PathStyle::Bezier,
+            None,
+            true
+        )));
     }
 
     #[test]

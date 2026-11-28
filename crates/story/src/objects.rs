@@ -440,7 +440,7 @@ fn text_insets(el: &El) -> Option<Value> {
     })
 }
 
-fn frame(el: &El) -> Value {
+pub(crate) fn frame(el: &El) -> Value {
     let loc = el.child("loc");
     let get = |k: &str| loc.and_then(|l| num_f32(l, k)).unwrap_or(0.0);
     let (l, t, r, b) = (get("l"), get("t"), get("r"), get("b"));
@@ -555,6 +555,11 @@ fn easing(el: &El) -> &'static str {
 }
 
 fn rich(scx: &SlideCx<'_>, el: &El) -> Option<RichText> {
+    rich_at(scx, el, 0)
+}
+
+/// [`rich`], following at most one placeholder link for the style of plain text.
+fn rich_at(scx: &SlideCx<'_>, el: &El, depth: u8) -> Option<RichText> {
     if let Some(t) = el
         .child("parLst")
         .and_then(|pl| text::read_paragraphs(pl, scx.palette, scx.fonts))
@@ -570,8 +575,31 @@ fn rich(scx: &SlideCx<'_>, el: &El) -> Option<RichText> {
             return Some(t);
         }
     }
-    None
+    // Text typed into a layout placeholder may be stored as plain text only; it
+    // takes the placeholder's look (the style of the placeholder's own sample text).
+    let plain = el.child_text("plain")?;
+    let plain = plain.trim();
+    if plain.is_empty() {
+        return None;
+    }
+    let ph = placeholder(scx, el).filter(|_| depth == 0);
+    let mut style = ph
+        .and_then(|ph| rich_at(scx, ph, depth.saturating_add(1)))
+        .map(|t| t.style)
+        .unwrap_or_default();
+    if let Some(defaults) = ph.and_then(|ph| ph.child("defaults")) {
+        style.extend(text::defaults_style(defaults, scx.palette, scx.fonts));
+    }
+    Some(RichText {
+        text: plain.chars().take(MAX_PLAIN_TEXT).collect(),
+        style,
+        runs: Vec::new(),
+        paragraphs: Vec::new(),
+    })
 }
+
+/// Longest plain-only text kept from one object.
+const MAX_PLAIN_TEXT: usize = 10_000;
 
 /// The layout placeholder `el` is made from, when it names one.
 fn placeholder<'a>(scx: &SlideCx<'a>, el: &El) -> Option<&'a El> {
@@ -678,7 +706,15 @@ fn outline(bg: Option<&El>, palette: &Palette) -> Option<Value> {
     if bg.child("noLine").is_some() {
         return None;
     }
-    let color = resolve(bg.child("solidLine")?, palette)?;
+    let color = match bg.child("solidLine") {
+        Some(line) => resolve(line, palette)?,
+        // A gradient outline is approximated by its first stop.
+        None => bg
+            .child("gradLine")?
+            .child("stops")
+            .and_then(|s| s.children("stop").next())
+            .and_then(|s| resolve(s, palette))?,
+    };
     let width = bg
         .child("lineStyle")
         .and_then(|l| num_f32(l, "w"))
@@ -1211,15 +1247,25 @@ fn fold_arrival(obj: &mut Value, a: Arrival) -> bool {
     true
 }
 
-/// Most points kept when flattening a vector outline (the model's limit is 2000).
+/// Most points in one path outline (the model's limit).
 const MAX_PATH_POINTS: usize = 2_000;
-/// Line segments per cubic Bézier when flattening.
-const BEZIER_STEPS: usize = 8;
+/// Most extra outlines (subpaths) kept from one vector graphic.
+const MAX_SUBPATHS: usize = 200;
+/// Samples per cubic segment used only to measure a curve's bounds.
+const BOUNDS_STEPS: usize = 16;
+
+/// One figure of a vector graphic as a Bézier chain: the start point, then each
+/// segment's two controls and its end. A line repeats its ends as controls.
+struct Figure {
+    chain: Vec<(f32, f32)>,
+    closed: bool,
+}
 
 /// A vector graphic stored as a GDI+-style path: `points/point@x,y` and a base64
 /// `types` byte per point (0 starts a figure, 1 line, 3 Bézier, flag 0x80 closes it).
-/// The first figure becomes the path's outline and the rest its `subpaths`, filled
-/// with the even-odd rule so holes stay open. Coordinates are fitted to the frame.
+/// It becomes a `bezier` path, so the curves stay curves and are drawn at any size:
+/// the first figure is the outline and the rest its `subpaths`, filled with the
+/// even-odd rule so holes stay open. The curves' bounds are fitted to the frame.
 fn vector_kind(scx: &SlideCx<'_>, el: &El) -> Option<Value> {
     let pts: Vec<(f32, f32)> = el
         .child("points")?
@@ -1228,36 +1274,26 @@ fn vector_kind(scx: &SlideCx<'_>, el: &El) -> Option<Value> {
         .filter_map(|p| Some((num_f32(p, "x")?, num_f32(p, "y")?)))
         .collect();
     let types = decode_base64(el.child_text("types")?.trim())?;
-    let figures: Vec<(Vec<(f32, f32)>, bool)> = flatten(&pts, &types)
+    let mut figures: Vec<Figure> = figures(&pts, &types)
         .into_iter()
-        .filter(|(f, _)| f.len() >= 2)
+        .filter(|f| f.chain.len() >= 4)
+        .take(MAX_SUBPATHS.saturating_add(1))
         .collect();
-    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-    for (x, y) in figures.iter().flat_map(|(f, _)| f) {
-        x0 = x0.min(*x);
-        y0 = y0.min(*y);
-        x1 = x1.max(*x);
-        y1 = y1.max(*y);
+    for f in &mut figures {
+        fit_points(f);
     }
+    let (x0, y0, x1, y1) = chain_bounds(&figures)?;
     let (w, h) = ((x1 - x0).max(1e-3), (y1 - y0).max(1e-3));
-    let total: usize = figures.iter().map(|(f, _)| f.len()).sum();
-    let step = total.div_ceil(MAX_PATH_POINTS).max(1);
-    let fit = |f: &[(f32, f32)]| -> Vec<Value> {
-        let mut v: Vec<Value> = f
+    let fit = |f: &Figure| -> Vec<Value> {
+        f.chain
             .iter()
-            .step_by(step)
             .map(|(x, y)| json!({ "x": ((x - x0) / w).clamp(0.0, 1.0), "y": ((y - y0) / h).clamp(0.0, 1.0) }))
-            .collect();
-        if v.len() < 2 {
-            v = f.iter().take(2).map(|(x, y)| json!({ "x": ((x - x0) / w).clamp(0.0, 1.0), "y": ((y - y0) / h).clamp(0.0, 1.0) })).collect();
-        }
-        v
+            .collect()
     };
     let mut iter = figures.iter();
-    let (first, first_closed) = iter.next()?;
+    let first = iter.next()?;
     let subpaths: Vec<Value> = iter
-        .take(200)
-        .map(|(f, closed)| json!({ "points": fit(f), "closed": closed }))
+        .map(|f| json!({ "points": fit(f), "closed": f.closed }))
         .collect();
     let bg = el.child("bG");
     let fill = match fill(bg, scx.palette) {
@@ -1265,9 +1301,10 @@ fn vector_kind(scx: &SlideCx<'_>, el: &El) -> Option<Value> {
         Some(None) => None,
         None => Some(to_hex(scx.palette.text())),
     };
-    let closed = *first_closed || fill.is_some();
+    let closed = first.closed || fill.is_some();
     let mut m = Map::new();
     m.insert("type".into(), json!("path"));
+    m.insert("style".into(), json!("bezier"));
     m.insert("points".into(), Value::Array(fit(first)));
     if closed {
         m.insert("closed".into(), json!(true));
@@ -1284,47 +1321,96 @@ fn vector_kind(scx: &SlideCx<'_>, el: &El) -> Option<Value> {
     Some(Value::Object(m))
 }
 
-/// Flatten GDI+ path points into figures (polyline, closed?).
-fn flatten(pts: &[(f32, f32)], types: &[u8]) -> Vec<(Vec<(f32, f32)>, bool)> {
-    let mut figures: Vec<(Vec<(f32, f32)>, bool)> = Vec::new();
+/// Split GDI+ path points into Bézier-chain figures. A malformed curve (fewer than
+/// three points left) ends the figure with a line to its first point.
+fn figures(pts: &[(f32, f32)], types: &[u8]) -> Vec<Figure> {
+    let mut out: Vec<Figure> = Vec::new();
     let mut cur: Vec<(f32, f32)> = Vec::new();
-    let mut budget = MAX_PATH_POINTS.saturating_mul(8);
     let mut i = 0usize;
-    while i < pts.len() && budget > 0 {
+    while let Some(&p) = pts.get(i) {
         let t = types.get(i).copied().unwrap_or(1);
-        let Some(&p) = pts.get(i) else { break };
         let mut last_flag = t;
-        if t & 0x07 == 0 && !cur.is_empty() {
-            figures.push((std::mem::take(&mut cur), false));
-        }
-        if t & 0x07 == 3 {
-            let (Some(&c1), Some(&c2)) =
-                (pts.get(i.saturating_add(1)), pts.get(i.saturating_add(2)))
-            else {
-                cur.push(p);
-                break;
-            };
-            let p0 = cur.last().copied().unwrap_or(p);
-            for s in 1..=BEZIER_STEPS {
-                let tt = s as f32 / BEZIER_STEPS as f32;
-                cur.push(cubic(p0, p, c1, c2, tt));
+        if t & 0x07 == 0 || cur.is_empty() {
+            if cur.len() >= 4 {
+                out.push(Figure {
+                    chain: std::mem::take(&mut cur),
+                    closed: false,
+                });
             }
-            last_flag = types.get(i.saturating_add(2)).copied().unwrap_or(t);
-            i = i.saturating_add(3);
-            budget = budget.saturating_sub(BEZIER_STEPS);
-        } else {
+            cur.clear();
             cur.push(p);
             i = i.saturating_add(1);
-            budget = budget.saturating_sub(1);
+        } else if let (3, Some(&c2), Some(&end)) = (
+            t & 0x07,
+            pts.get(i.saturating_add(1)),
+            pts.get(i.saturating_add(2)),
+        ) {
+            cur.extend([p, c2, end]);
+            last_flag = types.get(i.saturating_add(2)).copied().unwrap_or(t);
+            i = i.saturating_add(3);
+        } else {
+            let from = cur.last().copied().unwrap_or(p);
+            cur.extend([from, p, p]);
+            i = i.saturating_add(1);
         }
-        if last_flag & 0x80 != 0 {
-            figures.push((std::mem::take(&mut cur), true));
+        if last_flag & 0x80 != 0 && cur.len() >= 4 {
+            out.push(Figure {
+                chain: std::mem::take(&mut cur),
+                closed: true,
+            });
         }
     }
-    if !cur.is_empty() {
-        figures.push((cur, false));
+    if cur.len() >= 4 {
+        out.push(Figure {
+            chain: cur,
+            closed: false,
+        });
     }
-    figures
+    out
+}
+
+/// Keep a figure within the model's point limit. A longer one is sampled down to
+/// straight segments, which keeps its shape roughly.
+fn fit_points(f: &mut Figure) {
+    if f.chain.len() <= MAX_PATH_POINTS {
+        return;
+    }
+    let ends: Vec<(f32, f32)> = f.chain.iter().copied().step_by(3).collect();
+    let step = ends.len().div_ceil(MAX_PATH_POINTS / 3).max(1);
+    let kept: Vec<(f32, f32)> = ends.into_iter().step_by(step).collect();
+    let mut chain = Vec::with_capacity(kept.len().saturating_mul(3));
+    for (i, p) in kept.iter().enumerate() {
+        match chain.last().copied() {
+            Some(from) if i > 0 => chain.extend([from, *p, *p]),
+            _ => chain.push(*p),
+        }
+    }
+    f.chain = chain;
+}
+
+/// The bounds of the drawn curves (not of their control points).
+fn chain_bounds(figures: &[Figure]) -> Option<(f32, f32, f32, f32)> {
+    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    let mut grow = |(x, y): (f32, f32)| {
+        x0 = x0.min(x);
+        y0 = y0.min(y);
+        x1 = x1.max(x);
+        y1 = y1.max(y);
+    };
+    for f in figures {
+        let Some(&start) = f.chain.first() else {
+            continue;
+        };
+        grow(start);
+        let mut from = start;
+        for &[c1, c2, end] in f.chain.get(1..).unwrap_or_default().as_chunks::<3>().0 {
+            for s in 1..=BOUNDS_STEPS {
+                grow(cubic(from, c1, c2, end, s as f32 / BOUNDS_STEPS as f32));
+            }
+            from = end;
+        }
+    }
+    (x0 <= x1 && y0 <= y1).then_some((x0, y0, x1, y1))
 }
 
 fn cubic(p0: (f32, f32), p1: (f32, f32), p2: (f32, f32), p3: (f32, f32), t: f32) -> (f32, f32) {

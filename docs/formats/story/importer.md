@@ -37,12 +37,12 @@ validation"), so an unusual project still opens.
 | `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, `Scene.SlideNumber` → `Scene.SlideNumber`, `Project.SceneNumber` → `Scene.Number`, …); the master's and layout's triggers run on every slide made from the layout, before its own; a slide object linked to a layout placeholder (`ph@g`) takes the alignment it leaves `not` from it |
 | `sceneLst/scene` › `sldIdLst` | `scenes[].slides` in order | slide ids `slide1…` in play order |
 | slide `name`, `tmProps@min`, `note`, `trans`, `bg/solidFill` | `title`, `duration_ms`, `notes`, `transition`, `background` | no slide fill: the layout's `bg/solidFill`, else the master's; layout found by `internalG` (or `g`) |
-| `textBox`, `ph`, `feedbackTextBox` | `text` | rich text → style, runs and paragraphs (bullets, numbering, spacing, letter spacing, alignment); points become slide px (× 4/3). The per-paragraph `parLst` documents win over `text`, read in text order (`p@start`, the list is not always in that order) without each paragraph's own trailing break; padding comes from `bounds`; objects with only `text` get the project's measured size ratio between the two |
-| `rect`, `roundRect`, `oval`, `triangle`, `star`, … | `shape` | element name → DrawingML preset → `shape_kind_for_ooxml`; solid fill, gradient (first stop), picture fill, outline, text; `rndC` corners → `adjust` |
+| `textBox`, `ph`, `feedbackTextBox` | `text` | text kept only as `plain` (typed into a layout placeholder) takes the placeholder's look: its sample text style, then its `defaults` font, size and `foreClr`; rich text → style, runs and paragraphs (bullets, numbering, spacing, letter spacing, alignment); points become slide px (× 4/3). The per-paragraph `parLst` documents win over `text`, read in text order (`p@start`, the list is not always in that order) without each paragraph's own trailing break; padding comes from `bounds`; objects with only `text` get the project's measured size ratio between the two |
+| `rect`, `roundRect`, `oval`, `triangle`, `star`, … | `shape` | element name → DrawingML preset → `shape_kind_for_ooxml`; solid fill, gradient (first stop), picture fill, outline (a gradient line uses its first stop), text; colour transforms beside the colour inside `clr` (such as `alpha`) apply too; `rndC` corners → `adjust` |
 | `btn`, `btnPh`, `feedBackBtn`, `rsltBtn` | `shape` (`rounded_rectangle`) with centred text | |
 | `line` | `shape` line kinds | |
 | `clkAreaRect` | transparent `rectangle` | still takes clicks |
-| `importedVector` | `path` with `subpaths`, even-odd fill | GDI+ path points flattened, Béziers in 8 steps |
+| `importedVector` | `bezier` `path` with `subpaths`, even-odd fill | GDI+ figures kept as cubic Bézier chains (a line repeats its ends as controls), so the renderer samples the curves at the size it draws them; the curves' bounds fill the frame; a figure past 2000 points is sampled down to lines |
 | `pic`, `char` | `image` | file through the media library hash; alt text kept, except alt text that is only a file path (it names a machine and its user). EMF and WMF clip art becomes an SVG that keeps its vectors (`coursecraft_media::metafile_to_svg`); records it cannot play and characters no font draws are reported |
 | `sound`, `tts` | `audio` (autoplay, volume) | |
 | `video` | `video` (autoplay) | |
@@ -55,7 +55,7 @@ validation"), so an unusual project still opens.
 | `linePath` | `motion_paths` on the moved object | relative two-point path; a reversed path starts at the offset and ends at `{0,0}` |
 | `sldLayerLst/sldLayer`, `feedBackLayer` | `layers` | `modal` → prevent base clicks, `pause` → pause base, `hideEnd` |
 | `trigLst/trig` | `triggers` on the base layer or the layer that owns them | see below |
-| `multiChoiceIntr`, `multiRespIntr` + `radio` | `question` (`multiple_choice` / `multiple_response`) | the player draws prompt and choices, so the prompt box and choice objects leave the slide; correct by flag or by points |
+| `multiChoiceIntr`, `multiRespIntr` + `radio` | `question` (`multiple_choice` / `multiple_response`) | the player draws the choices inside the question's `loc` (`frame`); the prompt box (`titleBoxG`) stays on the slide in its own style as `prompt_object`; choice text comes from the radio, else from the radio its Normal state draws; correct by flag or by points |
 
 ### Triggers
 

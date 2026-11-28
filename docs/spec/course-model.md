@@ -349,7 +349,7 @@ A `path` is a drawn line, curve, freeform, scribble or connector. Points are fra
 | field | meaning |
 |---|---|
 | `points` | 2 to 2000 `{x, y}` fractions in `0..=1` |
-| `style` | `straight` (default) joins points with straight segments; `curved` is a Catmull-Rom curve through them |
+| `style` | `straight` (default) joins points with straight segments; `curved` is a Catmull-Rom curve through them; `bezier` reads them as cubic Bézier segments (see below) |
 | `closed` | join the last point to the first; default false, omitted |
 | `fill` | `#RRGGBB`/`#RRGGBBAA`, only on a closed path; omitted otherwise |
 | `outline` | `{color, width, dash?}` with the shape outline rules: width `0..=50` slide px |
@@ -363,7 +363,7 @@ A glue `site` is 0 top centre, 1 right centre, 2 bottom centre or 3 left centre;
 
 A path may carry `text` (a `ShapeText`, validated like shape text), extra `subpaths` (holes, each with 2..=2000 finite points) and a `fill_style` (gradient, picture or pattern fill for a closed path). Its `description` is its accessible name; a path with no description is ignored by assistive technology, like an unnamed shape. `StateDef.fill` overrides a closed path's fill; other state overrides do not apply. Text localisation ignores paths except for their descriptions.
 
-Straight joins points directly. Curved is a Catmull-Rom spline converted to cubic Béziers and sampled adaptively with a hard cap. A connector's `points` hold its routed result: straight is a direct line, elbow leaves each glued site along its side for at least 20 px and joins with right-angle segments, and curved uses the site directions for its cubic controls. Near-duplicate points are dropped before geometry, so hostile files cannot divide by zero. Line ends are sized from the stroke width with a minimum size; a filled head stops the band short so a translucent colour does not double up.
+Straight joins points directly. Curved is a Catmull-Rom spline converted to cubic Béziers and sampled adaptively with a hard cap. Bezier is a chain of cubic segments: the first point starts the path, then each three points are two control points and the segment's end. A straight segment repeats its ends as controls. Points left over after the last full segment join straight, and `subpaths` use the same reading. The renderer samples the curves when it draws, at the size it draws them, so a vector graphic stays smooth at any zoom and carries only its real points. A connector's `points` hold its routed result: straight is a direct line, elbow leaves each glued site along its side for at least 20 px and joins with right-angle segments, and curved uses the site directions for its cubic controls. Near-duplicate points are dropped before geometry, so hostile files cannot divide by zero. Line ends are sized from the stroke width with a minimum size; a filled head stops the band short so a translucent colour does not double up.
 
 A closed path fills with the even-odd rule. A self-intersecting or otherwise degenerate path may fill nothing; its outline still draws and nothing panics or hangs.
 
@@ -653,6 +653,8 @@ Validation limits and warnings: an object may have at most 32 custom states (`MA
 `accepted`, `pairs`, `regions`, `drag_items`, and `drop_targets` are omitted when empty. `case_sensitive` and `return_if_wrong` are omitted when false. `hotspot_image` is omitted when absent. `markers` is omitted when `1`. `snap_to_center` and `one_per_target` are omitted when true. `correct_when` is omitted when absent. A course that does not use these fields serializes unchanged.
 
 `frame` is an optional `{x, y, w, h}` in slide pixels, omitted when unset. Without it the prompt and the answer rows use the whole slide width: the prompt at (80, 60), 80 px high, and the rows from y = 160 down to 24 px above the slide's bottom edge, at most 900 px wide. With a frame, the prompt sits at the frame's top-left, as wide as the frame and at most 80 px high (30 % of the frame's height when that is less), and the rows follow 20 px below it, at most 900 px wide. All rows stay inside the frame: row height and gap shrink as for the default layout, using the frame's height. A frame with a non-finite value or a size that is not positive is ignored. Clicks, focus rings and the accessibility tree use the drawn rows, so they follow the frame. Set it with `question.set`.
+
+`prompt_object` is an optional id of a base-layer object that shows the prompt in its own style, omitted when unset. The player then does not draw the prompt: the answer rows start at the top of `frame` (or at y = 160 without a frame). `prompt` still names the question for the LMS record and assistive technology. An id that is not a base-layer object on the slide is a validation warning. Importers use it for a prompt box drawn by the source tool.
 
 Each choice may carry `points` (integer, -1000..=1000, default 0). `scoring` is `all_or_nothing` (default), `per_answer` or `partial`; validation restricts which kinds each applies to. `Question::max_points()` reports the question's value.
 

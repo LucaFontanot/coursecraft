@@ -637,6 +637,78 @@ fn cached_shape_mesh(
     mesh
 }
 
+const PATH_FILL_CACHE_ID: &str = "coursecraft-path-fill-cache";
+/// Path fill meshes kept per context.
+const PATH_FILL_CACHE_MAX: usize = 128;
+
+/// Solid path fills, triangulated once per path, size and colour.
+///
+/// Meshes are stored relative to the path's frame corner, so a path that moves or
+/// turns (the rotation is applied after painting) reuses its mesh. The key is a
+/// 128-bit hash of everything the mesh depends on.
+#[derive(Default)]
+struct PathFillCache {
+    entries: HashMap<(u64, u64), (Arc<egui::Mesh>, u64)>,
+    tick: u64,
+}
+
+impl PathFillCache {
+    fn get(&mut self, key: (u64, u64)) -> Option<Arc<egui::Mesh>> {
+        self.tick = self.tick.saturating_add(1);
+        let tick = self.tick;
+        let entry = self.entries.get_mut(&key)?;
+        entry.1 = tick;
+        Some(Arc::clone(&entry.0))
+    }
+
+    fn insert(&mut self, key: (u64, u64), mesh: Arc<egui::Mesh>) {
+        self.tick = self.tick.saturating_add(1);
+        self.entries.insert(key, (mesh, self.tick));
+        while self.entries.len() > PATH_FILL_CACHE_MAX {
+            let Some(oldest) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, (_, used))| *used)
+                .map(|(k, _)| *k)
+            else {
+                break;
+            };
+            self.entries.remove(&oldest);
+        }
+    }
+}
+
+fn path_fill_cache(ctx: &egui::Context) -> Arc<Mutex<PathFillCache>> {
+    let id = egui::Id::unique(PATH_FILL_CACHE_ID);
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_insert_with(id, || Arc::new(Mutex::new(PathFillCache::default())))
+            .clone()
+    })
+}
+
+fn path_fill_key(path: &ResolvedPath, size: egui::Vec2, color: Color32, ppp: f32) -> (u64, u64) {
+    let mut h = MeshHash::new();
+    h.write_u32(f32_bits(size.x));
+    h.write_u32(f32_bits(size.y));
+    h.write_u32(f32_bits(ppp));
+    h.write_bytes(&color.to_array());
+    h.write_u8(path.style as u8);
+    h.write_u8(u8::from(path.closed));
+    let mut points = |pts: &[coursecraft_course::PathPoint], closed: bool| {
+        h.write_u8(u8::from(closed));
+        h.write_u64(pts.len() as u64);
+        for p in pts {
+            h.write_u32(f32_bits(p.x));
+            h.write_u32(f32_bits(p.y));
+        }
+    };
+    points(&path.points, path.closed);
+    for sub in &path.subpaths {
+        points(&sub.points, sub.closed);
+    }
+    h.finish()
+}
+
 fn paint_translated_mesh(painter: &Painter, base: &egui::Mesh, offset: egui::Vec2) {
     if base.is_empty() {
         return;
@@ -2228,7 +2300,9 @@ fn paint_path(
             StrokeJoin::default(),
         ),
     };
-    if path.subpaths.is_empty() && path.fill_style.is_none() {
+    // A closed path with a solid fill takes the cached route below.
+    let solid_closed = path.closed && fill.is_some_and(|color| color.a() > 0);
+    if path.subpaths.is_empty() && path.fill_style.is_none() && !solid_closed {
         let mesh = path_mesh(
             &points,
             path.style,
@@ -2254,14 +2328,27 @@ fn paint_path(
 
     // Multi-subpath or styled fill path: fill all closed contours together with
     // even-odd winding so holes cut cleanly, then stroke each contour.
+    let solid_key = fill
+        .filter(|color| path.fill_style.is_none() && color.a() > 0)
+        .map(|color| path_fill_key(path, screen_rect.size(), color, painter.pixels_per_point()));
+    let cache = solid_key.map(|_| path_fill_cache(painter.ctx()));
+    let cached = solid_key
+        .zip(cache.as_ref())
+        .and_then(|(key, cache)| match cache.lock() {
+            Ok(mut g) => g.get(key),
+            Err(poisoned) => poisoned.into_inner().get(key),
+        });
     let mut fill_contours_list: Vec<Vec<crate::shape_geometry::Pt>> = Vec::new();
+    if let Some(mesh) = &cached {
+        paint_translated_mesh(painter, mesh, screen_rect.min.to_vec2());
+    }
     // Fill the curve that is stroked, not its control points.
-    if path.closed && points.len() >= 3 {
+    if cached.is_none() && path.closed && points.len() >= 3 {
         fill_contours_list.push(crate::path_geometry::flatten(
             &points, path.style, None, true,
         ));
     }
-    for sub in &path.subpaths {
+    for sub in path.subpaths.iter().filter(|_| cached.is_none()) {
         let sub_pts = to_screen(&sub.points);
         if sub.closed && sub_pts.len() >= 3 {
             fill_contours_list.push(crate::path_geometry::flatten(
@@ -2311,6 +2398,17 @@ fn paint_path(
             && fill_color.a() > 0
         {
             let filled = fill_contours(&fill_contours_list, fill_color, painter.pixels_per_point());
+            if let (Some(key), Some(cache)) = (solid_key, &cache) {
+                let mut local = filled.clone();
+                let origin = screen_rect.min.to_vec2();
+                for vertex in &mut local.vertices {
+                    vertex.pos -= origin;
+                }
+                match cache.lock() {
+                    Ok(mut g) => g.insert(key, Arc::new(local)),
+                    Err(poisoned) => poisoned.into_inner().insert(key, Arc::new(local)),
+                }
+            }
             if !filled.is_empty() {
                 painter.add(egui::Shape::mesh(filled));
             }

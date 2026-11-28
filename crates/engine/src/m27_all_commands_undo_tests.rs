@@ -161,6 +161,7 @@ fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
         one_per_target: true,
         correct_when: None,
         frame: None,
+        prompt_object: None,
     }
 }
 

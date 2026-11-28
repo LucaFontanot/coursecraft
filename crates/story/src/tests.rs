@@ -679,3 +679,87 @@ fn members_play_their_group_entrance_from_their_own_start() {
         "its own entrance wins"
     );
 }
+
+#[test]
+fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
+    // A line and one cubic, closed: types 0, 1, 3, 3, 3|0x80.
+    let shapes = r#"<importedVector g="v" name="Gear"><loc l="0" t="0" r="50" b="50" />
+<points><point x="0" y="0" /><point x="100" y="0" /><point x="100" y="50" /><point x="50" y="100" /><point x="0" y="100" /></points><types>AAEDA4M=</types>
+<bG><solidFill><clr><srgbClr val="FFFFFF" /><alpha val="15000" /></clr></solidFill><noLine /></bG></importedVector>
+<oval g="o" name="Ring"><loc l="0" t="0" r="10" b="10" /><bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill><gradLine><stops><stop pos="0"><clr><srgbClr val="FFEA00" /></clr></stop><stop pos="100"><clr><srgbClr val="FBB544" /></clr></stop></stops></gradLine><lineStyle w="10" /></bG></oval>"#;
+    let c = import_story(&themed_package_with("", "", ["", "", shapes]), "T")
+        .unwrap()
+        .course;
+    let objs = &c.scenes[0].slides[0].objects;
+    let ObjectKind::Path { path } = &objs[0].kind else {
+        panic!("a path")
+    };
+    assert_eq!(path.style, coursecraft_course::PathStyle::Bezier);
+    let pts: Vec<(f32, f32)> = path.points.iter().map(|p| (p.x, p.y)).collect();
+    assert_eq!(
+        pts,
+        [
+            (0.0, 0.0),
+            (0.0, 0.0),
+            (1.0, 0.0),
+            (1.0, 0.0),
+            (1.0, 0.5),
+            (0.5, 1.0),
+            (0.0, 1.0)
+        ],
+        "the start, a line with its ends as controls, then the curve's own controls"
+    );
+    assert!(path.closed);
+    assert_eq!(
+        path.fill.as_ref().map(|f| f.0.as_str()),
+        Some("#FFFFFF26"),
+        "the alpha beside the colour"
+    );
+    let ObjectKind::Shape { outline, .. } = &objs[1].kind else {
+        panic!("a shape")
+    };
+    let outline = outline.as_ref().expect("a gradient line");
+    assert_eq!(outline.color.0, "#FFEA00", "its first stop");
+}
+
+#[test]
+fn a_question_keeps_its_prompt_box_and_reads_choices_from_their_normal_state() {
+    let layout = format!(
+        r#"<ph g="phg"><loc l="0" t="0" r="100" b="20" /><text>{}</text><defaults font="Montserrat ExtraBold" sz="12"><foreClr><schemeClr val="lt1" /></foreClr></defaults></ph>"#,
+        doc("Question Title", 12)
+    );
+    let radio = |g: &str, words: &str, correct: bool| {
+        format!(
+            r#"<radio g="{g}" name="Radio" parentG="q"><loc l="500" t="400" r="1600" b="470" /><text></text><stateLst><radioShapeState name="Normal"><shapeLst><radio g="{g}n"><text>{}</text></radio></shapeLst><text></text></radioShapeState></stateLst><scoreData correct="{correct}" /></radio>"#,
+            doc(words, 10)
+        )
+    };
+    let slide = format!(
+        r#"<textBox g="title" name="Title"><loc l="500" t="200" r="1700" b="300" /><text>Which one?</text><ph g="phg" type="title" /><plain>Which one?</plain></textBox>
+<multiChoiceIntr g="q" name="Question"><loc l="506" t="370" r="1647" b="712" /><childLst><g>a</g><g>b</g></childLst><intrProps titleBoxG="title" attempts="one" corPts="1" /></multiChoiceIntr>{}{}"#,
+        radio("a", "First", false),
+        radio("b", "Second", true)
+    );
+    let c = import_story(&themed_package_with("", "", ["", &layout, &slide]), "T")
+        .unwrap()
+        .course;
+    let s = &c.scenes[0].slides[0];
+    let q = s.question.as_ref().expect("a question");
+    let texts: Vec<&str> = q.choices.iter().map(|c| c.text.as_str()).collect();
+    assert_eq!(texts, ["First", "Second"]);
+    assert_eq!(q.prompt, "Which one?");
+    let frame = q.frame.expect("the choice list's place");
+    assert_eq!(
+        (frame.x, frame.y, frame.w, frame.h),
+        (506.0, 370.0, 1141.0, 342.0)
+    );
+    let title_id = q.prompt_object.as_deref().expect("the prompt box");
+    let (title, layer) = s.object(title_id).expect("on the slide");
+    assert!(layer.is_none(), "on the base layer");
+    let ObjectKind::Text { text, style, .. } = &title.kind else {
+        panic!("a text")
+    };
+    assert_eq!(text, "Which one?");
+    assert_eq!(style.color.0, "#FFFFFF", "the placeholder's colour");
+    assert!(style.font.contains("Montserrat"), "{}", style.font);
+}

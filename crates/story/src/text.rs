@@ -5,7 +5,7 @@
 use craft_xml::El;
 use serde_json::{Map, Value, json};
 
-use crate::color::{Palette, text_color, to_hex};
+use crate::color::{Palette, resolve, text_color, to_hex};
 use crate::xml::{inner_document, num};
 
 /// Font size unit. Slide coordinates are pixels but font sizes, letter spacing and
@@ -144,6 +144,27 @@ pub(crate) fn read(field: &El, palette: &Palette, fonts: &Fonts) -> Option<RichT
         fonts.scale,
         false,
     ))
+}
+
+/// The text look a layout placeholder gives text typed into it (`defaults@font`,
+/// `@sz` in points, `foreClr`), as base-style fields. Unset values are left out.
+pub(crate) fn defaults_style(
+    defaults: &El,
+    palette: &Palette,
+    fonts: &Fonts,
+) -> Map<String, Value> {
+    let mut m = Map::new();
+    if let Some(family) = defaults.attr("font").filter(|s| !s.is_empty()) {
+        m.insert("font".into(), json!(fonts.resolve(family)));
+    }
+    if let Some(size) = num(defaults, "sz").filter(|s| *s > 0.0) {
+        let px = (size * PT_TO_PX * fonts.scale).clamp(1.0, 400.0);
+        m.insert("size".into(), json!(round1(px)));
+    }
+    if let Some(c) = defaults.child("foreClr").and_then(|c| resolve(c, palette)) {
+        m.insert("color".into(), json!(to_hex(c)));
+    }
+    m
 }
 
 /// Read an object's text from its paragraph list (`parLst › p › fmtText`), one

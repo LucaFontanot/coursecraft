@@ -4806,6 +4806,15 @@ fn check_question_layers(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
             slide.id
         ));
     }
+    if !cx.skip_warnings
+        && let Some(id) = &q.prompt_object
+        && !matches!(slide.object(id), Some((_, None)))
+    {
+        cx.warn(format!(
+            "prompt_object {id:?} is not a base-layer object on slide {:?}",
+            slide.id
+        ));
+    }
 }
 
 fn check_matching(cx: &mut Ctx<'_>, q: &crate::Question) {

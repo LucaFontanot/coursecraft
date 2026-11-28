@@ -3348,6 +3348,7 @@ mod tests {
                 one_per_target: true,
                 correct_when: None,
                 frame: None,
+                prompt_object: None,
             });
         });
         // 10. draw

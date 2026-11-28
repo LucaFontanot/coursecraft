@@ -3386,6 +3386,11 @@ pub enum PathStyle {
     Straight,
     /// A Catmull-Rom curve through the points.
     Curved,
+    /// Cubic Bézier segments: the first point starts the path, then each three points
+    /// are two control points and the segment's end. A straight segment repeats its
+    /// ends as controls. Points left over after the last full segment join straight.
+    /// The renderer flattens the curves at draw time, at the size they are drawn.
+    Bezier,
 }
 
 /// A decoration at the start or end of an open path.
@@ -4985,6 +4990,12 @@ pub struct Question {
     /// unset: the prompt and rows then use the whole slide width, as before frames existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<Rect>,
+    /// Id of a base-layer object that shows the prompt in its own style. The player
+    /// then does not draw the prompt, and the answer rows start at the top of `frame`.
+    /// `prompt` still names the question for the LMS and assistive technology.
+    /// Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_object: Option<String>,
 }
 
 fn default_points() -> u32 {

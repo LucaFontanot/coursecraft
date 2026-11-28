@@ -99,7 +99,18 @@ pub(crate) fn resolve(holder: &El, palette: &Palette) -> Option<Rgba> {
     for child in holder.elements() {
         if child.name == "clr" {
             if let Some(c) = first_child(child).and_then(|c| base_color(c, palette)) {
-                return Some(c);
+                // Transforms may also sit beside the colour, inside `clr`
+                // (`<clr><srgbClr/><alpha val="15000"/></clr>`).
+                let beside: Vec<ColorTransform> = child
+                    .elements()
+                    .skip(1)
+                    .filter_map(|t| ColorTransform::from_xml(&t.name, t.attr_i32("val")))
+                    .collect();
+                return Some(if beside.is_empty() {
+                    c
+                } else {
+                    apply(c, &beside)
+                });
             }
         } else if let Some(c) = base_color(child, palette) {
             return Some(c);

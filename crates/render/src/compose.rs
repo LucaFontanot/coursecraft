@@ -2424,6 +2424,7 @@ fn question_grid(
     slide_w: f32,
     slide_h: f32,
     frame: Option<&coursecraft_course::Rect>,
+    own_prompt: bool,
 ) -> QuestionGrid {
     let (slide_w, slide_h) = finite_slide(slide_w, slide_h);
     let Some(frame) = usable_question_frame(frame) else {
@@ -2438,9 +2439,14 @@ fn question_grid(
             available: (bottom - 160.0).max(0.0),
         };
     };
-    let prompt_h = (frame.height() * 0.3).clamp(0.0, 80.0);
+    // A prompt shown by its own object takes no room: the rows start at the top.
+    let (prompt_h, gap) = if own_prompt {
+        (0.0, 0.0)
+    } else {
+        ((frame.height() * 0.3).clamp(0.0, 80.0), 20.0)
+    };
     let prompt = egui::Rect::from_min_size(frame.min, egui::vec2(frame.width(), prompt_h));
-    let row_top = (prompt.max.y + 20.0).min(frame.max.y);
+    let row_top = (prompt.max.y + gap).min(frame.max.y);
     QuestionGrid {
         prompt,
         row_x: frame.min.x,
@@ -2461,7 +2467,7 @@ pub fn question_prompt_rect_in(
     slide_h: f32,
     frame: Option<&coursecraft_course::Rect>,
 ) -> egui::Rect {
-    question_grid(slide_w, slide_h, frame).prompt
+    question_grid(slide_w, slide_h, frame, false).prompt
 }
 
 fn sequence_button_rects(row: egui::Rect) -> (egui::Rect, egui::Rect) {
@@ -2543,9 +2549,10 @@ pub fn question_prompt_rect(slide_w: f32, slide_h: f32) -> egui::Rect {
 fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
     let (slide_w, slide_h) = finite_slide(view.slide_w, view.slide_h);
     let question = view.question;
-    let grid = question_grid(slide_w, slide_h, question.frame.as_ref());
+    let own_prompt = question.prompt_object.is_some();
+    let grid = question_grid(slide_w, slide_h, question.frame.as_ref(), own_prompt);
     let prompt_rect = grid.prompt;
-    if question.kind != QuestionKind::Freeform || !question.prompt.is_empty() {
+    if !own_prompt && (question.kind != QuestionKind::Freeform || !question.prompt.is_empty()) {
         push_item(
             items,
             Hit::None,

@@ -168,3 +168,31 @@ fn clicking_a_drawn_row_selects_that_answer() {
     // Where the rows used to be (the old full-width grid) there is nothing to click now.
     assert!(click(pos2(200.0, 190.0)).is_empty());
 }
+
+#[test]
+fn a_prompt_shown_by_its_own_object_is_not_drawn_and_the_rows_start_at_the_top() {
+    let mut c = framed();
+    if let Some(q) = c.scenes[0].slides[0].question.as_mut() {
+        q.prompt_object = Some("title".to_owned());
+    }
+    let slide = c.slide("slide1").expect("slide");
+    let player = started(&c);
+    for (name, items) in [
+        ("player", compose(&player)),
+        ("authoring", compose_authoring(&c, slide, None)),
+    ] {
+        let found = question_items(&items);
+        assert!(
+            found
+                .iter()
+                .all(|i| !matches!(i.visual, Visual::Prompt { .. })),
+            "{name}: no prompt"
+        );
+        assert_eq!(found.len(), 4, "{name}: four rows");
+        assert!(
+            (found[0].rect.min.y - 100.0).abs() < 0.01,
+            "{name}: {:?}",
+            found[0].rect
+        );
+    }
+}

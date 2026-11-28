@@ -9581,6 +9581,7 @@ fn show_object_properties(
                         .selected_text(match props.path_style {
                             coursecraft_course::PathStyle::Straight => "Straight",
                             coursecraft_course::PathStyle::Curved => "Curved",
+                            coursecraft_course::PathStyle::Bezier => tl!("Bézier"),
                         })
                         .show_ui(ui, |ui| {
                             for (style, label) in [

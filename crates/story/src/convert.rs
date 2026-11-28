@@ -830,7 +830,7 @@ fn convert_slide<'a>(
         objects::attach_paths(cx, &mut scx, &mut surfaces);
     }
 
-    let question = question(cx, &scx, root, &mut base);
+    let question = question(cx, &scx, root, &base);
     let info = SlideInfo {
         layer_ids: &layer_ids,
         has_question: question.is_some(),
@@ -1046,12 +1046,7 @@ fn layer_json(l: &El, id: &str, objects: Vec<Value>, triggers: Vec<Value>) -> Va
 /// A form-based multiple choice or multiple response question becomes the slide's
 /// question; its prompt box is taken off the slide because the player draws the
 /// prompt and choices itself. Other kinds stay as plain objects and are reported.
-fn question(
-    cx: &mut Ctx<'_>,
-    scx: &SlideCx<'_>,
-    root: &El,
-    base: &mut Vec<Value>,
-) -> Option<Value> {
+fn question(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, root: &El, base: &[Value]) -> Option<Value> {
     let shapes = root.child("shapeLst")?;
     let intr = shapes.elements().find(|e| e.name.ends_with("Intr"))?;
     let kind = match intr.name.as_str() {
@@ -1129,6 +1124,7 @@ fn question(
     let props = intr.child("intrProps");
     let title_g = props.and_then(|p| guid(p, "titleBoxG"));
     let mut prompt = String::new();
+    let mut prompt_object = None;
     if let Some(tg) = title_g
         && let Some(title_el) = shapes.elements().find(|e| e.attr("g") == Some(tg))
     {
@@ -1136,11 +1132,23 @@ fn question(
             .child_text("plain")
             .map(|p| p.trim().to_string())
             .unwrap_or_default();
-        if let Some(id) = scx.ids.get(tg) {
-            base.retain(|o| o.get("id").and_then(Value::as_str) != Some(id.as_str()));
-        }
+        // The prompt box stays on the slide in its own style and place; the player
+        // then lays out only the answer rows.
+        prompt_object = scx
+            .ids
+            .get(tg)
+            .filter(|id| {
+                base.iter()
+                    .any(|o| o.get("id").and_then(Value::as_str) == Some(id.as_str()))
+            })
+            .cloned();
     }
     let mut q = Map::new();
+    if let Some(id) = prompt_object {
+        q.insert("prompt_object".into(), json!(id));
+    }
+    // The answer rows sit where the question's choice list does.
+    q.insert("frame".into(), objects::frame(intr));
     q.insert("kind".into(), json!(kind));
     q.insert(
         "prompt".into(),
@@ -1195,11 +1203,19 @@ fn choice_text(scx: &SlideCx<'_>, r: &El) -> String {
             }
         }
     }
-    // The text may live only in the Normal state's copy.
-    r.child("stateLst")
-        .and_then(first_child)
+    // The text may live only in the Normal state's copy, directly or in the radio
+    // that state draws (`stateLst/*/shapeLst/radio/text`).
+    let state = r.child("stateLst").and_then(first_child);
+    let inner = state
+        .and_then(|s| s.child("shapeLst"))
+        .into_iter()
+        .flat_map(|l| l.elements().filter_map(|e| e.child("text")));
+    state
         .and_then(|s| s.child("text"))
-        .and_then(|f| text::read(f, scx.palette, scx.fonts))
-        .map(|t| t.text.trim().chars().take(1_000).collect())
+        .into_iter()
+        .chain(inner)
+        .filter_map(|f| text::read(f, scx.palette, scx.fonts))
+        .map(|t| t.text.trim().chars().take(1_000).collect::<String>())
+        .find(|t| !t.is_empty())
         .unwrap_or_else(|| "Choice".to_string())
 }

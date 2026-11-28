@@ -53,6 +53,7 @@ pub(super) fn default_multiple_choice_question() -> Question {
         one_per_target: true,
         correct_when: None,
         frame: None,
+        prompt_object: None,
     }
 }
 
