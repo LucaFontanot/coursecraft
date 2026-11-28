@@ -31,13 +31,14 @@ pub(crate) fn convert(
     let shapes = root.child("shapeLst")?;
     let intr = shapes.elements().find(|e| e.local().ends_with("Intr"))?;
     let kind = match intr.local() {
+        // A results slide's own triggers submit and report the quiz.
+        "rsltsIntr" => return None,
         "multiChoiceIntr" => "multiple_choice",
         "multiRespIntr" => "multiple_response",
         other => {
             let what = match other {
                 "freePickOneIntr" | "freePickManyIntr" => "freeform pick question",
                 "dragDropIntr" => "freeform drag-and-drop question",
-                "rsltsIntr" => "results slide",
                 _ => "question",
             };
             cx.report.note(Some(scx.slide_no), NoteKind::Question, what);

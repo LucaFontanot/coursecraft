@@ -16,7 +16,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Scenes and slide order | `sceneLst/scene/sldIdLst/sldId` | ✅ | → `scenes[].slides` |
 | Media library | `mediaLst/media` + `checksum/stream` | ✅ | Files found by content hash, else by unique size |
 | Player menu | `toc` | — | |
-| Question banks | `quizMgr/bankLst` | 📝 | Each non-empty bank reported |
+| Question banks | `quizMgr/bankLst` | ✅ | → `banks`; a bank's title is its name, else its description |
 | Quiz tracking and results | `quizMgr`, `quizLst/quiz` | — | |
 | Publish and LMS settings | `propLst/prop@id=3` (escaped `state` document) | — | Credentials and the encoded LRS password are never read |
 | Editor grid and guides | `viewPr`, `guideLst` | — | |

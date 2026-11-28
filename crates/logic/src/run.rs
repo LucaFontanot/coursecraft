@@ -4435,11 +4435,30 @@ impl<'c> Player<'c> {
         out.push(Effect::Completion { status });
     }
 
-    /// First play-order slide with a question that has been answered.
+    /// Whether `slide` holds a question the quiz covers: any question but a practice
+    /// one, or any question at all when every question is practice (`quiz` is
+    /// [`Self::has_quiz_questions`]). Practice questions stay out of retry and review.
+    fn in_quiz(slide: &Slide, quiz: bool) -> bool {
+        slide
+            .question
+            .as_ref()
+            .is_some_and(|q| !quiz || !q.practice)
+    }
+
+    /// Whether the course has a question that is not practice, in a scene or a bank.
+    fn has_quiz_questions(&self) -> bool {
+        self.course
+            .slides()
+            .chain(self.course.banks.iter().flat_map(|b| b.slides.iter()))
+            .any(|s| s.question.as_ref().is_some_and(|q| !q.practice))
+    }
+
+    /// First play-order slide with a quiz question that has been answered.
     fn first_answered_question(&self) -> Option<usize> {
+        let graded = self.has_quiz_questions();
         self.slides
             .iter()
-            .position(|s| s.question.is_some() && self.st.answers.contains_key(&s.id))
+            .position(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
     }
 
     fn retry_quiz(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
@@ -4453,10 +4472,18 @@ impl<'c> Player<'c> {
             return;
         }
         self.close_lightbox(false, out);
+        let graded = self.has_quiz_questions();
+        let course = self.course;
+        // Answers to questions outside the quiz (practice) are kept.
+        let keep = |id: &String| {
+            course
+                .play_slide(id)
+                .is_some_and(|s| s.question.is_some() && !Self::in_quiz(s, graded))
+        };
         let was_reviewing = self.st.reviewing_from.is_some();
         self.st.reviewing_from = None;
-        self.st.answers.clear();
-        self.st.review_answers.clear();
+        self.st.answers.retain(|id, _| keep(id));
+        self.st.review_answers.retain(|id, _| keep(id));
         self.st.selected.clear();
         self.st.text_entry.clear();
         self.st.sequence.clear();
@@ -4481,7 +4508,7 @@ impl<'c> Player<'c> {
         let question_ids: Vec<String> = self
             .slides
             .iter()
-            .filter(|s| s.question.is_some())
+            .filter(|s| Self::in_quiz(s, graded))
             .map(|s| s.id.clone())
             .collect();
         for id in &question_ids {
@@ -4501,7 +4528,7 @@ impl<'c> Player<'c> {
         if was_reviewing {
             out.push(Effect::ReviewChanged { reviewing: false });
         }
-        if let Some(idx) = self.slides.iter().position(|s| s.question.is_some()) {
+        if let Some(idx) = self.slides.iter().position(|s| Self::in_quiz(s, graded)) {
             if let Some(prev) = prev_id {
                 if self.slides.get(idx).is_some_and(|next| next.id != prev) {
                     if self.st.visit_history.len() >= 50 {
@@ -4566,18 +4593,16 @@ impl<'c> Player<'c> {
             return false;
         }
         let cur = self.st.slide;
+        let graded = self.has_quiz_questions();
+        let reviewed = |i: usize| {
+            self.slides
+                .get(i)
+                .is_some_and(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
+        };
         let target = if forward {
-            (cur.saturating_add(1)..self.slides.len()).find(|&i| {
-                self.slides
-                    .get(i)
-                    .is_some_and(|s| s.question.is_some() && self.st.answers.contains_key(&s.id))
-            })
+            (cur.saturating_add(1)..self.slides.len()).find(|&i| reviewed(i))
         } else {
-            (0..cur).rev().find(|&i| {
-                self.slides
-                    .get(i)
-                    .is_some_and(|s| s.question.is_some() && self.st.answers.contains_key(&s.id))
-            })
+            (0..cur).rev().find(|&i| reviewed(i))
         };
         match target {
             Some(idx) => {

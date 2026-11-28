@@ -15,7 +15,8 @@ use super::values::{elements, f, g, guid, n};
 use crate::NoteKind;
 use crate::model::{
     CondLst, Data, DataActSubType, DataAction, DataEvent, Duration, Element, Frame, G, Other,
-    Shape, ShapeState, ShapeStatesNot, SldLayer, Slide, StateLst, TrigCond, TrigCondAndOr, raw,
+    Scene, Shape, ShapeState, ShapeStatesNot, SldLayer, Slide, StateLst, TrigCond, TrigCondAndOr,
+    raw,
 };
 
 /// Most JavaScript kept from an Execute JavaScript trigger (the model's limit).
@@ -78,6 +79,15 @@ fn build(
     {
         return Ok(None);
     }
+    // Next to the next scene from a scene's last slide is the player's own Next too.
+    if event == "OnNextButtonClick"
+        && data.action == Some(DataAction::JumpToScene)
+        && scene_target(data).is_none()
+        && data.act_sub_type != Some(DataActSubType::Prev)
+        && cx.next_scene.get(&scx.slide_no).is_some_and(|n| n.1)
+    {
+        return Ok(None);
+    }
     // A slide-level click with a player-frame button (`frame@actionG`) is the player's
     // own Prev / Next / Submit button, which CourseCraft's player already provides.
     let frame_button = data.first::<Frame>().and_then(|f| g(&f.action_g)).is_some();
@@ -99,6 +109,11 @@ fn build(
         t.insert("disabled".into(), json!(true));
     }
     Ok(Some(Value::Object(t)))
+}
+
+/// `scene@jumpG`: the scene a scene jump names.
+fn scene_target(data: &Data) -> Option<&str> {
+    data.first::<Scene>().and_then(|s| g(&s.jump_g))
 }
 
 /// `slide@jumpG`: the slide a jump names.
@@ -296,6 +311,19 @@ fn action_json(
             };
             json!({ "action": "jump_to_slide", "target": target })
         }
+        DataAction::JumpToScene => {
+            let target = match scene_target(data) {
+                Some(g) => cx.scene_first.get(g).cloned(),
+                None if sub == Some(&DataActSubType::Next) => {
+                    cx.next_scene.get(&scx.slide_no).map(|n| n.0.clone())
+                }
+                None => return skip("jump to the previous scene"),
+            };
+            let id = target.map_or_else(|| skip("jump to a scene that was not imported"), Ok)?;
+            json!({ "action": "jump_to_slide", "target": { "id": id } })
+        }
+        DataAction::SubmitQuizSL => json!({ "action": "submit_results" }),
+        DataAction::ReviewQuizSL => json!({ "action": "review_quiz" }),
         DataAction::ShowSubSlide => {
             let layer = layer_ref
                 .and_then(|l| g(&l.show_g))

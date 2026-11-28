@@ -2715,6 +2715,31 @@ fn a_practice_question_adds_nothing_to_the_score() {
 }
 
 #[test]
+fn builtins_pass_percent_and_pass_points() {
+    let mut c = course();
+    let p = Player::new(&c).expect("player");
+    assert_eq!(p.value("Quiz.PassPercent"), Some(Value::Number(80.0)));
+    assert_eq!(
+        p.value("Quiz.PassPoints"),
+        Some(Value::Number(8.0)),
+        "80% of 10"
+    );
+    if let Some(quiz) = c.quiz.as_mut() {
+        quiz.passing_percent = 65;
+    }
+    let p = Player::new(&c).expect("player");
+    assert_eq!(
+        p.value("Quiz.PassPoints"),
+        Some(Value::Number(7.0)),
+        "6.5 points round up: 6 would not pass"
+    );
+    c.quiz = None;
+    let p = Player::new(&c).expect("player");
+    assert_eq!(p.value("Quiz.PassPercent"), Some(Value::Number(0.0)));
+    assert_eq!(p.value("Quiz.PassPoints"), Some(Value::Number(0.0)));
+}
+
+#[test]
 fn builtins_score_points_and_percent() {
     let c = course();
     let mut p = Player::new(&c).expect("player");
@@ -8759,6 +8784,34 @@ fn retry_clears_answers_unlocks_lands_first_and_keeps_variables() {
     );
     // Quiz attempts are not reset by retry (submit_results already ran once).
     assert_eq!(p.value("Quiz.Attempts"), Some(Value::Number(1.0)));
+}
+
+#[test]
+fn retry_skips_practice_questions_and_keeps_their_answers() {
+    let mut c = retry_review_course();
+    if let Some(q) = c.scenes[0].slides[0].question.as_mut() {
+        q.practice = true;
+    }
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    answer_q1(&mut p);
+    p.handle(&Input::Jump {
+        slide: "s-q2".into(),
+    });
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("btn-submit"));
+    p.handle(&Input::Jump {
+        slide: "s-results".into(),
+    });
+    let fx = p.handle(&click("btn-retry"));
+    assert!(
+        has(&fx, &slide_entered("s-q2")),
+        "the first quiz question: {fx:?}"
+    );
+    assert!(
+        p.state().answers.contains_key("s-q1"),
+        "the practice answer stays"
+    );
 }
 
 #[test]

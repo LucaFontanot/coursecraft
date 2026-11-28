@@ -17,7 +17,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Event: player Next button | `OnNextButtonClick` | 🟡 | A plain jump to the next slide is dropped (the player does it); other actions are reported |
 | Event: drop, intersect, loses focus, leaves slide, key press | `OnDrop`, `OnIntersect`, `OnLostFocus`, `OnLeavesSlide`, `keyPress` | 📝 | |
 | Action: jump to slide | `jumpToSlide` + `slide@jumpG` / `@actSubType` | ✅ | Next / previous when no target |
-| Action: jump to scene, restart course | `jumpToScene`, `restartProject` | 📝 | |
+| Action: jump to scene, restart course | `jumpToScene`, `restartProject` | 🟡 | Scene jump → `jump_to_slide` to the scene's first slide; restart is reported |
 | Action: show / hide layer | `showSubSlide` + `sldLayer@showG`, `hideSubSlide` + `@hideG` | ✅ | Hide with no target hides the owner's layer |
 | Action: change state | `changeShapeState` + `shape@setStateG`, `@setStateName` | ✅ | Only to states that were imported |
 | Action: set variable | `adjustVar` + `other@varG`, `@op`, literal or `@useVar` + `@var1G` | ✅ | Assign, add, subtract, multiply, divide, toggle; random values are not read |
@@ -25,7 +25,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Action: play / pause media | `playMedia`, `pauseMedia` + `audio`/`video@playG`/`@pauseG` | ✅ | |
 | Action: pause / resume / seek timeline | `PauseTimeline`, `ResumeTimeline`, `SeekTimeline` | 🟡 | Seek is reported |
 | Action: submit question | `submitInteraction` | ✅ | Submits the slide's converted question |
-| Action: quiz submit / retry / review on a results slide | `SubmitQuizSL`, `ResetQuizSL`, `ReviewQuizSL` + `customData` | 🟡 | Retry → `retry_quiz`; submit and review are reported |
+| Action: quiz submit / retry / review on a results slide | `SubmitQuizSL`, `ResetQuizSL`, `ReviewQuizSL` + `customData` | ✅ | Submit → `submit_results`, retry → `retry_quiz`, review → `review_quiz`; also from `submitQuizTrig`, `resetQuizTrig`, `reviewQuizTrig`, `gotoFirstInQuizTrig` |
 | Action: exit, complete course | `exitProject`, `CompleteCourse` | ✅ | |
 | Action: open URL or file | `jumpToFileUrl` + `other@open`, `browserOptions` | 🟡 | Web and mail links only; window options not read |
 | Action: run JavaScript | `executeJavaScript` + `other@js` | ✅ | Up to 64 KiB |
@@ -166,12 +166,12 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@action` = `SeekTimeline` | 44 (2) | with `<SeekTimeline>@target`, `<other>@varChangeG` | Jump the timeline to a time or cue point (`SeekTimeline`) | 🟡 | reported |
 | `@action` = `pauseMedia` | 33 (3) | with `<audio>@pauseG` | Pause that media → `pause_media` | ✅ | mapped |
 | `@action` = `restartProject` | 20 (7) |  | Restart the course | 🟡 | reported |
-| `@action` = `jumpToScene` | 19 (1) | with `<shape>@setstateop`, `<scene>@jumpG` | Go to scene `scene@jumpG` | 🟡 | reported |
+| `@action` = `jumpToScene` | 19 (1) | with `<shape>@setstateop`, `<scene>@jumpG` | Go to scene `scene@jumpG`, else the next scene → `jump_to_slide` to the scene's first slide; Next to the next scene from a scene's last slide is the player's own Next and is dropped | ✅ | mapped |
 | `@action` = `jumpToFileUrl` | 11 (2) | with `<other>@open` | Open `other@open`: web and mail links → `open_url`; local files are reported | ✅ | mapped |
 | `@action` = `exitProject` | 5 (4) |  | Exit the course → `exit_course` | ✅ | mapped |
-| `@action` = `SubmitQuizSL` | 4 (4) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Submit a results slide's quiz (`customData`) | 🟡 | reported |
-| `@action` = `ResetQuizSL` | 3 (2) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Retry the quiz → `retry_quiz` | 🟡 | mapped |
-| `@action` = `ReviewQuizSL` | 3 (2) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Review the quiz answers | 🟡 | reported |
+| `@action` = `SubmitQuizSL` | 4 (4) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Submit a results slide's quiz → `submit_results` | ✅ | mapped |
+| `@action` = `ResetQuizSL` | 3 (2) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Retry the quiz → `retry_quiz` | ✅ | mapped |
+| `@action` = `ReviewQuizSL` | 3 (2) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Review the quiz answers → `review_quiz` | ✅ | mapped |
 | `@action` = `executeJavaScript` | 2 (2) | with `<other>@js` | Run `other@js` → `run_javascript` (up to 64 KiB) | ✅ | mapped |
 | `@action` = `CompleteCourse` | 1 (1) |  | Mark the course complete → `complete_course` | 🟡 | mapped |
 | `@enabled` | 9150 (28) | bool | Trigger on or off → `disabled` | ✅ | mapped |
@@ -218,7 +218,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3 (1) |  | Generated quiz trigger (results slide or question); its `data` is what plays | 🟡 | ignored |
+| (element) | 3 (1) |  | Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger | ✅ | parsed |
 | `@copiedG` | 3 (1) | guid | Same attributes as `trig` | 🟡 | ignored |
 | `@edit` | 3 (1) | token | Same attributes as `trig` | 🟡 | ignored |
 | `@g` | 3 (1) | guid | Same attributes as `trig` | 🟡 | ignored |
@@ -327,7 +327,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2 (1) |  | Generated quiz trigger (results slide or question); its `data` is what plays | 🟡 | ignored |
+| (element) | 2 (1) |  | Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger | ✅ | parsed |
 | `@copiedG` | 2 (1) | guid | Same attributes as `trig` | 🟡 | ignored |
 | `@edit` | 2 (1) | token | Same attributes as `trig` | 🟡 | ignored |
 | `@g` | 2 (1) | guid | Same attributes as `trig` | 🟡 | ignored |
@@ -342,7 +342,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3 (2) |  | Generated quiz trigger (results slide or question); its `data` is what plays | 🟡 | ignored |
+| (element) | 3 (2) |  | Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger | ✅ | parsed |
 | `@copiedG` | 3 (2) | guid | Same attributes as `trig` | 🟡 | ignored |
 | `@edit` | 3 (2) | token | Same attributes as `trig` | 🟡 | ignored |
 | `@g` | 3 (2) | guid | Same attributes as `trig` | 🟡 | ignored |
@@ -362,7 +362,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@desc` | 90 (28) | empty, text | Scene description | 🟡 | ignored |
 | `@drawG` | 27 (27) | guid | Question bank draw slide of the scene | 🟡 | ignored |
 | `@g` | 180 (28) | guid | Story part and summary: scene id (read in project order, not from here) | ✅ | ignored |
-| `@jumpG` | 10 (1) | guid | Scene `jumpToScene` goes to | 🟡 | ignored |
+| `@jumpG` | 10 (1) | guid | Scene `jumpToScene` goes to | ✅ | mapped |
 | `@name` | 180 (28) | empty, text, token | Story part and summary: scene title | ✅ | ignored |
 | `@primaryId` | 90 (28) | guid | Scene id kept across copies | ❓ | ignored |
 | `@sceneType` | 90 (28) | token | Normal scene or question bank | 🟡 | ignored |
@@ -428,7 +428,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  | Generated quiz trigger (results slide or question); its `data` is what plays | 🟡 | ignored |
+| (element) | 4 (4) |  | Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger | ✅ | parsed |
 | `@copiedG` | 4 (4) | guid | Same attributes as `trig` | 🟡 | ignored |
 | `@edit` | 4 (4) | token | Same attributes as `trig` | 🟡 | ignored |
 | `@g` | 4 (4) | guid | Same attributes as `trig` | 🟡 | ignored |

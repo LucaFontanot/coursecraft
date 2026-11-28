@@ -10,16 +10,13 @@ use serde_json::{Map, Value, json};
 
 use super::colors::{Palette, resolve, to_hex};
 use super::context::Ctx;
-use super::objects::{self, PendingTrigger, SlideCx};
+use super::objects::{self, PendingTrigger, SlideCx, TrigEl};
 use super::questions;
 use super::text::{self, Fonts};
 use super::timeline;
 use super::triggers::{self, SlideInfo};
 use super::values::{elements, guid};
-use crate::NoteKind;
-use crate::model::{
-    Bg, Element, Item, Note, Ph, ShapeLst, SolidFill, TmProps, Trans, Trig, TrigLst,
-};
+use crate::model::{Bg, Element, Item, Note, Ph, ShapeLst, SolidFill, TmProps, Trans};
 
 /// `trans`: the transition into the slide.
 fn transition(root: &Item) -> Option<Value> {
@@ -66,10 +63,8 @@ fn duration(el: &Item) -> u32 {
 }
 
 /// A slide's or layer's own triggers (`trigLst › trig`).
-fn own_triggers(el: &Item) -> impl Iterator<Item = &Trig> {
-    el.first::<TrigLst>()
-        .into_iter()
-        .flat_map(|l| l.all::<Trig>())
+fn own_triggers(el: &Item) -> impl Iterator<Item = TrigEl<'_>> {
+    objects::trigger_list(el)
 }
 
 /// A layout's placeholders by GUID.
@@ -114,13 +109,6 @@ pub(crate) fn convert<'a>(
     let mut scx = SlideCx::new(slide_no, palette, fonts);
     if let Some((_, layout)) = parts {
         scx.placeholders = placeholders_of(layout);
-    }
-    if root.local() == "bankSld" {
-        cx.report.note(
-            Some(slide_no),
-            NoteKind::Bank,
-            "slide that draws from a question bank",
-        );
     }
     let mut base = objects::surface(cx, &mut scx, root.child("shapeLst"), None);
     let layer_els: Vec<&Item> = root

@@ -48,7 +48,7 @@ use self::masters::{Masters, with_background};
 use self::text::Fonts;
 use self::values::guid;
 use crate::model::{Item, Story};
-use crate::{Imported, Limits, StoryError, repair};
+use crate::{Imported, Limits, NoteKind, StoryError, repair};
 
 pub(crate) fn run(
     bytes: &[u8],
@@ -81,38 +81,52 @@ pub(crate) fn run(
         .flat_map(|d| d.elements().take(10_000))
         .filter_map(|e| guid(e, "refG"))
         .collect();
-    let mut planned: Vec<(usize, Item)> = Vec::new();
-    for (si, scene) in scene_defs.iter().enumerate() {
-        for rid in &scene.slides {
-            let Some(part) = story_rels.target(rid) else {
-                continue;
-            };
-            let Some(root) = xml_part(&pkg, part)? else {
-                continue;
-            };
-            if planned.len() >= limits.max_slides {
-                return Err(StoryError::TooManySlides(planned.len().saturating_add(1)));
-            }
-            let id = format!("slide{}", planned.len().saturating_add(1));
-            if let Some(g) = guid(&root, "g") {
-                cx.slides.insert(g.to_string(), id);
-            }
-            planned.push((si, root));
+    let bank_defs = project::banks(story);
+    // Scene slides first, so their ids and numbers stay the same with or without
+    // banks; bank slides follow.
+    let places = scene_defs
+        .iter()
+        .enumerate()
+        .flat_map(|(si, scene)| scene.slides.iter().map(move |r| (Place::Scene(si), r)))
+        .chain(
+            bank_defs
+                .iter()
+                .enumerate()
+                .flat_map(|(bi, bank)| bank.slides.iter().map(move |r| (Place::Bank(bi), r))),
+        );
+    let mut planned: Vec<(Place, Item)> = Vec::new();
+    for (place, rid) in places {
+        let Some(part) = story_rels.target(rid) else {
+            continue;
+        };
+        let Some(root) = xml_part(&pkg, part)? else {
+            continue;
+        };
+        if planned.len() >= limits.max_slides {
+            return Err(StoryError::TooManySlides(planned.len().saturating_add(1)));
         }
+        let id = format!("slide{}", planned.len().saturating_add(1));
+        if let Some(g) = guid(&root, "g") {
+            cx.slides.insert(g.to_string(), id);
+        }
+        planned.push((place, root));
     }
-    if planned.is_empty() {
+    if !planned.iter().any(|(p, _)| matches!(p, Place::Scene(_))) {
         return Err(StoryError::NoSlides);
     }
-    project::note_banks(&mut cx, story);
+    scene_jumps(&mut cx, &scene_defs, &planned);
     let results_scene = practice_rule(&root, &planned);
 
     let scale = text::size_scale(planned.iter().map(|(_, root)| root)).unwrap_or(1.0);
     let mut scene_slides: Vec<Vec<Value>> = vec![Vec::new(); scene_defs.len()];
+    let mut bank_slides: Vec<Vec<Value>> = vec![Vec::new(); bank_defs.len()];
+    // Draw slides: (scene, position in it, bank GUID, how many it draws).
+    let mut draws: Vec<(usize, usize, String, Option<u32>)> = Vec::new();
     let mut master_list: Vec<Value> = Vec::new();
     // Layout index → the CourseCraft master made from it (`None` when every object
     // plays) and the objects copied onto each slide.
     let mut master_for: HashMap<usize, (Option<String>, Vec<Value>)> = HashMap::new();
-    for (n, (si, root)) in planned.iter().enumerate() {
+    for (n, (place, root)) in planned.iter().enumerate() {
         let id = format!("slide{}", n.saturating_add(1));
         let layout = guid(root, "layoutG");
         let (palette, fonts, background) = masters.for_layout(layout);
@@ -136,7 +150,8 @@ pub(crate) fn run(
         {
             s.insert("hide_from_menu".into(), json!(true));
         }
-        if results_scene.is_some_and(|rs| rs != *si)
+        if let Place::Scene(si) = place
+            && results_scene.is_some_and(|rs| rs != *si)
             && let Some(Value::Object(q)) = slide.get_mut("question")
         {
             q.insert("practice".into(), json!(true));
@@ -170,8 +185,79 @@ pub(crate) fn run(
                 }
             }
         }
-        if let Some(list) = scene_slides.get_mut(*si) {
-            list.push(slide);
+        match place {
+            Place::Scene(si) => {
+                if let Some(list) = scene_slides.get_mut(*si) {
+                    if root.local() == "bankSld"
+                        && let Some(bank) = guid(root, "bankG")
+                    {
+                        let count = root
+                            .attr("incCnt")
+                            .and_then(|c| c.trim().parse::<i64>().ok())
+                            .filter(|c| *c > 0)
+                            .and_then(|c| u32::try_from(c).ok());
+                        draws.push((*si, list.len(), bank.to_string(), count));
+                    }
+                    list.push(slide);
+                }
+            }
+            // A bank holds questions only.
+            Place::Bank(bi) => {
+                if slide.get("question").is_some() {
+                    if let Some(list) = bank_slides.get_mut(*bi) {
+                        list.push(slide);
+                    }
+                } else {
+                    cx.report.note(
+                        Some(n.saturating_add(1)),
+                        NoteKind::Bank,
+                        "bank slide without a question",
+                    );
+                }
+            }
+        }
+    }
+    let bank_ids: HashMap<&str, (String, usize)> = bank_defs
+        .iter()
+        .zip(&bank_slides)
+        .enumerate()
+        .filter(|(_, (_, slides))| !slides.is_empty())
+        .filter_map(|(i, (b, slides))| {
+            let id = format!("bank{}", i.saturating_add(1));
+            b.g.as_deref().map(|g| (g, (id, slides.len())))
+        })
+        .collect();
+    // Each draw takes its count (all of the bank when unset) from what is left.
+    let mut left: HashMap<&str, usize> = bank_ids.iter().map(|(g, (_, n))| (*g, *n)).collect();
+    for (si, pos, bank, count) in &draws {
+        let slide_no = scene_slides
+            .iter()
+            .take(*si)
+            .map(Vec::len)
+            .sum::<usize>()
+            .saturating_add(pos.saturating_add(1));
+        let room = left.get_mut(bank.as_str());
+        let target = bank_ids.get(bank.as_str());
+        let (Some(room), Some((id, _))) = (room, target) else {
+            cx.report.note(
+                Some(slide_no),
+                NoteKind::Bank,
+                "slide that draws from an empty or missing question bank",
+            );
+            continue;
+        };
+        let want = count.map_or(*room, |c| (c as usize).min(*room));
+        if want == 0 {
+            cx.report.note(
+                Some(slide_no),
+                NoteKind::Bank,
+                "slide that draws from a question bank already drawn in full",
+            );
+            continue;
+        }
+        *room = room.saturating_sub(want);
+        if let Some(Value::Object(s)) = scene_slides.get_mut(*si).and_then(|l| l.get_mut(*pos)) {
+            s.insert("draw".into(), json!({ "bank": id, "count": want }));
         }
     }
 
@@ -188,6 +274,19 @@ pub(crate) fn run(
             })
         })
         .collect();
+    let banks_json: Vec<Value> = bank_defs
+        .iter()
+        .zip(bank_slides)
+        .enumerate()
+        .filter(|(_, (_, slides))| !slides.is_empty())
+        .map(|(i, (bank, slides))| {
+            json!({
+                "id": format!("bank{}", i.saturating_add(1)),
+                "title": bank.title,
+                "slides": slides,
+            })
+        })
+        .collect();
     cx.report.scenes = scenes_json.len();
     cx.report.slides = planned.len();
     cx.report.media = cx.media.len();
@@ -200,11 +299,21 @@ pub(crate) fn run(
         "variables": variables,
         "scenes": scenes_json,
     });
-    if !master_list.is_empty()
-        && let Value::Object(c) = &mut course
-    {
-        c.insert("masters".into(), Value::Array(master_list));
+    if let Value::Object(c) = &mut course {
+        if !master_list.is_empty() {
+            c.insert("masters".into(), Value::Array(master_list));
+        }
+        if !banks_json.is_empty() {
+            c.insert("banks".into(), Value::Array(banks_json));
+        }
+        if let Some((quiz, tracking)) = quiz_settings(&cx, &root) {
+            c.insert("quiz".into(), quiz);
+            if let Some(t) = tracking {
+                c.insert("tracking".into(), t);
+            }
+        }
     }
+    rename_variable_refs(&cx, &mut course);
     let mut report = std::mem::take(&mut cx.report);
     let media = std::mem::take(&mut cx.media);
     let course = repair::validated(course, &mut report).map_err(StoryError::Build)?;
@@ -219,7 +328,7 @@ pub(crate) fn run(
 /// project has one. Such a quiz is published scoring only the questions in that scene
 /// (the questions drawn there from banks); questions in other scenes are self-checks
 /// that add nothing to the score.
-fn practice_rule(root: &Item, planned: &[(usize, Item)]) -> Option<usize> {
+fn practice_rule(root: &Item, planned: &[(Place, Item)]) -> Option<usize> {
     let quizzes: Vec<&Item> = root
         .child("quizMgr")?
         .child("quizLst")?
@@ -241,10 +350,170 @@ fn practice_rule(root: &Item, planned: &[(usize, Item)]) -> Option<usize> {
                 .child("shapeLst")
                 .is_some_and(|l| l.elements().any(|e| e.local() == "rsltsIntr"))
         })
-        .map(|(si, _)| *si)
+        .filter_map(|(place, _)| match place {
+            Place::Scene(si) => Some(*si),
+            Place::Bank(_) => None,
+        })
         .collect();
     match results.as_slice() {
         [one] => Some(*one),
         _ => None,
     }
+}
+
+/// Where a planned slide goes: a scene or a question bank, by index.
+#[derive(Clone, Copy)]
+enum Place {
+    Scene(usize),
+    Bank(usize),
+}
+
+/// Fill the scene maps a scene jump uses: each scene's first slide, and for every scene
+/// slide the first slide of the next scene that has slides.
+fn scene_jumps(cx: &mut Ctx<'_>, scenes: &[project::SceneDef], planned: &[(Place, Item)]) {
+    let mut first: Vec<Option<String>> = vec![None; scenes.len()];
+    for (n, (place, _)) in planned.iter().enumerate() {
+        if let Place::Scene(si) = place
+            && let Some(slot) = first.get_mut(*si)
+            && slot.is_none()
+        {
+            *slot = Some(format!("slide{}", n.saturating_add(1)));
+        }
+    }
+    for (scene, id) in scenes.iter().zip(&first) {
+        if let (Some(g), Some(id)) = (&scene.g, id) {
+            cx.scene_first.insert(g.clone(), id.clone());
+        }
+    }
+    for (n, (place, _)) in planned.iter().enumerate() {
+        let Place::Scene(si) = *place else { continue };
+        let next = first
+            .iter()
+            .skip(si.saturating_add(1))
+            .flatten()
+            .next()
+            .cloned();
+        let Some(next) = next else { continue };
+        let last_in_scene = !matches!(
+            planned.get(n.saturating_add(1)),
+            Some((Place::Scene(s), _)) if *s == si
+        );
+        cx.next_scene
+            .insert(n.saturating_add(1), (next, last_in_scene));
+    }
+}
+
+/// The course's quiz settings from the project's quiz (`quizMgr › quizLst › quiz`)
+/// whose results slide was imported: `quiz.passing_percent` from `@passScore`, and
+/// tracking from `quizMgr@trackMode`: `Results` reports the quiz from that slide,
+/// `Slides` completes on slides viewed (`@slidesViewedNumber` in `@slidesViewedUnit`).
+fn quiz_settings(cx: &Ctx<'_>, root: &Item) -> Option<(Value, Option<Value>)> {
+    let mgr = root.child("quizMgr")?;
+    let (quiz, results) = mgr.child("quizLst")?.elements().take(100).find_map(|q| {
+        let slide = q.attr("resultSldG").and_then(|g| cx.slide_id(g.trim()))?;
+        Some((q, slide))
+    })?;
+    let pass = quiz
+        .attr("passScore")
+        .and_then(|p| p.trim().parse::<f64>().ok())
+        .filter(|p| p.is_finite())
+        .map_or(80, |p| p.round().clamp(0.0, 100.0) as u8);
+    let mode = mgr.attr("trackMode").unwrap_or_default();
+    let has = |what: &str| mode.split(',').any(|m| m.trim() == what);
+    let mut tracking = serde_json::Map::new();
+    if has("Results") {
+        tracking.insert("quiz".into(), json!({ "slide": results }));
+    }
+    if has("Slides") {
+        let number = mgr
+            .attr("slidesViewedNumber")
+            .and_then(|v| v.trim().parse::<i64>().ok())
+            .unwrap_or(100);
+        let viewed = match mgr.attr("slidesViewedUnit") {
+            Some("Percentage") if number >= 100 => Some(json!({ "mode": "all" })),
+            Some("Percentage") => None,
+            _ if number > 0 => Some(json!({ "mode": "at_least", "count": number.min(100_000) })),
+            _ => None,
+        };
+        if let Some(v) = viewed {
+            tracking.insert("slides_viewed".into(), v);
+        }
+    }
+    let tracking = (!tracking.is_empty()).then_some(Value::Object(tracking));
+    Some((json!({ "passing_percent": pass }), tracking))
+}
+
+/// Text names variables by their source names (`%Quiz1.ScorePercent%`): point each at
+/// its CourseCraft name (`%Course.ScorePercent%`), for built-ins and renamed variables.
+fn rename_variable_refs(cx: &Ctx<'_>, course: &mut Value) {
+    let names: HashMap<&str, &str> = cx
+        .vars
+        .values()
+        .filter_map(|v| {
+            let name = v.name.as_deref()?;
+            (name != v.source_name).then_some((v.source_name.as_str(), name))
+        })
+        .collect();
+    if !names.is_empty() {
+        rename_in(course, &names, 0);
+    }
+}
+
+fn rename_in(v: &mut Value, names: &HashMap<&str, &str>, depth: usize) {
+    if depth > 64 {
+        return;
+    }
+    match v {
+        Value::String(s) if s.contains('%') => {
+            if let Some(out) = renamed(s, names) {
+                *s = out;
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                rename_in(item, names, depth.saturating_add(1));
+            }
+        }
+        Value::Object(map) => {
+            for item in map.values_mut() {
+                rename_in(item, names, depth.saturating_add(1));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// `text` with every `%Source%` whose name `names` maps replaced, or `None` when
+/// nothing changes.
+fn renamed(text: &str, names: &HashMap<&str, &str>) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut changed = false;
+    while let Some(open) = rest.find('%') {
+        let (before, from_open) = rest.split_at(open);
+        out.push_str(before);
+        let inner = from_open.get(1..).unwrap_or_default();
+        match inner.find('%') {
+            Some(close) => {
+                let name = inner.get(..close).unwrap_or_default();
+                if let Some(new) = names.get(name) {
+                    out.push('%');
+                    out.push_str(new);
+                    out.push('%');
+                    rest = inner.get(close.saturating_add(1)..).unwrap_or_default();
+                    changed = true;
+                } else {
+                    // Not a renamed variable: keep this `%`, the next may open one.
+                    out.push('%');
+                    rest = inner;
+                }
+            }
+            None => {
+                out.push_str(from_open);
+                rest = "";
+            }
+        }
+    }
+    out.push_str(rest);
+    changed.then_some(out)
 }

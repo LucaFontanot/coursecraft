@@ -19,7 +19,7 @@ use super::timeline::{
 };
 use super::values::{first_child, flag, guid, n_f32, num, num_f32};
 use crate::NoteKind;
-use crate::model::{Bounds, Element, Item, Loc, RndC, Trig, TrigLst};
+use crate::model::{Bounds, Element, Item, Loc, RndC, TrigLst};
 
 /// One trigger waiting for every object id on its slide to be known.
 pub(crate) struct PendingTrigger<'a> {
@@ -27,7 +27,39 @@ pub(crate) struct PendingTrigger<'a> {
     pub(crate) layer: Option<usize>,
     /// The CourseCraft id of the object that owns the trigger, if an object does.
     pub(crate) owner: Option<String>,
-    pub(crate) trig: &'a Trig,
+    pub(crate) trig: TrigEl<'a>,
+}
+
+/// A trigger element's children: a `trig`, or one of the quiz triggers a results slide
+/// carries (`submitQuizTrig`, `reviewQuizTrig`, `resetQuizTrig`,
+/// `gotoFirstInQuizTrig`), which hold the same `data` and `condLst`.
+#[derive(Clone, Copy)]
+pub(crate) struct TrigEl<'a>(&'a [Item]);
+
+impl<'a> TrigEl<'a> {
+    pub(crate) fn first<T: Element>(self) -> Option<&'a T> {
+        self.0.iter().find_map(T::from_item)
+    }
+}
+
+/// The triggers in an element's `trigLst`, in order.
+pub(crate) fn trigger_list(el: &Item) -> impl Iterator<Item = TrigEl<'_>> {
+    el.first::<TrigLst>()
+        .into_iter()
+        .flat_map(|l| l.children.iter())
+        .filter(|i| {
+            matches!(
+                i.name(),
+                Some(
+                    "trig"
+                        | "submitQuizTrig"
+                        | "reviewQuizTrig"
+                        | "resetQuizTrig"
+                        | "gotoFirstInQuizTrig"
+                )
+            )
+        })
+        .map(|i| TrigEl(i.items()))
 }
 
 /// Per-slide conversion state.
@@ -243,14 +275,12 @@ fn collect_triggers<'a>(
     layer: Option<usize>,
     owner: Option<String>,
 ) {
-    if let Some(list) = el.first::<TrigLst>() {
-        for trig in list.all::<Trig>() {
-            scx.triggers.push(PendingTrigger {
-                layer,
-                owner: owner.clone(),
-                trig,
-            });
-        }
+    for trig in trigger_list(el) {
+        scx.triggers.push(PendingTrigger {
+            layer,
+            owner: owner.clone(),
+            trig,
+        });
     }
 }
 

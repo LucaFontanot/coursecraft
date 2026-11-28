@@ -6,9 +6,9 @@
 use crate::model::{Duration, Flag, Guid, Num};
 
 element! {
-    /// `<bankLst>`: Question banks; each non-empty bank is reported.
+    /// `<bankLst>`: Question banks → `banks` (one per bank with questions)
     ///
-    /// ✅ Import: reported.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `quizMgr`.
     ///
@@ -58,9 +58,9 @@ token_enum! {
 }
 
 element! {
-    /// `<bankSld>`: Slide that draws questions from a bank; reported, read as a plain slide.
+    /// `<bankSld>`: Slide that draws questions from a bank → a scene slide with `draw`.
     ///
-    /// 🟡 Import: reported.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `questionLst`.
     ///
@@ -78,9 +78,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         back_vis: String = "backVis",
-        /// `@bankG`: ❓ Not studied yet.
+        /// `@bankG`: Bank the slide draws from → `draw.bank`.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         bank_g: Guid = "bankG",
         /// `@clrScheme`: Colour scheme name.
         ///
@@ -106,9 +106,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         inc: Flag = "inc",
-        /// `@incCnt`: ❓ Not studied yet.
+        /// `@incCnt`: How many questions to draw; -1 = the whole bank → `draw.count` (at most what the bank has left)
         ///
-        /// ❓ Import: ignored. Seen as: int [-1.0 … 5.0].
+        /// ✅ Import: mapped. Seen as: int [-1.0 … 5.0].
         inc_cnt: Num = "incCnt",
         /// `@includeInSlideCounts`: ❓ Not studied yet.
         ///
@@ -1666,9 +1666,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: guid.
         pass_points: Guid = "passPoints",
-        /// `@passScore`: ❓ Not studied yet.
+        /// `@passScore`: Passing score, percent → `quiz.passing_percent`.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 80.0].
+        /// ✅ Import: mapped. Seen as: int [0.0 … 80.0].
         pass_score: Num = "passScore",
         /// `@passedQuizzesG`: ❓ Not studied yet.
         ///
@@ -1682,9 +1682,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         result_mode: String = "resultMode",
-        /// `@resultSldG`: ❓ Not studied yet.
+        /// `@resultSldG`: The quiz's results slide → `tracking.quiz.slide`; a quiz whose results slide was imported sets the course quiz.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         result_sld_g: Guid = "resultSldG",
         /// `@reviewincorrectquestionsonly`: ❓ Not studied yet.
         ///
@@ -1774,21 +1774,21 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         show_result: Flag = "showResult",
-        /// `@slidesViewedNumber`: Manager id and kind.
+        /// `@slidesViewedNumber`: Slides to view for completion → `tracking.slides_viewed` (100 percent → all; a count → at least)
         ///
-        /// 🟡 Import: ignored. Seen as: int [100.0 … 100.0].
+        /// ✅ Import: mapped. Seen as: int [100.0 … 100.0].
         slides_viewed_number: Num = "slidesViewedNumber",
-        /// `@slidesViewedUnit`: Manager id and kind.
+        /// `@slidesViewedUnit`: `Percentage` or a slide count, for `@slidesViewedNumber`.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         slides_viewed_unit: String = "slidesViewedUnit",
         /// `@totalSlidesSource`: Manager id and kind.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         total_slides_source: String = "totalSlidesSource",
-        /// `@trackMode`: Manager id and kind.
+        /// `@trackMode`: Completion rules: `Slides` → `tracking.slides_viewed`, `Results` → `tracking.quiz`.
         ///
-        /// 🟡 Import: ignored. Seen as: text, token.
+        /// ✅ Import: mapped. Seen as: text, token.
         track_mode: String = "trackMode",
         /// `@type`: Manager id and kind.
         ///
@@ -2098,9 +2098,9 @@ element! {
 }
 
 element! {
-    /// `<rsltsIntr>`: Results slide; reported, its objects stay on the slide.
+    /// `<rsltsIntr>`: Results slide marker; the slide imports as a plain slide whose triggers submit and report the quiz.
     ///
-    /// 🟡 Import: reported.
+    /// ✅ Import: parsed.
     ///
     /// Inside: `shapeLst`.
     ///

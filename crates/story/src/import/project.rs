@@ -7,7 +7,6 @@ use serde_json::{Value, json};
 
 use super::context::{Ctx, MediaDef, Var};
 use super::values::{elements, g, guid};
-use crate::NoteKind;
 use crate::model::{
     BankLst, Checksum, Element, Item, Md5Checksum, MediaLst, Prop, PropLst, QuizMgr, Scene,
     SceneLst, SldId, SldIdLst, Story, Stream, Sz, Var as VarEl, VarLst, VarType, raw,
@@ -41,6 +40,8 @@ fn builtin_equivalent(name: &str) -> Option<&'static str> {
         "Slide.ElapsedTime" => "Slide.ElapsedMs",
         n if n.ends_with(".ScorePoints") => "Course.ScorePoints",
         n if n.ends_with(".ScorePercent") => "Course.ScorePercent",
+        n if n.ends_with(".PassPercent") => "Quiz.PassPercent",
+        n if n.ends_with(".PassPoints") => "Quiz.PassPoints",
         _ => return None,
     })
 }
@@ -148,6 +149,8 @@ pub(crate) fn media_library(cx: &mut Ctx<'_>, story: &Story) {
 
 /// One scene and the relationship ids of its slides, in order.
 pub(crate) struct SceneDef {
+    /// The scene's GUID, which `jumpToScene` names it by.
+    pub(crate) g: Option<String>,
     pub(crate) title: String,
     pub(crate) slides: Vec<String>,
 }
@@ -167,6 +170,7 @@ pub(crate) fn scenes(story: &Story) -> Vec<SceneDef> {
                 name.chars().take(200).collect()
             };
             SceneDef {
+                g: g(&scene.g).map(str::to_string),
                 title,
                 slides: slide_ids(scene).map(|s| s.trim().to_string()).collect(),
             }
@@ -182,21 +186,38 @@ fn slide_ids(scene: &Scene) -> impl Iterator<Item = String> + '_ {
         .map(Element::text)
 }
 
-/// `quizMgr › bankLst › scene`: question banks are reported; drawing from them is not
-/// imported.
-pub(crate) fn note_banks(cx: &mut Ctx<'_>, story: &Story) {
+/// One question bank (`quizMgr › bankLst › scene`).
+pub(crate) struct BankDef {
+    /// The bank's GUID, which a draw slide names it by (`bankSld@bankG`).
+    pub(crate) g: Option<String>,
+    pub(crate) title: String,
+    pub(crate) slides: Vec<String>,
+}
+
+/// `quizMgr › bankLst › scene`: each bank's title and slides. A bank without a name
+/// takes its description, else a numbered title.
+pub(crate) fn banks(story: &Story) -> Vec<BankDef> {
     let banks = story.first::<QuizMgr>().and_then(|q| q.first::<BankLst>());
-    for bank in banks.into_iter().flat_map(|b| b.all::<Scene>()) {
-        let n = bank
-            .first::<SldIdLst>()
-            .map_or(0, |l| l.all::<SldId>().count());
-        if n == 0 {
-            continue;
-        }
-        cx.report.note(
-            None,
-            NoteKind::Bank,
-            format!("question bank with {n} questions"),
-        );
-    }
+    banks
+        .into_iter()
+        .flat_map(|b| b.all::<Scene>())
+        .take(200)
+        .enumerate()
+        .map(|(i, bank)| {
+            let title = [raw(&bank.name), raw(&bank.desc)]
+                .into_iter()
+                .flatten()
+                .map(str::trim)
+                .find(|t| !t.is_empty())
+                .map_or_else(
+                    || format!("Question bank {}", i.saturating_add(1)),
+                    |t| t.chars().take(200).collect(),
+                );
+            BankDef {
+                g: g(&bank.g).map(str::to_string),
+                title,
+                slides: slide_ids(bank).map(|s| s.trim().to_string()).collect(),
+            }
+        })
+        .collect()
 }

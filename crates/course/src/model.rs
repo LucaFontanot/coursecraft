@@ -310,6 +310,8 @@ pub const BUILTIN_VARIABLES: &[(&str, ValueKind)] = &[
     ("Course.ScorePoints", ValueKind::Number),
     ("Course.ScorePercent", ValueKind::Number),
     ("Quiz.Passed", ValueKind::Bool),
+    ("Quiz.PassPercent", ValueKind::Number),
+    ("Quiz.PassPoints", ValueKind::Number),
     ("Quiz.Attempts", ValueKind::Number),
     ("Quiz.Reviewing", ValueKind::Bool),
     ("Slide.ElapsedMs", ValueKind::Number),

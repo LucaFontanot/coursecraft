@@ -15,8 +15,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Feedback layers | `intrProps@corFbG`, `@incFbG`, `@tryFbG`, `feedBackLayer` | ✅ | |
 | Feedback buttons and text | `feedBackBtn`, `rsltBtn`, `feedbackTextBox` | ✅ | As plain objects |
 | Freeform pick and drag-and-drop | `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr` | 📝 | Their visible objects stay on the slide |
-| Results slide | `rsltsIntr` | 📝 | |
-| Question banks and draws | `quizMgr/bankLst`, `bankSld` | 📝 | |
+| Results slide | `rsltsIntr` | ✅ | A plain slide whose quiz triggers submit and report; the quiz's pass score and tracking set `quiz` and `tracking` |
+| Question banks and draws | `quizMgr/bankLst`, `bankSld` | ✅ | `banks`, and `draw` on the draw slide |
 | Quiz defaults | `quizMgr/defaults` (masters.md) | — | |
 
 ## Fields
@@ -29,7 +29,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Question banks; each non-empty bank is reported | ✅ | reported |
+| (element) | 28 (28) |  | Question banks → `banks` (one per bank with questions) | ✅ | mapped |
 
 ### `bankProps`
 
@@ -49,18 +49,18 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 54 (3) |  | Slide that draws questions from a bank; reported, read as a plain slide | 🟡 | reported |
+| (element) | 54 (3) |  | Slide that draws questions from a bank → a scene slide with `draw` | ✅ | mapped |
 | `@advMode` | 3 (3) | token |  | ❓ | ignored |
 | `@assetG` | 3 (3) | guid | Asset link | ❓ | ignored |
 | `@backVis` | 3 (3) | token |  | ❓ | ignored |
-| `@bankG` | 3 (3) | guid |  | ❓ | ignored |
+| `@bankG` | 3 (3) | guid | Bank the slide draws from → `draw.bank` | ✅ | mapped |
 | `@clrScheme` | 3 (3) | token | Colour scheme name | 🟡 | ignored |
 | `@exc` | 51 (3) | bool |  | ❓ | ignored |
 | `@g` | 54 (3) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
 | `@hideToc` | 3 (3) | bool |  | ❓ | ignored |
 | `@id` | 3 (3) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
 | `@inc` | 51 (3) | bool |  | ❓ | ignored |
-| `@incCnt` | 3 (3) | int [-1.0 … 5.0] |  | ❓ | ignored |
+| `@incCnt` | 3 (3) | int [-1.0 … 5.0] | How many questions to draw; -1 = the whole bank → `draw.count` (at most what the bank has left) | ✅ | mapped |
 | `@includeInSlideCounts` | 3 (3) | bool |  | ❓ | ignored |
 | `@isDrawingThemeUpgraded` | 3 (3) | bool | Editor upgrade marker | 🟡 | ignored |
 | `@layoutG` | 3 (3) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
@@ -542,11 +542,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@passG` | 4 (4) | guid |  | ❓ | ignored |
 | `@passPct` | 4 (4) | guid |  | ❓ | ignored |
 | `@passPoints` | 4 (4) | guid |  | ❓ | ignored |
-| `@passScore` | 4 (4) | int [0.0 … 80.0] |  | ❓ | ignored |
+| `@passScore` | 4 (4) | int [0.0 … 80.0] | Passing score, percent → `quiz.passing_percent` | ✅ | mapped |
 | `@passedQuizzesG` | 1 (1) | guid |  | ❓ | ignored |
 | `@resetincorrectquestionsonly` | 4 (4) | bool |  | ❓ | ignored |
 | `@resultMode` | 4 (4) | token |  | ❓ | ignored |
-| `@resultSldG` | 4 (4) | guid |  | ❓ | ignored |
+| `@resultSldG` | 4 (4) | guid | The quiz's results slide → `tracking.quiz.slide`; a quiz whose results slide was imported sets the course quiz | ✅ | mapped |
 | `@reviewincorrectquestionsonly` | 4 (4) | bool |  | ❓ | ignored |
 | `@roundUpScorePercent` | 1 (1) | bool |  | ❓ | ignored |
 | `@scorePct` | 4 (4) | guid |  | ❓ | ignored |
@@ -579,10 +579,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@lmsResultSlideG` | 28 (28) | guid | Manager id and kind | 🟡 | ignored |
 | `@numView` | 28 (28) | int [-1.0 … -1.0] | Manager id and kind | 🟡 | ignored |
 | `@showResult` | 28 (28) | bool | Manager id and kind | 🟡 | ignored |
-| `@slidesViewedNumber` | 9 (9) | int [100.0 … 100.0] | Manager id and kind | 🟡 | ignored |
-| `@slidesViewedUnit` | 9 (9) | token | Manager id and kind | 🟡 | ignored |
+| `@slidesViewedNumber` | 9 (9) | int [100.0 … 100.0] | Slides to view for completion → `tracking.slides_viewed` (100 percent → all; a count → at least) | ✅ | mapped |
+| `@slidesViewedUnit` | 9 (9) | token | `Percentage` or a slide count, for `@slidesViewedNumber` | ✅ | mapped |
 | `@totalSlidesSource` | 9 (9) | token | Manager id and kind | 🟡 | ignored |
-| `@trackMode` | 28 (28) | text, token | Manager id and kind | 🟡 | ignored |
+| `@trackMode` | 28 (28) | text, token | Completion rules: `Slides` → `tracking.slides_viewed`, `Results` → `tracking.quiz` | ✅ | mapped |
 | `@type` | 28 (28) | token | Manager id and kind | 🟡 | ignored |
 | `@verG` | 28 (28) | guid | Manager id and kind | 🟡 | ignored |
 
@@ -670,7 +670,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  | Results slide; reported, its objects stay on the slide | 🟡 | reported |
+| (element) | 4 (4) |  | Results slide marker; the slide imports as a plain slide whose triggers submit and report the quiz | ✅ | parsed |
 | `@acc` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
 | `@allowDrop` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
 | `@ansG` | 4 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |

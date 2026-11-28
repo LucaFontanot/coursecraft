@@ -340,9 +340,9 @@ token_enum! {
         ///
         /// 🟡 Import: reported.
         RestartProject = "restartProject",
-        /// `jumpToScene`: Go to scene `scene@jumpG`.
+        /// `jumpToScene`: Go to scene `scene@jumpG`, else the next scene → `jump_to_slide` to the scene's first slide; Next to the next scene from a scene's last slide is the player's own Next and is dropped.
         ///
-        /// 🟡 Import: reported.
+        /// ✅ Import: mapped.
         JumpToScene = "jumpToScene",
         /// `jumpToFileUrl`: Open `other@open`: web and mail links → `open_url`; local files are reported.
         ///
@@ -352,17 +352,17 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         ExitProject = "exitProject",
-        /// `SubmitQuizSL`: Submit a results slide's quiz (`customData`)
+        /// `SubmitQuizSL`: Submit a results slide's quiz → `submit_results`.
         ///
-        /// 🟡 Import: reported.
+        /// ✅ Import: mapped.
         SubmitQuizSL = "SubmitQuizSL",
         /// `ResetQuizSL`: Retry the quiz → `retry_quiz`.
         ///
-        /// 🟡 Import: mapped.
+        /// ✅ Import: mapped.
         ResetQuizSL = "ResetQuizSL",
-        /// `ReviewQuizSL`: Review the quiz answers.
+        /// `ReviewQuizSL`: Review the quiz answers → `review_quiz`.
         ///
-        /// 🟡 Import: reported.
+        /// ✅ Import: mapped.
         ReviewQuizSL = "ReviewQuizSL",
         /// `executeJavaScript`: Run `other@js` → `run_javascript` (up to 64 KiB)
         ///
@@ -516,9 +516,9 @@ element! {
 }
 
 element! {
-    /// `<gotoFirstInQuizTrig>`: Generated quiz trigger (results slide or question); its `data` is what plays.
+    /// `<gotoFirstInQuizTrig>`: Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger.
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: parsed.
     ///
     /// Inside: `trigLst`.
     ///
@@ -792,9 +792,9 @@ element! {
 }
 
 element! {
-    /// `<resetQuizTrig>`: Generated quiz trigger (results slide or question); its `data` is what plays.
+    /// `<resetQuizTrig>`: Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger.
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: parsed.
     ///
     /// Inside: `trigLst`.
     ///
@@ -832,9 +832,9 @@ element! {
 }
 
 element! {
-    /// `<reviewQuizTrig>`: Generated quiz trigger (results slide or question); its `data` is what plays.
+    /// `<reviewQuizTrig>`: Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger.
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: parsed.
     ///
     /// Inside: `trigLst`.
     ///
@@ -898,7 +898,7 @@ element! {
         g: Guid = "g",
         /// `@jumpG`: Scene `jumpToScene` goes to.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         jump_g: Guid = "jumpG",
         /// `@name`: Story part and summary: scene title.
         ///
@@ -1068,9 +1068,9 @@ element! {
 }
 
 element! {
-    /// `<submitQuizTrig>`: Generated quiz trigger (results slide or question); its `data` is what plays.
+    /// `<submitQuizTrig>`: Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger.
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: parsed.
     ///
     /// Inside: `trigLst`.
     ///

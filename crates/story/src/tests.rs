@@ -940,6 +940,114 @@ fn self_checks_outside_the_results_scene_are_practice_and_unlisted_slides_leave_
 }
 
 #[test]
+fn a_bank_its_draw_and_the_results_slide_import_as_a_scored_quiz() {
+    let question = |g: &str| {
+        format!(
+            r#"<sld g="{g}" name=""><shapeLst><multiChoiceIntr g="q{g}"><loc l="0" t="0" r="100" b="100" /><childLst><g>a{g}</g><g>b{g}</g></childLst><intrProps attempts="one" corPts="1" /></multiChoiceIntr><radio g="a{g}" parentG="q{g}"><loc l="0" t="0" r="10" b="10" /><plain>Yes</plain><scoreData correct="true" /></radio><radio g="b{g}" parentG="q{g}"><loc l="0" t="20" r="10" b="30" /><plain>No</plain><scoreData correct="false" /></radio></shapeLst></sld>"#
+        )
+    };
+    let story = r#"<story id="p"><varLst><var g="vpp" name="Quiz1.PassPoints" dataType="num" val="0" type="prop" /><var g="vsp" name="Quiz1.ScorePoints" dataType="num" val="0" type="prop" /><var g="vpc" name="Quiz1.PassPercent" dataType="num" val="0" type="prop" /></varLst>
+<sceneLst><scene g="s1" name="Menu"><sldIdLst><sldId>R1</sldId></sldIdLst></scene><scene g="s2" name="Final"><sldIdLst><sldId>R2</sldId><sldId>R3</sldId></sldIdLst></scene></sceneLst>
+<quizMgr trackMode="Slides, Results" slidesViewedNumber="100" slidesViewedUnit="Percentage"><bankLst><scene g="b1" name="" desc="Default Question Bank"><sldIdLst><sldId>R4</sldId><sldId>R5</sldId><sldId>R6</sldId></sldIdLst><bankProps rand="false" include="-1" /></scene></bankLst>
+<quizLst><quiz g="qz" name="Quiz1" passScore="60" resultSldG="r"><questionIdLst /><dataLst /></quiz></quizLst></quizMgr></story>"#;
+    let menu = r#"<sld g="m" name="Menu"><shapeLst><btn g="go" name="Go"><loc l="0" t="0" r="10" b="10" /><trigLst><trig type="user"><data event="OnClick" action="jumpToScene" actSubType="next"><slide /><scene jumpG="s2" /></data></trig></trigLst></btn></shapeLst>
+<trigLst><trig type="user"><data event="OnNextButtonClick" action="jumpToScene" actSubType="next"><slide /><scene /></data></trig></trigLst></sld>"#;
+    let draw = r#"<bankSld g="d" name="Draw from Question Bank 1" bankG="b1" incCnt="-1" rnd="true"><shapeLst /></bankSld>"#;
+    let results = format!(
+        r#"<sld g="r" name="Results"><shapeLst><rsltsIntr g="ri"><loc l="0" t="0" r="100" b="100" /></rsltsIntr><textBox g="pass" name="Pass"><loc l="0" t="0" r="100" b="20" /><text>{}</text></textBox></shapeLst>
+<sldLayerLst><sldLayer g="ok" name="Success"><shapeLst><btn g="rev" name="Review"><loc l="0" t="0" r="10" b="10" /><trigLst><reviewQuizTrig type="user"><data event="OnClick" action="ReviewQuizSL" actSubType="next" /></reviewQuizTrig></trigLst></btn></shapeLst></sldLayer></sldLayerLst>
+<trigLst><trig type="user"><data event="OnStart" action="showSubSlide" actSubType="next"><sldLayer showG="ok" /></data><condLst><trigCond op="gte" varG="vsp" varG2="vpp" dataType="var" andOr="and" /></condLst></trig>
+<submitQuizTrig type="user"><data event="OnStart" action="SubmitQuizSL" actSubType="next" /></submitQuizTrig></trigLst></sld>"#,
+        doc("Pass: %Quiz1.PassPercent%%", 12)
+    );
+    let rels: String = (1..=6)
+        .map(|i| {
+            format!(
+                r#"<Relationship Type="slide" Target="/story/slides/slide{i}.xml" Id="R{i}" />"#
+            )
+        })
+        .collect();
+    let bytes = zip(&[
+        ("story/story.xml", story.as_bytes().to_vec()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R0" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            format!(r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{rels}</Relationships>"#).into_bytes(),
+        ),
+        ("story/slides/slide1.xml", menu.as_bytes().to_vec()),
+        ("story/slides/slide2.xml", draw.as_bytes().to_vec()),
+        ("story/slides/slide3.xml", results.into_bytes()),
+        ("story/slides/slide4.xml", question("qa").into_bytes()),
+        ("story/slides/slide5.xml", question("qb").into_bytes()),
+        ("story/slides/slide6.xml", br#"<sld g="x" name="Intro"><shapeLst /></sld>"#.to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ]);
+    let imported = import_story(&bytes, "T").unwrap();
+    let notes: Vec<&str> = imported
+        .report
+        .notes
+        .iter()
+        .map(|n| n.detail.as_str())
+        .collect();
+    assert_eq!(
+        notes,
+        ["bank slide without a question"],
+        "nothing else is lost"
+    );
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let bank = &c["banks"][0];
+    assert_eq!(bank["title"], "Default Question Bank");
+    assert_eq!(
+        bank["slides"].as_array().unwrap().len(),
+        2,
+        "questions only"
+    );
+    let final_scene = &c["scenes"][1]["slides"];
+    assert_eq!(
+        final_scene[0]["draw"],
+        serde_json::json!({ "bank": "bank1", "count": 2 }),
+        "draws the whole bank"
+    );
+    let results_id = final_scene[1]["id"].as_str().unwrap();
+    assert_eq!(c["quiz"]["passing_percent"], 60);
+    assert_eq!(c["tracking"]["quiz"]["slide"], results_id);
+    assert_eq!(c["tracking"]["slides_viewed"]["mode"], "all");
+    let menu = &c["scenes"][0]["slides"][0];
+    let jumps = menu["triggers"].as_array().unwrap();
+    assert_eq!(
+        jumps.len(),
+        1,
+        "Next to the next scene is the player's own Next"
+    );
+    assert_eq!(
+        jumps[0]["action"]["target"]["id"], final_scene[0]["id"],
+        "a scene jump goes to the scene's first slide"
+    );
+    let r = &final_scene[1];
+    let text = serde_json::to_string(&r["objects"]).unwrap();
+    assert!(text.contains("%Quiz.PassPercent%%"), "{text}");
+    assert!(!text.contains("Quiz1."), "{text}");
+    let actions: Vec<&str> = r["triggers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|t| t["action"]["action"].as_str())
+        .collect();
+    assert_eq!(actions, ["show_layer", "submit_results"]);
+    assert_eq!(
+        r["triggers"][0]["condition"]["compare"],
+        serde_json::json!({ "variable": "Course.ScorePoints", "op": "ge", "value": { "variable": "Quiz.PassPoints" } })
+    );
+    assert_eq!(
+        r["layers"][0]["triggers"][0]["action"]["action"],
+        "review_quiz"
+    );
+}
+
+#[test]
 fn a_layer_keeps_its_group_records_and_text_plays_its_placeholders_entrance() {
     let layout = r#"<ph g="pht"><loc l="0" t="0" r="100" b="20" /><animEffect><entr><wipe dur="PT0.5S" dir="none" wd="l" /></entr></animEffect><ph type="title" /></ph>"#;
     let member = |g: &str| {

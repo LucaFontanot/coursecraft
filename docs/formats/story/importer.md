@@ -37,7 +37,7 @@ table is the overview.
 |---|---|---|
 | core properties title | `title` | falls back to the file name |
 | project setting 15 (`sz`) | `slide_size` | slide units are pixels; kept 1:1 |
-| `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, `Scene.SlideNumber` → `Scene.SlideNumber`, `Project.SceneNumber` → `Scene.Number`, …); the master's and layout's triggers run on every slide made from the layout, before its own; a slide object linked to a layout placeholder (`ph@g`) takes the alignment it leaves `not` from it |
+| `varLst/var[type=user]` | `variables` | names made safe (`[A-Za-z0-9_-]`, unique); built-ins map to CourseCraft built-ins where one exists (`Project.Progress` → `Course.Progress`, `Scene.SlideNumber` → `Scene.SlideNumber`, `Project.SceneNumber` → `Scene.Number`, a quiz's `ScorePoints` / `ScorePercent` → `Course.ScorePoints` / `Course.ScorePercent`, its `PassPercent` / `PassPoints` → `Quiz.PassPercent` / `Quiz.PassPoints`, …), and `%Name%` references in text follow the new names; the master's and layout's triggers run on every slide made from the layout, before its own; a slide object linked to a layout placeholder (`ph@g`) takes the alignment it leaves `not` from it |
 | `toc/deleted/tocSlideEntry@refG` | `hide_from_menu` | slides taken out of the player menu still play in order |
 | `sceneLst/scene` › `sldIdLst` | `scenes[].slides` in order | slide ids `slide1…` in play order |
 | slide `name`, `tmProps@min`, `note`, `trans`, `bg/solidFill` | `title`, `duration_ms`, `notes`, `transition`, `background` | no slide fill: the layout's `bg/solidFill`, else the master's; layout found by `internalG` (or `g`) |
@@ -59,7 +59,10 @@ table is the overview.
 | `animEffect › entr / exit` | `entrance` / `exit` | `fade`, `fly`→`fly_in`, `float`→`rise`, `growShrink`→`grow`, `wipe` (side from `wd`), `shpMask`→`shape`, `split`, `wheel`, `zoom`, `spin`, `spinGrow`→`spin_grow` (`amt` → `turn`: quarter 90°, half 180°, full 360°, two 720°), `swivel`, `bounce`; others play as fade. An object whose own `animEffect` is empty plays its layout placeholder's entrance and exit. A reversed path started with its object (the object's own trigger, its group's, or the slide's for an object starting at 0) becomes Float & peek in (`float_peek`, wipe; `distance` is the path's length) or Float in (fade); on a group it becomes the group's entrance, other paths on a group are reported |
 | `linePath` | `motion_paths` on the moved object | relative two-point path; a reversed path starts at the offset and ends at `{0,0}` |
 | `sldLayerLst/sldLayer`, `feedBackLayer` | `layers` | `modal` → prevent base clicks, `pause` → pause base, `hideEnd`; a layer on a layout other than the slide's draws that layout's own objects (not its placeholders) under its own, and its text takes that layout's placeholders. A feedback layer without a name takes its `defaultName` (Correct, Incorrect, …) |
-| `trigLst/trig` | `triggers` on the base layer or the layer that owns them | see below |
+| `trigLst/trig` | `triggers` on the base layer or the layer that owns them | see below; a results slide's quiz triggers (`submitQuizTrig`, `reviewQuizTrig`, `resetQuizTrig`, `gotoFirstInQuizTrig`) import the same way |
+| `quizMgr/bankLst/scene` | `banks` | one bank per bank with questions, titled by its name, else its description; bank slides convert like scene slides, and a bank slide without a question is left out and reported |
+| `bankSld` | scene slide with `draw` | `bankG` → `draw.bank`; `incCnt` → `draw.count` (-1 draws the whole bank; never more than the bank has left) |
+| `quizMgr/quizLst/quiz` | `quiz`, `tracking` | the quiz whose results slide (`resultSldG`) was imported: `passScore` → `quiz.passing_percent`; `quizMgr@trackMode` `Results` → `tracking.quiz` on that slide, `Slides` → `tracking.slides_viewed` (100 percent → all slides, a count → at least that many) |
 | `multiChoiceIntr`, `multiRespIntr` + `radio` | `question` (`multiple_choice` / `multiple_response`) | the player draws the choices inside the question's `loc` (`frame`); the prompt box (`titleBoxG`) stays on the slide in its own style as `prompt_object`; choice text comes from the radio, else from the radio its Normal state draws; correct by flag or by points; the rows show from the first radio's start (`timing`) with the list's entrance, else its layout placeholder's (`ph@subType="Interaction"`); with `feedbk="choice"` each radio's `scoreData@feedBkG` layer becomes its choice's `feedback_layer`; an `OnStateChange` trigger watching the radios become Selected becomes `choice_selected`. When the project's quiz lists no questions and has one results slide, questions in other scenes import as `practice` (self-checks that add nothing to the score) |
 
 ### Triggers
@@ -69,19 +72,19 @@ moves and dial turns, through the input's variable), media ends, state changes, 
 completes. Actions: jump to slide (by target, or next / previous), show / hide layer, change
 state, set variable (assign, add, subtract, multiply, divide, toggle; from a value or a variable),
 move on path, play / pause / stop media, pause / resume timeline, submit question, exit course,
-complete course, retry quiz, open URL, run JavaScript. Conditions: AND / OR groups, value and
+complete course, submit results, retry quiz, review quiz, jump to scene (its first slide; to the next scene when none is named), open URL, run JavaScript. Conditions: AND / OR groups, value and
 variable comparisons (including between and ignore-case), and object-state tests.
 
 The player's own Prev / Next / Submit buttons need no trigger: a `jumpToSlide` on the Next or
-Prev button event, or a slide click with a player-frame button reference, is dropped silently.
+Prev button event, a `jumpToScene` to the next scene on the Next button of a scene's last slide, or a
+slide click with a player-frame button reference, is dropped silently.
 
 ## What is left out (and reported)
 
 - Checkboxes, freeform shapes, and object kinds not yet
   sampled.
 - Curved, turning and freeform motion paths; captions; cue points; player settings; opacity.
-- Freeform pick and drag-and-drop questions, results slides, question banks and draw slides (their
-  visible objects stay on the slide).
+- Freeform pick and drag-and-drop questions (their visible objects stay on the slide).
 - Events: drop, intersect, leaves slide, slide-level clicks. Actions: restart course, seek
   timeline, opening local files.
 - Scheme-colour variants in rich text use the base colour.

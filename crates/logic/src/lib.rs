@@ -2024,6 +2024,21 @@ impl<'c> Player<'c> {
                 };
                 Some(Value::Bool(passed))
             }
+            "Quiz.PassPercent" => Some(Value::Number(
+                self.course
+                    .quiz
+                    .map_or(0.0, |qz| f64::from(qz.passing_percent)),
+            )),
+            "Quiz.PassPoints" => {
+                // The fewest points that pass: ceil(max * passing / 100).
+                let points = self.course.quiz.map_or(0, |qz| {
+                    let (_, max) = self.score_points_and_max();
+                    max.saturating_mul(u64::from(qz.passing_percent))
+                        .saturating_add(99)
+                        / 100
+                });
+                Some(Value::Number(points as f64))
+            }
             "Quiz.Attempts" => Some(Value::Number(self.st.quiz_attempts as f64)),
             "Quiz.Reviewing" => Some(Value::Bool(self.st.reviewing_from.is_some())),
             "Learner.Name" => Some(Value::Text(

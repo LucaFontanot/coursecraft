@@ -33,6 +33,11 @@ pub(crate) struct Ctx<'p> {
     pub(crate) report: ImportReport,
     pub(crate) vars: HashMap<String, Var>,
     pub(crate) slides: HashMap<String, String>,
+    /// Scene GUID → the id of its first slide.
+    pub(crate) scene_first: HashMap<String, String>,
+    /// Slide number → the first slide of the next scene that has slides, and whether
+    /// that slide comes right after it in play order (it is its scene's last).
+    pub(crate) next_scene: HashMap<usize, (String, bool)>,
     pub(crate) library: HashMap<String, MediaDef>,
     /// Content hash (MD5 or SHA-256 hex) → media part name. Built on first use.
     by_hash: Option<HashMap<String, String>>,
@@ -53,6 +58,8 @@ impl<'p> Ctx<'p> {
             report: ImportReport::default(),
             vars: HashMap::new(),
             slides: HashMap::new(),
+            scene_first: HashMap::new(),
+            next_scene: HashMap::new(),
             library: HashMap::new(),
             by_hash: None,
             by_size: HashMap::new(),
