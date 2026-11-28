@@ -48,6 +48,72 @@ fn all_objects(slide: &Slide) -> Vec<&coursecraft_course::Object> {
         .collect()
 }
 
+fn is_media_object(obj: &coursecraft_course::Object) -> bool {
+    matches!(
+        obj.kind,
+        coursecraft_course::ObjectKind::Audio { .. }
+            | coursecraft_course::ObjectKind::Video { .. }
+            | coursecraft_course::ObjectKind::Lottie { .. }
+    )
+}
+
+fn first_media_object_id(slide: &Slide, course: &Course) -> Option<String> {
+    all_objects(slide)
+        .into_iter()
+        .find(|obj| is_media_object(obj))
+        .map(|obj| obj.id.clone())
+        .or_else(|| {
+            course
+                .background_audio
+                .as_ref()
+                .map(|_| BACKGROUND_AUDIO_ID.to_owned())
+        })
+}
+
+fn is_valid_media_target(slide: &Slide, course: &Course, id: &str) -> bool {
+    (id == BACKGROUND_AUDIO_ID && course.background_audio.is_some())
+        || all_objects(slide)
+            .into_iter()
+            .any(|obj| obj.id == id && is_media_object(obj))
+}
+
+fn is_marker_object(obj: &coursecraft_course::Object) -> bool {
+    matches!(obj.kind, coursecraft_course::ObjectKind::Marker { .. })
+}
+
+fn first_marker_object_id(slide: &Slide) -> Option<String> {
+    all_objects(slide)
+        .into_iter()
+        .find(|obj| is_marker_object(obj))
+        .map(|obj| obj.id.clone())
+}
+
+fn is_valid_marker_target(slide: &Slide, id: &str) -> bool {
+    all_objects(slide)
+        .into_iter()
+        .any(|obj| obj.id == id && is_marker_object(obj))
+}
+
+fn slide_timer_remaining_vars(slide: &Slide) -> Vec<String> {
+    all_objects(slide)
+        .into_iter()
+        .filter(|obj| matches!(obj.kind, coursecraft_course::ObjectKind::Timer { .. }))
+        .map(|obj| coursecraft_course::timer_remaining_variable(&obj.id))
+        .collect()
+}
+
+fn resolve_var_kind(var_name: &str, slide: &Slide, course: &Course) -> ValueKind {
+    coursecraft_course::builtin_variable_kind(var_name)
+        .or_else(|| {
+            slide_timer_remaining_vars(slide)
+                .iter()
+                .any(|v| v == var_name)
+                .then_some(ValueKind::Number)
+        })
+        .or_else(|| course.variable(var_name).map(|v| v.value.kind()))
+        .unwrap_or(ValueKind::Number)
+}
+
 /// Every interactive group on the slide, base layer first then layers in authored order.
 fn all_interactive_groups(slide: &Slide) -> Vec<&coursecraft_course::Group> {
     slide
@@ -197,6 +263,24 @@ pub fn slide_label(course: &Course, slide_id: &str) -> String {
     }
 }
 
+/// Display title of a slide, falling back to `slide_id` if missing or blank.
+fn slide_title_or_id(course: &Course, slide_id: &str) -> String {
+    match course.slide(slide_id) {
+        Some(sl) if !sl.title.trim().is_empty() => sl.title.clone(),
+        _ => slide_id.to_owned(),
+    }
+}
+
+/// Display title of a scene, falling back to `scene_id` if missing or blank.
+fn scene_title_or_id(course: &Course, scene_id: &str) -> String {
+    course
+        .scenes
+        .iter()
+        .find(|s| s.id == scene_id)
+        .filter(|s| !s.title.trim().is_empty())
+        .map_or_else(|| scene_id.to_owned(), |s| s.title.clone())
+}
+
 /// Describe a Value for display.
 #[must_use]
 pub fn describe_value(value: &Value) -> String {
@@ -315,6 +399,26 @@ pub fn describe_action(action: &Action, slide: &Slide) -> String {
     }
 }
 
+/// Describe an Action with course context so slide and scene ids resolve to titles.
+#[must_use]
+pub fn describe_action_with_course(action: &Action, slide: &Slide, course: &Course) -> String {
+    match action {
+        Action::JumpToSlide {
+            target: SlideTarget::Id(sid),
+        } => format!("Jump to slide {}", slide_title_or_id(course, sid)),
+        Action::JumpToSlide {
+            target: SlideTarget::Scene(sid),
+        } => format!("Jump to scene {}", scene_title_or_id(course, sid)),
+        Action::LightboxSlide { slide: target } => {
+            format!(
+                "Show slide {} in a lightbox",
+                slide_title_or_id(course, target)
+            )
+        }
+        _ => describe_action(action, slide),
+    }
+}
+
 /// Describe an Event as a human-readable sentence fragment.
 #[must_use]
 pub fn describe_event(event: &Event, slide: &Slide) -> String {
@@ -375,7 +479,21 @@ pub fn describe_event(event: &Event, slide: &Slide) -> String {
             format!("media ends on {}", media_object_name(slide, object))
         }
         Event::CueReached { object, cue } => {
-            format!("cue {cue} is reached on {}", object_name(slide, object))
+            let cue_label = all_objects(slide)
+                .into_iter()
+                .find(|o| o.id == *object)
+                .and_then(|o| match &o.kind {
+                    coursecraft_course::ObjectKind::Video { cues, .. } => {
+                        cues.iter().find(|c| c.id == *cue)
+                    }
+                    _ => None,
+                })
+                .filter(|c| !c.name.trim().is_empty())
+                .map_or_else(|| cue.clone(), |c| format!("\"{}\"", c.name));
+            format!(
+                "cue {cue_label} is reached on {}",
+                object_name(slide, object)
+            )
         }
         Event::KeyPressed { key, object } => match object {
             Some(obj) => format!(
@@ -472,6 +590,19 @@ pub fn describe_condition(cond: &Condition, slide: &Slide) -> String {
 #[must_use]
 pub fn describe(trigger: &Trigger, slide: &Slide) -> String {
     let act = describe_action(&trigger.action, slide);
+    let when = describe_event(&trigger.when, slide);
+    let mut s = format!("{act} when {when}");
+    if let Some(ref cond) = trigger.condition {
+        s.push_str(" if ");
+        s.push_str(&describe_condition(cond, slide));
+    }
+    s
+}
+
+/// Describe a Trigger as a readable sentence with course context for slide/scene titles.
+#[must_use]
+pub fn describe_with_course(trigger: &Trigger, slide: &Slide, course: &Course) -> String {
+    let act = describe_action_with_course(&trigger.action, slide, course);
     let when = describe_event(&trigger.when, slide);
     let mut s = format!("{act} when {when}");
     if let Some(ref cond) = trigger.condition {
@@ -1070,7 +1201,7 @@ impl TriggerFormState {
             set_var_val_bool: false,
             set_var_val_num: 0.0,
             set_var_val_text: String::new(),
-            media_object: first_obj_id.clone(),
+            media_object: first_media_object_id(slide, course).unwrap_or_default(),
             complete_status: CompletionStatus::Completed,
             open_url: String::new(),
             move_path_object: first_obj_id.clone(),
@@ -1857,12 +1988,15 @@ pub fn show_triggers_tab(
                 if triggers.is_empty() {
                     ui.vertical_centered(|ui| {
                         ui.add_space(20.0);
+                        let empty_msg = if selected_layer.is_some() {
+                            tl!("No triggers on this layer yet. Triggers make objects respond to clicks, timing and variables.")
+                        } else {
+                            tl!("No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.")
+                        };
                         ui.label(
-                            RichText::new(
-                                "No triggers on this slide yet. Triggers make objects respond to clicks, timing and variables.",
-                            )
-                            .color(p.text_secondary)
-                            .size(coursecraft_render::SIZE_BODY),
+                            RichText::new(empty_msg)
+                                .color(p.text_secondary)
+                                .size(coursecraft_render::SIZE_BODY),
                         );
                         ui.add_space(12.0);
                         if crate::primary_button(ui, "+ Add trigger").clicked() {
@@ -1883,11 +2017,11 @@ pub fn show_triggers_tab(
 
                 type TriggerRow<'a> = (usize, &'a Trigger, String);
                 let filter_lower = editor_ui.triggers.filter.trim().to_ascii_lowercase();
-                let mut visible: Vec<TriggerRow<'_>> = triggers
+                let visible: Vec<TriggerRow<'_>> = triggers
                     .iter()
                     .enumerate()
                     .filter_map(|(idx, trig)| {
-                        let desc = describe(trig, slide);
+                        let desc = describe_with_course(trig, slide, &session.course);
                         if filter_lower.is_empty()
                             || desc.to_ascii_lowercase().contains(&filter_lower)
                         {
@@ -1936,12 +2070,6 @@ pub fn show_triggers_tab(
                             })
                             .collect()
                     } else {
-                        if let Some(sel_id) = active_target.as_deref() {
-                            visible.sort_by_key(|(idx, trig, _)| {
-                                let is_selected = event_object_id(&trig.when) == Some(sel_id);
-                                (!is_selected, *idx)
-                            });
-                        }
                         vec![(None, visible)]
                     };
 
@@ -2001,30 +2129,10 @@ pub fn show_triggers_tab(
                             ui.label(header_text);
                         }
                     }
-                    let sel_id = if editor_ui.triggers.group_by_object {
-                        None
-                    } else {
-                        active_target.as_deref()
-                    };
                     let row_neighbors: Vec<(Option<usize>, Option<usize>)> = (0..rows.len())
                         .map(|pos| {
-                            let cur_sel =
-                                sel_id.map(|id| event_object_id(&rows[pos].1.when) == Some(id));
-                            let prev = pos.checked_sub(1).and_then(|p_idx| {
-                                let same_bucket = cur_sel.is_none_or(|s| {
-                                    (event_object_id(&rows[p_idx].1.when) == sel_id) == s
-                                });
-                                same_bucket.then_some(rows[p_idx].0)
-                            });
-                            let next =
-                                (pos + 1 < rows.len())
-                                    .then_some(pos + 1)
-                                    .and_then(|n_idx| {
-                                        let same_bucket = cur_sel.is_none_or(|s| {
-                                            (event_object_id(&rows[n_idx].1.when) == sel_id) == s
-                                        });
-                                        same_bucket.then_some(rows[n_idx].0)
-                                    });
+                            let prev = pos.checked_sub(1).map(|p_idx| rows[p_idx].0);
+                            let next = (pos + 1 < rows.len()).then(|| rows[pos + 1].0);
                             (prev, next)
                         })
                         .collect();
@@ -2153,7 +2261,8 @@ pub fn show_triggers_tab(
                                                 )
                                                 .truncate()
                                                 .selectable(false),
-                                            );
+                                            )
+                                            .on_hover_text(&desc);
                                             ui.add(
                                                 egui::Label::new(
                                                     coursecraft_render::small("Off")
@@ -2166,7 +2275,8 @@ pub fn show_triggers_tab(
                                                 egui::Label::new(RichText::new(&desc).strong())
                                                     .truncate()
                                                     .selectable(false),
-                                            );
+                                            )
+                                            .on_hover_text(&desc);
                                         }
                                     },
                                 );
@@ -2959,12 +3069,28 @@ pub(crate) fn render_action_fields(
                                         name,
                                     );
                                 }
+                                let timer_vars = slide_timer_remaining_vars(slide);
+                                if !timer_vars.is_empty() {
+                                    ui.separator();
+                                    for name in timer_vars {
+                                        ui.selectable_value(
+                                            &mut form.set_var_src_var,
+                                            name.clone(),
+                                            &name,
+                                        );
+                                    }
+                                }
                             });
                     });
                 } else {
                     trigger_row(ui, "Value", |ui| match var_kind {
                         ValueKind::Bool => {
-                            ui.checkbox(&mut form.set_var_val_bool, "true / false");
+                            let label = if form.set_var_val_bool {
+                                tl!("True")
+                            } else {
+                                tl!("False")
+                            };
+                            ui.checkbox(&mut form.set_var_val_bool, label);
                         }
                         ValueKind::Number => {
                             ui.add(DragValue::new(&mut form.set_var_val_num).speed(1.0));
@@ -2977,6 +3103,9 @@ pub(crate) fn render_action_fields(
             }
         }
         ActionTag::PlayMedia | ActionTag::PauseMedia | ActionTag::StopMedia => {
+            if !is_valid_media_target(slide, course, &form.media_object) {
+                form.media_object = first_media_object_id(slide, course).unwrap_or_default();
+            }
             trigger_row(ui, "Media object", |ui| {
                 tall_combo(ui, "action_media_obj_combo")
                     .selected_text(media_object_label(slide, &form.media_object))
@@ -2989,13 +3118,21 @@ pub(crate) fn render_action_fields(
                             );
                         }
                         for obj in &slide.objects {
-                            let label = object_name(slide, &obj.id);
-                            ui.selectable_value(&mut form.media_object, obj.id.clone(), label);
+                            if is_media_object(obj) {
+                                let label = object_name(slide, &obj.id);
+                                ui.selectable_value(&mut form.media_object, obj.id.clone(), label);
+                            }
                         }
                         for l in &slide.layers {
                             for obj in &l.objects {
-                                let label = object_label(slide, &obj.id);
-                                ui.selectable_value(&mut form.media_object, obj.id.clone(), label);
+                                if is_media_object(obj) {
+                                    let label = object_label(slide, &obj.id);
+                                    ui.selectable_value(
+                                        &mut form.media_object,
+                                        obj.id.clone(),
+                                        label,
+                                    );
+                                }
                             }
                         }
                     });
@@ -3155,15 +3292,7 @@ pub(crate) fn render_action_fields(
 
 fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, course: &Course) {
     match form.event_tag {
-        EventKindTag::Click
-        | EventKindTag::HoverStart
-        | EventKindTag::HoverEnd
-        | EventKindTag::MarkerOpened
-        | EventKindTag::MarkerClosed => {
-            let include_groups = matches!(
-                form.event_tag,
-                EventKindTag::Click | EventKindTag::HoverStart | EventKindTag::HoverEnd
-            );
+        EventKindTag::Click | EventKindTag::HoverStart | EventKindTag::HoverEnd => {
             trigger_row(ui, "Object", |ui| {
                 tall_combo(ui, "event_obj_combo")
                     .selected_text(object_label(slide, &form.event_object))
@@ -3178,10 +3307,37 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
                                 ui.selectable_value(&mut form.event_object, obj.id.clone(), label);
                             }
                         }
-                        if include_groups {
-                            for g in all_interactive_groups(slide) {
-                                let label = object_label(slide, &g.id);
-                                ui.selectable_value(&mut form.event_object, g.id.clone(), label);
+                        for g in all_interactive_groups(slide) {
+                            let label = object_label(slide, &g.id);
+                            ui.selectable_value(&mut form.event_object, g.id.clone(), label);
+                        }
+                    });
+            });
+        }
+        EventKindTag::MarkerOpened | EventKindTag::MarkerClosed => {
+            if !is_valid_marker_target(slide, &form.event_object) {
+                form.event_object = first_marker_object_id(slide).unwrap_or_default();
+            }
+            trigger_row(ui, "Marker", |ui| {
+                tall_combo(ui, "event_marker_obj_combo")
+                    .selected_text(object_label(slide, &form.event_object))
+                    .show_ui(ui, |ui| {
+                        for obj in &slide.objects {
+                            if is_marker_object(obj) {
+                                let label = object_name(slide, &obj.id);
+                                ui.selectable_value(&mut form.event_object, obj.id.clone(), label);
+                            }
+                        }
+                        for l in &slide.layers {
+                            for obj in &l.objects {
+                                if is_marker_object(obj) {
+                                    let label = object_label(slide, &obj.id);
+                                    ui.selectable_value(
+                                        &mut form.event_object,
+                                        obj.id.clone(),
+                                        label,
+                                    );
+                                }
                             }
                         }
                     });
@@ -3300,6 +3456,15 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
                         for v in &course.variables {
                             ui.selectable_value(&mut form.event_var, v.name.clone(), &v.name);
                         }
+                        let timer_vars = slide_timer_remaining_vars(slide);
+                        if !timer_vars.is_empty() {
+                            if !course.variables.is_empty() {
+                                ui.separator();
+                            }
+                            for name in timer_vars {
+                                ui.selectable_value(&mut form.event_var, name.clone(), &name);
+                            }
+                        }
                     });
             });
         }
@@ -3346,6 +3511,9 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
             });
         }
         EventKindTag::MediaEnds => {
+            if !is_valid_media_target(slide, course, &form.event_object) {
+                form.event_object = first_media_object_id(slide, course).unwrap_or_default();
+            }
             trigger_row(ui, "Media object", |ui| {
                 tall_combo(ui, "event_media_ends_obj_combo")
                     .selected_text(media_object_label(slide, &form.event_object))
@@ -3358,13 +3526,21 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
                             );
                         }
                         for obj in &slide.objects {
-                            let label = object_name(slide, &obj.id);
-                            ui.selectable_value(&mut form.event_object, obj.id.clone(), label);
+                            if is_media_object(obj) {
+                                let label = object_name(slide, &obj.id);
+                                ui.selectable_value(&mut form.event_object, obj.id.clone(), label);
+                            }
                         }
                         for l in &slide.layers {
                             for obj in &l.objects {
-                                let label = object_label(slide, &obj.id);
-                                ui.selectable_value(&mut form.event_object, obj.id.clone(), label);
+                                if is_media_object(obj) {
+                                    let label = object_label(slide, &obj.id);
+                                    ui.selectable_value(
+                                        &mut form.event_object,
+                                        obj.id.clone(),
+                                        label,
+                                    );
+                                }
                             }
                         }
                     });
@@ -3649,11 +3825,16 @@ pub(crate) fn render_condition_editor(
                         for &(name, _) in coursecraft_course::BUILTIN_VARIABLES {
                             ui.selectable_value(variable, name.to_string(), name);
                         }
+                        let timer_vars = slide_timer_remaining_vars(slide);
+                        if !timer_vars.is_empty() {
+                            ui.separator();
+                            for name in timer_vars {
+                                ui.selectable_value(variable, name.clone(), &name);
+                            }
+                        }
                     });
 
-                let var_kind = coursecraft_course::builtin_variable_kind(variable)
-                    .or_else(|| course.variable(variable).map(|v| v.value.kind()))
-                    .unwrap_or(ValueKind::Number);
+                let var_kind = resolve_var_kind(variable, slide, course);
 
                 let ops = match var_kind {
                     ValueKind::Number => vec![
@@ -3761,6 +3942,13 @@ pub(crate) fn render_condition_editor(
                                 for &(name, _) in coursecraft_course::BUILTIN_VARIABLES {
                                     ui.selectable_value(rhs_var, name.to_string(), name);
                                 }
+                                let timer_vars = slide_timer_remaining_vars(slide);
+                                if !timer_vars.is_empty() {
+                                    ui.separator();
+                                    for name in timer_vars {
+                                        ui.selectable_value(rhs_var, name.clone(), &name);
+                                    }
+                                }
                             });
                     }
                     ValueSource::Constant(const_val) => match var_kind {
@@ -3769,7 +3957,8 @@ pub(crate) fn render_condition_editor(
                                 Value::Bool(bv) => *bv,
                                 _ => false,
                             };
-                            if ui.checkbox(&mut b, "true / false").changed() {
+                            let label = if b { tl!("True") } else { tl!("False") };
+                            if ui.checkbox(&mut b, label).changed() {
                                 *const_val = Value::Bool(b);
                             }
                         }

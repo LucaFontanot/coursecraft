@@ -508,6 +508,11 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
                         });
             if navigated {
                 finish_slide_navigation(editor, previous);
+                if !editor.ui.master_view
+                    && (path.contains("/triggers/") || path.ends_with("/triggers"))
+                {
+                    crate::dock::request_bottom_tab(editor, crate::BottomTab::Triggers);
+                }
                 if path.ends_with("/revisit") {
                     crate::dock::request_inspector_tab(
                         editor,

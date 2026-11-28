@@ -207,7 +207,7 @@ fn trigger_references_state(trig: &Trigger, obj_id: &str, state_name: &str) -> b
     in_event || in_action || in_cond
 }
 
-fn state_delete_blocker(
+pub(crate) fn state_delete_blocker(
     slide: &Slide,
     obj_id: &str,
     state_name: &str,
@@ -237,6 +237,42 @@ fn state_delete_blocker(
         return Some(format!(
             "Cannot delete '{state_name}': referenced by the slide question"
         ));
+    }
+    if let Some((group, _)) = slide.interactive_group_of_object(obj_id)
+        && !matches!(state_name, "normal" | "hidden" | "disabled")
+    {
+        let other_member_has_state = slide
+            .group_members(&group.id)
+            .into_iter()
+            .filter(|m| m.id != obj_id)
+            .any(|m| m.states.iter().any(|s| s.name == state_name));
+        if !other_member_has_state {
+            if group.initial_state == state_name {
+                return Some(format!(
+                    "Cannot delete '{state_name}': it is the button group's initial state"
+                ));
+            }
+            let used_by_group_trigger = slide
+                .triggers
+                .iter()
+                .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+                .any(|t| trigger_references_state(t, &group.id, state_name));
+            if used_by_group_trigger {
+                return Some(format!(
+                    "Cannot delete '{state_name}': referenced by a trigger"
+                ));
+            }
+            let used_by_group_question = slide
+                .question
+                .as_ref()
+                .and_then(|q| q.correct_when.as_ref())
+                .is_some_and(|c| condition_references_state(c, &group.id, state_name));
+            if used_by_group_question {
+                return Some(format!(
+                    "Cannot delete '{state_name}': referenced by the slide question"
+                ));
+            }
+        }
     }
     None
 }
