@@ -25,6 +25,8 @@ pub struct Tile {
     pub emphasis: Option<coursecraft_course::EmphasisEffect>,
     /// A slide transition, drawn by its own sample (old slide grey, new slide accent).
     pub transition: Option<TransitionEffect>,
+    /// A table style, drawn as a small styled grid.
+    pub table: Option<coursecraft_course::TableStyle>,
     pub selected: bool,
 }
 
@@ -191,6 +193,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                     effect: None,
                     emphasis: None,
                     transition: None,
+                    table: None,
                     selected: same_color(&theme.accent.0, t.accent)
                         && same_color(&theme.background.0, t.background)
                         && same_color(&theme.text.0, t.text),
@@ -209,6 +212,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                 effect: None,
                 emphasis: None,
                 transition: None,
+                table: None,
                 selected: current == Some(0),
             };
             std::iter::once(none)
@@ -223,6 +227,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                             effect: None,
                             emphasis: None,
                             transition: transition_like(d, old.as_ref()),
+                            table: None,
                             selected: current == Some(i + 1),
                         }),
                 )
@@ -240,6 +245,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                 effect: None,
                 emphasis: None,
                 transition: None,
+                table: None,
                 selected: current == Some(0),
             };
             std::iter::once(none)
@@ -256,11 +262,13 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                         effect: Some((effect, exit)),
                         emphasis: None,
                         transition: None,
+                        table: None,
                         selected: current == Some(i + 1),
                     }
                 }))
                 .collect()
         }
+        Gallery::TableStyles => table_tiles(editor),
         Gallery::Emphasis => coursecraft_course::EMPHASIS
             .iter()
             .map(|d| Tile {
@@ -270,6 +278,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                 effect: None,
                 emphasis: Some(coursecraft_course::EmphasisEffect::new(d.id)),
                 transition: None,
+                table: None,
                 selected: false,
             })
             .collect(),
@@ -281,7 +290,7 @@ fn motion_of(gallery: Gallery) -> Motion {
         Gallery::Emphasis => Motion::Entrance,
         Gallery::Exit => Motion::Exit,
         Gallery::Entrance => Motion::Entrance,
-        Gallery::Themes | Gallery::Transitions => Motion::Transition,
+        Gallery::Themes | Gallery::Transitions | Gallery::TableStyles => Motion::Transition,
     }
 }
 
@@ -289,6 +298,7 @@ fn motion_of(gallery: Gallery) -> Motion {
 pub fn available(editor: &Editor, gallery: Gallery) -> Result<(), &'static str> {
     match gallery {
         Gallery::Themes => Ok(()),
+        Gallery::TableStyles => super::contextual::table_available(editor),
         Gallery::Transitions => transition_available(editor),
         Gallery::Entrance | Gallery::Exit | Gallery::Emphasis => animation_available(editor),
     }
@@ -321,6 +331,10 @@ pub fn apply(editor: &mut Editor, gallery: Gallery, index: usize) {
     }
     match gallery {
         Gallery::Emphasis => add_emphasis(editor, index),
+        Gallery::TableStyles => {
+            let style = table_styles(editor).get(index).cloned().flatten();
+            super::contextual::set_table_style(editor, style);
+        }
         Gallery::Themes => {
             if let Some(t) = THEMES.get(index) {
                 editor.run(
@@ -865,6 +879,11 @@ fn tile(ui: &mut Ui, t: &Tile, enabled: bool) -> Response {
                 text,
             );
         }
+        None if t.table.is_some() => {
+            if let Some(style) = &t.table {
+                paint_table_style(ui.painter(), art, style, enabled);
+            }
+        }
         None if t.transition.is_some() => {
             if let Some(effect) = &t.transition {
                 let at = (enabled && resp.hovered()).then(|| {
@@ -957,6 +976,7 @@ pub fn effect_tile(
         effect: effect.map(|e| (e, exit)),
         emphasis: None,
         transition: None,
+        table: None,
         selected,
     };
     tile(ui, &t, true)
@@ -975,6 +995,7 @@ pub fn emphasis_tile(
         effect: None,
         emphasis: Some(effect),
         transition: None,
+        table: None,
         selected: false,
     };
     tile(ui, &t, true)
@@ -1031,7 +1052,13 @@ pub fn show(
         let more = more.on_hover_text(&name);
         more.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));
         egui::Popup::menu(&more).show(|ui| {
-            ui.set_max_width(TILE.x * 5.0 + 12.0);
+            let columns = if gallery == Gallery::TableStyles {
+                table_colors(editor).len().max(1)
+            } else {
+                5
+            };
+            #[allow(clippy::cast_precision_loss)]
+            ui.set_max_width(TILE.x * columns as f32 + 2.0 * columns as f32 + 12.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
                 for (i, t) in tiles.iter().enumerate() {
@@ -1320,4 +1347,115 @@ pub fn set_option(editor: &mut Editor, motion: Motion, value: super::effect_art:
         },
     );
     preview_current(editor, motion);
+}
+
+/// The colours the table style gallery offers: the theme text and accent,
+/// then the palette, without repeats; at most eight.
+fn table_colors(editor: &Editor) -> Vec<coursecraft_course::Color> {
+    let theme = &editor.session.course.theme;
+    let mut out: Vec<coursecraft_course::Color> = Vec::new();
+    let candidates = [theme.text.clone(), theme.accent.clone()]
+        .into_iter()
+        .chain(theme.palette.iter().map(|c| c.color.clone()));
+    for color in candidates {
+        if color.is_valid() && !out.iter().any(|c| same_color(&c.0, &color.0)) {
+            out.push(color);
+        }
+        if out.len() == 8 {
+            break;
+        }
+    }
+    out
+}
+
+/// The style of each table gallery tile: "No Style" first, then each preset
+/// in every offered colour, preset by preset.
+fn table_styles(editor: &Editor) -> Vec<Option<coursecraft_course::TableStyle>> {
+    let colors = table_colors(editor);
+    std::iter::once(None)
+        .chain(coursecraft_course::TABLE_PRESETS.iter().flat_map(|preset| {
+            colors.iter().map(|color| {
+                Some(coursecraft_course::TableStyle {
+                    preset: *preset,
+                    color: color.clone(),
+                })
+            })
+        }))
+        .collect()
+}
+
+fn table_tiles(editor: &Editor) -> Vec<Tile> {
+    let current = super::contextual::current_table_style(editor);
+    table_styles(editor)
+        .into_iter()
+        .map(|style| Tile {
+            label: style.as_ref().map_or("No Style", |s| s.preset.label()),
+            icon: Icon::XCircle,
+            swatch: None,
+            effect: None,
+            emphasis: None,
+            transition: None,
+            selected: current.as_ref().is_some_and(|c| {
+                style
+                    .as_ref()
+                    .is_some_and(|s| s.preset == c.preset && same_color(&s.color.0, &c.color.0))
+            }),
+            table: style,
+        })
+        .collect()
+}
+
+/// A four-row, three-column sample of `style`: header, then banded body rows.
+fn paint_table_style(
+    painter: &egui::Painter,
+    art: Rect,
+    style: &coursecraft_course::TableStyle,
+    enabled: bool,
+) {
+    use coursecraft_course::{CellPlace, Color, cell_look};
+    let text = Color("#1F1F1F".into());
+    let parse = |c: &Color| coursecraft_render::parse_color(c);
+    painter.rect_filled(art, CornerRadius::ZERO, Color32::WHITE);
+    let rows = 4_u8;
+    let columns = 3_u8;
+    let cell_w = art.width() / f32::from(columns);
+    let cell_h = art.height() / f32::from(rows);
+    for row in 0..rows {
+        let look = cell_look(style, CellPlace::of(usize::from(row), true, true), &text);
+        for column in 0..columns {
+            let cell = Rect::from_min_size(
+                art.min + egui::vec2(f32::from(column) * cell_w, f32::from(row) * cell_h),
+                egui::vec2(cell_w, cell_h),
+            );
+            if let Some(fill) = look.fill.as_ref().and_then(parse) {
+                painter.rect_filled(cell, CornerRadius::ZERO, fill);
+            }
+            let ink = look
+                .text
+                .as_ref()
+                .and_then(parse)
+                .unwrap_or(Color32::from_gray(90));
+            painter.line_segment(
+                [
+                    cell.left_center() + egui::vec2(3.0, 0.0),
+                    cell.left_center() + egui::vec2(cell_w * 0.6, 0.0),
+                ],
+                Stroke::new(if look.bold { 1.6 } else { 1.0 }, ink),
+            );
+            let corners = [
+                (cell.left_top(), cell.right_top()),
+                (cell.right_top(), cell.right_bottom()),
+                (cell.right_bottom(), cell.left_bottom()),
+                (cell.left_bottom(), cell.left_top()),
+            ];
+            for ((a, b), edge) in corners.into_iter().zip(look.edges.iter()) {
+                if let Some(color) = edge.as_ref().and_then(|e| parse(&e.color)) {
+                    painter.line_segment([a, b], Stroke::new(1.0, color));
+                }
+            }
+        }
+    }
+    if !enabled {
+        painter.rect_filled(art, CornerRadius::ZERO, Color32::from_white_alpha(140));
+    }
 }

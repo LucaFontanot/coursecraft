@@ -141,12 +141,16 @@ CourseCraft already has the commands.
 
 | Tab | Group | Controls | Action | Status |
 |---|---|---|---|---|
-| Design | Table Style Options | Header Row (K) | `table.set_header_row` | ✅ wired |
-| | Table Styles | gallery, Shading, Borders | `table.set_cell`, `table.set_borders` | 🟡 |
+| Design | Table Style Options | Header Row (K), Banded Rows (K) | `table.set_header_row`, `table.set_options` | ✅ wired |
+| | Table Styles | gallery: No Style, then 9 presets (Grid, Light 1–3, Medium 1–3, Dark 1–2) in the theme text, accent and palette colours; a pick clears the cells' own fills and edges | `table.set_style` | ✅ wired |
+| | | Shading ▾: colour picker, No Fill; the button repeats the last colour | `table.format_cells` `{fill}` | ✅ wired, on the selected cell or the whole table |
+| | | Borders ▾: All, Outside, Inside, Top, Bottom, Left, Right, Inside Horizontal, Inside Vertical, No Border; Pen Weight, Pen Color | `table.format_cells` `{border, line}` | ✅ wired, on the selected cell or the whole table |
 | Layout | Rows & Columns | Insert Above/Below/Left/Right, Delete | `table.insert_row`, `table.insert_column`, `table.delete_row`, `table.delete_column` | ✅ wired, at the selected cell |
 | | Merge | Merge Cells, Split Cells | `table.merge`, `table.split` | 🟡 Split ✅ wired; Merge needs a range of cells selected ⛔ |
-| | Cell Size | row height, column width | `table.resize` | ✅ drawn disabled: ribbon wiring |
-| | Alignment | cell text alignment | `table.set_cell` | 🟡 |
+| | Cell Size | Height, Width of the selected cell's row and column (slide px; the others share the rest), Distribute Rows, Distribute Columns | `table.resize` | ✅ wired |
+| | Alignment | Align Top, Center Vertically, Align Bottom; Cell Margins ▾ (Normal 6, None 0, Narrow 3, Wide 12 px) | `table.format_cells` `{valign, margins}` | ✅ wired, on the selected cell or the whole table |
+
+A new table starts with the Medium 2 style in the theme accent, a header row and banded rows.
 
 ## Question Tools › Design
 

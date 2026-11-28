@@ -158,6 +158,15 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
             "Select one video or audio",
         ),
         ContextOp::TableHeaderRow
+        | ContextOp::TableBandedRows
+        | ContextOp::TableShading
+        | ContextOp::TableBorders
+        | ContextOp::TableValign(_)
+        | ContextOp::TableMargins
+        | ContextOp::TableRowHeight
+        | ContextOp::TableColumnWidth
+        | ContextOp::TableDistributeRows
+        | ContextOp::TableDistributeColumns
         | ContextOp::TableInsertAbove
         | ContextOp::TableInsertBelow
         | ContextOp::TableInsertLeft
@@ -194,6 +203,8 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
 pub fn selected(editor: &Editor, op: ContextOp) -> bool {
     match op {
         ContextOp::TableHeaderRow => table(editor).is_some_and(|t| t.header_row),
+        ContextOp::TableBandedRows => table(editor).is_some_and(|t| t.banded_rows),
+        ContextOp::TableValign(v) => table(editor).is_some_and(|t| t.valign == Some(v)),
         ContextOp::QuestionShuffle => editor
             .session
             .course
@@ -211,6 +222,16 @@ struct TableAt {
     rows: usize,
     columns: usize,
     header_row: bool,
+    banded_rows: bool,
+    /// The selected cell's vertical alignment (none without a selected cell).
+    valign: Option<coursecraft_course::VAlign>,
+    /// The cells Table Tools format: the selected cell with its spans, else
+    /// every cell, as (row, column, rows, columns).
+    range: (usize, usize, usize, usize),
+    /// Column width fractions and row height fractions.
+    widths: Vec<f32>,
+    heights: Vec<f32>,
+    frame: Rect,
     /// The selected cell, or the row and column past the end.
     row: usize,
     column: usize,
@@ -224,21 +245,36 @@ fn table(editor: &Editor) -> Option<TableAt> {
         columns,
         rows,
         header_row,
+        banded_rows,
         ..
     } = &object.kind
     else {
         return None;
     };
     let cell = editor.ui.table_cell;
-    let merged = cell
-        .and_then(|(r, c)| rows.get(r).and_then(|line| line.cells.get(c)))
-        .is_some_and(|cell| cell.row_span > 1 || cell.col_span > 1);
+    let selected = cell.and_then(|(r, c)| rows.get(r).and_then(|line| line.cells.get(c)));
+    let merged = selected.is_some_and(|cell| cell.row_span > 1 || cell.col_span > 1);
+    let range = match (cell, selected) {
+        (Some((r, c)), Some(at)) => (
+            r,
+            c,
+            usize::from(at.row_span.max(1)),
+            usize::from(at.col_span.max(1)),
+        ),
+        _ => (0, 0, rows.len(), columns.len()),
+    };
     Some(TableAt {
         slide: slide.id.clone(),
         object: object.id.clone(),
         rows: rows.len(),
         columns: columns.len(),
         header_row: *header_row,
+        banded_rows: *banded_rows,
+        valign: selected.map(|c| c.valign),
+        range,
+        widths: columns.clone(),
+        heights: rows.iter().map(|r| r.height).collect(),
+        frame: object.frame,
         row: cell.map_or(rows.len(), |(r, _)| r.min(rows.len())),
         column: cell.map_or(columns.len(), |(_, c)| c.min(columns.len())),
         merged,
@@ -284,6 +320,40 @@ pub fn run(editor: &mut Editor, op: ContextOp, _requests: &mut Vec<EditorRequest
                 editor.run(
                     "table.set_header_row",
                     json!({ "slide": t.slide, "object": t.object, "header_row": !t.header_row }),
+                );
+            }
+        }
+        ContextOp::TableBandedRows => {
+            if let Some(t) = table(editor) {
+                editor.run(
+                    "table.set_options",
+                    json!({ "slide": t.slide, "object": t.object, "banded_rows": !t.banded_rows }),
+                );
+            }
+        }
+        ContextOp::TableShading => {
+            let color = editor.ui.table_pen.shading.clone();
+            format_cells(editor, json!({ "fill": color }));
+        }
+        ContextOp::TableBorders => {
+            let line = editor.ui.table_pen.line();
+            format_cells(editor, json!({ "border": "all", "line": line }));
+        }
+        ContextOp::TableValign(v) => format_cells(editor, json!({ "valign": v })),
+        // The field and the menu act on their own.
+        ContextOp::TableMargins | ContextOp::TableRowHeight | ContextOp::TableColumnWidth => {}
+        ContextOp::TableDistributeRows | ContextOp::TableDistributeColumns => {
+            if let Some(t) = table(editor) {
+                let (key, n) = if op == ContextOp::TableDistributeRows {
+                    ("rows", t.rows)
+                } else {
+                    ("columns", t.columns)
+                };
+                #[allow(clippy::cast_precision_loss)]
+                let share = 1.0 / n.max(1) as f32;
+                editor.run(
+                    "table.resize",
+                    json!({ "slide": t.slide, "object": t.object, key: vec![share; n] }),
                 );
             }
         }
@@ -427,4 +497,278 @@ pub fn caption_color(context: Context) -> egui::Color32 {
         Context::Table => egui::Color32::from_rgb(0x3D, 0x7E, 0xD6),
         Context::Question => egui::Color32::from_rgb(0xC0, 0x5A, 0x2E),
     }
+}
+
+/// The pen Table Tools › Borders draws with, and the last Shading colour.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TablePen {
+    /// `#RRGGBB`.
+    pub color: String,
+    /// Slide pixels.
+    pub width: f32,
+    pub shading: String,
+}
+
+impl Default for TablePen {
+    fn default() -> Self {
+        Self {
+            color: "#1F1F1F".into(),
+            width: 1.0,
+            shading: "#DCE6F2".into(),
+        }
+    }
+}
+
+impl TablePen {
+    /// The pen as an outline for `table.format_cells`.
+    #[must_use]
+    pub fn line(&self) -> serde_json::Value {
+        json!({ "color": self.color, "width": self.width })
+    }
+}
+
+/// Pen weights the Borders menu offers, in slide pixels.
+pub const PEN_WEIGHTS: [f32; 7] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.5, 6.0];
+
+/// Cell margin presets: label and the margin on every side, in slide pixels.
+pub const MARGIN_PRESETS: [(&str, f32); 4] = [
+    ("Normal", 6.0),
+    ("None", 0.0),
+    ("Narrow", 3.0),
+    ("Wide", 12.0),
+];
+
+/// Which edges the Borders menu draws: label and `table.format_cells` `border`.
+pub const BORDER_SETS: [(&str, &str); 9] = [
+    ("All Borders", "all"),
+    ("Outside Borders", "outside"),
+    ("Inside Borders", "inside"),
+    ("Top Border", "top"),
+    ("Bottom Border", "bottom"),
+    ("Left Border", "left"),
+    ("Right Border", "right"),
+    ("Inside Horizontal Border", "inside_horizontal"),
+    ("Inside Vertical Border", "inside_vertical"),
+];
+
+/// Whether one table is selected, for the table style gallery.
+pub fn table_available(editor: &Editor) -> Result<(), &'static str> {
+    if editor.ui.editing_state.is_some() {
+        return Err(super::STATE);
+    }
+    table(editor).map(|_| ()).ok_or("Select one table")
+}
+
+/// The selected table's style.
+#[must_use]
+pub fn current_table_style(editor: &Editor) -> Option<coursecraft_course::TableStyle> {
+    match one(editor).map(|(_, o)| &o.kind) {
+        Some(ObjectKind::Table { style, .. }) => style.clone(),
+        _ => None,
+    }
+}
+
+/// Apply `style` (or clear it) on the selected table.
+pub fn set_table_style(editor: &mut Editor, style: Option<coursecraft_course::TableStyle>) {
+    if let Some(t) = table(editor) {
+        editor.run(
+            "table.set_style",
+            json!({ "slide": t.slide, "object": t.object, "style": style }),
+        );
+    }
+}
+
+/// Run `table.format_cells` on the selected cell, or on every cell.
+pub fn format_cells(editor: &mut Editor, change: serde_json::Value) {
+    let Some(t) = table(editor) else {
+        return;
+    };
+    let (row, column, rows, columns) = t.range;
+    let mut params = json!({
+        "slide": t.slide, "object": t.object,
+        "row": row, "column": column, "rows": rows, "columns": columns,
+    });
+    if let (Some(p), Some(c)) = (params.as_object_mut(), change.as_object()) {
+        p.extend(c.clone());
+    }
+    editor.run("table.format_cells", params);
+}
+
+/// Shading ▾: the colour picker and No Fill.
+pub fn shading_menu(editor: &mut Editor, ui: &mut Ui) {
+    if ui.button(crate::tl!("No Fill")).clicked() {
+        format_cells(editor, json!({ "fill": null }));
+        ui.close();
+    }
+    ui.separator();
+    let pending_id = egui::Id::unique("table_shading_pending");
+    let (mut hex, mut pending) = ui
+        .ctx()
+        .data(|d| d.get_temp::<(String, bool)>(pending_id))
+        .filter(|(_, pending)| *pending)
+        .unwrap_or_else(|| (editor.ui.table_pen.shading.clone(), false));
+    let parsed = coursecraft_render::parse_color(&coursecraft_course::Color(hex.trim().to_owned()));
+    let swatch = crate::properties::color_picker_body(
+        ui,
+        &mut hex,
+        parsed,
+        pending_id,
+        "table_shading",
+        &mut pending,
+    );
+    let commit = swatch || (pending && !ui.input(|i| i.pointer.any_down()));
+    if commit && coursecraft_course::Color(hex.clone()).is_valid() {
+        crate::properties::remember_color(ui.ctx(), &hex);
+        editor.ui.table_pen.shading.clone_from(&hex);
+        format_cells(editor, json!({ "fill": hex }));
+        pending = false;
+    }
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(pending_id, (hex, pending)));
+}
+
+/// Borders ▾: which edges take the pen, No Border, and the pen itself.
+pub fn borders_menu(editor: &mut Editor, ui: &mut Ui) {
+    for (label, set) in BORDER_SETS {
+        if ui.button(crate::tl!(label)).clicked() {
+            let line = editor.ui.table_pen.line();
+            format_cells(editor, json!({ "border": set, "line": line }));
+            ui.close();
+        }
+    }
+    if ui.button(crate::tl!("No Border")).clicked() {
+        format_cells(editor, json!({ "border": "all", "line": null }));
+        ui.close();
+    }
+    ui.separator();
+    ui.menu_button(crate::tl!("Pen Weight"), |ui| {
+        for w in PEN_WEIGHTS {
+            let on = (editor.ui.table_pen.width - w).abs() < f32::EPSILON;
+            if ui.radio(on, format!("{w} px")).clicked() {
+                editor.ui.table_pen.width = w;
+            }
+        }
+    });
+    ui.menu_button(crate::tl!("Pen Color"), |ui| {
+        let pending_id = egui::Id::unique("table_pen_pending");
+        let mut pending = false;
+        let mut hex = editor.ui.table_pen.color.clone();
+        let parsed =
+            coursecraft_render::parse_color(&coursecraft_course::Color(hex.trim().to_owned()));
+        crate::properties::color_picker_body(
+            ui,
+            &mut hex,
+            parsed,
+            pending_id,
+            "table_pen",
+            &mut pending,
+        );
+        if coursecraft_course::Color(hex.clone()).is_valid() {
+            editor.ui.table_pen.color = hex;
+        }
+    });
+}
+
+/// Cell Margins ▾: one preset on every side.
+pub fn margins_menu(editor: &mut Editor, ui: &mut Ui) {
+    for (label, m) in MARGIN_PRESETS {
+        let text = format!("{}  ({m} px)", crate::tl!(label));
+        if ui.button(text).clicked() {
+            format_cells(
+                editor,
+                json!({ "margins": { "left": m, "top": m, "right": m, "bottom": m } }),
+            );
+            ui.close();
+        }
+    }
+}
+
+/// Largest row height or column width the fields offer, in slide pixels.
+const MAX_CELL_SPAN: f32 = 10_000.0;
+
+/// Cell Size › Height or Width: the selected cell's row or column in slide
+/// pixels. A change keeps the table's frame and shares the rest among the
+/// other rows or columns, as they were.
+pub fn table_size_field(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    item: &'static Item,
+    op: ContextOp,
+    width: f32,
+    enabled: bool,
+) -> Response {
+    let t = table(editor);
+    let rows_axis = op == ContextOp::TableRowHeight;
+    let current = t.as_ref().map_or(0.0, |t| {
+        let (fracs, at, total) = if rows_axis {
+            (&t.heights, t.row.min(t.rows.saturating_sub(1)), t.frame.h)
+        } else {
+            (
+                &t.widths,
+                t.column.min(t.columns.saturating_sub(1)),
+                t.frame.w,
+            )
+        };
+        fracs.get(at).copied().unwrap_or(0.0) * total
+    });
+    let inner = ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let p = coursecraft_render::palette(ui.ctx());
+        let color = if enabled { p.text } else { p.text_disabled };
+        ui.label(
+            egui::RichText::new(crate::tl!(item.label))
+                .size(11.0)
+                .color(color),
+        );
+        ui.add_enabled_ui(enabled, |ui| {
+            ui.set_width(width);
+            crate::grid_panel::committed_value(
+                ui,
+                egui::Id::unique(("ribbon_table_size", item.id)),
+                current,
+                1.0..=MAX_CELL_SPAN,
+            )
+        })
+        .inner
+    });
+    if let (Some(value), Some(t)) = (inner.inner, t) {
+        let (fracs, at, total, count) = if rows_axis {
+            (t.heights.clone(), t.row, t.frame.h, t.rows)
+        } else {
+            (t.widths.clone(), t.column, t.frame.w, t.columns)
+        };
+        if let Some(fracs) = resized(&fracs, at.min(count.saturating_sub(1)), value, total) {
+            let key = if rows_axis { "rows" } else { "columns" };
+            editor.run(
+                "table.resize",
+                json!({ "slide": t.slide, "object": t.object, key: fracs }),
+            );
+        }
+    }
+    inner.response
+}
+
+/// `fracs` with entry `at` set to `value / total`, the others scaled to fill
+/// the rest. `None` when there is nothing to share it with or the size is bad.
+fn resized(fracs: &[f32], at: usize, value: f32, total: f32) -> Option<Vec<f32>> {
+    if fracs.len() < 2 || !value.is_finite() || !total.is_finite() || total <= 0.0 {
+        return None;
+    }
+    let target = (value / total).clamp(0.01, 0.95);
+    let old = *fracs.get(at)?;
+    let rest = (1.0 - old).max(f32::EPSILON);
+    let scale = (1.0 - target) / rest;
+    Some(
+        fracs
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                if i == at {
+                    target
+                } else {
+                    (f * scale).max(0.001)
+                }
+            })
+            .collect(),
+    )
 }

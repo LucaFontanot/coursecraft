@@ -1349,6 +1349,12 @@ fn control(
                 contextual::number_field(editor, ui, item, field, width, enabled),
                 None,
             ),
+            Action::Ui(UiAction::Context(
+                op @ (spec::ContextOp::TableRowHeight | spec::ContextOp::TableColumnWidth),
+            )) => (
+                contextual::table_size_field(editor, ui, item, op, width, enabled),
+                None,
+            ),
             _ => (
                 contextual::number_field(editor, ui, item, spec::FrameField::X, width, enabled),
                 None,
@@ -1376,6 +1382,7 @@ fn control(
                 | UiAction::Caption
                 | UiAction::Question
                 | UiAction::Effect(spec::EffectOp::Options(_))
+                | UiAction::Context(spec::ContextOp::TableMargins)
         )
     );
     if enabled && !menu_only && (main.clicked() || main.double_clicked()) {
@@ -1882,6 +1889,9 @@ fn menu(
         Menu::Ui(UiMenu::EffectOptions(motion)) => {
             gallery::effect_options_menu(editor, ui, motion);
         }
+        Menu::Ui(UiMenu::TableShading) => contextual::shading_menu(editor, ui),
+        Menu::Ui(UiMenu::TableBorders) => contextual::borders_menu(editor, ui),
+        Menu::Ui(UiMenu::TableMargins) => contextual::margins_menu(editor, ui),
         Menu::Ui(UiMenu::ThemeFonts) => crate::theme_dialog::theme_fonts_menu(editor, ui),
         Menu::Ui(UiMenu::Arrange) => {
             let mut action = None;

@@ -1035,6 +1035,8 @@ pub struct UiState {
     pub canvas_drag: Option<CanvasDrag>,
     /// The table cell selected in the inspector and by a canvas click.
     pub table_cell: Option<(usize, usize)>,
+    /// Table Tools: the pen Borders draws with and the last Shading colour.
+    pub table_pen: ribbon::contextual::TablePen,
     pub inline_edit: Option<canvas::InlineEdit>,
     /// Last observed `(slide, object, selection_range, cursor_pos)` from inline edit.
     pub inline_edit_selection: Option<InlineEditSelection>,
@@ -1727,6 +1729,7 @@ impl Editor {
                 web_error: None,
                 canvas_drag: None,
                 table_cell: None,
+                table_pen: ribbon::contextual::TablePen::default(),
                 inline_edit: None,
                 inline_edit_selection: None,
                 inline_edit_yielded_to_panel: false,

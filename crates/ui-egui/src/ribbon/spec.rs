@@ -337,6 +337,8 @@ pub enum Gallery {
     Exit,
     /// Emphasis: a pick adds one (it never shows as selected).
     Emphasis,
+    /// Table Tools › Design › Table Styles: presets in the theme colours.
+    TableStyles,
 }
 
 /// What an effect option acts on.
@@ -413,6 +415,21 @@ pub enum ContextOp {
     ResetPicture,
     ImportCaptions,
     TableHeaderRow,
+    TableBandedRows,
+    /// Shading: the last colour on the selected cell (or the whole table).
+    TableShading,
+    /// Borders: all edges with the pen on the selected cell (or the whole table).
+    TableBorders,
+    /// Cell vertical alignment.
+    TableValign(coursecraft_course::VAlign),
+    /// Cell Margins ▾.
+    TableMargins,
+    /// Height of the selected cell's row, in slide pixels.
+    TableRowHeight,
+    /// Width of the selected cell's column, in slide pixels.
+    TableColumnWidth,
+    TableDistributeRows,
+    TableDistributeColumns,
     TableInsertAbove,
     TableInsertBelow,
     TableInsertLeft,
@@ -455,6 +472,12 @@ pub enum UiMenu {
     /// Effect Options ▾ of the Transitions, Entrance or Exit gallery, built from the registries
     /// (`gallery::effect_options_menu`).
     EffectOptions(Motion),
+    /// Table Tools › Shading ▾: colours and No Fill.
+    TableShading,
+    /// Table Tools › Borders ▾: which edges, and the pen's weight and colour.
+    TableBorders,
+    /// Table Tools › Cell Margins ▾: margin presets.
+    TableMargins,
 }
 
 /// Why a control whose feature exists is not wired to the ribbon yet (M37 step 2).
@@ -2956,42 +2979,65 @@ const TABLE_DESIGN: &[Group] = &[
         id: "table_style_options",
         label: "Table Style Options",
         launcher: None,
-        items: &[helped(
-            item(
-                "table_design.header_row",
-                "Header Row",
-                Icon::Rows,
-                Small,
-                ctx(ContextOp::TableHeaderRow),
+        items: &[
+            helped(
+                item(
+                    "table_design.header_row",
+                    "Header Row",
+                    Icon::Rows,
+                    Small,
+                    ctx(ContextOp::TableHeaderRow),
+                ),
+                "Format the first row as a header.",
             ),
-            "Format the first row as a header.",
-        )],
+            helped(
+                item(
+                    "table_design.banded_rows",
+                    "Banded Rows",
+                    Icon::Rows,
+                    Small,
+                    ctx(ContextOp::TableBandedRows),
+                ),
+                "Shade every other body row.",
+            ),
+        ],
     },
     Group {
         id: "table_styles",
         label: "Table Styles",
         launcher: Some(Ui(UiAction::PanelAt(crate::dock::Panel::Format, None))),
         items: &[
-            item(
-                "table_design.styles",
-                "Table Styles",
-                Icon::SquaresFour,
-                LargeSplit,
-                NotYet("table style presets"),
+            helped(
+                item(
+                    "table_design.styles",
+                    "Table Styles",
+                    Icon::SquaresFour,
+                    Kind::Gallery { tiles: 5 },
+                    Ui(UiAction::Gallery(Gallery::TableStyles)),
+                ),
+                "A built-in look for the whole table. It replaces the cells' own fills and borders.",
             ),
-            item(
-                "table_design.shading",
-                "Shading",
-                Icon::PaintBrush,
-                SmallSplit,
-                NotYet(WIRING_FORMAT),
+            helped(
+                split(
+                    "table_design.shading",
+                    "Shading",
+                    Icon::PaintBrush,
+                    SmallSplit,
+                    ctx(ContextOp::TableShading),
+                    Menu::Ui(UiMenu::TableShading),
+                ),
+                "Fill the selected cell, or every cell when none is selected.",
             ),
-            item(
-                "table_design.borders",
-                "Borders",
-                Icon::Square,
-                SmallSplit,
-                NotYet(WIRING_FORMAT),
+            helped(
+                split(
+                    "table_design.borders",
+                    "Borders",
+                    Icon::Square,
+                    SmallSplit,
+                    ctx(ContextOp::TableBorders),
+                    Menu::Ui(UiMenu::TableBorders),
+                ),
+                "Draw edges on the selected cell, or on the whole table, with the pen.",
             ),
         ],
     },
@@ -3079,17 +3125,37 @@ const TABLE_LAYOUT: &[Group] = &[
         items: &[
             item(
                 "table_layout.row_height",
-                "Row Height",
+                "Height",
                 Icon::ArrowsDownUp,
-                Small,
-                NotYet(WIRING_FORMAT),
+                Kind::Number { width: 56.0 },
+                ctx(ContextOp::TableRowHeight),
             ),
             item(
                 "table_layout.column_width",
-                "Column Width",
+                "Width",
                 Icon::ArrowsOut,
-                Small,
-                NotYet(WIRING_FORMAT),
+                Kind::Number { width: 56.0 },
+                ctx(ContextOp::TableColumnWidth),
+            ),
+            helped(
+                item(
+                    "table_layout.distribute_rows",
+                    "Distribute Rows",
+                    Icon::ArrowsDownUp,
+                    Small,
+                    ctx(ContextOp::TableDistributeRows),
+                ),
+                "Give every row the same height.",
+            ),
+            helped(
+                item(
+                    "table_layout.distribute_columns",
+                    "Distribute Columns",
+                    Icon::ArrowsOut,
+                    Small,
+                    ctx(ContextOp::TableDistributeColumns),
+                ),
+                "Give every column the same width.",
             ),
         ],
     },
@@ -3097,13 +3163,40 @@ const TABLE_LAYOUT: &[Group] = &[
         id: "table_alignment",
         label: "Alignment",
         launcher: None,
-        items: &[item(
-            "table_layout.align",
-            "Cell Alignment",
-            Icon::TextAlignCenter,
-            SmallSplit,
-            NotYet(WIRING_FORMAT),
-        )],
+        items: &[
+            item(
+                "table_layout.align_top",
+                "Align Top",
+                Icon::ArrowUp,
+                Toggle,
+                ctx(ContextOp::TableValign(coursecraft_course::VAlign::Top)),
+            ),
+            item(
+                "table_layout.align_middle",
+                "Center Vertically",
+                Icon::ArrowsDownUp,
+                Toggle,
+                ctx(ContextOp::TableValign(coursecraft_course::VAlign::Middle)),
+            ),
+            item(
+                "table_layout.align_bottom",
+                "Align Bottom",
+                Icon::ArrowDown,
+                Toggle,
+                ctx(ContextOp::TableValign(coursecraft_course::VAlign::Bottom)),
+            ),
+            helped(
+                split(
+                    "table_layout.margins",
+                    "Cell Margins",
+                    Icon::FrameCorners,
+                    SmallSplit,
+                    ctx(ContextOp::TableMargins),
+                    Menu::Ui(UiMenu::TableMargins),
+                ),
+                "Space between the cell edges and the text.",
+            ),
+        ],
     },
     PUBLISH,
 ];

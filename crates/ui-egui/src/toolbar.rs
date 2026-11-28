@@ -129,24 +129,17 @@ pub fn insert_table(editor: &mut Editor) {
             cells: vec![coursecraft_course::TableCell::default(); 3],
         })
         .collect();
-    let outline = coursecraft_course::Outline {
-        color: coursecraft_course::Color("#1F1F1F".to_owned()),
-        width: 1.0,
-        dash: coursecraft_course::DashStyle::Solid,
-        dash_pattern: None,
-        join: coursecraft_course::LineJoin::Miter,
-        miter_limit: None,
-    };
+    // A new table starts styled: a solid header and banded rows in the theme accent.
     let kind = coursecraft_course::ObjectKind::Table {
         columns,
         rows,
-        borders: coursecraft_course::TableBorders {
-            outer: Some(outline.clone()),
-            inner: Some(outline),
-        },
-        header_row: false,
-        banded_rows: false,
-        style: None,
+        borders: coursecraft_course::TableBorders::default(),
+        header_row: true,
+        banded_rows: true,
+        style: Some(coursecraft_course::TableStyle {
+            preset: coursecraft_course::TablePreset::Medium2,
+            color: editor.session.course.theme.accent.clone(),
+        }),
     };
     let Ok(kind) = serde_json::to_value(kind) else {
         return;

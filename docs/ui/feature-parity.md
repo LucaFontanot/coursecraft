@@ -37,7 +37,7 @@ Counted from the tables below; recount when a row changes.
 | Recent projects | File › Open Recent (names) | 🟡 thumbnails missing | M38 |
 | Start screen / File page with start actions and Recent | File page from the File tab and on launch (`file_page.rs`, its Start section is the welcome screen), Recent with first-slide thumbnails; news to come | 🟡 news | M38 |
 | Import PowerPoint | File › Import | ✅ | — |
-| Open a Storyline project (`.story`) | File › Open (and drag and drop) imports it as a new unsaved project; `coursecraft-cli import-story` | 🟡 no tables, curved paths, freeform questions or banks yet; see `docs/formats/story/knowledge-roadmap.md` | — |
+| Open a Storyline project (`.story`) | File › Open (and drag and drop) imports it as a new unsaved project; `coursecraft-cli import-story` | 🟡 no curved paths, freeform questions or banks yet; see `docs/formats/story/knowledge-roadmap.md` | — |
 | Import questions (CSV / spreadsheet) | File › Import | ✅ | — |
 | Translation export / import (XLIFF) | File › Translation | ✅ | — |
 | Version history, autosave and recovery | `version_history.rs` | ✅ | — |
@@ -170,7 +170,7 @@ Counted from the tables below; recount when a row changes.
 | Text entry, checkbox, radio buttons | `object.set_input` | ✅ | — |
 | Drag and drop | `object.set_drag` | ✅ | — |
 | Scrolling panel | `object.set_scroll_panel` | ✅ | — |
-| Tables | `table.*` | ✅ | — |
+| Tables | `table.*`; Table Tools › Design: Header Row, Banded Rows, Table Styles gallery (9 presets in the theme colours), Shading, Borders with pen weight and colour; › Layout: rows and columns, Split, Height and Width, Distribute Rows and Columns, vertical alignment, Cell Margins; per-cell fills, edges and margins | ✅ | — |
 | Interactions gallery (tabs, process, flip cards…) | `interaction.insert` | ✅ (CourseCraft extra) | — |
 | Timer, meter, motion path | `object.set_timer`, `object.set_meter`, `object.add_motion_path` | ✅ | — |
 | Glossary, resources | `glossary.*`, `resource.*` | ✅ | — |
