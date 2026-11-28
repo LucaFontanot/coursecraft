@@ -2377,13 +2377,12 @@ fn show_settings(
         attempts_ui(editor, ui, slide, committed);
         ui.add_space(16.0);
         shuffle_ui(editor, ui, committed);
-        if !is_survey {
-            ui.add_space(16.0);
-            practice_ui(editor, ui, committed);
-        }
     });
     ui.add_space(4.0);
     feedback_rows(editor, ui, slide, committed, false);
+    if !is_survey {
+        ui.horizontal(|ui| practice_ui(editor, ui, committed));
+    }
     if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
         ui.horizontal(|ui| {
             let q = &mut editor.ui.question;
@@ -2447,12 +2446,16 @@ fn feedback_rows(
             ui.label("Feedback");
             let mut by = q.by_choice;
             let label = if by { "By choice" } else { "By question" };
-            crate::widgets::styled_combo(ui, "feedback_mode_combo", 140.0)
-                .selected_text(label)
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut by, false, "By question");
-                    ui.selectable_value(&mut by, true, "By choice");
-                });
+            crate::widgets::styled_combo(
+                ui,
+                "feedback_mode_combo",
+                ui.available_width().clamp(100.0, 140.0),
+            )
+            .selected_text(label)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut by, false, "By question");
+                ui.selectable_value(&mut by, true, "By choice");
+            });
             if by != q.by_choice {
                 q.by_choice = by;
                 if !by && q.choices.iter().any(|c| c.feedback_layer.is_some()) {
