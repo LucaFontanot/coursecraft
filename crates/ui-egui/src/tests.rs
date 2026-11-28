@@ -17961,7 +17961,13 @@ fn check_course_off_slide_warning_navigates_to_stranded_object() {
         .validation_issues
         .iter()
         .find(|i| i.message.contains("lies outside the 800×600 slide"))
-        .map(|i| format!("{} — {}", i.path, i.message))
+        .map(|i| {
+            format!(
+                "{} — {}",
+                crate::status::format_issue_path(&h.editor.session.course, &i.path),
+                i.message
+            )
+        })
         .unwrap_or_else(|| {
             panic!(
                 "expected off-slide warning, got {:?}",
@@ -21223,7 +21229,7 @@ fn tr_15_tracking_ui_course_settings_and_inspector() {
     }
     assert!(
         h.find_text(
-            "this course never reports a result to the LMS: add a Finish button on the last slide"
+            "This course never reports a result to the LMS: add a Finish button on the last slide"
         )
         .is_some(),
         "missing-result banner should be visible initially"

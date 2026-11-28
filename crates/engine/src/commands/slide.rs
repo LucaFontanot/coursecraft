@@ -2391,7 +2391,7 @@ fn results_layer(
 }
 
 /// A slide with the score, a Passed layer and a Failed layer.
-fn build_results_slide(id: &str, theme: &Theme, size: Size, passing_percent: u8) -> Slide {
+fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     let w = size.w.max(1) as f32;
     let h = size.h.max(1) as f32;
     let frame = |x: f32, y: f32, fw: f32, fh: f32| Rect {
@@ -2471,7 +2471,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size, passing_percent: u8)
     push(
         "passing",
         "Passing score",
-        format!("Passing score: {passing_percent}%"),
+        "Passing score: %Quiz.PassingPercent%%".to_owned(),
         24.0,
         false,
         frame(0.08, 0.50, 0.84, 0.08),
@@ -2552,24 +2552,30 @@ pub(super) fn results_insert(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "results.insert";
     let was_valid = s.is_playable();
     let after: Option<String> = opt(C, p, "after")?;
-    if !s.course.slides().any(|slide| slide.question.is_some()) {
+    let has_question = s.course.has_graded_questions()
+        || s.course.slides().any(|slide| {
+            slide.question.is_some()
+                || slide.draw.as_ref().is_some_and(|draw| {
+                    draw.count > 0
+                        && s.course
+                            .bank(&draw.bank)
+                            .is_some_and(|bank| bank.slides.iter().any(|bs| bs.question.is_some()))
+                })
+        });
+    if !has_question {
         return Err(EngineError::Invalid(
             "the course has no question to report".into(),
         ));
     }
-    let passing_percent = match s.course.quiz {
-        Some(quiz) => quiz.passing_percent,
-        None => {
-            s.course.quiz = Some(QuizSettings {
-                passing_percent: 80,
-            });
-            80
-        }
-    };
+    if s.course.quiz.is_none() {
+        s.course.quiz = Some(QuizSettings {
+            passing_percent: 80,
+        });
+    }
     let theme = s.course.theme.clone();
     let slide_size = s.course.slide_size;
     let id = fresh_id("results", s.course.all_slide_ids());
-    let slide = build_results_slide(&id, &theme, slide_size, passing_percent);
+    let slide = build_results_slide(&id, &theme, slide_size);
     insert_slide_after(s, slide, None, after.as_deref())?;
     keep_valid(s, was_valid)?;
     Ok(json!({

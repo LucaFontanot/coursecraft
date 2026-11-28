@@ -1989,6 +1989,9 @@ impl<'c> Player<'c> {
                 };
                 Some(Value::Bool(passed))
             }
+            "Quiz.PassingPercent" => Some(Value::Number(f64::from(
+                self.course.quiz.map_or(0, |q| q.passing_percent),
+            ))),
             "Quiz.Attempts" => Some(Value::Number(self.st.quiz_attempts as f64)),
             "Quiz.Reviewing" => Some(Value::Bool(self.st.reviewing_from.is_some())),
             "Learner.Name" => Some(Value::Text(

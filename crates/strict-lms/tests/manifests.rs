@@ -88,6 +88,7 @@ fn a5_3_cmi5_and_tincan_xml_validate_cleanly() {
         title: "Hello Course".to_owned(),
         mastery_score: Some(80),
         move_on: MoveOn::Auto,
+        language: None,
     };
     let cmi5 = cmi5_xml(&spec);
     assert!(validate_cmi5_xml(&cmi5).is_empty());

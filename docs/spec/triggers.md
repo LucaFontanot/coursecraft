@@ -417,6 +417,7 @@ The runtime provides read-only built-in variables computed on read from `PlayerS
 | `Course.ScorePoints` | number | sum of points of graded answers so far (same source as `results`) |
 | `Course.ScorePercent` | number | `floor(ScorePoints * 100 / max points)` clamped to 100; 100 when the course has no questions (same rule as `results`) |
 | `Quiz.Passed` | true/false | true when the course has `quiz.passing_percent` and the current percent (`floor(raw * 100 / max)`, 100 when there are no questions) is at or above it; false when the course has no `quiz` |
+| `Quiz.PassingPercent` | number | the course's `quiz.passing_percent` (0 when no quiz is configured) |
 | `Quiz.Attempts` | number | how many times `submit_results` has run this session |
 | `Quiz.Reviewing` | true/false | true while answer review is showing (see Retry and answer review) |
 | `Slide.ElapsedMs` | number | the base timeline clock of the current slide in ms |
