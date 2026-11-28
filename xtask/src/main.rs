@@ -9,12 +9,15 @@
 //! `target/hello-course.zip`; also publishes the showcase as SCORM 2004 to
 //! `target/mock-lms/scorm2004/` and `target/showcase-2004.zip`), `perf` (run
 //! the ignored timing tests in release and write `target/perf/report.md`) and
-//! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline).
+//! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline),
+//! `story-schema` (census of `.story` samples) and `story-catalog` (sync or
+//! `--check` the `.story` field catalog).
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod mock_ai;
 mod mock_lrs;
+mod story_catalog;
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -912,6 +915,9 @@ fn main() -> ExitCode {
         "story-schema" => story_schema(std::env::args().skip(2))
             .map_err(|e| eprintln!("story-schema: {e}"))
             .is_ok(),
+        "story-catalog" => story_catalog::run(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-catalog: {e}"))
+            .is_ok(),
         "perf" => perf().map_err(|e| eprintln!("perf: {e}")).is_ok(),
         "mock-lrs" => match parse_port(std::env::args().skip(2)) {
             Ok(port) => mock_lrs::run(port)
@@ -943,11 +949,14 @@ fn main() -> ExitCode {
                 ])
                 && cargo(&["test", "--workspace"])
                 && layers()
+                && story_catalog::run(["--check".to_string()].into_iter())
+                    .map_err(|e| eprintln!("story-catalog: {e}"))
+                    .is_ok()
                 && check_wasm()
         }
         _ => {
             eprintln!(
-                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai|story-schema>"
+                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai|story-schema|story-catalog>"
             );
             false
         }

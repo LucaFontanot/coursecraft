@@ -54,3 +54,6 @@ text content or media, and prints values only when all of these hold:
    letters, digits, `_` or `-`).
 
 Review the diff for anything that looks like content before committing a regenerated census.
+
+After regenerating, run `cargo xtask story-catalog` so the [catalog](../catalog/README.md) gains rows
+for new elements, attributes and values.

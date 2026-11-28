@@ -30,6 +30,9 @@ validation"), so an unusual project still opens.
 
 ## Mapping
 
+The [catalog](catalog/README.md) gives the status of every element, attribute and enum value; this
+table is the overview.
+
 | `.story` | `course.json` | Notes |
 |---|---|---|
 | core properties title | `title` | falls back to the file name |

@@ -1,0 +1,83 @@
+# `.story` field catalog
+
+Every element and attribute the [census](../schema/README.md) found, grouped by area, with what it
+means, how sure we are, and what the importer does with it. Each page opens with a **Features**
+table (what an author builds in the authoring tool, which structures hold it, and how far import
+goes), then the **Fields**, one block per element.
+
+| Page | Area |
+|---|---|
+| [package.md](package.md) | Container parts: content types, relationships, properties, feature manifest, summary |
+| [project.md](project.md) | The story part: variables, scenes, media library, menu, project settings, publish and LMS settings |
+| [player.md](player.md) | Player settings: controls, colours, text labels, menus, resources |
+| [slides.md](slides.md) | Slides, layers, transitions, player navigation per slide |
+| [objects.md](objects.md) | Objects, geometry, fills, lines, colours, media, inputs, vectors |
+| [text.md](text.md) | Rich text documents, paragraphs, placeholders' plain text |
+| [states.md](states.md) | Object states and backgrounds |
+| [timeline.md](timeline.md) | Timeline, object timing, animations, motion paths |
+| [triggers.md](triggers.md) | Triggers, events, actions, parameters, conditions |
+| [questions.md](questions.md) | Questions, choices, scoring, feedback, results, banks |
+| [masters.md](masters.md) | Masters, layouts, placeholders, theme colours and fonts |
+
+## Reading a row
+
+| Column | Meaning |
+|---|---|
+| Field | `(element)` for the element itself, `` `@attr` `` for an attribute, `(text)` for its text, `` `@attr` = `value` `` for one value of a token enum |
+| Seen | Uses, then projects (in brackets), across the census sample set |
+| Kinds | Value kinds and numeric range; for a value row, what appears with that value (`<child>@attr`, `@attr`) |
+| Meaning | Our reading, in our own words |
+| Mark | ✅ confirmed · 🟡 observed, meaning inferred · ❓ unknown (see the [format notes](../README.md#confidence-markers)) |
+| Status | What `coursecraft-story` does with it (below) |
+
+| Status | Meaning |
+|---|---|
+| `mapped` | Becomes course data (the Meaning names the `course.json` field after →) |
+| `parsed` | Read and used (ids, references, choices between branches) but not stored as such |
+| `reported` | Recognised; the import report says it was left out |
+| `ignored` | Not read by the importer |
+| `unreviewed` | The importer's code names it, but nobody has reviewed the row yet |
+
+A value row that is `ignored` while its field is `mapped` means the importer reads the field but
+treats that value as the default. A row with no Meaning and ❓ has not been studied yet; the
+summary counts them under "To study".
+
+## Keeping it in step
+
+`cargo xtask story-catalog` rewrites every page's **Fields** section from `schema/census.json`.
+It keeps the Meaning, Mark and Status cells, adds rows for new elements, attributes and values
+(new elements go to `unsorted.md` until someone moves the block to its page), drops rows the census
+no longer has, and refreshes the summary below. Everything above `## Fields` is hand-written and
+kept as it is.
+
+`cargo xtask story-catalog --check` runs in `cargo xtask ci`. It fails when a page is out of date,
+when a Mark or Status is not one of the above, or when a row says `mapped` or `parsed` but the
+importer's code (`crates/story/src`, except the census and tests) never names the element and the
+attribute. Names are found as string literals, as DrawingML preset names for shape elements, or in
+this list of names the importer reaches without spelling them: a part's root, every child of a
+list (timing contexts, palette slots), and the relationships the package reader follows:
+
+<!-- read-without-name: sld layout master story Document Properties tmCtx paraTmCtx sndTmCtx txtTmCtx vidTmCtx accent1 accent2 accent3 accent4 accent5 accent6 dk1 dk2 lt1 lt2 hlink folHlink custom1 custom2 control1 correct incorrect Relationships Relationship Id Target Type -->
+
+The check is coarse: a name like `type` is also a JSON key in the importer. It catches a row that
+claims more than the code can do, not every mistake.
+
+## Summary
+
+<!-- summary -->
+
+| Page | Elements | Rows | mapped | parsed | reported | ignored | unreviewed | ✅ | 🟡 | ❓ | To study |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| [masters.md](masters.md) | 43 | 336 | 65 | 17 | 0 | 254 | 0 | 85 | 119 | 132 | 102 |
+| [objects.md](objects.md) | 143 | 1457 | 345 | 90 | 2 | 1020 | 0 | 427 | 116 | 914 | 895 |
+| [package.md](package.md) | 42 | 218 | 0 | 8 | 0 | 210 | 0 | 31 | 160 | 27 | 27 |
+| [player.md](player.md) | 91 | 312 | 0 | 0 | 0 | 312 | 0 | 0 | 1 | 311 | 311 |
+| [project.md](project.md) | 100 | 339 | 9 | 15 | 0 | 315 | 0 | 65 | 148 | 126 | 126 |
+| [questions.md](questions.md) | 33 | 494 | 41 | 17 | 6 | 430 | 0 | 60 | 240 | 194 | 186 |
+| [slides.md](slides.md) | 18 | 145 | 22 | 8 | 0 | 115 | 0 | 36 | 79 | 30 | 0 |
+| [states.md](states.md) | 7 | 79 | 4 | 2 | 0 | 73 | 0 | 8 | 60 | 11 | 0 |
+| [text.md](text.md) | 24 | 126 | 49 | 0 | 0 | 77 | 0 | 48 | 3 | 75 | 75 |
+| [timeline.md](timeline.md) | 34 | 381 | 134 | 10 | 20 | 217 | 0 | 137 | 216 | 28 | 28 |
+| [triggers.md](triggers.md) | 30 | 268 | 78 | 24 | 24 | 142 | 0 | 105 | 153 | 10 | 0 |
+| **Total** | 565 | 4155 | 747 | 191 | 52 | 3165 | 0 | 1002 | 1295 | 1858 | 1750 |
+<!-- /summary -->

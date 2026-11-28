@@ -329,18 +329,14 @@ fn action_json(
 /// The media object a play / pause / stop action names: the first reference in its
 /// `audio` or `video` element.
 fn media_target(data: &El) -> Option<&str> {
-    for child in ["audio", "video"] {
-        if let Some(el) = data.child(child) {
-            for (k, _) in &el.attrs {
-                if k.ends_with('G')
-                    && let Some(g) = guid(el, k)
-                {
-                    return Some(g);
-                }
-            }
-        }
-    }
-    None
+    ["audio", "video"]
+        .into_iter()
+        .filter_map(|child| data.child(child))
+        .find_map(|el| {
+            ["playG", "pauseG", "stopG"]
+                .into_iter()
+                .find_map(|attr| guid(el, attr))
+        })
 }
 
 fn set_variable(cx: &mut Ctx<'_>, other: Option<&El>) -> Res<Value> {

@@ -31,7 +31,7 @@ a complete map, and they come before new import features:
 | Step | Goal | Status |
 |---|---|---|
 | **S1 Census** | Measure every element, attribute, value kind and enum value across the sample set, including which parameters each enum value uses (`cargo xtask story-schema`, [schema/](schema/README.md)) | ✅ built |
-| **S2 Catalog** | One page per area (package, project, slide and layer, shapes and geometry, text, states, timeline and animation, triggers and conditions, questions, masters and layouts, media) documenting every field with its meaning, confidence mark and status: `mapped`, `parsed`, `reported` or `ignored`; a check keeps the catalog in step with the census and the code | not started |
+| **S2 Catalog** | One page per area (package, project, slide and layer, shapes and geometry, text, states, timeline and animation, triggers and conditions, questions, masters and layouts, media) documenting every field with its meaning, confidence mark and status: `mapped`, `parsed`, `reported` or `ignored`; a check keeps the catalog in step with the census and the code | 🟡 built: 11 pages with feature tables and every field's status, checked in CI; 1 810 of 4 155 rows still have no meaning |
 | **S3 Model and parser** | Typed Rust structures per area, read from XML, keeping unknown attributes and children for a lossless writer; no `course.json` knowledge | not started |
 | **S4 Transformers** | One import module per structure, turning the model into the course; today's `convert.rs` and `objects.rs` logic moves there piece by piece, with tests and a local before/after comparison over the samples proving the output does not change | not started |
 
