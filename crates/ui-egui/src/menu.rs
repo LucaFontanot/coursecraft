@@ -1662,7 +1662,8 @@ pub(crate) fn show_object_row_menu(editor: &mut Editor, ui: &mut Ui) {
                 .and_then(|slide| slide.object(id))
         })
         .is_some_and(|(object, _)| {
-            matches!(object.kind, coursecraft_course::ObjectKind::Path { .. })
+            matches!(&object.kind, coursecraft_course::ObjectKind::Path { path }
+                if crate::canvas::path_points_editable(path))
         });
     if path_selected && ui.button("Edit points").clicked() {
         if let Some(id) = editor.selection.object.clone() {

@@ -130,10 +130,13 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
     let need = |ok: bool, reason: &'static str| if ok { Ok(()) } else { Err(reason) };
     match op {
         ContextOp::Frame(_) => need(kind.is_some(), ONE),
-        ContextOp::EditPoints => need(
-            matches!(kind, Some(ObjectKind::Path { .. })),
-            "Select one freeform shape",
-        ),
+        ContextOp::EditPoints => match kind {
+            Some(ObjectKind::Path { path }) => need(
+                crate::canvas::path_points_editable(path),
+                "A vector graphic is moved and resized by its frame",
+            ),
+            _ => Err("Select one freeform shape"),
+        },
         ContextOp::Crop | ContextOp::ResetPicture => need(
             matches!(kind, Some(ObjectKind::Image { .. })),
             "Select one picture",

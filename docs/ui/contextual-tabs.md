@@ -49,7 +49,7 @@ Modes replace the tab strip:
 |---|---|---|---|---|---|
 | Insert Shapes | shape gallery | G | `object.add` `{shape}` | ✅ | `shape_gallery.rs` |
 | | Change Shape | SS | `object.update` `{shape}` | ⛔ | keep size and format, change geometry |
-| | Edit Points | S | `ContextOp::EditPoints` | ✅ | a freeform (path) selected |
+| | Edit Points | S | `ContextOp::EditPoints` | ✅ | a freeform (path) selected; not a `bezier` path (an imported vector graphic), which is moved and resized by its frame |
 | | Text Box | S | `object.add` `{text}` | ✅ | |
 | Shape Styles ↘ | style gallery | G | `object.apply_style` | ✅ | drawn disabled until the galleries; ↘ opens the Shape Style panel |
 | | Shape Fill | SS | `object.set_fill_style` | ✅ | opens the Shape Style panel at Fill |

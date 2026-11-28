@@ -632,9 +632,30 @@ fn start_table_cell_edit(editor: &mut Editor, object_id: &str, row: usize, colum
     editor.ui.inline_edit_live_rect = None;
 }
 
-/// Enter point editing for a path object.
+/// Whether a path's points can be edited one by one. A `bezier` path (an imported
+/// vector graphic) mixes control points with its outline, so it is only moved and
+/// resized by its frame.
+#[must_use]
+pub fn path_points_editable(path: &coursecraft_course::Path) -> bool {
+    path.style != PathStyle::Bezier
+}
+
+/// Enter point editing for a path object. A path whose points are not editable is
+/// only selected.
 pub fn start_path_edit(editor: &mut Editor, object_id: &str) {
     editor.selection.set_many([object_id.to_owned()]);
+    let editable = editor
+        .session
+        .course
+        .slide(&editor.selection.slide)
+        .and_then(|slide| slide.object(object_id))
+        .is_some_and(|(object, _)| {
+            matches!(&object.kind, ObjectKind::Path { path } if path_points_editable(path))
+        });
+    if !editable {
+        editor.ui.path_edit = None;
+        return;
+    }
     editor.ui.path_edit = Some(PathEdit::new(
         editor.selection.slide.clone(),
         object_id.to_owned(),

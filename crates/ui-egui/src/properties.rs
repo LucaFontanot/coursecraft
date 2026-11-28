@@ -9378,7 +9378,16 @@ fn show_object_properties(
             let base_kind = serde_json::to_value(&obj.kind).unwrap_or(Json::Null);
             inspector_row(ui, "Points", |ui| {
                 ui.label(format!("{}", path.points.len()));
-                if ui.button("Edit points").clicked() {
+                if ui
+                    .add_enabled(
+                        crate::canvas::path_points_editable(path),
+                        egui::Button::new("Edit points"),
+                    )
+                    .on_disabled_hover_text(tl!(
+                        "A vector graphic is moved and resized by its frame"
+                    ))
+                    .clicked()
+                {
                     edit_points_requested = true;
                 }
             });

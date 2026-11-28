@@ -742,3 +742,26 @@ fn t5_8_placement_tool_shows_status_hint_and_escape_disarms_without_clearing_sel
         "Esc disarming placement tool must not clear existing selection"
     );
 }
+
+#[test]
+fn a_bezier_vector_is_selected_by_its_frame_not_its_points() {
+    let mut course = multi_scene_long_titles_course();
+    if let Some(obj) = course
+        .scenes
+        .iter_mut()
+        .flat_map(|s| s.slides.iter_mut())
+        .flat_map(|s| s.objects.iter_mut())
+        .find(|o| o.id == "obj_path")
+        && let ObjectKind::Path { path } = &mut obj.kind
+    {
+        path.style = coursecraft_course::PathStyle::Bezier;
+    }
+    let mut h = TestHarness::new(course);
+    crate::canvas::start_path_edit(&mut h.editor, "obj_path");
+    h.idle_frame();
+    assert_eq!(h.editor.selection.object.as_deref(), Some("obj_path"));
+    assert!(
+        h.editor.ui.path_edit.is_none(),
+        "no point editing: the control points are not handles"
+    );
+}
