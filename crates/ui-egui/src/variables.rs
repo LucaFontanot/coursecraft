@@ -138,7 +138,9 @@ pub fn show_variables_tab(
                 .fill(egui::Color32::TRANSPARENT);
             add_clicked = ui
                 .add_enabled(name_valid, add_btn)
-                .on_disabled_hover_text(name_error.unwrap_or("Enter a unique variable name"))
+                .on_disabled_hover_text(
+                    name_error.unwrap_or_else(|| tl!("Enter a unique variable name")),
+                )
                 .clicked();
         }
         if name_valid && (add_clicked || enter_pressed) {
@@ -194,14 +196,15 @@ pub fn show_variables_tab(
                         variable_name_error(trimmed, &vars)
                     };
                     let can_empty_add = empty_add_err.is_none();
-                    let mut empty_add_clicked = false;
-                    ui.add_enabled_ui(can_empty_add, |ui| {
-                        empty_add_clicked = crate::primary_button(ui, "+ Add variable").clicked();
-                    })
-                    .response
-                    .on_disabled_hover_text(
-                        empty_add_err.unwrap_or("Enter a unique variable name"),
-                    );
+                    let empty_add_clicked = ui
+                        .add_enabled_ui(can_empty_add, |ui| {
+                            crate::primary_button(ui, "+ Add variable")
+                        })
+                        .inner
+                        .on_disabled_hover_text(
+                            empty_add_err.unwrap_or_else(|| tl!("Enter a unique variable name")),
+                        )
+                        .clicked();
                     if can_empty_add && empty_add_clicked {
                         let name = if trimmed.is_empty() {
                             "var1".to_owned()
@@ -337,22 +340,22 @@ fn variable_name_error(
     vars: &[coursecraft_course::VariableDef],
 ) -> Option<&'static str> {
     if trimmed.is_empty() {
-        return Some("Enter a unique variable name");
+        return Some(tl!("Enter a unique variable name"));
     }
     if trimmed.len() > 128 {
-        return Some("Variable name must be 128 characters or fewer");
+        return Some(tl!("Variable name must be 128 characters or fewer"));
     }
     if !trimmed
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
     {
-        return Some("Use only letters, numbers, '_' or '-'");
+        return Some(tl!("Use only letters, numbers, '_' or '-'"));
     }
     if coursecraft_course::builtin_variable_kind(trimmed).is_some() {
-        return Some("That name is reserved for a built-in variable");
+        return Some(tl!("That name is reserved for a built-in variable"));
     }
     if vars.iter().any(|v| v.name == trimmed) {
-        return Some("Enter a unique variable name");
+        return Some(tl!("Enter a unique variable name"));
     }
     None
 }

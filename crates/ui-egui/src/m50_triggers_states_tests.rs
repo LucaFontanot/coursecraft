@@ -113,21 +113,80 @@ fn m50_s2_triggers_tab_keeps_execution_order_and_allows_up_down_when_selected() 
         .y;
     assert!(y1 < y2 && y2 < y3, "y1={y1} y2={y2} y3={y3}");
 
-    // Click the middle row to show action buttons, then click Move trigger up (ArrowUp).
+    // Verify row numbers stay in execution order (1., 2., 3.).
+    let n1 = h.find_text("1.").expect("row number 1.").y;
+    let n2 = h.find_text("2.").expect("row number 2.").y;
+    let n3 = h.find_text("3.").expect("row number 3.").y;
+    assert!(n1 < n2 && n2 < n3, "n1={n1} n2={n2} n3={n3}");
+
+    // Hover the middle row to show action buttons, then click Move trigger up (ArrowUp).
     let row2_pos = h
         .find_text("Resume timeline when the user clicks Second")
         .expect("row 2");
     h.hover_at(row2_pos);
+    let up_pos = h
+        .find_icon(coursecraft_render::Icon::ArrowUp)
+        .expect("Move trigger up icon should appear for middle row");
+    h.click_at(up_pos);
     h.idle_frame();
-    if let Some(up_pos) = h.find_icon(coursecraft_render::Icon::ArrowUp) {
-        h.click_at(up_pos);
-        h.idle_frame();
-        assert_eq!(
-            h.editor.session.course.slide("s1").unwrap().triggers[0].action,
-            Action::ResumeTimeline,
-            "middle row should move up past unselected row"
-        );
-    }
+    assert_eq!(
+        h.editor.session.course.slide("s1").unwrap().triggers[0].action,
+        Action::ResumeTimeline,
+        "middle row should move up past unselected row"
+    );
+
+    // Move it back down (ArrowDown) past the unselected row.
+    let row0_pos = h
+        .find_text("Resume timeline when the user clicks Second")
+        .expect("moved row at index 0");
+    h.hover_at(row0_pos);
+    let down_pos = h
+        .find_icon(coursecraft_render::Icon::ArrowDown)
+        .expect("Move trigger down icon should appear");
+    h.click_at(down_pos);
+    h.idle_frame();
+    assert_eq!(
+        h.editor.session.course.slide("s1").unwrap().triggers[1].action,
+        Action::ResumeTimeline,
+        "selected row should move down past unselected row"
+    );
+
+    // Hovering a trigger row label (enabled and disabled) shows the full description tooltip.
+    let enabled_pos = h
+        .find_text("Pause timeline when the user clicks First")
+        .expect("enabled row");
+    h.hover_at(enabled_pos);
+    let enabled_tip = h
+        .probe_tooltip(enabled_pos)
+        .expect("hovering enabled trigger label should show full description tooltip");
+    assert!(
+        enabled_tip.contains("Pause timeline when the user clicks First"),
+        "unexpected enabled tooltip: {enabled_tip:?}"
+    );
+
+    // Double-clicking the label still opens the trigger editor (hover tooltip doesn't swallow clicks).
+    h.double_click_at(enabled_pos);
+    h.idle_frame();
+    assert!(
+        h.editor.ui.trigger_form.is_some(),
+        "double-clicking trigger label should open the trigger editor"
+    );
+    h.editor.ui.trigger_form = None;
+
+    // Also verify disabled row tooltip (move pointer away first so clicking resets hover).
+    h.editor.session.course.scenes[0].slides[0].triggers[0].disabled = true;
+    h.hover_at(egui::pos2(0.0, 0.0));
+    let disabled_pos = h
+        .find_text("Pause timeline when the user clicks First")
+        .expect("disabled row");
+    h.hover_at(disabled_pos);
+    let disabled_tip = h
+        .probe_tooltip(disabled_pos)
+        .expect("hovering disabled trigger label should show full description tooltip");
+    assert!(
+        disabled_tip.contains("Pause timeline when the user clicks First"),
+        "unexpected disabled tooltip: {disabled_tip:?}"
+    );
 }
 
 #[test]
@@ -267,6 +326,32 @@ fn m50_s2_layer_empty_state_and_dynamic_bool_checkbox_labels() {
         h.find_text("true / false").is_none(),
         "static 'true / false' label must be gone"
     );
+
+    // Flip to false and also enable a Compare bool condition to check both dynamic labels.
+    if let Some(ref mut f) = h.editor.ui.trigger_form {
+        f.set_var_val_bool = false;
+        f.condition_enabled = true;
+        f.condition_root = crate::triggers::ConditionNode::Compare {
+            variable: "flag".into(),
+            op: coursecraft_course::CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        };
+    }
+    h.idle_frame();
+    h.idle_frame();
+
+    assert!(
+        h.find_text("False").is_some(),
+        "expected dynamic 'False' label for SetVariable"
+    );
+    assert!(
+        h.find_text("True").is_some(),
+        "expected dynamic 'True' label for Compare condition"
+    );
+    assert!(
+        h.find_text("true / false").is_none(),
+        "static 'true / false' label must be gone in Compare condition too"
+    );
 }
 
 #[test]
@@ -287,8 +372,8 @@ fn m50_s2_media_and_marker_pickers_filter_and_timer_remaining_listed() {
                     "objects": [
                         {
                             "id": "btn1",
-                            "name": "Plain Button",
-                            "kind": { "type": "button", "label": "Plain Button", "fill": "#2F6FEB" },
+                            "name": "Plain Button Object",
+                            "kind": { "type": "button", "label": "CanvasBtn", "fill": "#2F6FEB" },
                             "frame": { "x": 10, "y": 10, "w": 100, "h": 40 }
                         },
                         {
@@ -338,31 +423,123 @@ fn m50_s2_media_and_marker_pickers_filter_and_timer_remaining_listed() {
     let updated = h.editor.ui.trigger_form.as_ref().unwrap();
     assert_eq!(updated.media_object, "aud1");
     assert_eq!(updated.event_object, "mrk1");
+
+    // Open PlayMedia combo and verify Plain Button Object is filtered out.
+    let plain_before = h.find_texts("Plain Button Object").len();
+    let media_combo = h
+        .find_text("Narration Audio")
+        .expect("PlayMedia combo selected text");
+    h.click_at(media_combo);
+    h.idle_frame();
     assert_eq!(
-        coursecraft_course::timer_remaining_variable("tmr1"),
-        "Timer.tmr1.Remaining"
+        h.find_texts("Plain Button Object").len(),
+        plain_before,
+        "PlayMedia dropdown must exclude non-media objects"
+    );
+    // Close popup by clicking combo again.
+    h.click_at(media_combo);
+    h.idle_frame();
+
+    // Open MarkerOpened combo and verify Plain Button Object is filtered out.
+    let marker_combo = h
+        .find_text("Info Marker")
+        .expect("MarkerOpened combo selected text");
+    h.click_at(marker_combo);
+    h.idle_frame();
+    assert_eq!(
+        h.find_texts("Plain Button Object").len(),
+        plain_before,
+        "MarkerOpened dropdown must exclude non-marker objects"
+    );
+    h.click_at(marker_combo);
+    h.idle_frame();
+
+    // MediaEnds auto-selects valid media when event_object is a non-media button.
+    if let Some(ref mut f) = h.editor.ui.trigger_form {
+        f.event_tag = EventKindTag::MediaEnds;
+        f.event_object = "btn1".into();
+    }
+    h.idle_frame();
+    assert_eq!(
+        h.editor.ui.trigger_form.as_ref().unwrap().event_object,
+        "aud1",
+        "MediaEnds should auto-select first valid media object"
     );
 
-    // Ensure Timer.tmr1.Remaining is accepted in a Compare condition and keeps Number ops.
-    let cond = coursecraft_course::Condition::Compare {
-        variable: "Timer.tmr1.Remaining".into(),
-        op: coursecraft_course::CmpOp::Le,
-        value: ValueSource::Constant(Value::Number(0.0)),
-    };
-    let trig = Trigger {
-        when: Event::VariableChanges {
+    // VariableChanges defaults to and lists Timer.tmr1.Remaining when no custom vars exist.
+    if let Some(ref mut f) = h.editor.ui.trigger_form {
+        f.event_tag = EventKindTag::VariableChanges;
+        f.event_var.clear();
+        f.condition_enabled = true;
+        f.condition_root = crate::triggers::ConditionNode::Compare {
             variable: "Timer.tmr1.Remaining".into(),
-        },
-        condition: Some(cond),
-        action: Action::PauseTimeline,
-        disabled: false,
-    };
-    let s = describe_with_course(
-        &trig,
-        h.editor.session.course.slide("s1").unwrap(),
-        &h.editor.session.course,
+            op: coursecraft_course::CmpOp::Le,
+            value: ValueSource::Constant(Value::Number(5.0)),
+        };
+    }
+    h.idle_frame();
+    h.idle_frame();
+
+    let updated = h.editor.ui.trigger_form.as_ref().unwrap();
+    assert_eq!(
+        updated.event_var, "Timer.tmr1.Remaining",
+        "VariableChanges should pick Timer.tmr1.Remaining"
     );
-    assert!(s.contains("Timer.tmr1.Remaining"), "got: {s}");
+    assert!(
+        matches!(
+            updated.condition_root,
+            crate::triggers::ConditionNode::Compare {
+                op: coursecraft_course::CmpOp::Le,
+                ..
+            }
+        ),
+        "Timer.tmr1.Remaining in Compare must resolve as Number and keep <= op"
+    );
+
+    // SetVariable source picker lists Timer.tmr1.Remaining; target picker does not.
+    h.editor.session.course.variables.push(VariableDef {
+        name: "rem".into(),
+        value: Value::Number(0.0),
+    });
+    if let Some(ref mut f) = h.editor.ui.trigger_form {
+        f.action_tag = ActionTag::SetVariable;
+        f.set_var_name = "rem".into();
+        f.set_var_op = VarOp::Assign;
+        f.set_var_use_var = true;
+        f.set_var_src_var = "Course.SlideNumber".into();
+        f.event_tag = EventKindTag::Click;
+        f.condition_enabled = false;
+    }
+    h.idle_frame();
+    let target_combo = h.find_text("rem").expect("SetVariable target combo");
+    h.click_at(target_combo);
+    h.idle_frame();
+    assert!(
+        h.find_text("Timer.tmr1.Remaining").is_none(),
+        "SetVariable target combo must NOT list read-only Timer.tmr1.Remaining"
+    );
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
+
+    let src_combo = h
+        .find_text("Course.SlideNumber")
+        .expect("SetVariable source combo");
+    h.click_at(src_combo);
+    h.idle_frame();
+    let popup_item = h
+        .find_text("Course.TotalSlides")
+        .expect("SetVariable source popup should list built-ins");
+    h.scroll_over(popup_item, -600.0);
+    h.idle_frame();
+    let timer_item = h
+        .find_text("Timer.tmr1.Remaining")
+        .expect("SetVariable source combo must list Timer.tmr1.Remaining");
+    h.click_at(timer_item);
+    h.idle_frame();
+    assert_eq!(
+        h.editor.ui.trigger_form.as_ref().unwrap().set_var_src_var,
+        "Timer.tmr1.Remaining"
+    );
 }
 
 #[test]
@@ -439,12 +616,42 @@ fn m50_s2_variables_add_rejects_spaces_without_wiping_input() {
             .is_some(),
         "inline validation hint should appear for space in variable name"
     );
-    if let Some(add_pos) = h.find_text("+ Add") {
-        h.click_at(add_pos);
-        h.idle_frame();
-    }
+    let add_pos = h.find_text("+ Add").expect("+ Add button should exist");
+    h.click_at(add_pos);
+    h.idle_frame();
     assert_eq!(h.editor.ui.variables.new_name, "bad name");
     assert_eq!(h.editor.session.course.variables.len(), 1);
+
+    // Built-in names and over-length names are also rejected without clearing.
+    h.editor.ui.variables.new_name = "a".repeat(129);
+    h.idle_frame();
+    assert!(
+        h.find_text("Variable name must be 128 characters or fewer")
+            .is_some(),
+        "over-length variable name should show length hint"
+    );
+    let add_pos = h.find_text("+ Add").expect("+ Add button");
+    h.click_at(add_pos);
+    h.idle_frame();
+    assert_eq!(h.editor.ui.variables.new_name.len(), 129);
+    assert_eq!(h.editor.session.course.variables.len(), 1);
+
+    // Empty-state "+ Add variable" button also blocks invalid names without wiping input.
+    h.editor.session.course.variables.clear();
+    h.editor.ui.variables.new_name = "bad name".into();
+    h.idle_frame();
+    h.idle_frame();
+    let empty_add_pos = h
+        .find_text("+ Add variable")
+        .expect("empty-state + Add variable button");
+    let tip = h
+        .probe_tooltip(empty_add_pos)
+        .expect("disabled empty-state + Add variable button should show validation tooltip");
+    assert_eq!(tip, "Use only letters, numbers, '_' or '-'");
+    h.click_at(empty_add_pos);
+    h.idle_frame();
+    assert_eq!(h.editor.ui.variables.new_name, "bad name");
+    assert!(h.editor.session.course.variables.is_empty());
 }
 
 #[test]

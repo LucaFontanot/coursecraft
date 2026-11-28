@@ -2211,6 +2211,7 @@ pub fn show_triggers_tab(
                             ui.scroll_to_rect(row_rect, Some(egui::Align::Center));
                         }
 
+                        let mut warn_hovered = false;
                         ui.scope_builder(egui::UiBuilder::new().max_rect(row_rect), |ui| {
                             ui.horizontal_centered(|ui| {
                                 ui.add_space(coursecraft_render::SPACE_SM);
@@ -2236,14 +2237,16 @@ pub fn show_triggers_tab(
                                         .map(|i| i.message.as_str())
                                         .collect::<Vec<_>>()
                                         .join("\n");
-                                    ui.label(
-                                        coursecraft_render::icon(
-                                            coursecraft_render::Icon::Warning,
-                                            coursecraft_render::ICON_SM,
+                                    let warn_resp = ui
+                                        .label(
+                                            coursecraft_render::icon(
+                                                coursecraft_render::Icon::Warning,
+                                                coursecraft_render::ICON_SM,
+                                            )
+                                            .color(icon_color),
                                         )
-                                        .color(icon_color),
-                                    )
-                                    .on_hover_text(tooltip);
+                                        .on_hover_text(tooltip);
+                                    warn_hovered = warn_resp.contains_pointer();
                                 }
                                 let text_max_w = if show_actions {
                                     (ui.available_width() - 180.0).max(80.0)
@@ -2261,8 +2264,7 @@ pub fn show_triggers_tab(
                                                 )
                                                 .truncate()
                                                 .selectable(false),
-                                            )
-                                            .on_hover_text(&desc);
+                                            );
                                             ui.add(
                                                 egui::Label::new(
                                                     coursecraft_render::small("Off")
@@ -2275,8 +2277,7 @@ pub fn show_triggers_tab(
                                                 egui::Label::new(RichText::new(&desc).strong())
                                                     .truncate()
                                                     .selectable(false),
-                                            )
-                                            .on_hover_text(&desc);
+                                            );
                                         }
                                     },
                                 );
@@ -2459,6 +2460,9 @@ pub fn show_triggers_tab(
                                 );
                             });
                         });
+                        if !warn_hovered {
+                            row_resp.on_hover_text(&desc);
+                        }
                         ui.advance_cursor_after_rect(row_rect);
                         });
                     }
@@ -3449,6 +3453,14 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
             }
         }
         EventKindTag::VariableChanges => {
+            if form.event_var.is_empty() {
+                form.event_var = course
+                    .variables
+                    .first()
+                    .map(|v| v.name.clone())
+                    .or_else(|| slide_timer_remaining_vars(slide).into_iter().next())
+                    .unwrap_or_default();
+            }
             trigger_row(ui, "Variable", |ui| {
                 tall_combo(ui, "event_var_combo")
                     .selected_text(&form.event_var)
