@@ -277,6 +277,9 @@ pub struct Prefs {
     /// Check GitHub on startup for a newer desktop version (craft-update's check at start).
     #[serde(default = "default_true")]
     pub auto_check_updates: bool,
+    /// Preview gallery and picker choices live on the slide when hovering.
+    #[serde(default = "default_true")]
+    pub preview_choices_on_hover: bool,
     /// Interface language: `"auto"` follows the system, else a language code.
     #[serde(default = "default_language")]
     pub language: String,
@@ -473,6 +476,7 @@ impl Default for Prefs {
             panel_layout: None,
             performance_mode: PerformanceModePref::default(),
             auto_check_updates: true,
+            preview_choices_on_hover: true,
         }
     }
 }
@@ -680,6 +684,28 @@ mod tests {
             reloaded.recent_commands,
             vec!["ribbon.slide.duplicate", "panel.Triggers"]
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn m50_s9_prefs_preview_choices_on_hover_defaults_true_and_roundtrips() {
+        let dir =
+            std::env::temp_dir().join(format!("coursecraft-prefs-m50s9-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+
+        std::fs::write(dir.join("prefs.json"), r#"{"recent": []}"#).expect("write legacy prefs");
+        let legacy = load_prefs(&dir);
+        assert!(legacy.preview_choices_on_hover);
+
+        let populated = Prefs {
+            preview_choices_on_hover: false,
+            ..Prefs::default()
+        };
+        save_prefs(&dir, &populated).expect("save prefs");
+        let reloaded = load_prefs(&dir);
+        assert!(!reloaded.preview_choices_on_hover);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

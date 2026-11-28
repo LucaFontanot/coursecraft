@@ -376,3 +376,257 @@ fn m50_s8_hover_preview_does_zero_full_course_clones() {
     assert_eq!(crate::guard_counters::course_copies(), 0);
     assert_eq!(crate::guard_counters::canvas_composes(), 0);
 }
+
+fn two_slide_transition_course() -> Course {
+    let mut course = Course::from_json(HELLO_COURSE).expect("hello course parses");
+    let mut s0 = course.scenes[0].slides[0].clone();
+    s0.id = "s0_prev".to_owned();
+    s0.title = "Prev Slide".to_owned();
+    s0.background = Some(Color("#FF0000".to_owned()));
+    s0.objects.clear();
+
+    let mut s1 = course.scenes[0].slides[0].clone();
+    s1.id = "s1_curr".to_owned();
+    s1.title = "Curr Slide".to_owned();
+    s1.background = Some(Color("#FFFFFF".to_owned()));
+    s1.transition = None;
+    course.scenes[0].slides = vec![s0, s1];
+    course
+}
+
+fn collect_rect_bounds(shapes: &[ClippedShape], within: Rect) -> Vec<(Rect, Color32)> {
+    let mut out = Vec::new();
+    for cs in shapes {
+        collect_shape_rect_bounds(&cs.shape, within, &mut out);
+    }
+    out
+}
+
+fn collect_shape_rect_bounds(shape: &Shape, within: Rect, out: &mut Vec<(Rect, Color32)>) {
+    match shape {
+        Shape::Rect(r) if within.intersects(r.rect) && r.fill != Color32::TRANSPARENT => {
+            out.push((r.rect, r.fill));
+        }
+        Shape::Vec(v) => {
+            for s in v {
+                collect_shape_rect_bounds(s, within, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn m50_s9_transition_hover_plays_and_stops_on_leave() {
+    let course = two_slide_transition_course();
+    let mut h = harness_with_ribbon(course);
+    h.editor.selection.slide = "s1_curr".to_owned();
+    h.idle_frame();
+
+    let transitions_tab = find_widget_center(&h, "Transitions").expect("Transitions tab");
+    h.click_at(transitions_tab);
+
+    let canvas_rect = h.central_panel_rect();
+    let base_shapes = h.frame_shapes(Vec::new());
+    let base_fills = collect_rect_fills(&base_shapes, canvas_rect);
+    let prev_red = Color32::from_rgb(0xFF, 0x00, 0x00);
+    assert!(!base_fills.contains(&prev_red));
+
+    let rev_before = h.editor.session.revision;
+    let push_pos = find_widget_center(&h, "Push").expect("Push transition tile");
+    h.hover_at(push_pos);
+    h.advance_time(0.25);
+    let playing_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(push_pos)]);
+    let playing_fills = collect_rect_fills(&playing_shapes, canvas_rect);
+    assert!(
+        playing_fills.contains(&prev_red),
+        "expected previous slide red {prev_red:?} during Push transition hover preview"
+    );
+    assert!(
+        h.editor.ui.hover_preview.play_started_at().is_some(),
+        "expected transition hover preview to record play_started_at"
+    );
+    assert_eq!(h.editor.session.revision, rev_before);
+    assert!(h.editor.session.undo_names().is_empty());
+
+    // Moving pointer away stops immediately.
+    let away = canvas_rect.center();
+    let restored_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(away)]);
+    let restored_fills = collect_rect_fills(&restored_shapes, canvas_rect);
+    assert!(h.editor.ui.hover_preview.play_started_at().is_none());
+    assert!(!restored_fills.contains(&prev_red));
+}
+
+#[test]
+fn m50_s9_transition_hover_respects_reduced_motion_and_lite_profile() {
+    let mut course = two_slide_transition_course();
+    course.scenes[0].slides[1].objects.clear();
+    let mut h = harness_with_ribbon(course);
+    h.editor.selection.slide = "s1_curr".to_owned();
+    h.editor
+        .set_performance_mode(coursecraft_render::PerformanceMode::Standard);
+    h.idle_frame();
+
+    let transitions_tab = find_widget_center(&h, "Transitions").expect("Transitions tab");
+    h.click_at(transitions_tab);
+
+    let canvas_rect = h.central_panel_rect();
+    let base_shapes = h.frame_shapes(Vec::new());
+    let base_white_rect = collect_rect_bounds(&base_shapes, canvas_rect)
+        .into_iter()
+        .find(|(_, c)| *c == Color32::WHITE)
+        .map(|(r, _)| r)
+        .expect("base white slide rect");
+
+    let push_pos = find_widget_center(&h, "Push").expect("Push transition tile");
+
+    // Full motion: Push shifts the white slide rect horizontally.
+    h.hover_at(push_pos);
+    h.advance_time(0.25);
+    let full_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(push_pos)]);
+    let full_white_rect = collect_rect_bounds(&full_shapes, canvas_rect)
+        .into_iter()
+        .find(|(_, c)| *c == Color32::WHITE)
+        .map(|(r, _)| r)
+        .expect("shifted white slide rect in Push");
+    assert!(
+        (full_white_rect.min.x - base_white_rect.min.x).abs() > 1.0
+            || (full_white_rect.width() - base_white_rect.width()).abs() > 1.0
+            || (full_white_rect.height() - base_white_rect.height()).abs() > 1.0,
+        "expected Push to shift/clip slide rect when full motion is enabled: base={base_white_rect:?}, full={full_white_rect:?}"
+    );
+
+    // Leave to reset hover state, then enable reduced motion.
+    let away = canvas_rect.center();
+    h.frame(vec![egui::Event::PointerMoved(away)]);
+    h.editor.set_reduced_motion(true);
+    h.hover_at(push_pos);
+    h.advance_time(0.25);
+    let reduced_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(push_pos)]);
+    let reduced_rects: Vec<_> = collect_rect_bounds(&reduced_shapes, canvas_rect)
+        .into_iter()
+        .filter(|(r, _)| (r.width() - base_white_rect.width()).abs() < 2.0)
+        .collect();
+    assert!(
+        reduced_rects
+            .iter()
+            .all(|(r, _)| (r.min.x - base_white_rect.min.x).abs() < 0.5),
+        "expected reduced_motion to use cross-fade with no horizontal slide shift"
+    );
+
+    // Leave, disable reduced motion, and switch to Lite performance profile.
+    h.frame(vec![egui::Event::PointerMoved(away)]);
+    h.editor.set_reduced_motion(false);
+    h.editor
+        .set_performance_mode(coursecraft_render::PerformanceMode::Lite);
+    h.hover_at(push_pos);
+    h.advance_time(0.25);
+    let lite_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(push_pos)]);
+    let lite_rects: Vec<_> = collect_rect_bounds(&lite_shapes, canvas_rect)
+        .into_iter()
+        .filter(|(r, _)| (r.width() - base_white_rect.width()).abs() < 2.0)
+        .collect();
+    assert!(
+        lite_rects
+            .iter()
+            .all(|(r, _)| (r.min.x - base_white_rect.min.x).abs() < 0.5),
+        "expected Lite profile to use reduced-motion fade with no horizontal slide shift"
+    );
+}
+
+#[test]
+fn m50_s9_preference_off_disables_all_hover_previews() {
+    let mut course = two_slide_transition_course();
+    let template_text = Course::from_json(HELLO_COURSE)
+        .expect("hello course parses")
+        .scenes[0]
+        .slides[0]
+        .objects
+        .iter()
+        .find(|o| matches!(o.kind, ObjectKind::Text { .. }))
+        .expect("hello-course has a text object")
+        .clone();
+    let mut t1 = template_text;
+    t1.id = "pref_t1".to_owned();
+    course.scenes[0].slides[1].objects = vec![t1];
+    course.scenes[0].slides[1].background = None;
+    course.theme.background = Color("#FFFFFF".to_owned());
+    course.text_styles.push(NamedTextStyle {
+        id: "red_style".to_owned(),
+        name: "Bright Red".to_owned(),
+        style: TextStyle {
+            color: Color("#FF0000".to_owned()),
+            size: 28.0,
+            bold: true,
+            ..TextStyle::default()
+        },
+        paragraphs: None,
+    });
+
+    let mut h = harness_with_ribbon(course);
+    h.editor.selection.slide = "s1_curr".to_owned();
+    h.editor.selection.set_many(["pref_t1".to_owned()]);
+    h.idle_frame();
+
+    // Toggle "Preview choices on hover" off in Preferences and verify EditorRequest.
+    h.editor.open_preferences();
+    h.idle_frame();
+    h.idle_frame();
+    let toggle_pos = h
+        .find_text("Preview choices on hover")
+        .expect("Preview choices on hover checkbox");
+    let reqs = h.click_at_requests(toggle_pos);
+    assert!(!h.editor.ui.prefs.preview_choices_on_hover);
+    assert!(
+        reqs.contains(&crate::EditorRequest::SetPreviewOnHover(false)),
+        "expected SetPreviewOnHover(false), got {reqs:?}"
+    );
+    h.editor.ui.prefs.open = false;
+    h.idle_frame();
+
+    let canvas_rect = h.central_panel_rect();
+    let red = Color32::from_rgb(0xFF, 0x00, 0x00);
+    let lagoon_bg = Color32::from_rgb(0xF4, 0xFB, 0xFB);
+
+    // 1. Themes hover is suppressed.
+    let design_tab = find_widget_center(&h, "Design").expect("Design tab");
+    h.click_at(design_tab);
+    let lagoon_pos = find_widget_center(&h, "Lagoon").expect("Lagoon theme tile");
+    h.hover_at(lagoon_pos);
+    h.advance_time(0.25);
+    let theme_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(lagoon_pos)]);
+    assert!(!collect_rect_fills(&theme_shapes, canvas_rect).contains(&lagoon_bg));
+
+    // 2. Text Styles hover is suppressed.
+    let home_tab = find_widget_center(&h, "Home").expect("Home tab");
+    h.click_at(home_tab);
+    let text_styles_btn = find_widget_center(&h, "Text Styles").expect("Text Styles button");
+    h.click_at(text_styles_btn);
+    h.idle_frame();
+    let style_pos = find_widget_center(&h, "Bright Red").expect("Bright Red style item");
+    h.hover_at(style_pos);
+    h.advance_time(0.25);
+    let style_shapes = h.frame_shapes(vec![egui::Event::PointerMoved(style_pos)]);
+    assert!(!collect_canvas_text_colors(&style_shapes, canvas_rect).contains(&red));
+    // Close the Text Styles popup before clicking the next ribbon tab.
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
+
+    // 3. Transitions hover is suppressed.
+    let transitions_tab = find_widget_center(&h, "Transitions").expect("Transitions tab");
+    h.click_at(transitions_tab);
+    let push_pos = find_widget_center(&h, "Push").expect("Push transition tile");
+    h.hover_at(push_pos);
+    h.advance_time(0.25);
+    h.frame(vec![egui::Event::PointerMoved(push_pos)]);
+    assert!(h.editor.ui.hover_preview.play_started_at().is_none());
+
+    // 4. Animations hover is suppressed.
+    let anim_tab = find_widget_center(&h, "Animations").expect("Animations tab");
+    h.click_at(anim_tab);
+    let fade_pos = find_widget_center(&h, "Fade in").expect("Fade in entrance tile");
+    h.hover_at(fade_pos);
+    h.advance_time(0.25);
+    h.frame(vec![egui::Event::PointerMoved(fade_pos)]);
+    assert!(!h.editor.ui.anim_preview.is_playing());
+}

@@ -167,5 +167,5 @@ pub use text_layout::{
 pub use ticker::Ticker;
 pub use view::{
     LIGHTBOX_BACKDROP, LIGHTBOX_FADE_SECONDS, LIGHTBOX_SCALE, PointerState, SlideView, ValueDrag,
-    hit_test, lightbox_box_rect, lightbox_close_rect,
+    hit_test, lightbox_box_rect, lightbox_close_rect, paint_transition,
 };

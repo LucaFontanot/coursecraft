@@ -422,6 +422,7 @@ impl EditorApp {
         editor.set_automation_available(true);
         editor.set_updates_available(true);
         editor.set_auto_check_updates(prefs.auto_check_updates);
+        editor.set_preview_choices_on_hover(prefs.preview_choices_on_hover);
         editor.set_agent_exe_path(
             std::env::current_exe()
                 .ok()
@@ -1651,6 +1652,7 @@ impl EditorApp {
             }
             EditorRequest::CheckForUpdates => self.updates.request_check(),
             EditorRequest::SetAutoCheckUpdates(enabled) => self.set_auto_check_updates(enabled),
+            EditorRequest::SetPreviewOnHover(enabled) => self.set_preview_choices_on_hover(enabled),
         }
     }
 
@@ -2385,6 +2387,14 @@ impl EditorApp {
     fn set_auto_check_updates(&mut self, enabled: bool) {
         self.prefs.auto_check_updates = enabled;
         self.editor.set_auto_check_updates(enabled);
+        self.save_prefs();
+    }
+
+    /// Persist whether hovering gallery and picker choices previews them live on the slide.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn set_preview_choices_on_hover(&mut self, enabled: bool) {
+        self.prefs.preview_choices_on_hover = enabled;
+        self.editor.set_preview_choices_on_hover(enabled);
         self.save_prefs();
     }
 }
@@ -3632,7 +3642,7 @@ impl EditorApp {
                     EditorRequest::SaveImage { .. } => {
                         self.editor.set_status("Saving works in the desktop app.");
                     }
-                    EditorRequest::SetRecentCommands(_) => {}
+                    EditorRequest::SetRecentCommands(_) | EditorRequest::SetPreviewOnHover(_) => {}
                     _ => {}
                 }
             }

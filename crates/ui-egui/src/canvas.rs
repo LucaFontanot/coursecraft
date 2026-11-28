@@ -8626,6 +8626,10 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                 });
         let media_fp = canvas_media_fingerprint(&editor.media);
         let (now, pass) = (ui.input(|i| i.time), ui.ctx().cumulative_pass_nr());
+        editor
+            .ui
+            .hover_preview
+            .set_enabled(editor.ui.prefs.preview_choices_on_hover);
         let active_hover = editor
             .ui
             .hover_preview
@@ -9084,15 +9088,68 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
         let base_view_items = animated.as_deref().unwrap_or(items);
         let live_view_items_owned = apply_inline_edit_live_rect(editor, base_view_items);
         let view_items = live_view_items_owned.as_deref().unwrap_or(base_view_items);
-        paint(
-            &painter,
-            &t,
-            view_items,
-            Highlight::default(),
-            Some((&mut editor.media_cache, &source)),
-            theme,
-            slide_bg,
-        );
+        if let Some(crate::hover_preview::HoverTarget::Transition(Some(effect))) =
+            active_hover.as_ref()
+        {
+            let duration_ms = editor
+                .session
+                .course
+                .slide(&editor.selection.slide)
+                .and_then(|s| s.transition.as_ref())
+                .map_or(600, |tr| tr.duration_ms)
+                .clamp(200, 3_000);
+            let play_started_at = editor.ui.hover_preview.play_started_at().unwrap_or(now);
+            let dur_secs = f64::from(duration_ms) / 1000.0;
+            let hold_secs = 0.8_f64;
+            let cycle_secs = dur_secs + hold_secs;
+            let elapsed = (now - play_started_at).max(0.0);
+            let in_cycle = elapsed % cycle_secs;
+            let progress = if in_cycle >= dur_secs {
+                1.0_f32
+            } else {
+                (in_cycle / dur_secs) as f32
+            };
+            let gentle = editor.reduced_motion || !editor.resolved_perf_profile().marker_pulse;
+            let raw_trans = coursecraft_course::Transition {
+                effect: effect.clone(),
+                duration_ms,
+            };
+            let trans = if gentle {
+                coursecraft_logic::animation::reduced_motion_transition(&raw_trans)
+            } else {
+                raw_trans
+            };
+            let (prev_items, prev_bg) = editor.ui.hover_preview.prev_slide_for_transition(
+                &editor.session.course,
+                &editor.selection.slide,
+                editor.session.revision,
+            );
+            coursecraft_render::paint_transition(
+                &painter,
+                &t,
+                &trans,
+                progress,
+                editor.session.course.slide_size,
+                theme,
+                Some(prev_bg),
+                prev_items,
+                slide_bg,
+                view_items,
+                Highlight::default(),
+                Some((&mut editor.media_cache, &source)),
+            );
+            ui.ctx().request_repaint();
+        } else {
+            paint(
+                &painter,
+                &t,
+                view_items,
+                Highlight::default(),
+                Some((&mut editor.media_cache, &source)),
+                theme,
+                slide_bg,
+            );
+        }
 
         // 1 px border outline around the slide
         painter.rect_stroke(
@@ -9662,6 +9719,7 @@ fn build_hover_override<'a>(
         HoverTarget::SlideLayout(master_id) => {
             ov.master = Some(master_id.as_deref());
         }
+        HoverTarget::Transition(_) => {}
     }
     ov
 }

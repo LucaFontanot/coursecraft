@@ -741,6 +741,8 @@ pub enum EditorRequest {
     CheckForUpdates,
     /// Persist whether CourseCraft checks for updates automatically on desktop startup.
     SetAutoCheckUpdates(bool),
+    /// Persist whether hovering gallery/picker choices previews them live on the slide.
+    SetPreviewOnHover(bool),
     /// Persist recently used Command Search action IDs (MRU order).
     SetRecentCommands(Vec<String>),
 }
@@ -1511,6 +1513,8 @@ pub struct Editor {
     pub performance_mode: coursecraft_render::PerformanceMode,
     /// True when the host shell detected a constrained/low-memory device (e.g. `deviceMemory <= 4`).
     pub low_memory_device: bool,
+    /// True when reduced motion is active (simplifies hover transition previews).
+    pub reduced_motion: bool,
     /// Timeline playback (authoring-only: no runtime, no document writes).
     pub timeline_playback: timeline_playback::TimelinePlayback,
     /// Session revision the timeline playback last saw; a change stops Play.
@@ -1895,6 +1899,7 @@ impl Editor {
             ),
             performance_mode: coursecraft_render::PerformanceMode::Auto,
             low_memory_device: false,
+            reduced_motion: false,
             timeline_playback: timeline_playback::TimelinePlayback::create_default(),
             timeline_last_revision: initial_revision,
             timeline_mono_ms: 0,
@@ -1935,6 +1940,17 @@ impl Editor {
     pub fn set_low_memory_device(&mut self, low: bool) {
         self.low_memory_device = low;
         self.sync_perf_profile(None);
+    }
+
+    /// Set whether reduced motion is active in the editor.
+    pub fn set_reduced_motion(&mut self, reduced: bool) {
+        self.reduced_motion = reduced;
+    }
+
+    /// Set whether hovering gallery and picker choices previews them live on the slide.
+    pub fn set_preview_choices_on_hover(&mut self, enabled: bool) {
+        self.ui.prefs.preview_choices_on_hover = enabled;
+        self.ui.hover_preview.set_enabled(enabled);
     }
 
     /// Resolve the active editor [`coursecraft_render::PerfProfile`] for the current course and device.

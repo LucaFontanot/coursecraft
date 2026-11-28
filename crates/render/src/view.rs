@@ -1277,56 +1277,18 @@ impl SlideView {
         }
 
         if let Some((_effect, sample, prev_items, prev_bg)) = transition_info {
-            if let Some([r, g, b]) = sample.backdrop {
-                painter.rect_filled(
-                    t.slide_rect(),
-                    CornerRadius::ZERO,
-                    Color32::from_rgb(r, g, b),
-                );
-            }
-            if sample.prev_on_top {
-                paint_transition_slide(
-                    &painter,
-                    &t,
-                    theme,
-                    slide_bg,
-                    display,
-                    self.pointer.highlight(),
-                    media.as_mut().map(|(c, s)| (&mut **c, *s)),
-                    &sample.next,
-                );
-                paint_transition_slide(
-                    &painter,
-                    &t,
-                    theme,
-                    prev_bg.as_ref(),
-                    &prev_items,
-                    Highlight::default(),
-                    media,
-                    &sample.prev,
-                );
-            } else {
-                paint_transition_slide(
-                    &painter,
-                    &t,
-                    theme,
-                    prev_bg.as_ref(),
-                    &prev_items,
-                    Highlight::default(),
-                    media.as_mut().map(|(c, s)| (&mut **c, *s)),
-                    &sample.prev,
-                );
-                paint_transition_slide(
-                    &painter,
-                    &t,
-                    theme,
-                    slide_bg,
-                    display,
-                    self.pointer.highlight(),
-                    media,
-                    &sample.next,
-                );
-            }
+            paint_transition_sample(
+                &painter,
+                &t,
+                &sample,
+                theme,
+                prev_bg.as_ref(),
+                &prev_items,
+                slide_bg,
+                display,
+                self.pointer.highlight(),
+                media,
+            );
         } else if let Some(box_rect) = box_transform.as_ref().map(SlideTransform::slide_rect) {
             // Base slide, frozen, then the dim backdrop and the boxed slide.
             paint::paint_background(
@@ -2236,6 +2198,108 @@ mod tests {
                 None
             );
         }
+    }
+}
+
+/// Paint a slide transition between `from_items` (`from_bg`) and `to_items` (`to_bg`)
+/// at normalized progress `progress` (`0.0..=1.0`).
+#[allow(clippy::too_many_arguments)]
+pub fn paint_transition(
+    painter: &egui::Painter,
+    t: &SlideTransform,
+    transition: &coursecraft_course::Transition,
+    progress: f32,
+    slide_size: coursecraft_course::Size,
+    theme: Option<&coursecraft_course::Theme>,
+    from_bg: Option<&Color>,
+    from_items: &[DrawItem],
+    to_bg: Option<&Color>,
+    to_items: &[DrawItem],
+    to_highlight: Highlight,
+    media: Option<(&mut MediaCache, &dyn MediaSource)>,
+) {
+    let p = if progress.is_finite() {
+        progress.clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    let sample = coursecraft_logic::animation::sample_transition(transition, p, slide_size);
+    paint_transition_sample(
+        painter,
+        t,
+        &sample,
+        theme,
+        from_bg,
+        from_items,
+        to_bg,
+        to_items,
+        to_highlight,
+        media,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn paint_transition_sample(
+    painter: &egui::Painter,
+    t: &SlideTransform,
+    sample: &coursecraft_logic::animation::TransitionSample,
+    theme: Option<&coursecraft_course::Theme>,
+    from_bg: Option<&Color>,
+    from_items: &[DrawItem],
+    to_bg: Option<&Color>,
+    to_items: &[DrawItem],
+    to_highlight: Highlight,
+    mut media: Option<(&mut MediaCache, &dyn MediaSource)>,
+) {
+    if let Some([r, g, b]) = sample.backdrop {
+        painter.rect_filled(
+            t.slide_rect(),
+            CornerRadius::ZERO,
+            Color32::from_rgb(r, g, b),
+        );
+    }
+    if sample.prev_on_top {
+        paint_transition_slide(
+            painter,
+            t,
+            theme,
+            to_bg,
+            to_items,
+            to_highlight,
+            media.as_mut().map(|(c, s)| (&mut **c, *s)),
+            &sample.next,
+        );
+        paint_transition_slide(
+            painter,
+            t,
+            theme,
+            from_bg,
+            from_items,
+            Highlight::default(),
+            media,
+            &sample.prev,
+        );
+    } else {
+        paint_transition_slide(
+            painter,
+            t,
+            theme,
+            from_bg,
+            from_items,
+            Highlight::default(),
+            media.as_mut().map(|(c, s)| (&mut **c, *s)),
+            &sample.prev,
+        );
+        paint_transition_slide(
+            painter,
+            t,
+            theme,
+            to_bg,
+            to_items,
+            to_highlight,
+            media,
+            &sample.next,
+        );
     }
 }
 

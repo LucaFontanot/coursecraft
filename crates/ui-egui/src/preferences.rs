@@ -37,6 +37,8 @@ pub struct PrefsState {
     pub performance_mode: PerformanceMode,
     /// Check GitHub at most once a day on startup for a newer desktop version.
     pub auto_check_updates: bool,
+    /// Preview gallery and picker choices live on the slide when hovering.
+    pub preview_choices_on_hover: bool,
 }
 
 impl Default for PrefsState {
@@ -49,6 +51,7 @@ impl Default for PrefsState {
             spell_check_as_you_type: true,
             performance_mode: PerformanceMode::Auto,
             auto_check_updates: true,
+            preview_choices_on_hover: true,
         }
     }
 }
@@ -101,6 +104,7 @@ pub fn show_preferences_window(
     let mut theme = editor.theme_pref;
     let updates_available = editor.updates_available;
     let mut auto_check = editor.ui.prefs.auto_check_updates;
+    let mut preview_on_hover = editor.ui.prefs.preview_choices_on_hover;
     let mut language = editor.language.clone();
     let autosave = tl!("Autosave every");
     let versions = tl!("Versions to keep");
@@ -179,6 +183,7 @@ pub fn show_preferences_window(
                         "Move, tab, float and close the panels. Off keeps them fixed."
                     ));
             });
+            ui.checkbox(&mut preview_on_hover, tl!("Preview choices on hover"));
             ui.separator();
             language_picker(ui, &mut language);
             ui.separator();
@@ -269,6 +274,10 @@ pub fn show_preferences_window(
     if auto_check != editor.ui.prefs.auto_check_updates {
         editor.ui.prefs.auto_check_updates = auto_check;
         requests.push(EditorRequest::SetAutoCheckUpdates(auto_check));
+    }
+    if preview_on_hover != editor.ui.prefs.preview_choices_on_hover {
+        editor.set_preview_choices_on_hover(preview_on_hover);
+        requests.push(EditorRequest::SetPreviewOnHover(preview_on_hover));
     }
     if !open {
         editor.ui.prefs.open = false;

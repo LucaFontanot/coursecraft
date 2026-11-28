@@ -717,3 +717,70 @@ fn m50_s7_command_search_300_slides_50_objects_under_16ms() {
         "Command Search keystroke p95 ({p95:.2} ms) must be strictly under 16.0 ms"
     );
 }
+
+#[test]
+#[ignore = "timing test: run in release with --ignored --nocapture"]
+fn m50_s9_hover_preview_300_slides_fast_and_zero_course_clones() {
+    let course = big_course();
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    h.editor.ui.ribbon.visible = true;
+    h.editor.selection.slide = "s-10".into();
+    for _ in 0..3 {
+        h.idle_frame();
+    }
+
+    let design_tab = h
+        .last_widgets
+        .iter()
+        .find(|w| w.label.as_deref() == Some("Design"))
+        .map(|w| w.bounds.center())
+        .expect("Design tab");
+    h.click_at(design_tab);
+    let lagoon_pos = h
+        .last_widgets
+        .iter()
+        .find(|w| w.label.as_deref() == Some("Lagoon"))
+        .map(|w| w.bounds.center())
+        .expect("Lagoon theme tile");
+    h.hover_at(lagoon_pos);
+    h.advance_time(0.20);
+    h.frame(vec![Event::PointerMoved(lagoon_pos)]);
+
+    crate::guard_counters::reset();
+    let mut samples = Vec::new();
+    for _ in 0..10 {
+        h.advance_time(0.016);
+        samples.push(timed(&mut h, vec![Event::PointerMoved(lagoon_pos)]));
+    }
+    assert_eq!(crate::guard_counters::course_copies(), 0);
+
+    let transitions_tab = h
+        .last_widgets
+        .iter()
+        .find(|w| w.label.as_deref() == Some("Transitions"))
+        .map(|w| w.bounds.center())
+        .expect("Transitions tab");
+    h.click_at(transitions_tab);
+    let push_pos = h
+        .last_widgets
+        .iter()
+        .find(|w| w.label.as_deref() == Some("Push"))
+        .map(|w| w.bounds.center())
+        .expect("Push transition tile");
+    h.hover_at(push_pos);
+    h.advance_time(0.20);
+    h.frame(vec![Event::PointerMoved(push_pos)]);
+
+    crate::guard_counters::reset();
+    for _ in 0..10 {
+        h.advance_time(0.016);
+        samples.push(timed(&mut h, vec![Event::PointerMoved(push_pos)]));
+    }
+    assert_eq!(crate::guard_counters::course_copies(), 0);
+
+    let p95 = report("hover preview 300 slides", 16.0, &samples);
+    assert!(
+        p95 < 16.0,
+        "Hover preview p95 ({p95:.2} ms) must be strictly under 16.0 ms"
+    );
+}
