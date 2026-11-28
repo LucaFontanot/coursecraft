@@ -251,6 +251,16 @@ mod m39_p_paste_focus_tests;
 #[cfg(test)]
 mod m39_t_text_tests;
 #[cfg(test)]
+mod m48_layer_bar_tests;
+#[cfg(test)]
+mod m48_nofill_effects_ui_tests;
+#[cfg(test)]
+mod m48_split_buttons_tests;
+#[cfg(test)]
+mod m49_group_anim_ui_tests;
+#[cfg(test)]
+mod m49_master_anim_ui_tests;
+#[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
 mod neon_editor_fix_tests;
@@ -3886,6 +3896,14 @@ impl Editor {
         dock::request_bottom_tab(self, BottomTab::Timeline);
         self.ui.placement_tool = None;
         self.ui.placement_drag = None;
+        if self
+            .ui
+            .format_painter
+            .as_ref()
+            .is_some_and(|p| p.kind == format_painter::PainterKind::Format)
+        {
+            self.ui.format_painter = None;
+        }
         self.ui.canvas_drag = None;
         self.ui.inline_edit = None;
         self.ui.crop_edit = None;
@@ -4395,6 +4413,15 @@ impl Editor {
         self.selection.is_one_group(&self.session.course)
     }
 
+    /// Group id when a single whole group is selected and not focused on one child.
+    #[must_use]
+    pub fn selected_group_for_animation(&self) -> Option<String> {
+        if self.ui.group_focus.is_some() {
+            return None;
+        }
+        self.selection.selected_group_id(&self.session.course)
+    }
+
     /// Select every object on the focused layer.
     pub fn select_all_objects(&mut self) {
         let Some(slide) = self.session.course.slide(&self.selection.slide) else {
@@ -4630,6 +4657,8 @@ impl Editor {
         let before_for_log = std::env::var("CC_FAILED_LOG")
             .ok()
             .map(|_| self.session.course.clone());
+        let rev_before = self.session.revision;
+        let slide_before = self.selection.slide.clone();
         match self.session.execute(id, &params) {
             Ok(v) => {
                 #[cfg(test)]
@@ -4642,6 +4671,16 @@ impl Editor {
                 }
                 self.ui.pending_undo_redo = matches!(id, "edit.undo" | "edit.redo");
                 self.select_created(id, &v);
+                if self.session.revision != rev_before
+                    && !self.ui.story_view
+                    && !self.ui.master_view
+                    && self.selection.slide == slide_before
+                    && !matches!(id, "edit.undo" | "edit.redo")
+                    && self.ui.ribbon.visible
+                    && !self.ui.doc_tabs.open.contains(&slide_before)
+                {
+                    doc_tabs::pin(self, &slide_before);
+                }
                 self.note_removed_triggers(&v);
                 Some(v)
             }
@@ -4660,11 +4699,26 @@ impl Editor {
     /// On `Err` it stores the error message in `ui.last_error` and returns `None`.
     /// On success, selects the last created item if any.
     pub fn run_batch(&mut self, steps: &[(String, Json)]) -> Option<Vec<Json>> {
+        let rev_before = self.session.revision;
+        let slide_before = self.selection.slide.clone();
         match self.session.execute_batch(steps) {
             Ok(results) => {
                 self.ui.pending_undo_redo = false;
                 for (step, res) in steps.iter().zip(&results) {
                     self.select_created(&step.0, res);
+                }
+                let is_undo_redo = steps
+                    .iter()
+                    .any(|(cmd, _)| matches!(cmd.as_str(), "edit.undo" | "edit.redo"));
+                if self.session.revision != rev_before
+                    && !self.ui.story_view
+                    && !self.ui.master_view
+                    && self.selection.slide == slide_before
+                    && !is_undo_redo
+                    && self.ui.ribbon.visible
+                    && !self.ui.doc_tabs.open.contains(&slide_before)
+                {
+                    doc_tabs::pin(self, &slide_before);
                 }
                 let removed: u64 = results
                     .iter()
@@ -5720,49 +5774,43 @@ impl Editor {
             );
         } else {
             // 3. Bottom timeline panel. Keep at least 200 px of canvas above it.
-            // Hidden in Master View, which edits slide masters without a timeline.
-            if self.ui.master_view {
-                self.ui.timeline.panel_rect = None;
-                self.ui.timeline.tab_rects.clear();
-            } else {
-                let content_h = ui.ctx().content_rect().height();
-                let chrome_h = menu_h + top_h + STATUS_BAR_HEIGHT;
-                let max_by_canvas =
-                    (content_h - chrome_h - 200.0).max(timeline::TIMELINE_PANEL_MIN_HEIGHT);
-                let max_panel_h = (content_h * timeline::TIMELINE_PANEL_MAX_FRACTION)
-                    .min(max_by_canvas)
-                    .max(timeline::TIMELINE_PANEL_MIN_HEIGHT);
-                let initial_panel_h = self
-                    .ui
-                    .timeline
-                    .panel_height
-                    .clamp(timeline::TIMELINE_PANEL_MIN_HEIGHT, max_panel_h);
-                // The canvas/side panels are laid out after this panel and sit on top of the outer half
-                // of the default 5px resize grab zone, leaving only ~4px inside the panel. Widen it and
-                // keep the first `RESIZE_GRAB_PX` of the panel free of content so it is easy to hit.
-                let old_grab = ui.style().interaction.resize_grab_radius_side;
-                ui.style_mut().interaction.resize_grab_radius_side = timeline::PANEL_RESIZE_GRAB_PX;
-                let timeline_panel = Panel::bottom("editor_timeline_panel")
-                    .default_size(initial_panel_h)
-                    .size_range(timeline::TIMELINE_PANEL_MIN_HEIGHT..=max_panel_h)
-                    .resizable(true)
-                    .frame(egui::Frame::NONE.fill(p.panel).inner_margin(edge_margin))
-                    .show_separator_line(true)
-                    .show(ui, |ui| {
-                        // A resizable panel otherwise shrinks to its content; always fill the
-                        // size the user picked (or the default).
-                        ui.set_min_height(ui.available_height());
-                        ui.add_space(timeline::PANEL_RESIZE_GRAB_PX - 2.0);
-                        self.timeline_body(ui);
-                    });
-                ui.style_mut().interaction.resize_grab_radius_side = old_grab;
-                self.ui.timeline.panel_rect = Some(timeline_panel.response.rect);
-                self.ui.timeline.panel_height = timeline_panel.response.rect.height();
-                if ui.input(|i| i.pointer.primary_pressed())
-                    && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
-                {
-                    self.ui.timeline.focused = timeline_panel.response.rect.contains(pos);
-                }
+            let content_h = ui.ctx().content_rect().height();
+            let chrome_h = menu_h + top_h + STATUS_BAR_HEIGHT;
+            let max_by_canvas =
+                (content_h - chrome_h - 200.0).max(timeline::TIMELINE_PANEL_MIN_HEIGHT);
+            let max_panel_h = (content_h * timeline::TIMELINE_PANEL_MAX_FRACTION)
+                .min(max_by_canvas)
+                .max(timeline::TIMELINE_PANEL_MIN_HEIGHT);
+            let initial_panel_h = self
+                .ui
+                .timeline
+                .panel_height
+                .clamp(timeline::TIMELINE_PANEL_MIN_HEIGHT, max_panel_h);
+            // The canvas/side panels are laid out after this panel and sit on top of the outer half
+            // of the default 5px resize grab zone, leaving only ~4px inside the panel. Widen it and
+            // keep the first `RESIZE_GRAB_PX` of the panel free of content so it is easy to hit.
+            let old_grab = ui.style().interaction.resize_grab_radius_side;
+            ui.style_mut().interaction.resize_grab_radius_side = timeline::PANEL_RESIZE_GRAB_PX;
+            let timeline_panel = Panel::bottom("editor_timeline_panel")
+                .default_size(initial_panel_h)
+                .size_range(timeline::TIMELINE_PANEL_MIN_HEIGHT..=max_panel_h)
+                .resizable(true)
+                .frame(egui::Frame::NONE.fill(p.panel).inner_margin(edge_margin))
+                .show_separator_line(true)
+                .show(ui, |ui| {
+                    // A resizable panel otherwise shrinks to its content; always fill the
+                    // size the user picked (or the default).
+                    ui.set_min_height(ui.available_height());
+                    ui.add_space(timeline::PANEL_RESIZE_GRAB_PX - 2.0);
+                    self.timeline_body(ui);
+                });
+            ui.style_mut().interaction.resize_grab_radius_side = old_grab;
+            self.ui.timeline.panel_rect = Some(timeline_panel.response.rect);
+            self.ui.timeline.panel_height = timeline_panel.response.rect.height();
+            if ui.input(|i| i.pointer.primary_pressed())
+                && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
+            {
+                self.ui.timeline.focused = timeline_panel.response.rect.contains(pos);
             }
 
             // 4. Left slides panel

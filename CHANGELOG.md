@@ -2,6 +2,37 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## 0.6.7
+
+Luca's two animation ideas: groups that animate as one picture and animations on slide masters. Also a dark app icon on macOS, the Windows portable download is back, and the matching question lists open again.
+
+**Animations**
+- A group now animates as one picture. An entrance, exit or emphasis on a group moves, zooms, turns, wipes and fades the whole group around its shared box, and overlapping shapes no longer show through each other halfway through a fade. Items inside the group can still have their own animations. Courses made before keep playing as they did. Thanks to Luca.
+- Objects on a slide master can now have entrance, exit and emphasis animations, timed on the timeline in Master View. They play from the start of every slide that uses the master, and stay unclickable. Thanks to Luca.
+
+**Questions**
+- In the editor's Preview, the "Choose…" lists in matching questions now open. Escape closes only the open list, and the arrow keys move through the list you opened.
+
+**Downloads**
+- Windows: a portable download is back (`-portable.zip`). Unzip it and run CourseCraft without installing, handy for trying it out. The installer is still there too.
+- macOS: CourseCraft has its own dark app icon when Dark icons are turned on in System Settings (macOS 26 and later).
+
+## 0.6.6
+
+Fixes from using 0.6.5: easier split buttons, no more pile of slide tabs, a layer bar you can always see, and shadows that follow what a shape draws.
+
+**Ribbon**
+- Split buttons such as Preview are easier to use: on large buttons the icon runs the action and the label with its arrow opens the menu, and each part lights up on its own when you point at it. Small split buttons have a wider arrow (#17).
+
+**Slide tabs**
+- Clicking slides or moving through them with the arrow keys shows them in one temporary tab, in italics, instead of opening a new tab each time. Double-click a slide or its tab, or edit the slide, to keep the tab. When the tabs don't fit, the row scrolls.
+
+**Layers**
+- The layer bar above the slide (Base, the layers, + and Base slide: Show, Dim, Hide) is always fully visible and is no longer hidden behind the slide.
+
+**Shapes**
+- With Fill turned off, a shape's shadow and glow follow its outline; with no outline either, they are hidden. The settings are kept, so turning Fill back on brings them back. The format panel says why the effect can't be seen.
+
 ## 0.6.5
 
 Two new sample courses, redesigned templates, and fixes for triggers, question banks and variable text.

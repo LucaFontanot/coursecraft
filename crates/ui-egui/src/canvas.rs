@@ -1,6 +1,6 @@
 //! Canvas center view: slide display, selection, outline, handles, zoom, and layer pills.
 
-use crate::{DrawTool, Editor, PlacementTool};
+use crate::{DrawTool, Editor, PlacementTool, tl};
 use coursecraft_course::{
     ConnectorStyle, Course, Glue, HotspotShape, LineEnd, Object, ObjectKind, Path, PathStyle,
     Point, QuestionKind, ShapeKind, shape_info, shape_label,
@@ -1219,10 +1219,20 @@ fn cancel_inline_edit(editor: &mut Editor) {
     editor.ui.inline_edit_live_rect = None;
 }
 
-/// Return the canvas rect within the central panel area.
+/// Minimum height of the dedicated layer bar above the canvas scroll area
+/// (26 px row + 4 px top and bottom padding).
+pub const LAYER_BAR_MIN_H: f32 = 34.0;
+
+/// Return the canvas rect within the central panel area, below the single-row layer bar.
 #[must_use]
 pub fn canvas_rect(central_rect: Rect) -> Rect {
-    central_rect
+    Rect::from_min_max(
+        pos2(
+            central_rect.min.x,
+            (central_rect.min.y + LAYER_BAR_MIN_H).min(central_rect.max.y),
+        ),
+        central_rect.max,
+    )
 }
 
 /// Compute the canvas fit rect reserving zoom HUD space.
@@ -1230,7 +1240,7 @@ pub fn canvas_rect(central_rect: Rect) -> Rect {
 pub fn canvas_fit_rect(canvas_rect: Rect) -> Rect {
     let zoom_hud_h = 32.0;
     let margin_x = 32.0;
-    let margin_top = 32.0;
+    let margin_top = 20.0;
     let margin_bottom = zoom_hud_h + 16.0 + coursecraft_render::SPACE_XL;
     Rect::from_min_max(
         pos2(canvas_rect.min.x + margin_x, canvas_rect.min.y + margin_top),
@@ -1971,157 +1981,133 @@ fn screen_rect_to_slide(t: &SlideTransform, rect: Rect) -> Rect {
     )
 }
 
-fn show_layer_pills(editor: &mut Editor, ui: &mut Ui, t: &SlideTransform) {
+fn show_layer_bar(editor: &mut Editor, ui: &mut Ui) {
     // A master has no layers, so there is nothing to switch between or add.
     if editor.ui.master_view {
         return;
     }
     let p = coursecraft_render::palette(ui.ctx());
-    // The pills line up with the slide's left edge. When they are too many to fit between
-    // there and the canvas edge, the row starts further left rather than running off.
-    let ruler_inset = if editor.session.course.editor.show_rulers {
-        crate::rulers::RULER_SIZE
-    } else {
-        0.0
-    };
-    let canvas_right = ui.clip_rect().max.x - coursecraft_render::PANEL_MARGIN;
-    let canvas_left = ui.clip_rect().min.x + ruler_inset + coursecraft_render::PANEL_MARGIN;
-    let estimated_w = editor
-        .session
-        .course
-        .slide(&editor.selection.slide)
-        .map_or(0.0, |slide| {
-            slide
-                .layers
-                .iter()
-                .map(|l| l.name.chars().count() as f32 * 6.5 + 28.0)
-                .sum::<f32>()
-        })
-        + 56.0
-        + 28.0
-        + if editor.selection.layer.is_some() {
-            190.0
-        } else {
-            0.0
-        };
-    let pills_x = t
-        .slide_rect()
-        .min
-        .x
-        .min(canvas_right - estimated_w)
-        .max(canvas_left);
-    let has_layer_selected = editor.selection.layer.is_some();
-    let wraps = has_layer_selected || estimated_w > (canvas_right - pills_x);
-    let pills_h = if wraps { 64.0 } else { 24.0 };
-    let pills_y = (t.slide_rect().min.y - 24.0 - 8.0).max(ui.clip_rect().min.y + ruler_inset + 2.0);
-    let pills_rect = Rect::from_min_size(
-        pos2(pills_x, pills_y),
-        vec2((canvas_right - pills_x).max(1.0), pills_h),
-    );
+    let frame_resp = egui::Frame::NONE
+        .fill(p.canvas)
+        .inner_margin(egui::Margin::symmetric(
+            coursecraft_render::PANEL_MARGIN as i8,
+            4,
+        ))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal_wrapped(|pills_ui| {
+                pills_ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
 
-    let mut pills_ui = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(pills_rect)
-            .layout(egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true)),
-    );
-    pills_ui.spacing_mut().item_spacing.x = 4.0;
-
-    let is_base = editor.selection.layer.is_none();
-    let base_text = coursecraft_render::small("Base").color(if is_base {
-        p.accent_text
-    } else {
-        p.text_secondary
-    });
-    let base_btn = egui::Button::new(base_text)
-        .fill(if is_base {
-            p.accent_subtle
-        } else {
-            Color32::TRANSPARENT
-        })
-        .corner_radius(12)
-        .min_size(vec2(0.0, 24.0));
-
-    if pills_ui.add(base_btn).clicked() {
-        editor.selection.layer = None;
-        editor.selection.repair(&editor.session.course);
-    }
-
-    if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
-        for layer in &slide.layers {
-            let is_sel = editor.selection.layer.as_deref() == Some(&layer.id);
-            let layer_text = coursecraft_render::small(&layer.name).color(if is_sel {
-                p.accent_text
-            } else {
-                p.text_secondary
-            });
-            let layer_btn = egui::Button::new(layer_text)
-                .fill(if is_sel {
-                    p.accent_subtle
+                let is_base = editor.selection.layer.is_none();
+                let base_text = coursecraft_render::small(tl!("Base")).color(if is_base {
+                    p.accent_text
                 } else {
-                    Color32::TRANSPARENT
-                })
+                    p.text_secondary
+                });
+                let base_btn = egui::Button::new(base_text)
+                    .fill(if is_base {
+                        p.accent_subtle
+                    } else {
+                        Color32::TRANSPARENT
+                    })
+                    .corner_radius(12)
+                    .min_size(vec2(0.0, 24.0));
+
+                if pills_ui.add(base_btn).clicked() {
+                    editor.selection.layer = None;
+                    editor.selection.repair(&editor.session.course);
+                }
+
+                if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
+                    for layer in &slide.layers {
+                        let is_sel = editor.selection.layer.as_deref() == Some(&layer.id);
+                        let layer_text = coursecraft_render::small(&layer.name).color(if is_sel {
+                            p.accent_text
+                        } else {
+                            p.text_secondary
+                        });
+                        let layer_btn = egui::Button::new(layer_text)
+                            .fill(if is_sel {
+                                p.accent_subtle
+                            } else {
+                                Color32::TRANSPARENT
+                            })
+                            .corner_radius(12)
+                            .min_size(vec2(0.0, 24.0));
+
+                        if pills_ui.add(layer_btn).clicked() {
+                            editor.selection.layer = Some(layer.id.clone());
+                            editor.selection.repair(&editor.session.course);
+                        }
+                    }
+                }
+
+                let plus_btn = egui::Button::new(
+                    coursecraft_render::icon(
+                        coursecraft_render::Icon::Plus,
+                        coursecraft_render::ICON_SM,
+                    )
+                    .color(p.accent_text),
+                )
+                .fill(Color32::TRANSPARENT)
                 .corner_radius(12)
-                .min_size(vec2(0.0, 24.0));
+                .min_size(vec2(24.0, 24.0));
 
-            if pills_ui.add(layer_btn).clicked() {
-                editor.selection.layer = Some(layer.id.clone());
-                editor.selection.repair(&editor.session.course);
-            }
-        }
-    }
+                let plus_resp = pills_ui.add(plus_btn).on_hover_text(tl!("Add layer"));
+                plus_resp.widget_info(|| {
+                    let mut info = egui::WidgetInfo::new(egui::Role::Button);
+                    info.label = Some(tl!("Add layer").to_owned());
+                    info
+                });
+                if plus_resp.clicked() {
+                    editor.run(
+                        "layer.add",
+                        serde_json::json!({ "slide": editor.selection.slide }),
+                    );
+                }
 
-    let plus_btn = egui::Button::new(
-        coursecraft_render::icon(coursecraft_render::Icon::Plus, coursecraft_render::ICON_SM)
-            .color(p.accent_text),
-    )
-    .fill(Color32::TRANSPARENT)
-    .corner_radius(12)
-    .min_size(vec2(24.0, 24.0));
-
-    let plus_resp = pills_ui.add(plus_btn).on_hover_text("Add layer");
-    plus_resp.widget_info(|| {
-        let mut info = egui::WidgetInfo::new(egui::Role::Button);
-        info.label = Some("Add layer".to_owned());
-        info
-    });
-    if plus_resp.clicked() {
-        editor.run(
-            "layer.add",
-            serde_json::json!({ "slide": editor.selection.slide }),
-        );
-    }
-
-    if !is_base {
-        pills_ui.add_space(8.0);
-        pills_ui.label(coursecraft_render::small("Base slide:").color(p.text_secondary));
-        let current = editor.session.course.editor.base_slide_view;
-        for (mode, label, api_val) in [
-            (coursecraft_course::BaseSlideView::Show, "Show", "show"),
-            (coursecraft_course::BaseSlideView::Dim, "Dim", "dim"),
-            (coursecraft_course::BaseSlideView::Hide, "Hide", "hide"),
-        ] {
-            let active = current == mode;
-            let text = coursecraft_render::small(label).color(if active {
-                p.accent_text
-            } else {
-                p.text_secondary
+                if !is_base {
+                    pills_ui.add_space(8.0);
+                    pills_ui.add(
+                        egui::Label::new(
+                            coursecraft_render::small(tl!("Base slide:")).color(p.text_secondary),
+                        )
+                        .wrap_mode(egui::TextWrapMode::Extend),
+                    );
+                    let current = editor.session.course.editor.base_slide_view;
+                    for (mode, label, api_val) in [
+                        (coursecraft_course::BaseSlideView::Show, tl!("Show"), "show"),
+                        (coursecraft_course::BaseSlideView::Dim, tl!("Dim"), "dim"),
+                        (coursecraft_course::BaseSlideView::Hide, tl!("Hide"), "hide"),
+                    ] {
+                        let active = current == mode;
+                        let text = coursecraft_render::small(label).color(if active {
+                            p.accent_text
+                        } else {
+                            p.text_secondary
+                        });
+                        let btn = egui::Button::new(text)
+                            .fill(if active {
+                                p.accent_subtle
+                            } else {
+                                Color32::TRANSPARENT
+                            })
+                            .corner_radius(12)
+                            .min_size(vec2(0.0, 24.0));
+                        if pills_ui.add(btn).clicked() && !active {
+                            editor.run(
+                                "view.set",
+                                serde_json::json!({ "base_slide_view": api_val }),
+                            );
+                        }
+                    }
+                }
             });
-            let btn = egui::Button::new(text)
-                .fill(if active {
-                    p.accent_subtle
-                } else {
-                    Color32::TRANSPARENT
-                })
-                .corner_radius(12)
-                .min_size(vec2(0.0, 24.0));
-            if pills_ui.add(btn).clicked() && !active {
-                editor.run(
-                    "view.set",
-                    serde_json::json!({ "base_slide_view": api_val }),
-                );
-            }
-        }
-    }
+        });
+
+    let rect = frame_resp.response.rect;
+    ui.painter()
+        .hline(rect.x_range(), rect.max.y - 0.5, Stroke::new(1.0, p.border));
 }
 
 /// Movement in screen points below which a press is a click, not a drag.
@@ -5732,7 +5718,24 @@ fn handle_canvas_click(
         }
         if editor.ui.format_painter.is_some() {
             if let Some(id) = picked {
-                let targets = editor.selection.group_members(&editor.session.course, &id);
+                let targets = if editor.animation_painter_armed()
+                    && editor.ui.group_focus.is_none()
+                    && editor
+                        .selection
+                        .group_members(&editor.session.course, &id)
+                        .len()
+                        >= 2
+                    && let Some(gid) = editor
+                        .session
+                        .course
+                        .slide(&editor.selection.slide)
+                        .and_then(|s| s.object(&id))
+                        .and_then(|(o, _)| o.group.clone())
+                {
+                    vec![gid]
+                } else {
+                    editor.selection.group_members(&editor.session.course, &id)
+                };
                 editor.apply_format_painter(&targets);
             } else if editor
                 .ui
@@ -8455,6 +8458,15 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
     if editor.ui.editing_state.is_some() {
         show_edit_state_banner(editor, ui);
     }
+    if !editor.ui.master_view
+        && editor
+            .session
+            .course
+            .slide(&editor.selection.slide)
+            .is_some()
+    {
+        show_layer_bar(editor, ui);
+    }
 
     let available_size = ui.available_size();
     if !available_size.x.is_finite()
@@ -8567,9 +8579,6 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
         crate::content_region::mark_content_region(ui.ctx(), ui.layer_id(), t.slide_rect());
         editor.ui.last_zoom_hud_rect = Some(zoom_hud_rect);
 
-        // Layer pills above the slide, left-aligned with slide left edge
-        show_layer_pills(editor, ui, &t);
-
         // Enter edits the selected text-bearing object in place, like a
         // double click. Text fields and other modals keep their own Enter.
         enter_edits_selection(editor, ui);
@@ -8583,6 +8592,8 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             .layers
             .extra_layer_ids(slide, editor.selection.layer.as_deref());
         let base_slide_view = editor.session.course.editor.base_slide_view;
+        let hide_base_view = editor.selection.layer.is_some()
+            && base_slide_view == coursecraft_course::BaseSlideView::Hide;
         let selected_marker_id = editor.selection.object.as_deref().filter(|sel| {
             slide.object(sel).is_some_and(|(obj, _)| {
                 matches!(obj.kind, coursecraft_course::ObjectKind::Marker { .. })
@@ -8624,8 +8635,6 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
         ) {
             hit
         } else {
-            let hide_base_view = editor.selection.layer.is_some()
-                && base_slide_view == coursecraft_course::BaseSlideView::Hide;
             let dim_base = editor.selection.layer.is_some()
                 && base_slide_view == coursecraft_course::BaseSlideView::Dim;
             #[cfg(test)]
@@ -8831,9 +8840,14 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                 .course
                 .slide(&editor.selection.slide)
                 .map(|slide| {
+                    let master = (!hide_base_view)
+                        .then_some(slide.master.as_deref())
+                        .flatten()
+                        .and_then(|id| editor.session.course.master(id));
                     timeline_animated_items(
                         &cached_items,
                         slide,
+                        master,
                         editor.session.course.slide_size,
                         playhead_ms,
                     )
@@ -8993,9 +9007,14 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                 .course
                 .slide(&editor.selection.slide)
                 .map(|slide| {
+                    let master = (!hide_base_view)
+                        .then_some(slide.master.as_deref())
+                        .flatten()
+                        .and_then(|id| editor.session.course.master(id));
                     timeline_animated_items(
                         items,
                         slide,
+                        master,
                         editor.session.course.slide_size,
                         playhead_ms,
                     )
@@ -9383,60 +9402,198 @@ fn draw_empty_slide_hint(editor: &mut Editor, ui: &mut Ui, t: &SlideTransform) {
 }
 
 /// The canvas items as they look at `playhead_ms` during timeline Play:
-/// each object moved, scaled, faded and clipped by its entrance or exit
-/// animation, and objects outside their timing left out. Items that are not
-/// slide objects (masters, question rows) are kept as they are.
+/// each object (and master object when `master` is `Some`) moved, scaled, faded
+/// and clipped by its entrance or exit animation, and objects outside their
+/// timing left out. Other non-object chrome (question rows, etc.) is kept as-is.
+#[allow(clippy::too_many_arguments)]
+fn animate_item_with_object(
+    item: &DrawItem,
+    obj: &coursecraft_course::Object,
+    owner_slide: &coursecraft_course::Slide,
+    owner_layer_id: Option<&str>,
+    fallback_duration_ms: u32,
+    slide_size: coursecraft_course::Size,
+    playhead_ms: u32,
+    group_id_prefix: &str,
+    group_cache: &mut std::collections::HashMap<
+        String,
+        Option<Option<std::sync::Arc<coursecraft_render::GroupAnim>>>,
+    >,
+) -> Vec<DrawItem> {
+    let group_anim = if let Some((group, owner)) = owner_slide.group_of_object(&obj.id)
+        && group.has_animation()
+    {
+        let cache_key = format!("{group_id_prefix}{}", group.id);
+        if let Some(cached) = group_cache.get(&cache_key) {
+            match cached {
+                None => return Vec::new(),
+                Some(ga) => ga.clone(),
+            }
+        } else {
+            let group_dur = owner
+                .and_then(|l| owner_slide.layer(l))
+                .map_or(fallback_duration_ms, |l| l.duration_ms);
+            let res = owner_slide
+                .group_timing(&group.id, owner)
+                .zip(owner_slide.group_frame(&group.id, owner))
+                .and_then(|(timing, frame)| {
+                    let sample = coursecraft_logic::sample_group_animation(
+                        group,
+                        timing,
+                        frame,
+                        playhead_ms,
+                        group_dur,
+                        slide_size,
+                    )?;
+                    if sample.opacity <= 0.0 {
+                        return None;
+                    }
+                    let ga = (sample != coursecraft_logic::ObjectSample::IDENTITY).then(|| {
+                        std::sync::Arc::new(coursecraft_render::GroupAnim {
+                            id: cache_key.clone(),
+                            frame: egui::Rect::from_min_size(
+                                egui::pos2(frame.x, frame.y),
+                                egui::vec2(frame.w, frame.h),
+                            ),
+                            sample,
+                        })
+                    });
+                    Some(ga)
+                });
+            group_cache.insert(cache_key, res.clone());
+            match res {
+                None => return Vec::new(),
+                Some(ga) => ga,
+            }
+        }
+    } else {
+        None
+    };
+    let duration_ms = owner_layer_id
+        .and_then(|layer| owner_slide.layer(layer))
+        .map_or(fallback_duration_ms, |layer| layer.duration_ms);
+    let Some(sample) =
+        coursecraft_logic::sample_timed_animation(obj, playhead_ms, duration_ms, slide_size)
+    else {
+        return Vec::new();
+    };
+    // By paragraph or by letter: each part gets its own sample (M46 phase 7).
+    if !item.is_state_extra
+        && let Some(seq) = coursecraft_logic::plays_in_parts(obj)
+        && let Some(mut parts) = coursecraft_render::sequence::split_parts(item, seq)
+        && let Some(samples) = coursecraft_logic::sample_timed_parts(
+            obj,
+            playhead_ms,
+            duration_ms,
+            slide_size,
+            parts.len(),
+        )
+        && samples.len() == parts.len()
+    {
+        for (part, s) in parts.iter_mut().zip(&samples) {
+            coursecraft_render::apply_sample_to_items(std::slice::from_mut(part), s);
+            if group_anim.is_some() {
+                part.group_anim = group_anim.clone();
+            }
+        }
+        parts.retain(|p| p.opacity > 0.0);
+        return parts;
+    }
+    if sample.opacity <= 0.0 {
+        return Vec::new();
+    }
+    let mut item = item.clone();
+    coursecraft_render::apply_sample_to_items(std::slice::from_mut(&mut item), &sample);
+    if group_anim.is_some() {
+        item.group_anim = group_anim;
+    }
+    vec![item]
+}
+
+fn is_emitted_master_object(obj: &coursecraft_course::Object) -> bool {
+    let f = &obj.frame;
+    !matches!(obj.kind, coursecraft_course::ObjectKind::Audio { .. })
+        && f.x.is_finite()
+        && f.y.is_finite()
+        && f.w.is_finite()
+        && f.h.is_finite()
+        && f.w >= 0.0
+        && f.h >= 0.0
+        && (f.x + f.w).is_finite()
+        && (f.y + f.h).is_finite()
+}
+
+fn item_matches_master_object(item: &DrawItem, obj: &coursecraft_course::Object) -> bool {
+    (item.rect.min.x - obj.frame.x).abs() < 0.5
+        && (item.rect.min.y - obj.frame.y).abs() < 0.5
+        && (item.rect.width() - obj.frame.w).abs() < 0.5
+        && (item.rect.height() - obj.frame.h).abs() < 0.5
+}
+
 pub(crate) fn timeline_animated_items(
     items: &[DrawItem],
     slide: &coursecraft_course::Slide,
+    master: Option<&coursecraft_course::Slide>,
     slide_size: coursecraft_course::Size,
     playhead_ms: u32,
 ) -> Vec<DrawItem> {
+    let mut group_cache: std::collections::HashMap<
+        String,
+        Option<Option<std::sync::Arc<coursecraft_render::GroupAnim>>>,
+    > = std::collections::HashMap::new();
+    let mut master_cursor = 0usize;
+    let mut in_master_prefix = master.is_some();
     items
         .iter()
         .flat_map(|item| {
-            let Hit::Object(id) = &item.hit else {
-                return vec![item.clone()];
-            };
-            let Some((obj, layer_id)) = slide.object(id) else {
-                return vec![item.clone()];
-            };
-            let duration_ms = layer_id
-                .and_then(|layer| slide.layer(layer))
-                .map_or(slide.duration_ms, |layer| layer.duration_ms);
-            let Some(sample) = coursecraft_logic::sample_timed_animation(
-                obj,
-                playhead_ms,
-                duration_ms,
-                slide_size,
-            ) else {
-                return Vec::new();
-            };
-            // By paragraph or by letter: each part gets its own sample (M46 phase 7).
-            if !item.is_state_extra
-                && let Some(seq) = coursecraft_logic::plays_in_parts(obj)
-                && let Some(mut parts) = coursecraft_render::sequence::split_parts(item, seq)
-                && let Some(samples) = coursecraft_logic::sample_timed_parts(
+            if let Hit::Object(id) = &item.hit {
+                in_master_prefix = false;
+                let Some((obj, layer_id)) = slide.object(id) else {
+                    return vec![item.clone()];
+                };
+                return animate_item_with_object(
+                    item,
                     obj,
-                    playhead_ms,
-                    duration_ms,
+                    slide,
+                    layer_id,
+                    slide.duration_ms,
                     slide_size,
-                    parts.len(),
-                )
-                && samples.len() == parts.len()
-            {
-                for (part, s) in parts.iter_mut().zip(&samples) {
-                    coursecraft_render::apply_sample_to_items(std::slice::from_mut(part), s);
+                    playhead_ms,
+                    "",
+                    &mut group_cache,
+                );
+            }
+            if in_master_prefix && let Some(master_slide) = master {
+                if item.hit == Hit::None {
+                    while let Some(obj) = master_slide.objects.get(master_cursor) {
+                        if is_emitted_master_object(obj) {
+                            break;
+                        }
+                        master_cursor += 1;
+                    }
+                    if let Some(obj) = master_slide.objects.get(master_cursor)
+                        && item_matches_master_object(item, obj)
+                    {
+                        master_cursor += 1;
+                        if obj.initial_state == "hidden" {
+                            return Vec::new();
+                        }
+                        return animate_item_with_object(
+                            item,
+                            obj,
+                            master_slide,
+                            None,
+                            slide.duration_ms,
+                            slide_size,
+                            playhead_ms,
+                            "master:",
+                            &mut group_cache,
+                        );
+                    }
                 }
-                parts.retain(|p| p.opacity > 0.0);
-                return parts;
+                in_master_prefix = false;
             }
-            if sample.opacity <= 0.0 {
-                return Vec::new();
-            }
-            let mut item = item.clone();
-            coursecraft_render::apply_sample_to_items(std::slice::from_mut(&mut item), &sample);
-            vec![item]
+            vec![item.clone()]
         })
         .collect()
 }

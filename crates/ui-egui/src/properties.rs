@@ -793,7 +793,7 @@ impl PropertiesState {
         }
 
         if selection.is_multi() {
-            self.sync_multi(slide, selection);
+            self.sync_multi(course, slide, selection);
         }
 
         self.cue_edits.clear();
@@ -831,32 +831,34 @@ impl PropertiesState {
             self.decorative = obj.decorative;
             self.focus_order = obj.focus_order;
 
-            if let Some(ref a) = obj.entrance {
-                self.entrance_effect = a.effect.id.clone();
-                self.entrance_fx = a.effect.clone();
-                self.entrance_duration_ms = a.duration_ms;
-                self.entrance_easing = a.easing;
-                self.entrance_sequence = a.sequence;
-            } else {
-                self.entrance_effect = "none".to_owned();
-                self.entrance_fx = AnimEffect::default();
-                self.entrance_duration_ms = 500;
-                self.entrance_easing = Easing::EaseOut;
-                self.entrance_sequence = coursecraft_course::Sequence::AsOne;
-            }
+            if !selection.is_multi() {
+                if let Some(ref a) = obj.entrance {
+                    self.entrance_effect = a.effect.id.clone();
+                    self.entrance_fx = a.effect.clone();
+                    self.entrance_duration_ms = a.duration_ms;
+                    self.entrance_easing = a.easing;
+                    self.entrance_sequence = a.sequence;
+                } else {
+                    self.entrance_effect = "none".to_owned();
+                    self.entrance_fx = AnimEffect::default();
+                    self.entrance_duration_ms = 500;
+                    self.entrance_easing = Easing::EaseOut;
+                    self.entrance_sequence = coursecraft_course::Sequence::AsOne;
+                }
 
-            if let Some(ref a) = obj.exit {
-                self.exit_effect = a.effect.id.clone();
-                self.exit_fx = a.effect.clone();
-                self.exit_duration_ms = a.duration_ms;
-                self.exit_easing = a.easing;
-                self.exit_sequence = a.sequence;
-            } else {
-                self.exit_effect = "none".to_owned();
-                self.exit_fx = AnimEffect::default();
-                self.exit_duration_ms = 500;
-                self.exit_easing = Easing::EaseOut;
-                self.exit_sequence = coursecraft_course::Sequence::AsOne;
+                if let Some(ref a) = obj.exit {
+                    self.exit_effect = a.effect.id.clone();
+                    self.exit_fx = a.effect.clone();
+                    self.exit_duration_ms = a.duration_ms;
+                    self.exit_easing = a.easing;
+                    self.exit_sequence = a.sequence;
+                } else {
+                    self.exit_effect = "none".to_owned();
+                    self.exit_fx = AnimEffect::default();
+                    self.exit_duration_ms = 500;
+                    self.exit_easing = Easing::EaseOut;
+                    self.exit_sequence = coursecraft_course::Sequence::AsOne;
+                }
             }
 
             match &obj.kind {
@@ -1168,7 +1170,12 @@ impl PropertiesState {
         }
     }
 
-    fn sync_multi(&mut self, slide: &coursecraft_course::Slide, selection: &crate::Selection) {
+    fn sync_multi(
+        &mut self,
+        course: &Course,
+        slide: &coursecraft_course::Slide,
+        selection: &crate::Selection,
+    ) {
         let objects: Vec<&coursecraft_course::Object> = selection
             .ids()
             .iter()
@@ -1199,10 +1206,28 @@ impl PropertiesState {
             self.opacity = coursecraft_course::clamp_opacity(first.opacity);
         }
 
-        let same_entrance = objects
-            .first()
-            .is_some_and(|first| objects.iter().all(|o| o.entrance == first.entrance));
-        if same_entrance && let Some(a) = objects.first().and_then(|o| o.entrance.as_ref()) {
+        let (entrance_src, exit_src) = if let Some(gid) = selection.selected_group_id(course) {
+            slide.group(&gid).map_or((None, None), |(group, _)| {
+                (group.entrance.as_ref(), group.exit.as_ref())
+            })
+        } else {
+            let same_entrance = objects
+                .first()
+                .is_some_and(|first| objects.iter().all(|o| o.entrance == first.entrance));
+            let same_exit = objects
+                .first()
+                .is_some_and(|first| objects.iter().all(|o| o.exit == first.exit));
+            (
+                same_entrance
+                    .then(|| objects.first().and_then(|o| o.entrance.as_ref()))
+                    .flatten(),
+                same_exit
+                    .then(|| objects.first().and_then(|o| o.exit.as_ref()))
+                    .flatten(),
+            )
+        };
+
+        if let Some(a) = entrance_src {
             self.entrance_effect = a.effect.id.clone();
             self.entrance_fx = a.effect.clone();
             self.entrance_duration_ms = a.duration_ms;
@@ -1216,10 +1241,7 @@ impl PropertiesState {
             self.entrance_sequence = coursecraft_course::Sequence::AsOne;
         }
 
-        let same_exit = objects
-            .first()
-            .is_some_and(|first| objects.iter().all(|o| o.exit == first.exit));
-        if same_exit && let Some(a) = objects.first().and_then(|o| o.exit.as_ref()) {
+        if let Some(a) = exit_src {
             self.exit_effect = a.effect.id.clone();
             self.exit_fx = a.effect.clone();
             self.exit_duration_ms = a.duration_ms;
@@ -2066,6 +2088,17 @@ fn apply_card_preview(
     exit: bool,
     preview: Option<crate::anim_panel::PanelPreview>,
 ) {
+    apply_card_preview_for(pv, props, (slide, ids, None), ctx, exit, preview);
+}
+
+fn apply_card_preview_for(
+    pv: &mut crate::anim_preview::PreviewState,
+    props: &PropertiesState,
+    (slide, ids, group): (&str, Vec<String>, Option<&str>),
+    ctx: &egui::Context,
+    exit: bool,
+    preview: Option<crate::anim_panel::PanelPreview>,
+) {
     let Some(preview) = preview else {
         return;
     };
@@ -2101,7 +2134,11 @@ fn apply_card_preview(
                 easing,
                 sequence,
             };
-            pv.play(slide, ids, slot, animation);
+            if let Some(gid) = group {
+                pv.play_group(slide, ids, gid.to_owned(), slot, animation);
+            } else {
+                pv.play(slide, ids, slot, animation);
+            }
         }
         crate::anim_panel::PanelPreview::Hover(hovered) => {
             let duration = if effect.as_str() == "none" {
@@ -2109,15 +2146,28 @@ fn apply_card_preview(
             } else {
                 duration_ms
             };
-            pv.hover(
-                slide,
-                ids,
-                slot,
-                hovered,
-                duration,
-                easing,
-                ctx.cumulative_pass_nr(),
-            );
+            if let Some(gid) = group {
+                pv.hover_group(
+                    slide,
+                    ids,
+                    gid.to_owned(),
+                    slot,
+                    hovered,
+                    duration,
+                    easing,
+                    ctx.cumulative_pass_nr(),
+                );
+            } else {
+                pv.hover(
+                    slide,
+                    ids,
+                    slot,
+                    hovered,
+                    duration,
+                    easing,
+                    ctx.cumulative_pass_nr(),
+                );
+            }
         }
     }
 }
@@ -4921,7 +4971,10 @@ fn show_animate_tab(
     }
 
     ui.add_enabled_ui(!state_edit_locked, |ui| {
-        if editor.selection.is_multi() {
+        let selected_group = editor.selected_group_for_animation();
+        if let Some(gid) = selected_group {
+            show_group_animations_section(editor, ui, &gid, actions_to_run);
+        } else if editor.selection.is_multi() {
             let slide_id = editor.selection.slide.clone();
             let ids = editor.selection.ids();
             auto_preview_toggle(ui, &mut editor.ui.anim_preview.auto);
@@ -4996,10 +5049,8 @@ fn show_animate_tab(
                     ));
                 }
             }
-            inspector_separator(ui);
         } else if editor.selection.object.is_some() {
             show_animations_section(editor, ui, actions_to_run);
-            inspector_separator(ui);
         } else {
             ui.vertical_centered(|ui| {
                 ui.add_space(8.0);
@@ -5010,15 +5061,17 @@ fn show_animate_tab(
                 );
                 ui.add_space(8.0);
             });
-            inspector_separator(ui);
         }
 
-        inspector_section_header(ui, "Transition");
-        if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
-            let mut action = None;
-            show_transition_section(&mut editor.ui.properties, slide, ui, &mut action);
-            if let Some(act) = action {
-                actions_to_run.push(act);
+        if !editor.ui.master_view {
+            inspector_separator(ui);
+            inspector_section_header(ui, "Transition");
+            if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
+                let mut action = None;
+                show_transition_section(&mut editor.ui.properties, slide, ui, &mut action);
+                if let Some(act) = action {
+                    actions_to_run.push(act);
+                }
             }
         }
     })
@@ -7005,8 +7058,118 @@ fn apply_color_alpha(color: &mut Color, alpha: u8) {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EffectsHiddenReason {
+    Visible,
+    NoFillOrOutline,
+    NoFill,
+}
+
+fn effective_fill_style<'a>(
+    base: Option<&'a coursecraft_course::FillStyle>,
+    state: Option<&'a coursecraft_course::StateDef>,
+) -> Option<&'a coursecraft_course::FillStyle> {
+    match state {
+        Some(s) if s.fill_style.is_some() => s.fill_style.as_ref(),
+        // ST-05: solid `fill` without `fill_style` suppresses the base `fill_style`.
+        Some(s) if s.clear_fill_style || s.fill.is_some() => None,
+        _ => base,
+    }
+}
+
+fn fill_style_visible(style: &coursecraft_course::FillStyle) -> bool {
+    match style {
+        coursecraft_course::FillStyle::Linear { stops, .. }
+        | coursecraft_course::FillStyle::Radial { stops, .. } => {
+            stops
+                .iter()
+                .take(coursecraft_course::MAX_GRADIENT_STOPS)
+                .filter(|stop| parse_color(&stop.color).is_some())
+                .count()
+                >= 2
+        }
+        coursecraft_course::FillStyle::Picture { src, .. } => !src.trim().is_empty(),
+        coursecraft_course::FillStyle::Pattern { .. } => true,
+    }
+}
+
+fn outline_visible(outline: &coursecraft_course::Outline) -> bool {
+    outline.width.is_finite()
+        && outline.width > 0.0
+        && outline.width <= 50.0
+        && parse_color(&outline.color).is_some_and(|c| c.a() > 0)
+}
+
+fn effects_hidden_reason(
+    obj: &coursecraft_course::Object,
+    state_ctx: Option<&StateEditCtx<'_>>,
+) -> EffectsHiddenReason {
+    let state = state_ctx.map(|ctx| ctx.state);
+    match &obj.kind {
+        ObjectKind::Shape {
+            shape,
+            fill,
+            fill_style,
+            outline,
+            ..
+        } => {
+            let eff_fill = state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
+            let eff_fill_style = effective_fill_style(fill_style.as_ref(), state);
+            let eff_outline = if !coursecraft_course::shape_allows_text(*shape) {
+                None
+            } else {
+                match state {
+                    Some(s) if s.outline.is_some() => s.outline.as_ref(),
+                    Some(s) if s.clear_outline => None,
+                    _ => outline.as_ref(),
+                }
+            };
+            let has_fill = eff_fill_style.is_some_and(fill_style_visible)
+                || parse_color(eff_fill).is_some_and(|c| c.a() > 0);
+            let has_outline = eff_outline.is_some_and(outline_visible);
+            if !has_fill && !has_outline {
+                EffectsHiddenReason::NoFillOrOutline
+            } else {
+                EffectsHiddenReason::Visible
+            }
+        }
+        ObjectKind::Button {
+            fill, fill_style, ..
+        } => {
+            let eff_fill = state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
+            let eff_fill_style = effective_fill_style(fill_style.as_ref(), state);
+            let has_fill = eff_fill_style.is_some_and(fill_style_visible)
+                || parse_color(eff_fill).is_some_and(|c| c.a() > 0);
+            if !has_fill {
+                EffectsHiddenReason::NoFill
+            } else {
+                EffectsHiddenReason::Visible
+            }
+        }
+        ObjectKind::Path { path } => {
+            let eff_fill = state.and_then(|s| s.fill.as_ref()).or(path.fill.as_ref());
+            let eff_fill_style = effective_fill_style(path.fill_style.as_ref(), state);
+            let eff_outline = match state {
+                Some(s) if s.outline.is_some() => s.outline.as_ref(),
+                Some(s) if s.clear_outline => None,
+                _ => Some(&path.outline),
+            };
+            let has_fill = path.closed
+                && (eff_fill_style.is_some_and(fill_style_visible)
+                    || eff_fill.is_some_and(|f| parse_color(f).is_some_and(|c| c.a() > 0)));
+            let has_outline = eff_outline.is_some_and(outline_visible);
+            if !has_fill && !has_outline {
+                EffectsHiddenReason::NoFillOrOutline
+            } else {
+                EffectsHiddenReason::Visible
+            }
+        }
+        _ => EffectsHiddenReason::Visible,
+    }
+}
+
 /// Shadow and glow toggles with their values.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn show_effect_controls(
     ui: &mut Ui,
     props: &mut PropertiesState,
@@ -7015,6 +7178,7 @@ fn show_effect_controls(
     state_ctx: Option<&StateEditCtx<'_>>,
     base_shadow_some: bool,
     base_glow_some: bool,
+    hidden_reason: EffectsHiddenReason,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let mut shadow_changed = false;
@@ -7024,129 +7188,181 @@ fn show_effect_controls(
 
     let shadow_overridden =
         state_ctx.is_some_and(|ctx| ctx.state.shadow.is_some() || ctx.state.clear_shadow);
-    inspector_row_state(
-        ui,
-        "Shadow",
-        state_ctx,
-        shadow_overridden,
-        "Shadow",
-        serde_json::json!({ "shadow": null, "clear_shadow": false }),
-        actions,
-        |ui| {
-            if ui.checkbox(&mut props.shadow_enabled, "").changed() {
-                shadow_changed = true;
-            }
-        },
-    );
-    if props.shadow_enabled {
-        inspector_row(ui, "Colour", |ui| {
-            let (response, valid) =
-                show_color_field(ui, "", &mut props.shadow.color.0, "prop_shadow_color");
-            if is_committed(&response, ui) && valid {
-                apply_color_alpha(&mut props.shadow.color, props.shadow_alpha);
-                shadow_changed = true;
-            }
-        });
-        inspector_row(ui, "Opacity", |ui| {
-            let mut opacity_pct = alpha_to_percent(props.shadow_alpha);
-            let rem_w = ui.available_width().max(30.0);
-            let response = add_drag_left(
-                ui,
-                [rem_w, coursecraft_render::CONTROL_COMPACT],
-                DragValue::new(&mut opacity_pct)
-                    .speed(1.0)
-                    .range(0.0..=100.0)
-                    .fixed_decimals(0)
-                    .suffix(" %"),
-            );
-            if response.changed() {
-                props.shadow_alpha = set_color_alpha_percent(&mut props.shadow.color, opacity_pct);
-            }
-            let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if response.drag_stopped() || response.lost_focus() || enter {
-                shadow_changed = true;
-            }
-        });
-        for (label, value, range) in [
-            ("Offset X", &mut props.shadow.offset_x, -200.0..=200.0),
-            ("Offset Y", &mut props.shadow.offset_y, -200.0..=200.0),
-            ("Blur", &mut props.shadow.blur, 0.0..=100.0),
-        ] {
-            inspector_row(ui, label, |ui| {
+    let mut draw_shadow = |ui: &mut Ui| {
+        inspector_row_state(
+            ui,
+            "Shadow",
+            state_ctx,
+            shadow_overridden,
+            "Shadow",
+            serde_json::json!({ "shadow": null, "clear_shadow": false }),
+            actions,
+            |ui| {
+                if ui.checkbox(&mut props.shadow_enabled, "").changed() {
+                    shadow_changed = true;
+                }
+            },
+        );
+        if props.shadow_enabled {
+            inspector_row(ui, "Colour", |ui| {
+                let (response, valid) =
+                    show_color_field(ui, "", &mut props.shadow.color.0, "prop_shadow_color");
+                if is_committed(&response, ui) && valid {
+                    apply_color_alpha(&mut props.shadow.color, props.shadow_alpha);
+                    shadow_changed = true;
+                }
+            });
+            inspector_row(ui, "Opacity", |ui| {
+                let mut opacity_pct = alpha_to_percent(props.shadow_alpha);
                 let rem_w = ui.available_width().max(30.0);
                 let response = add_drag_left(
                     ui,
                     [rem_w, coursecraft_render::CONTROL_COMPACT],
-                    DragValue::new(value).speed(0.5).range(range).suffix(" px"),
+                    DragValue::new(&mut opacity_pct)
+                        .speed(1.0)
+                        .range(0.0..=100.0)
+                        .fixed_decimals(0)
+                        .suffix(" %"),
                 );
+                if response.changed() {
+                    props.shadow_alpha =
+                        set_color_alpha_percent(&mut props.shadow.color, opacity_pct);
+                }
                 let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 if response.drag_stopped() || response.lost_focus() || enter {
                     shadow_changed = true;
                 }
             });
+            for (label, value, range) in [
+                ("Offset X", &mut props.shadow.offset_x, -200.0..=200.0),
+                ("Offset Y", &mut props.shadow.offset_y, -200.0..=200.0),
+                ("Blur", &mut props.shadow.blur, 0.0..=100.0),
+            ] {
+                inspector_row(ui, label, |ui| {
+                    let rem_w = ui.available_width().max(30.0);
+                    let response = add_drag_left(
+                        ui,
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        DragValue::new(value).speed(0.5).range(range).suffix(" px"),
+                    );
+                    let enter =
+                        response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if response.drag_stopped() || response.lost_focus() || enter {
+                        shadow_changed = true;
+                    }
+                });
+            }
         }
+    };
+    let shadow_note = match hidden_reason {
+        EffectsHiddenReason::NoFillOrOutline => {
+            Some(tl!("Add a fill or outline to see the shadow."))
+        }
+        EffectsHiddenReason::NoFill => Some(tl!("Add a fill to see the shadow.")),
+        EffectsHiddenReason::Visible => None,
+    };
+    if let Some(note) = shadow_note {
+        ui.scope(|ui| {
+            ui.multiply_opacity(0.6);
+            draw_shadow(ui);
+        });
+        let p = coursecraft_render::palette(ui.ctx());
+        ui.add(
+            egui::Label::new(
+                RichText::new(note)
+                    .size(coursecraft_render::SIZE_CAPTION)
+                    .color(p.text_secondary),
+            )
+            .wrap(),
+        );
+    } else {
+        draw_shadow(ui);
     }
 
     let glow_overridden =
         state_ctx.is_some_and(|ctx| ctx.state.glow.is_some() || ctx.state.clear_glow);
-    inspector_row_state(
-        ui,
-        "Glow",
-        state_ctx,
-        glow_overridden,
-        "Glow",
-        serde_json::json!({ "glow": null, "clear_glow": false }),
-        actions,
-        |ui| {
-            if ui.checkbox(&mut props.glow_enabled, "").changed() {
-                glow_changed = true;
-            }
-        },
-    );
-    if props.glow_enabled {
-        inspector_row(ui, "Colour", |ui| {
-            let (response, valid) =
-                show_color_field(ui, "", &mut props.glow.color.0, "prop_glow_color");
-            if is_committed(&response, ui) && valid {
-                apply_color_alpha(&mut props.glow.color, props.glow_alpha);
-                glow_changed = true;
-            }
+    let mut draw_glow = |ui: &mut Ui| {
+        inspector_row_state(
+            ui,
+            "Glow",
+            state_ctx,
+            glow_overridden,
+            "Glow",
+            serde_json::json!({ "glow": null, "clear_glow": false }),
+            actions,
+            |ui| {
+                if ui.checkbox(&mut props.glow_enabled, "").changed() {
+                    glow_changed = true;
+                }
+            },
+        );
+        if props.glow_enabled {
+            inspector_row(ui, "Colour", |ui| {
+                let (response, valid) =
+                    show_color_field(ui, "", &mut props.glow.color.0, "prop_glow_color");
+                if is_committed(&response, ui) && valid {
+                    apply_color_alpha(&mut props.glow.color, props.glow_alpha);
+                    glow_changed = true;
+                }
+            });
+            inspector_row(ui, "Opacity", |ui| {
+                let mut opacity_pct = alpha_to_percent(props.glow_alpha);
+                let rem_w = ui.available_width().max(30.0);
+                let response = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(&mut opacity_pct)
+                        .speed(1.0)
+                        .range(0.0..=100.0)
+                        .fixed_decimals(0)
+                        .suffix(" %"),
+                );
+                if response.changed() {
+                    props.glow_alpha = set_color_alpha_percent(&mut props.glow.color, opacity_pct);
+                }
+                let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if response.drag_stopped() || response.lost_focus() || enter {
+                    glow_changed = true;
+                }
+            });
+            inspector_row(ui, "Size", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let response = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(&mut props.glow.size)
+                        .speed(0.5)
+                        .range(0.0..=100.0)
+                        .suffix(" px"),
+                );
+                let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if response.drag_stopped() || response.lost_focus() || enter {
+                    glow_changed = true;
+                }
+            });
+        }
+    };
+    let glow_note = match hidden_reason {
+        EffectsHiddenReason::NoFillOrOutline => Some(tl!("Add a fill or outline to see the glow.")),
+        EffectsHiddenReason::NoFill => Some(tl!("Add a fill to see the glow.")),
+        EffectsHiddenReason::Visible => None,
+    };
+    if let Some(note) = glow_note {
+        ui.scope(|ui| {
+            ui.multiply_opacity(0.6);
+            draw_glow(ui);
         });
-        inspector_row(ui, "Opacity", |ui| {
-            let mut opacity_pct = alpha_to_percent(props.glow_alpha);
-            let rem_w = ui.available_width().max(30.0);
-            let response = add_drag_left(
-                ui,
-                [rem_w, coursecraft_render::CONTROL_COMPACT],
-                DragValue::new(&mut opacity_pct)
-                    .speed(1.0)
-                    .range(0.0..=100.0)
-                    .fixed_decimals(0)
-                    .suffix(" %"),
-            );
-            if response.changed() {
-                props.glow_alpha = set_color_alpha_percent(&mut props.glow.color, opacity_pct);
-            }
-            let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if response.drag_stopped() || response.lost_focus() || enter {
-                glow_changed = true;
-            }
-        });
-        inspector_row(ui, "Size", |ui| {
-            let rem_w = ui.available_width().max(30.0);
-            let response = add_drag_left(
-                ui,
-                [rem_w, coursecraft_render::CONTROL_COMPACT],
-                DragValue::new(&mut props.glow.size)
-                    .speed(0.5)
-                    .range(0.0..=100.0)
-                    .suffix(" px"),
-            );
-            let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if response.drag_stopped() || response.lost_focus() || enter {
-                glow_changed = true;
-            }
-        });
+        let p = coursecraft_render::palette(ui.ctx());
+        ui.add(
+            egui::Label::new(
+                RichText::new(note)
+                    .size(coursecraft_render::SIZE_CAPTION)
+                    .color(p.text_secondary),
+            )
+            .wrap(),
+        );
+    } else {
+        draw_glow(ui);
     }
 
     if shadow_changed {
@@ -10486,6 +10702,7 @@ fn show_object_properties(
         state_ctx_ref,
         obj.shadow.is_some(),
         obj.glow.is_some(),
+        effects_hidden_reason(obj, state_ctx_ref),
         actions_to_run,
     );
 
@@ -10728,6 +10945,7 @@ fn shape_style_sections(
         state_ctx_ref,
         obj.shadow.is_some(),
         obj.glow.is_some(),
+        effects_hidden_reason(obj, state_ctx_ref),
         actions_to_run,
     );
     if let Some(action) = action_to_run {
@@ -12042,161 +12260,163 @@ pub fn show_animations_section(
         pv,
         &mut exit_preview,
     );
-    inspector_separator(ui);
-    inspector_section_header(ui, "Motion paths");
-    if crate::quiet_button(ui, "+ Add motion path", crate::QuietTone::Accent, true).clicked() {
-        action_to_run = Some((
-            "object.add_motion_path",
-            serde_json::json!({
-                "slide": slide.id,
-                "object": obj.id,
-            }),
-        ));
-    }
+    if !editor.ui.master_view {
+        inspector_separator(ui);
+        inspector_section_header(ui, "Motion paths");
+        if crate::quiet_button(ui, "+ Add motion path", crate::QuietTone::Accent, true).clicked() {
+            action_to_run = Some((
+                "object.add_motion_path",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                }),
+            ));
+        }
 
-    let p = coursecraft_render::palette(ui.ctx());
-    for path in &obj.motion_paths {
-        ui.add_space(coursecraft_render::SPACE_MD);
-        let card_margin = coursecraft_render::SPACE_MD;
-        let card_w = ui.available_width();
-        egui::Frame::NONE
-            .fill(p.raised)
-            .stroke(Stroke::new(1.0, p.border))
-            .corner_radius(CornerRadius::same(coursecraft_render::RADIUS_MD as u8))
-            .inner_margin(egui::Margin::same(card_margin as i8))
-            .show(ui, |ui| {
-                ui.set_width((card_w - 2.0 * (card_margin + 1.0)).max(60.0));
+        let p = coursecraft_render::palette(ui.ctx());
+        for path in &obj.motion_paths {
+            ui.add_space(coursecraft_render::SPACE_MD);
+            let card_margin = coursecraft_render::SPACE_MD;
+            let card_w = ui.available_width();
+            egui::Frame::NONE
+                .fill(p.raised)
+                .stroke(Stroke::new(1.0, p.border))
+                .corner_radius(CornerRadius::same(coursecraft_render::RADIUS_MD as u8))
+                .inner_margin(egui::Margin::same(card_margin as i8))
+                .show(ui, |ui| {
+                    ui.set_width((card_w - 2.0 * (card_margin + 1.0)).max(60.0));
 
-                // Path: name on the left, quiet delete on the right.
-                inspector_row(ui, "Path", |ui| {
-                    ui.label(RichText::new(&path.id).monospace());
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if crate::widgets::icon_button_danger(
-                            ui,
-                            coursecraft_render::Icon::Trash,
-                            true,
-                            "Delete motion path",
-                        )
-                        .clicked()
-                        {
+                    // Path: name on the left, quiet delete on the right.
+                    inspector_row(ui, "Path", |ui| {
+                        ui.label(RichText::new(&path.id).monospace());
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if crate::widgets::icon_button_danger(
+                                ui,
+                                coursecraft_render::Icon::Trash,
+                                true,
+                                "Delete motion path",
+                            )
+                            .clicked()
+                            {
+                                action_to_run = Some((
+                                    "object.remove_motion_path",
+                                    serde_json::json!({
+                                        "slide": slide.id,
+                                        "object": obj.id,
+                                        "path": path.id,
+                                    }),
+                                ));
+                            }
+                        });
+                    });
+
+                    // Relative: checkbox.
+                    inspector_row(ui, "Relative", |ui| {
+                        let mut rel = path.relative;
+                        if ui.checkbox(&mut rel, "").changed() && rel != path.relative {
                             action_to_run = Some((
-                                "object.remove_motion_path",
+                                "object.update_motion_path",
                                 serde_json::json!({
                                     "slide": slide.id,
                                     "object": obj.id,
                                     "path": path.id,
+                                    "relative": rel,
                                 }),
                             ));
                         }
                     });
-                });
 
-                // Relative: checkbox.
-                inspector_row(ui, "Relative", |ui| {
-                    let mut rel = path.relative;
-                    if ui.checkbox(&mut rel, "").changed() && rel != path.relative {
-                        action_to_run = Some((
-                            "object.update_motion_path",
-                            serde_json::json!({
-                                "slide": slide.id,
-                                "object": obj.id,
-                                "path": path.id,
-                                "relative": rel,
-                            }),
-                        ));
-                    }
-                });
+                    // Duration: drag value and easing combo on one row.
+                    inspector_row(ui, "Duration", |ui| {
+                        let dur_id = ui.make_persistent_id(("mp_duration", path.id.as_str()));
+                        let (_, committed_dur) = ui
+                            .allocate_ui_with_layout(
+                                vec2(64.0, coursecraft_render::CONTROL_COMPACT),
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    crate::grid_panel::committed_drag(
+                                        ui,
+                                        dur_id,
+                                        path.duration_ms,
+                                        |d| d.speed(50.0).range(1..=60000).suffix(" ms"),
+                                    )
+                                },
+                            )
+                            .inner;
+                        if let Some(dur) = committed_dur {
+                            action_to_run = Some((
+                                "object.update_motion_path",
+                                serde_json::json!({
+                                    "slide": slide.id,
+                                    "object": obj.id,
+                                    "path": path.id,
+                                    "duration_ms": dur,
+                                }),
+                            ));
+                        }
 
-                // Duration: drag value and easing combo on one row.
-                inspector_row(ui, "Duration", |ui| {
-                    let dur_id = ui.make_persistent_id(("mp_duration", path.id.as_str()));
-                    let (_, committed_dur) = ui
-                        .allocate_ui_with_layout(
-                            vec2(64.0, coursecraft_render::CONTROL_COMPACT),
-                            egui::Layout::left_to_right(egui::Align::Center),
-                            |ui| {
-                                crate::grid_panel::committed_drag(
-                                    ui,
-                                    dur_id,
-                                    path.duration_ms,
-                                    |d| d.speed(50.0).range(1..=60000).suffix(" ms"),
-                                )
-                            },
-                        )
-                        .inner;
-                    if let Some(dur) = committed_dur {
-                        action_to_run = Some((
-                            "object.update_motion_path",
-                            serde_json::json!({
-                                "slide": slide.id,
-                                "object": obj.id,
-                                "path": path.id,
-                                "duration_ms": dur,
-                            }),
-                        ));
-                    }
-
-                    let mut ease = path.easing;
-                    let ease_label = crate::tl!(ease.label());
-                    let rem_w = ui.available_width().max(30.0);
-                    crate::widgets::styled_combo(ui, format!("mp_easing_{}", path.id), rem_w)
-                        .selected_text(ease_label)
-                        .show_ui(ui, |ui| {
-                            for val in Easing::ALL {
-                                let l = crate::tl!(val.label());
-                                if ui.selectable_value(&mut ease, val, l).clicked()
-                                    && val != path.easing
-                                {
-                                    action_to_run = Some((
-                                        "object.update_motion_path",
-                                        serde_json::json!({
-                                            "slide": slide.id,
-                                            "object": obj.id,
-                                            "path": path.id,
-                                            "easing": val,
-                                        }),
-                                    ));
+                        let mut ease = path.easing;
+                        let ease_label = crate::tl!(ease.label());
+                        let rem_w = ui.available_width().max(30.0);
+                        crate::widgets::styled_combo(ui, format!("mp_easing_{}", path.id), rem_w)
+                            .selected_text(ease_label)
+                            .show_ui(ui, |ui| {
+                                for val in Easing::ALL {
+                                    let l = crate::tl!(val.label());
+                                    if ui.selectable_value(&mut ease, val, l).clicked()
+                                        && val != path.easing
+                                    {
+                                        action_to_run = Some((
+                                            "object.update_motion_path",
+                                            serde_json::json!({
+                                                "slide": slide.id,
+                                                "object": obj.id,
+                                                "path": path.id,
+                                                "easing": val,
+                                            }),
+                                        ));
+                                    }
                                 }
-                            }
-                        });
-                });
+                            });
+                    });
 
-                // One row per point, with paired X/Y halves.
-                let mut points_changed = false;
-                let mut updated_points = path.points.clone();
-                for (pt_idx, pt) in updated_points.iter_mut().enumerate() {
-                    let ((rx, enter_x), (ry, enter_y)) = show_paired_numeric_row(
-                        ui,
-                        &format!("Point {}", pt_idx + 1),
-                        "X",
-                        &mut pt.x,
-                        1.0,
-                        "Y",
-                        &mut pt.y,
-                        1.0,
-                    );
-                    if rx.drag_stopped()
-                        || rx.lost_focus()
-                        || ry.drag_stopped()
-                        || ry.lost_focus()
-                        || enter_x
-                        || enter_y
-                    {
-                        points_changed = true;
+                    // One row per point, with paired X/Y halves.
+                    let mut points_changed = false;
+                    let mut updated_points = path.points.clone();
+                    for (pt_idx, pt) in updated_points.iter_mut().enumerate() {
+                        let ((rx, enter_x), (ry, enter_y)) = show_paired_numeric_row(
+                            ui,
+                            &format!("Point {}", pt_idx + 1),
+                            "X",
+                            &mut pt.x,
+                            1.0,
+                            "Y",
+                            &mut pt.y,
+                            1.0,
+                        );
+                        if rx.drag_stopped()
+                            || rx.lost_focus()
+                            || ry.drag_stopped()
+                            || ry.lost_focus()
+                            || enter_x
+                            || enter_y
+                        {
+                            points_changed = true;
+                        }
                     }
-                }
-                if points_changed && updated_points != path.points {
-                    action_to_run = Some((
-                        "object.update_motion_path",
-                        serde_json::json!({
-                            "slide": slide.id,
-                            "object": obj.id,
-                            "path": path.id,
-                            "points": updated_points,
-                        }),
-                    ));
-                }
-            });
+                    if points_changed && updated_points != path.points {
+                        action_to_run = Some((
+                            "object.update_motion_path",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "path": path.id,
+                                "points": updated_points,
+                            }),
+                        ));
+                    }
+                });
+        }
     }
 
     let ctx = ui.ctx().clone();
@@ -12269,6 +12489,168 @@ pub fn show_animations_section(
     }
 }
 
+/// Animate inspector for a selected whole group: edits the `Group` record directly.
+fn show_group_animations_section(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    gid: &str,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
+        return;
+    };
+    let (group_opt, owner) = match slide.group(gid) {
+        Some((group, owner)) => (Some(group), owner),
+        None => (None, editor.selection.layer.as_deref()),
+    };
+    let slide_id = slide.id.clone();
+    let group_entrance = group_opt.and_then(|g| g.entrance.clone());
+    let group_exit = group_opt.and_then(|g| g.exit.clone());
+    let group_emphasis = group_opt.map_or_else(Vec::new, |g| g.emphasis.clone());
+    let editor_playhead = editor.ui.timeline.playhead_ms;
+    let emphasis_start = slide.group_timing(gid, owner).map_or(editor_playhead, |t| {
+        if editor_playhead >= t.start_ms && t.end_ms.is_none_or(|end| editor_playhead < end) {
+            editor_playhead
+        } else {
+            t.start_ms
+        }
+    });
+
+    inspector_section_header(ui, tl!("Group animation"));
+    auto_preview_toggle(ui, &mut editor.ui.anim_preview.auto);
+    let selected_ids = editor.selection.ids();
+    let props = &mut editor.ui.properties;
+    let pv = &mut editor.ui.anim_preview;
+    let mut action_to_run: Option<(&'static str, Json)> = None;
+    let (mut entrance_preview, mut exit_preview) = (None, None);
+
+    show_anim_row(
+        ui,
+        tl!("Entrance animation"),
+        "entrance",
+        &mut props.entrance_effect,
+        &mut props.entrance_fx,
+        &mut props.entrance_duration_ms,
+        &mut props.entrance_easing,
+        (&mut props.entrance_sequence, false),
+        &slide_id,
+        gid,
+        &mut action_to_run,
+        pv,
+        &mut entrance_preview,
+    );
+    inspector_separator(ui);
+    inspector_section_header(ui, tl!("Emphasis"));
+    let mut emphasis_requests = Vec::new();
+    crate::anim_panel::show_emphasis_card(
+        ui,
+        &group_emphasis,
+        emphasis_start,
+        &mut emphasis_requests,
+    );
+    inspector_separator(ui);
+    show_anim_row(
+        ui,
+        tl!("Exit animation"),
+        "exit",
+        &mut props.exit_effect,
+        &mut props.exit_fx,
+        &mut props.exit_duration_ms,
+        &mut props.exit_easing,
+        (&mut props.exit_sequence, false),
+        &slide_id,
+        gid,
+        &mut action_to_run,
+        pv,
+        &mut exit_preview,
+    );
+
+    let ctx = ui.ctx().clone();
+    apply_card_preview_for(
+        pv,
+        props,
+        (&slide_id, selected_ids.clone(), Some(gid)),
+        &ctx,
+        false,
+        entrance_preview,
+    );
+    apply_card_preview_for(
+        pv,
+        props,
+        (&slide_id, selected_ids.clone(), Some(gid)),
+        &ctx,
+        true,
+        exit_preview,
+    );
+    for request in emphasis_requests {
+        use crate::anim_panel::EmphasisRequest as R;
+        match request {
+            R::Add(e) => {
+                if pv.auto {
+                    pv.play_group_emphasis(
+                        &slide_id,
+                        selected_ids.clone(),
+                        gid.to_owned(),
+                        e.clone(),
+                    );
+                }
+                actions_to_run.push((
+                    "object.add_emphasis",
+                    serde_json::json!({
+                        "slide": slide_id, "object": gid, "effect": e.effect.id,
+                        "start_ms": e.start_ms,
+                    }),
+                ));
+            }
+            R::Set(index, e) => {
+                if pv.auto {
+                    pv.play_group_emphasis(
+                        &slide_id,
+                        selected_ids.clone(),
+                        gid.to_owned(),
+                        e.clone(),
+                    );
+                }
+                actions_to_run.push((
+                    "object.set_emphasis",
+                    serde_json::json!({
+                        "slide": slide_id, "object": gid, "index": index, "emphasis": e,
+                    }),
+                ));
+            }
+            R::Remove(index) => actions_to_run.push((
+                "object.remove_emphasis",
+                serde_json::json!({ "slide": slide_id, "object": gid, "index": index }),
+            )),
+            R::Play(index) => {
+                if let Some(e) = group_emphasis.get(index) {
+                    pv.play_group_emphasis(
+                        &slide_id,
+                        selected_ids.clone(),
+                        gid.to_owned(),
+                        e.clone(),
+                    );
+                }
+            }
+            R::Hover(effect) => {
+                pv.hover_group_emphasis(
+                    &slide_id,
+                    selected_ids.clone(),
+                    gid.to_owned(),
+                    &effect,
+                    ctx.cumulative_pass_nr(),
+                );
+            }
+        }
+    }
+
+    if let Some(act) = action_to_run
+        && !anim_slots_unchanged(&act, &group_entrance, &group_exit)
+    {
+        actions_to_run.push(act);
+    }
+}
+
 /// Whether `act` is an `object.set_animation` that would store what `obj`
 /// already has (a combo re-picking its value, a duration field losing focus
 /// unchanged). Running it would add an undo step that changes nothing.
@@ -12276,13 +12658,21 @@ pub(crate) fn animation_unchanged(
     act: &(&'static str, Json),
     obj: &coursecraft_course::Object,
 ) -> bool {
+    anim_slots_unchanged(act, &obj.entrance, &obj.exit)
+}
+
+fn anim_slots_unchanged(
+    act: &(&'static str, Json),
+    entrance: &Option<coursecraft_course::Animation>,
+    exit: &Option<coursecraft_course::Animation>,
+) -> bool {
     let (cmd, params) = act;
     if *cmd != "object.set_animation" {
         return false;
     }
     let stored = match params.get("which").and_then(Json::as_str) {
-        Some("entrance") => &obj.entrance,
-        Some("exit") => &obj.exit,
+        Some("entrance") => entrance,
+        Some("exit") => exit,
         _ => return false,
     };
     let wanted: Option<coursecraft_course::Animation> = match params.get("animation") {
