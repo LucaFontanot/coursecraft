@@ -427,7 +427,7 @@ pub fn show_captions_window(
                 ui.add_space(6.0);
                 if agent_source {
                     ui.label(
-                        RichText::new("Captions need an API endpoint or ElevenLabs")
+                        RichText::new(crate::tl!("Captions need an API endpoint"))
                             .color(p.text_secondary),
                     );
                     ui.add_space(8.0);
@@ -765,6 +765,24 @@ pub fn show_speech_window(
                 );
                 ui.add_space(8.0);
 
+                let elevenlabs_problem = if editor.ui.speech_source == SpeechSource::ElevenLabs {
+                    elevenlabs_generate_problem(editor, characters)
+                } else {
+                    None
+                };
+                let can_generate = if editor.ui.speech_source == SpeechSource::ElevenLabs {
+                    elevenlabs_problem.is_none()
+                } else {
+                    !editor.ui.speech.text.trim().is_empty() && characters <= MAX_SPEECH_CHARS
+                };
+                let disabled_reason = if editor.ui.speech_source == SpeechSource::ElevenLabs {
+                    elevenlabs_problem.as_deref().unwrap_or("")
+                } else if editor.ui.speech.text.trim().is_empty() {
+                    "Type the words to speak first"
+                } else {
+                    "Shorten the text to fit the character limit"
+                };
+
                 match editor.ui.speech.phase {
                     AudioPhase::Running => {
                         ui.horizontal(|ui| {
@@ -796,32 +814,19 @@ pub fn show_speech_window(
                             if crate::primary_button(ui, "Add to slide").clicked() {
                                 add_to_slide = true;
                             }
+                            if ui
+                                .add_enabled(can_generate, Button::new(crate::tl!("Regenerate")))
+                                .on_disabled_hover_text(disabled_reason)
+                                .clicked()
+                            {
+                                generate = true;
+                            }
                             if ui.button("Close").clicked() {
                                 close_clicked = true;
                             }
                         });
                     }
                     AudioPhase::Idle => {
-                        let elevenlabs_problem =
-                            if editor.ui.speech_source == SpeechSource::ElevenLabs {
-                                elevenlabs_generate_problem(editor, characters)
-                            } else {
-                                None
-                            };
-                        let can_generate = if editor.ui.speech_source == SpeechSource::ElevenLabs {
-                            elevenlabs_problem.is_none()
-                        } else {
-                            !editor.ui.speech.text.trim().is_empty()
-                                && characters <= MAX_SPEECH_CHARS
-                        };
-                        let disabled_reason = if editor.ui.speech_source == SpeechSource::ElevenLabs
-                        {
-                            elevenlabs_problem.as_deref().unwrap_or("")
-                        } else if editor.ui.speech.text.trim().is_empty() {
-                            "Type the words to speak first"
-                        } else {
-                            "Shorten the text to fit the character limit"
-                        };
                         ui.horizontal(|ui| {
                             if ui
                                 .add_enabled(can_generate, Button::new("Generate"))
@@ -1227,20 +1232,8 @@ fn preview_text(cues: &[String]) -> String {
 }
 
 /// True when the text contains a `%name%` reference, which speech reads out.
-fn has_variable_reference(text: &str) -> bool {
-    let mut rest = text;
-    while let Some(start) = rest.find('%') {
-        let after = rest.get(start + 1..).unwrap_or_default();
-        let Some(end) = after.find('%') else {
-            return false;
-        };
-        let name = after.get(..end).unwrap_or_default();
-        if !name.is_empty() && !name.chars().any(char::is_whitespace) && !name.contains('%') {
-            return true;
-        }
-        rest = after.get(end + 1..).unwrap_or_default();
-    }
-    false
+pub(crate) fn has_variable_reference(text: &str) -> bool {
+    !coursecraft_course::variable_reference_spans(text).is_empty()
 }
 
 fn captions_name(file_name: &str) -> String {

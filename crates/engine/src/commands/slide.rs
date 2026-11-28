@@ -1486,15 +1486,11 @@ fn outline_slide(
     // role (the title and, when there is body text, the content box).
     let placeholders = layout_placeholders(layout, size);
     let mut body_text = String::new();
+    let mut bullet_count = 0usize;
     if os.question.is_none() {
         if os.body.len() >= 2 {
-            for (i, line) in os.body.iter().enumerate() {
-                if i > 0 {
-                    body_text.push('\n');
-                }
-                body_text.push_str("• ");
-                body_text.push_str(line);
-            }
+            body_text = os.body.join("\n");
+            bullet_count = os.body.len();
         } else if let Some(line) = os.body.first() {
             body_text.push_str(line);
         }
@@ -1506,9 +1502,27 @@ fn outline_slide(
             LayoutRole::Content => &body_text,
             LayoutRole::Media => continue,
         };
-        if let ObjectKind::Text { text, runs, .. } = &mut object.kind {
+        if let ObjectKind::Text {
+            text,
+            runs,
+            paragraphs,
+            ..
+        } = &mut object.kind
+        {
             text.clone_from(fill);
             runs.clear();
+            if placeholder.role == LayoutRole::Content {
+                if bullet_count >= 2 {
+                    *paragraphs = (0..bullet_count)
+                        .map(|_| coursecraft_course::Paragraph {
+                            list: coursecraft_course::ListKind::Bullet,
+                            ..coursecraft_course::Paragraph::default()
+                        })
+                        .collect();
+                } else {
+                    paragraphs.clear();
+                }
+            }
         }
     }
     if let Some(q) = &os.question {

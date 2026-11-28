@@ -161,7 +161,7 @@ fn style_menu(
             if ui.button("Reset to style").clicked() {
                 action = Some((
                     "text_style.apply",
-                    json!({"id": id, "slide": slide_id, "objects": [object.id]}),
+                    json!({"id": id, "slide": slide_id, "objects": [object.id], "clear_overrides": true}),
                 ));
                 ui.close();
             }

@@ -208,6 +208,19 @@ pub(crate) fn timeline_rows(
     rows
 }
 
+/// Confirmation state before deleting a cue that triggers depend on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingDeleteCue {
+    pub slide: String,
+    /// `Some(object_id)` for a video cue; `None` for a slide/layer cue.
+    pub object: Option<String>,
+    /// `Some(layer_id)` for a layer cue; `None` for base slide or video cue.
+    pub layer: Option<String>,
+    pub cue: String,
+    pub cue_name: String,
+    pub trigger_count: usize,
+}
+
 /// Interaction and edit state for the Timeline panel.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimelineState {
@@ -235,6 +248,8 @@ pub struct TimelineState {
     pub slide_cue_selected: Option<(Option<String>, String)>,
     /// Open inline slide/layer cue rename.
     pub slide_cue_rename: Option<SlideCueRename>,
+    /// Pending confirmation before deleting a cue referenced by triggers.
+    pub pending_delete_cue: Option<PendingDeleteCue>,
     /// Open inline object rename in the left column.
     pub object_rename: Option<ObjectRename>,
     /// Slide/layer cue marker rects from the last frame, keyed by cue id.
@@ -300,6 +315,7 @@ impl Default for TimelineState {
             slide_cue_drag: None,
             slide_cue_selected: None,
             slide_cue_rename: None,
+            pending_delete_cue: None,
             object_rename: None,
             slide_cue_rects: HashMap::new(),
             panel_height: TIMELINE_PANEL_HEIGHT,
@@ -1808,15 +1824,6 @@ fn render_object_rows(
         }
         let on_icons =
             pointer_pos.is_some_and(|pos| eye_rect.contains(pos) || lock_rect.contains(pos));
-        if row_response.container_secondary_clicked() {
-            editor.ui.last_active_area = crate::ActiveArea::Canvas;
-            if !editor.selection.contains(oid) {
-                select_timeline_row(editor, objects, oid, egui::Modifiers::NONE);
-            }
-        }
-        row_response.container_context_menu(|ui| {
-            crate::menu::show_object_row_menu(editor, ui);
-        });
 
         let is_dragged = editor
             .ui
@@ -2005,6 +2012,17 @@ fn render_object_rows(
         }
         let on_cue =
             pointer_pos.is_some_and(|pos| markers.iter().any(|(_, rect)| rect.contains(pos)));
+        if !on_cue && row_response.container_secondary_clicked() {
+            editor.ui.last_active_area = crate::ActiveArea::Canvas;
+            if !editor.selection.contains(oid) {
+                select_timeline_row(editor, objects, oid, egui::Modifiers::NONE);
+            }
+        }
+        if !on_cue || !row_response.container_secondary_clicked() {
+            row_response.container_context_menu(|ui| {
+                crate::menu::show_object_row_menu(editor, ui);
+            });
+        }
 
         let timing_label = format!(
             "{} – {}",
@@ -2187,16 +2205,60 @@ fn render_object_rows(
                 });
             }
             if response.secondary_clicked() {
-                actions.push((
-                    "video.remove_cue",
-                    serde_json::json!({
-                        "slide": &slide_id,
-                        "object": oid,
-                        "cue": cue.id,
-                    }),
-                ));
-                editor.ui.timeline.cue_selected = None;
+                editor.ui.timeline.cue_selected = Some((oid.clone(), cue.id.clone()));
             }
+            response.context_menu(|ui| {
+                if ui.button(tl!("Jump to cue")).clicked() {
+                    let target_ms = cue.at_ms.round().clamp(0.0, f64::from(duration_ms)) as u32;
+                    editor.ui.timeline.playhead_ms = target_ms;
+                    editor.timeline_playback.seek_to(
+                        target_ms,
+                        duration_ms,
+                        editor.timeline_mono_ms,
+                    );
+                    ui.ctx().request_repaint();
+                    ui.close();
+                }
+                if ui.button(tl!("Rename")).clicked() {
+                    editor.ui.timeline.cue_selected = Some((oid.clone(), cue.id.clone()));
+                    editor.ui.timeline.cue_rename = Some(CueRename {
+                        slide: slide_id.to_owned(),
+                        object: oid.clone(),
+                        cue: cue.id.clone(),
+                        text: cue.name.clone(),
+                        error: None,
+                    });
+                    ui.close();
+                }
+                if ui.button(tl!("Delete cue")).clicked() {
+                    let trigger_count = editor
+                        .session
+                        .course
+                        .slide(slide_id.as_str())
+                        .map_or(0, |s| count_video_cue_triggers(s, oid, &cue.id));
+                    if trigger_count == 0 {
+                        actions.push((
+                            "video.remove_cue",
+                            serde_json::json!({
+                                "slide": &slide_id,
+                                "object": oid,
+                                "cue": cue.id,
+                            }),
+                        ));
+                        editor.ui.timeline.cue_selected = None;
+                    } else {
+                        editor.ui.timeline.pending_delete_cue = Some(PendingDeleteCue {
+                            slide: slide_id.to_owned(),
+                            object: Some(oid.clone()),
+                            layer: None,
+                            cue: cue.id.clone(),
+                            cue_name: cue.name.clone(),
+                            trigger_count,
+                        });
+                    }
+                    ui.close();
+                }
+            });
             if response.drag_started() {
                 editor.ui.timeline.cue_drag = Some(CueDrag {
                     object_id: oid.clone(),
@@ -3209,6 +3271,115 @@ fn show_slide_cue_rename_window(
     }
 }
 
+fn count_video_cue_triggers(
+    slide: &coursecraft_course::Slide,
+    object_id: &str,
+    cue_id: &str,
+) -> usize {
+    let matches = |t: &coursecraft_course::Trigger| {
+        matches!(
+            &t.when,
+            coursecraft_course::Event::CueReached { object, cue }
+                if object == object_id && cue == cue_id
+        )
+    };
+    slide.triggers.iter().filter(|t| matches(t)).count()
+        + slide
+            .layers
+            .iter()
+            .map(|l| l.triggers.iter().filter(|t| matches(t)).count())
+            .sum::<usize>()
+}
+
+fn count_slide_cue_triggers(
+    slide: &coursecraft_course::Slide,
+    layer_id: Option<&str>,
+    cue_id: &str,
+) -> usize {
+    let matches = |t: &coursecraft_course::Trigger| {
+        matches!(
+            &t.when,
+            coursecraft_course::Event::TimelineReaches { layer, cue: Some(c), .. }
+                if c == cue_id && layer.as_deref() == layer_id
+        )
+    };
+    slide.triggers.iter().filter(|t| matches(t)).count()
+        + slide
+            .layers
+            .iter()
+            .map(|l| l.triggers.iter().filter(|t| matches(t)).count())
+            .sum::<usize>()
+}
+
+fn show_cue_delete_confirm_window(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let Some(pending) = editor.ui.timeline.pending_delete_cue.clone() else {
+        return;
+    };
+    let mut open = true;
+    let mut confirm = false;
+    let mut cancel = false;
+    let count_str = pending.trigger_count.to_string();
+    let message = if pending.trigger_count == 1 {
+        crate::i18n::translate_with(
+            "1 trigger uses \"{name}\". Deleting this cue also removes that trigger.",
+            &[("name", &pending.cue_name)],
+        )
+    } else {
+        crate::i18n::translate_with(
+            "{count} triggers use \"{name}\". Deleting this cue also removes those triggers.",
+            &[("count", &count_str), ("name", &pending.cue_name)],
+        )
+    };
+    Dialog::new(tl!("Delete cue?"))
+        .width(360.0)
+        .open(&mut open)
+        .show_with_footer(ui.ctx(), |dialog| {
+            dialog.body(|ui| {
+                ui.label(message);
+            });
+            dialog.footer(|ui| {
+                ui.horizontal(|ui| {
+                    if ui.button(tl!("Cancel")).clicked() {
+                        cancel = true;
+                    }
+                    if ui.button(tl!("Delete")).clicked() {
+                        confirm = true;
+                    }
+                });
+            });
+        });
+    if confirm {
+        if let Some(oid) = &pending.object {
+            actions.push((
+                "video.remove_cue",
+                serde_json::json!({
+                    "slide": pending.slide,
+                    "object": oid,
+                    "cue": pending.cue,
+                }),
+            ));
+            editor.ui.timeline.cue_selected = None;
+        } else {
+            let mut params = serde_json::json!({
+                "slide": pending.slide,
+                "cue": pending.cue,
+            });
+            if let Some(lid) = &pending.layer {
+                params["layer"] = serde_json::json!(lid);
+            }
+            actions.push(("slide.remove_cue", params));
+            editor.ui.timeline.slide_cue_selected = None;
+        }
+        editor.ui.timeline.pending_delete_cue = None;
+    } else if cancel || !open {
+        editor.ui.timeline.pending_delete_cue = None;
+    }
+}
+
 struct SlideCueRulerContext<'a> {
     slide_id: &'a str,
     selected_layer_id: &'a Option<String>,
@@ -3318,16 +3489,60 @@ fn render_slide_cue_markers(
             });
         }
         if response.secondary_clicked() {
-            let mut params = serde_json::json!({
-                "slide": *slide_id,
-                "cue": cue.id,
-            });
-            if let Some(lid) = *selected_layer_id {
-                params["layer"] = serde_json::json!(lid);
-            }
-            actions.push(("slide.remove_cue", params));
-            editor.ui.timeline.slide_cue_selected = None;
+            editor.ui.timeline.cue_selected = None;
+            editor.ui.timeline.slide_cue_selected =
+                Some(((*selected_layer_id).clone(), cue.id.clone()));
         }
+        response.context_menu(|ui| {
+            if ui.button(tl!("Jump to cue")).clicked() {
+                let target_ms = cue.at_ms.min(duration_ms);
+                editor.ui.timeline.playhead_ms = target_ms;
+                editor
+                    .timeline_playback
+                    .seek_to(target_ms, duration_ms, editor.timeline_mono_ms);
+                ui.ctx().request_repaint();
+                ui.close();
+            }
+            if ui.button(tl!("Rename")).clicked() {
+                editor.ui.timeline.cue_selected = None;
+                editor.ui.timeline.slide_cue_selected =
+                    Some(((*selected_layer_id).clone(), cue.id.clone()));
+                editor.ui.timeline.slide_cue_rename = Some(SlideCueRename {
+                    slide: (*slide_id).to_owned(),
+                    layer: (*selected_layer_id).clone(),
+                    cue: cue.id.clone(),
+                    text: cue.name.clone(),
+                    error: None,
+                });
+                ui.close();
+            }
+            if ui.button(tl!("Delete cue")).clicked() {
+                let trigger_count = editor.session.course.slide(slide_id).map_or(0, |s| {
+                    count_slide_cue_triggers(s, (*selected_layer_id).as_deref(), &cue.id)
+                });
+                if trigger_count == 0 {
+                    let mut params = serde_json::json!({
+                        "slide": *slide_id,
+                        "cue": cue.id,
+                    });
+                    if let Some(lid) = *selected_layer_id {
+                        params["layer"] = serde_json::json!(lid);
+                    }
+                    actions.push(("slide.remove_cue", params));
+                    editor.ui.timeline.slide_cue_selected = None;
+                } else {
+                    editor.ui.timeline.pending_delete_cue = Some(PendingDeleteCue {
+                        slide: (*slide_id).to_owned(),
+                        object: None,
+                        layer: (*selected_layer_id).clone(),
+                        cue: cue.id.clone(),
+                        cue_name: cue.name.clone(),
+                        trigger_count,
+                    });
+                }
+                ui.close();
+            }
+        });
         if response.drag_started() {
             editor.ui.timeline.slide_cue_drag = Some(SlideCueDrag {
                 layer: (*selected_layer_id).clone(),
@@ -3621,6 +3836,7 @@ pub(crate) fn show_timeline_content(
 
     show_cue_rename_window(editor, ui, actions);
     show_slide_cue_rename_window(editor, ui, actions);
+    show_cue_delete_confirm_window(editor, ui, actions);
 
     let row_area = Rect::from_min_max(pos2(total_area.min.x, ruler_rect.max.y), total_area.max);
     if row_area.height() > 0.0 {

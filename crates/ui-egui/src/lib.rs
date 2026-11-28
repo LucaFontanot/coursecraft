@@ -261,6 +261,8 @@ mod m49_group_anim_ui_tests;
 #[cfg(test)]
 mod m49_master_anim_ui_tests;
 #[cfg(test)]
+mod m50_content_media_tests;
+#[cfg(test)]
 mod m50_editor_tests;
 #[cfg(test)]
 mod m50_quiz_publish_tests;
@@ -4492,6 +4494,7 @@ impl Editor {
             || ui.pending_delete_master.is_some()
             || ui.confirm_delete_library_template.is_some()
             || ui.pending_remove_font.is_some()
+            || ui.timeline.pending_delete_cue.is_some()
     }
 
     /// The scale `Fit` shows now, from the slide drawn last frame.

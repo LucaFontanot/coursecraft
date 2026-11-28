@@ -85,8 +85,23 @@ fn imported_slides_carry_title_body_notes_and_question() {
     assert_eq!(text_of(welcome, "Title").as_deref(), Some("Welcome"));
     assert_eq!(
         text_of(welcome, "Text").as_deref(),
-        Some("• Keep exits clear\n• Know the alarm sound")
+        Some("Keep exits clear\nKnow the alarm sound")
     );
+    let body_obj = welcome
+        .objects
+        .iter()
+        .find(|o| o.name == "Text")
+        .expect("welcome body object");
+    if let ObjectKind::Text { paragraphs, .. } = &body_obj.kind {
+        assert_eq!(paragraphs.len(), 2);
+        assert!(
+            paragraphs
+                .iter()
+                .all(|p| p.list == coursecraft_course::ListKind::Bullet)
+        );
+    } else {
+        panic!("expected text object");
+    }
     assert_eq!(welcome.notes, "Point at the nearest exit.");
 
     let one = &slides[1];
@@ -440,5 +455,36 @@ fn a_question_slide_ignores_its_body() {
             |o| !matches!(&o.kind, ObjectKind::Text { text, .. } if text.contains("not shown"))
         ),
         "body text on a question slide is ignored"
+    );
+}
+
+#[test]
+fn m50_s5_outline_import_creates_bullet_paragraphs_not_literal_dots() {
+    let mut s = Session::blank("Blank");
+    let outline = parsed("# Intro\n## Key points\n- First item\n- Second item\n- Third item\n");
+    ok(
+        &mut s,
+        "course.import_outline",
+        json!({ "outline": outline, "after": "slide1" }),
+    );
+    let slide = s.course.slides().nth(1).expect("imported slide");
+    let body_obj = slide
+        .objects
+        .iter()
+        .find(|o| o.name == "Text")
+        .expect("body object");
+    let ObjectKind::Text {
+        text, paragraphs, ..
+    } = &body_obj.kind
+    else {
+        panic!("expected text object");
+    };
+    assert_eq!(text, "First item\nSecond item\nThird item");
+    assert!(!text.contains('•'));
+    assert_eq!(paragraphs.len(), 3);
+    assert!(
+        paragraphs
+            .iter()
+            .all(|p| p.list == coursecraft_course::ListKind::Bullet)
     );
 }
