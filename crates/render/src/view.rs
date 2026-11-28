@@ -1033,11 +1033,7 @@ impl SlideView {
 
         let (rect, _response) = ui.allocate_exact_size(size, egui::Sense::click_and_drag());
         let painter = ui.painter_at(rect);
-        painter.rect_filled(
-            rect,
-            CornerRadius::ZERO,
-            Color32::from_rgb(0x20, 0x21, 0x24),
-        );
+        painter.rect_filled(rect, CornerRadius::ZERO, crate::design::PLAYER_GROUND);
 
         let current_slide = player.current_slide();
         let current_id = current_slide.map(|s| s.id.clone());

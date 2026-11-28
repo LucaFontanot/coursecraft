@@ -3436,3 +3436,114 @@ fn n119_exit_full_screen_tooltip_comes_from_the_chrome_strings() {
         "tooltip stays English"
     );
 }
+
+#[test]
+fn m50_s3_space_toggles_play_pause_when_unfocused_and_defers_to_focus_and_trigger() {
+    let (_course, mut player) = hello();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+
+    // Unfocused Space toggles pause when running, then resume when paused.
+    let output = harness.run(&player, vec![key(egui::Key::Space)]);
+    assert_eq!(output.inputs, vec![Input::PlayerPause]);
+    player.handle(&Input::PlayerPause);
+    let output = harness.run(&player, vec![key(egui::Key::Space)]);
+    assert_eq!(output.inputs, vec![Input::PlayerResume]);
+    player.handle(&Input::PlayerResume);
+
+    // When a control (like Next) has visible keyboard focus, Space activates
+    // that control instead of toggling Play/Pause.
+    harness
+        .frame
+        .focus
+        .external(crate::focus::ExternalFocus::Focused(FocusTarget::Chrome(
+            ChromeButton::Next,
+        )));
+    harness.run(&player, Vec::new());
+    let output = harness.run(&player, vec![key(egui::Key::Space)]);
+    assert_eq!(output.inputs, vec![Input::Next]);
+
+    // When the slide has a key_pressed trigger for "space", Space is left for
+    // the slide trigger rather than toggling Play/Pause.
+    let course = neon_course(
+        serde_json::json!([{
+            "id": "s1",
+            "title": "S",
+            "objects": [],
+            "triggers": [{
+                "when": { "event": "key_pressed", "key": "space" },
+                "action": { "action": "set_variable", "variable": "v", "value": true }
+            }]
+        }]),
+        serde_json::json!([{ "name": "v", "value": false }]),
+    );
+    let trig_player = neon_player(course);
+    let mut trig_harness = Harness::new(1280.0, 720.0);
+    trig_harness.run(&trig_player, Vec::new());
+    let output = trig_harness.run(&trig_player, vec![key(egui::Key::Space)]);
+    assert!(
+        !output.inputs.contains(&Input::PlayerPause)
+            && !output.inputs.contains(&Input::PlayerResume),
+        "Space should defer to slide key_pressed trigger: {:?}",
+        output.inputs
+    );
+}
+
+#[test]
+fn m50_s3_ended_card_shows_start_over_when_can_restart_and_triggers_restart() {
+    let (_course, player) = hello();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.frame.ended = true;
+    harness.frame.can_restart = false;
+    harness.run(&player, Vec::new());
+    assert!(
+        harness
+            .frame
+            .chrome_rect(&ChromeButton::StartOver)
+            .is_none(),
+        "Start over should be hidden when can_restart is false"
+    );
+
+    harness.frame.can_restart = true;
+    harness.run(&player, Vec::new());
+    let rect = harness
+        .frame
+        .chrome_rect(&ChromeButton::StartOver)
+        .expect("Start over button rect when can_restart is true");
+    assert!(has_painted_text(&harness.last_shapes, "Start over"));
+
+    let output = harness.run(&player, click(rect.center()));
+    assert!(output.restart, "clicking Start over should set restart");
+
+    let output = harness.run(&player, vec![key(egui::Key::Enter)]);
+    assert!(output.restart, "Enter on ended card should set restart");
+
+    let output = harness.run(&player, vec![key(egui::Key::Space)]);
+    assert!(output.restart, "Space on ended card should set restart");
+}
+
+#[test]
+fn m50_s3_player_chrome_contrast_on_light_and_dark_accents() {
+    let light_accent = egui::Color32::from_rgb(0xF5, 0xE6, 0x63);
+    let dark_accent = egui::Color32::from_rgb(0x14, 0x24, 0x4C);
+    let light_fg = super::contrasting_fg(light_accent);
+    assert!(
+        crate::design::contrast_ratio(light_fg, light_accent) >= 4.5,
+        "expected contrasting_fg on light accent to have >= 4.5 contrast"
+    );
+    let dark_fg = super::contrasting_fg(dark_accent);
+    assert!(
+        crate::design::contrast_ratio(dark_fg, dark_accent) >= 4.5,
+        "expected contrasting_fg on dark accent to have >= 4.5 contrast"
+    );
+    let drawer_icon = super::accent_on_dark(dark_accent, super::DRAWER_BG);
+    assert!(
+        crate::design::contrast_ratio(drawer_icon, super::DRAWER_BG) >= 3.0,
+        "expected accent_on_dark on DRAWER_BG to have >= 3.0 contrast"
+    );
+    let ended_icon = super::accent_on_dark(dark_accent, super::ENDED_CARD_FILL);
+    assert!(
+        crate::design::contrast_ratio(ended_icon, super::ENDED_CARD_FILL) >= 3.0,
+        "expected accent_on_dark on ENDED_CARD_FILL to have >= 3.0 contrast"
+    );
+}

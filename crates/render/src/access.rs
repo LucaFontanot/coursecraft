@@ -281,6 +281,48 @@ pub fn dom_key_action(
     }
 }
 
+/// Combine a node's `value` and `hint` into one `aria-description` string for
+/// roles that expose extra context there (`ListItem` glossary definitions,
+/// `Button` speed/lock/review labels, and `Radio`/`Checkbox` review marks).
+#[must_use]
+pub fn access_aria_description(
+    role: AccessRole,
+    value: Option<&str>,
+    hint: Option<&str>,
+) -> Option<String> {
+    let include_value = matches!(
+        role,
+        AccessRole::ListItem | AccessRole::Button | AccessRole::Radio | AccessRole::Checkbox
+    );
+    let value = if include_value {
+        value.map(str::trim).filter(|s| !s.is_empty())
+    } else {
+        None
+    };
+    let hint = hint.map(str::trim).filter(|s| !s.is_empty());
+    match (value, hint) {
+        (Some(v), Some(h)) => Some(format!("{v}. {h}")),
+        (Some(v), None) => Some(v.to_owned()),
+        (None, Some(h)) => Some(h.to_owned()),
+        (None, None) => None,
+    }
+}
+
+/// Effective `aria-pressed` state for a node: `<button>` elements expose
+/// `pressed`, falling back to `checked` for selectable objects and groups
+/// because `<button>` supports `aria-pressed` (not `aria-checked`).
+#[must_use]
+pub fn access_aria_pressed(
+    role: AccessRole,
+    pressed: Option<bool>,
+    checked: Option<bool>,
+) -> Option<bool> {
+    match role {
+        AccessRole::Button => pressed.or(checked),
+        _ => pressed,
+    }
+}
+
 /// Build the reading order for the current player frame.
 ///
 /// Interactive nodes appear in exactly the order of
@@ -342,6 +384,24 @@ pub fn build_access_tree(
                 hint: None,
                 target: None,
                 rect: Rect::NOTHING,
+                screen: false,
+            });
+        }
+        if frame.can_restart {
+            nodes.push(AccessNode {
+                key: "chrome:start-over".to_owned(),
+                role: AccessRole::Button,
+                label: course.chrome_string("startOver").to_owned(),
+                value: None,
+                options: Vec::new(),
+                checked: None,
+                pressed: None,
+                expanded: None,
+                hint: None,
+                target: Some(FocusTarget::Chrome(ChromeButton::StartOver)),
+                rect: frame
+                    .chrome_rect(&ChromeButton::StartOver)
+                    .unwrap_or(Rect::NOTHING),
                 screen: false,
             });
         }
@@ -1799,7 +1859,7 @@ fn target_node(
                         frame.chrome_rect(button).unwrap_or(Rect::NOTHING),
                         AccessRole::Button,
                         None,
-                        Some(false),
+                        None,
                         None,
                     )
                 }

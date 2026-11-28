@@ -855,6 +855,24 @@ impl FocusManager {
         self.chrome_request.take()
     }
 
+    /// Consume a queued DOM activation for [`ChromeButton::StartOver`] while
+    /// the ended card is shown (when normal focus updates are skipped).
+    pub fn take_external_start_over(&mut self) -> bool {
+        let mut activated = false;
+        self.external.retain(|event| {
+            if matches!(
+                event,
+                ExternalFocus::Activated(FocusTarget::Chrome(ChromeButton::StartOver))
+            ) {
+                activated = true;
+                false
+            } else {
+                true
+            }
+        });
+        activated
+    }
+
     /// Push queued external key presses into egui's input.
     ///
     /// They then travel through the ordinary [`FocusManager::handle_keys`] and
