@@ -226,10 +226,19 @@ pub fn export_pdf(
 
 fn info_object(course: &Course) -> Vec<u8> {
     let mut info = Vec::new();
-    info.extend_from_slice(b"<< /Title (");
-    info.extend_from_slice(&encode_winansi(&course.title));
-    info.extend_from_slice(b") /Producer (CourseCraft) >>");
+    info.extend_from_slice(b"<< /Title ");
+    push_pdf_utf16be_hex(&mut info, &course.title);
+    info.extend_from_slice(b" /Producer (CourseCraft) >>");
     info
+}
+
+fn push_pdf_utf16be_hex(out: &mut Vec<u8>, text: &str) {
+    use std::io::Write;
+    out.extend_from_slice(b"<FEFF");
+    for unit in text.encode_utf16() {
+        let _ = write!(out, "{unit:04X}");
+    }
+    out.push(b'>');
 }
 
 fn image_object(page: &ReviewPage) -> Vec<u8> {

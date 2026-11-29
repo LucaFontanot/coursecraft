@@ -6,7 +6,7 @@
 
 use std::cmp::Ordering;
 
-use coursecraft_course::{Course, Object, ObjectKind, Slide};
+use coursecraft_course::{Course, Object, ObjectKind, Slide, TextRun};
 use coursecraft_render::{MediaSource, RenderMode, RenderOptions, render_slide_rgba};
 use image::codecs::jpeg::JpegEncoder;
 
@@ -237,17 +237,36 @@ fn layer_texts(layer: &coursecraft_course::Layer) -> Vec<String> {
     positioned.into_iter().map(|(_, text)| text).collect()
 }
 
+fn runs_or_plain(text: &str, runs: &[TextRun]) -> String {
+    if runs.is_empty() {
+        text.to_owned()
+    } else {
+        runs.iter().map(|run| run.text.as_str()).collect()
+    }
+}
+
 fn object_texts(object: &Object) -> Vec<String> {
     match &object.kind {
-        ObjectKind::Text { text, .. } => non_empty(text),
+        ObjectKind::Text { text, runs, .. } => non_empty(&runs_or_plain(text, runs)),
         ObjectKind::Shape {
             text: Some(text), ..
-        } => non_empty(&text.text),
+        } => non_empty(&runs_or_plain(&text.text, &text.runs)),
         ObjectKind::Button { label, .. } => non_empty(label),
+        ObjectKind::Marker {
+            title, body, runs, ..
+        } => {
+            let mut out = non_empty(title);
+            out.extend(non_empty(&runs_or_plain(body, runs)));
+            out
+        }
+        ObjectKind::Path { path } => path
+            .text
+            .as_ref()
+            .map_or_else(Vec::new, |st| non_empty(&runs_or_plain(&st.text, &st.runs))),
         ObjectKind::Table { rows, .. } => rows
             .iter()
             .flat_map(|row| row.cells.iter())
-            .flat_map(|cell| non_empty(&cell.text))
+            .flat_map(|cell| non_empty(&runs_or_plain(&cell.text, &cell.runs)))
             .collect(),
         _ => Vec::new(),
     }

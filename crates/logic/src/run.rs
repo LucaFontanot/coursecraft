@@ -346,6 +346,28 @@ impl<'c> Player<'c> {
         self.evaluate_tracking(out_start, attempts_before, out);
     }
 
+    /// Advance to the next slide for linear export, bypassing `show_nav`,
+    /// `show_bar`, and `next_requires` restrictions.
+    ///
+    /// Returns an empty list if a lightbox is open, the course has not started
+    /// or has exited, or the player is already on the last slide.
+    pub fn advance_next_unrestricted(&mut self) -> Vec<Effect> {
+        if !self.st.started
+            || self.st.exited
+            || self.st.lightbox.is_some()
+            || self.st.slide.saturating_add(1) >= self.slides.len()
+        {
+            return Vec::new();
+        }
+        let mut q = Queue::new();
+        let mut out = Vec::new();
+        let attempts_before = self.st.quiz_attempts;
+        self.jump(&SlideTarget::Next, &mut q, &mut out);
+        self.process(&mut q, &mut out, None);
+        self.evaluate_tracking(0, attempts_before, &mut out);
+        out
+    }
+
     fn handle_into_inner(
         &mut self,
         input: &Input,

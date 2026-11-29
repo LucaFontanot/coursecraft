@@ -345,8 +345,8 @@ fn has_branch_trigger(slide: &Slide) -> bool {
 }
 
 /// The exporter's live state: one player, the audio mix and video decoders.
-struct Exporter<'a> {
-    player: Player<'a>,
+pub(crate) struct Exporter<'a> {
+    pub(crate) player: Player<'a>,
     mixer: AudioMixer,
     video: VideoPlayback,
     warnings: Vec<String>,
@@ -357,7 +357,7 @@ struct Exporter<'a> {
 }
 
 impl<'a> Exporter<'a> {
-    fn new(course: &'a Course, width: u32) -> Result<Self, ExportError> {
+    pub(crate) fn new(course: &'a Course, width: u32) -> Result<Self, ExportError> {
         let player = Player::new(course).map_err(|issues| {
             ExportError::NotPlayable(
                 issues
@@ -398,7 +398,7 @@ impl<'a> Exporter<'a> {
                 Effect::Media { object, op } => match op {
                     MediaOp::Play => self.start_media(object, media, t),
                     MediaOp::Pause => {
-                        self.mixer.end(object);
+                        self.mixer.pause(object, t);
                         self.video.pause(object, t);
                     }
                     MediaOp::Stop => {
@@ -471,9 +471,12 @@ impl<'a> Exporter<'a> {
 
     /// Press Next once the slide's base clock ended and the tail passed.
     ///
-    /// Returns `true` when the export must stop: the last slide, a course with
-    /// navigation turned off, or a jump that did not move.
-    fn slide_finished(&mut self, t: u64, tail_ms: u32, media: &dyn ExportMedia) -> bool {
+    /// When `Input::Next` is blocked by hidden or locked player navigation
+    /// (`show_nav`, `show_bar`, or `next_requires`), advances linearly with
+    /// [`Player::advance_next_unrestricted`] so export continues through all
+    /// slides. Returns `true` when the export must stop (the last slide, an
+    /// open lightbox, or a jump that did not move).
+    pub(crate) fn slide_finished(&mut self, t: u64, tail_ms: u32, media: &dyn ExportMedia) -> bool {
         let Some(slide) = self.player.current_slide() else {
             return true;
         };
@@ -491,6 +494,13 @@ impl<'a> Exporter<'a> {
         let before = self.player.state().slide;
         let effects = self.player.handle(&Input::Next);
         self.apply(&effects, media, t);
+        if self.player.state().slide == before
+            && before.saturating_add(1) < self.player.play_order().len()
+            && !self.player.lightbox_open()
+        {
+            let effects = self.player.advance_next_unrestricted();
+            self.apply(&effects, media, t);
+        }
         self.slide_end_t = None;
         if self.player.state().slide == before {
             return true;

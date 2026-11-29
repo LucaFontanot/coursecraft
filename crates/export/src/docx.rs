@@ -254,14 +254,37 @@ pub(crate) fn picture_extent(page: &ReviewPage) -> (u64, u64) {
 fn push_notes(xml: &mut String, notes: &str) {
     xml.push_str("<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Notes</w:t></w:r>");
     xml.push_str("<w:r><w:t xml:space=\"preserve\"> ");
-    push_escaped(xml, notes);
+    push_text_with_breaks(xml, notes);
     xml.push_str("</w:t></w:r></w:p>");
 }
 
 fn push_paragraph(xml: &mut String, text: &str) {
     xml.push_str("<w:p><w:r><w:t xml:space=\"preserve\">");
-    push_escaped(xml, text);
+    push_text_with_breaks(xml, text);
     xml.push_str("</w:t></w:r></w:p>");
+}
+
+/// Emit `text` inside an open `<w:t>` element, converting line breaks
+/// (`\r\n`, `\n`, `\r`) into Word `<w:br/>` elements between `<w:t>` runs.
+fn push_text_with_breaks(xml: &mut String, text: &str) {
+    let mut first = true;
+    let mut rest = text;
+    loop {
+        if !first {
+            xml.push_str("</w:t><w:br/><w:t xml:space=\"preserve\">");
+        }
+        first = false;
+        let Some(pos) = rest.find(['\r', '\n']) else {
+            push_escaped(xml, rest);
+            break;
+        };
+        push_escaped(xml, &rest[..pos]);
+        let after = &rest[pos..];
+        rest = after
+            .strip_prefix("\r\n")
+            .or_else(|| after.strip_prefix(['\r', '\n']))
+            .unwrap_or("");
+    }
 }
 
 fn push_page_break(xml: &mut String) {

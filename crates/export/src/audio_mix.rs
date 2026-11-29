@@ -22,10 +22,12 @@ const SAMPLES_PER_MS: u64 = 48;
 /// One playing audio source as the runtime described it.
 struct Voice {
     object: String,
+    src: String,
     start_t: u64,
     offset_ms: u64,
     volume: f32,
     samples: Arc<[i16]>,
+    paused: bool,
     done: bool,
 }
 
@@ -56,7 +58,8 @@ impl AudioMixer {
         }
     }
 
-    /// Start (or restart) `object` from the beginning of `src`.
+    /// Start `object` from the beginning of `src`, or resume a paused voice
+    /// for the same `(object, src)` from its paused offset.
     pub(crate) fn play(
         &mut self,
         object: &str,
@@ -66,21 +69,46 @@ impl AudioMixer {
         media: &dyn ExportMedia,
         warnings: &mut Vec<String>,
     ) {
+        if let Some(voice) = self
+            .voices
+            .iter_mut()
+            .find(|voice| voice.object == object && voice.src == src && voice.paused)
+        {
+            voice.paused = false;
+            voice.start_t = t;
+            voice.volume = sanitize_volume(volume);
+            return;
+        }
         self.voices.retain(|voice| voice.object != object);
         let Some(samples) = self.decode(src, media, warnings) else {
             return;
         };
         self.voices.push(Voice {
             object: object.to_owned(),
+            src: src.to_owned(),
             start_t: t,
             offset_ms: 0,
             volume: sanitize_volume(volume),
             samples,
+            paused: false,
             done: false,
         });
     }
 
-    /// End `object`'s voice at `t` (pause and stop both silence it).
+    /// Pause `object`'s voice at `t` without dropping its playback offset.
+    pub(crate) fn pause(&mut self, object: &str, t: u64) {
+        for voice in &mut self.voices {
+            if voice.object == object && !voice.paused && !voice.done {
+                voice.offset_ms = voice
+                    .offset_ms
+                    .saturating_add(t.saturating_sub(voice.start_t));
+                voice.start_t = t;
+                voice.paused = true;
+            }
+        }
+    }
+
+    /// End `object`'s voice and drop it.
     pub(crate) fn end(&mut self, object: &str) {
         self.voices.retain(|voice| voice.object != object);
     }
@@ -100,10 +128,21 @@ impl AudioMixer {
             .iter()
             .find(|voice| voice.object == object)
             .map(|voice| {
-                voice
-                    .offset_ms
-                    .saturating_add(t.saturating_sub(voice.start_t))
+                if voice.paused {
+                    voice.offset_ms
+                } else {
+                    voice
+                        .offset_ms
+                        .saturating_add(t.saturating_sub(voice.start_t))
+                }
             })
+    }
+
+    /// Seed decoded 48 kHz stereo PCM for `src` in unit tests without invoking an OS decoder.
+    #[cfg(test)]
+    pub(crate) fn insert_test_audio(&mut self, src: &str, samples: Vec<i16>) {
+        self.cache
+            .insert(src.to_owned(), CachedAudio::Ready(Arc::from(samples)));
     }
 
     /// Mix the voices for `[t, next_t)` and return the objects that ran out.
@@ -122,7 +161,7 @@ impl AudioMixer {
 
         let mut ended = Vec::new();
         for voice in &mut self.voices {
-            if voice.done {
+            if voice.done || voice.paused {
                 continue;
             }
             let total = voice.samples.len() / 2;

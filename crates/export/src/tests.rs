@@ -725,3 +725,168 @@ fn review_pictures_of_tall_slides_fit_on_a_landscape_page() {
         assert!(cx <= (16_838 - 1440) * 635);
     }
 }
+
+#[test]
+fn m53_b33_mp4_slide_finished_advances_when_nav_is_hidden_or_locked() {
+    let mut course = hello_course();
+    assert!(course.scenes[0].slides.len() >= 2);
+    course.player.show_nav = false;
+    course.player.show_bar = false;
+    course.scenes[0].slides[0].duration_ms = 100;
+
+    let mut exporter = crate::mp4::Exporter::new(&course, 640).expect("exporter");
+    let _ = exporter.player.handle(&coursecraft_logic::Input::Start);
+    let _ = exporter
+        .player
+        .handle(&coursecraft_logic::Input::Tick { ms: 150 });
+    assert_eq!(exporter.player.state().slide, 0);
+
+    // First call at slide end starts the tail timer; second call after tail_ms advances.
+    assert!(!exporter.slide_finished(150, 0, &NoMedia));
+    assert_eq!(
+        exporter.player.state().slide,
+        1,
+        "export must advance past slide 0 even when nav is hidden"
+    );
+}
+
+#[test]
+fn m53_b33_audio_mixer_pause_resumes_from_paused_offset() {
+    let mut mixer = crate::audio_mix::AudioMixer::new();
+    // 100 ms of 48 kHz stereo: first 50 ms = 100, second 50 ms = 500.
+    let samples_per_50ms = 48 * 50 * 2;
+    let mut pcm = vec![100i16; samples_per_50ms];
+    pcm.extend(vec![500i16; samples_per_50ms]);
+    mixer.insert_test_audio("clip.wav", pcm);
+
+    let mut warnings = Vec::new();
+    mixer.play("a1", "clip.wav", 1.0, 0, &NoMedia, &mut warnings);
+    assert!(warnings.is_empty());
+
+    // Mix [0, 50) ms -> all samples should be 100.
+    let ended = mixer.mix_step(0, 50);
+    assert!(ended.is_empty());
+    assert_eq!(mixer.samples().first().copied(), Some(100));
+
+    // Pause at t = 50 ms; paused position remains 50 ms even as t advances.
+    mixer.pause("a1", 50);
+    assert_eq!(mixer.position_ms("a1", 50), Some(50));
+    assert_eq!(mixer.position_ms("a1", 200), Some(50));
+
+    // While paused, mix_step [50, 100) produces silence and keeps the voice.
+    let ended = mixer.mix_step(50, 100);
+    assert!(ended.is_empty());
+    assert!(mixer.samples().iter().all(|&s| s == 0));
+
+    // Resume at t = 200 ms; must continue from 50 ms (sample value 500), not restart at 0 (100).
+    mixer.play("a1", "clip.wav", 1.0, 200, &NoMedia, &mut warnings);
+    let ended = mixer.mix_step(200, 250);
+    assert_eq!(mixer.samples().first().copied(), Some(500));
+    assert_eq!(ended, vec!["a1".to_owned()]);
+}
+
+#[test]
+fn m53_b34_pages_extracts_rich_text_runs_and_marker_text() {
+    let mut course = hello_course();
+    course.scenes[0].slides.truncate(1);
+    let slide = &mut course.scenes[0].slides[0];
+    let template = slide
+        .objects
+        .iter()
+        .find(|o| matches!(o.kind, coursecraft_course::ObjectKind::Text { .. }))
+        .expect("hello course has a text object")
+        .clone();
+    slide.objects.clear();
+
+    let make_run = |s: &str| coursecraft_course::TextRun {
+        text: s.to_owned(),
+        bold: None,
+        italic: None,
+        underline: None,
+        strikethrough: None,
+        baseline: None,
+        letter_spacing: None,
+        size: None,
+        color: None,
+        link: None,
+        font: None,
+        highlight: None,
+        shadow: None,
+    };
+
+    let mut text_obj = template.clone();
+    text_obj.id = "t1".to_owned();
+    text_obj.name = "t1".to_owned();
+    text_obj.frame.y = 10.0;
+    if let coursecraft_course::ObjectKind::Text { text, runs, .. } = &mut text_obj.kind {
+        *text = "stale plain".to_owned();
+        *runs = vec![make_run("Rich "), make_run("Run")];
+    }
+
+    let mut marker_obj = template;
+    marker_obj.id = "m1".to_owned();
+    marker_obj.name = "m1".to_owned();
+    marker_obj.frame.y = 50.0;
+    marker_obj.kind = coursecraft_course::ObjectKind::Marker {
+        title: "Marker Title".to_owned(),
+        body: "stale body".to_owned(),
+        runs: vec![make_run("Marker "), make_run("Body")],
+        paragraphs: Vec::new(),
+        icon: coursecraft_course::MarkerIcon::Info,
+        color: None,
+    };
+
+    slide.objects.push(text_obj);
+    slide.objects.push(marker_obj);
+
+    let pages =
+        review_pages(&course, &NoRenderMedia, &ReviewOptions::default()).expect("review pages");
+    assert_eq!(pages.len(), 1);
+    assert_eq!(
+        pages[0].text,
+        vec![
+            "Rich Run".to_owned(),
+            "Marker Title".to_owned(),
+            "Marker Body".to_owned(),
+        ]
+    );
+}
+
+#[test]
+fn m53_b34_docx_emits_br_for_newlines_and_pdf_encodes_unicode_title_utf16be() {
+    let mut course = hello_course();
+    course.title = "Café 日本語".to_owned();
+    course.scenes[0].slides.truncate(1);
+
+    let page = crate::pages::ReviewPage {
+        heading: "Slide 1".to_owned(),
+        jpeg: Vec::new(),
+        width: 100,
+        height: 100,
+        notes: "Note 1\r\nNote 2".to_owned(),
+        text: vec!["Line A\nLine B".to_owned()],
+    };
+
+    let docx = write_docx(&course, std::slice::from_ref(&page)).expect("write docx");
+    let doc_xml = String::from_utf8(read_zip_part(&docx, "word/document.xml")).expect("utf8");
+    assert!(
+        doc_xml.contains("Line A</w:t><w:br/><w:t xml:space=\"preserve\">Line B"),
+        "paragraph newlines should become <w:br/>: {doc_xml}"
+    );
+    assert!(
+        doc_xml.contains("Note 1</w:t><w:br/><w:t xml:space=\"preserve\">Note 2"),
+        "notes CRLF should become <w:br/>: {doc_xml}"
+    );
+
+    let pdf = write_pdf(&course, &[page]).expect("write pdf");
+    let expected_hex: String = course
+        .title
+        .encode_utf16()
+        .map(|u| format!("{u:04X}"))
+        .collect();
+    let expected_title = format!("/Title <FEFF{expected_hex}>");
+    assert!(
+        find(&pdf, expected_title.as_bytes()).is_some(),
+        "PDF info dictionary should encode Unicode title as UTF-16BE hex"
+    );
+}
