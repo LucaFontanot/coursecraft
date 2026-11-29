@@ -1062,6 +1062,7 @@ dependencies = [
  "image",
  "kurbo",
  "resvg",
+ "roxmltree",
  "skrifa",
  "thiserror 2.0.21",
 ]

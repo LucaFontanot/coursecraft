@@ -20,6 +20,10 @@ pub const MAX_SVG_BYTES: usize = 5 * 1024 * 1024;
 /// Largest number of elements/nodes accepted in one SVG.
 pub const MAX_SVG_ELEMENTS: usize = 20_000;
 
+/// Most characters of text accepted in one SVG. Text is shaped into glyph
+/// outlines while the file is parsed, so it is capped before parsing.
+pub const MAX_SVG_TEXT_CHARS: usize = 10_000;
+
 /// Parse options that forbid external file and network references.
 fn options() -> Options<'static> {
     Options {
@@ -100,6 +104,13 @@ fn parse(bytes: &[u8]) -> Result<Tree, MediaError> {
     if bytes.is_empty() {
         return Err(MediaError::Unsupported);
     }
+    let chars = text_chars(bytes)?;
+    if chars > MAX_SVG_TEXT_CHARS {
+        return Err(MediaError::SvgTooComplex {
+            count: chars,
+            max: MAX_SVG_TEXT_CHARS,
+        });
+    }
     let tree = Tree::from_data(bytes, &options()).map_err(map_parse_error)?;
     let count = count_nodes(&tree);
     if count > MAX_SVG_ELEMENTS {
@@ -121,6 +132,31 @@ fn map_parse_error(error: usvg::Error) -> MediaError {
     }
 }
 
+/// The characters of text under `<text>` elements, read without shaping them.
+fn text_chars(bytes: &[u8]) -> Result<usize, MediaError> {
+    let source = std::str::from_utf8(bytes)
+        .map_err(|_| MediaError::Corrupt("SVG is not UTF-8".to_string()))?;
+    let options = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        nodes_limit: u32::try_from(MAX_SVG_ELEMENTS.saturating_mul(4)).unwrap_or(u32::MAX),
+        ..roxmltree::ParsingOptions::default()
+    };
+    let doc = roxmltree::Document::parse_with_options(source, options).map_err(|e| match e {
+        roxmltree::Error::NodesLimitReached => MediaError::SvgTooComplex {
+            count: MAX_SVG_ELEMENTS.saturating_add(1),
+            max: MAX_SVG_ELEMENTS,
+        },
+        other => MediaError::Corrupt(format!("invalid SVG: {other}")),
+    })?;
+    Ok(doc
+        .descendants()
+        .filter(|n| n.is_text())
+        .filter(|n| n.ancestors().any(|a| a.has_tag_name("text")))
+        .filter_map(|n| n.text())
+        .map(|t| t.chars().count())
+        .fold(0usize, usize::saturating_add))
+}
+
 /// Count every group, shape, image and text node, stopping at the cap.
 fn count_nodes(tree: &Tree) -> usize {
     let mut count = 0usize;
@@ -131,8 +167,11 @@ fn count_nodes(tree: &Tree) -> usize {
             if count > MAX_SVG_ELEMENTS {
                 return count;
             }
-            if let usvg::Node::Group(child) = node {
-                stack.push(child);
+            match node {
+                usvg::Node::Group(child) => stack.push(child),
+                // Shaped text counts its glyph outlines too.
+                usvg::Node::Text(text) => stack.push(text.flattened()),
+                _ => {}
             }
         }
     }
@@ -307,5 +346,14 @@ mod tests {
         let img = decode_svg(svg, (60, 30), &Limits::default()).unwrap();
         let inked = img.pixels.chunks(4).filter(|p| p[3] > 128).count();
         assert!(inked > 30, "the digits are drawn: {inked} pixels");
+
+        let long = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><text>{}</text></svg>",
+            "x".repeat(MAX_SVG_TEXT_CHARS + 1)
+        );
+        assert!(matches!(
+            decode_svg(long.as_bytes(), (4, 4), &Limits::default()),
+            Err(MediaError::SvgTooComplex { .. })
+        ));
     }
 }

@@ -40,7 +40,7 @@ pub use metafile::{
     BundledFonts, MAX_METAFILE_BYTES, MetafileFonts, MetafileSvg, is_metafile, is_metafile_name,
     metafile_svg_name, metafile_to_svg,
 };
-pub use svg::{MAX_SVG_BYTES, MAX_SVG_ELEMENTS, decode_svg, svg_natural_size};
+pub use svg::{MAX_SVG_BYTES, MAX_SVG_ELEMENTS, MAX_SVG_TEXT_CHARS, decode_svg, svg_natural_size};
 pub use webvtt::{CaptionError, Cue, cue_text_at, parse_webvtt};
 
 /// Default maximum permitted image width (8192 px).
