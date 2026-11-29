@@ -418,6 +418,11 @@ pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
         },
     ];
 
+    let preview_items = vec![ShortcutRow {
+        action: tl!("Effect log / Variables / Why? panel / Full screen"),
+        shortcut: Cow::Borrowed("F2 / F3 / F4 / F11"),
+    }];
+
     let general_items = vec![
         ShortcutRow {
             action: tl!("Command search"),
@@ -485,6 +490,10 @@ pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
         ShortcutGroup {
             category: tl!("View & canvas"),
             items: view_items,
+        },
+        ShortcutGroup {
+            category: tl!("Preview"),
+            items: preview_items,
         },
         ShortcutGroup {
             category: tl!("General"),

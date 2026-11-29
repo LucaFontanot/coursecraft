@@ -72,6 +72,7 @@ pub mod menu;
 pub mod outline;
 pub mod preferences;
 pub mod preview;
+pub mod preview_why;
 pub mod project_links;
 pub mod properties;
 pub mod publish;
@@ -274,6 +275,8 @@ mod m50_hover_preview_tests;
 mod m50_quiz_publish_tests;
 #[cfg(test)]
 mod m50_triggers_states_tests;
+#[cfg(test)]
+mod m51_why_panel_tests;
 #[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
@@ -6036,6 +6039,7 @@ impl Editor {
         // In-editor preview window
         if self.preview.is_some() {
             let mut open = true;
+            let mut trigger_link = None;
             if let Some(ref mut preview) = self.preview {
                 let source = MemoryMediaSource::from_store(&self.media);
                 preview.show(ui.ctx(), &mut open, Some((&mut self.media_cache, &source)));
@@ -6043,6 +6047,24 @@ impl Editor {
                     self.ui.preview_size = Some(size);
                 }
                 requests.append(&mut preview.requests);
+                trigger_link = preview.pending_trigger_link.take();
+            }
+            if let Some(link) = trigger_link
+                && self.session.course.slide(&link.slide_id).is_some()
+            {
+                self.selection.slide = link.slide_id.clone();
+                self.selection.also_slides.clear();
+                self.selection.layer = link.layer_id.clone();
+                self.selection.object = link
+                    .object_id
+                    .clone()
+                    .or_else(|| preview_why::trigger_event_object(&self.session.course, &link));
+                self.selection.also.clear();
+                self.selection.repair(&self.session.course);
+                self.ui.story_view = false;
+                self.ui.master_view = false;
+                self.ui.master_view_return_slide = None;
+                crate::dock::request_bottom_tab(self, crate::BottomTab::Triggers);
             }
             if !open {
                 self.preview = None;

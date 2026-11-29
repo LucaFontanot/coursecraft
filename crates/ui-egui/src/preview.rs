@@ -11,8 +11,9 @@
 //! costs negligible validation overhead for courses of standard authoring size.
 
 use crate::EditorRequest;
+use crate::preview_why::{TriggerLink, WhyEntry, record_trace, show_why_panel};
 use coursecraft_course::{Course, Issue, Object, ObjectKind, Severity, Value};
-use coursecraft_logic::{Effect, HostInfo, Input, PlayPlan, Player, PlayerState};
+use coursecraft_logic::{Effect, HostInfo, Input, PlayPlan, Player, PlayerState, Trace};
 use coursecraft_playback::MediaBackend;
 use coursecraft_render::{
     FrameOutput, MediaDriver, MediaFetch, MediaSource, PlayerFrame, SlideView, Ticker, encode_png,
@@ -182,6 +183,12 @@ pub struct Preview {
     pub show_log: bool,
     /// Whether the collapsible live variables panel is visible.
     pub show_variables: bool,
+    /// Whether the collapsible "Why?" trigger-explanation panel is visible.
+    pub show_why: bool,
+    /// Plain-language trigger explanations recorded while `show_why` is open.
+    pub why_entries: Vec<WhyEntry>,
+    /// Trigger link clicked in the "Why?" panel, to be handled by the editor.
+    pub pending_trigger_link: Option<TriggerLink>,
     /// Variable names referenced via `%var%` in course text objects.
     referenced_vars: HashSet<String>,
     /// Last observed variable values, used to detect changes for the highlight fade.
@@ -269,8 +276,24 @@ fn record_effects(
 /// Upper bound on follow-up inputs chained from one batch of effects.
 const MAX_MEDIA_FOLLOWUPS: usize = 1000;
 
+fn handle_player_input(
+    player: &mut Player<'_>,
+    input: &Input,
+    why: Option<(&Course, &mut Vec<WhyEntry>)>,
+) -> Vec<Effect> {
+    if let Some((course, entries)) = why {
+        let mut trace = Trace::new();
+        let effects = player.handle_traced(input, &mut trace);
+        record_trace(course, &trace, entries);
+        effects
+    } else {
+        player.handle(input)
+    }
+}
+
 /// Apply media effects and feed the follow-up inputs (missing media) back to
 /// the player until no more arise.
+#[allow(clippy::too_many_arguments)]
 fn dispatch_media_effects(
     media: &mut MediaDriver,
     player: &mut Player<'_>,
@@ -279,12 +302,23 @@ fn dispatch_media_effects(
     log: &mut Vec<String>,
     ended: &mut bool,
     ctx: Option<&egui::Context>,
+    why: Option<(&Course, &mut Vec<WhyEntry>)>,
 ) {
     let mut queue: std::collections::VecDeque<Input> =
         media.apply(player, effects, media_source).into();
-    feed_inputs(media, player, &mut queue, media_source, log, ended, ctx);
+    feed_inputs(
+        media,
+        player,
+        &mut queue,
+        media_source,
+        log,
+        ended,
+        ctx,
+        why,
+    );
 }
 
+#[allow(clippy::too_many_arguments)]
 fn feed_inputs(
     media: &mut MediaDriver,
     player: &mut Player<'_>,
@@ -293,6 +327,7 @@ fn feed_inputs(
     log: &mut Vec<String>,
     ended: &mut bool,
     ctx: Option<&egui::Context>,
+    mut why: Option<(&Course, &mut Vec<WhyEntry>)>,
 ) {
     let mut budget = MAX_MEDIA_FOLLOWUPS;
     while let Some(input) = queue.pop_front() {
@@ -300,7 +335,12 @@ fn feed_inputs(
             break;
         }
         budget -= 1;
-        let effects = player.handle(&input);
+        let effects = match why {
+            Some((course, ref mut entries)) => {
+                handle_player_input(player, &input, Some((course, entries)))
+            }
+            None => player.handle(&input),
+        };
         record_effects(&effects, log, ended, ctx);
         queue.extend(media.apply(player, &effects, media_source));
     }
@@ -313,9 +353,19 @@ fn poll_media_events(
     log: &mut Vec<String>,
     ended: &mut bool,
     ctx: Option<&egui::Context>,
+    why: Option<(&Course, &mut Vec<WhyEntry>)>,
 ) {
     let mut queue: std::collections::VecDeque<Input> = media.poll(media_source).into();
-    feed_inputs(media, player, &mut queue, media_source, log, ended, ctx);
+    feed_inputs(
+        media,
+        player,
+        &mut queue,
+        media_source,
+        log,
+        ended,
+        ctx,
+        why,
+    );
 }
 
 fn collect_percent_vars(text: &str, out: &mut HashSet<String>) {
@@ -580,6 +630,9 @@ impl Preview {
                 requests: Vec::new(),
                 show_log: false,
                 show_variables: false,
+                show_why: false,
+                why_entries: Vec::new(),
+                pending_trigger_link: None,
                 referenced_vars,
                 last_var_values: BTreeMap::new(),
                 var_changed_at: HashMap::new(),
@@ -621,6 +674,7 @@ impl Preview {
                     &mut log,
                     &mut ended,
                     None,
+                    None,
                 );
                 let end_of_preview_popup = player.take_preview_boundary();
                 let actual_subset = if player.is_partial_preview() {
@@ -651,6 +705,9 @@ impl Preview {
                     requests,
                     show_log: false,
                     show_variables: false,
+                    show_why: false,
+                    why_entries: Vec::new(),
+                    pending_trigger_link: None,
                     referenced_vars,
                     last_var_values,
                     var_changed_at: HashMap::new(),
@@ -680,6 +737,9 @@ impl Preview {
                 requests: Vec::new(),
                 show_log: false,
                 show_variables: false,
+                show_why: false,
+                why_entries: Vec::new(),
+                pending_trigger_link: None,
                 referenced_vars,
                 last_var_values: BTreeMap::new(),
                 var_changed_at: HashMap::new(),
@@ -742,9 +802,15 @@ impl Preview {
         };
         if let Ok(mut player) = player_res {
             self.log.clear();
+            self.why_entries.clear();
             self.requests.clear();
             player.set_host_info(preview_host_info());
-            let effects = player.handle(&Input::Start);
+            let effects = handle_player_input(
+                &mut player,
+                &Input::Start,
+                self.show_why
+                    .then_some((&self.course, &mut self.why_entries)),
+            );
             self.ended = false;
             record_effects(&effects, &mut self.log, &mut self.ended, None);
             queue_prints(&effects, &player, &NoMedia, &mut self.requests);
@@ -758,6 +824,8 @@ impl Preview {
                 &mut self.log,
                 &mut self.ended,
                 None,
+                self.show_why
+                    .then_some((&self.course, &mut self.why_entries)),
             );
             if player.take_preview_boundary() {
                 self.end_of_preview_popup = true;
@@ -783,7 +851,12 @@ impl Preview {
         let Ok(mut player) = resume_with_plan(&self.course, state, self.play_plan.as_ref()) else {
             return Vec::new();
         };
-        let effects = player.handle(input);
+        let effects = handle_player_input(
+            &mut player,
+            input,
+            self.show_why
+                .then_some((&self.course, &mut self.why_entries)),
+        );
         if matches!(input, Input::SetSpeed { .. }) {
             self.media.set_rate(player.speed());
         }
@@ -797,6 +870,8 @@ impl Preview {
             &mut self.log,
             &mut self.ended,
             ctx,
+            self.show_why
+                .then_some((&self.course, &mut self.why_entries)),
         );
         if player.take_preview_boundary() {
             self.end_of_preview_popup = true;
@@ -1001,6 +1076,9 @@ impl Preview {
                                 let log = &mut self.log;
                                 let show_log = &mut self.show_log;
                                 let show_variables = &mut self.show_variables;
+                                let show_why = &mut self.show_why;
+                                let why_entries = &mut self.why_entries;
+                                let pending_trigger_link = &mut self.pending_trigger_link;
                                 let fullscreen = &mut self.fullscreen;
                                 let referenced_vars = &self.referenced_vars;
                                 let last_var_values = &mut self.last_var_values;
@@ -1023,7 +1101,11 @@ impl Preview {
 
                                 // Advance clock ticker
                                 if let Some(tick) = ticker.advance(dt) {
-                                    let effects = player.handle(&tick);
+                                    let effects = handle_player_input(
+                                        &mut player,
+                                        &tick,
+                                        (*show_why).then_some((course, why_entries)),
+                                    );
                                     record_effects(&effects, log, ended, Some(ctx));
                                     frame_effects.extend(effects);
                                     if player.take_preview_boundary() {
@@ -1038,6 +1120,10 @@ impl Preview {
                                 // Keyboard shortcut: F3 toggles live variables
                                 if ctx.input(|i| i.key_pressed(egui::Key::F3)) {
                                     *show_variables = !*show_variables;
+                                }
+                                // Keyboard shortcut: F4 toggles "Why?" panel
+                                if ctx.input(|i| i.key_pressed(egui::Key::F4)) {
+                                    *show_why = !*show_why;
                                 }
 
                                 // Top controls bar
@@ -1071,6 +1157,16 @@ impl Preview {
                                     .clicked()
                                     {
                                         *show_variables = !*show_variables;
+                                    }
+                                    if crate::widgets::icon_toggle(
+                                        ui,
+                                        coursecraft_render::Icon::Question,
+                                        *show_why,
+                                        crate::tl!("Why? (F4)"),
+                                    )
+                                    .clicked()
+                                    {
+                                        *show_why = !*show_why;
                                     }
                                     if let Some(count) = partial_count {
                                         let label = if count == 1 {
@@ -1126,20 +1222,21 @@ impl Preview {
 
                                 let is_log_visible = *show_log;
                                 let is_vars_visible = *show_variables;
+                                let is_why_visible = *show_why;
                                 let avail = ui.available_size();
-                                let (slide_width, side_width) = if is_log_visible || is_vars_visible
-                                {
-                                    let max_side = (avail.x - LOG_GAP - 80.0).max(0.0);
-                                    let min_side = 240.0_f32.min(max_side);
-                                    let sw = coursecraft_course::safe_clamp(
-                                        avail.x * 0.35,
-                                        min_side,
-                                        400.0_f32.min(max_side),
-                                    );
-                                    ((avail.x - sw - LOG_GAP).max(1.0), Some(sw))
-                                } else {
-                                    (avail.x.max(1.0), None)
-                                };
+                                let (slide_width, side_width) =
+                                    if is_log_visible || is_vars_visible || is_why_visible {
+                                        let max_side = (avail.x - LOG_GAP - 80.0).max(0.0);
+                                        let min_side = 240.0_f32.min(max_side);
+                                        let sw = coursecraft_course::safe_clamp(
+                                            avail.x * 0.35,
+                                            min_side,
+                                            400.0_f32.min(max_side),
+                                        );
+                                        ((avail.x - sw - LOG_GAP).max(1.0), Some(sw))
+                                    } else {
+                                        (avail.x.max(1.0), None)
+                                    };
 
                                 // The content must take exactly `avail`: any extra pixel (item spacing between
                                 // the slide and the log, the separator, row padding) makes the window
@@ -1197,7 +1294,11 @@ impl Preview {
                                                 media_driver.set_volume(volume);
                                             }
                                             for input in out.inputs {
-                                                let effects = player.handle(&input);
+                                                let effects = handle_player_input(
+                                                    &mut player,
+                                                    &input,
+                                                    (*show_why).then_some((course, why_entries)),
+                                                );
                                                 if matches!(input, Input::SetSpeed { .. }) {
                                                     media_driver.set_rate(player.speed());
                                                 }
@@ -1209,7 +1310,12 @@ impl Preview {
                                             }
                                             if let Some((cache, _)) = media.as_mut() {
                                                 for input in cache.lottie_ended(&player) {
-                                                    let effects = player.handle(&input);
+                                                    let effects = handle_player_input(
+                                                        &mut player,
+                                                        &input,
+                                                        (*show_why)
+                                                            .then_some((course, why_entries)),
+                                                    );
                                                     record_effects(&effects, log, ended, Some(ctx));
                                                     frame_effects.extend(effects);
                                                     if player.take_preview_boundary() {
@@ -1238,7 +1344,7 @@ impl Preview {
                                         }
                                     }
 
-                                    // Right area: Live variables and/or Effect log
+                                    // Right area: Why?, Live variables, and/or Effect log
                                     if let Some(sw) = side_width {
                                         let gap = ui.allocate_space(egui::vec2(LOG_GAP, avail.y)).1;
                                         ui.painter().vline(
@@ -1250,75 +1356,101 @@ impl Preview {
                                             egui::vec2(sw, avail.y),
                                             Layout::top_down(Align::Min),
                                             |ui| {
-                                                if is_vars_visible && is_log_visible {
-                                                    let top_h =
-                                                        ((avail.y - LOG_GAP) * 0.5).max(80.0);
-                                                    let bot_h =
-                                                        (avail.y - LOG_GAP - top_h).max(80.0);
-                                                    ui.allocate_ui_with_layout(
-                                                        egui::vec2(sw, top_h),
-                                                        Layout::top_down(Align::Min),
-                                                        |ui| {
-                                                            show_variables_panel(
-                                                                ui,
-                                                                course,
-                                                                &player,
-                                                                referenced_vars,
-                                                                var_changed_at,
-                                                                now,
-                                                            );
-                                                        },
-                                                    );
-                                                    let hgap = ui
-                                                        .allocate_space(egui::vec2(sw, LOG_GAP))
-                                                        .1;
-                                                    ui.painter().hline(
-                                                        hgap.x_range(),
-                                                        hgap.center().y,
-                                                        ui.visuals()
-                                                            .widgets
-                                                            .noninteractive
-                                                            .bg_stroke,
-                                                    );
-                                                    ui.allocate_ui_with_layout(
-                                                        egui::vec2(sw, bot_h),
-                                                        Layout::top_down(Align::Min),
-                                                        |ui| {
-                                                            ui.label(
-                                                                egui::RichText::new("Effect log")
-                                                                    .strong(),
-                                                            );
-                                                            ScrollArea::vertical()
-                                                                .auto_shrink([false, false])
-                                                                .stick_to_bottom(true)
-                                                                .show(ui, |ui| {
-                                                                    for line in &*log {
-                                                                        ui.monospace(line);
-                                                                    }
-                                                                });
-                                                        },
-                                                    );
-                                                } else if is_vars_visible {
-                                                    show_variables_panel(
-                                                        ui,
-                                                        course,
-                                                        &player,
-                                                        referenced_vars,
-                                                        var_changed_at,
-                                                        now,
-                                                    );
+                                                #[derive(Clone, Copy)]
+                                                enum SidePanelKind {
+                                                    Why,
+                                                    Variables,
+                                                    Log,
+                                                }
+                                                let mut open_panels = Vec::new();
+                                                if is_why_visible {
+                                                    open_panels.push(SidePanelKind::Why);
+                                                }
+                                                if is_vars_visible {
+                                                    open_panels.push(SidePanelKind::Variables);
+                                                }
+                                                if is_log_visible {
+                                                    open_panels.push(SidePanelKind::Log);
+                                                }
+                                                let count = open_panels.len();
+                                                let total_gap =
+                                                    LOG_GAP * count.saturating_sub(1) as f32;
+                                                let each_h = if count > 0 {
+                                                    ((avail.y - total_gap) / count as f32).max(1.0)
                                                 } else {
-                                                    ui.label(
-                                                        egui::RichText::new("Effect log").strong(),
-                                                    );
-                                                    ScrollArea::vertical()
-                                                        .auto_shrink([false, false])
-                                                        .stick_to_bottom(true)
-                                                        .show(ui, |ui| {
-                                                            for line in &*log {
-                                                                ui.monospace(line);
+                                                    avail.y.max(1.0)
+                                                };
+                                                let mut clear_why = false;
+                                                let mut clicked_link = None;
+                                                for (idx, kind) in open_panels.iter().enumerate() {
+                                                    if idx > 0 {
+                                                        let hgap = ui
+                                                            .allocate_space(egui::vec2(sw, LOG_GAP))
+                                                            .1;
+                                                        ui.painter().hline(
+                                                            hgap.x_range(),
+                                                            hgap.center().y,
+                                                            ui.visuals()
+                                                                .widgets
+                                                                .noninteractive
+                                                                .bg_stroke,
+                                                        );
+                                                    }
+                                                    let h = if idx + 1 == count {
+                                                        (avail.y - total_gap - each_h * idx as f32)
+                                                            .max(1.0)
+                                                    } else {
+                                                        each_h
+                                                    };
+                                                    ui.allocate_ui_with_layout(
+                                                        egui::vec2(sw, h),
+                                                        Layout::top_down(Align::Min),
+                                                        |ui| {
+                                                            ui.set_max_height(h);
+                                                            match kind {
+                                                                SidePanelKind::Why => {
+                                                                    show_why_panel(
+                                                                        ui,
+                                                                        why_entries,
+                                                                        &mut clear_why,
+                                                                        &mut clicked_link,
+                                                                    );
+                                                                }
+                                                                SidePanelKind::Variables => {
+                                                                    show_variables_panel(
+                                                                        ui,
+                                                                        course,
+                                                                        &player,
+                                                                        referenced_vars,
+                                                                        var_changed_at,
+                                                                        now,
+                                                                    );
+                                                                }
+                                                                SidePanelKind::Log => {
+                                                                    ui.label(
+                                                                        egui::RichText::new(
+                                                                            "Effect log",
+                                                                        )
+                                                                        .strong(),
+                                                                    );
+                                                                    ScrollArea::vertical()
+                                                                        .auto_shrink([false, false])
+                                                                        .stick_to_bottom(true)
+                                                                        .show(ui, |ui| {
+                                                                            for line in &*log {
+                                                                                ui.monospace(line);
+                                                                            }
+                                                                        });
+                                                                }
                                                             }
-                                                        });
+                                                        },
+                                                    );
+                                                }
+                                                if clear_why {
+                                                    why_entries.clear();
+                                                }
+                                                if let Some(link) = clicked_link {
+                                                    *pending_trigger_link = Some(link);
                                                 }
                                             },
                                         );
@@ -1487,6 +1619,8 @@ impl Preview {
                         &mut self.log,
                         &mut self.ended,
                         Some(ctx),
+                        self.show_why
+                            .then_some((&self.course, &mut self.why_entries)),
                     );
                     poll_media_events(
                         &mut self.media,
@@ -1495,6 +1629,8 @@ impl Preview {
                         &mut self.log,
                         &mut self.ended,
                         Some(ctx),
+                        self.show_why
+                            .then_some((&self.course, &mut self.why_entries)),
                     );
                     let dt_ms = if dt.is_finite() && dt > 0.0 {
                         (f64::from(dt.min(1.0)) * 1000.0)
@@ -1513,6 +1649,8 @@ impl Preview {
                         &mut self.log,
                         &mut self.ended,
                         Some(ctx),
+                        self.show_why
+                            .then_some((&self.course, &mut self.why_entries)),
                     );
                     self.media.layout_videos(&player, &self.view);
                     if player.take_preview_boundary() {
