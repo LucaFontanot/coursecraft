@@ -967,3 +967,88 @@ fn m50_s3_null_backend_preserves_position_while_paused() {
     backend.stop("aud1");
     assert_eq!(backend.position_ms("aud1"), None);
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn m53_b23_media_clock_tracks_rate_changes_pauses_and_seeks() {
+    use std::time::{Duration, Instant};
+
+    let t0 = Instant::now();
+    // 2.0x speed: 500ms wall-clock -> 1000ms media.
+    let mut clock = crate::MediaClock::new(t0, 0, 2.0, true);
+    let t1 = t0 + Duration::from_millis(500);
+    assert_eq!(clock.position_ms(t1), 1000);
+
+    // Mid-play rate change to 0.5x at t1: 1000ms wall-clock later -> +500ms media = 1500ms.
+    clock.set_rate(t1, 0.5);
+    let t2 = t1 + Duration::from_millis(1000);
+    assert_eq!(clock.position_ms(t2), 1500);
+
+    // Pause at t2, advance wall-clock by 2000ms -> position stays 1500ms.
+    clock.pause(t2);
+    let t3 = t2 + Duration::from_millis(2000);
+    assert_eq!(clock.position_ms(t3), 1500);
+
+    // Resume at 1.5x at t3, advance 400ms -> +600ms media = 2100ms.
+    clock.resume(t3, 1.5);
+    let t4 = t3 + Duration::from_millis(400);
+    assert_eq!(clock.position_ms(t4), 2100);
+
+    // Seek while playing to 5000ms at t4, advance 200ms at 1.5x -> 5300ms.
+    clock.seek(t4, 5000, true);
+    assert_eq!(clock.position_ms(t4 + Duration::from_millis(200)), 5300);
+
+    // Seek while paused holds exact target.
+    clock.seek(t4, 3000, false);
+    assert_eq!(clock.position_ms(t4 + Duration::from_millis(1000)), 3000);
+
+    // Rate-adjusted rodio seek durations.
+    assert_eq!(
+        crate::rodio_seek_duration(2000, 2.0),
+        Duration::from_secs(1)
+    );
+    assert_eq!(
+        crate::rodio_seek_duration(2000, 0.5),
+        Duration::from_secs(4)
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn m53_b53_write_video_bytes_is_atomic_and_reuses_cached_file() {
+    let payload: Vec<u8> = (0..4096).map(|i| (i % 251) as u8).collect();
+    let expected_dir =
+        std::env::temp_dir().join(format!("coursecraft-video-{}", std::process::id()));
+
+    let handles: Vec<_> = (0..6)
+        .map(|_| {
+            let bytes = payload.clone();
+            std::thread::spawn(move || crate::write_video_bytes(&bytes))
+        })
+        .collect();
+
+    let mut paths = Vec::new();
+    for handle in handles {
+        let path = handle.join().expect("worker thread").expect("cached path");
+        paths.push(path);
+    }
+
+    let first = &paths[0];
+    assert_eq!(first.parent(), Some(expected_dir.as_path()));
+    for path in &paths {
+        assert_eq!(path, first);
+    }
+    assert_eq!(std::fs::read(first).expect("read cached"), payload);
+
+    // Calling again reuses the existing cached file.
+    assert_eq!(crate::write_video_bytes(&payload).as_ref(), Some(first));
+
+    // No leftover .tmp files in the cache directory.
+    let leftover_tmp = std::fs::read_dir(&expected_dir)
+        .expect("read cache dir")
+        .filter_map(Result::ok)
+        .any(|entry| entry.path().extension().is_some_and(|ext| ext == "tmp"));
+    assert!(!leftover_tmp, "leftover .tmp file in cache directory");
+
+    let _ = std::fs::remove_file(first);
+}

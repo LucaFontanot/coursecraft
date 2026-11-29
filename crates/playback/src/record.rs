@@ -311,7 +311,7 @@ fn open_and_record(
 fn resolve_device(host: &cpal::Host, name: Option<&str>) -> Result<cpal::Device, RecordError> {
     match name {
         Some(name) => host
-            .devices()
+            .input_devices()
             .map_err(|error| RecordError::Stream(error.to_string()))?
             .find(|device| device.name().is_ok_and(|found| found == name))
             .ok_or_else(|| RecordError::Device(name.to_string())),

@@ -693,6 +693,7 @@ fn paused_command<D: VideoDecoder, C: VideoClock>(
 }
 
 /// FNV-1a 64-bit content hash for temp-file naming.
+#[cfg(not(target_arch = "wasm32"))]
 fn content_hash(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for &byte in bytes.iter().take(1_000_000) {
@@ -702,23 +703,70 @@ fn content_hash(bytes: &[u8]) -> u64 {
     hash ^ (bytes.len() as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
 }
 
-/// Write video bytes once to a temp file named by content hash.
+#[cfg(not(target_arch = "wasm32"))]
+fn video_cache_dir() -> Option<std::path::PathBuf> {
+    let dir = std::env::temp_dir().join(format!("coursecraft-video-{}", std::process::id()));
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt as _;
+        builder.mode(0o700);
+    }
+    builder.create(&dir).ok()?;
+    Some(dir)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn is_matching_cached_file(path: &std::path::Path, expected_len: u64) -> bool {
+    path.is_file() && std::fs::metadata(path).is_ok_and(|metadata| metadata.len() == expected_len)
+}
+
+/// Write video bytes atomically to a private temp directory named by content hash.
+#[cfg(not(target_arch = "wasm32"))]
 fn write_video_bytes(bytes: &[u8]) -> Option<std::path::PathBuf> {
+    use std::io::Write as _;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_TMP_ID: AtomicU64 = AtomicU64::new(0);
+
     if bytes.is_empty() || bytes.len() > 512 * 1024 * 1024 {
         return None;
     }
+    let expected_len = bytes.len() as u64;
     // Hash the whole file length plus a sample for speed on huge files, but
     // intro-sized files hash fully above via the len mix (take is capped).
     let hash = content_hash(bytes);
-    let path = std::env::temp_dir().join(format!("coursecraft-video-{hash:016x}.mp4"));
-    if path.is_file()
-        && let Ok(metadata) = std::fs::metadata(&path)
-        && metadata.len() == bytes.len() as u64
-    {
+    let dir = video_cache_dir()?;
+    let path = dir.join(format!("{hash:016x}.mp4"));
+    if is_matching_cached_file(&path, expected_len) {
         return Some(path);
     }
-    std::fs::write(&path, bytes).ok()?;
-    Some(path)
+
+    let seq = NEXT_TMP_ID.fetch_add(1, Ordering::Relaxed);
+    let tmp = dir.join(format!("{hash:016x}.{}.{seq}.tmp", std::process::id()));
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        opts.mode(0o600);
+    }
+    let mut file = opts.open(&tmp).ok()?;
+    if file.write_all(bytes).is_err() || file.flush().is_err() {
+        drop(file);
+        let _ = std::fs::remove_file(&tmp);
+        return None;
+    }
+    drop(file);
+
+    match std::fs::rename(&tmp, &path) {
+        Ok(()) => Some(path),
+        Err(_) => {
+            let _ = std::fs::remove_file(&tmp);
+            is_matching_cached_file(&path, expected_len).then_some(path)
+        }
+    }
 }
 
 /// Length of an audio or video file in milliseconds, when it can be read.
@@ -1194,11 +1242,85 @@ pub(crate) fn pcm_to_f32(samples: &[i16]) -> Vec<f32> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+struct MediaClock {
+    base_media_ms: f64,
+    started_at: Option<std::time::Instant>,
+    rate: f32,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl MediaClock {
+    fn new(now: std::time::Instant, base_media_ms: u64, rate: f32, playing: bool) -> Self {
+        Self {
+            base_media_ms: base_media_ms as f64,
+            started_at: playing.then_some(now),
+            rate,
+        }
+    }
+
+    fn position_ms(&self, now: std::time::Instant) -> u64 {
+        let pos = match self.started_at {
+            Some(t0) => {
+                let elapsed_ms = now.saturating_duration_since(t0).as_secs_f64() * 1000.0;
+                self.base_media_ms + elapsed_ms * f64::from(self.rate)
+            }
+            None => self.base_media_ms,
+        };
+        if !pos.is_finite() || pos <= 0.0 {
+            0
+        } else if pos >= u64::MAX as f64 {
+            u64::MAX
+        } else {
+            pos.round() as u64
+        }
+    }
+
+    fn pause(&mut self, now: std::time::Instant) {
+        if let Some(t0) = self.started_at.take() {
+            let elapsed_ms = now.saturating_duration_since(t0).as_secs_f64() * 1000.0;
+            self.base_media_ms += elapsed_ms * f64::from(self.rate);
+        }
+    }
+
+    fn resume(&mut self, now: std::time::Instant, rate: f32) {
+        self.rate = rate;
+        if self.started_at.is_none() {
+            self.started_at = Some(now);
+        }
+    }
+
+    fn set_rate(&mut self, now: std::time::Instant, rate: f32) {
+        if let Some(t0) = self.started_at {
+            let elapsed_ms = now.saturating_duration_since(t0).as_secs_f64() * 1000.0;
+            self.base_media_ms += elapsed_ms * f64::from(self.rate);
+            self.started_at = Some(now);
+        }
+        self.rate = rate;
+    }
+
+    fn seek(&mut self, now: std::time::Instant, media_ms: u64, playing: bool) {
+        self.base_media_ms = media_ms as f64;
+        self.started_at = playing.then_some(now);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn rodio_seek_duration(ms: u64, rate: f32) -> std::time::Duration {
+    let secs = (ms as f64 / 1000.0) / f64::from(rate.max(0.01));
+    if secs.is_finite() && secs >= 0.0 {
+        std::time::Duration::from_secs_f64(secs)
+    } else {
+        std::time::Duration::ZERO
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 struct RodioTrack {
     sink: rodio::Sink,
     _src: String,
     _bytes: Arc<[u8]>,
     is_paused: bool,
+    clock: MediaClock,
 }
 
 /// Desktop media playback backend using `rodio` and OS video decoding.
@@ -1372,6 +1494,7 @@ impl RodioBackend {
         {
             track.sink.play();
             track.is_paused = false;
+            track.clock.resume(std::time::Instant::now(), self.rate);
         }
         true
     }
@@ -1411,13 +1534,17 @@ impl RodioBackend {
         sink.set_volume(self.effective_volume(object));
         sink.set_speed(self.rate);
         sink.append(source);
-        if let Some(pos) = position {
-            let _ = sink.try_seek(std::time::Duration::from_millis(pos));
+        let mut start_ms = 0u64;
+        if let Some(pos) = position
+            && sink.try_seek(rodio_seek_duration(pos, self.rate)).is_ok()
+        {
+            start_ms = pos;
         }
         let is_paused = !playing;
         if is_paused {
             sink.pause();
         }
+        let clock = MediaClock::new(std::time::Instant::now(), start_ms, self.rate, !is_paused);
         self.tracks.insert(
             object.to_string(),
             RodioTrack {
@@ -1425,6 +1552,7 @@ impl RodioBackend {
                 _src: object.to_string(),
                 _bytes: Arc::new([]),
                 is_paused,
+                clock,
             },
         );
     }
@@ -1507,6 +1635,7 @@ impl MediaBackend for RodioBackend {
         {
             track.sink.play();
             track.is_paused = false;
+            track.clock.resume(std::time::Instant::now(), self.rate);
             return;
         }
 
@@ -1521,6 +1650,7 @@ impl MediaBackend for RodioBackend {
                 sink.set_volume(self.effective_volume(object));
                 sink.set_speed(self.rate);
                 sink.append(decoder);
+                let clock = MediaClock::new(std::time::Instant::now(), 0, self.rate, true);
                 self.tracks.insert(
                     object.to_string(),
                     RodioTrack {
@@ -1528,6 +1658,7 @@ impl MediaBackend for RodioBackend {
                         _src: src.to_string(),
                         _bytes: bytes,
                         is_paused: false,
+                        clock,
                     },
                 );
             }
@@ -1547,6 +1678,7 @@ impl MediaBackend for RodioBackend {
         {
             track.sink.pause();
             track.is_paused = true;
+            track.clock.pause(std::time::Instant::now());
         }
         if let Some(worker) = self.videos.get(object) {
             let _ = worker.cmd_tx.send(WorkerCmd::Pause);
@@ -1578,14 +1710,19 @@ impl MediaBackend for RodioBackend {
         if let Some(worker) = self.videos.get(object) {
             let _ = worker.cmd_tx.send(WorkerCmd::Seek(ms));
         }
-        if let Some(track) = self.tracks.get(object) {
-            let position = std::time::Duration::from_millis(ms);
+        if let Some(track) = self.tracks.get_mut(object) {
+            let now = std::time::Instant::now();
+            let position = rodio_seek_duration(ms, self.rate);
             if let Err(error) = track.sink.try_seek(position) {
                 log::warn!("seek to {ms} ms failed for object '{object}' ({error})");
                 // A format that cannot seek plays from the start instead.
                 if track.sink.try_seek(std::time::Duration::ZERO).is_err() {
                     log::warn!("object '{object}' cannot seek; keeping its position");
+                } else {
+                    track.clock.seek(now, 0, !track.is_paused);
                 }
+            } else {
+                track.clock.seek(now, ms, !track.is_paused);
             }
         }
     }
@@ -1611,8 +1748,10 @@ impl MediaBackend for RodioBackend {
         } else {
             1.0
         };
-        for track in self.tracks.values() {
+        let now = std::time::Instant::now();
+        for track in self.tracks.values_mut() {
             track.sink.set_speed(self.rate);
+            track.clock.set_rate(now, self.rate);
         }
         for worker in self.videos.values() {
             let _ = worker.cmd_tx.send(WorkerCmd::SetRate(self.rate));
@@ -1647,10 +1786,11 @@ impl MediaBackend for RodioBackend {
         // finished (`empty()`) has a frozen position: publishing it would
         // freeze the picture mid-video when the sound is shorter than the
         // video, so it counts as no master.
+        let now = std::time::Instant::now();
         for obj in self.videos.keys() {
             let audio_pos = match self.tracks.get(obj) {
                 Some(track) if !track.is_paused && !track.sink.empty() => {
-                    u64::try_from(track.sink.get_pos().as_millis()).ok()
+                    Some(track.clock.position_ms(now))
                 }
                 _ => None,
             };
@@ -1717,6 +1857,7 @@ impl MediaBackend for RodioBackend {
     }
 
     fn position_ms(&self, object: &str) -> Option<u64> {
+        let now = std::time::Instant::now();
         // Audio is the master clock when present. A finished sink
         // (`empty()`) has a frozen position, so fall through to the
         // worker's own position instead of reporting the stuck value.
@@ -1725,7 +1866,7 @@ impl MediaBackend for RodioBackend {
                 && !track.is_paused
                 && !track.sink.empty()
             {
-                let pos = u64::try_from(track.sink.get_pos().as_millis()).ok();
+                let pos = Some(track.clock.position_ms(now));
                 // Keep the worker's master clock fresh even between
                 // `take_ended` calls.
                 if let Ok(mut state) = worker.shared.lock() {
@@ -1737,7 +1878,7 @@ impl MediaBackend for RodioBackend {
             return state.position_ms;
         }
         let track = self.tracks.get(object)?;
-        u64::try_from(track.sink.get_pos().as_millis()).ok()
+        Some(track.clock.position_ms(now))
     }
 
     fn layout_video(&mut self, _object: &str, _rect: Option<[f32; 4]>) {}
@@ -1792,9 +1933,12 @@ struct WebTrack {
     caption: Option<web_sys::HtmlElement>,
     caption_visible: bool,
     ended_closure: wasm_bindgen::closure::Closure<dyn FnMut(web_sys::Event)>,
-    /// Rejection handlers of this track's `play()` promises. A promise that is
-    /// still pending may call one later, so they live as long as the track.
-    play_closures: Vec<PlayClosure>,
+    /// Number of unsettled `play()` promises referencing the shared handlers.
+    pending_plays: std::rc::Rc<std::cell::Cell<usize>>,
+    /// Shared fulfillment handler reused across `play()` calls on this track.
+    resolve_closure: Option<PlayClosure>,
+    /// Shared rejection handler reused across `play()` calls on this track.
+    reject_closure: Option<PlayClosure>,
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -1819,10 +1963,15 @@ impl Drop for WebTrack {
         let _ = web_sys::Url::revoke_object_url(&self.blob_url);
         // Pausing rejects a pending play() with AbortError, which calls the
         // handler after this drop. Dropping a closure that JS can still call
-        // throws, so leak the few bytes instead; the handler is generation
-        // guarded and ignores the stale rejection.
-        for closure in self.play_closures.drain(..) {
-            closure.forget();
+        // throws, so leak only if a play() promise is still unsettled; when
+        // settled (0), drop both closures normally with zero leak.
+        if self.pending_plays.get() > 0 {
+            if let Some(closure) = self.resolve_closure.take() {
+                closure.forget();
+            }
+            if let Some(closure) = self.reject_closure.take() {
+                closure.forget();
+            }
         }
     }
 }
@@ -1898,45 +2047,19 @@ impl WebBackend {
         }
     }
 
-    /// Handler for a rejected `play()` promise. Only a play the browser refuses
-    /// (autoplay policy, unsupported media) counts as ended; `AbortError` just
-    /// means a pause or removal interrupted the play.
-    fn reject_handler(&self, object: &str, kind: &str, generation: u64) -> PlayClosure {
-        let queue = Arc::clone(&self.ended_queue);
-        let obj = object.to_string();
-        let kind = kind.to_string();
-        wasm_bindgen::closure::Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(
-            move |err: wasm_bindgen::JsValue| {
-                let name = js_sys::Reflect::get(&err, &wasm_bindgen::JsValue::from_str("name"))
-                    .ok()
-                    .and_then(|v| v.as_string())
-                    .unwrap_or_default();
-                if name == "NotAllowedError" || name == "NotSupportedError" {
-                    log::warn!("{kind} play() rejected for '{obj}' ({name}): {err:?}");
-                    if let Ok(mut q) = queue.lock() {
-                        q.push((obj.clone(), generation));
-                    }
-                } else {
-                    log::info!("{kind} play() for '{obj}' interrupted or failed ({name}); ignored");
-                }
-            },
-        )
-    }
-
-    /// Start `element` and return the rejection handler, or `Err` when `play()`
-    /// threw synchronously.
-    fn start_element(
-        &self,
-        element: &web_sys::HtmlMediaElement,
-        object: &str,
-        kind: &str,
-        generation: u64,
-    ) -> Result<PlayClosure, ()> {
-        match element.play() {
+    /// Start `track.element`, attaching the track's shared settle handlers.
+    fn start_track_element(track: &WebTrack, object: &str, kind: &str) -> Result<(), ()> {
+        match track.element.play() {
             Ok(promise) => {
-                let on_err = self.reject_handler(object, kind, generation);
-                let _ = promise.catch(&on_err);
-                Ok(on_err)
+                if let (Some(resolve), Some(reject)) =
+                    (&track.resolve_closure, &track.reject_closure)
+                {
+                    track
+                        .pending_plays
+                        .set(track.pending_plays.get().saturating_add(1));
+                    let _ = promise.then2(resolve, reject);
+                }
+                Ok(())
             }
             Err(e) => {
                 log::warn!("{kind} play() error for object '{object}': {e:?}");
@@ -2025,6 +2148,40 @@ impl WebBackend {
             None
         };
 
+        let pending_plays = std::rc::Rc::new(std::cell::Cell::new(0usize));
+        let pending_resolve = std::rc::Rc::clone(&pending_plays);
+        let resolve_closure =
+            wasm_bindgen::closure::Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(
+                move |_val: wasm_bindgen::JsValue| {
+                    pending_resolve.set(pending_resolve.get().saturating_sub(1));
+                },
+            );
+
+        let pending_reject = std::rc::Rc::clone(&pending_plays);
+        let queue = Arc::clone(&self.ended_queue);
+        let obj = object.to_string();
+        let kind_label = label.to_string();
+        let reject_closure =
+            wasm_bindgen::closure::Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(
+                move |err: wasm_bindgen::JsValue| {
+                    pending_reject.set(pending_reject.get().saturating_sub(1));
+                    let name = js_sys::Reflect::get(&err, &wasm_bindgen::JsValue::from_str("name"))
+                        .ok()
+                        .and_then(|v| v.as_string())
+                        .unwrap_or_default();
+                    if name == "NotAllowedError" || name == "NotSupportedError" {
+                        log::warn!("{kind_label} play() rejected for '{obj}' ({name}): {err:?}");
+                        if let Ok(mut q) = queue.lock() {
+                            q.push((obj.clone(), generation));
+                        }
+                    } else {
+                        log::info!(
+                            "{kind_label} play() for '{obj}' interrupted or failed ({name}); ignored"
+                        );
+                    }
+                },
+            );
+
         // From here the track owns the element and blob URL: dropping it on an
         // error path removes the listener and element and revokes the URL.
         Some(WebTrack {
@@ -2035,7 +2192,9 @@ impl WebBackend {
             caption,
             caption_visible: false,
             ended_closure,
-            play_closures: Vec::new(),
+            pending_plays,
+            resolve_closure: Some(resolve_closure),
+            reject_closure: Some(reject_closure),
         })
     }
 
@@ -2086,37 +2245,29 @@ impl MediaBackend for WebBackend {
 
         if let Some(track) = self.tracks.get(object) {
             let generation = track.generation;
-            let element = track.element.clone();
-            element.set_volume(f64::from(self.effective_volume(object)));
-            match self.start_element(&element, object, label, generation) {
-                Ok(closure) => {
-                    if let Some(track) = self.tracks.get_mut(object) {
-                        track.play_closures.push(closure);
-                    }
-                }
-                Err(()) => self.push_ended(object, generation),
+            track
+                .element
+                .set_volume(f64::from(self.effective_volume(object)));
+            if Self::start_track_element(track, object, label).is_err() {
+                self.push_ended(object, generation);
             }
             return;
         }
 
         let generation = self.next_generation;
         self.next_generation = self.next_generation.saturating_add(1);
-        let Some(mut track) = self.new_track(object, src, kind, &bytes, generation) else {
+        let Some(track) = self.new_track(object, src, kind, &bytes, generation) else {
             return;
         };
-        match self.start_element(&track.element, object, label, generation) {
-            Ok(closure) => {
-                track.play_closures.push(closure);
-                if let Ok(mut live) = self.live.lock() {
-                    live.insert(object.to_string(), generation);
-                }
-                self.tracks.insert(object.to_string(), track);
+        if Self::start_track_element(&track, object, label).is_ok() {
+            if let Ok(mut live) = self.live.lock() {
+                live.insert(object.to_string(), generation);
             }
-            Err(()) => {
-                // play() threw: dropping the track removes the element and
-                // revokes the blob URL.
-                self.push_ended(object, 0);
-            }
+            self.tracks.insert(object.to_string(), track);
+        } else {
+            // play() threw: dropping the track removes the element and
+            // revokes the blob URL.
+            self.push_ended(object, 0);
         }
     }
 
