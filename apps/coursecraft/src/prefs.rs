@@ -1,7 +1,7 @@
 //! Preferences storage and recent files tracking.
 
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Maximum number of recent files retained.
 pub const MAX_RECENT: usize = 8;
@@ -537,104 +537,10 @@ impl Prefs {
     }
 }
 
-/// Determine the default application configuration directory from environment variables.
-#[must_use]
-pub fn config_dir_from_env() -> Option<PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        std::env::var_os("HOME")
-            .map(|h| PathBuf::from(h).join("Library/Application Support/CourseCraft"))
-    }
-    #[cfg(target_os = "windows")]
-    {
-        std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("CourseCraft"))
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        std::env::var_os("XDG_CONFIG_HOME")
-            .map(|xdg| PathBuf::from(xdg).join("coursecraft"))
-            .or_else(|| {
-                std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config/coursecraft"))
-            })
-    }
-}
-
-/// File that, placed beside the executable, turns on portable mode.
-pub const PORTABLE_MARKER: &str = "portable.txt";
-
-/// Folder beside the executable that holds settings and autosaves in portable mode.
-pub const PORTABLE_DATA_DIR: &str = "CourseCraftData";
-
-/// Where this run keeps its settings, recent files, templates and crash-recovery autosaves.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ConfigLocation {
-    /// The folder to use, or `None` when no folder could be found.
-    pub dir: Option<PathBuf>,
-    /// Plain-language notice for the status bar (portable folder not writable).
-    pub notice: Option<String>,
-}
-
-/// Whether `exe` has the portable marker beside it.
-#[must_use]
-pub fn is_portable_exe(exe: &Path) -> bool {
-    exe.parent()
-        .is_some_and(|dir| dir.join(PORTABLE_MARKER).is_file())
-}
-
-/// Whether `dir` exists (or can be created) and accepts a new file.
-fn dir_is_writable(dir: &Path) -> bool {
-    if std::fs::create_dir_all(dir).is_err() {
-        return false;
-    }
-    let probe = dir.join(".coursecraft-write-check");
-    let ok = std::fs::write(&probe, b"ok").is_ok();
-    let _ = std::fs::remove_file(&probe);
-    ok
-}
-
-/// Choose the settings folder for a run of `exe`.
-///
-/// With `portable.txt` beside the executable, settings live in `CourseCraftData` beside it,
-/// so the whole folder can be moved with its settings. When that folder can't be written
-/// (for example on a read-only drive), the normal per-user folder is used and a notice says so.
-/// Without the marker, the normal per-user folder (`normal`) is used.
-#[must_use]
-pub fn resolve_config_location(exe: Option<&Path>, normal: Option<PathBuf>) -> ConfigLocation {
-    let Some(exe) = exe.filter(|exe| is_portable_exe(exe)) else {
-        return ConfigLocation {
-            dir: normal,
-            notice: None,
-        };
-    };
-    let Some(portable) = exe.parent().map(|dir| dir.join(PORTABLE_DATA_DIR)) else {
-        return ConfigLocation {
-            dir: normal,
-            notice: None,
-        };
-    };
-    if dir_is_writable(&portable) {
-        ConfigLocation {
-            dir: Some(portable),
-            notice: None,
-        }
-    } else {
-        ConfigLocation {
-            dir: normal,
-            notice: Some(format!(
-                "Portable mode: couldn't write to {}, so settings are kept in your user folder instead.",
-                portable.display()
-            )),
-        }
-    }
-}
-
-/// The settings folder for this run: portable when `portable.txt` sits beside the program,
-/// otherwise the normal per-user folder from [`config_dir_from_env`].
-#[must_use]
-pub fn config_location() -> ConfigLocation {
-    let exe = std::env::current_exe().ok();
-    resolve_config_location(exe.as_deref(), config_dir_from_env())
-}
+pub use coursecraft_control::{
+    ConfigLocation, PORTABLE_DATA_DIR, PORTABLE_MARKER, config_dir_from_env, config_location,
+    is_portable_exe, resolve_config_location,
+};
 
 /// Load preferences from `prefs.json` inside the specified directory.
 ///

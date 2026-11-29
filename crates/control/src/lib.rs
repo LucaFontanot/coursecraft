@@ -27,4 +27,8 @@ pub use client::{ClientError, ControlClient};
 pub use coursecraft_render::MediaSource;
 pub use dispatch::{dispatch, encode_base64};
 pub use host::{CommandInfo, ControlHost, HeadlessHost, HostError, Selection, SessionInfo};
-pub use server::{ControlServer, ServerError, Waker, default_config_dir};
+pub use server::{
+    ConfigLocation, ControlServer, PORTABLE_DATA_DIR, PORTABLE_MARKER, ServerError, Waker,
+    config_dir_from_env, config_location, default_config_dir, is_portable_exe,
+    resolve_config_location,
+};
