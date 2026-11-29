@@ -42,10 +42,13 @@ pub fn suggest_logic_fix(course: &Course, path: &str, message: &str) -> Option<L
             index,
         } => {
             let trigger = triggers.get(index)?;
+            if trigger.disabled {
+                return None;
+            }
             if message.contains("earlier trigger on the same event leaves the slide") {
                 let earliest = triggers.iter().take(index).position(|earlier| {
                     !earlier.disabled
-                        && earlier.when == trigger.when
+                        && EventKey(&earlier.when) == EventKey(&trigger.when)
                         && earlier.condition.is_none()
                         && action_leaves_slide(&earlier.action, play_pos)
                 })?;
@@ -202,9 +205,10 @@ fn check_trigger_list(
             left_on_event.insert(key);
         }
 
-        if let Action::ShowLayer { layer: l2_id } = &trigger.action {
-            if let Some(l2) = layer_map.get(l2_id.as_str())
-                && l2.hide_other_layers
+        if let Action::ShowLayer { layer: l2_id } = &trigger.action
+            && let Some(l2) = layer_map.get(l2_id.as_str())
+        {
+            if l2.hide_other_layers
                 && let Some(earlier) = shown_on_event.get(&key)
             {
                 for &(l1_id, c1) in earlier.iter().rev() {
@@ -348,7 +352,7 @@ fn is_modal_layer_escapable(
     }
     if slide.triggers.iter().any(|t| {
         !t.disabled
-            && is_non_base_click_event(&t.when)
+            && event_reachable_while_modal(&t.when, layer)
             && action_escapes_modal(&t.action, &layer.id, false, layer_map)
     }) {
         return true;
@@ -356,19 +360,28 @@ fn is_modal_layer_escapable(
     layer.objects.iter().any(object_has_slide_link)
 }
 
-fn is_non_base_click_event(event: &Event) -> bool {
-    matches!(
-        event,
+fn event_reachable_while_modal(event: &Event, layer: &Layer) -> bool {
+    match event {
         Event::KeyPressed { .. }
-            | Event::TimelineEnds { .. }
-            | Event::TimelineReaches { .. }
-            | Event::TimerEnds { .. }
-            | Event::MediaEnds { .. }
-            | Event::VariableChanges { .. }
-            | Event::CueReached { .. }
-            | Event::StateChanges { .. }
-            | Event::AnimationCompletes { .. }
-    )
+        | Event::TimelineEnds { .. }
+        | Event::TimelineReaches { .. }
+        | Event::TimerEnds { .. }
+        | Event::MediaEnds { .. }
+        | Event::VariableChanges { .. }
+        | Event::CueReached { .. }
+        | Event::StateChanges { .. }
+        | Event::AnimationCompletes { .. } => true,
+        Event::Click { object }
+        | Event::HoverStart { object }
+        | Event::HoverEnd { object }
+        | Event::MarkerOpened { object }
+        | Event::MarkerClosed { object }
+        | Event::DroppedOn { object, .. } => {
+            layer.objects.iter().any(|o| o.id == *object)
+                || layer.groups.iter().any(|g| g.id == *object)
+        }
+        _ => false,
+    }
 }
 
 fn action_escapes_modal(
@@ -712,7 +725,19 @@ struct EventKey<'a>(&'a Event);
 
 impl PartialEq for EventKey<'_> {
     fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0
+        match (self.0, other.0) {
+            (
+                Event::KeyPressed {
+                    key: k1,
+                    object: o1,
+                },
+                Event::KeyPressed {
+                    key: k2,
+                    object: o2,
+                },
+            ) => k1.eq_ignore_ascii_case(k2) && o1 == o2,
+            _ => self.0 == other.0,
+        }
     }
 }
 
@@ -744,7 +769,9 @@ impl Hash for EventKey<'_> {
                 cue.hash(state);
             }
             Event::KeyPressed { key, object } => {
-                key.hash(state);
+                for b in key.bytes() {
+                    b.to_ascii_lowercase().hash(state);
+                }
                 object.hash(state);
             }
             Event::DroppedOn { object, target } => {

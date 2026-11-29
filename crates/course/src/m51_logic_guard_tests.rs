@@ -283,35 +283,67 @@ fn m51_s3_unchanged_variable_softened_with_js() {
 
 #[test]
 fn m51_s3_missing_jump_and_lightbox_reused_without_duplicate() {
-    // Missing slide jump, missing scene jump, and missing lightbox are caught by validate.rs
-    // without duplicate warnings from Logic Guard.
-    let bad = parse_course(two_slide_base(serde_json::json!([
+    // Missing slide jump, missing scene jump, empty scene jump, and missing lightbox
+    // are caught by validate.rs without duplicate warnings from Logic Guard.
+    let mut val = two_slide_base(serde_json::json!([
         {
             "when": { "event": "click", "object": "btn1" },
             "action": { "action": "jump_to_slide", "target": { "id": "missing-slide" } }
         },
         {
+            "when": { "event": "timeline_ends" },
+            "action": { "action": "jump_to_slide", "target": { "scene": "missing-scene" } }
+        },
+        {
+            "when": { "event": "hover_start", "object": "btn1" },
+            "action": { "action": "jump_to_slide", "target": { "scene": "empty-scene" } }
+        },
+        {
             "when": { "event": "timeline_starts" },
             "action": { "action": "lightbox_slide", "slide": "missing-lb" }
         }
-    ])));
+    ]));
+    val["scenes"]
+        .as_array_mut()
+        .expect("scenes")
+        .push(serde_json::json!({
+            "id": "empty-scene",
+            "title": "Empty",
+            "slides": []
+        }));
+    let bad = parse_course(val);
     let issues = bad.validate();
-    let slide_missing: Vec<_> = issues
+    let missing_errors: Vec<_> = issues
         .iter()
         .filter(|i| i.message.contains("does not exist"))
         .collect();
     assert_eq!(
-        slide_missing.len(),
-        2,
-        "expected 2 errors: {slide_missing:?}"
+        missing_errors.len(),
+        3,
+        "expected 3 errors (missing slide, missing scene, missing lightbox): {missing_errors:?}"
     );
-    assert!(slide_missing.iter().all(|i| i.severity == Severity::Error));
+    assert!(missing_errors.iter().all(|i| i.severity == Severity::Error));
 
-    // Valid jump and lightbox produce zero issues.
+    let empty_scene_warns: Vec<_> = issues
+        .iter()
+        .filter(|i| i.message.contains("has no slides"))
+        .collect();
+    assert_eq!(
+        empty_scene_warns.len(),
+        1,
+        "expected 1 warning for empty scene jump: {empty_scene_warns:?}"
+    );
+    assert_eq!(empty_scene_warns[0].severity, Severity::Warning);
+
+    // Valid jump, scene jump, and lightbox produce zero issues.
     let good = parse_course(two_slide_base(serde_json::json!([
         {
             "when": { "event": "click", "object": "btn1" },
             "action": { "action": "lightbox_slide", "slide": "s2" }
+        },
+        {
+            "when": { "event": "hover_start", "object": "btn1" },
+            "action": { "action": "jump_to_slide", "target": { "scene": "sc1" } }
         }
     ])));
     assert!(good.validate().is_empty());
@@ -471,6 +503,63 @@ fn m51_s3_first_error_skips_logic_guard_warnings() {
 }
 
 #[test]
+fn m51_s3_after_jump_case_insensitive_key_event() {
+    let course = parse_course(two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "key_pressed", "key": "Enter" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        },
+        {
+            "when": { "event": "key_pressed", "key": "enter" },
+            "action": { "action": "complete_course", "status": "completed" }
+        }
+    ])));
+    let warns = warnings(&course);
+    assert_eq!(warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert_eq!(warns[0].path, "/scenes/0/slides/0/triggers/1");
+    assert_eq!(
+        suggest_logic_fix(&course, &warns[0].path, &warns[0].message),
+        Some(LogicFix::MoveTriggerBefore {
+            slide: "s1".to_owned(),
+            layer: None,
+            from: 1,
+            to: 0,
+        })
+    );
+}
+
+#[test]
+fn m51_s3_modal_layer_escapable_via_base_trigger_on_layer_button() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "show_layer", "layer": "ly1" }
+        },
+        {
+            "when": { "event": "click", "object": "close-btn" },
+            "action": { "action": "hide_layer", "layer": "ly1" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        {
+            "id": "ly1",
+            "name": "Modal With Base Trigger",
+            "prevent_base_clicks": true,
+            "objects": [
+                {
+                    "id": "close-btn",
+                    "kind": { "type": "button", "label": "Close" },
+                    "frame": { "x": 10, "y": 10, "w": 80, "h": 30 }
+                }
+            ]
+        }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
 fn m51_s3_examples_have_no_false_positives() {
     let clean_examples = [
         (
@@ -485,14 +574,6 @@ fn m51_s3_examples_have_no_false_positives() {
             "showcase",
             include_str!("../../../examples/showcase/course.json"),
         ),
-    ];
-    for (name, raw) in clean_examples {
-        let course = Course::from_json(raw).expect(name);
-        let warns = warnings(&course);
-        assert!(warns.is_empty(), "{name} had warnings: {warns:?}");
-    }
-
-    let extra_examples = [
         (
             "safety-basics",
             include_str!("../../../examples/safety-basics/course.json"),
@@ -506,15 +587,34 @@ fn m51_s3_examples_have_no_false_positives() {
             include_str!("../../../examples/rich-states/course.json"),
         ),
     ];
-    for (name, raw) in extra_examples {
+    for (name, raw) in clean_examples {
         let course = Course::from_json(raw).expect(name);
-        let unreachable: Vec<_> = warnings(&course)
-            .into_iter()
-            .filter(|i| i.message.contains("cannot be reached"))
-            .collect();
-        assert!(
-            unreachable.is_empty(),
-            "{name} had unreachable-slide warnings: {unreachable:?}"
-        );
+        let warns = warnings(&course);
+        assert!(warns.is_empty(), "{name} had warnings: {warns:?}");
     }
+
+    let reference = Course::from_json(include_str!(
+        "../../../examples/reference-course/course.json"
+    ))
+    .expect("reference-course");
+    let ref_warns = warnings(&reference);
+    assert!(
+        ref_warns
+            .iter()
+            .any(|i| i.message.contains("handled by focused control \"btn-key\"")),
+        "reference-course should flag btn-key enter trigger: {ref_warns:?}"
+    );
+    assert!(
+        ref_warns
+            .iter()
+            .any(|i| i.message.contains("Variable \"v_score_bonus\"")
+                && i.message.contains("JavaScript may change it")),
+        "reference-course should flag unchanged v_score_bonus (softened for JS): {ref_warns:?}"
+    );
+    assert!(
+        !ref_warns
+            .iter()
+            .any(|i| i.message.contains("cannot be reached")),
+        "reference-course should have no unreachable-slide warnings: {ref_warns:?}"
+    );
 }
