@@ -397,16 +397,19 @@ fn read_span_fmt(
 /// Read the escaped document held in a `text`, `fmtText` or `note` field's text.
 /// `None` when the field holds no document.
 pub(crate) fn read(field: &str, palette: &Palette, fonts: &Fonts) -> Option<RichText> {
-    read_on(field, palette, fonts, &Map::new())
+    read_on(field, palette, fonts, &Map::new(), true)
 }
 
 /// [`read`], with `base` (font, size, colour, bold) in place of the theme's
 /// default look for text that sets none: the look a layout placeholder gives.
+/// `normal_paragraphs`: paragraphs without a text style take Normal Text's line
+/// and paragraph spacing, as in text boxes; a drawn shape's text does not.
 pub(crate) fn read_on(
     field: &str,
     palette: &Palette,
     fonts: &Fonts,
     base: &Map<String, Value>,
+    normal_paragraphs: bool,
 ) -> Option<RichText> {
     let doc = inner_document(field)?;
     let content = content_of(&doc)?;
@@ -417,6 +420,7 @@ pub(crate) fn read_on(
         fonts.scale,
         false,
         base,
+        normal_paragraphs,
     ))
 }
 
@@ -453,6 +457,7 @@ pub(crate) fn read_paragraphs_on(
     palette: &Palette,
     fonts: &Fonts,
     base: &Map<String, Value>,
+    normal_paragraphs: bool,
 ) -> Option<RichText> {
     // The list is not always in reading order: `start` is the paragraph's first
     // character in the text.
@@ -470,7 +475,15 @@ pub(crate) fn read_paragraphs_on(
     if contents.is_empty() {
         return None;
     }
-    Some(read_contents(&contents, palette, fonts, 1.0, true, base))
+    Some(read_contents(
+        &contents,
+        palette,
+        fonts,
+        1.0,
+        true,
+        base,
+        normal_paragraphs,
+    ))
 }
 
 /// How much bigger the paragraph documents' font sizes are than the whole-text
@@ -538,6 +551,7 @@ fn read_contents(
     scale: f64,
     one_paragraph_each: bool,
     base: &Map<String, Value>,
+    normal_paragraphs: bool,
 ) -> RichText {
     let text = |key: &str| base.get(key).and_then(Value::as_str).map(str::to_string);
     let fallback = SpanFmt {
@@ -622,18 +636,23 @@ fn read_contents(
                 .then(|| fonts.style("P"))
                 .flatten()
         });
+        // A drawn shape's paragraphs take Normal Text's spaces but keep single
+        // spacing; a text style named on the paragraph applies in full.
+        let style_line = normal_paragraphs || named.is_some();
         let first_size = block
             .all::<Span>()
             .find(|s| raw(&s.text).is_some_and(|t| !t.trim().is_empty()))
             .and_then(|s| read_span_fmt(span_style(s), &para_base, palette, fonts, scale).size)
             .or(para_base.size);
-        paragraphs.push(read_paragraph(
+        let paragraph = read_paragraph(
             bstyle,
             scale,
             para_style,
             first_size,
             (bi == 0, bi + 1 == block_count),
-        ));
+            style_line,
+        );
+        let pieces_before = pieces.len();
         let ends_paragraph = one_paragraph_each && last_blocks.contains(&bi);
         let has_text = |s: &&Span| raw(&s.text).is_some_and(|t| !t.is_empty());
         let last_span = block.all::<Span>().filter(has_text).count();
@@ -654,6 +673,19 @@ fn read_contents(
             let fmt = read_span_fmt(span_style(span), &para_base, palette, fonts, scale);
             pieces.push((normalize_breaks(text), fmt));
         }
+        // Breaks inside the block start lines the model holds as paragraphs of
+        // their own; each takes the block's look, without its space before.
+        let breaks = pieces
+            .iter()
+            .skip(pieces_before)
+            .map(|(t, _)| t.matches('\n').count())
+            .sum::<usize>();
+        let mut rest = paragraph.clone();
+        if let Value::Object(m) = &mut rest {
+            m.remove("space_before");
+        }
+        paragraphs.push(paragraph);
+        paragraphs.extend(std::iter::repeat_n(rest, breaks.min(MAX_CHARS)));
     }
     if pieces.is_empty() {
         return RichText::default();
@@ -688,12 +720,15 @@ fn map_align(j: &str) -> Option<&'static str> {
 /// A paragraph's list, line spacing and spaces: the block's own, else those of its
 /// master text style (`named`, points as written). Text boxes ignore the space
 /// before their first paragraph and after their last, as the published player does.
+/// `style_line`: whether the master style's line spacing applies (not to a drawn
+/// shape's Normal Text, which keeps single spacing).
 fn read_paragraph(
     style: Option<&StyleUpper>,
     scale: f64,
     named: Option<&MasterTextStyle>,
     size_px: Option<f64>,
     (first, last): (bool, bool),
+    style_line: bool,
 ) -> Value {
     let mut p = Map::new();
     let own_line = style.and_then(|s| {
@@ -704,7 +739,7 @@ fn read_paragraph(
         )
     });
     if let Some(m) = own_line
-        .or_else(|| named.and_then(|n| n.line))
+        .or_else(|| named.filter(|_| style_line).and_then(|n| n.line))
         .and_then(|l| l.multiple(size_px.unwrap_or(16.0)))
     {
         p.insert("line_spacing".into(), json!(m));
@@ -944,6 +979,7 @@ mod tests {
             &Palette::default(),
             &fonts,
             &Map::new(),
+            true,
         )
         .unwrap();
         assert_eq!(t.text, "One\nTwo");

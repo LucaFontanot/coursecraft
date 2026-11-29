@@ -657,14 +657,16 @@ pub(crate) fn rich(scx: &SlideCx<'_>, el: &Item) -> Option<RichText> {
 fn rich_at(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Option<RichText> {
     // Text that sets no look of its own takes its placeholder's.
     let base = placeholder_style(scx, el, depth);
+    // Normal Text's spacing reaches text boxes and placeholders, not drawn shapes.
+    let normal = matches!(el.local(), "textBox" | "ph");
     let own = el
         .child("parLst")
-        .and_then(|pl| text::read_paragraphs_on(pl, scx.palette, scx.fonts, &base))
+        .and_then(|pl| text::read_paragraphs_on(pl, scx.palette, scx.fonts, &base, normal))
         .filter(|t| !t.is_blank())
         .or_else(|| {
             ["text", "fmtText"].into_iter().find_map(|field| {
                 el.child(field)
-                    .and_then(|f| text::read_on(&f.text(), scx.palette, scx.fonts, &base))
+                    .and_then(|f| text::read_on(&f.text(), scx.palette, scx.fonts, &base, normal))
                     .filter(|t| !t.is_blank())
             })
         });

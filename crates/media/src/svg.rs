@@ -3,12 +3,15 @@
 //! SVGs come from authors and PowerPoint decks, so every input is hostile:
 //! bytes, element count and output pixels are capped, and `<image>` references
 //! may only be data URLs whose raster images state a size within the decode
-//! limits. Text is deliberately not rendered: the build has no
-//! text feature, so no system font is ever loaded.
+//! limits. Text is drawn with the bundled Inter faces only, whatever family it
+//! names: no system font is ever loaded, so the result is the same everywhere.
 
 use resvg::tiny_skia::Pixmap;
-use resvg::usvg::{self, ImageHrefResolver, ImageKind, Options, Tree};
+use std::sync::{Arc, OnceLock};
 
+use resvg::usvg::{self, ImageHrefResolver, ImageKind, Options, Tree, fontdb};
+
+use crate::text_metrics::{INTER_BOLD, INTER_BOLD_ITALIC, INTER_ITALIC, INTER_REGULAR};
 use crate::{Limits, MediaError, Rgba8Image};
 
 /// Largest SVG file accepted, in bytes (5 MiB).
@@ -37,8 +40,33 @@ fn options() -> Options<'static> {
             // Any path or URL is refused: usvg never reads a file or the network.
             resolve_string: Box::new(|_href, _options| None),
         },
+        font_family: BUNDLED_FAMILY.to_string(),
+        fontdb: bundled_fonts(),
         ..Options::default()
     }
+}
+
+/// The family of the bundled faces SVG text is drawn with.
+const BUNDLED_FAMILY: &str = "Inter";
+
+/// The bundled Inter faces, loaded once; every generic family resolves to them,
+/// and so does any named family (usvg falls back to the serif family).
+fn bundled_fonts() -> Arc<fontdb::Database> {
+    static FONTS: OnceLock<Arc<fontdb::Database>> = OnceLock::new();
+    FONTS
+        .get_or_init(|| {
+            let mut db = fontdb::Database::new();
+            for face in [INTER_REGULAR, INTER_BOLD, INTER_ITALIC, INTER_BOLD_ITALIC] {
+                db.load_font_data(face.to_vec());
+            }
+            db.set_serif_family(BUNDLED_FAMILY);
+            db.set_sans_serif_family(BUNDLED_FAMILY);
+            db.set_monospace_family(BUNDLED_FAMILY);
+            db.set_cursive_family(BUNDLED_FAMILY);
+            db.set_fantasy_family(BUNDLED_FAMILY);
+            Arc::new(db)
+        })
+        .clone()
 }
 
 /// Whether an embedded raster image's header states a size the decoder may
@@ -271,5 +299,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(refused.pixels[3], 0, "the oversized image is not drawn");
+    }
+
+    #[test]
+    fn text_draws_with_the_bundled_faces_whatever_family_it_names() {
+        let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><text x="2" y="24" font-family="ArialMT, Arial" font-size="24" fill="#000">45</text></svg>"##;
+        let img = decode_svg(svg, (60, 30), &Limits::default()).unwrap();
+        let inked = img.pixels.chunks(4).filter(|p| p[3] > 128).count();
+        assert!(inked > 30, "the digits are drawn: {inked} pixels");
     }
 }

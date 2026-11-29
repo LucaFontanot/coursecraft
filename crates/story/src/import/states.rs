@@ -135,6 +135,11 @@ fn state_overrides(
         if base_text.and_then(Value::as_str) != Some(t.text.as_str()) {
             def.insert("text".into(), json!(t.text));
         }
+        // A copy that stores its text as plain text only keeps the base's look:
+        // the published player draws it with the Normal formatting.
+        if !formatted_text(copy) {
+            return;
+        }
         // The look of the text changes too (a hover turning the label white, say):
         // carry the state's own style and runs when they differ from the base's.
         let base_text_obj = match base_type {
@@ -157,4 +162,14 @@ fn state_overrides(
             }
         }
     }
+}
+
+/// Whether `copy` stores formatted text (paragraphs or a text document), not
+/// only the plain text a state copy keeps when its look follows Normal.
+fn formatted_text(copy: &Item) -> bool {
+    copy.child("parLst")
+        .is_some_and(|pl| pl.elements().next().is_some())
+        || ["text", "fmtText"]
+            .into_iter()
+            .any(|f| copy.child(f).is_some_and(|t| !t.text().trim().is_empty()))
 }

@@ -1402,3 +1402,42 @@ fn rotated_shadows_paragraph_ends_and_line_rules_import() {
         "the first paragraph's is ignored"
     );
 }
+
+#[test]
+fn shape_line_breaks_keep_their_paragraph_look_and_plain_state_copies_keep_the_base_look() {
+    // A block ending in a break of its own draws an empty line in the block's look.
+    let body = esc(
+        r#"<Document><Content><Block><Style LineSpacingRule="Multiple" LineSpacing="21" SpacingAfter="4" /><Span Text="Title"><Style FontSize="14" /></Span><Span Text="&#xA;"><Style FontSize="10" /></Span></Block><Block><Style /><Span Text="Body"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let label = esc(
+        r#"<Document><Content><Block><Span Text="Label"><Style FontFamily="Arial" FontSize="16" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<roundRect g="r" name="Card"><loc l="100" t="100" r="500" b="400" /><text>{body}</text></roundRect><roundRect g="h" name="Hovered"><loc l="100" t="500" r="500" b="600" /><text>{label}</text><stateLst><state name="Hover"><shapeLst><roundRect g="hc"><loc l="0" t="0" r="400" b="100" /><bG><solidFill><srgbClr val="FF0000" /></solidFill></bG><plain>Label</plain></roundRect></shapeLst></state></stateLst></roundRect>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let objects = &c["scenes"][0]["slides"][0]["objects"];
+    let text = &objects[0]["kind"]["text"];
+    assert_eq!(text["text"], "Title\n\nBody");
+    let paragraphs = text["paragraphs"].as_array().unwrap();
+    assert_eq!(
+        paragraphs.len(),
+        3,
+        "one entry per drawn line: {paragraphs:?}"
+    );
+    assert_eq!(
+        paragraphs[1]["line_spacing"], paragraphs[0]["line_spacing"],
+        "the empty line keeps its block's look"
+    );
+    assert!(
+        paragraphs[2].get("line_spacing").is_none(),
+        "the body keeps single spacing"
+    );
+    let hover = &objects[1]["states"][0];
+    assert_eq!(hover["name"], "hover");
+    assert!(
+        hover.get("text_style").is_none() && hover.get("runs").is_none(),
+        "a copy holding plain text only keeps the base look: {hover}"
+    );
+}
