@@ -195,6 +195,7 @@ pub(crate) fn convert<'a>(
             scx.triggers.push(PendingTrigger {
                 layer: Some(i),
                 owner: None,
+                choice: None,
                 trig,
             });
         }
@@ -208,6 +209,7 @@ pub(crate) fn convert<'a>(
         .map(|trig| PendingTrigger {
             layer: None,
             owner: None,
+            choice: None,
             trig,
         })
         .collect();
@@ -216,6 +218,7 @@ pub(crate) fn convert<'a>(
         scx.triggers.push(PendingTrigger {
             layer: None,
             owner: None,
+            choice: None,
             trig,
         });
     }

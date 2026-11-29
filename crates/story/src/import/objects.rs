@@ -27,6 +27,9 @@ pub(crate) struct PendingTrigger<'a> {
     pub(crate) layer: Option<usize>,
     /// The CourseCraft id of the object that owns the trigger, if an object does.
     pub(crate) owner: Option<String>,
+    /// The source GUID of the question choice (a choice list's radio button) that
+    /// owns the trigger: a click on it is the learner selecting that choice.
+    pub(crate) choice: Option<&'a str>,
     pub(crate) trig: TrigEl<'a>,
 }
 
@@ -229,6 +232,21 @@ pub(crate) fn surface<'a>(
                 .filter(|id| buttons.contains(id))
                 .cloned();
             collect_triggers(scx, el, layer, owner);
+            continue;
+        }
+        // A choice of a question's list is drawn by the player; its triggers (a click
+        // that enables Submit, say) still run when the learner selects it.
+        if el.local() == "radio" && el.attr("parentG").is_some() {
+            if let Some(g) = guid(el, "g") {
+                for trig in trigger_list(el) {
+                    scx.triggers.push(PendingTrigger {
+                        layer,
+                        owner: None,
+                        choice: Some(g),
+                        trig,
+                    });
+                }
+            }
             continue;
         }
         // A layout's placeholders shape the slides made from it; they are not drawn.
@@ -500,6 +518,7 @@ fn collect_triggers<'a>(
         scx.triggers.push(PendingTrigger {
             layer,
             owner: owner.clone(),
+            choice: None,
             trig,
         });
     }

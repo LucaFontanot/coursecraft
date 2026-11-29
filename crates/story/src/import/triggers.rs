@@ -168,6 +168,14 @@ fn event_json(
         return skip(format!("event {event}"));
     };
     let tag = match kind {
+        DataEvent::OnClick if p.choice.is_some() => {
+            let choice = p.choice.and_then(|g| info.choices.get(g)).map_or_else(
+                || skip("click on a question choice that was not imported"),
+                Ok,
+            )?;
+            m.insert("choice".into(), json!(choice));
+            "choice_selected"
+        }
         DataEvent::OnClick => {
             m.insert("object".into(), json!(owner(p, event)?));
             "click"

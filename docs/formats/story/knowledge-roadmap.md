@@ -117,7 +117,8 @@ a complete map, and they come before new import features:
 | Multiple-choice question | 🟡 | K3 | — |
 | Multiple response, freeform pick one/many, drag and drop, results slide | 🟡 | K3 | — |
 | Freeform pick: `choices/intrFreeChoice@shpG` names each choice object (free `radio` with a `grpId` button set, `checkBox`), `scoringData@correct` marks it; `intrProps` feedback GUIDs can name layers that no longer exist (the layers keep `defaultName`) | 🟡 | K3 | sample: a pick one built from plain shapes |
-| True/false, fill-in, matching, sequence, hotspot, numeric, survey kinds | ❓ | K3 | sample: one slide per kind |
+| True/false (`trueFalseIntr`) | ✅ | K3 | — |
+| Fill-in, matching, sequence, hotspot, numeric, survey kinds | ❓ | K3 | sample: one slide per kind |
 | Masters, layouts, theme fonts and colours | 🟡 | K2 | sample: custom theme colours and fonts, two layouts |
 | Player settings (`playerProps.xml`) | 🟡 | K4 | sample: one per player option |
 | Default styles | 🟡 | K2 | sample: set default shape and text box style |

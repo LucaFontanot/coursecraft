@@ -35,6 +35,7 @@ pub(crate) fn convert(
         "rsltsIntr" => return None,
         "multiChoiceIntr" => "multiple_choice",
         "multiRespIntr" => "multiple_response",
+        "trueFalseIntr" => "true_false",
         "freePickOneIntr" | "freePickManyIntr" => return freeform_pick(cx, scx, intr),
         other => {
             let what = match other {
@@ -54,11 +55,19 @@ pub(crate) fn convert(
         .all::<Radio>()
         .filter(|r| raw(&r.parent_g) == Some(ig))
         .collect();
+    // The rows show top to bottom as the radios sit on the slide; `childLst` keeps
+    // its own order (a true/false question lists False first), so it only breaks ties.
     radios.sort_by_key(|r| {
-        order
+        let top = r
+            .first::<crate::model::Loc>()
+            .and_then(|l| n(&l.t))
+            .filter(|t| t.is_finite())
+            .map_or(i64::MAX, |t| (t * 100.0) as i64);
+        let listed = order
             .iter()
             .position(|g| Some(g.as_str()) == raw(&r.g))
-            .unwrap_or(usize::MAX)
+            .unwrap_or(usize::MAX);
+        (top, listed)
     });
     let props = intr.first::<IntrProps>();
     let by_choice = props.and_then(|p| raw(&p.feedbk)) == Some("choice");

@@ -323,11 +323,12 @@ A question slide holds one interaction object plus its choices, a title `textBox
 |---|---|---|
 | `multiChoiceIntr` | multiple choice (form-based) | `radio` objects listed in `childLst` |
 | `multiRespIntr` | multiple response (form-based) | checkbox-style `radio` objects |
+| `trueFalseIntr` | true/false (form-based) | two `radio` objects like `multiChoiceIntr`; `childLst` lists False first, the radios' `loc` gives the shown order |
 | `freePickOneIntr` | freeform "pick one" on any slide objects | `choices/intrFreeChoice@shpG` (→ object) with `scoringData@correct,pts` |
 | `freePickManyIntr` | freeform "pick many" | same as pick one |
 | `dragDropIntr` | freeform drag and drop | `intrFreeChoice@shpG` (drag item) + `matchShpG` (drop target); `dragDrop@snapTarget,returnStart,revealDrag,snapLoc,onlyOne,delay,returnMode` with the drag `order` |
 | `rsltsIntr` | results slide | `success` / `failure` trigger refs |
-| true/false, fill-in, matching, sequence, hotspot, numeric, survey kinds | ❓ not yet sampled | ❓ |
+| fill-in, matching, sequence, hotspot, numeric, survey kinds | ❓ not yet sampled | ❓ |
 
 - `intrProps` (every kind): `feedbk` (`intr` = by question, `choice` = per choice, `none`), `score`
   (`intr` = by question, `choice` = by choice), `corPts`, `incPts`, `attempts` (`one`, `two`, … ❓

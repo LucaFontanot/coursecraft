@@ -1624,6 +1624,32 @@ fn a_bare_or_doubled_break_alone_in_the_last_span_only_ends_its_paragraph() {
 }
 
 #[test]
+fn a_true_false_question_lists_its_rows_top_down_and_keeps_choice_clicks() {
+    use coursecraft_course::{Action, QuestionKind};
+    // `childLst` lists False first; True sits higher on the slide.
+    let shapes = r#"<trueFalseIntr g="q"><loc l="100" t="600" r="400" b="800" /><childLst><g>f</g><g>t</g></childLst><intrProps attempts="unlimited" corPts="10" /></trueFalseIntr>
+<radio g="t" name="Radio Button" parentG="q"><loc l="100" t="600" r="400" b="664" /><plain>True</plain><scoreData correct="true" pts="0" />
+<trigLst><trig type="user"><data event="OnClick" action="changeShapeState"><shape setStateG="submit" setStateName="Normal" /></data></trig></trigLst></radio>
+<radio g="f" name="Radio Button" parentG="q"><loc l="100" t="664" r="400" b="728" /><plain>False</plain><scoreData correct="false" pts="0" /></radio>
+<roundRect g="submit" name="Submit" initState="Disabled"><loc l="100" t="900" r="300" b="960" /><stateLst><state name="Disabled"><shapeLst><roundRect><loc l="0" t="0" r="200" b="60" /></roundRect></shapeLst></state></stateLst></roundRect>"#;
+    let imported = import_story(&one_slide("", shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(q.kind, QuestionKind::TrueFalse);
+    let rows: Vec<_> = q
+        .choices
+        .iter()
+        .map(|c| (c.text.as_str(), c.correct))
+        .collect();
+    assert_eq!(rows, vec![("True", true), ("False", false)]);
+    assert!(s.triggers.iter().any(|t| matches!(
+        (&t.when, &t.action),
+        (Event::ChoiceSelected { choice: Some(c) }, Action::ChangeState { state, .. })
+            if *c == q.choices[0].id && state == "normal"
+    )));
+}
+
+#[test]
 fn a_group_with_a_click_trigger_is_one_button() {
     use coursecraft_course::Action;
     let shapes = r#"<group g="grp" name="Tile"><loc l="0" t="0" r="300" b="300" /><childLst><g>lbl</g><g>pic</g></childLst>

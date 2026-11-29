@@ -595,8 +595,8 @@ Map what CourseCraft already has; each row comes out of the import report.
 - Text: hyperlinks (`hLinkLst`, `txtHlink`) → text links; `@autoFit` → `autofit`; `@textDir` →
   text direction; scheme-colour variants (`dk1,07`) decoded through the palette.
 - Questions: drag-and-drop (`dragDropIntr`) → `drag_drop`; freeform pick one / pick many →
-  `freeform` with `correct_when` built from the selected objects (✅); true/false, fill-in, matching,
-  sequence, hotspot and survey kinds as soon as a sample shows their structure.
+  `freeform` with `correct_when` built from the selected objects (✅); true/false (✅); fill-in,
+  matching, sequence, hotspot and survey kinds as soon as a sample shows their structure.
 - Project and player: publish and LMS settings (prop 3, never the credentials) → `tracking`,
   SCORM 1.2 status choice, mastery score; background audio; the player options CourseCraft
   already has (navigation mode, Next rules, seekbar, controls shown, logo, title, glossary,
