@@ -3,6 +3,7 @@
 
 use std::collections::HashSet;
 
+use coursecraft_course::{Builtin, ValueKind};
 use serde_json::{Value, json};
 
 use super::context::{Ctx, MediaDef, Var};
@@ -29,19 +30,43 @@ pub(crate) fn slide_size(story: &Story) -> (u32, u32) {
     }
 }
 
-/// Built-ins CourseCraft has an equivalent for.
-fn builtin_equivalent(name: &str) -> Option<&'static str> {
+/// The CourseCraft built-in a source built-in maps to, if there is one. Menu
+/// sections are CourseCraft scenes, so `MenuSection.*` and the menu's section
+/// counts map to `Scene.*` and the course's scene counts. Player settings the
+/// learner switches (`Player.DisplayCaptions`, `Player.AccessibleText`,
+/// `Player.ZoomToFit`, `Player.BackgroundAudioVolume`) have no equivalent.
+fn builtin_equivalent(name: &str) -> Option<Builtin> {
     Some(match name {
-        "Project.Progress" | "Menu.Progress" => "Course.Progress",
-        "Project.SlideNumber" | "Menu.SlideNumber" => "Course.SlideNumber",
-        "Project.TotalSlides" | "Menu.TotalSlides" => "Course.TotalSlides",
-        "Scene.SlideNumber" => "Scene.SlideNumber",
-        "Project.SceneNumber" => "Scene.Number",
-        "Slide.ElapsedTime" => "Slide.ElapsedMs",
-        n if n.ends_with(".ScorePoints") => "Course.ScorePoints",
-        n if n.ends_with(".ScorePercent") => "Course.ScorePercent",
-        n if n.ends_with(".PassPercent") => "Quiz.PassPercent",
-        n if n.ends_with(".PassPoints") => "Quiz.PassPoints",
+        "Project.SlideNumber" => Builtin::CourseSlideNumber,
+        "Project.TotalSlides" => Builtin::CourseTotalSlides,
+        "Project.SlidesViewed" => Builtin::CourseSlidesViewed,
+        "Project.Progress" => Builtin::CourseProgress,
+        "Project.SceneNumber" | "Menu.SectionNumber" => Builtin::SceneNumber,
+        "Project.TotalScenes" | "Menu.TotalSections" => Builtin::CourseTotalScenes,
+        "Project.ScenesViewed" | "Menu.SectionsViewed" => Builtin::CourseScenesViewed,
+        "Project.ElapsedTime" => Builtin::CourseTimeSpentMs,
+        "Project.ActivityId" => Builtin::CourseId,
+        "Project.SlideTitle" | "Menu.SlideTitle" => Builtin::SlideTitle,
+        "Project.SlideReference" | "Menu.SlideReference" => Builtin::SlideReference,
+        "Scene.SlideNumber" | "MenuSection.SlideNumber" => Builtin::SceneSlideNumber,
+        "Scene.TotalSlides" | "MenuSection.TotalSlides" => Builtin::SceneTotalSlides,
+        "Scene.SlidesViewed" | "MenuSection.SlidesViewed" => Builtin::SceneSlidesViewed,
+        "Scene.Progress" | "MenuSection.Progress" => Builtin::SceneProgress,
+        "Scene.ElapsedTime" => Builtin::SceneTimeSpentMs,
+        "Slide.ElapsedTime" => Builtin::SlideTimeSpentMs,
+        "Slide.Id" => Builtin::SlideId,
+        "Menu.SlideNumber" => Builtin::MenuSlideNumber,
+        "Menu.TotalSlides" => Builtin::MenuTotalSlides,
+        "Menu.SlidesViewed" => Builtin::MenuSlidesViewed,
+        "Menu.Progress" => Builtin::MenuProgress,
+        "Question.Correct" => Builtin::QuestionCorrect,
+        "Player.LanguageCode" => Builtin::PlayerLanguage,
+        "Player.LanguageIsRightToLeft" => Builtin::PlayerRightToLeft,
+        // A quiz's result variables: `<Quiz>.ScorePoints`, ...
+        n if n.ends_with(".ScorePoints") => Builtin::CourseScorePoints,
+        n if n.ends_with(".ScorePercent") => Builtin::CourseScorePercent,
+        n if n.ends_with(".PassPercent") => Builtin::QuizPassPercent,
+        n if n.ends_with(".PassPoints") => Builtin::QuizPassPoints,
         _ => return None,
     })
 }
@@ -82,7 +107,7 @@ pub(crate) fn variables(cx: &mut Ctx<'_>, story: &Story) -> Vec<Value> {
         .take(5_000)
     {
         let Some(id) = g(&v.g) else { continue };
-        let kind = raw(&v.data_type).unwrap_or("text").to_string();
+        let mut kind = raw(&v.data_type).unwrap_or("text").to_string();
         let source = raw(&v.name).unwrap_or_default();
         let user = matches!(v.type_, Some(VarType::User));
         let name = if user {
@@ -102,7 +127,16 @@ pub(crate) fn variables(cx: &mut Ctx<'_>, story: &Story) -> Vec<Value> {
             out.push(json!({ "name": name, "value": value }));
             Some(name)
         } else {
-            builtin_equivalent(source).map(str::to_string)
+            builtin_equivalent(source).map(|b| {
+                // Conditions compare by the CourseCraft built-in's kind.
+                kind = match b.kind() {
+                    ValueKind::Bool => "bool",
+                    ValueKind::Number => "num",
+                    ValueKind::Text => "text",
+                }
+                .to_owned();
+                b.name().to_owned()
+            })
         };
         cx.vars.insert(
             id.to_string(),
@@ -220,4 +254,27 @@ pub(crate) fn banks(story: &Story) -> Vec<BankDef> {
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod builtin_map_tests {
+    use super::builtin_equivalent;
+    use coursecraft_course::Builtin;
+
+    #[test]
+    fn source_built_ins_map_to_coursecraft_names() {
+        for (source, ours) in [
+            ("Project.Progress", "Course.Progress"),
+            ("Menu.Progress", "Menu.Progress"),
+            ("Project.ElapsedTime", "Course.TimeSpentMs"),
+            ("Slide.ElapsedTime", "Slide.TimeSpentMs"),
+            ("MenuSection.SlidesViewed", "Scene.SlidesViewed"),
+            ("Question.Correct", "Question.Correct"),
+            ("Quiz1.ScorePercent", "Course.ScorePercent"),
+            ("Player.LanguageCode", "Player.Language"),
+        ] {
+            assert_eq!(builtin_equivalent(source).map(Builtin::name), Some(ours));
+        }
+        assert_eq!(builtin_equivalent("Player.DisplayCaptions"), None);
+    }
 }

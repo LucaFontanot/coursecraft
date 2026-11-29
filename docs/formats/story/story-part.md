@@ -35,8 +35,18 @@ One `var` per variable, built-in or the author's own.
 
 Built-in GUIDs look fixed across projects (they are well-formed but hand-picked), so built-ins can
 be recognised by GUID as well as name. 🟡 Mapping: user variables → `course.json` variables;
-built-ins → CourseCraft built-ins where one exists (`Course.Progress`, `Course.SlideNumber`, …),
-otherwise reported.
+built-ins → CourseCraft built-ins where one exists, otherwise reported. `Project.*` → `Course.*`
+(`ElapsedTime` → `TimeSpentMs`, `ActivityId` → `Course.Id`, `SceneNumber` → `Scene.Number`),
+`Project.SlideTitle` / `SlideReference` → `Slide.Title` / `Slide.Reference`, `Scene.*` →
+`Scene.*`, `Slide.ElapsedTime` → `Slide.TimeSpentMs`, `Slide.Id`, `Menu.*` → `Menu.*` (menu
+sections are scenes: `MenuSection.*` → `Scene.*`, `Menu.SectionNumber` / `TotalSections` /
+`SectionsViewed` → `Scene.Number` / `Course.TotalScenes` / `Course.ScenesViewed`),
+`Question.Correct`, a quiz's `ScorePoints` / `ScorePercent` / `PassPercent` / `PassPoints`, and
+`Player.LanguageCode` / `LanguageIsRightToLeft` → `Player.Language` / `Player.RightToLeft`.
+Not mapped yet (learner-switched player settings): `Player.DisplayCaptions`,
+`Player.AccessibleText`, `Player.ZoomToFit`, `Player.BackgroundAudioVolume`, and combined-results
+`CombinedPassed` / `CombinedFailed` / `CombinedTotal`. Conditions compare by the CourseCraft
+built-in's type, and "variable changes" triggers on mapped built-ins import.
 
 ## Scenes (`sceneLst/scene`) ✅
 
