@@ -576,22 +576,29 @@ impl Playing {
     }
 
     /// Poll media events, resolve pending media fetches, and update video layouts.
-    pub fn poll_media(&mut self, ctx: Option<&egui::Context>) {
+    pub fn poll_media(&mut self, ctx: Option<&egui::Context>) -> bool {
+        let mut dispatched = false;
         for input in self.media.poll(Some(&self.media_source)) {
             self.handle_input(&input, ctx);
+            dispatched = true;
         }
         for input in self.media_cache.lottie_ended(&self.player) {
             self.handle_input(&input, ctx);
+            dispatched = true;
         }
         self.layout_videos();
+        dispatched
     }
 
     /// Report playing videos' positions so cue points can fire. Call right
     /// after [`Playing::poll_media`], next to the video element layout.
-    pub fn poll_media_time(&mut self, ctx: Option<&egui::Context>, dt_ms: u64) {
+    pub fn poll_media_time(&mut self, ctx: Option<&egui::Context>, dt_ms: u64) -> bool {
+        let mut dispatched = false;
         for input in self.media.media_time_inputs(&self.player, dt_ms) {
             self.handle_input(&input, ctx);
+            dispatched = true;
         }
+        dispatched
     }
 
     /// Update backend video layout positions for the current slide's videos.
@@ -1221,11 +1228,13 @@ impl Playing {
             .is_some_and(crate::a11y::AccessLayer::take_start_request);
         #[cfg(not(target_arch = "wasm32"))]
         let start_from_dom = false;
+        let mut post_paint_dispatched = false;
         if playing.frame.awaiting_start && (frame_output.start || start_from_dom) {
             // Start inside the learner's gesture, so the browser lets the
             // first slide's audio play.
             playing.frame.awaiting_start = false;
             playing.handle_input(&Input::Start, Some(ui.ctx()));
+            post_paint_dispatched = true;
         }
 
         if let Some(volume) = frame_output.volume {
@@ -1237,6 +1246,7 @@ impl Playing {
         #[cfg(target_arch = "wasm32")]
         if frame_output.restart {
             playing.restart(Some(ui.ctx()));
+            post_paint_dispatched = true;
         }
 
         #[cfg(target_arch = "wasm32")]
@@ -1262,12 +1272,15 @@ impl Playing {
         }
 
         // Feed returned inputs after the frame has painted
+        if !frame_output.inputs.is_empty() {
+            post_paint_dispatched = true;
+        }
         for input in frame_output.inputs {
             playing.handle_input(&input, Some(ui.ctx()));
         }
 
         // Poll media ends, pending async media fetches, and update video element layout
-        playing.poll_media(Some(ui.ctx()));
+        post_paint_dispatched |= playing.poll_media(Some(ui.ctx()));
         let dt_ms = if !was_awaiting_start && dt.is_finite() && dt > 0.0 {
             (f64::from(dt.min(1.0)) * 1000.0)
                 .round()
@@ -1275,7 +1288,7 @@ impl Playing {
         } else {
             0
         };
-        playing.poll_media_time(Some(ui.ctx()), dt_ms);
+        post_paint_dispatched |= playing.poll_media_time(Some(ui.ctx()), dt_ms);
         #[cfg(target_arch = "wasm32")]
         {
             let hide = should_hide_dom_overlays(&playing.player, &playing.frame, playing.ended);
@@ -1290,7 +1303,10 @@ impl Playing {
         } else {
             playing.player.next_wake_ms()
         };
-        if playing.view.transition_active() || playing.media.pending_len() > 0 {
+        if post_paint_dispatched
+            || playing.view.transition_active()
+            || playing.media.pending_len() > 0
+        {
             wake = Some(0);
         }
         #[cfg(target_arch = "wasm32")]
@@ -1313,12 +1329,12 @@ impl Playing {
 }
 
 /// Returns `true` when DOM overlays (HTML `<video>` and `<iframe>` web objects)
-/// must be hidden so they do not cover the start gate, outline drawer, ended
-/// card, or lightbox.
+/// must be hidden so they do not cover the start gate, outline drawer, or ended
+/// card.
 pub(crate) fn should_hide_dom_overlays(
-    player: &Player<'_>,
+    _player: &Player<'_>,
     frame: &PlayerFrame,
     ended: bool,
 ) -> bool {
-    frame.awaiting_start || ended || frame.drawer_open() || player.lightbox_open()
+    frame.awaiting_start || ended || frame.drawer_open()
 }

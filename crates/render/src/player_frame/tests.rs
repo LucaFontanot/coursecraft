@@ -3674,3 +3674,42 @@ fn m50_s3_player_chrome_contrast_on_light_and_dark_accents() {
         "ended card CheckCircle color {check_color:?} must contrast with ENDED_CARD_FILL"
     );
 }
+
+#[test]
+fn m53_b25_drawer_animation_requests_repaint_when_slide_is_paused() {
+    let course = Course::from_json(HELLO_JSON).expect("valid course");
+    let mut player = Player::new(&course).expect("valid player");
+    player.handle(&Input::Start);
+    player.handle(&Input::PlayerPause);
+    assert!(player.player_paused());
+
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.frame.reduced_motion = false;
+    harness.run(&player, Vec::new());
+
+    // Toggle drawer open via keyboard shortcut 'M'.
+    harness.run(
+        &player,
+        vec![egui::Event::Key {
+            key: egui::Key::M,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        }],
+    );
+    assert!(harness.frame.drawer_open(), "expected drawer to open");
+    assert!(
+        harness.ctx.requested_repaint_last_pass(),
+        "opening drawer on paused slide must request repaint while animating"
+    );
+
+    // Advance frames until the drawer animation finishes.
+    for _ in 0..20 {
+        harness.run(&player, Vec::new());
+    }
+    assert!(
+        !harness.ctx.requested_repaint_last_pass(),
+        "settled drawer on paused slide must stop requesting repaints"
+    );
+}

@@ -552,17 +552,16 @@ impl MediaDriver {
 
     /// Position the current slide's video elements over the slide, or hide all
     /// laid-out videos when `hide_overlays` is true (e.g. behind the start
-    /// gate, drawer, ended card, or lightbox).
+    /// gate, drawer, or ended card).
     pub fn layout_videos_with_visibility(
         &mut self,
         player: &Player<'_>,
         view: &SlideView,
         hide_overlays: bool,
     ) {
-        // A lightbox, start gate, open drawer, or ended card needs the UI
-        // above every DOM element, so all video elements (base and box) hide
-        // while active.
-        if hide_overlays || player.lightbox_open() {
+        // A start gate, open drawer, or ended card needs the UI above every
+        // DOM element, so all video elements hide while active.
+        if hide_overlays {
             for vid in self.laid_out.drain() {
                 self.backend.layout_video(&vid, None);
             }
@@ -570,7 +569,11 @@ impl MediaDriver {
         }
         let current = player.current_slide().map(collect_video_ids);
         let current = current.unwrap_or_default();
-        let transform = view.last_transform();
+        let transform = if player.lightbox_open() {
+            view.lightbox_transform()
+        } else {
+            view.last_transform()
+        };
         let items = view.last_items();
 
         for gone in self.laid_out.difference(&current.iter().cloned().collect()) {
@@ -635,7 +638,7 @@ impl MediaDriver {
                 continue;
             }
             let rect = if kind == MediaKind::Video {
-                video_screen_rect(view, &object.id)
+                video_screen_rect(view, player.lightbox_open(), &object.id)
             } else {
                 None
             };
@@ -702,8 +705,12 @@ impl MediaDriver {
     }
 }
 
-fn video_screen_rect(view: &SlideView, object: &str) -> Option<Rect> {
-    let transform = view.last_transform()?;
+fn video_screen_rect(view: &SlideView, lightbox_open: bool, object: &str) -> Option<Rect> {
+    let transform = if lightbox_open {
+        view.lightbox_transform()
+    } else {
+        view.last_transform()
+    }?;
     view.last_items().iter().find_map(|item| match &item.hit {
         Hit::Object(id) if id == object && matches!(item.visual, Visual::Video { .. }) => {
             Some(transform.to_screen_rect(item.rect))
@@ -891,6 +898,133 @@ mod tests {
                 .caption_frame(&player, Some(&source), &view)
                 .is_none(),
             "ended media must clear captions"
+        );
+    }
+
+    #[test]
+    fn m53_b24_lightbox_video_lays_out_with_lightbox_transform_and_hides_base_video() {
+        let course = Course::from_json(
+            r#"{
+              "schema_version": 1,
+              "id": "m53-b24-lightbox-video",
+              "title": "B24",
+              "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [
+                  {
+                    "id": "s1",
+                    "title": "Base",
+                    "duration_ms": 5000,
+                    "objects": [
+                      {
+                        "id": "vid_base",
+                        "kind": { "type": "video", "src": "media/base.mp4" },
+                        "frame": { "x": 100.0, "y": 80.0, "w": 640.0, "h": 360.0 }
+                      },
+                      {
+                        "id": "btn",
+                        "kind": { "type": "button", "label": "Open" },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 }
+                      }
+                    ],
+                    "triggers": [{
+                      "when": { "event": "click", "object": "btn" },
+                      "action": { "action": "lightbox_slide", "slide": "s2" }
+                    }]
+                  },
+                  {
+                    "id": "s2",
+                    "title": "Lightbox",
+                    "duration_ms": 5000,
+                    "objects": [
+                      {
+                        "id": "vid_box",
+                        "kind": { "type": "video", "src": "media/box.mp4" },
+                        "frame": { "x": 100.0, "y": 80.0, "w": 640.0, "h": 360.0 }
+                      }
+                    ]
+                  }
+                ]
+              }]
+            }"#,
+        )
+        .expect("valid course");
+        let mut player = Player::new(&course).expect("player");
+        player.handle(&Input::Start);
+
+        let ctx = egui::Context::default();
+        let mut frame = PlayerFrame::new();
+        let mut view = SlideView::new();
+        let raw = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 720.0))),
+            ..Default::default()
+        };
+        let full = ctx.run_ui(raw.clone(), |ui| {
+            let _ = frame.show(ui, &player, &mut view, None);
+        });
+        full.drop_without_applying_deltas();
+
+        let backend = NullBackend::new();
+        let mut driver = MediaDriver::new().with_backend(Box::new(backend.clone()));
+
+        driver.layout_videos_with_visibility(&player, &view, false);
+        let base_rect = view
+            .last_transform()
+            .expect("base transform")
+            .to_screen_rect(Rect::from_min_size(pos2(100.0, 80.0), vec2(640.0, 360.0)));
+        let expected_base = format!(
+            "layout_video:vid_base:Some([{:?}, {:?}, {:?}, {:?}])",
+            base_rect.left(),
+            base_rect.top(),
+            base_rect.width(),
+            base_rect.height()
+        );
+        assert!(
+            backend
+                .recorded_calls()
+                .iter()
+                .any(|call| call == &expected_base),
+            "expected vid_base at base transform {expected_base}: {:?}",
+            backend.recorded_calls()
+        );
+
+        player.handle(&Input::Click {
+            object: "btn".to_owned(),
+        });
+        assert!(player.lightbox_open(), "expected lightbox to be open");
+
+        let full = ctx.run_ui(raw, |ui| {
+            let _ = frame.show(ui, &player, &mut view, None);
+        });
+        full.drop_without_applying_deltas();
+
+        driver.layout_videos_with_visibility(&player, &view, false);
+        let calls = backend.recorded_calls();
+        assert!(
+            calls
+                .iter()
+                .any(|call| call == "layout_video:vid_base:None"),
+            "expected vid_base to be hidden while lightbox is open: {calls:?}"
+        );
+        let box_rect = view
+            .lightbox_transform()
+            .expect("lightbox transform")
+            .to_screen_rect(Rect::from_min_size(pos2(100.0, 80.0), vec2(640.0, 360.0)));
+        assert!(
+            box_rect.width() < base_rect.width(),
+            "lightbox video rect {box_rect:?} should be scaled down from base {base_rect:?}"
+        );
+        let expected_box = format!(
+            "layout_video:vid_box:Some([{:?}, {:?}, {:?}, {:?}])",
+            box_rect.left(),
+            box_rect.top(),
+            box_rect.width(),
+            box_rect.height()
+        );
+        assert!(
+            calls.iter().any(|call| call == &expected_box),
+            "expected vid_box at lightbox transform {expected_box}: {calls:?}"
         );
     }
 }

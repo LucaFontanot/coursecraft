@@ -1241,7 +1241,10 @@ fn b08_should_hide_dom_overlays_covers_gate_ended_drawer_and_lightbox() {
         object: "btn".to_owned(),
     });
     assert!(player.lightbox_open(), "expected lightbox to be open");
-    assert!(crate::app::should_hide_dom_overlays(&player, &frame, false));
+    assert!(
+        !crate::app::should_hide_dom_overlays(&player, &frame, false),
+        "lightbox slide's own DOM overlays must remain visible"
+    );
 }
 
 /// U-03: Player chrome renders start gate, active slide + chrome bar, speed menu
@@ -2734,4 +2737,120 @@ fn published_player_matching_dropdown_opens_and_exposes_select_options() {
     );
     step(vec![], &mut playing);
     assert_eq!(playing.player.match_for("p1"), Some("p1"));
+}
+
+#[test]
+fn m53_b25_post_paint_inputs_request_repaint_when_paused() {
+    let json = r##"{
+      "schema_version": 1,
+      "id": "m53-b25-paused-input",
+      "title": "B25 Paused Input",
+      "slide_size": { "w": 960, "h": 540 },
+      "variables": [
+        { "name": "clicked", "value": false }
+      ],
+      "scenes": [{
+        "id": "sc1",
+        "title": "Scene 1",
+        "slides": [{
+          "id": "s1",
+          "title": "Slide 1",
+          "duration_ms": 5000,
+          "objects": [
+            {
+              "id": "btn",
+              "kind": { "type": "button", "label": "Click Me" },
+              "frame": { "x": 100.0, "y": 100.0, "w": 200.0, "h": 80.0 }
+            }
+          ],
+          "triggers": [
+            {
+              "when": { "event": "click", "object": "btn" },
+              "action": { "action": "set_variable", "variable": "clicked", "value": true }
+            }
+          ]
+        }]
+      }]
+    }"##;
+    let course = Course::from_json(json).expect("valid course");
+    let mut playing = Playing::from_course(course, false)
+        .expect("valid playing")
+        .with_backend(Box::new(coursecraft_playback::NullBackend::new()));
+    playing.frame.awaiting_start = false;
+    playing.frame.reduced_motion = true;
+    playing.handle_input(&Input::Start, None);
+    playing.handle_input(&Input::PlayerPause, None);
+
+    let ctx = egui::Context::default();
+    coursecraft_render::install_fonts(&ctx);
+    let mut style = (*ctx.global_style()).clone();
+    style.animation_time = 0.0;
+    ctx.set_global_style(style);
+
+    let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 720.0));
+    let mut time = 0.0;
+    let mut step = |events: Vec<egui::Event>, playing: &mut Playing| {
+        time += 0.02;
+        let raw = egui::RawInput {
+            screen_rect: Some(screen),
+            time: Some(time),
+            events,
+            ..Default::default()
+        };
+        let out = ctx.run_ui(raw, |ui| {
+            playing.show_ui(ui);
+        });
+        out.drop_without_applying_deltas();
+    };
+
+    for _ in 0..4 {
+        step(Vec::new(), &mut playing);
+    }
+    assert!(
+        !ctx.requested_repaint_last_pass(),
+        "paused slide must be idle before click"
+    );
+
+    let btn_rect = playing
+        .view
+        .last_transform()
+        .expect("slide transform")
+        .to_screen_rect(egui::Rect::from_min_size(
+            egui::pos2(100.0, 100.0),
+            egui::vec2(200.0, 80.0),
+        ));
+    let pos = btn_rect.center();
+    step(
+        vec![
+            egui::Event::PointerMoved(pos),
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+        &mut playing,
+    );
+    step(
+        vec![
+            egui::Event::PointerMoved(pos),
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+        &mut playing,
+    );
+    assert_eq!(
+        playing.player.state().variables.get("clicked"),
+        Some(&coursecraft_course::Value::Bool(true)),
+        "expected click on paused slide to update variable"
+    );
+    assert!(
+        ctx.requested_repaint_last_pass(),
+        "post-paint input dispatch on paused slide must request a repaint"
+    );
 }

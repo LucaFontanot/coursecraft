@@ -43,9 +43,9 @@ impl WebObjects {
     /// objects appear, change source, or leave the slide. When `hide_overlays`
     /// is true, existing frames are hidden and no new iframes are created.
     pub fn layout(&mut self, player: &Player<'_>, view: &SlideView, hide_overlays: bool) {
-        // The start gate, drawer, ended card, and lightbox draw over the page,
+        // The start gate, drawer, and ended card draw over the page,
         // so every iframe hides while any of them is active.
-        if hide_overlays || player.lightbox_open() {
+        if hide_overlays {
             for frame in self.frames.values() {
                 layout_frame(&frame.element, None);
             }
@@ -97,7 +97,11 @@ impl WebObjects {
             self.laid_out.remove(&id);
         }
 
-        let transform = view.last_transform();
+        let transform = if player.lightbox_open() {
+            view.lightbox_transform()
+        } else {
+            view.last_transform()
+        };
         let items = view.last_items();
         let transitioning = view.transition_active();
         for (id, src, title) in current {

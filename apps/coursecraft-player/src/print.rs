@@ -24,7 +24,8 @@ fn escape_html(text: &str) -> String {
     out
 }
 
-/// Call `Document.write` through reflection: web-sys 0.3 has no binding for it.
+/// Call `Document.write` and `Document.close` through reflection: web-sys 0.3
+/// has no binding for them without `HtmlDocument`.
 fn write_document(doc: &web_sys::Document, html: &str) -> bool {
     let Ok(write) = js_sys::Reflect::get(doc.as_ref(), &JsValue::from_str("write")) else {
         return false;
@@ -32,9 +33,19 @@ fn write_document(doc: &web_sys::Document, html: &str) -> bool {
     let Ok(function) = write.dyn_into::<js_sys::Function>() else {
         return false;
     };
-    function
+    if function
         .call1(doc.as_ref(), &JsValue::from_str(html))
-        .is_ok()
+        .is_err()
+    {
+        return false;
+    }
+    let Ok(close) = js_sys::Reflect::get(doc.as_ref(), &JsValue::from_str("close")) else {
+        return false;
+    };
+    let Ok(close_fn) = close.dyn_into::<js_sys::Function>() else {
+        return false;
+    };
+    close_fn.call0(doc.as_ref()).is_ok()
 }
 
 fn show_blocked(player: &Player<'_>, frame: &mut PlayerFrame) {

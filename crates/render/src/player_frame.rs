@@ -647,7 +647,8 @@ impl PlayerFrame {
         if activity(ui) || self.focus.chrome_focused().is_some() {
             self.last_activity = now;
         }
-        self.update_visibility(dt, now, over_strip, focused, player.player_paused());
+        let strip_target =
+            self.update_visibility(dt, now, over_strip, focused, player.player_paused());
 
         let drawer = drawer_rect(full, self.drawer_progress);
         let mut covered = Vec::new();
@@ -879,6 +880,15 @@ impl PlayerFrame {
 
         self.show_review(ui, player, review_text, review_banner, &mut inputs);
         self.show_notice(ui, player, notice_text, notice_banner);
+
+        let drawer_target = if self.drawer_open { 1.0 } else { 0.0 };
+        let drawer_animating = (self.drawer_progress - drawer_target).abs() > 0.001;
+        let strip_animating = self.overlay_strip
+            && !self.reduced_motion
+            && (self.strip_opacity - strip_target).abs() > 0.001;
+        if drawer_animating || strip_animating {
+            ui.ctx().request_repaint();
+        }
 
         // Repaint scheduling belongs to the host: the player app and the
         // editor preview already request frames while playback advances,
@@ -1142,7 +1152,7 @@ impl PlayerFrame {
         over_strip: bool,
         focused: bool,
         paused: bool,
-    ) {
+    ) -> f32 {
         let idle = now - self.last_activity;
         let want_visible = !self.overlay_strip
             || self.reduced_motion
@@ -1174,6 +1184,7 @@ impl PlayerFrame {
                 self.drawer_progress = (self.drawer_progress - step).max(0.0);
             }
         }
+        target
     }
 }
 

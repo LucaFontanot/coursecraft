@@ -326,6 +326,7 @@ impl AccessLayer {
 
         let events = Rc::clone(&self.events);
         let roles = Rc::clone(&self.roles);
+        let ctx = self.ctx.clone();
         let focus_in = Closure::<dyn FnMut(Event)>::new(move |event: Event| {
             let Some(element) = event
                 .target()
@@ -343,6 +344,7 @@ impl AccessLayer {
                 && let Ok(mut queue) = events.try_borrow_mut()
             {
                 queue.push(ExternalFocus::Focused(target));
+                ctx.request_repaint();
             }
         });
         add(&target, "focusin", focus_in, &mut self.listeners);
@@ -350,6 +352,7 @@ impl AccessLayer {
         let events = Rc::clone(&self.events);
         let root = self.root.clone();
         let reconciling = Rc::clone(&self.reconciling);
+        let ctx = self.ctx.clone();
         let focus_out = Closure::<dyn FnMut(Event)>::new(move |event: Event| {
             if reconciling.get() {
                 return;
@@ -364,12 +367,14 @@ impl AccessLayer {
                 .is_some_and(|node| root.contains(Some(node)));
             if !stays_inside && let Ok(mut queue) = events.try_borrow_mut() {
                 queue.push(ExternalFocus::Blurred);
+                ctx.request_repaint();
             }
         });
         add(&target, "focusout", focus_out, &mut self.listeners);
 
         let events = Rc::clone(&self.events);
         let roles = Rc::clone(&self.roles);
+        let ctx = self.ctx.clone();
         let click = Closure::<dyn FnMut(Event)>::new(move |event: Event| {
             let Some(element) = event
                 .target()
@@ -398,12 +403,14 @@ impl AccessLayer {
                 && let Ok(mut queue) = events.try_borrow_mut()
             {
                 queue.push(ExternalFocus::Activated(target));
+                ctx.request_repaint();
             }
         });
         add(&target, "click", click, &mut self.listeners);
 
         let events = Rc::clone(&self.events);
         let roles = Rc::clone(&self.roles);
+        let ctx = self.ctx.clone();
         let input = Closure::<dyn FnMut(Event)>::new(move |event: Event| {
             let Some(element) = event
                 .target()
@@ -429,12 +436,14 @@ impl AccessLayer {
                 && let Ok(mut queue) = events.try_borrow_mut()
             {
                 queue.push(ExternalFocus::Text(value));
+                ctx.request_repaint();
             }
         });
         add(&target, "input", input, &mut self.listeners);
 
         let events = Rc::clone(&self.events);
         let roles = Rc::clone(&self.roles);
+        let ctx = self.ctx.clone();
         let change = Closure::<dyn FnMut(Event)>::new(move |event: Event| {
             let Some(element) = event
                 .target()
@@ -466,6 +475,7 @@ impl AccessLayer {
             let right = (!value.is_empty()).then_some(value);
             if let Ok(mut queue) = events.try_borrow_mut() {
                 queue.push(ExternalFocus::Match { left, right });
+                ctx.request_repaint();
             }
         });
         add(&target, "change", change, &mut self.listeners);
@@ -473,6 +483,7 @@ impl AccessLayer {
         let events = Rc::clone(&self.events);
         let roles = Rc::clone(&self.roles);
         let drag_held = Rc::clone(&self.drag_held);
+        let ctx = self.ctx.clone();
         let keydown = Closure::<dyn FnMut(Event)>::new(move |event: Event| {
             let Some(keyboard) = event.dyn_into::<KeyboardEvent>().ok() else {
                 return;
@@ -507,12 +518,14 @@ impl AccessLayer {
                             key: mapped,
                             shift: keyboard.shift_key(),
                         });
+                        ctx.request_repaint();
                     }
                 }
                 DomKeyAction::Activate => {
                     keyboard.prevent_default();
                     if let Ok(mut queue) = events.try_borrow_mut() {
                         queue.push(ExternalFocus::Activated(target));
+                        ctx.request_repaint();
                     }
                 }
             }
