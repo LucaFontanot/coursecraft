@@ -38,16 +38,19 @@ impl AutopilotJob {
         let cancel = Arc::new(AtomicBool::new(false));
         let cancel_thread = Arc::clone(&cancel);
         std::thread::spawn(move || {
-            let result = (|| -> Result<AutopilotReport, String> {
-                let mut runner = AutopilotRunner::new(course, opts)?;
-                while !cancel_thread.load(Ordering::Relaxed) {
-                    if runner.step_chunk(50) {
-                        return Ok(runner.into_report());
-                    }
+            let mut runner = match AutopilotRunner::new(course, opts) {
+                Ok(runner) => runner,
+                Err(err) => {
+                    let _ = tx.send(Err(err));
+                    return;
                 }
-                Err(tl!("Course test cancelled.").to_owned())
-            })();
-            let _ = tx.send(result);
+            };
+            while !cancel_thread.load(Ordering::Relaxed) {
+                if runner.step_chunk(50) {
+                    let _ = tx.send(Ok(runner.into_report()));
+                    return;
+                }
+            }
         });
         Self { rx, cancel }
     }
@@ -99,6 +102,12 @@ impl AutopilotJob {
             self.runner = None;
             self.init_error = None;
         }
+    }
+}
+
+impl Drop for AutopilotJob {
+    fn drop(&mut self) {
+        self.cancel();
     }
 }
 
@@ -252,8 +261,8 @@ pub struct PublishState {
     pub autopilot_error: Option<String>,
     /// Course revision the current Autopilot report/job belongs to.
     pub autopilot_revision: Option<u64>,
-    /// LMS standard the current Autopilot report/job ran against.
-    pub autopilot_standard: Option<LmsTestStandard>,
+    /// Publish standard the current Autopilot report/job ran against.
+    pub autopilot_standard: Option<PublishStandard>,
     /// True while a Course Autopilot run is in progress.
     pub autopilot_running: bool,
 }
@@ -568,6 +577,9 @@ pub fn show_publish_dialog(
     });
 
     if close_after || (!busy && !open) {
+        if editor.ui.publish.autopilot_running {
+            clear_autopilot_results(editor);
+        }
         editor.ui.publish.open = false;
     }
 }
@@ -619,8 +631,10 @@ fn show_standards(editor: &mut Editor, ui: &mut egui::Ui, busy: bool) {
             .add_enabled(!busy, egui::RadioButton::new(selected, standard.label()))
             .on_disabled_hover_text("Wait for publishing to finish")
             .clicked()
+            && editor.ui.publish.standard != standard
         {
             editor.ui.publish.standard = standard;
+            clear_autopilot_results(editor);
         }
         ui.add_space(2.0);
         ui.label(small(standard.help()).color(p.text_secondary));
@@ -802,8 +816,6 @@ pub(crate) fn clear_autopilot_results(editor: &mut Editor) {
 }
 
 fn sync_autopilot(editor: &mut Editor, ctx: &egui::Context) {
-    let current_standard =
-        LmsTestStandard::from_publish_stem(editor.ui.publish.standard.file_stem());
     let revision_stale = editor
         .ui
         .publish
@@ -813,7 +825,7 @@ fn sync_autopilot(editor: &mut Editor, ctx: &egui::Context) {
         .ui
         .publish
         .autopilot_standard
-        .is_some_and(|std| std != current_standard);
+        .is_some_and(|std| std != editor.ui.publish.standard);
     if revision_stale || standard_stale {
         clear_autopilot_results(editor);
     }
@@ -861,10 +873,7 @@ fn show_autopilot_section(
             ui.add(egui::Spinner::new());
             ui.label(tl!("Testing course…"));
             if ui.button(tl!("Cancel")).clicked() {
-                if let Some(mut job) = editor.autopilot_job.take() {
-                    job.cancel();
-                }
-                editor.ui.publish.autopilot_running = false;
+                clear_autopilot_results(editor);
             }
         });
     } else if ui
@@ -872,7 +881,8 @@ fn show_autopilot_section(
         .on_disabled_hover_text(tl!("Wait for publishing to finish"))
         .clicked()
     {
-        let standard = LmsTestStandard::from_publish_stem(editor.ui.publish.standard.file_stem());
+        let publish_standard = editor.ui.publish.standard;
+        let standard = LmsTestStandard::from_publish_stem(publish_standard.file_stem());
         let opts = AutopilotOptions {
             standard,
             ..AutopilotOptions::default()
@@ -880,7 +890,7 @@ fn show_autopilot_section(
         editor.ui.publish.autopilot_report = None;
         editor.ui.publish.autopilot_error = None;
         editor.ui.publish.autopilot_revision = Some(editor.session.revision);
-        editor.ui.publish.autopilot_standard = Some(standard);
+        editor.ui.publish.autopilot_standard = Some(publish_standard);
         editor.ui.publish.autopilot_running = true;
         editor.autopilot_job = Some(AutopilotJob::start(editor.session.course.clone(), opts));
         ctx.request_repaint();
@@ -933,14 +943,31 @@ fn show_autopilot_report(editor: &mut Editor, ui: &mut egui::Ui, report: &Autopi
         );
     }
 
+    let mut seen_stuck: Vec<(&str, &str)> = Vec::new();
     for stuck in &report.stuck_slides {
+        let key = (stuck.slide_id.as_str(), stuck.reason.as_str());
+        if seen_stuck.contains(&key) {
+            continue;
+        }
+        seen_stuck.push(key);
+        let display_title = if !stuck.slide_title.trim().is_empty() {
+            stuck.slide_title.as_str()
+        } else if !stuck.slide_id.trim().is_empty() {
+            stuck.slide_id.as_str()
+        } else {
+            tl!("Untitled slide")
+        };
         let label = crate::i18n::translate_with(
             "Go to slide \"{title}\" — {reason}",
-            &[("title", &stuck.slide_title), ("reason", &stuck.reason)],
+            &[("title", display_title), ("reason", &stuck.reason)],
         );
-        if ui.button(label).clicked() {
-            crate::doc_tabs::open_slide(editor, &stuck.slide_id);
-            crate::doc_tabs::sync(editor);
+        if editor.session.course.play_slide(&stuck.slide_id).is_some() {
+            if ui.button(label).clicked() {
+                crate::doc_tabs::open_slide(editor, &stuck.slide_id);
+                crate::doc_tabs::sync(editor);
+            }
+        } else {
+            ui.label(small(label).color(p.danger));
         }
     }
 

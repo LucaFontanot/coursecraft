@@ -255,3 +255,96 @@ fn m51_s8_test_course_disabled_when_validation_errors_exist() {
         "clicking disabled Test course button must not start Autopilot"
     );
 }
+
+#[test]
+fn m51_s8_stuck_slide_buttons_deduplicated_and_exit_story_view() {
+    let mut h = TestHarness::new_with_size(stuck_course(), (1280.0, 1400.0));
+    h.editor.selection.slide = "s-res".to_owned();
+    h.editor.ui.story_view = true;
+    h.editor.open_publish_dialog();
+    h.idle_frame();
+
+    let btn = h
+        .find_text("Test course")
+        .expect("Test course button should be visible");
+    h.click_at(btn);
+    wait_for_autopilot(&mut h);
+
+    let report = h
+        .editor
+        .ui
+        .publish
+        .autopilot_report
+        .as_ref()
+        .expect("autopilot report present");
+    assert!(
+        report.stuck_slides.len() >= 2,
+        "expected multiple learners stuck on the dead-end slide"
+    );
+    let stuck_label = format!(
+        "Go to slide \"{}\" — {}",
+        report.stuck_slides[0].slide_title, report.stuck_slides[0].reason
+    );
+    let matches = h.find_texts(&stuck_label);
+    assert_eq!(
+        matches.len(),
+        1,
+        "duplicate stuck-slide buttons should be collapsed to one"
+    );
+
+    h.click_at(matches[0]);
+    h.idle_frame();
+    assert_eq!(h.editor.selection.slide, "s-stuck");
+    assert!(
+        !h.editor.ui.story_view,
+        "clicking stuck slide link should leave Course Map view"
+    );
+}
+
+#[test]
+fn m51_s8_switching_standard_or_editing_clears_stale_report() {
+    let mut h = TestHarness::new_with_size(hello_course(), (1280.0, 1400.0));
+    h.editor.open_publish_dialog();
+    h.idle_frame();
+
+    let btn = h
+        .find_text("Test course")
+        .expect("Test course button should be visible");
+    h.click_at(btn);
+    wait_for_autopilot(&mut h);
+    assert!(h.editor.ui.publish.autopilot_report.is_some());
+
+    // Switching from SCORM 1.2 to Web must clear the stale report immediately,
+    // even though both map to Scorm12 in LmsTestStandard::from_publish_stem.
+    let web_radio = h
+        .find_text("Web (any website, no LMS)")
+        .expect("Web radio button should be visible");
+    h.click_at(web_radio);
+    assert!(
+        h.editor.ui.publish.autopilot_report.is_none(),
+        "switching Publish standard to Web must clear stale Autopilot report"
+    );
+
+    // Run again and verify editing the course clears the stale report.
+    let btn = h
+        .find_text("Test course")
+        .expect("Test course button should be visible");
+    h.click_at(btn);
+    wait_for_autopilot(&mut h);
+    assert!(h.editor.ui.publish.autopilot_report.is_some());
+
+    let rev_before = h.editor.session.revision;
+    h.editor.run(
+        "course.set_title",
+        serde_json::json!({ "title": "Updated title" }),
+    );
+    assert_ne!(
+        h.editor.session.revision, rev_before,
+        "course.set_title must bump session revision"
+    );
+    h.idle_frame();
+    assert!(
+        h.editor.ui.publish.autopilot_report.is_none(),
+        "editing the course must clear stale Autopilot report"
+    );
+}
