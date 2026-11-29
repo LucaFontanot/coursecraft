@@ -641,11 +641,16 @@ fn question_controls(player: &Player<'_>, slide: &Slide) -> Vec<FocusTarget> {
         QuestionKind::MultipleChoice
         | QuestionKind::MultipleResponse
         | QuestionKind::TrueFalse
-        | QuestionKind::Likert => question
-            .choices
-            .iter()
-            .map(|c| FocusTarget::Choice(c.id.clone()))
-            .collect(),
+        | QuestionKind::Likert => {
+            let authored: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+            let order = player.choice_order();
+            let order = if is_permutation(&order, &authored) {
+                order
+            } else {
+                authored
+            };
+            order.into_iter().map(FocusTarget::Choice).collect()
+        }
         QuestionKind::FillIn | QuestionKind::ShortAnswer | QuestionKind::Essay => {
             vec![FocusTarget::FillIn]
         }

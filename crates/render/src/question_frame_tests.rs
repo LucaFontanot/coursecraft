@@ -196,3 +196,25 @@ fn a_prompt_shown_by_its_own_object_is_not_drawn_and_the_rows_start_at_the_top()
         );
     }
 }
+
+#[test]
+fn shuffled_choice_rows_follow_the_session_order_top_to_bottom() {
+    let mut course = course(None);
+    if let Some(q) = course.scenes[0].slides[0].question.as_mut() {
+        q.shuffle = true;
+    }
+    let player = (0..16)
+        .filter_map(|seed| Player::with_draw_seed(&course, seed).ok())
+        .find(|p| p.choice_order() != ["a", "b", "c", "d"])
+        .expect("some seed shuffles");
+    let mut rows: Vec<(f32, String)> = compose(&player)
+        .into_iter()
+        .filter_map(|i| match (&i.visual, &i.hit) {
+            (Visual::ChoiceRow { .. }, Hit::Choice(id)) => Some((i.rect.min.y, id.clone())),
+            _ => None,
+        })
+        .collect();
+    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let shown: Vec<String> = rows.into_iter().map(|(_, id)| id).collect();
+    assert_eq!(shown, player.choice_order());
+}

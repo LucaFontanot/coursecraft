@@ -2670,6 +2670,8 @@ struct QuestionCompose<'a> {
     slide_h: f32,
     question: &'a Question,
     selected: &'a BTreeSet<String>,
+    /// Display order of the choice rows (see `Player::choice_order`).
+    choice_order: &'a [String],
     sequence: &'a [String],
     text_entry: &'a str,
     matches: &'a BTreeMap<String, String>,
@@ -2754,7 +2756,16 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
             let (row_h, stride) = row_metrics(&grid, question.choices.len());
             let multiple = question.kind == QuestionKind::MultipleResponse;
             let likert = question.kind == QuestionKind::Likert;
-            for (i, choice) in question.choices.iter().enumerate() {
+            let authored: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+            let order: &[String] = if is_permutation(view.choice_order, &authored) {
+                view.choice_order
+            } else {
+                &authored
+            };
+            let rows = order
+                .iter()
+                .filter_map(|id| question.choices.iter().find(|c| &c.id == id));
+            for (i, choice) in rows.enumerate() {
                 let selected = view.selected.contains(&choice.id);
                 let mark = (view.reviewing && !likert)
                     .then_some(if selected {
@@ -3395,12 +3406,14 @@ fn push_question_items(
     };
     let first = items.len();
     let reviewing = player.is_reviewing() && player.state().answers.contains_key(&slide.id);
+    let choice_order = player.choice_order();
     compose_question(
         &QuestionCompose {
             slide_w: player.course().slide_size.w as f32,
             slide_h: player.course().slide_size.h as f32,
             question,
             selected: &player.state().selected,
+            choice_order: &choice_order,
             sequence: player.sequence_order(),
             text_entry: player.text_entry(),
             matches: &player.state().matches,
@@ -4166,6 +4179,7 @@ pub fn compose_authoring_layers_with_override(
                 slide_h: course.slide_size.h as f32,
                 question: q,
                 selected: &no_selection,
+                choice_order: &authored,
                 sequence: &authored,
                 text_entry: "",
                 matches: &no_matches,

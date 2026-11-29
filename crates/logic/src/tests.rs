@@ -15025,3 +15025,45 @@ fn a_timeline_action_can_name_a_layer() {
         layer: Some("intro".into())
     }));
 }
+
+fn shuffle_course(shuffle: bool) -> Course {
+    let choices: Vec<serde_json::Value> = (1..=6)
+        .map(|i| serde_json::json!({ "id": format!("c{i}"), "text": format!("Choice {i}"), "correct": i == 1 }))
+        .collect();
+    let json = serde_json::json!({
+        "schema_version": 1, "id": "shuffle", "title": "Shuffle",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+            "id": "q1", "title": "Q1", "duration_ms": 5000,
+            "question": { "kind": "multiple_choice", "prompt": "Pick", "shuffle": shuffle, "choices": choices }
+        }]}]
+    });
+    Course::from_json(&json.to_string()).unwrap()
+}
+
+#[test]
+fn shuffled_choices_change_order_per_session_and_hold_within_one() {
+    let course = shuffle_course(true);
+    let authored: Vec<String> = (1..=6).map(|i| format!("c{i}")).collect();
+    let orders: Vec<Vec<String>> = (0..8)
+        .map(|seed| {
+            let p = Player::with_draw_seed(&course, seed).unwrap();
+            let order = p.choice_order();
+            let mut sorted = order.clone();
+            sorted.sort();
+            assert_eq!(sorted, authored, "a permutation of the choices");
+            assert_eq!(p.choice_order(), order, "stable within a session");
+            order
+        })
+        .collect();
+    assert!(orders.iter().any(|o| *o != authored), "some session is shuffled");
+    assert!(orders.iter().any(|o| *o != orders[0]), "sessions differ");
+}
+
+#[test]
+fn unshuffled_choices_keep_the_authored_order() {
+    let course = shuffle_course(false);
+    let p = Player::with_draw_seed(&course, 7).unwrap();
+    let authored: Vec<String> = (1..=6).map(|i| format!("c{i}")).collect();
+    assert_eq!(p.choice_order(), authored);
+}

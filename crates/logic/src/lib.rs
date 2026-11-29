@@ -1692,6 +1692,24 @@ impl<'c> Player<'c> {
         &self.st.sequence
     }
 
+    /// Display order of the current question's choice rows (choice ids).
+    ///
+    /// The authored order, except for a multiple choice, multiple response or
+    /// true/false question with `shuffle` on: then the ids are shuffled once per
+    /// learner session, seeded by the slide id and the session's draw seed, so
+    /// the order holds across attempts, re-entry and resume. Empty when the
+    /// current slide has no question.
+    #[must_use]
+    pub fn choice_order(&self) -> Vec<String> {
+        let Some(slide) = self.current_slide() else {
+            return Vec::new();
+        };
+        let Some(question) = &slide.question else {
+            return Vec::new();
+        };
+        choice_order_for(&slide.id, question, self.st.draw_seed)
+    }
+
     /// Shuffled right-hand pair ids for the current matching question.
     ///
     /// Computed from the slide id and the attempt count. Empty for any other kind.
@@ -2778,6 +2796,26 @@ fn push_str_capped(out: &mut String, s: &str, max_len: usize) -> bool {
         }
     }
     out.len() < max_len
+}
+
+/// Display order of `question`'s choice rows on slide `slide_id` for a session
+/// with `seed` (see [`Player::choice_order`]).
+#[must_use]
+pub fn choice_order_for(
+    slide_id: &str,
+    question: &coursecraft_course::Question,
+    seed: u32,
+) -> Vec<String> {
+    let ids: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+    let shuffles = matches!(
+        question.kind,
+        QuestionKind::MultipleChoice | QuestionKind::MultipleResponse | QuestionKind::TrueFalse
+    );
+    if question.shuffle && shuffles && ids.len() > 1 {
+        run::shuffled_ids(&ids, run::seed_for(slide_id, seed))
+    } else {
+        ids
+    }
 }
 
 #[cfg(test)]
