@@ -184,7 +184,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@event` = `OnVariableValueChange` | 256 (7) | with `<other>@varChangeG` | Variable `other@varChangeG` changes → `variable_changes` | ✅ | mapped |
 | `@event` = `OnNextButtonClick` | 241 (17) | with `<frame>@actionG`, `<other>@cuePoint`, `<shape>@setstateop` | Player Next button; a plain jump to the next slide is dropped (the player does it), other actions are reported | ✅ | mapped |
 | `@event` = `OnEnd` | 133 (8) |  | Timeline ends → `timeline_ends` | ✅ | mapped |
-| `@event` = `OnDrop` | 97 (3) | with `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Drag item dropped on a target (`shape` drop lists) | 🟡 | reported |
+| `@event` = `OnDrop` | 97 (3) | with `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Drag item dropped on a target (`shape` drop lists) → one `dropped_on` per target | ✅ | mapped |
 | `@event` = `OnMediaComplete` | 85 (5) | with `<audio>@playG`, `<video>@playG` | Owner media ends → `media_ends` | ✅ | mapped |
 | `@event` = `OnStateChange` | 81 (5) | with `<shape>@stateName`, `<shape>@setstateop`, `<shape>@setStateG`, `<shape>@setStateName` | The objects in `<shape>›stateLst` (else the owner) change state → `state_changes`, one trigger per object (an importer-made group is watched through the group); a question's choices becoming Selected → `choice_selected` | ✅ | mapped |
 | `@event` = `OnAnimationComplete` | 62 (5) | with `<other>@animationG`, `<other>@cuePoint`, `<sldLayer>@showG` | Owner's animation `other@animationG` completes → `animation_completes` | ✅ | mapped |
@@ -201,7 +201,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9539 (29) |  | Drop targets for `OnDrop` | 🟡 | ignored |
+| (element) | 9539 (29) |  | Drop targets for `OnDrop` (the first 64) | ✅ | mapped |
 
 ### `frame`
 

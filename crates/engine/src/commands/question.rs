@@ -56,6 +56,7 @@ pub(super) fn default_multiple_choice_question() -> Question {
         snap_to_center: true,
         return_if_wrong: false,
         one_per_target: true,
+        drop_states_on_submit: false,
         correct_when: None,
         frame: None,
         prompt_object: None,
@@ -1646,6 +1647,7 @@ pub(super) fn question_set_drag_options(s: &mut Session, p: &Json) -> Result<Jso
     let snap_to_center: Option<bool> = opt(C, p, "snap_to_center")?;
     let return_if_wrong: Option<bool> = opt(C, p, "return_if_wrong")?;
     let one_per_target: Option<bool> = opt(C, p, "one_per_target")?;
+    let drop_states_on_submit: Option<bool> = opt(C, p, "drop_states_on_submit")?;
 
     let q = question_of(s, &sid)?;
     require_kind(q, QuestionKind::DragDrop, C)?;
@@ -1657,6 +1659,9 @@ pub(super) fn question_set_drag_options(s: &mut Session, p: &Json) -> Result<Jso
     }
     if let Some(v) = one_per_target {
         q.one_per_target = v;
+    }
+    if let Some(v) = drop_states_on_submit {
+        q.drop_states_on_submit = v;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)

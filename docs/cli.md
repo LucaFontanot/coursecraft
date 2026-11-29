@@ -443,7 +443,7 @@ question.add_drag_item -                        -          {"slide": id, "item":
 question.update_drag_item -                        -          {"slide": id, "item": string, "target": string}
 question.remove_drag_item -                        -          {"slide": id, "item": string}
 question.set_drop_targets -                        -          {"slide": id, "targets": [string]}
-question.set_drag_options -                        -          {"slide": id, "snap_to_center"?: bool, "return_if_wrong"?: bool, "one_per_target"?: bool}
+question.set_drag_options -                        -          {"slide": id, "snap_to_center"?: bool, "return_if_wrong"?: bool, "one_per_target"?: bool, "drop_states_on_submit"?: bool}
 course.find          Edit/Find and replace…   Ctrl+F     {"query": string, "case"?: bool, "whole_word"?: bool}
 course.replace       -                        -          {"query": string, "replacement": string, "case"?: bool, "whole_word"?: bool, "only"?: [{"slide"?: id, "object"?: id, "layer"?: id, "field": string}]}
 ```

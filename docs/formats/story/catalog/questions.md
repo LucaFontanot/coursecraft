@@ -14,7 +14,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Points, attempts, shuffle | `intrProps@corPts`, `@attempts`, `@shuffle` | ✅ | |
 | Feedback layers | `intrProps@corFbG`, `@incFbG`, `@tryFbG`, `feedBackLayer` | ✅ | |
 | Feedback buttons and text | `feedBackBtn`, `rsltBtn`, `feedbackTextBox` | ✅ | As plain objects |
-| Freeform pick and drag-and-drop | `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr` | 📝 | Their visible objects stay on the slide |
+| Freeform pick and drag-and-drop | `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr` | ✅ | Their objects stay on the slide; pick questions grade by state, drag and drop pairs `intrFreeChoice@shpG` with `@matchShpG` |
 | Results slide | `rsltsIntr` | ✅ | A plain slide whose quiz triggers submit and report; the quiz's pass score and tracking set `quiz` and `tracking` |
 | Question banks and draws | `quizMgr/bankLst`, `bankSld` | ✅ | `banks`, and `draw` on the draw slide |
 | Quiz defaults | `quizMgr/defaults` (masters.md) | — | |
@@ -137,16 +137,16 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6 (4) |  |  | ❓ | ignored |
-| `@delay` | 6 (4) | bool |  | ❓ | ignored |
-| `@onlyOne` | 6 (4) | bool |  | ❓ | ignored |
+| (element) | 6 (4) |  | Drag-and-drop options | ✅ | mapped |
+| `@delay` | 6 (4) | bool | Drop Correct / Drop Incorrect states wait for the submit → `drop_states_on_submit` | ✅ | mapped |
+| `@onlyOne` | 6 (4) | bool | One item per target → `one_per_target` | ✅ | mapped |
 | `@returnMode` | 6 (4) | token |  | ❓ | ignored |
 | `@returnStart` | 6 (4) | bool |  | ❓ | ignored |
 | `@revealDrag` | 6 (4) | bool |  | ❓ | ignored |
 | `@snapLoc` | 6 (4) | token |  | ❓ | ignored |
 | `@snapLoc` = `rand` | 4 (3) |  |  | ❓ | ignored |
 | `@snapLoc` = `cntr` | 2 (2) |  |  | ❓ | ignored |
-| `@snapTarget` | 6 (4) | bool |  | ❓ | ignored |
+| `@snapTarget` | 6 (4) | bool | Snap a dropped item to its target → `snap_to_center` | ✅ | mapped |
 
 ### `dragDropIntr`
 
@@ -154,38 +154,38 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6 (4) |  | Freeform drag-and-drop question; reported, its objects stay on the slide | 🟡 | reported |
-| `@acc` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@allowDrop` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@ansG` | 6 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@autoFit` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| (element) | 6 (4) |  | Freeform drag-and-drop question → `question` (`drag_drop`): `choices/intrFreeChoice@shpG` is a drag item, `@matchShpG` its target | ✅ | mapped |
+| `@acc` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@allowDrop` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@ansG` | 6 (4) | guid | Object attributes of the question | 🟡 | ignored |
+| `@autoFit` | 6 (4) | token | Object attributes of the question | 🟡 | ignored |
 | `@autoFit` = `def` | 5 (4) |  |  | ❓ | ignored |
 | `@autoFit` = `none` | 1 (1) | with `<intrProps>@mediaG`, `<intrProps>@revNav`, `<intrProps>@tryFbG`, `<issues>`, `<langAltText>` |  | ❓ | unreviewed |
-| `@canCopy` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canDel` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@defHorzAlign` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@editCtx` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@g` | 6 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@glowType` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@hScroll` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@handCur` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@horzAlign` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@id` | 6 (4) | int [1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@initState` | 6 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@name` | 6 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@new` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rot` | 6 (4) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rtl` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@scrollOverflow` | 5 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@shdw` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@state` | 6 (4) | int [106631.0 … 110727.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@textDir` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@typeName` | 6 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@verG` | 6 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@vertAlign` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@wrap` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@zOrder` | 6 (4) | int [0.0 … 10.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@canCopy` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@canDel` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@defHorzAlign` | 6 (4) | token | Object attributes of the question | 🟡 | ignored |
+| `@editCtx` | 6 (4) | token | Object attributes of the question | 🟡 | ignored |
+| `@g` | 6 (4) | guid | Object attributes of the question | 🟡 | ignored |
+| `@glowType` | 6 (4) | token | Object attributes of the question | 🟡 | ignored |
+| `@hScroll` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@handCur` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@horzAlign` | 6 (4) | token | Object attributes of the question | 🟡 | ignored |
+| `@id` | 6 (4) | int [1.0 … 1.0] | Object attributes of the question | 🟡 | ignored |
+| `@initState` | 6 (4) | empty | Object attributes of the question | 🟡 | ignored |
+| `@name` | 6 (4) | empty | Object attributes of the question | 🟡 | ignored |
+| `@new` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@rot` | 6 (4) | int [-1.0 … -1.0] | Object attributes of the question | 🟡 | ignored |
+| `@rtl` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@scrollOverflow` | 5 (3) | token | Object attributes of the question | 🟡 | ignored |
+| `@shdw` | 6 (4) | token | Object attributes of the question | 🟡 | ignored |
+| `@state` | 6 (4) | int [106631.0 … 110727.0] | Object attributes of the question | 🟡 | ignored |
+| `@textDir` | 6 (4) | token | Object attributes of the question | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@typeName` | 6 (4) | empty | Object attributes of the question | 🟡 | ignored |
+| `@verG` | 6 (4) | guid | Object attributes of the question | 🟡 | ignored |
+| `@vertAlign` | 6 (4) | token | Object attributes of the question | 🟡 | ignored |
+| `@wrap` | 6 (4) | bool | Object attributes of the question | 🟡 | ignored |
+| `@zOrder` | 6 (4) | int [0.0 … 10.0] | Object attributes of the question | 🟡 | ignored |
 
 ### `excLst`
 

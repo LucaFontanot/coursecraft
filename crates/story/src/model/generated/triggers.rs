@@ -410,9 +410,9 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         OnEnd = "OnEnd",
-        /// `OnDrop`: Drag item dropped on a target (`shape` drop lists)
+        /// `OnDrop`: Drag item dropped on a target (`shape` drop lists) → one `dropped_on` per target.
         ///
-        /// 🟡 Import: reported.
+        /// ✅ Import: mapped.
         OnDrop = "OnDrop",
         /// `OnMediaComplete`: Owner media ends → `media_ends`.
         ///
@@ -490,9 +490,9 @@ element! {
 }
 
 element! {
-    /// `<dropLst>`: Drop targets for `OnDrop`.
+    /// `<dropLst>`: Drop targets for `OnDrop` (the first 64)
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `shape`.
     ///

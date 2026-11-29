@@ -17,7 +17,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Hotspots | `clkAreaRect` | ✅ | Transparent rectangle that takes clicks |
 | Lines | `line` | 🟡 | Horizontal, vertical or diagonal; arrow ends not read |
 | Solid, no, gradient and picture fill | `bG/solidFill`, `noFill`, `gradFill`, `picFill` | 🟡 | A gradient keeps its first stop |
-| Outline | `bG/solidLine`, `gradLine`, `noLine`, `lineStyle@w` | 🟡 | A gradient outline keeps its first stop |
+| Outline | `bG/solidLine`, `gradLine`, `noLine`, `lineStyle@w`, `lineStyle@dash` | 🟡 | A gradient outline keeps its first stop; `sqDot` and `rndDot` dash as dots, `dash` as dashes, other values draw solid |
 | Rounded corners | `rndC` | ✅ | |
 | Effects: shadow, glow, reflection, soft edge, 3D | `bG/shdw`, `glow`, `reflection`, `softEdge`, `frmt3d`, `rot3d` | — | |
 | Opacity | `@opac` | — | |
@@ -1022,12 +1022,12 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@cmpnd` | 30695 (29) | token |  | ❓ | ignored |
 | `@cmpnd` = `cstm` | 18862 (29) |  |  | ❓ | ignored |
 | `@cmpnd` = `sng` | 11833 (29) |  |  | ❓ | ignored |
-| `@dash` | 30695 (29) | token |  | ❓ | ignored |
+| `@dash` | 30695 (29) | token | Outline dash → `outline.dash` | ✅ | mapped |
 | `@dash` = `cstm` | 18851 (29) |  |  | ❓ | ignored |
 | `@dash` = `sld` | 11742 (29) |  |  | ❓ | ignored |
-| `@dash` = `sqDot` | 74 (3) |  |  | ❓ | ignored |
-| `@dash` = `rndDot` | 17 (2) |  |  | ❓ | ignored |
-| `@dash` = `dash` | 11 (3) |  |  | ❓ | ignored |
+| `@dash` = `sqDot` | 74 (3) |  | Square dots → `dot` | ✅ | mapped |
+| `@dash` = `rndDot` | 17 (2) |  | Round dots → `dot` | ✅ | mapped |
+| `@dash` = `dash` | 11 (3) |  | Dashes → `dash` | ✅ | mapped |
 | `@join` | 30695 (29) | token |  | ❓ | ignored |
 | `@join` = `def` | 19871 (29) |  |  | ❓ | ignored |
 | `@join` = `rnd` | 10805 (29) |  |  | ❓ | ignored |

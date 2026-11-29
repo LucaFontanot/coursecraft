@@ -37,12 +37,10 @@ pub(crate) fn convert(
         "multiRespIntr" => "multiple_response",
         "trueFalseIntr" => "true_false",
         "freePickOneIntr" | "freePickManyIntr" => return freeform_pick(cx, scx, intr),
-        other => {
-            let what = match other {
-                "dragDropIntr" => "freeform drag-and-drop question",
-                _ => "question",
-            };
-            cx.report.note(Some(scx.slide_no), NoteKind::Question, what);
+        "dragDropIntr" => return drag_drop(cx, scx, intr, base),
+        _ => {
+            cx.report
+                .note(Some(scx.slide_no), NoteKind::Question, "question");
             return None;
         }
     };
@@ -263,6 +261,76 @@ fn freeform_pick(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, intr: &Item) -> Option<Val
     q.insert("prompt".into(), json!(""));
     q.insert("choices".into(), json!([]));
     q.insert("correct_when".into(), correct_when);
+    scoring(scx, intr.first::<IntrProps>(), &mut q);
+    Some(Value::Object(q))
+}
+
+/// A freeform drag-and-drop question (`dragDropIntr`): each `choices/intrFreeChoice`
+/// names a drag item (`shpG`) and its correct drop target (`matchShpG`), both objects
+/// on the slide. `dragDrop` holds the options: `@snapTarget` snaps a dropped item to
+/// its target's centre, `@onlyOne` keeps one item per target, `@delay` gives the
+/// items their Drop Correct / Drop Incorrect states on submit. The objects draw
+/// themselves, so the question has no prompt of its own.
+fn drag_drop(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, intr: &Item, base: &[Value]) -> Option<Value> {
+    let on_base = |id: &str| {
+        base.iter()
+            .any(|o| o.get("id").and_then(Value::as_str) == Some(id))
+    };
+    let id_of = |g: Option<&str>| {
+        g.and_then(|g| scx.ids.get(g))
+            .filter(|id| on_base(id))
+            .cloned()
+    };
+    let mut items: Vec<Value> = Vec::new();
+    let mut item_ids: Vec<String> = Vec::new();
+    let mut targets: Vec<String> = Vec::new();
+    let mut missing = false;
+    let listed = intr
+        .child("choices")
+        .into_iter()
+        .flat_map(|c| c.elements().filter(|e| e.local() == "intrFreeChoice"))
+        .take(20);
+    for choice in listed {
+        let (Some(item), Some(target)) =
+            (id_of(choice.attr("shpG")), id_of(choice.attr("matchShpG")))
+        else {
+            missing = true;
+            continue;
+        };
+        if item == target || item_ids.contains(&item) {
+            missing = true;
+            continue;
+        }
+        if !targets.contains(&target) {
+            targets.push(target.clone());
+        }
+        items.push(json!({ "item": item, "target": target }));
+        item_ids.push(item);
+    }
+    if missing || items.is_empty() || targets.iter().any(|t| item_ids.contains(t)) {
+        cx.report.note(
+            Some(scx.slide_no),
+            NoteKind::Question,
+            "drag-and-drop question with items or targets that were not imported",
+        );
+        return None;
+    }
+    let options = intr.child("dragDrop");
+    let mut q = Map::new();
+    q.insert("kind".into(), json!("drag_drop"));
+    q.insert("prompt".into(), json!(""));
+    q.insert("choices".into(), json!([]));
+    q.insert("drag_items".into(), Value::Array(items));
+    q.insert("drop_targets".into(), json!(targets));
+    if options.and_then(|o| o.attr("snapTarget")) == Some("false") {
+        q.insert("snap_to_center".into(), json!(false));
+    }
+    if options.and_then(|o| o.attr("onlyOne")) == Some("false") {
+        q.insert("one_per_target".into(), json!(false));
+    }
+    if options.and_then(|o| o.attr("delay")) == Some("true") {
+        q.insert("drop_states_on_submit".into(), json!(true));
+    }
     scoring(scx, intr.first::<IntrProps>(), &mut q);
     Some(Value::Object(q))
 }

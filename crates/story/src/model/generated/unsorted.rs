@@ -238,9 +238,9 @@ element! {
 }
 
 element! {
-    /// `<intrTitleTextBox>`: ❓ Not studied yet.
+    /// `<intrTitleTextBox>`: A question's title box → `text` object, the question's `prompt_object`.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `shapeLst`.
     ///

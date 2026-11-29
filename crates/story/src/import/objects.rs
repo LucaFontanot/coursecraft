@@ -544,7 +544,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
     }
     let kind = match name {
         "textBox" if draws_box(scx, el) => boxed_text(cx, scx, el),
-        "textBox" | "ph" => text_kind(scx, el)?,
+        "textBox" | "ph" | "intrTitleTextBox" => text_kind(scx, el)?,
         "feedbackTextBox" => feedback_title(cx, text_kind(scx, el)?),
         "pic" | "char" | "svgimage" => image_kind(cx, scx, el)?,
         "sound" | "tts" => media_kind(cx, scx, el, "audio")?,
@@ -817,7 +817,7 @@ fn rich_at(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Option<RichText> {
     // Text that sets no look of its own takes its placeholder's.
     let base = placeholder_style(scx, el, depth);
     // Normal Text's spacing reaches text boxes and placeholders, not drawn shapes.
-    let normal = matches!(el.local(), "textBox" | "ph");
+    let normal = matches!(el.local(), "textBox" | "ph" | "intrTitleTextBox");
     let own = el
         .child("parLst")
         .and_then(|pl| text::read_paragraphs_on(pl, scx.palette, scx.fonts, &base, normal))
@@ -1104,13 +1104,22 @@ pub(crate) fn outline(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
             .and_then(|s| s.children("stop").next())
             .and_then(|s| resolve(s.items(), palette))?,
     };
-    let width = bg
-        .child("lineStyle")
+    let style = bg.child("lineStyle");
+    let width = style
         .and_then(|l| num_f32(l, "w"))
         .filter(|w| *w > 0.0)
         .unwrap_or(1.0)
         .clamp(0.25, 50.0);
-    Some(json!({ "color": to_hex(color), "width": width }))
+    let mut line = json!({ "color": to_hex(color), "width": width });
+    let dash = match style.and_then(|l| l.attr("dash")) {
+        Some("sqDot" | "rndDot") => Some("dot"),
+        Some("dash") => Some("dash"),
+        _ => None,
+    };
+    if let Some(dash) = dash {
+        line["dash"] = json!(dash);
+    }
+    Some(line)
 }
 
 pub(crate) fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, shape: &str) -> Value {

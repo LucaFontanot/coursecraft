@@ -313,7 +313,7 @@ fn what_has_no_equivalent_is_reported_not_imported() {
         report
             .notes
             .iter()
-            .any(|n| n.kind == NoteKind::Trigger && n.detail == "event OnDrop")
+            .any(|n| n.kind == NoteKind::Trigger && n.detail.starts_with("event OnDrop"))
     );
     assert!(report.notes.iter().any(|n| n.kind == NoteKind::Question));
     // The player's own Next button needs no trigger and is not reported.
@@ -1647,6 +1647,105 @@ fn a_true_false_question_lists_its_rows_top_down_and_keeps_choice_clicks() {
         (Event::ChoiceSelected { choice: Some(c) }, Action::ChangeState { state, .. })
             if *c == q.choices[0].id && state == "normal"
     )));
+}
+
+#[test]
+fn a_drag_and_drop_question_pairs_items_with_targets_and_keeps_drop_triggers() {
+    use coursecraft_course::{Action, QuestionKind};
+    let item = |g: &str, top: u32| {
+        format!(
+            r#"<snipDiagCorner g="{g}" name="Item {g}"><loc l="1400" t="{top}" r="1700" b="{}" /><plain>{g}</plain>
+<trigLst><trig type="user"><data event="OnDrop" action="changeShapeState"><shape setStateG="submit" setStateName="Normal"><dropLst><g>ta</g><g>tb</g></dropLst></shape></data></trig></trigLst>
+<stateLst><state name="Drop Correct"><shapeLst><snipDiagCorner><loc l="0" t="0" r="300" b="60" /></snipDiagCorner></shapeLst></state></stateLst></snipDiagCorner>"#,
+            top + 60
+        )
+    };
+    let target = |g: &str, top: u32| {
+        format!(
+            r#"<rect g="{g}" name="Target {g}"><loc l="800" t="{top}" r="1100" b="{}" /><bG><solidLine><clr><srgbClr val="000000" /></clr></solidLine><lineStyle w="4" dash="sqDot" /></bG><plain>Drop here</plain></rect>"#,
+            top + 60
+        )
+    };
+    let shapes = format!(
+        r#"<dragDropIntr g="q"><loc l="30" t="30" r="1890" b="1050" /><intrProps attempts="unlimited" corPts="10" />
+<choices><intrFreeChoice shpG="ia" matchShpG="ta"><scoringData correct="false" /></intrFreeChoice><intrFreeChoice shpG="ib" matchShpG="tb"><scoringData correct="false" /></intrFreeChoice></choices>
+<dragDrop snapTarget="true" onlyOne="true" delay="true" /></dragDropIntr>
+{}{}{}{}
+<roundRect g="submit" name="Submit" initState="Disabled"><loc l="100" t="900" r="300" b="960" /><stateLst><state name="Disabled"><shapeLst><roundRect><loc l="0" t="0" r="200" b="60" /></roundRect></shapeLst></state></stateLst></roundRect>"#,
+        item("ia", 200),
+        item("ib", 300),
+        target("ta", 200),
+        target("tb", 300)
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let id = |name: &str| {
+        s.objects
+            .iter()
+            .find(|o| o.name == name)
+            .map(|o| o.id.clone())
+            .expect("object")
+    };
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(q.kind, QuestionKind::DragDrop);
+    let pairs: Vec<_> = q
+        .drag_items
+        .iter()
+        .map(|d| (d.item.clone(), d.target.clone()))
+        .collect();
+    assert_eq!(
+        pairs,
+        vec![
+            (id("Item ia"), id("Target ta")),
+            (id("Item ib"), id("Target tb"))
+        ]
+    );
+    assert_eq!(q.drop_targets, vec![id("Target ta"), id("Target tb")]);
+    assert!(q.drop_states_on_submit && q.snap_to_center && q.one_per_target);
+    let item_a = s
+        .objects
+        .iter()
+        .find(|o| o.name == "Item ia")
+        .expect("item");
+    assert!(item_a.has_state("drop_correct"));
+    // One `dropped_on` trigger per item and target.
+    let drops = s
+        .triggers
+        .iter()
+        .filter(|t| {
+            matches!(
+                (&t.when, &t.action),
+                (Event::DroppedOn { .. }, Action::ChangeState { state, .. }) if state == "normal"
+            )
+        })
+        .count();
+    assert_eq!(drops, 4);
+    let outline = serde_json::to_value(
+        &s.objects
+            .iter()
+            .find(|o| o.name == "Target ta")
+            .expect("target")
+            .kind,
+    )
+    .expect("json");
+    assert_eq!(outline["outline"]["dash"], "dot");
+}
+
+#[test]
+fn a_question_title_box_draws_on_the_slide_as_the_prompt() {
+    let shapes = r#"<multiChoiceIntr g="q"><loc l="100" t="400" r="900" b="800" /><childLst><g>a</g><g>b</g></childLst><intrProps titleBoxG="title" /></multiChoiceIntr>
+<intrTitleTextBox g="title" name="Slide Title"><loc l="100" t="300" r="900" b="380" /><plain>Pick one</plain></intrTitleTextBox>
+<radio g="a" name="Radio Button" parentG="q"><loc l="100" t="400" r="900" b="464" /><plain>A</plain><scoreData correct="true" pts="0" /></radio>
+<radio g="b" name="Radio Button" parentG="q"><loc l="100" t="464" r="900" b="528" /><plain>B</plain><scoreData correct="false" pts="0" /></radio>"#;
+    let imported = import_story(&one_slide("", shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let title = s
+        .objects
+        .iter()
+        .find(|o| o.name == "Slide Title")
+        .expect("the title box is an object");
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(q.prompt_object.as_deref(), Some(title.id.as_str()));
 }
 
 #[test]

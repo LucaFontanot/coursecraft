@@ -14,8 +14,8 @@ use super::states::state_name;
 use super::values::{elements, f, g, guid, n};
 use crate::NoteKind;
 use crate::model::{
-    CondLst, Data, DataActSubType, DataAction, DataEvent, Duration, Element, Frame, G, Other,
-    Scene, Shape, ShapeState, ShapeStateInclude, ShapeStatesNot, SldLayer, Slide, StateLst,
+    CondLst, Data, DataActSubType, DataAction, DataEvent, DropLst, Duration, Element, Frame, G,
+    Other, Scene, Shape, ShapeState, ShapeStateInclude, ShapeStatesNot, SldLayer, Slide, StateLst,
     TrigCond, TrigCondAndOr, raw,
 };
 
@@ -101,6 +101,8 @@ fn build(
     }
     let whens = if data.event == Some(DataEvent::OnStateChange) {
         state_change_events(scx, info, p, data, event)?
+    } else if data.event == Some(DataEvent::OnDrop) {
+        drop_events(scx, p, data, event)?
     } else {
         vec![(event_json(cx, scx, info, p, data, event)?, None)]
     };
@@ -345,6 +347,44 @@ fn state_change_events(
                 _ => Some(json!({ "all": others })),
             };
             (event_of(o), also)
+        })
+        .collect())
+}
+
+/// `OnDrop`: the trigger's owner (a drag item) dropped on one of the objects in
+/// `shape › dropLst`, one `dropped_on` trigger per target (the first 64).
+fn drop_events(
+    scx: &SlideCx<'_>,
+    p: &PendingTrigger<'_>,
+    data: &Data,
+    event: &str,
+) -> Res<Vec<(Value, Option<Value>)>> {
+    let object = owner(p, event)?;
+    let mut targets: Vec<String> = Vec::new();
+    let listed = data
+        .first::<Shape>()
+        .and_then(|s| s.first::<DropLst>())
+        .into_iter()
+        .flat_map(|l| l.all::<G>())
+        .take(64);
+    for g in listed {
+        if let Some(id) = scx.ids.get(g.text().trim())
+            && *id != object
+            && !targets.contains(id)
+        {
+            targets.push(id.clone());
+        }
+    }
+    if targets.is_empty() {
+        return skip("event OnDrop without a drop target that was imported");
+    }
+    Ok(targets
+        .into_iter()
+        .map(|target| {
+            (
+                json!({ "event": "dropped_on", "object": object, "target": target }),
+                None,
+            )
         })
         .collect())
 }

@@ -3188,17 +3188,17 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         Sld = "sld",
-        /// `sqDot`: ❓ Not studied yet.
+        /// `sqDot`: Square dots → `dot`.
         ///
-        /// ❓ Import: ignored.
+        /// ✅ Import: mapped.
         SqDot = "sqDot",
-        /// `rndDot`: ❓ Not studied yet.
+        /// `rndDot`: Round dots → `dot`.
         ///
-        /// ❓ Import: ignored.
+        /// ✅ Import: mapped.
         RndDot = "rndDot",
-        /// `dash`: ❓ Not studied yet.
+        /// `dash`: Dashes → `dash`.
         ///
-        /// ❓ Import: ignored.
+        /// ✅ Import: mapped.
         Dash = "dash",
     }
 }
@@ -3238,9 +3238,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         cmpnd: LineStyleCmpnd = "cmpnd",
-        /// `@dash`: ❓ Not studied yet.
+        /// `@dash`: Outline dash → `outline.dash`.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         dash: LineStyleDash = "dash",
         /// `@join`: ❓ Not studied yet.
         ///

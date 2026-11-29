@@ -123,7 +123,7 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
+| (element) | 1 (1) |  | A question's title box → `text` object, the question's `prompt_object` | ✅ | mapped |
 | `@acc` | 1 (1) | bool |  | ❓ | ignored |
 | `@autoFit` | 1 (1) | token |  | ❓ | ignored |
 | `@defHorzAlign` | 1 (1) | token |  | ❓ | ignored |

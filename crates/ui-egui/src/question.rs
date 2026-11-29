@@ -96,6 +96,7 @@ pub struct QuestionState {
     pub snap_to_center: bool,
     pub return_if_wrong: bool,
     pub one_per_target: bool,
+    pub drop_states_on_submit: bool,
     pub correct_when: Option<Condition>,
     /// The question's own frame, kept as authored; the panel does not edit it.
     pub frame: Option<coursecraft_course::Rect>,
@@ -147,6 +148,7 @@ impl Default for QuestionState {
             snap_to_center: true,
             return_if_wrong: false,
             one_per_target: true,
+            drop_states_on_submit: false,
             correct_when: None,
             frame: None,
             prompt_object: None,
@@ -210,6 +212,7 @@ impl QuestionState {
             self.snap_to_center = q.snap_to_center;
             self.return_if_wrong = q.return_if_wrong;
             self.one_per_target = q.one_per_target;
+            self.drop_states_on_submit = q.drop_states_on_submit;
             self.correct_when = q.correct_when.clone();
             self.frame = q.frame;
             self.prompt_object.clone_from(&q.prompt_object);
@@ -246,6 +249,7 @@ impl QuestionState {
             self.snap_to_center = true;
             self.return_if_wrong = false;
             self.one_per_target = true;
+            self.drop_states_on_submit = false;
             self.correct_when = None;
             self.frame = None;
             self.prompt_object = None;
@@ -281,6 +285,7 @@ impl QuestionState {
             snap_to_center: self.snap_to_center,
             return_if_wrong: self.return_if_wrong,
             one_per_target: self.one_per_target,
+            drop_states_on_submit: self.drop_states_on_submit,
             correct_when: self.correct_when.clone(),
             frame: self.frame,
             prompt_object: self.prompt_object.clone(),

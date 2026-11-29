@@ -2296,7 +2296,7 @@ static REGISTRY: &[Command] = &[
         label: "Set drag options",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "snap_to_center"?: bool, "return_if_wrong"?: bool, "one_per_target"?: bool}"#,
+        params: r#"{"slide": id, "snap_to_center"?: bool, "return_if_wrong"?: bool, "one_per_target"?: bool, "drop_states_on_submit"?: bool}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: false,

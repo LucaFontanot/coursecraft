@@ -4664,6 +4664,86 @@ fn hotspot_click_warns_outside_the_image_and_resets_on_slide_entry() {
     assert!(fx.iter().any(|e| matches!(e, Effect::AnswerRequired)));
 }
 
+fn drop_states_course(on_submit: bool) -> Course {
+    let mut c = drag_course(serde_json::json!({ "drop_states_on_submit": on_submit }));
+    let slide = c
+        .scenes
+        .iter_mut()
+        .flat_map(|sc| sc.slides.iter_mut())
+        .find(|s| s.id == "s-quiz")
+        .expect("quiz slide");
+    for o in slide
+        .objects
+        .iter_mut()
+        .filter(|o| o.id == "card" || o.id == "chip")
+    {
+        o.states = serde_json::from_value(serde_json::json!([
+            { "name": "drop_correct" },
+            { "name": "drop_incorrect" }
+        ]))
+        .expect("states");
+    }
+    slide.triggers.push(
+        serde_json::from_value(serde_json::json!({
+            "when": { "event": "dropped_on", "object": "card", "target": "box" },
+            "action": { "action": "change_state", "object": "chip", "state": "drop_incorrect" }
+        }))
+        .expect("trigger"),
+    );
+    c
+}
+
+fn state_changes(effects: &[Effect]) -> Vec<(String, String)> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            Effect::StateChanged { object, state } => Some((object.clone(), state.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_dropped_question_item_fires_dropped_on_and_takes_its_drop_state() {
+    let c = drop_states_course(false);
+    let mut p = open_quiz(&c);
+    let fx = p.handle(&Input::DragDropped {
+        item: "card".into(),
+        target: Some("box".into()),
+        x: 0.0,
+        y: 0.0,
+    });
+    let changes = state_changes(&fx);
+    assert!(changes.contains(&("card".into(), "drop_correct".into())));
+    assert!(
+        changes.contains(&("chip".into(), "drop_incorrect".into())),
+        "the dropped_on trigger ran"
+    );
+    // Back home: the drop state goes too.
+    let fx = p.handle(&Input::DragDropped {
+        item: "card".into(),
+        target: None,
+        x: 0.0,
+        y: 0.0,
+    });
+    assert!(state_changes(&fx).contains(&("card".into(), "normal".into())));
+}
+
+#[test]
+fn drop_states_on_submit_wait_for_the_submit() {
+    let c = drop_states_course(true);
+    let mut p = open_quiz(&c);
+    let fx = p.handle(&Input::DragDropped {
+        item: "card".into(),
+        target: Some("decoy".into()),
+        x: 0.0,
+        y: 0.0,
+    });
+    assert!(!state_changes(&fx).iter().any(|(o, _)| o == "card"));
+    let fx = submit(&mut p);
+    assert!(state_changes(&fx).contains(&("card".into(), "drop_incorrect".into())));
+}
+
 #[test]
 fn drag_drop_grading_requires_every_item_on_its_target() {
     let c = drag_course(serde_json::json!({}));

@@ -80,6 +80,8 @@ pub(crate) fn state_name(name: &str) -> String {
         "Selected" => "selected".into(),
         "Disabled" => "disabled".into(),
         "Hidden" => "hidden".into(),
+        "Drop Correct" => "drop_correct".into(),
+        "Drop Incorrect" => "drop_incorrect".into(),
         other => clip(other.trim(), 64),
     }
 }
@@ -257,6 +259,18 @@ fn extras(scx: &SlideCx<'_>, state: &Item, copy: &Item, name: &str) -> Vec<Value
     let (l, t, r, b) = ltrb(copy);
     let (ox, oy) = (f64::from(l.min(r)), f64::from(t.min(b)));
     let round = |v: f64| (v * 100.0).round() / 100.0;
+    // Extra ids allow only `[A-Za-z0-9_-]`; a state name may hold spaces.
+    let stem: String = name
+        .chars()
+        .take(100)
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
     list.elements()
         .skip(1)
         .take(16)
@@ -267,7 +281,7 @@ fn extras(scx: &SlideCx<'_>, state: &Item, copy: &Item, name: &str) -> Vec<Value
             let f = frame(e);
             let at = |key: &str| f.get(key).and_then(Value::as_f64).unwrap_or(0.0);
             json!({
-                "id": format!("{name}-{}", i + 1),
+                "id": format!("{stem}-{}", i + 1),
                 "kind": kind,
                 "frame": {
                     "x": round(at("x") - ox),

@@ -651,8 +651,7 @@ impl<'c> Player<'c> {
                 self.jump(&SlideTarget::Id(slide.clone()), &mut q, out);
             }
             Input::DragDropped { item, target, x, y } => {
-                self.drag_dropped(item, target.as_deref(), *x, *y, out);
-                return;
+                self.drag_dropped(item, target.as_deref(), *x, *y, &mut q, out);
             }
             Input::ObjectDropped { object, x, y } => {
                 self.object_dropped(object, *x, *y, &mut q, out);
@@ -2460,6 +2459,23 @@ impl<'c> Player<'c> {
                     self.st.object_offsets.remove(item);
                 }
                 self.st.drops.clear();
+                // Drag items leave their drop states with their targets.
+                let slide_id = slide.id.clone();
+                if let Some(states) = self.st.object_states.get_mut(&slide_id) {
+                    let mut reset: Vec<String> = states
+                        .iter()
+                        .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
+                        .map(|(o, _)| o.clone())
+                        .collect();
+                    reset.sort();
+                    for object in reset {
+                        states.insert(object.clone(), "normal".to_owned());
+                        out.push(Effect::StateChanged {
+                            object,
+                            state: "normal".to_owned(),
+                        });
+                    }
+                }
             }
         }
     }
@@ -4554,6 +4570,7 @@ impl<'c> Player<'c> {
         target: Option<&str>,
         x: f32,
         y: f32,
+        q: &mut Queue,
         out: &mut Vec<Effect>,
     ) {
         let Some(slide) = self.slide() else { return };
@@ -4618,11 +4635,11 @@ impl<'c> Player<'c> {
         };
 
         let Some(target_id) = accepted else {
-            self.send_home(item, out);
+            self.send_home(item, q, out);
             return;
         };
         if return_if_wrong && target_id != correct_target {
-            self.send_home(item, out);
+            self.send_home(item, q, out);
             return;
         }
         let Some((target_object, target_layer)) = slide.object(&target_id) else {
@@ -4681,19 +4698,32 @@ impl<'c> Player<'c> {
         self.st.object_offsets.insert(item.to_owned(), offset);
         out.push(Effect::ItemDropped {
             item: item.to_owned(),
-            target: Some(target_id),
+            target: Some(target_id.clone()),
             offset,
         });
+        let states_now = !question.drop_states_on_submit;
+        let on_own = target_id == correct_target;
         for other in bumped {
             out.push(Effect::ItemDropped {
-                item: other,
+                item: other.clone(),
                 target: None,
                 offset: (0.0, 0.0),
             });
+            self.set_drop_state(&other, None, q, out);
         }
+        if states_now {
+            self.set_drop_state(item, Some(on_own), q, out);
+        }
+        self.push(
+            q,
+            Event::DroppedOn {
+                object: item.to_owned(),
+                target: target_id,
+            },
+        );
     }
 
-    fn send_home(&mut self, item: &str, out: &mut Vec<Effect>) {
+    fn send_home(&mut self, item: &str, q: &mut Queue, out: &mut Vec<Effect>) {
         self.st.drops.remove(item);
         self.st.object_offsets.remove(item);
         out.push(Effect::ItemDropped {
@@ -4701,6 +4731,41 @@ impl<'c> Player<'c> {
             target: None,
             offset: (0.0, 0.0),
         });
+        self.set_drop_state(item, None, q, out);
+    }
+
+    /// A drag item's built-in drop state: `drop_correct` or `drop_incorrect` once it
+    /// sits on a target (`Some(correct)`), only when the item defines that state;
+    /// back to `normal` when it leaves its target (`None`), only from those two.
+    fn set_drop_state(
+        &mut self,
+        item: &str,
+        correct: Option<bool>,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) {
+        let Some(slide) = self.slide() else { return };
+        let Some((object, _)) = slide.object(item) else {
+            return;
+        };
+        let current = self
+            .st
+            .object_states
+            .get(&slide.id)
+            .and_then(|m| m.get(item))
+            .map(String::as_str);
+        let want = match correct {
+            Some(true) => "drop_correct",
+            Some(false) => "drop_incorrect",
+            None => "normal",
+        };
+        let applies = match correct {
+            Some(_) => object.has_state(want),
+            None => matches!(current, Some("drop_correct" | "drop_incorrect")),
+        };
+        if applies {
+            self.set_state(item, want, q, out);
+        }
     }
 
     fn object_dropped(
@@ -4961,6 +5026,21 @@ impl<'c> Player<'c> {
         });
         if kind == QuestionKind::Sequence && still_open {
             self.st.sequence = sequence_order(&choice_ids, seed_for(&slide_id, attempts));
+        }
+        if kind == QuestionKind::DragDrop && question.drop_states_on_submit {
+            let placed: Vec<(String, bool)> = question
+                .drag_items
+                .iter()
+                .filter_map(|d| {
+                    self.st
+                        .drops
+                        .get(&d.item)
+                        .map(|t| (d.item.clone(), *t == d.target))
+                })
+                .collect();
+            for (item, on_own) in placed {
+                self.set_drop_state(&item, Some(on_own), q, out);
+            }
         }
         if let Some(layer) = feedback {
             self.show_layer(&layer, q, out);

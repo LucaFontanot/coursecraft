@@ -5265,6 +5265,10 @@ pub struct Question {
     /// Only one item may occupy a target. Omitted when true.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub one_per_target: bool,
+    /// Drag items take their `drop_correct` / `drop_incorrect` state when the
+    /// question is submitted rather than when dropped. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub drop_states_on_submit: bool,
     /// Freeform questions grade by this condition. Omitted when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub correct_when: Option<Condition>,

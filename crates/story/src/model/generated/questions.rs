@@ -318,21 +318,21 @@ token_enum! {
 }
 
 element! {
-    /// `<dragDrop>`: ❓ Not studied yet.
+    /// `<dragDrop>`: Drag-and-drop options.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `dragDropIntr`.
     ///
     /// Holds: `order`.
     DragDrop = "dragDrop" {
-        /// `@delay`: ❓ Not studied yet.
+        /// `@delay`: Drop Correct / Drop Incorrect states wait for the submit → `drop_states_on_submit`.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         delay: Flag = "delay",
-        /// `@onlyOne`: ❓ Not studied yet.
+        /// `@onlyOne`: One item per target → `one_per_target`.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         only_one: Flag = "onlyOne",
         /// `@returnMode`: ❓ Not studied yet.
         ///
@@ -350,9 +350,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         snap_loc: DragDropSnapLoc = "snapLoc",
-        /// `@snapTarget`: ❓ Not studied yet.
+        /// `@snapTarget`: Snap a dropped item to its target → `snap_to_center`.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         snap_target: Flag = "snapTarget",
     }
 }
@@ -372,127 +372,127 @@ token_enum! {
 }
 
 element! {
-    /// `<dragDropIntr>`: Freeform drag-and-drop question; reported, its objects stay on the slide.
+    /// `<dragDropIntr>`: Freeform drag-and-drop question → `question` (`drag_drop`): `choices/intrFreeChoice@shpG` is a drag item, `@matchShpG` its target.
     ///
-    /// 🟡 Import: reported.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `shapeLst`.
     ///
     /// Holds: `animEffect`, `autoScrollMrgn`, `autoScrollPos`, `bG`, `bounds`, `childLst`, `choices`, `dialData`, `dragDrop`, `hLink`, `intrProps`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `parLst`, `ph`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     DragDropIntr = "dragDropIntr" {
-        /// `@acc`: Object attributes of a question that is reported.
+        /// `@acc`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@allowDrop`: Object attributes of a question that is reported.
+        /// `@allowDrop`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         allow_drop: Flag = "allowDrop",
-        /// `@ansG`: Object attributes of a question that is reported.
+        /// `@ansG`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         ans_g: Guid = "ansG",
-        /// `@autoFit`: Object attributes of a question that is reported.
+        /// `@autoFit`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         auto_fit: DragDropIntrAutoFit = "autoFit",
-        /// `@canCopy`: Object attributes of a question that is reported.
+        /// `@canCopy`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         can_copy: Flag = "canCopy",
-        /// `@canDel`: Object attributes of a question that is reported.
+        /// `@canDel`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         can_del: Flag = "canDel",
-        /// `@defHorzAlign`: Object attributes of a question that is reported.
+        /// `@defHorzAlign`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         def_horz_align: String = "defHorzAlign",
-        /// `@editCtx`: Object attributes of a question that is reported.
+        /// `@editCtx`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         edit_ctx: String = "editCtx",
-        /// `@g`: Object attributes of a question that is reported.
+        /// `@g`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@glowType`: Object attributes of a question that is reported.
+        /// `@glowType`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         glow_type: String = "glowType",
-        /// `@hScroll`: Object attributes of a question that is reported.
+        /// `@hScroll`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         h_scroll: Flag = "hScroll",
-        /// `@handCur`: Object attributes of a question that is reported.
+        /// `@handCur`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         hand_cur: Flag = "handCur",
-        /// `@horzAlign`: Object attributes of a question that is reported.
+        /// `@horzAlign`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         horz_align: String = "horzAlign",
-        /// `@id`: Object attributes of a question that is reported.
+        /// `@id`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: int [1.0 … 1.0].
         id: Num = "id",
-        /// `@initState`: Object attributes of a question that is reported.
+        /// `@initState`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: empty.
         init_state: String = "initState",
-        /// `@name`: Object attributes of a question that is reported.
+        /// `@name`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: empty.
         name: String = "name",
-        /// `@new`: Object attributes of a question that is reported.
+        /// `@new`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         new: Flag = "new",
-        /// `@rot`: Object attributes of a question that is reported.
+        /// `@rot`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … -1.0].
         rot: Num = "rot",
-        /// `@rtl`: Object attributes of a question that is reported.
+        /// `@rtl`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         rtl: Flag = "rtl",
-        /// `@scrollOverflow`: Object attributes of a question that is reported.
+        /// `@scrollOverflow`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         scroll_overflow: String = "scrollOverflow",
-        /// `@shdw`: Object attributes of a question that is reported.
+        /// `@shdw`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         shdw: String = "shdw",
-        /// `@state`: Object attributes of a question that is reported.
+        /// `@state`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: int [106631.0 … 110727.0].
         state: Num = "state",
-        /// `@textDir`: Object attributes of a question that is reported.
+        /// `@textDir`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         text_dir: String = "textDir",
-        /// `@timeManagerVisibilityLocked`: Object attributes of a question that is reported.
+        /// `@timeManagerVisibilityLocked`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
-        /// `@typeName`: Object attributes of a question that is reported.
+        /// `@typeName`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: empty.
         type_name: String = "typeName",
-        /// `@verG`: Object attributes of a question that is reported.
+        /// `@verG`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         ver_g: Guid = "verG",
-        /// `@vertAlign`: Object attributes of a question that is reported.
+        /// `@vertAlign`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         vert_align: String = "vertAlign",
-        /// `@wrap`: Object attributes of a question that is reported.
+        /// `@wrap`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         wrap: Flag = "wrap",
-        /// `@zOrder`: Object attributes of a question that is reported.
+        /// `@zOrder`: Object attributes of the question.
         ///
         /// 🟡 Import: ignored. Seen as: int [0.0 … 10.0].
         z_order: Num = "zOrder",
