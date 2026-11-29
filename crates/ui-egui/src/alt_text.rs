@@ -107,6 +107,8 @@ pub struct AltTextState {
     pub inline: Option<InlineAlt>,
     /// The inspector's last error.
     pub inline_error: Option<String>,
+    /// Editor course epoch when the run or inline request started.
+    pub course_epoch: u64,
 }
 
 impl AltTextState {
@@ -131,6 +133,7 @@ impl Editor {
             queue,
             missing_files,
             next_number: 1,
+            course_epoch: self.course_epoch,
             ..AltTextState::default()
         };
     }
@@ -171,6 +174,7 @@ pub fn suggest_for_object(editor: &mut Editor, slide_id: &str, object_id: &str) 
                 baseline,
             });
             editor.ui.alt.inline_error = None;
+            editor.ui.alt.course_epoch = editor.course_epoch;
             editor.request(EditorRequest::AiChat {
                 purpose: AiPurpose::AltText { src },
                 request,
@@ -184,6 +188,9 @@ pub fn suggest_for_object(editor: &mut Editor, slide_id: &str, object_id: &str) 
 
 /// Hand a finished alt-text request to the window, or to the inspector.
 pub fn set_result(editor: &mut Editor, src: &str, result: Result<ChatReply, String>) {
+    if editor.ui.alt.course_epoch != editor.course_epoch {
+        return;
+    }
     let expected = editor
         .ui
         .alt
@@ -231,6 +238,9 @@ pub fn set_result(editor: &mut Editor, src: &str, result: Result<ChatReply, Stri
 }
 
 fn set_inline_result(editor: &mut Editor, src: &str, result: Result<ChatReply, String>) {
+    if editor.ui.alt.course_epoch != editor.course_epoch {
+        return;
+    }
     let Some(inline) = editor.ui.alt.inline.clone() else {
         return;
     };
@@ -546,6 +556,7 @@ pub fn show_alt_text_window(
     }
     if suggest {
         editor.ui.alt.running = true;
+        editor.ui.alt.course_epoch = editor.course_epoch;
         start_next(editor);
         return;
     }

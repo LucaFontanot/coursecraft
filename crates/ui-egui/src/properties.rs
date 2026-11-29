@@ -864,9 +864,8 @@ impl PropertiesState {
 
             match &obj.kind {
                 ObjectKind::Text { text, style, .. } => {
-                    let eff_text = edit_state
-                        .and_then(|s| s.text.as_deref())
-                        .unwrap_or(text.as_str());
+                    let state_text = edit_state.and_then(crate::states::state_plain_text);
+                    let eff_text = state_text.as_deref().unwrap_or(text.as_str());
                     let mut eff_style = edit_state
                         .and_then(|s| s.text_style.as_ref())
                         .unwrap_or(style)
@@ -888,7 +887,7 @@ impl PropertiesState {
                 }
                 ObjectKind::Button { label, fill, .. } => {
                     self.button_label = edit_state
-                        .and_then(|s| s.text.clone())
+                        .and_then(crate::states::state_plain_text)
                         .unwrap_or_else(|| label.clone());
                     self.button_fill = edit_state
                         .and_then(|s| s.fill.as_ref())
@@ -940,7 +939,7 @@ impl PropertiesState {
                         .and_then(|s| s.text_style.as_ref())
                         .unwrap_or(&base_style);
                     self.text_body = edit_state
-                        .and_then(|s| s.text.clone())
+                        .and_then(crate::states::state_plain_text)
                         .or_else(|| text.as_ref().map(|t| t.text.clone()))
                         .unwrap_or_default();
                     self.text_size = eff_style.size;
@@ -1497,6 +1496,9 @@ fn route_text_set_to_state(
         if let Some(val) = params.get(key) {
             patch.insert(key.to_owned(), val.clone());
         }
+    }
+    if params.get("text").is_some() && params.get("runs").is_none() {
+        patch.insert("runs".to_owned(), Json::Null);
     }
     if let Some(style_patch) = params.get("style") {
         let mut merged = serde_json::to_value(view.style).unwrap_or(Json::Null);
@@ -2774,12 +2776,14 @@ fn collect_visual_kind_edits(
 
     match &obj.kind {
         ObjectKind::Text { text, .. } => {
-            let eff_text = edit_state
-                .and_then(|s| s.text.as_deref())
-                .unwrap_or(text.as_str());
+            let state_text = edit_state.and_then(crate::states::state_plain_text);
+            let eff_text = state_text.as_deref().unwrap_or(text.as_str());
             if props.text_body != eff_text {
                 if state_name.is_some() {
-                    push_state_patch(serde_json::json!({ "text": props.text_body }), actions);
+                    push_state_patch(
+                        serde_json::json!({ "text": props.text_body, "runs": serde_json::Value::Null }),
+                        actions,
+                    );
                 } else {
                     actions.push((
                         "text.set",
@@ -2793,9 +2797,8 @@ fn collect_visual_kind_edits(
             }
         }
         ObjectKind::Button { label, fill, .. } => {
-            let eff_label = edit_state
-                .and_then(|s| s.text.as_deref())
-                .unwrap_or(label.as_str());
+            let state_text = edit_state.and_then(crate::states::state_plain_text);
+            let eff_label = state_text.as_deref().unwrap_or(label.as_str());
             let eff_fill = edit_state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
             let label_changed = props.button_label != eff_label;
             let fill_trimmed = props.button_fill.trim();
@@ -2804,7 +2807,10 @@ fn collect_visual_kind_edits(
 
             if state_name.is_some() {
                 if label_changed {
-                    push_state_patch(serde_json::json!({ "text": props.button_label }), actions);
+                    push_state_patch(
+                        serde_json::json!({ "text": props.button_label, "runs": serde_json::Value::Null }),
+                        actions,
+                    );
                 }
                 if fill_changed {
                     push_state_patch(serde_json::json!({ "fill": fill_trimmed }), actions);
@@ -2946,8 +2952,9 @@ fn collect_shape_pending_edits(
         && eff_outline.is_some_and(|o| o.color.0.as_str() != outline_color_trimmed)
         && parse_color(&Color(outline_color_trimmed.to_owned())).is_some();
 
-    let eff_text = edit_state
-        .and_then(|s| s.text.as_deref())
+    let state_text = edit_state.and_then(crate::states::state_plain_text);
+    let eff_text = state_text
+        .as_deref()
         .or_else(|| text.as_ref().map(|t| t.text.as_str()))
         .unwrap_or("");
     let text_changed = props.text_body != eff_text;
@@ -2982,7 +2989,10 @@ fn collect_shape_pending_edits(
             );
         }
         if text_changed {
-            push(serde_json::json!({ "text": props.text_body }), actions);
+            push(
+                serde_json::json!({ "text": props.text_body, "runs": serde_json::Value::Null }),
+                actions,
+            );
         }
     } else {
         if fill_changed || outline_changed {
@@ -9895,9 +9905,9 @@ fn show_object_properties(
             let eff_runs = state_ctx_ref
                 .and_then(|ctx| ctx.state.runs.as_deref())
                 .unwrap_or(runs);
-            let eff_text = state_ctx_ref
-                .and_then(|ctx| ctx.state.text.as_deref())
-                .unwrap_or(text.as_str());
+            let state_text =
+                state_ctx_ref.and_then(|ctx| crate::states::state_plain_text(ctx.state));
+            let eff_text = state_text.as_deref().unwrap_or(text.as_str());
             let eff_autofit = state_ctx_ref
                 .and_then(|ctx| ctx.state.autofit)
                 .unwrap_or(*autofit);
@@ -10010,21 +10020,21 @@ fn show_object_properties(
             fill,
             fill_style,
         } => {
-            let eff_label = state_ctx_ref
-                .and_then(|ctx| ctx.state.text.as_deref())
-                .unwrap_or(label.as_str());
+            let state_label =
+                state_ctx_ref.and_then(|ctx| crate::states::state_plain_text(ctx.state));
+            let eff_label = state_label.as_deref().unwrap_or(label.as_str());
             let eff_fill = state_ctx_ref
                 .and_then(|ctx| ctx.state.fill.as_ref())
                 .unwrap_or(fill);
             let fill_style_json = serde_json::to_value(fill_style).unwrap_or(Json::Null);
-            let label_overridden = state_ctx_ref.is_some_and(|ctx| ctx.state.text.is_some());
+            let label_overridden = state_label.is_some();
             inspector_row_state(
                 ui,
                 "Label",
                 state_ctx_ref,
                 label_overridden,
                 "Label",
-                serde_json::json!({ "text": null }),
+                serde_json::json!({ "text": null, "runs": null }),
                 actions_to_run,
                 |ui| {
                     let rem_w = ui.available_width().max(30.0);
@@ -10037,7 +10047,10 @@ fn show_object_properties(
                         if let Some(ctx) = state_ctx_ref {
                             action_to_run = Some(patch_state_action(
                                 ctx,
-                                serde_json::json!({ "text": props.button_label }),
+                                serde_json::json!({
+                                    "text": props.button_label,
+                                    "runs": serde_json::Value::Null,
+                                }),
                             ));
                         } else {
                             action_to_run = Some((
@@ -10326,9 +10339,9 @@ fn show_object_properties(
                 let eff_runs = state_ctx_ref
                     .and_then(|ctx| ctx.state.runs.as_deref())
                     .unwrap_or(base_runs);
-                let eff_text = state_ctx_ref
-                    .and_then(|ctx| ctx.state.text.as_deref())
-                    .unwrap_or(base_text);
+                let state_text =
+                    state_ctx_ref.and_then(|ctx| crate::states::state_plain_text(ctx.state));
+                let eff_text = state_text.as_deref().unwrap_or(base_text);
                 let eff_autofit = state_ctx_ref
                     .and_then(|ctx| ctx.state.autofit)
                     .or(base_autofit);
@@ -11505,9 +11518,9 @@ fn show_object_properties(
             let eff_paras = state_ctx_ref
                 .and_then(|ctx| ctx.state.paragraphs.as_deref())
                 .unwrap_or(paragraphs);
-            let eff_text = state_ctx_ref
-                .and_then(|ctx| ctx.state.text.as_deref())
-                .unwrap_or(text.as_str());
+            let state_text =
+                state_ctx_ref.and_then(|ctx| crate::states::state_plain_text(ctx.state));
+            let eff_text = state_text.as_deref().unwrap_or(text.as_str());
             if let Some(action) = show_paragraph_controls(
                 ui,
                 props,

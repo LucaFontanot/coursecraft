@@ -144,6 +144,8 @@ struct EditorApp {
     editor: Editor,
     /// One background AI call at a time, on both desktop and web.
     ai: ai::AiClient,
+    /// Editor `course_epoch` when the active course-bound AI request started.
+    ai_course_epoch: Option<u64>,
     /// One background agent check or action at a time, on the desktop.
     #[cfg(not(target_arch = "wasm32"))]
     agents: agents::AgentClient,
@@ -489,6 +491,7 @@ impl EditorApp {
         Self {
             editor,
             ai: ai::AiClient::new(),
+            ai_course_epoch: None,
             agents: agents::AgentClient::new(),
             #[cfg(not(target_arch = "wasm32"))]
             recent_previews: recent_previews::RecentPreviews::default(),
@@ -1626,6 +1629,7 @@ impl EditorApp {
             }
             EditorRequest::CancelAi(purpose) => {
                 self.ai.cancel();
+                self.ai_course_epoch = None;
                 self.editor.set_ai_cancelled(purpose);
             }
             EditorRequest::SaveAiConfig(config) => {
@@ -2454,8 +2458,17 @@ impl EditorApp {
         }
     }
 
+    fn record_ai_epoch(&mut self, purpose: &AiPurpose) {
+        self.ai_course_epoch = if purpose.is_course_bound() {
+            Some(self.editor.course_epoch())
+        } else {
+            None
+        };
+    }
+
     /// Start a background AI call with the current dialog settings.
     fn start_ai(&mut self, purpose: AiPurpose, request: ChatRequest, ctx: &egui::Context) {
+        self.record_ai_epoch(&purpose);
         let now = ctx.input(|input| input.time);
         #[cfg(not(target_arch = "wasm32"))]
         let source = self.editor.ui.ai.source;
@@ -2501,6 +2514,7 @@ impl EditorApp {
         bytes: Vec<u8>,
         ctx: &egui::Context,
     ) {
+        self.record_ai_epoch(&purpose);
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.ai.config.clone();
         let repaint_ctx = ctx.clone();
@@ -2528,6 +2542,7 @@ impl EditorApp {
         text: String,
         ctx: &egui::Context,
     ) {
+        self.record_ai_epoch(&purpose);
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.ai.config.clone();
         let repaint_ctx = ctx.clone();
@@ -2548,6 +2563,7 @@ impl EditorApp {
 
     /// Start an ElevenLabs text-to-speech call with the window's settings.
     fn start_elevenlabs_speech(&mut self, purpose: AiPurpose, text: String, ctx: &egui::Context) {
+        self.record_ai_epoch(&purpose);
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.elevenlabs.config.clone();
         let max_chars = self.editor.ui.elevenlabs.max_chars();
@@ -2573,6 +2589,7 @@ impl EditorApp {
         page_token: Option<String>,
         ctx: &egui::Context,
     ) {
+        self.record_ai_epoch(&purpose);
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.elevenlabs.config.clone();
         let repaint_ctx = ctx.clone();
@@ -2596,6 +2613,7 @@ impl EditorApp {
         voice_id: String,
         ctx: &egui::Context,
     ) {
+        self.record_ai_epoch(&purpose);
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.elevenlabs.config.clone();
         let repaint_ctx = ctx.clone();
@@ -2611,6 +2629,7 @@ impl EditorApp {
 
     /// Start the ElevenLabs model list.
     fn start_elevenlabs_models(&mut self, purpose: AiPurpose, ctx: &egui::Context) {
+        self.record_ai_epoch(&purpose);
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.elevenlabs.config.clone();
         let repaint_ctx = ctx.clone();
@@ -2627,8 +2646,21 @@ impl EditorApp {
     /// Hand a finished AI call back to the dialog, and keep polling until it
     /// arrives or the timeout drops it.
     fn poll_ai(&mut self, ctx: &egui::Context) {
+        if let Some(ep) = self.ai_course_epoch
+            && ep != self.editor.course_epoch()
+        {
+            self.ai.cancel();
+            self.ai_course_epoch = None;
+            return;
+        }
         let now = ctx.input(|input| input.time);
         if let Some((purpose, result)) = self.ai.poll(now) {
+            let epoch_mismatch = purpose.is_course_bound()
+                && self.ai_course_epoch != Some(self.editor.course_epoch());
+            self.ai_course_epoch = None;
+            if epoch_mismatch {
+                return;
+            }
             match purpose {
                 AiPurpose::Captions { .. } | AiPurpose::Speech { .. } => {
                     self.editor.set_audio_result(purpose, result);
@@ -3656,6 +3688,7 @@ impl EditorApp {
                     }
                     EditorRequest::CancelAi(purpose) => {
                         self.ai.cancel();
+                        self.ai_course_epoch = None;
                         self.editor.set_ai_cancelled(purpose);
                     }
                     EditorRequest::SaveAiConfig(_)
@@ -4004,6 +4037,7 @@ fn main() {
                     Ok(Box::new(EditorApp {
                         editor,
                         ai: ai::AiClient::new(),
+                        ai_course_epoch: None,
                         import_tx,
                         import_rx,
                         background_audio_tx,

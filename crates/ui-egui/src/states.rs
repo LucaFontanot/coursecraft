@@ -94,9 +94,18 @@ impl StatesState {
             let buf = self.edit_buffers.entry(state.name.clone()).or_default();
             buf.name = state.name.clone();
             buf.fill_hex = state.fill.as_ref().map(|c| c.0.clone()).unwrap_or_default();
-            buf.text_override = state.text.clone().unwrap_or_default();
+            buf.text_override = state_plain_text(state).unwrap_or_default();
         }
     }
+}
+
+pub(crate) fn state_plain_text(state: &StateDef) -> Option<String> {
+    if let Some(runs) = &state.runs
+        && !runs.is_empty()
+    {
+        return Some(runs.iter().map(|r| r.text.as_str()).collect());
+    }
+    state.text.clone()
 }
 
 fn show_state_color_field(
@@ -356,8 +365,9 @@ pub(crate) fn collect_pending_edits(editor: &Editor, expected_rev: u64) -> Pendi
             } else {
                 Some(buf.text_override.clone())
             };
-            if new_text != updated.text {
+            if new_text != state_plain_text(&updated) {
                 updated.text = new_text;
+                updated.runs = None;
                 changed = true;
             }
         }
@@ -766,9 +776,10 @@ pub fn show_states_section(
                             } else {
                                 Some(buf.text_override.clone())
                             };
-                            if new_text != state.text {
+                            if new_text != state_plain_text(state) {
                                 let mut updated = state.clone();
                                 updated.text = new_text;
+                                updated.runs = None;
                                 if let Ok(state_val) = serde_json::to_value(&updated) {
                                     actions.push((
                                         "object.update_state",
@@ -2013,9 +2024,10 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                             } else {
                                 Some(buf.text_override.clone())
                             };
-                            if new_text != state.text {
+                            if new_text != state_plain_text(&state) {
                                 let mut updated = state.clone();
                                 updated.text = new_text;
+                                updated.runs = None;
                                 if let Ok(state_val) = serde_json::to_value(&updated) {
                                     actions.push((
                                         "object.update_state",

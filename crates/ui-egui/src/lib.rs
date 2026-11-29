@@ -544,6 +544,21 @@ pub enum AiPurpose {
     ElevenLabsVoiceLookup,
 }
 
+impl AiPurpose {
+    /// True when the request is bound to the currently open course and must be
+    /// discarded if another course is opened before it finishes.
+    #[must_use]
+    pub fn is_course_bound(&self) -> bool {
+        matches!(
+            self,
+            Self::AltText { .. }
+                | Self::Translate { .. }
+                | Self::Captions { .. }
+                | Self::Speech { .. }
+        )
+    }
+}
+
 /// Requests returned to the application shell.
 ///
 /// The editor never touches the filesystem directly; it delegates file operations,
@@ -1551,6 +1566,8 @@ pub struct Editor {
     recent_commands: Vec<String>,
     /// Active background Course Autopilot job (non-Clone so `PublishState` stays `Clone + PartialEq`).
     pub(crate) autopilot_job: Option<publish::AutopilotJob>,
+    /// Monotonic counter incremented whenever [`Editor::replace_course`] loads a new course.
+    course_epoch: u64,
 }
 
 /// Text tone of a [`quiet_button`].
@@ -1928,11 +1945,18 @@ impl Editor {
             system_font_provider: None,
             recent_commands: Vec::new(),
             autopilot_job: None,
+            course_epoch: 0,
         };
         editor.sync_perf_profile(None);
         editor.check_revision();
         editor.refresh_audit_now();
         editor
+    }
+
+    /// Monotonic counter incremented each time [`Self::replace_course`] loads a course.
+    #[must_use]
+    pub fn course_epoch(&self) -> u64 {
+        self.course_epoch
     }
 
     /// Recently executed Command Search action ids (most recent first).
@@ -2243,6 +2267,7 @@ impl Editor {
     /// Replace the current course with a new one, resetting the session, selection,
     /// and all transient UI buffers.
     pub fn replace_course(&mut self, course: Course) {
+        self.course_epoch = self.course_epoch.wrapping_add(1);
         let first_slide = course
             .slides()
             .next()
@@ -2332,18 +2357,12 @@ impl Editor {
         if !self.ui.document.is_running() {
             self.ui.document = DocumentDialogState::default();
         }
-        if !self.ui.alt.is_running() {
-            self.ui.alt = AltTextState::default();
-        }
-        if !self.ui.captions.is_running() {
-            self.ui.captions = CaptionsState::default();
-        }
-        if !self.ui.speech.is_running() {
-            self.ui.speech = SpeechState::default();
-        }
-        if !self.ui.translate.is_running() {
-            self.ui.translate = TranslateState::default();
-        }
+        // Course-bound AI jobs belong to the previous course; reset them unconditionally
+        // so stale results from the old course cannot mutate the new one.
+        self.ui.alt = AltTextState::default();
+        self.ui.captions = CaptionsState::default();
+        self.ui.speech = SpeechState::default();
+        self.ui.translate = TranslateState::default();
         self.ui.preview_state = None;
         self.ui.editing_state = None;
         self.ui.inspector_tab = InspectorTab::Slide;

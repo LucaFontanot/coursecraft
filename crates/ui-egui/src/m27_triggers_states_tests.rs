@@ -1817,3 +1817,133 @@ fn d2_10_rapid_add_edit_delete_undo_stress_20_states() {
         after_states
     );
 }
+
+#[test]
+fn m53_b28_states_panel_text_override_clears_runs_and_updates_display() {
+    let mut course = make_base_course();
+    let r1: coursecraft_course::TextRun =
+        serde_json::from_value(serde_json::json!({ "text": "Rich " })).unwrap();
+    let r2: coursecraft_course::TextRun =
+        serde_json::from_value(serde_json::json!({ "text": "Hover" })).unwrap();
+    course.slide_mut("s1").unwrap().objects[0].states = vec![StateDef {
+        name: "hover".to_owned(),
+        runs: Some(vec![r1, r2]),
+        ..Default::default()
+    }];
+
+    let mut harness = TestHarness::new(course);
+    harness.editor.selection.slide = "s1".to_owned();
+    harness.editor.selection.object = Some("btn-start".to_owned());
+    open_states_panel(&mut harness);
+    harness.editor.ui.preview_state = Some("hover".to_owned());
+    harness.idle_frame();
+
+    assert_eq!(
+        harness
+            .editor
+            .ui
+            .states
+            .edit_buffers
+            .get("hover")
+            .map(|b| b.text_override.as_str()),
+        Some("Rich Hover")
+    );
+
+    let text_rect = harness
+        .editor
+        .ui
+        .states
+        .edit_buffers
+        .get("hover")
+        .and_then(|b| b.text_rect)
+        .expect("hover state text_rect");
+    clear_and_submit_field(&mut harness, text_rect.center(), "Plain Hover");
+
+    let hover = harness.editor.session.course.slide("s1").unwrap().objects[0]
+        .states
+        .iter()
+        .find(|s| s.name == "hover")
+        .expect("hover state");
+    assert_eq!(hover.text.as_deref(), Some("Plain Hover"));
+    assert!(
+        hover.runs.is_none(),
+        "runs must be cleared when text override changes"
+    );
+
+    // Also test clearing text when only runs is present.
+    harness.editor.run(
+        "object.patch_state",
+        serde_json::json!({
+            "slide": "s1",
+            "object": "btn-start",
+            "name": "hover",
+            "patch": {
+                "text": null,
+                "runs": [{ "text": "Only Runs" }],
+            }
+        }),
+    );
+    harness.idle_frame();
+    let text_rect = harness
+        .editor
+        .ui
+        .states
+        .edit_buffers
+        .get("hover")
+        .and_then(|b| b.text_rect)
+        .expect("hover state text_rect");
+    clear_and_submit_field(&mut harness, text_rect.center(), "");
+    let hover = harness.editor.session.course.slide("s1").unwrap().objects[0]
+        .states
+        .iter()
+        .find(|s| s.name == "hover")
+        .expect("hover state");
+    assert!(hover.text.is_none());
+    assert!(
+        hover.runs.is_none(),
+        "clearing text override must clear runs even when state.text was None"
+    );
+}
+
+#[test]
+fn m53_b28_properties_state_text_patch_clears_runs() {
+    let mut course = make_base_course();
+    let run: coursecraft_course::TextRun =
+        serde_json::from_value(serde_json::json!({ "text": "Rich Label" })).unwrap();
+    course.slide_mut("s1").unwrap().objects[0].states = vec![StateDef {
+        name: "hover".to_owned(),
+        runs: Some(vec![run]),
+        ..Default::default()
+    }];
+
+    let mut harness = TestHarness::new(course);
+    harness.editor.selection.slide = "s1".to_owned();
+    harness.editor.selection.object = Some("btn-start".to_owned());
+    harness.editor.ui.editing_state = Some(crate::StateEditSession {
+        slide_id: "s1".to_owned(),
+        object_id: "btn-start".to_owned(),
+        state_name: "hover".to_owned(),
+        selected_extra: None,
+    });
+    harness.idle_frame();
+
+    assert_eq!(harness.editor.ui.properties.button_label, "Rich Label");
+    let rect = harness
+        .editor
+        .ui
+        .properties
+        .btn_label_rect
+        .expect("btn_label_rect");
+    clear_and_submit_field(&mut harness, rect.center(), "Updated Label");
+
+    let hover = harness.editor.session.course.slide("s1").unwrap().objects[0]
+        .states
+        .iter()
+        .find(|s| s.name == "hover")
+        .expect("hover state");
+    assert_eq!(hover.text.as_deref(), Some("Updated Label"));
+    assert!(
+        hover.runs.is_none(),
+        "properties patch_state must clear runs when text changes"
+    );
+}

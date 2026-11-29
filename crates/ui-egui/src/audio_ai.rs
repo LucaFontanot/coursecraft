@@ -65,6 +65,8 @@ pub struct CaptionsState {
     pub had_captions: bool,
     /// A plain error or notice.
     pub error: Option<String>,
+    /// Editor course epoch when the request started.
+    pub course_epoch: u64,
 }
 
 impl CaptionsState {
@@ -97,6 +99,8 @@ pub struct SpeechState {
     pub playing: bool,
     /// Playback backend created while the window is open.
     pub player: Option<Box<dyn MediaBackend>>,
+    /// Editor course epoch when the request started.
+    pub course_epoch: u64,
 }
 
 impl SpeechState {
@@ -326,11 +330,14 @@ fn set_captions_result(
     slide: &str,
     result: Result<AiReply, String>,
 ) {
+    let course_epoch = editor.course_epoch;
     let state = &mut editor.ui.captions;
-    if !state.open || state.object != object || state.slide != slide {
-        return;
-    }
-    if state.phase != AudioPhase::Running {
+    if !state.open
+        || state.object != object
+        || state.slide != slide
+        || !state.is_running()
+        || state.course_epoch != course_epoch
+    {
         return;
     }
     state.phase = AudioPhase::Idle;
@@ -356,11 +363,13 @@ fn set_captions_result(
 }
 
 fn set_speech_result(editor: &mut Editor, slide: &str, result: Result<AiReply, String>) {
+    let course_epoch = editor.course_epoch;
     let state = &mut editor.ui.speech;
-    if !state.open || state.slide != slide {
-        return;
-    }
-    if state.phase != AudioPhase::Running {
+    if !state.open
+        || state.slide != slide
+        || !state.is_running()
+        || state.course_epoch != course_epoch
+    {
         return;
     }
     state.phase = AudioPhase::Idle;
@@ -561,6 +570,7 @@ pub fn show_captions_window(
 }
 
 fn start_captions(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
+    let course_epoch = editor.course_epoch;
     let state = &mut editor.ui.captions;
     state.phase = AudioPhase::Idle;
     state.error = None;
@@ -580,6 +590,7 @@ fn start_captions(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
         slide: state.slide.clone(),
     };
     let file_name = state.file_name.clone();
+    state.course_epoch = course_epoch;
     state.phase = AudioPhase::Running;
     requests.push(EditorRequest::AiTranscribe {
         purpose,
@@ -1120,6 +1131,7 @@ fn start_speech(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
         slide: editor.ui.speech.slide.clone(),
     };
     let voice = config.voice.clone();
+    editor.ui.speech.course_epoch = editor.course_epoch;
     editor.ui.speech.phase = AudioPhase::Running;
     requests.push(EditorRequest::AiSpeech {
         purpose,
@@ -1140,6 +1152,7 @@ fn start_elevenlabs_speech(editor: &mut Editor, requests: &mut Vec<EditorRequest
     let purpose = AiPurpose::Speech {
         slide: editor.ui.speech.slide.clone(),
     };
+    editor.ui.speech.course_epoch = editor.course_epoch;
     editor.ui.speech.phase = AudioPhase::Running;
     requests.push(EditorRequest::ElevenLabsSpeech { purpose, text });
 }

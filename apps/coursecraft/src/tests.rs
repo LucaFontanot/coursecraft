@@ -1910,3 +1910,33 @@ fn web_folder_import_rejects_a_name_that_cannot_be_saved() {
     let error = import_web_folder(&folder, &[]).expect_err("an unsafe name must fail");
     assert!(error.contains("can't be used"), "{error}");
 }
+
+#[test]
+fn m53_b30_host_drops_stale_course_ai_reply_after_course_epoch_changes() {
+    let mut app = test_app(None);
+    assert_eq!(app.editor.course_epoch(), 0);
+    app.record_ai_epoch(&coursecraft_ui_egui::AiPurpose::Translate { batch: 0 });
+    assert_eq!(app.ai_course_epoch, Some(0));
+
+    // Non-course-bound purposes clear ai_course_epoch.
+    app.record_ai_epoch(&coursecraft_ui_egui::AiPurpose::Outline);
+    assert_eq!(app.ai_course_epoch, None);
+
+    // Simulate a course-bound AI job in flight on course epoch 0, then open another course.
+    app.record_ai_epoch(&coursecraft_ui_egui::AiPurpose::AltText {
+        src: "a.png".to_string(),
+    });
+    assert_eq!(app.ai_course_epoch, Some(0));
+
+    let next_course = Course::from_json(HELLO_JSON).expect("valid course");
+    app.editor.replace_course(next_course);
+    assert_eq!(app.editor.course_epoch(), 1);
+
+    let ctx = egui::Context::default();
+    app.poll_ai(&ctx);
+    assert_eq!(
+        app.ai_course_epoch, None,
+        "poll_ai must clear stale ai_course_epoch after course epoch changes"
+    );
+    assert!(!app.ai.is_pending());
+}

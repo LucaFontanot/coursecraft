@@ -468,3 +468,112 @@ fn escape_closes_the_window() {
     h.idle_frame();
     assert!(!h.editor.ui.translate.open);
 }
+
+#[test]
+fn m53_b30_replace_course_resets_course_bound_ai_and_ignores_stale_replies() {
+    use crate::audio_ai::AudioPhase;
+    use crate::document::DocumentRequestState;
+    use coursecraft_ai::AiReply;
+
+    let mut h = harness(small_course());
+    assert_eq!(h.editor.course_epoch(), 0);
+    assert!(AiPurpose::Translate { batch: 0 }.is_course_bound());
+    assert!(
+        AiPurpose::AltText {
+            src: "a.png".into()
+        }
+        .is_course_bound()
+    );
+    assert!(
+        AiPurpose::Captions {
+            object: "a1".into(),
+            slide: "s1".into(),
+        }
+        .is_course_bound()
+    );
+    assert!(AiPurpose::Speech { slide: "s1".into() }.is_course_bound());
+    assert!(!AiPurpose::Outline.is_course_bound());
+    assert!(!AiPurpose::TestConnection.is_course_bound());
+
+    open(&mut h);
+    let _reqs = click_translate(&mut h);
+    let batch = h
+        .editor
+        .ui
+        .translate
+        .pending
+        .as_ref()
+        .map(|p| p.batch)
+        .unwrap_or(0);
+    assert!(h.editor.ui.translate.is_running());
+    assert_eq!(h.editor.ui.translate.course_epoch, 0);
+
+    h.editor.ui.alt.open = true;
+    h.editor.ui.alt.running = true;
+    h.editor.ui.alt.course_epoch = 0;
+
+    h.editor.ui.captions.open = true;
+    h.editor.ui.captions.slide = "s1".to_string();
+    h.editor.ui.captions.object = "a1".to_string();
+    h.editor.ui.captions.phase = AudioPhase::Running;
+    h.editor.ui.captions.course_epoch = 0;
+
+    h.editor.ui.speech.open = true;
+    h.editor.ui.speech.slide = "s1".to_string();
+    h.editor.ui.speech.phase = AudioPhase::Running;
+    h.editor.ui.speech.course_epoch = 0;
+
+    // Outline (Course from Document) is NOT course-bound and must survive replace_course.
+    h.editor.ui.document.state = DocumentRequestState::Running;
+
+    // Replace with a fresh course (which also starts at revision == 0).
+    h.editor.replace_course(small_course());
+    assert_eq!(h.editor.session.revision, 0);
+    assert_eq!(h.editor.course_epoch(), 1);
+    assert!(!h.editor.ui.translate.is_running());
+    assert!(!h.editor.ui.alt.is_running());
+    assert!(!h.editor.ui.captions.is_running());
+    assert!(!h.editor.ui.speech.is_running());
+    assert!(
+        h.editor.ui.document.is_running(),
+        "Outline request must survive replace_course"
+    );
+
+    // Late replies from epoch 0 must be ignored even if a new state is running at epoch 1 or 0.
+    h.editor.set_ai_result(
+        AiPurpose::Translate { batch },
+        Ok(ChatReply {
+            text: r#"{"translations":{}}"#.to_string(),
+            truncated: false,
+        }),
+    );
+    assert!(h.editor.pending_requests.is_empty());
+
+    h.editor.ui.captions.open = true;
+    h.editor.ui.captions.slide = "s1".to_string();
+    h.editor.ui.captions.object = "a1".to_string();
+    h.editor.ui.captions.phase = AudioPhase::Running;
+    h.editor.ui.captions.course_epoch = 0; // stale epoch
+    h.editor.set_audio_result(
+        AiPurpose::Captions {
+            object: "a1".to_string(),
+            slide: "s1".to_string(),
+        },
+        Ok(AiReply::Captions(
+            "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHi\n".to_string(),
+        )),
+    );
+    assert!(h.editor.ui.captions.vtt.is_none());
+
+    h.editor.ui.speech.open = true;
+    h.editor.ui.speech.slide = "s1".to_string();
+    h.editor.ui.speech.phase = AudioPhase::Running;
+    h.editor.ui.speech.course_epoch = 0; // stale epoch
+    h.editor.set_audio_result(
+        AiPurpose::Speech {
+            slide: "s1".to_string(),
+        },
+        Ok(AiReply::Speech(vec![1, 2, 3])),
+    );
+    assert!(h.editor.ui.speech.mp3.is_none());
+}

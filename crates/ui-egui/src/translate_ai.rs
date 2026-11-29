@@ -83,6 +83,8 @@ pub struct TranslateState {
     pub running: bool,
     /// Course revision when the run started.
     pub revision: u64,
+    /// Editor course epoch when the run started.
+    pub course_epoch: u64,
     /// True when the course changed after the run started.
     pub changed: bool,
     /// Show only rows that need attention.
@@ -104,6 +106,7 @@ impl Default for TranslateState {
             next_batch: 0,
             running: false,
             revision: 0,
+            course_epoch: 0,
             changed: false,
             only_attention: false,
             notice: None,
@@ -137,6 +140,7 @@ impl Editor {
             target_language: target,
             units,
             revision: self.session.revision,
+            course_epoch: self.course_epoch,
             ..TranslateState::default()
         };
     }
@@ -171,6 +175,7 @@ impl Editor {
             .collect();
         let queue = batch_units(&units);
         let total = queue.len();
+        let course_epoch = self.course_epoch;
         let state = &mut self.ui.translate;
         state.target_language = target;
         state.units = units;
@@ -181,6 +186,7 @@ impl Editor {
         state.next_batch = 0;
         state.running = true;
         state.revision = self.session.revision;
+        state.course_epoch = course_epoch;
         state.changed = false;
         state.notice = None;
         start_next(self);
@@ -193,7 +199,10 @@ pub fn set_result(editor: &mut Editor, batch: usize, result: Result<ChatReply, S
     let Some(pending) = editor.ui.translate.pending.clone() else {
         return;
     };
-    if !editor.ui.translate.running || pending.batch != batch {
+    if !editor.ui.translate.is_running()
+        || editor.ui.translate.course_epoch != editor.course_epoch
+        || pending.batch != batch
+    {
         return;
     }
     editor.ui.translate.pending = None;
@@ -783,6 +792,9 @@ pub fn show_translate_window(
 }
 
 fn apply_translation(editor: &mut Editor) {
+    if editor.ui.translate.course_epoch != editor.course_epoch {
+        return;
+    }
     let targets = valid_targets(editor);
     if targets.is_empty() {
         editor.ui.translate.notice = Some("There is nothing to apply yet.".to_string());
