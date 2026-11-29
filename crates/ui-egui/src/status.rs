@@ -807,11 +807,11 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
             });
     }
 
-    // PowerPoint Import Report popup window
+    // Import report popup window (PowerPoint and Storyline imports)
     if let Some(ref report) = editor.ui.pptx_import_report.clone() {
         let mut open = true;
         let mut dismissed = false;
-        Dialog::new("PowerPoint import report")
+        Dialog::new("Import report")
             .open(&mut open)
             .default_size([450.0, 220.0])
             .resizable(true)

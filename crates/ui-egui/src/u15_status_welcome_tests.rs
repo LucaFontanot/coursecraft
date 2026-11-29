@@ -565,8 +565,8 @@ fn status_and_report_dialogs_paint_sentence_case_titles() {
     h.editor.ui.pptx_import_report = Some("Imported 3 slides.".to_owned());
     h.idle_frame();
     assert!(
-        h.find_text("PowerPoint import report").is_some(),
-        "expected 'PowerPoint import report'"
+        h.find_text("Import report").is_some(),
+        "expected 'Import report'"
     );
     h.editor.ui.pptx_import_report = None;
     h.idle_frame();

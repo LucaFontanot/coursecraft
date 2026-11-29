@@ -224,7 +224,7 @@ pub const WINDOWS: &[WindowSpec] = &[
         e.ui.error_history = vec!["Could not save the file.".to_owned()];
         e.ui.show_error_history_window = true;
     }),
-    window!("pptx-report", "PowerPoint import report", |e| {
+    window!("pptx-report", "Import report", |e| {
         e.ui.pptx_import_report = Some("Imported 4 slides.".to_owned());
     }),
     window!("trigger-editor", "Trigger", open_trigger_editor),
