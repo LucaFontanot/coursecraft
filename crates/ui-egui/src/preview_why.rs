@@ -441,7 +441,7 @@ pub fn show_why_panel(
     ui.horizontal(|ui| {
         ui.label(RichText::new(tl!("Why?")).strong());
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.small_button(tl!("Clear")).clicked() {
+            if ui.button(tl!("Clear")).clicked() {
                 *clear_clicked = true;
             }
         });

@@ -137,10 +137,10 @@ fn demo_clicks(editor: &Editor) -> Vec<String> {
     };
     let mut clicked: Vec<String> = Vec::new();
     for trigger in &slide.triggers {
-        if let coursecraft_course::Event::Click { object } = &trigger.when {
-            if !clicked.contains(object) {
-                clicked.push(object.clone());
-            }
+        if let coursecraft_course::Event::Click { object } = &trigger.when
+            && !clicked.contains(object)
+        {
+            clicked.push(object.clone());
         }
     }
     let all_clickable = clicked.clone();
@@ -304,8 +304,8 @@ pub const WINDOWS: &[WindowSpec] = &[
     window!("layer-settings", "Layer", open_layer_settings_first),
     window!("why", "Why?", open_why_panel),
     window!("lms", "LMS", open_lms_panel),
-    window!("test-course", "Test course", open_test_course),
-    window!("command-search", "Search", |e| {
+    window!("test-course", "Publish course", open_test_course),
+    window!("command-search", "layer", |e| {
         e.ui.command_search.open_fresh();
         e.ui.command_search.query = "layer".to_owned();
     }),

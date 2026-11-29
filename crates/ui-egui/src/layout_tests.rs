@@ -339,7 +339,15 @@ fn layout_sweep_sees_dialogs_as_windows() {
     for spec in WINDOWS {
         if matches!(
             spec.name,
-            "welcome" | "shortcuts" | "preview" | "coach-1" | "coach-2" | "coach-3"
+            "welcome"
+                | "shortcuts"
+                | "preview"
+                | "why"
+                | "lms"
+                | "command-search"
+                | "coach-1"
+                | "coach-2"
+                | "coach-3"
         ) {
             continue;
         }

@@ -1178,6 +1178,10 @@ pub fn show_command_search(
                                 },
                             );
 
+                            row_resp.widget_info(|| {
+                                egui::WidgetInfo::labeled(egui::Role::Button, enabled, &entry.label)
+                            });
+
                             if is_selected && editor.ui.command_search.scroll_to_selected {
                                 ui.scroll_to_rect(row_rect, None);
                             }
