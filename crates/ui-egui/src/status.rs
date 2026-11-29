@@ -3,6 +3,7 @@
 use crate::Editor;
 use crate::dialog::Dialog;
 use coursecraft_course::Course;
+use coursecraft_course::logic_guard::LogicFix;
 use egui::{RichText, Ui};
 
 pub const STATUS_BAR_HEIGHT: f32 = 26.0;
@@ -614,6 +615,7 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
         }
         let mut path_to_navigate = None;
         let mut audit_to_navigate = None;
+        let mut fix_to_apply: Option<LogicFix> = None;
         let mut suggest_alt = false;
         let has_missing_alt = editor
             .ui
@@ -628,7 +630,7 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
                 if editor.ui.validation_issues.is_empty() {
                     ui.label("No validation issues found.");
                 } else {
-                    for issue in &editor.ui.validation_issues {
+                    for (idx, issue) in editor.ui.validation_issues.iter().enumerate() {
                         let color = if issue.severity == "error" {
                             p.danger
                         } else {
@@ -642,6 +644,29 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
                             .clicked()
                         {
                             path_to_navigate = Some(issue.path.clone());
+                        }
+                        if let Some(fix) = coursecraft_course::logic_guard::suggest_logic_fix(
+                            &editor.session.course,
+                            &issue.path,
+                            &issue.message,
+                        ) {
+                            let fix_label = match &fix {
+                                LogicFix::MoveTriggerBefore { .. } => tl!("Move before the jump"),
+                                LogicFix::KeepOtherLayersVisible { .. } => {
+                                    tl!("Keep other layers visible")
+                                }
+                                LogicFix::AllowBaseClicks { .. } => {
+                                    tl!("Allow clicks on base slide")
+                                }
+                            };
+                            ui.horizontal(|ui| {
+                                ui.add_space(12.0);
+                                ui.push_id(idx, |ui| {
+                                    if ui.small_button(fix_label).clicked() {
+                                        fix_to_apply = Some(fix);
+                                    }
+                                });
+                            });
                         }
                     }
                 }
@@ -760,6 +785,9 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
         if suggest_alt {
             editor.open_alt_text_dialog();
         }
+        if let Some(fix) = fix_to_apply {
+            apply_logic_fix(editor, fix);
+        }
     }
 
     // Error history popup window
@@ -802,5 +830,49 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
         if !open || dismissed {
             editor.ui.pptx_import_report = None;
         }
+    }
+}
+
+fn apply_logic_fix(editor: &mut Editor, fix: LogicFix) {
+    let applied = match fix {
+        LogicFix::MoveTriggerBefore {
+            slide,
+            layer,
+            from,
+            to,
+        } => editor
+            .run(
+                "trigger.move",
+                serde_json::json!({
+                    "slide": slide,
+                    "layer": layer,
+                    "from": from,
+                    "to": to,
+                }),
+            )
+            .is_some(),
+        LogicFix::KeepOtherLayersVisible { slide, layer } => editor
+            .run(
+                "layer.update",
+                serde_json::json!({
+                    "slide": slide,
+                    "layer": layer,
+                    "hide_other_layers": false,
+                }),
+            )
+            .is_some(),
+        LogicFix::AllowBaseClicks { slide, layer } => editor
+            .run(
+                "layer.update",
+                serde_json::json!({
+                    "slide": slide,
+                    "layer": layer,
+                    "prevent_base_clicks": false,
+                }),
+            )
+            .is_some(),
+    };
+    if applied {
+        editor.refresh_validate_only();
     }
 }

@@ -316,10 +316,40 @@ pub fn show_publish_dialog(
                 }
             } else if warnings > 0 {
                 ui.add_space(SPACE_SM);
-                ui.label(
-                    small(format!("{warnings} warning(s). You can still publish."))
+                let count_str = warnings.to_string();
+                ui.horizontal(|ui| {
+                    ui.label(
+                        small(crate::i18n::translate_with(
+                            "{count} warning(s). You can still publish.",
+                            &[("count", &count_str)],
+                        ))
                         .color(p.text_secondary),
-                );
+                    );
+                    if ui.button(tl!("Show warnings")).clicked() {
+                        editor.ui.show_validation_window = true;
+                    }
+                });
+                let warning_issues: Vec<_> = editor
+                    .ui
+                    .validation_issues
+                    .iter()
+                    .filter(|issue| issue.severity == "warning")
+                    .collect();
+                for issue in warning_issues.iter().take(3) {
+                    let path_label =
+                        crate::status::format_issue_path(&editor.session.course, &issue.path);
+                    ui.label(small(format!("{path_label} — {}", issue.message)).color(p.warning));
+                }
+                if warning_issues.len() > 3 {
+                    let extra = (warning_issues.len() - 3).to_string();
+                    ui.label(
+                        small(crate::i18n::translate_with(
+                            "+ {count} more warning(s)",
+                            &[("count", &extra)],
+                        ))
+                        .color(p.text_secondary),
+                    );
+                }
             }
 
             if !missing_media.is_empty() {

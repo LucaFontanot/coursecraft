@@ -276,6 +276,8 @@ mod m50_quiz_publish_tests;
 #[cfg(test)]
 mod m50_triggers_states_tests;
 #[cfg(test)]
+mod m51_logic_guard_ui_tests;
+#[cfg(test)]
 mod m51_why_panel_tests;
 #[cfg(test)]
 mod metafile_import_tests;
