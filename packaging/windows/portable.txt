@@ -1,0 +1,11 @@
+CourseCraft portable mode
+
+While this file sits next to coursecraft.exe, CourseCraft keeps its preferences, recent files,
+templates, version history and crash-recovery autosaves in the CourseCraftData folder beside it,
+and writes nothing to %APPDATA%. Copy the whole folder to move CourseCraft with its settings.
+
+To update, download the new -portable.zip and unpack it over this folder; CourseCraftData stays.
+
+Delete this file to use the normal per-user folder (%APPDATA%\CourseCraft) instead. If
+CourseCraftData can't be written (for example on a read-only drive), CourseCraft says so and
+uses that folder instead.
