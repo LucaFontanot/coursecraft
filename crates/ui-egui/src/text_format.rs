@@ -71,6 +71,8 @@ pub struct TextState {
     pub list: Option<ListKind>,
     pub level: Option<u8>,
     pub line_spacing: Option<f32>,
+    /// The exact or minimum line height every covered paragraph shares.
+    pub line_height: Option<coursecraft_course::LineHeight>,
     /// Text shadow; `None` where mixed.
     pub shadow: Option<bool>,
     /// The highlight colour when every character has the same one.
@@ -107,6 +109,8 @@ pub enum Change {
     /// One indent level in (`1`) or out (`-1`).
     Indent(i8),
     LineSpacing(f32),
+    /// An exact or minimum line height in slide pixels.
+    LineHeight(coursecraft_course::LineHeight),
     /// Text shadow on, or off when every target character has it.
     Shadow,
     /// A highlight colour, or `None` for No Color.
@@ -436,6 +440,10 @@ fn one_state(editor: &Editor, target: &Target) -> Option<TextState> {
         list: list.or(covered.is_empty().then_some(ListKind::None)),
         level: level.or(covered.is_empty().then_some(0)),
         line_spacing: same(&|p| p.line_spacing).or(covered.is_empty().then_some(1.0)),
+        line_height: covered
+            .first()
+            .and_then(|p| p.line_height)
+            .filter(|h| covered.iter().all(|p| p.line_height == Some(*h))),
         shadow: shadow_for_range(parts.runs, range),
         highlight: highlight_for_range(parts.runs, range),
         direction: Some(parts.style.direction),
@@ -509,6 +517,7 @@ pub fn state(editor: &Editor) -> Option<TextState> {
     let mut list = None;
     let mut level = None;
     let mut spacing = None;
+    let mut height = None;
     let mut shadow = None;
     let mut highlight = None;
     let mut direction = None;
@@ -530,6 +539,7 @@ pub fn state(editor: &Editor) -> Option<TextState> {
         merge(&mut list, s.list);
         merge(&mut level, s.level);
         merge(&mut spacing, s.line_spacing);
+        merge(&mut height, s.line_height);
         merge(&mut shadow, s.shadow);
         merge(&mut highlight, s.highlight);
         merge(&mut direction, s.direction);
@@ -552,6 +562,7 @@ pub fn state(editor: &Editor) -> Option<TextState> {
         list: list.flatten(),
         level: level.flatten(),
         line_spacing: spacing.flatten(),
+        line_height: height.flatten(),
         shadow: shadow.flatten(),
         highlight: highlight.flatten(),
         direction: direction.flatten(),
@@ -659,6 +670,7 @@ fn character_fields(change: &Change, now: &TextState, size: f32) -> Option<Json>
         | Change::List(_)
         | Change::Indent(_)
         | Change::LineSpacing(_)
+        | Change::LineHeight(_)
         | Change::ClearFormatting
         | Change::Case(_)
         | Change::NumberScheme(_)
@@ -817,6 +829,7 @@ pub fn apply(editor: &mut Editor, change: &Change) -> bool {
             Change::List(_)
             | Change::Indent(_)
             | Change::LineSpacing(_)
+            | Change::LineHeight(_)
             | Change::NumberScheme(_)
             | Change::StartAt(_) => {
                 let (first, end) = paragraph_range(target.scope, parts.text);
@@ -838,6 +851,7 @@ pub fn apply(editor: &mut Editor, change: &Change) -> bool {
                         params["level"] = json!(level.clamp(0, 4));
                     }
                     Change::LineSpacing(lines) => params["line_spacing"] = json!(lines),
+                    Change::LineHeight(height) => params["line_height"] = json!(height),
                     Change::NumberScheme(scheme) => {
                         params["list"] = json!("number");
                         params["number_scheme"] = scheme_name(*scheme);

@@ -170,7 +170,7 @@ Shown when the Course Map view tab is active.
 | Paragraph ↘ | Bullets | SS | `text.set_paragraphs` `{list}` | ✅ | toggles on the paragraphs at the selection; bullet symbols in the Text panel |
 | | Numbering | SS | `text.set_paragraphs` `{list, number_scheme, start_at}` | ✅ | split: the main part toggles; ▾ the 7 schemes with samples and Start at |
 | | Decrease / Increase Indent | S | `text.set_paragraphs` `{level}` | ✅ | levels 0–4 |
-| | Line Spacing | SS | `text.set_paragraphs` `{line_spacing}` | ✅ | ▾ 1.0–3.0 |
+| | Line Spacing | SS | `text.set_paragraphs` `{line_spacing}`, `{line_height}` | ✅ | ▾ 1.0–3.0, then Exactly and At least with a height in px |
 | | Align Left / Center / Right / Justify | T | `text.set_paragraph` `{align}` | ✅ | |
 | | Text Direction | SS | `text.set_paragraph` `{direction}` | 🟡 | ▾ Horizontal, Rotate all text 90°, Rotate all text 270°; stacked is not built |
 | | Align Text | SS | `text.set_paragraph` `{valign}` | ✅ | ▾ top / middle / bottom |

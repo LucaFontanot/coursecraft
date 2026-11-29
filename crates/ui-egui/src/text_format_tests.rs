@@ -409,3 +409,32 @@ fn weight_row_shows_and_a_weight_then_bold_round_trips() {
     let state = crate::text_format::state(&h.editor).expect("state");
     assert_eq!(state.weight, Some(700));
 }
+
+#[test]
+fn line_height_exactly_then_a_multiple_round_trips() {
+    use crate::text_format::{Change, apply, state};
+    use coursecraft_course::LineHeight;
+    let mut h = TestHarness::new(hello());
+    select_title(&mut h);
+    assert!(apply(
+        &mut h.editor,
+        &Change::LineHeight(LineHeight::Exactly(40.0))
+    ));
+    assert_eq!(
+        state(&h.editor).expect("state").line_height,
+        Some(LineHeight::Exactly(40.0))
+    );
+    assert!(apply(
+        &mut h.editor,
+        &Change::LineHeight(LineHeight::AtLeast(30.0))
+    ));
+    assert_eq!(
+        state(&h.editor).expect("state").line_height,
+        Some(LineHeight::AtLeast(30.0))
+    );
+    // A multiple from the list drops the height.
+    assert!(apply(&mut h.editor, &Change::LineSpacing(1.5)));
+    let now = state(&h.editor).expect("state");
+    assert_eq!(now.line_height, None);
+    assert_eq!(now.line_spacing, Some(1.5));
+}

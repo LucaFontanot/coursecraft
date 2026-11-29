@@ -1827,7 +1827,8 @@ fn text_menu(editor: &mut Editor, ui: &mut Ui, op: spec::TextOp) {
         }
         TextOp::LineSpacing => {
             for lines in LINE_SPACINGS {
-                let on = st.line_spacing.is_some_and(|l| (l - lines).abs() < 0.01);
+                let on = st.line_height.is_none()
+                    && st.line_spacing.is_some_and(|l| (l - lines).abs() < 0.01);
                 item(
                     ui,
                     format!("{lines:.2}")
@@ -1837,6 +1838,7 @@ fn text_menu(editor: &mut Editor, ui: &mut Ui, op: spec::TextOp) {
                     Change::LineSpacing(lines),
                 );
             }
+            line_height_menu(ui, &st, &mut picked);
         }
         TextOp::AlignText => {
             for (label, valign) in [
@@ -2031,6 +2033,59 @@ fn numbering_menu(
             }
         }
     });
+}
+
+/// Line Spacing ▾ below the multiples: Exactly… and At least…, a height in slide
+/// pixels that applies once it was edited.
+fn line_height_menu(
+    ui: &mut Ui,
+    st: &crate::text_format::TextState,
+    picked: &mut Option<crate::text_format::Change>,
+) {
+    use coursecraft_course::LineHeight;
+    ui.separator();
+    let natural = (st.size.unwrap_or(20.0) * 1.2)
+        .round()
+        .clamp(1.0, LineHeight::MAX);
+    for (label, exact) in [("Exactly", true), ("At least", false)] {
+        let id = egui::Id::unique(("ribbon_line_height", exact));
+        let current = st
+            .line_height
+            .filter(|h| matches!(h, LineHeight::Exactly(_)) == exact);
+        let edited_before = ui.ctx().data(|d| d.get_temp::<f32>(id));
+        let mut value = edited_before
+            .or(current.map(LineHeight::px))
+            .unwrap_or(natural);
+        ui.horizontal(|ui| {
+            // The kind in use reads strong.
+            let text = egui::RichText::new(tl!(label));
+            ui.label(if current.is_some() {
+                text.strong()
+            } else {
+                text
+            });
+            let resp = ui.add(
+                egui::DragValue::new(&mut value)
+                    .range(1.0..=LineHeight::MAX)
+                    .speed(0.5)
+                    .suffix(" px"),
+            );
+            if resp.changed() {
+                ui.ctx().data_mut(|d| d.insert_temp(id, value));
+            }
+            if resp.drag_stopped() || resp.lost_focus() {
+                ui.ctx().data_mut(|d| d.remove::<f32>(id));
+                if edited_before.is_some() || resp.changed() {
+                    let height = if exact {
+                        LineHeight::Exactly(value)
+                    } else {
+                        LineHeight::AtLeast(value)
+                    };
+                    *picked = Some(crate::text_format::Change::LineHeight(height));
+                }
+            }
+        });
+    }
 }
 
 /// Menu entries that mark themselves as the default choice of their menu.
