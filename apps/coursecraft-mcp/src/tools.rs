@@ -286,11 +286,15 @@ pub fn call_tool(
 
         "prove" => {
             let mut params = serde_json::Map::new();
-            if let Some(std_val) = args.get("standard").and_then(Json::as_str) {
-                params.insert("standard".to_string(), Json::String(std_val.to_string()));
+            if let Some(std_val) = args.get("standard")
+                && !std_val.is_null()
+            {
+                params.insert("standard".to_string(), std_val.clone());
             }
-            if let Some(seeds) = args.get("seeds").and_then(Json::as_u64) {
-                params.insert("seeds".to_string(), Json::from(seeds));
+            if let Some(seeds) = args.get("seeds")
+                && !seeds.is_null()
+            {
+                params.insert("seeds".to_string(), seeds.clone());
             }
             backend
                 .call("course.prove", Json::Object(params))

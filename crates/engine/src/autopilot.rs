@@ -6,7 +6,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use coursecraft_course::{Action, Course, Event, Object, Question, QuestionKind, Slide, Trigger};
+use coursecraft_course::{
+    Action, Course, Event, Object, Question, QuestionKind, Slide, SlideTarget, Trigger,
+};
 use coursecraft_logic::{Effect, Input, PlayPlan, Player, PlayerState};
 use serde::Serialize;
 
@@ -238,7 +240,7 @@ struct ActiveLearner {
     clicked_objects: BTreeMap<String, usize>,
     submitted_this_attempt: bool,
     attempts_on_slide: u32,
-    completed_via_effect: bool,
+    exited: bool,
     retried_quiz: bool,
     resume_checked: bool,
     resume_slide_title: Option<String>,
@@ -421,7 +423,7 @@ impl AutopilotRunner {
         let effects = player.handle(&Input::Start);
         self.total_steps += 1;
         lms.on_effects(&self.course, &player, &effects, 0);
-        record_effects_manual_notes(&mut self.manual_tests, &effects);
+        record_effects_manual_notes(&mut self.manual_tests, player.current_slide(), &effects);
 
         let slide_id = player
             .current_slide()
@@ -441,7 +443,7 @@ impl AutopilotRunner {
             clicked_objects: BTreeMap::new(),
             submitted_this_attempt: false,
             attempts_on_slide: 0,
-            completed_via_effect: false,
+            exited: false,
             retried_quiz: false,
             resume_checked: false,
             resume_slide_title: None,
@@ -481,6 +483,13 @@ impl AutopilotRunner {
             }
         };
 
+        // If the learner already exited on Start, finish immediately without extra LMS calls.
+        if active.exited {
+            let outcome = evaluate_finished_learner(course, &active);
+            self.active = Some(active);
+            return Some(outcome);
+        }
+
         // For Resume learner, test close_and_reopen at the midpoint slide.
         if active.kind == LearnerKind::Resume && !active.resume_checked {
             let play_len = player.play_order().len();
@@ -490,48 +499,17 @@ impl AutopilotRunner {
                 .and_then(|s| player.slide_position(&s.id))
                 .unwrap_or(0);
             if current_pos >= midpoint_idx {
-                active.resume_checked = true;
-                match active
-                    .lms
-                    .close_and_reopen(course, &player, active.elapsed_ms)
-                {
-                    Ok((resumed_state, check)) => {
-                        if !check.ok {
-                            self.active = Some(active);
-                            return Some(LearnerOutcome::Failed(check.detail));
-                        }
-                        if let Some(slide) = player.current_slide() {
-                            active.resume_slide_title = Some(slide.title.clone());
-                            active.resume_slide_number =
-                                player.slide_position(&slide.id).map(|p| p + 1);
-                        }
-                        active.state = resumed_state.clone();
-                        player = match Player::resume_trusted(course, resumed_state, &active.plan) {
-                            Ok(mut p) => {
-                                if !p.state().started {
-                                    let effects = p.handle(&Input::Start);
-                                    active.steps += 1;
-                                    self.total_steps += 1;
-                                    active
-                                        .lms
-                                        .on_effects(course, &p, &effects, active.elapsed_ms);
-                                    record_effects_manual_notes(&mut self.manual_tests, &effects);
-                                    Self::note_effects_on_active(&mut active, &effects);
-                                }
-                                p
-                            }
-                            Err(issues) => {
-                                self.active = Some(active);
-                                return Some(LearnerOutcome::Failed(format!(
-                                    "Resumed state invalid ({} issue(s)).",
-                                    issues.len()
-                                )));
-                            }
-                        };
-                    }
-                    Err(err) => {
+                match run_resume_check(
+                    course,
+                    &mut active,
+                    &player,
+                    &mut self.total_steps,
+                    &mut self.manual_tests,
+                ) {
+                    Ok(resumed_player) => player = resumed_player,
+                    Err(outcome) => {
                         self.active = Some(active);
-                        return Some(LearnerOutcome::Failed(err));
+                        return Some(outcome);
                     }
                 }
             }
@@ -544,6 +522,19 @@ impl AutopilotRunner {
                     active.pending_inputs.extend(inputs);
                 }
                 Decision::Done => {
+                    if active.kind == LearnerKind::Resume
+                        && !active.resume_checked
+                        && let Err(outcome) = run_resume_check(
+                            course,
+                            &mut active,
+                            &player,
+                            &mut self.total_steps,
+                            &mut self.manual_tests,
+                        )
+                    {
+                        self.active = Some(active);
+                        return Some(outcome);
+                    }
                     let outcome = evaluate_finished_learner(course, &active);
                     self.active = Some(active);
                     return Some(outcome);
@@ -578,8 +569,15 @@ impl AutopilotRunner {
         active
             .lms
             .on_effects(course, &player, &effects, active.elapsed_ms);
-        record_effects_manual_notes(&mut self.manual_tests, &effects);
+        record_effects_manual_notes(&mut self.manual_tests, player.current_slide(), &effects);
         Self::note_effects_on_active(&mut active, &effects);
+
+        if active.exited {
+            active.state = player.into_state();
+            let outcome = evaluate_finished_learner(course, &active);
+            self.active = Some(active);
+            return Some(outcome);
+        }
 
         let new_slide_id = player
             .current_slide()
@@ -614,8 +612,8 @@ impl AutopilotRunner {
     fn note_effects_on_active(active: &mut ActiveLearner, effects: &[Effect]) {
         for effect in effects {
             match effect {
-                Effect::Score { .. } | Effect::Completion { .. } | Effect::Exit => {
-                    active.completed_via_effect = true;
+                Effect::Exit => {
+                    active.exited = true;
                 }
                 Effect::QuestionAnswered { attempts_left, .. } => {
                     active.submitted_this_attempt = true;
@@ -718,6 +716,48 @@ pub fn prove_course(course: &Course, opts: AutopilotOptions) -> Result<Autopilot
     Ok(runner.into_report())
 }
 
+fn run_resume_check<'a>(
+    course: &'a Course,
+    active: &mut ActiveLearner,
+    player: &Player<'a>,
+    total_steps: &mut usize,
+    manual_tests: &mut Vec<ManualTestNote>,
+) -> Result<Player<'a>, LearnerOutcome> {
+    active.resume_checked = true;
+    let (resumed_state, check) = active
+        .lms
+        .close_and_reopen(course, player, active.elapsed_ms)
+        .map_err(LearnerOutcome::Failed)?;
+    if !check.ok {
+        return Err(LearnerOutcome::Failed(check.detail));
+    }
+    if let Some(slide) = player.current_slide() {
+        active.resume_slide_title = Some(slide.title.clone());
+        active.resume_slide_number = player
+            .slide_position(&slide.id)
+            .map(|p| p.saturating_add(1));
+    }
+    active.state = resumed_state.clone();
+    let mut resumed =
+        Player::resume_trusted(course, resumed_state, &active.plan).map_err(|issues| {
+            LearnerOutcome::Failed(format!(
+                "Resumed state invalid ({} issue(s)).",
+                issues.len()
+            ))
+        })?;
+    if !resumed.state().started {
+        let effects = resumed.handle(&Input::Start);
+        active.steps += 1;
+        *total_steps += 1;
+        active
+            .lms
+            .on_effects(course, &resumed, &effects, active.elapsed_ms);
+        record_effects_manual_notes(manual_tests, resumed.current_slide(), &effects);
+        AutopilotRunner::note_effects_on_active(active, &effects);
+    }
+    Ok(resumed)
+}
+
 enum Decision {
     Inputs(Vec<Input>),
     Done,
@@ -733,55 +773,44 @@ fn decide_next_inputs(
     player: &Player<'_>,
     active: &mut ActiveLearner,
 ) -> Decision {
+    if player.state().lightbox.is_some() {
+        return Decision::Inputs(vec![Input::CloseLightbox]);
+    }
     let Some(slide) = player.current_slide() else {
         return Decision::Done;
     };
 
-    // 1. Visible layer click triggers (advance, retry, hide_layer, complete, submit_results).
-    if let Some(obj_id) = find_layer_action_click(player, slide, active) {
+    // If a Fail learner's RetryQuiz button is scheduled later on the timeline, wait for it before exiting.
+    if let Some(wait_ms) = pending_retry_wait_ms(player, slide, active) {
+        return Decision::Inputs(vec![Input::Tick { ms: wait_ms }]);
+    }
+
+    // 1. Visible layer click triggers (retry, forward jump, hide_layer, complete, submit_results, exit).
+    if let Some(obj_id) = find_layer_action_click(course, player, slide, active) {
         return click_object_decision(active, obj_id);
     }
 
     // 2. Question on current slide (if not locked and not yet submitted for this attempt).
-    if let Some(question) = &slide.question
-        && !player.question_locked()
-        && !active.submitted_this_attempt
-        && active.attempts_on_slide < 3
-    {
-        if question.kind == QuestionKind::Freeform || question.correct_when.is_some() {
-            let _ = active.manual_note_slides.insert(slide.id.clone());
-            // Skip grading inputs for manual-test questions and try to advance.
-        } else {
-            let mut inputs = build_question_inputs(slide, question, active.kind.want_correct());
-            if let Some(submit_btn) = find_submit_button(player, slide) {
-                inputs.push(Input::Click { object: submit_btn });
-            } else {
-                inputs.push(Input::Submit);
-            }
-            active.submitted_this_attempt = true;
-            return Decision::Inputs(inputs);
-        }
+    if let Some(decision) = decide_question_inputs(player, slide, active) {
+        return decision;
     }
 
-    // 3. Base slide advancing click trigger (JumpToSlide, CompleteCourse, SubmitResults, ExitCourse, RetryQuiz).
+    // 3. Base slide advancing click trigger (retry, forward jump, complete, submit_results, exit).
     if !player.base_objects_hidden()
-        && let Some(obj_id) = find_base_advancing_click(player, slide, active)
+        && let Some(obj_id) = find_base_advancing_click(course, player, slide, active)
     {
         return click_object_decision(active, obj_id);
     }
 
     // 4. Interactive base/layer objects with Click triggers (e.g. tabs that unlock Next).
-    if let Some(obj_id) = find_unclicked_trigger_object(player, slide, active) {
+    if let Some(obj_id) = find_unclicked_trigger_object(course, player, slide, active) {
         return click_object_decision(active, obj_id);
     }
 
     // 5. If we are on the last slide in play order (and no timed trigger is still pending), finish cleanly.
     let elapsed = player.slide_elapsed_ms();
     let duration = player.slide_duration_ms();
-    let is_last_slide = player
-        .play_order()
-        .last()
-        .is_some_and(|last| last.id == slide.id);
+    let is_last_slide = is_on_last_slide(player, slide);
     if is_last_slide && !(has_timed_trigger(slide) && elapsed < duration) {
         return Decision::Done;
     }
@@ -795,24 +824,128 @@ fn decide_next_inputs(
     if elapsed < duration {
         if let Some(next_start) = next_object_start_ms(slide, elapsed) {
             return Decision::Inputs(vec![Input::Tick {
-                ms: next_start - elapsed,
+                ms: next_start.saturating_sub(elapsed),
             }]);
         }
         if has_timed_trigger(slide)
             || (!player.can_next() && player.effective_player().nav_available())
         {
             return Decision::Inputs(vec![Input::Tick {
-                ms: duration - elapsed,
+                ms: duration.saturating_sub(elapsed),
             }]);
         }
     }
 
-    let _ = course;
     Decision::Stuck {
         slide_id: slide.id.clone(),
         slide_title: slide.title.clone(),
         reason: "No enabled navigation, trigger, or Next button can advance from this slide."
             .to_owned(),
+    }
+}
+
+fn decide_question_inputs(
+    player: &Player<'_>,
+    slide: &Slide,
+    active: &mut ActiveLearner,
+) -> Option<Decision> {
+    let question = slide.question.as_ref()?;
+    if player.question_locked() || active.submitted_this_attempt || active.attempts_on_slide >= 3 {
+        return None;
+    }
+    if question.kind == QuestionKind::Freeform || question.correct_when.is_some() {
+        let _ = active.manual_note_slides.insert(slide.id.clone());
+        return None;
+    }
+
+    let elapsed = player.slide_elapsed_ms();
+    let needed_ms = question_ready_ms(slide, question);
+    if elapsed < needed_ms {
+        return Some(Decision::Inputs(vec![Input::Tick {
+            ms: needed_ms.saturating_sub(elapsed),
+        }]));
+    }
+
+    let mut inputs = build_question_inputs(player, slide, question, active.kind.want_correct());
+    if let Some(submit_btn) = find_submit_button(player, slide) {
+        *active
+            .clicked_objects
+            .entry(submit_btn.clone())
+            .or_insert(0) += 1;
+        inputs.push(Input::Click { object: submit_btn });
+    } else if has_click_submit_trigger(slide) {
+        // Submit button exists but is currently disabled/hidden; let other triggers run first.
+        return None;
+    } else {
+        inputs.push(Input::Submit);
+    }
+    active.submitted_this_attempt = true;
+    Some(Decision::Inputs(inputs))
+}
+
+fn question_ready_ms(slide: &Slide, question: &Question) -> u32 {
+    let mut ready = 0u32;
+    let limit = slide.duration_ms;
+    let mut consider = |obj_id: &str| {
+        if let Some(obj) = slide.objects.iter().find(|o| o.id == obj_id)
+            && obj.timing.start_ms <= limit
+        {
+            ready = ready.max(obj.timing.start_ms);
+        }
+    };
+    for trigger in &slide.triggers {
+        if !trigger.disabled
+            && matches!(trigger.action, Action::SubmitQuestion)
+            && let Event::Click { object } = &trigger.when
+        {
+            consider(object);
+        }
+    }
+    if let Some(img_id) = &question.hotspot_image {
+        consider(img_id);
+    }
+    for drag in &question.drag_items {
+        consider(&drag.item);
+        consider(&drag.target);
+    }
+    ready
+}
+
+fn has_click_submit_trigger(slide: &Slide) -> bool {
+    slide.triggers.iter().any(|t| {
+        !t.disabled
+            && matches!(t.action, Action::SubmitQuestion)
+            && matches!(t.when, Event::Click { .. })
+    })
+}
+
+fn is_on_last_slide(player: &Player<'_>, slide: &Slide) -> bool {
+    player
+        .play_order()
+        .last()
+        .is_some_and(|last| last.id == slide.id)
+}
+
+fn is_forward_jump(
+    course: &Course,
+    player: &Player<'_>,
+    slide: &Slide,
+    target: &SlideTarget,
+) -> bool {
+    let Some(cur_pos) = player.slide_position(&slide.id) else {
+        return false;
+    };
+    match target {
+        SlideTarget::Next => !is_on_last_slide(player, slide),
+        SlideTarget::Previous | SlideTarget::LastVisited => false,
+        SlideTarget::Id(id) => player.slide_position(id).is_some_and(|pos| pos > cur_pos),
+        SlideTarget::Scene(scene_id) => course
+            .scenes
+            .iter()
+            .find(|sc| sc.id == *scene_id)
+            .and_then(|sc| sc.slides.first())
+            .and_then(|first| player.slide_position(&first.id))
+            .is_some_and(|pos| pos > cur_pos),
     }
 }
 
@@ -822,7 +955,16 @@ fn click_object_decision(active: &mut ActiveLearner, obj_id: String) -> Decision
     Decision::Inputs(vec![Input::Click { object: obj_id }])
 }
 
+fn layer_elapsed_ms(player: &Player<'_>, layer_id: &str) -> u32 {
+    player
+        .state()
+        .layer_clocks
+        .get(layer_id)
+        .map_or(0, |clock| clock.ms)
+}
+
 fn find_layer_action_click(
+    course: &Course,
     player: &Player<'_>,
     slide: &Slide,
     active: &mut ActiveLearner,
@@ -831,69 +973,135 @@ fn find_layer_action_click(
         let Some(layer) = slide.layer(layer_id) else {
             continue;
         };
-        for trigger in &layer.triggers {
-            if trigger.disabled {
-                continue;
-            }
-            let Event::Click { object } = &trigger.when else {
-                continue;
-            };
-            if !can_click_object(player, &layer.objects, object, active) {
-                continue;
-            }
-            match &trigger.action {
-                Action::JumpToSlide { .. }
-                | Action::HideLayer { .. }
-                | Action::CompleteCourse { .. }
-                | Action::SubmitResults
-                | Action::ExitCourse => return Some(object.clone()),
-                Action::RetryQuiz if active.kind == LearnerKind::Fail && !active.retried_quiz => {
-                    active.retried_quiz = true;
-                    return Some(object.clone());
-                }
-                _ => {}
-            }
+        let elapsed = layer_elapsed_ms(player, layer_id);
+        if let Some(obj) = pick_advancing_click(
+            course,
+            player,
+            slide,
+            &layer.triggers,
+            &layer.objects,
+            Some(elapsed),
+            active,
+        ) {
+            return Some(obj);
         }
     }
     None
 }
 
 fn find_base_advancing_click(
+    course: &Course,
     player: &Player<'_>,
     slide: &Slide,
     active: &mut ActiveLearner,
 ) -> Option<String> {
-    for trigger in &slide.triggers {
+    pick_advancing_click(
+        course,
+        player,
+        slide,
+        &slide.triggers,
+        &slide.objects,
+        None,
+        active,
+    )
+}
+
+fn pick_advancing_click(
+    course: &Course,
+    player: &Player<'_>,
+    slide: &Slide,
+    triggers: &[Trigger],
+    objects: &[Object],
+    layer_elapsed: Option<u32>,
+    active: &mut ActiveLearner,
+) -> Option<String> {
+    let allow_hide_layer = layer_elapsed.is_some();
+    let elapsed = layer_elapsed.unwrap_or_else(|| player.slide_elapsed_ms());
+    // 1. Fail learner exercises RetryQuiz once before finishing/exiting.
+    if active.kind == LearnerKind::Fail && !active.retried_quiz {
+        for trigger in triggers {
+            if trigger.disabled {
+                continue;
+            }
+            if matches!(trigger.action, Action::RetryQuiz)
+                && let Event::Click { object } = &trigger.when
+                && can_click_object(player, objects, elapsed, object, active)
+            {
+                active.retried_quiz = true;
+                return Some(object.clone());
+            }
+        }
+    }
+
+    // 2. Prefer forward navigation, layer dismissal, or one-shot completion/results actions.
+    let mut exit_candidate: Option<String> = None;
+    for trigger in triggers {
         if trigger.disabled {
             continue;
         }
         let Event::Click { object } = &trigger.when else {
             continue;
         };
-        if !can_click_object(player, &slide.objects, object, active) {
+        if !can_click_object(player, objects, elapsed, object, active) {
             continue;
         }
+        let clicks = active.clicked_objects.get(object).copied().unwrap_or(0);
         match &trigger.action {
-            Action::JumpToSlide { .. }
-            | Action::CompleteCourse { .. }
-            | Action::SubmitResults
-            | Action::ExitCourse => return Some(object.clone()),
-            Action::RetryQuiz if active.kind == LearnerKind::Fail && !active.retried_quiz => {
-                active.retried_quiz = true;
+            Action::JumpToSlide { target } if is_forward_jump(course, player, slide, target) => {
                 return Some(object.clone());
+            }
+            Action::HideLayer { .. } if allow_hide_layer => return Some(object.clone()),
+            Action::CompleteCourse { .. } | Action::SubmitResults if clicks == 0 => {
+                return Some(object.clone());
+            }
+            Action::ExitCourse if clicks == 0 && exit_candidate.is_none() => {
+                exit_candidate = Some(object.clone());
             }
             _ => {}
         }
     }
-    None
+    exit_candidate
+}
+
+fn is_safe_exploratory_object(
+    course: &Course,
+    player: &Player<'_>,
+    slide: &Slide,
+    triggers: &[Trigger],
+    object_id: &str,
+) -> bool {
+    for trigger in triggers {
+        if trigger.disabled {
+            continue;
+        }
+        let Event::Click { object } = &trigger.when else {
+            continue;
+        };
+        if object != object_id {
+            continue;
+        }
+        match &trigger.action {
+            Action::JumpToSlide { target } if !is_forward_jump(course, player, slide, target) => {
+                return false;
+            }
+            Action::RetryQuiz
+            | Action::ReviewQuiz
+            | Action::ExitCourse
+            | Action::SubmitQuestion
+            | Action::LightboxSlide { .. } => return false,
+            _ => {}
+        }
+    }
+    true
 }
 
 fn find_unclicked_trigger_object(
+    course: &Course,
     player: &Player<'_>,
     slide: &Slide,
     active: &ActiveLearner,
 ) -> Option<String> {
-    let consider = |triggers: &[Trigger], objects: &[Object]| -> Option<String> {
+    let consider = |triggers: &[Trigger], objects: &[Object], elapsed: u32| -> Option<String> {
         for trigger in triggers {
             if trigger.disabled {
                 continue;
@@ -904,7 +1112,10 @@ fn find_unclicked_trigger_object(
             if active.clicked_objects.get(object).copied().unwrap_or(0) > 0 {
                 continue;
             }
-            if can_click_object(player, objects, object, active) {
+            if !is_safe_exploratory_object(course, player, slide, triggers, object) {
+                continue;
+            }
+            if can_click_object(player, objects, elapsed, object, active) {
                 return Some(object.clone());
             }
         }
@@ -913,25 +1124,30 @@ fn find_unclicked_trigger_object(
 
     for layer_id in player.state().visible_layers.iter().rev() {
         if let Some(layer) = slide.layer(layer_id)
-            && let Some(id) = consider(&layer.triggers, &layer.objects)
+            && let Some(id) = consider(
+                &layer.triggers,
+                &layer.objects,
+                layer_elapsed_ms(player, layer_id),
+            )
         {
             return Some(id);
         }
     }
     if !player.base_objects_hidden() {
-        return consider(&slide.triggers, &slide.objects);
+        return consider(&slide.triggers, &slide.objects, player.slide_elapsed_ms());
     }
     None
 }
 
 fn find_submit_button(player: &Player<'_>, slide: &Slide) -> Option<String> {
+    let elapsed = player.slide_elapsed_ms();
     for trigger in &slide.triggers {
         if trigger.disabled {
             continue;
         }
         if matches!(trigger.action, Action::SubmitQuestion)
             && let Event::Click { object } = &trigger.when
-            && is_object_clickable(player, &slide.objects, object)
+            && is_object_clickable(player, &slide.objects, elapsed, object)
         {
             return Some(object.clone());
         }
@@ -942,21 +1158,21 @@ fn find_submit_button(player: &Player<'_>, slide: &Slide) -> Option<String> {
 fn can_click_object(
     player: &Player<'_>,
     objects: &[Object],
+    elapsed: u32,
     id: &str,
     active: &ActiveLearner,
 ) -> bool {
     if active.clicked_objects.get(id).copied().unwrap_or(0) >= MAX_CLICKS_PER_OBJECT {
         return false;
     }
-    is_object_clickable(player, objects, id)
+    is_object_clickable(player, objects, elapsed, id)
 }
 
-fn is_object_clickable(player: &Player<'_>, objects: &[Object], id: &str) -> bool {
+fn is_object_clickable(player: &Player<'_>, objects: &[Object], elapsed: u32, id: &str) -> bool {
     let state = player.object_state(id);
     if matches!(state, Some("disabled" | "hidden")) {
         return false;
     }
-    let elapsed = player.slide_elapsed_ms();
     if let Some(obj) = objects.iter().find(|o| o.id == id) {
         return elapsed >= obj.timing.start_ms;
     }
@@ -972,6 +1188,54 @@ fn next_object_start_ms(slide: &Slide, elapsed: u32) -> Option<u32> {
         .min()
 }
 
+fn pending_retry_wait_ms(
+    player: &Player<'_>,
+    slide: &Slide,
+    active: &ActiveLearner,
+) -> Option<u32> {
+    if active.kind != LearnerKind::Fail || active.retried_quiz {
+        return None;
+    }
+    let check =
+        |triggers: &[Trigger], objects: &[Object], elapsed: u32, duration: u32| -> Option<u32> {
+            for trigger in triggers {
+                if trigger.disabled || !matches!(trigger.action, Action::RetryQuiz) {
+                    continue;
+                }
+                if let Event::Click { object } = &trigger.when
+                    && !matches!(player.object_state(object), Some("disabled" | "hidden"))
+                    && let Some(obj) = objects.iter().find(|o| o.id == *object)
+                    && obj.timing.start_ms > elapsed
+                    && obj.timing.start_ms <= duration
+                {
+                    return Some(obj.timing.start_ms.saturating_sub(elapsed));
+                }
+            }
+            None
+        };
+    for layer_id in player.state().visible_layers.iter().rev() {
+        if let Some(layer) = slide.layer(layer_id)
+            && let Some(wait) = check(
+                &layer.triggers,
+                &layer.objects,
+                layer_elapsed_ms(player, layer_id),
+                layer.duration_ms,
+            )
+        {
+            return Some(wait);
+        }
+    }
+    if !player.base_objects_hidden() {
+        return check(
+            &slide.triggers,
+            &slide.objects,
+            player.slide_elapsed_ms(),
+            player.slide_duration_ms(),
+        );
+    }
+    None
+}
+
 fn has_timed_trigger(slide: &Slide) -> bool {
     slide.triggers.iter().any(|t| {
         !t.disabled
@@ -985,7 +1249,12 @@ fn has_timed_trigger(slide: &Slide) -> bool {
     })
 }
 
-fn build_question_inputs(slide: &Slide, question: &Question, want_correct: bool) -> Vec<Input> {
+fn build_question_inputs(
+    player: &Player<'_>,
+    slide: &Slide,
+    question: &Question,
+    want_correct: bool,
+) -> Vec<Input> {
     match question.kind {
         QuestionKind::MultipleChoice | QuestionKind::TrueFalse | QuestionKind::Likert => {
             let picked = if want_correct {
@@ -1010,27 +1279,31 @@ fn build_question_inputs(slide: &Slide, question: &Question, want_correct: bool)
                 .unwrap_or_default()
         }
         QuestionKind::MultipleResponse => {
-            if want_correct {
+            let desired: BTreeSet<&str> = if want_correct {
                 question
                     .choices
                     .iter()
                     .filter(|c| c.correct)
-                    .map(|c| Input::SelectChoice {
-                        choice: c.id.clone(),
-                    })
+                    .map(|c| c.id.as_str())
                     .collect()
             } else {
                 question
                     .choices
                     .iter()
                     .find(|c| !c.correct)
-                    .map(|c| {
-                        vec![Input::SelectChoice {
-                            choice: c.id.clone(),
-                        }]
-                    })
-                    .unwrap_or_default()
-            }
+                    .map(|c| c.id.as_str())
+                    .into_iter()
+                    .collect()
+            };
+            let current = &player.state().selected;
+            question
+                .choices
+                .iter()
+                .filter(|c| desired.contains(c.id.as_str()) != current.contains(&c.id))
+                .map(|c| Input::SelectChoice {
+                    choice: c.id.clone(),
+                })
+                .collect()
         }
         QuestionKind::FillIn => {
             let text = if want_correct {
@@ -1108,6 +1381,13 @@ fn build_question_inputs(slide: &Slide, question: &Question, want_correct: bool)
                     x: wrong.x + wrong.w * 0.5,
                     y: wrong.y + wrong.h * 0.5,
                 }]
+            } else if let Some(img_id) = &question.hotspot_image
+                && let Some(obj) = slide.objects.iter().find(|o| o.id == *img_id)
+            {
+                vec![Input::HotspotClicked {
+                    x: obj.frame.x + 1.0,
+                    y: obj.frame.y + 1.0,
+                }]
             } else {
                 vec![Input::HotspotClicked { x: 0.0, y: 0.0 }]
             }
@@ -1147,6 +1427,11 @@ fn build_question_inputs(slide: &Slide, question: &Question, want_correct: bool)
 fn evaluate_finished_learner(course: &Course, active: &ActiveLearner) -> LearnerOutcome {
     let snap = active.lms.snapshot(course);
     if active.kind != LearnerKind::Fail && course.quiz.is_some() && snap.outcome == "failed" {
+        if !active.manual_note_slides.is_empty() {
+            return LearnerOutcome::NeedsManualTest(
+                "Quiz includes a freeform or variable/state-graded question.".to_owned(),
+            );
+        }
         return LearnerOutcome::Failed("Pass learner did not pass the quiz.".to_owned());
     }
     LearnerOutcome::Passed
@@ -1191,14 +1476,18 @@ fn scan_course_manual_tests(course: &Course) -> Vec<ManualTestNote> {
     notes
 }
 
-fn record_effects_manual_notes(notes: &mut Vec<ManualTestNote>, effects: &[Effect]) {
+fn record_effects_manual_notes(
+    notes: &mut Vec<ManualTestNote>,
+    slide: Option<&Slide>,
+    effects: &[Effect],
+) {
     for effect in effects {
         if matches!(effect, Effect::RunJavaScript { .. }) {
             push_unique_manual_note(
                 notes,
                 ManualTestNote {
-                    slide_id: None,
-                    slide_title: None,
+                    slide_id: slide.map(|s| s.id.clone()),
+                    slide_title: slide.map(|s| s.title.clone()),
                     reason: "Run JavaScript needs a manual test in a browser.".to_owned(),
                 },
             );

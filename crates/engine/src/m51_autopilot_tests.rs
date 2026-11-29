@@ -282,3 +282,151 @@ fn m51_s7_blank_session_course_is_provable() {
     let report = prove_course(&course, AutopilotOptions::default()).expect("prove blank");
     assert!(report.passed, "blank report: {report:?}");
 }
+
+#[test]
+fn m51_s7_delayed_submit_back_button_retry_and_exit_work_cleanly() {
+    let course: Course = serde_json::from_value(json!({
+        "schema_version": 1,
+        "id": "review-regressions",
+        "title": "Review Regressions",
+        "slide_size": { "w": 1280, "h": 720 },
+        "quiz": { "passing_percent": 80 },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Intro",
+                    "duration_ms": 2000,
+                    "objects": [
+                        { "id": "btn-go", "kind": { "type": "button", "label": "Start" }, "frame": { "x": 80, "y": 80, "w": 160, "h": 48 } }
+                    ],
+                    "triggers": [
+                        { "action": { "action": "jump_to_slide", "target": "next" }, "when": { "event": "click", "object": "btn-go" } }
+                    ]
+                },
+                {
+                    "id": "s2",
+                    "title": "Content With Back Button",
+                    "duration_ms": 2000,
+                    "objects": [
+                        { "id": "btn-back", "kind": { "type": "button", "label": "Back" }, "frame": { "x": 80, "y": 600, "w": 160, "h": 48 } },
+                        { "id": "btn-next", "kind": { "type": "button", "label": "Next" }, "frame": { "x": 1000, "y": 600, "w": 160, "h": 48 } }
+                    ],
+                    "triggers": [
+                        { "action": { "action": "jump_to_slide", "target": "previous" }, "when": { "event": "click", "object": "btn-back" } },
+                        { "action": { "action": "jump_to_slide", "target": "next" }, "when": { "event": "click", "object": "btn-next" } }
+                    ]
+                },
+                {
+                    "id": "s3",
+                    "title": "Delayed Submit Quiz",
+                    "duration_ms": 2000,
+                    "question": {
+                        "kind": "multiple_response",
+                        "prompt": "Pick both",
+                        "choices": [
+                            { "id": "a", "text": "A", "correct": true },
+                            { "id": "b", "text": "B", "correct": true },
+                            { "id": "c", "text": "C" }
+                        ],
+                        "points": 10,
+                        "attempts": 2,
+                        "correct_layer": "ok",
+                        "incorrect_layer": "no"
+                    },
+                    "objects": [
+                        {
+                            "id": "btn-submit",
+                            "kind": { "type": "button", "label": "Submit" },
+                            "frame": { "x": 80, "y": 600, "w": 160, "h": 48 },
+                            "timing": { "start_ms": 800 }
+                        }
+                    ],
+                    "layers": [
+                        {
+                            "id": "ok",
+                            "name": "Correct",
+                            "objects": [{ "id": "ok-next", "kind": { "type": "button", "label": "Next" }, "frame": { "x": 80, "y": 400, "w": 160, "h": 48 } }],
+                            "triggers": [{ "action": { "action": "jump_to_slide", "target": "next" }, "when": { "event": "click", "object": "ok-next" } }]
+                        },
+                        {
+                            "id": "no",
+                            "name": "Incorrect",
+                            "objects": [{ "id": "no-hide", "kind": { "type": "button", "label": "Try again" }, "frame": { "x": 80, "y": 400, "w": 160, "h": 48 } }],
+                            "triggers": [{ "action": { "action": "hide_layer" }, "when": { "event": "click", "object": "no-hide" } }]
+                        }
+                    ],
+                    "triggers": [
+                        { "action": { "action": "submit_question" }, "when": { "event": "click", "object": "btn-submit" } }
+                    ]
+                },
+                {
+                    "id": "s4",
+                    "title": "Results",
+                    "duration_ms": 2000,
+                    "objects": [
+                        { "id": "btn-retry", "kind": { "type": "button", "label": "Retry" }, "frame": { "x": 80, "y": 400, "w": 160, "h": 48 }, "timing": { "start_ms": 500 } },
+                        { "id": "btn-exit", "kind": { "type": "button", "label": "Exit" }, "frame": { "x": 280, "y": 400, "w": 160, "h": 48 } }
+                    ],
+                    "triggers": [
+                        { "action": { "action": "submit_results" }, "when": { "event": "timeline_starts" } },
+                        { "action": { "action": "retry_quiz" }, "when": { "event": "click", "object": "btn-retry" } },
+                        { "action": { "action": "exit_course" }, "when": { "event": "click", "object": "btn-exit" } }
+                    ]
+                }
+            ]
+        }]
+    }))
+    .expect("parse regression course");
+
+    let report = prove_course(&course, AutopilotOptions::default()).expect("prove regression");
+    assert!(
+        report.passed,
+        "expected pass: {} | violations: {:?} | stuck: {:?}",
+        report.plain_summary(),
+        report.lms_violations,
+        report.stuck_slides
+    );
+    assert_eq!(report.pass_outcome, LearnerOutcome::Passed);
+    assert_eq!(report.fail_outcome, LearnerOutcome::Passed);
+    assert!(
+        report.fail_retried,
+        "expected fail learner to exercise RetryQuiz"
+    );
+    assert!(report.lms_violations.is_empty());
+}
+
+#[test]
+fn m51_s7_run_javascript_manual_note_is_not_duplicated() {
+    let course: Course = serde_json::from_value(json!({
+        "schema_version": 1,
+        "id": "js-dedup",
+        "title": "JS Dedup",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [{
+                "id": "s1",
+                "title": "Intro",
+                "triggers": [{
+                    "action": { "action": "run_javascript", "code": "void 0;" },
+                    "when": { "event": "timeline_starts" }
+                }]
+            }]
+        }]
+    }))
+    .expect("parse js-dedup");
+
+    let report = prove_course(&course, AutopilotOptions::default()).expect("prove js-dedup");
+    assert!(report.passed);
+    assert_eq!(
+        report.manual_tests.len(),
+        1,
+        "expected single deduplicated JS manual note, got {:?}",
+        report.manual_tests
+    );
+    assert_eq!(report.manual_tests[0].slide_id.as_deref(), Some("s1"));
+}

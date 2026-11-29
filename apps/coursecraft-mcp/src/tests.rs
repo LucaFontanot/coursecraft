@@ -616,4 +616,30 @@ fn m51_s7_mcp_prove_tool_returns_report() {
             .as_str()
             .is_some_and(|s| s.contains("Pass works"))
     );
+
+    // Invalid standard and invalid seeds must be rejected, not silently ignored.
+    let invalid_msgs = vec![
+        json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "prove",
+                "arguments": { "standard": 123 }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "prove",
+                "arguments": { "seeds": -1 }
+            }
+        }),
+    ];
+    let bad_responses = run_mcp_exchange(&invalid_msgs, &mut host);
+    assert_eq!(bad_responses.len(), 2);
+    assert_eq!(bad_responses[0]["result"]["isError"], true);
+    assert_eq!(bad_responses[1]["result"]["isError"], true);
 }

@@ -608,27 +608,38 @@ fn dispatch_course_prove(id: Json, course: &Course, p_map: &serde_json::Map<Stri
     use coursecraft_engine::autopilot::{AutopilotOptions, DEFAULT_BANK_SEEDS, prove_course};
     use coursecraft_engine::pretend_lms::LmsTestStandard;
 
-    let standard = match p_map.get("standard").and_then(Json::as_str) {
-        Some("scorm12") => LmsTestStandard::Scorm12,
-        Some("scorm2004") => LmsTestStandard::Scorm2004,
-        Some("cmi5") => LmsTestStandard::Cmi5,
-        Some("xapi") => LmsTestStandard::Xapi,
-        Some(other) => {
-            return error(
-                id,
-                CODE_INVALID_PARAMS,
-                &format!("unknown standard '{other}'; expected scorm12, scorm2004, cmi5, or xapi"),
-            );
-        }
-        None => course
+    let standard = match p_map.get("standard") {
+        None | Some(Json::Null) => course
             .editor
             .last_publish
             .as_ref()
             .map(|p| LmsTestStandard::from_publish_stem(&p.standard))
             .unwrap_or_default(),
+        Some(v) => match v.as_str() {
+            Some("scorm12") => LmsTestStandard::Scorm12,
+            Some("scorm2004") => LmsTestStandard::Scorm2004,
+            Some("cmi5") => LmsTestStandard::Cmi5,
+            Some("xapi") => LmsTestStandard::Xapi,
+            Some(other) => {
+                return error(
+                    id,
+                    CODE_INVALID_PARAMS,
+                    &format!(
+                        "unknown standard '{other}'; expected scorm12, scorm2004, cmi5, or xapi"
+                    ),
+                );
+            }
+            None => {
+                return error(
+                    id,
+                    CODE_INVALID_PARAMS,
+                    "standard must be one of scorm12, scorm2004, cmi5, or xapi",
+                );
+            }
+        },
     };
     let seeds = match p_map.get("seeds") {
-        None => DEFAULT_BANK_SEEDS,
+        None | Some(Json::Null) => DEFAULT_BANK_SEEDS,
         Some(v) => match v.as_u64().and_then(|n| u32::try_from(n).ok()) {
             Some(n) => n,
             None => {
