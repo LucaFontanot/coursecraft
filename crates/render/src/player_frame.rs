@@ -1585,14 +1585,13 @@ fn strip_layout(
     options: &StripOptions,
 ) -> Option<StripLayout> {
     let StripOptions {
-        show_menu,
-        show_nav,
+        mut show_menu,
+        mut show_nav,
         can_speed,
         can_fullscreen,
-        logo_size,
+        mut logo_size,
     } = *options;
     let settings = player.effective_player();
-    let logo_width = logo_size.map_or(0.0, |size| size.x);
     let max_width = full.width() - 2.0 * STRIP_MARGIN;
     if max_width < STRIP_HEIGHT || full.height() < STRIP_HEIGHT {
         return None;
@@ -1601,7 +1600,7 @@ fn strip_layout(
     let total = player.play_order().len();
     let index = player.slide_position(&slide.id)?;
     let started = player.state().started;
-    let show_seekbox = settings.seekbar_available() && started;
+    let mut show_seekbox = settings.seekbar_available() && started;
     let info = player.seek_info();
     let title_text = player.display_text(&slide.title);
     let counter_text = format!("{} / {}", index.saturating_add(1), total);
@@ -1623,8 +1622,9 @@ fn strip_layout(
         format_ms(info.duration_ms)
     );
     let time_width = measure(ui, &widest_time, &time_font);
-    let show_captions = settings.show_captions && crate::media_driver::slide_has_captions(slide);
-    let show_volume = settings.show_volume && started;
+    let mut show_captions =
+        settings.show_captions && crate::media_driver::slide_has_captions(slide);
+    let mut show_volume = settings.show_volume && started;
 
     let mut show_title = settings.show_title;
     let mut show_counter = true;
@@ -1635,6 +1635,7 @@ fn strip_layout(
     let mut show_fullscreen = can_fullscreen && started && settings.show_fullscreen;
 
     loop {
+        let logo_width = logo_size.map_or(0.0, |size| size.x);
         let seek_width = if show_seekbox { SEEK_MIN } else { 0.0 };
         let needed = strip_width(
             started,
@@ -1659,24 +1660,31 @@ fn strip_layout(
         if needed <= max_width {
             break;
         }
-        if show_title {
-            show_title = false;
-        } else if show_counter {
-            show_counter = false;
-        } else if show_speed {
-            show_speed = false;
-        } else if show_fullscreen {
-            show_fullscreen = false;
-        } else if show_volume_slider {
-            show_volume_slider = false;
-        } else if show_time {
-            show_time = false;
-        } else if show_replay {
-            show_replay = false;
+        let dropped = [
+            &mut show_title,
+            &mut show_counter,
+            &mut show_speed,
+            &mut show_fullscreen,
+            &mut show_volume_slider,
+            &mut show_time,
+            &mut show_replay,
+            &mut show_captions,
+            &mut show_volume,
+            &mut show_seekbox,
+            &mut show_menu,
+            &mut show_nav,
+        ]
+        .into_iter()
+        .find(|flag| **flag);
+        if let Some(flag) = dropped {
+            *flag = false;
+        } else if logo_size.is_some() {
+            logo_size = None;
         } else {
-            break;
+            return None;
         }
     }
+    let logo_width = logo_size.map_or(0.0, |size| size.x);
 
     let fixed_without_seek = strip_width(
         started,
