@@ -69,9 +69,10 @@ pub use model::{
     CmpOp, Color, CompletionStatus, Condition, ConnectorStyle, Course, CropRect, Cue,
     DEFAULT_TIMER_DURATION_MS, DashStyle, Direction, DragItem, DragSpec, Easing, EditorSettings,
     Emphasis, EmphasisEffect, Event, FillStyle, FontFace, FontStyle, GlossaryEntry, Glow, Glue,
-    GradientStop, Group, Guide, HotspotRegion, HotspotShape, InOut, InputKind, LOTTIE_MAX_SPEED,
-    LOTTIE_MIN_SPEED, Layer, LineEnd, LineJoin, Link, ListKind, LmsStatus, MAX_CUES,
-    MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
+    GradientStop, Group, Guide, HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING,
+    ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
+    LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LineEnd, LineJoin, Link, ListKind, LmsStatus,
+    MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
     MAX_GRADIENT_STOPS, MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING,
     MAX_OBJECT_FRAME_SIZE, MAX_PALETTE_COLORS, MAX_RADIO_OPTIONS, MAX_SCROLL_CONTENT_HEIGHT,
     MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATES_PER_OBJECT, MAX_TEXT_STYLES,
@@ -91,13 +92,13 @@ pub use model::{
     builtin_variable_kind, clamp_letter_spacing, clamp_lottie_speed, clamp_opacity,
     clamp_panel_offset, d500, d1000, default_accent_color, default_background_color,
     default_bar_color, default_bar_text_color, default_theme_font, default_theme_text_color, fill,
-    format_timer_text, is_image_src, is_language_tag_valid, is_safe_media_path,
-    is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key, is_valid_web_entry,
-    is_valid_web_folder_path, is_valid_web_url, normalize_rotation, normalize_table_fractions,
-    path_frame_and_points, safe_clamp, safe_clamp_ord, script_unsupported, snap_to_step,
-    sort_and_repair_cues, table_cell_is_visible, table_cell_owners, table_fraction_offsets,
-    timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable,
-    web_folder_within_caps,
+    format_timer_text, icon_fill, icon_padding, is_image_src, is_language_tag_valid,
+    is_safe_media_path, is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key,
+    is_valid_web_entry, is_valid_web_folder_path, is_valid_web_url, normalize_rotation,
+    normalize_table_fractions, path_frame_and_points, safe_clamp, safe_clamp_ord,
+    script_unsupported, snap_to_step, sort_and_repair_cues, table_cell_is_visible,
+    table_cell_owners, table_fraction_offsets, timer_id_for_remaining_variable,
+    timer_remaining_seconds, timer_remaining_variable, web_folder_within_caps,
 };
 pub use outline::{
     CourseOutline, MAX_BODY_LINES, MAX_CHOICES, MAX_LINE_BYTES, MAX_OUTLINE_SLIDES, OutlineChoice,
@@ -745,6 +746,8 @@ impl Object {
 mod anim_window_tests;
 #[cfg(test)]
 mod bughunt_m25_strings;
+#[cfg(test)]
+mod icon_tests;
 #[cfg(test)]
 mod m29_state_validation_tests;
 #[cfg(test)]

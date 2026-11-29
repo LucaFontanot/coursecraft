@@ -974,6 +974,8 @@ impl PropertiesState {
                         .map_or_else(|| "#2F6FEB".into(), |fill| fill.0.clone());
                     self.path_connector = path.connector;
                 }
+                // The icon section reads the object directly (`crate::icon_ui`).
+                ObjectKind::Icon { .. } => {}
                 ObjectKind::Image { src, alt, .. } => {
                     self.image_src = edit_state
                         .and_then(|s| s.src.clone())
@@ -10082,6 +10084,7 @@ fn show_object_properties(
                 }
             });
         }
+        ObjectKind::Icon { .. } => {}
         ObjectKind::TextEntry { .. }
         | ObjectKind::Slider { .. }
         | ObjectKind::Dial { .. }

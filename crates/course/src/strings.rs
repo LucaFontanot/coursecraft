@@ -410,6 +410,7 @@ fn walk_object<S: StringSink>(
         }
         ObjectKind::Shape { text: None, .. }
         | ObjectKind::Path { .. }
+        | ObjectKind::Icon { .. }
         | ObjectKind::Audio { .. }
         | ObjectKind::Video { .. }
         | ObjectKind::Slider { .. }

@@ -1131,6 +1131,7 @@ name = "coursecraft-render"
 version = "0.7.0"
 dependencies = [
  "coursecraft-course",
+ "coursecraft-icons",
  "coursecraft-logic",
  "coursecraft-media",
  "coursecraft-playback",

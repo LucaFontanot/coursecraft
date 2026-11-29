@@ -73,30 +73,7 @@ pub(super) fn object_add(s: &mut Session, p: &Json) -> Result<Json> {
             }
             custom
         }
-        None => {
-            let prefix = match kind {
-                ObjectKind::Text { .. } => "text",
-                ObjectKind::Shape { .. } => "shape",
-                ObjectKind::Image { .. } => "image",
-                ObjectKind::Audio { .. } => "audio",
-                ObjectKind::Video { .. } => "video",
-                ObjectKind::Web { .. } => "web",
-                ObjectKind::TextEntry { .. } => "text_entry",
-                ObjectKind::Slider { .. } => "slider",
-                ObjectKind::Dial { .. } => "dial",
-                ObjectKind::Checkbox { .. } => "checkbox",
-                ObjectKind::RadioGroup { .. } => "radio",
-                ObjectKind::Marker { .. } => "marker",
-                ObjectKind::ScrollPanel { .. } => "panel",
-                ObjectKind::Timer { .. } => "timer",
-                ObjectKind::ProgressMeter { .. } => "meter",
-                ObjectKind::Lottie { .. } => "lottie",
-                ObjectKind::Button { .. } => "button",
-                ObjectKind::Path { .. } => "path",
-                ObjectKind::Table { .. } => "table",
-            };
-            fresh_id(prefix, slide.local_ids())
-        }
+        None => fresh_id(super::kind_prefix(&kind), slide.local_ids()),
     };
     let o = Object {
         id: id.clone(),

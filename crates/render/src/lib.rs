@@ -38,10 +38,13 @@ pub mod shape_geometry;
 pub mod snapshot;
 pub mod text_layout;
 pub mod ticker;
+pub mod vector_icon;
 pub mod view;
 
 #[cfg(test)]
 mod bughunt_m26_render;
+#[cfg(test)]
+mod icon_render_tests;
 #[cfg(test)]
 mod justify_tests;
 #[cfg(test)]

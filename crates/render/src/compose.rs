@@ -119,6 +119,27 @@ pub fn link_group_rect(item: &DrawItem, index: usize) -> Option<egui::Rect> {
     union
 }
 
+/// A library icon ready to draw (course-model.md › Icons).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedIcon {
+    /// SVG path data in a 24×24 box.
+    pub path: String,
+    pub even_odd: bool,
+    pub fill: egui::Color32,
+    pub outline: Option<ResolvedOutline>,
+    pub background: Option<ResolvedIconBackground>,
+}
+
+/// The shape behind an icon.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedIconBackground {
+    pub shape: coursecraft_course::IconBackgroundShape,
+    pub fill: egui::Color32,
+    pub outline: Option<ResolvedOutline>,
+    /// Fraction of the frame's shorter side, already clamped to `0..=0.4`.
+    pub padding: f32,
+}
+
 /// Resolved outline of a shape.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedOutline {
@@ -457,6 +478,8 @@ pub enum Visual {
     HotspotMarker,
     /// A drawn line, curve, freeform or connector.
     Path(ResolvedPath),
+    /// A vector icon from the icon library.
+    Icon(ResolvedIcon),
     /// A grid of rich-text cells with fills and borders.
     Table(ResolvedTable),
 }
@@ -1860,6 +1883,43 @@ fn compose_object_opts(
             default_btn_color,
             theme,
         )),
+        ObjectKind::Icon {
+            path,
+            even_odd,
+            fill,
+            outline,
+            background,
+            ..
+        } => Visual::Icon(ResolvedIcon {
+            path: path.clone(),
+            even_odd: *even_odd,
+            fill: state_overrides
+                .fill
+                .and_then(parse_color)
+                .or_else(|| parse_color(fill))
+                .unwrap_or(FALLBACK_GREY),
+            outline: match state_overrides.outline {
+                NullableOverride::Set(o) => resolve_outline(o),
+                NullableOverride::Clear => None,
+                NullableOverride::Inherit => outline.as_ref().and_then(resolve_outline),
+            },
+            background: background.as_ref().and_then(|background| {
+                let fill = parse_color(&background.fill)?;
+                let padding = if background.padding.is_finite() {
+                    background
+                        .padding
+                        .clamp(0.0, coursecraft_course::ICON_MAX_PADDING)
+                } else {
+                    coursecraft_course::icon_padding()
+                };
+                Some(ResolvedIconBackground {
+                    shape: background.shape,
+                    fill,
+                    outline: background.outline.as_ref().and_then(resolve_outline),
+                    padding,
+                })
+            }),
+        }),
         ObjectKind::Image {
             src,
             alt,

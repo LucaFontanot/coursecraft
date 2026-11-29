@@ -2200,6 +2200,94 @@ pub struct RadioOption {
     pub value: String,
 }
 
+// ---------------------------------------------------------------- library icons
+
+/// The side of the square box an icon's path is drawn in.
+pub const ICON_VIEW_BOX: f32 = 24.0;
+/// Upper bound on an icon's path data, in bytes.
+pub const ICON_MAX_PATH: usize = 64 * 1024;
+/// Upper bound on an icon's library name, in bytes.
+pub const ICON_MAX_NAME: usize = 64;
+/// Upper bound on [`IconBackground::padding`].
+pub const ICON_MAX_PADDING: f32 = 0.4;
+
+/// The default glyph colour of a new icon.
+#[must_use]
+pub fn icon_fill() -> Color {
+    Color("#1F1F1F".into())
+}
+
+/// The drawing style of a library icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IconStyle {
+    #[default]
+    Filled,
+    Outlined,
+    Round,
+    Sharp,
+}
+
+impl IconStyle {
+    /// Every style, in the library's order.
+    pub const ALL: [IconStyle; 4] = [Self::Filled, Self::Outlined, Self::Round, Self::Sharp];
+
+    /// Whether this is the default (`Filled`).
+    #[must_use]
+    pub const fn is_default(&self) -> bool {
+        matches!(self, Self::Filled)
+    }
+
+    /// The `course.json` name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Filled => "filled",
+            Self::Outlined => "outlined",
+            Self::Round => "round",
+            Self::Sharp => "sharp",
+        }
+    }
+}
+
+/// The shape behind an icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IconBackgroundShape {
+    #[default]
+    Circle,
+    Square,
+    Rounded,
+}
+
+impl IconBackgroundShape {
+    /// Every shape, in menu order.
+    pub const ALL: [IconBackgroundShape; 3] = [Self::Circle, Self::Square, Self::Rounded];
+}
+
+/// A filled shape behind an icon's glyph. It fills the frame (a circle uses the
+/// frame's shorter side), and the glyph is inset by `padding`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IconBackground {
+    #[serde(default)]
+    pub shape: IconBackgroundShape,
+    pub fill: Color,
+    /// A border around the shape. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline: Option<Outline>,
+    /// Space between the shape's edge and the glyph, as a fraction of the frame's
+    /// shorter side, `0..=0.4`. Default 0.2.
+    #[serde(default = "icon_padding")]
+    pub padding: f32,
+}
+
+/// The default [`IconBackground::padding`].
+#[must_use]
+pub fn icon_padding() -> f32 {
+    0.2
+}
+
 // ---------------------------------------------------------------- markers and panels
 
 /// The icon drawn inside a marker dot.
@@ -2802,6 +2890,29 @@ pub enum ObjectKind {
     Path {
         #[serde(flatten)]
         path: Path,
+    },
+    /// A vector icon from the bundled icon library (`coursecraft-icons`). The
+    /// object keeps its own path data, so the player draws it without the library.
+    Icon {
+        /// The library name (`arrow_forward`), used to change style or icon.
+        name: String,
+        /// The library style the path came from. Omitted when `filled`.
+        #[serde(default, skip_serializing_if = "IconStyle::is_default")]
+        style: IconStyle,
+        /// SVG path data in an [`ICON_VIEW_BOX`]-sized square, fitted into the frame.
+        path: String,
+        /// Fill the path with the even-odd rule instead of non-zero. Omitted when false.
+        #[serde(default, skip_serializing_if = "is_false")]
+        even_odd: bool,
+        /// The glyph's colour.
+        #[serde(default = "icon_fill")]
+        fill: Color,
+        /// A stroke along the glyph's edges, in slide pixels. Omitted when unset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        outline: Option<Outline>,
+        /// A shape drawn behind the glyph. Omitted when unset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        background: Option<IconBackground>,
     },
     /// A grid of rich-text cells. Column widths and row heights are fractions
     /// summing to 1, normalised on load.

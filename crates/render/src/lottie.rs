@@ -487,9 +487,9 @@ fn repeater_max_copies(repeater: &Repeater) -> u64 {
 
 // ---------------------------------------------------------------- painting
 
-struct Contour {
-    points: Vec<Pt>,
-    closed: bool,
+pub(crate) struct Contour {
+    pub(crate) points: Vec<Pt>,
+    pub(crate) closed: bool,
 }
 
 enum Frame {
@@ -697,7 +697,7 @@ impl RenderSink for EpaintSink<'_> {
     }
 }
 
-fn flatten_tolerance(affine: Affine, pixels_per_point: f32) -> f64 {
+pub(crate) fn flatten_tolerance(affine: Affine, pixels_per_point: f32) -> f64 {
     let scale = affine_scale(affine).max(1e-6);
     let pixel = if pixels_per_point.is_finite() && pixels_per_point > 0.0 {
         0.5 / f64::from(pixels_per_point)
@@ -765,7 +765,11 @@ fn shape_bbox(shape: &impl kurbo::Shape, affine: Affine) -> Option<Rect> {
     ))
 }
 
-fn flatten_shape(shape: &impl kurbo::Shape, affine: Affine, tolerance: f64) -> Vec<Contour> {
+pub(crate) fn flatten_shape(
+    shape: &impl kurbo::Shape,
+    affine: Affine,
+    tolerance: f64,
+) -> Vec<Contour> {
     let mut contours: Vec<Contour> = Vec::new();
     let mut current: Vec<Pt> = Vec::new();
     let mut total = 0usize;
@@ -861,7 +865,7 @@ fn point_in_polygon(point: Pt, poly: &[Pt]) -> bool {
 /// The result, filled with the even-odd triangulator, covers the same area as
 /// non-zero filling. Same-direction nesting is already filled by its parent;
 /// opposite-direction nesting is a hole.
-fn non_zero_contours(contours: &[Contour]) -> Vec<Vec<Pt>> {
+pub(crate) fn non_zero_contours(contours: &[Contour]) -> Vec<Vec<Pt>> {
     if contours.len() <= 1 {
         return contours
             .iter()
