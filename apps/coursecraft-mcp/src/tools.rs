@@ -79,6 +79,24 @@ pub fn all_tools() -> Vec<ToolDef> {
             }),
         },
         ToolDef {
+            name: "prove",
+            description: "Run Course Autopilot to verify pass, fail, resume, and LMS reporting.",
+            input_schema: serde_json::json!({
+                "type": "object",
+                "properties": {
+                    "standard": {
+                        "type": "string",
+                        "enum": ["scorm12", "scorm2004", "cmi5", "xapi"],
+                        "description": "LMS/LRS standard to test against (defaults to last publish standard or scorm12)"
+                    },
+                    "seeds": {
+                        "type": "integer",
+                        "description": "Number of question-bank draw seeds to test (1..=20, default 10)"
+                    }
+                }
+            }),
+        },
+        ToolDef {
             name: "simulate",
             description: "Simulate player inputs on the course and return emitted effects.",
             input_schema: serde_json::json!({
@@ -265,6 +283,19 @@ pub fn call_tool(
         "validate" => backend
             .call("course.validate", serde_json::json!({}))
             .map(as_text_content),
+
+        "prove" => {
+            let mut params = serde_json::Map::new();
+            if let Some(std_val) = args.get("standard").and_then(Json::as_str) {
+                params.insert("standard".to_string(), Json::String(std_val.to_string()));
+            }
+            if let Some(seeds) = args.get("seeds").and_then(Json::as_u64) {
+                params.insert("seeds".to_string(), Json::from(seeds));
+            }
+            backend
+                .call("course.prove", Json::Object(params))
+                .map(as_text_content)
+        }
 
         "simulate" => {
             let inputs = args

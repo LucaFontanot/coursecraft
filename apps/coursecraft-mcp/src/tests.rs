@@ -92,7 +92,7 @@ fn test_mcp_tools_list_contains_every_tool_with_schema() {
     let tools = responses[0]["result"]["tools"]
         .as_array()
         .expect("tools array");
-    assert_eq!(tools.len(), 14);
+    assert_eq!(tools.len(), 15);
 
     let expected_names = [
         "command_list",
@@ -100,6 +100,7 @@ fn test_mcp_tools_list_contains_every_tool_with_schema() {
         "command_batch",
         "course_inspect",
         "validate",
+        "prove",
         "simulate",
         "selection_get",
         "selection_set",
@@ -584,5 +585,35 @@ fn tr_14_mcp_command_list_and_run_course_set_tracking() {
             slides_viewed: Some(coursecraft_course::SlidesViewedTracking::AtLeast { count: 2 }),
             quiz: Some(coursecraft_course::QuizTracking { slide: None }),
         }
+    );
+}
+
+#[test]
+fn m51_s7_mcp_prove_tool_returns_report() {
+    let raw = include_str!("../../../examples/hello-course/course.json");
+    let course: Course = serde_json::from_str(raw).expect("parse hello-course");
+    let mut host = HeadlessHost::new(Session::new(course), None);
+
+    let messages = vec![json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "prove",
+            "arguments": {}
+        }
+    })];
+
+    let responses = run_mcp_exchange(&messages, &mut host);
+    assert_eq!(responses.len(), 1);
+    let res = &responses[0]["result"];
+    assert!(res["isError"].is_null() || res["isError"] == false);
+    let text = res["content"][0]["text"].as_str().expect("prove text");
+    let report: Json = serde_json::from_str(text).expect("parse prove json");
+    assert_eq!(report["passed"], true);
+    assert!(
+        report["plain_summary"]
+            .as_str()
+            .is_some_and(|s| s.contains("Pass works"))
     );
 }

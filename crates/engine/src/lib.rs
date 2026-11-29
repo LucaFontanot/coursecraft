@@ -14,6 +14,7 @@
     clippy::unreachable
 )]
 
+pub mod autopilot;
 mod commands;
 mod connectors;
 #[allow(dead_code)]
@@ -935,6 +936,8 @@ mod m27_all_commands_undo_tests;
 mod m29_state_commands_tests;
 #[cfg(test)]
 mod m39_t_tests;
+#[cfg(test)]
+mod m51_autopilot_tests;
 #[cfg(test)]
 mod m51_pretend_lms_tests;
 #[cfg(test)]
