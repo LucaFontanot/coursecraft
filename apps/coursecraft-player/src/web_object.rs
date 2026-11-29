@@ -236,14 +236,28 @@ fn install_guarded(
 
 const MAX_JS_INPUTS: usize = 1024;
 
-fn push_capped_input(inputs: &mut Vec<Input>, warned: &std::cell::Cell<bool>, input: Input) {
-    if inputs.len() < MAX_JS_INPUTS {
-        inputs.push(input);
-    } else if !warned.replace(true) {
+fn push_capped_input(
+    inputs: &std::cell::RefCell<Vec<Input>>,
+    warned: &std::cell::Cell<bool>,
+    input: Input,
+) -> bool {
+    let accepted = {
+        let Ok(mut list) = inputs.try_borrow_mut() else {
+            return false;
+        };
+        if list.len() < MAX_JS_INPUTS {
+            list.push(input);
+            true
+        } else {
+            false
+        }
+    };
+    if !accepted && !warned.replace(true) {
         warn(&format!(
             "CourseCraft: script exceeded {MAX_JS_INPUTS} follow-up calls; extra calls were ignored"
         ));
     }
+    accepted
 }
 
 /// Run author JavaScript with the `CourseCraft` helper and return the variable
@@ -334,15 +348,17 @@ pub fn run_javascript(player: &Player<'_>, code: &str) -> Vec<Input> {
                 ));
                 return JsValue::UNDEFINED;
             };
-            values_set.borrow_mut().insert(name.clone(), value.clone());
-            push_capped_input(
-                &mut inputs_set.borrow_mut(),
+            if push_capped_input(
+                &inputs_set,
                 &warned_set,
                 Input::SetVariable {
-                    variable: name,
-                    value,
+                    variable: name.clone(),
+                    value: value.clone(),
                 },
-            );
+            ) && let Ok(mut map) = values_set.try_borrow_mut()
+            {
+                map.insert(name, value);
+            }
             JsValue::UNDEFINED
         },
     );
@@ -352,11 +368,7 @@ pub fn run_javascript(player: &Player<'_>, code: &str) -> Vec<Input> {
     let warned_jump = std::rc::Rc::clone(&warned_cap);
     let jump = Closure::<dyn FnMut(JsValue) -> JsValue>::new(move |slide: JsValue| {
         if let Some(slide) = slide.as_string() {
-            push_capped_input(
-                &mut inputs_jump.borrow_mut(),
-                &warned_jump,
-                Input::Jump { slide },
-            );
+            let _ = push_capped_input(&inputs_jump, &warned_jump, Input::Jump { slide });
         } else {
             warn("CourseCraft.jump: the slide id must be a string");
         }

@@ -1868,6 +1868,10 @@ mod tests {
         );
 
         assert_eq!(dispatches, MAX_FOLLOWUP_DISPATCHES + 1);
+        assert_eq!(
+            player.value("v"),
+            Some(coursecraft_course::Value::Number(65.0))
+        );
         assert_eq!(warnings.len(), 1, "expected 1 warning, got {warnings:?}");
         assert!(warnings[0].contains("loop limit"));
     }
@@ -1937,6 +1941,10 @@ mod tests {
         );
 
         assert_eq!(dispatches, MAX_FOLLOWUP_DISPATCHES + 1);
+        assert_eq!(
+            player.value("v"),
+            Some(coursecraft_course::Value::Number(64.0))
+        );
         assert_eq!(warnings.len(), 1, "expected 1 warning, got {warnings:?}");
         assert!(warnings[0].contains("loop limit"));
     }
