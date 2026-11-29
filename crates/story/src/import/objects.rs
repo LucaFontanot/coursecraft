@@ -617,7 +617,8 @@ pub(crate) fn text_insets(el: &Item) -> Option<Value> {
     if n_f32(&loc.t)? > n_f32(&loc.b)? {
         (t, bt) = (t + h, bt + h);
     }
-    let ins = [l, t, w - r, h - bt];
+    let mut ins = [l, t, w - r, h - bt];
+    stale_far_sides(el, &mut ins);
     let ok = ins
         .iter()
         .all(|v| v.is_finite() && (0.0..=2_000.0).contains(v))
@@ -627,6 +628,34 @@ pub(crate) fn text_insets(el: &Item) -> Option<Value> {
     ok.then(|| {
         json!({ "left": round(ins[0]), "top": round(ins[1]), "right": round(ins[2]), "bottom": round(ins[3]) })
     })
+}
+
+/// Corrects the right and bottom insets of `bounds` measured before the object
+/// was resized. `bounds` is `textMargin` plus `margins`; when its left (top) side
+/// still matches those but its right (bottom) does not, the far side is stale and
+/// the margins give it. A shape's own text area moves both sides, so it is kept.
+fn stale_far_sides(el: &Item, ins: &mut [f32; 4]) {
+    let Some(tm) = el.child("textMargin") else {
+        return;
+    };
+    let margins = el.child("margins");
+    let side = |name: &str| {
+        let m = tm.attr(name).and_then(|v| v.parse::<f32>().ok())?;
+        let extra = margins
+            .and_then(|e| e.attr(name))
+            .and_then(|v| v.parse::<f32>().ok())
+            .unwrap_or(0.0);
+        let v = m + extra;
+        (m >= 0.0 && v.is_finite()).then_some(v)
+    };
+    for (near, far, ni, fi) in [("l", "r", 0, 2), ("t", "b", 1, 3)] {
+        if let (Some(n), Some(f)) = (side(near), side(far))
+            && (ins[ni] - n).abs() < 0.5
+            && (ins[fi] - f).abs() >= 0.5
+        {
+            ins[fi] = f;
+        }
+    }
 }
 
 /// `loc@l,t,r,b`, unset sides read as 0.
@@ -1085,8 +1114,12 @@ fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &str) -> Opt
     let mut m = Map::new();
     m.insert("type".into(), json!(kind));
     m.insert("src".into(), json!(src));
-    m.insert("autoplay".into(), json!(true));
-    if let Some(props) = el.child("sndProps")
+    // `advMode="user"` starts the media only from a trigger; any other value plays
+    // it when its timeline start is reached.
+    let props = el.child("sndProps");
+    let on_trigger = props.and_then(|p| p.attr("advMode")) == Some("user");
+    m.insert("autoplay".into(), json!(!on_trigger));
+    if let Some(props) = props
         && let Some(v) = num(props, "volume")
     {
         let v = (v / 100.0).clamp(0.0, 1.0);
@@ -1400,6 +1433,31 @@ mod tests {
         assert_eq!(ins["left"], 35.0);
         assert_eq!(ins["right"], 10.0);
         assert!(!no_wrap(&el), "shapes always wrap");
+    }
+
+    #[test]
+    fn text_bounds_left_from_a_smaller_size_take_their_far_sides_from_the_margins() {
+        // Widened from 300 to 500 px: `bounds` still ends 30 px before the old
+        // right edge, the margins give the new one. An oval's own text area
+        // insets both sides and is kept.
+        let stale = parse(
+            br#"<roundRect><loc l="90" t="460" r="590" b="560" /><textMargin l="30" t="-1" r="30" b="-1" /><bounds l="30" t="5" r="270" b="95" /><margins l="0" t="0" r="0" b="0" /></roundRect>"#,
+        )
+        .unwrap();
+        let ins = text_insets(&stale).unwrap();
+        assert_eq!(
+            (ins["left"].as_f64(), ins["right"].as_f64()),
+            (Some(30.0), Some(30.0))
+        );
+        assert_eq!(
+            (ins["top"].as_f64(), ins["bottom"].as_f64()),
+            (Some(5.0), Some(5.0))
+        );
+        let oval = parse(
+            br#"<oval><loc l="0" t="0" r="200" b="200" /><textMargin l="10" t="5" r="10" b="5" /><bounds l="39" t="34" r="161" b="166" /></oval>"#,
+        )
+        .unwrap();
+        assert_eq!(text_insets(&oval).unwrap()["right"].as_f64(), Some(39.0));
     }
 
     #[test]

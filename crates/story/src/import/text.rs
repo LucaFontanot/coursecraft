@@ -647,15 +647,22 @@ fn read_contents(
         );
         let pieces_before = pieces.len();
         let ends_paragraph = one_paragraph_each && last_blocks.contains(&bi);
+        // A drawn shape's block that names a text style or a line rule of its own
+        // ends like a text box's; a plain one keeps its trailing break.
+        let ends_like_text_box = normal_paragraphs
+            || bstyle.is_some_and(|s| {
+                raw(&s.style_key).is_some() || raw(&s.line_spacing_rule).is_some()
+            });
         let has_text = |s: &&Span| raw(&s.text).is_some_and(|t| !t.is_empty());
         let last_span = block.all::<Span>().filter(has_text).count();
         for (si, span) in block.all::<Span>().filter(has_text).enumerate() {
             let mut text = raw(&span.text).unwrap_or_default();
             // A break ending a paragraph's text is the paragraph's own end in a
-            // text box, drawn as no extra line; a drawn shape draws it as an
-            // empty line.
+            // text box, drawn as no extra line; a plain block in a drawn shape
+            // draws it as an empty line. A break that is a span of its own is an
+            // empty line in both.
             if si + 1 == last_span
-                && (ends_paragraph || (normal_paragraphs && bi + 1 < block_count))
+                && (ends_paragraph || (ends_like_text_box && bi + 1 < block_count))
             {
                 let trimmed = text.trim_end_matches(['\n', '\r', '\u{b}']);
                 if ends_paragraph || !trimmed.is_empty() {

@@ -54,7 +54,7 @@ common). Objects store `loc@l,t,r,b` (absolute rectangle on the
 slide), `sldSz@w,h` (the slide size they were placed on) and `bounds@l,t,r,b` (the drawn box relative
 to `loc`, inset for text and outlines 🟡). For text, `bounds` is the text area: `margins` plus
 `textMargin`, where a `-1` `textMargin` is the default 10 px across and 5 px down ✅, so the
-padding on each side is `bounds@l`, `bounds@t`, `w − bounds@r` and `h − bounds@b`. `rot` is the rotation in degrees 🟡. Mapping to
+padding on each side is `bounds@l`, `bounds@t`, `w − bounds@r` and `h − bounds@b`. `bounds` is not always updated when the object is resized: a far side may still sit where the old size put it, while `textMargin` and `margins` give the right padding 🟡. `rot` is the rotation in degrees 🟡. Mapping to
 `course.json`: `x = l`, `y = t`, `w = r − l`, `h = b − t`, scaled if the project size differs from
 the CourseCraft course size.
 
@@ -80,7 +80,7 @@ The element name is the object kind; `typeName` refines it (empty for most).
 | `group` | group record: members are **siblings** in the same `shapeLst`, carry `parentG` → the group and keep absolute `loc`; the group lists them in `childLst › g` | ✅ |
 | `pic` | picture: `assetG` → media library, `alt`, `picFormat` (crop `sourceRect`, tile, brightness, contrast, recolour), `blend` | ✅ |
 | `char` | illustrated or photo character: a picture whose `assetG` points at the pose image; poses and expressions are states | 🟡 |
-| `sound`, `tts` | audio object (`tts` = generated from text); `assetG` → `audio` entry; `sndProps@volume,mute,loop,playAll,advMode`; usually placed off the slide (negative `loc`) | ✅ |
+| `sound`, `tts` | audio object (`tts` = generated from text); `assetG` → `audio` entry; `sndProps@volume,mute,loop,playAll,advMode` (`advMode="user"`: starts only from a trigger, `auto`: plays on the timeline 🟡); usually placed off the slide (negative `loc`) | ✅ |
 | `video` | video object; `assetG` → `video` entry (MP4, with `userState@w,h`) | 🟡 |
 | `table` | table: `prstGeom/tableShapeRenderer`, inner `table@bandedRows,headerRow` › `columns/tableColumn@width` and `rows/tableRow@height` › `cells/tableCell` (`text` document, `rowSpan`, `columnSpan`, `horizontalMerge`, `verticalMerge`) with a `style` holding `background/fillColor`, four `*Border@dashType,weight` edges with a `themeColor`, `margins` and `@verticalAlign`; every cell stores its look explicitly | ✅ |
 | `textEntry` | text field: `createVarG` → the text variable it writes, `multi`, `numeric`, `maxLength`, placeholder in `plain` | ✅ |
@@ -300,7 +300,7 @@ question and kept in sync by the tool 🟡), `edit`, `group`, `copiedG`. Each ho
 | `slide`, `scene`, `sldLayer` | targets: `slide@jumpG` → slide, `sldLayer@showG` / `@hideG` → layer |
 | `shape` | state change and state conditions (`setStateName`, `stateName`, `stateLst`, drag-drop, hover, intersect lists) |
 | `other` | variable ops (`varG` target, `op` such as `ass` = assign or `add`, `useVar`, `varVal1`, `dblVal`, `boolVal`), `moveG` + `motionPathG`, `animationG`, `varChangeG`, URL `open`, `email`, `js` (JavaScript source), `time` + `cuePoint` (event time), random range |
-| `interaction@submitG`, `audio@playG`, `frame@actionG` | submit target, media to play, player-frame button |
+| `interaction@submitG`, `audio@playG` / `@pauseG` / `@stopG`, `frame@actionG` | submit target, media to play / pause / stop (an `audio` element may keep stale references for the other actions: the one matching `@action` names the target ✅), player-frame button |
 | `SeekTimeline`, `video`, `audio`, `interaction`, `clickLst`, `frame` | media, timeline and interaction targets |
 
 `condLst/trigCond` holds conditions: `op` (`eq`, `noteq`, `lt`, `lte`, `gt`, `gte`, `btw` (between

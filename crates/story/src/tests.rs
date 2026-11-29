@@ -1493,3 +1493,58 @@ fn shape_line_breaks_keep_their_paragraph_look_and_plain_state_copies_keep_the_b
         "a copy holding plain text only keeps the base look: {hover}"
     );
 }
+
+#[test]
+fn audio_started_by_triggers_waits_and_media_actions_name_their_own_target() {
+    // `advMode="user"`: the audio waits for a trigger. The pause action's
+    // element keeps a stale reference for play and stop; `pauseG` names its target.
+    let shapes = format!(
+        r#"<tts g="narration" name="Narration" assetG="{ASSET}"><loc l="-40" t="0" r="-10" b="30" /><sndProps volume="100" advMode="user" /></tts>
+  <sound g="music" name="Music" assetG="{ASSET}"><loc l="-40" t="40" r="-10" b="70" /><sndProps volume="100" advMode="auto" /></sound>
+  <oval g="mute" name="Mute"><loc l="0" t="0" r="50" b="50" /><trigLst>
+    <trig type="user"><data event="OnClick" action="pauseMedia" actSubType="audio"><audio playG="gone" stopG="gone" pauseG="narration" /></data></trig>
+    <trig type="user"><data event="OnClick" action="playMedia" actSubType="audio"><audio playG="music" pauseG="narration" /></data></trig>
+  </trigLst></oval>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let slide = &c["scenes"][0]["slides"][0];
+    let objects = slide["objects"].as_array().unwrap();
+    let by_name = |n: &str| {
+        objects
+            .iter()
+            .find(|o| o["name"] == n)
+            .unwrap_or_else(|| panic!("{n}: {objects:?}"))
+    };
+    assert_eq!(by_name("Narration")["kind"]["autoplay"], false);
+    assert_eq!(by_name("Music")["kind"]["autoplay"], true);
+    let narration = by_name("Narration")["id"].clone();
+    let music = by_name("Music")["id"].clone();
+    let actions: Vec<_> = slide["triggers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| (t["action"]["action"].clone(), t["action"]["object"].clone()))
+        .collect();
+    assert_eq!(
+        actions,
+        vec![
+            (serde_json::json!("pause_media"), narration),
+            (serde_json::json!("play_media"), music)
+        ]
+    );
+}
+
+#[test]
+fn a_shape_paragraph_with_its_own_line_rule_or_style_ends_like_a_text_box() {
+    let body = esc(
+        r#"<Document><Content><Block><Style StyleKey="H2" /><Span Text="Title&#xA;"><Style FontSize="14" /></Span></Block><Block><Style LineSpacingRule="Multiple" LineSpacing="21" /><Span Text="Body&#xA;"><Style FontSize="10" /></Span></Block><Block><Span Text="End"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<snipDiagCorner g="r" name="Card"><loc l="0" t="0" r="400" b="300" /><text>{body}</text></snipDiagCorner>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let text = &c["scenes"][0]["slides"][0]["objects"][0]["kind"]["text"];
+    assert_eq!(text["text"], "Title\nBody\nEnd");
+}

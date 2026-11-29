@@ -436,16 +436,16 @@ fn action_json(
             json!({ "action": "move_on_path", "object": path.0, "path": path.1 })
         }
         DataAction::PlayMedia | DataAction::PauseMedia => {
-            let obj = object_ref(scx, media_target(data), "media action")?;
-            let tag = if *kind == DataAction::PlayMedia {
-                "play_media"
+            let (tag, attr) = if *kind == DataAction::PlayMedia {
+                ("play_media", "playG")
             } else {
-                "pause_media"
+                ("pause_media", "pauseG")
             };
+            let obj = object_ref(scx, media_target(data, attr), "media action")?;
             json!({ "action": tag, "object": obj })
         }
         DataAction::Unlisted(a) if a == "stopMedia" => {
-            let obj = object_ref(scx, media_target(data), "media action")?;
+            let obj = object_ref(scx, media_target(data, "stopG"), "media action")?;
             json!({ "action": "stop_media", "object": obj })
         }
         DataAction::PauseTimeline => json!({ "action": "pause_timeline" }),
@@ -483,17 +483,24 @@ fn action_json(
     Ok(v)
 }
 
-/// The media object a play / pause / stop action names: the first reference in its
-/// `audio` or `video` element. `stopG` is in neither type, so they are read by name.
-fn media_target(data: &Data) -> Option<&str> {
-    ["audio", "video"]
-        .into_iter()
-        .filter_map(|child| elements(&data.children).find(|e| e.local() == child))
-        .find_map(|el| {
+/// The media object a play / pause / stop action names: `attr` (the reference for
+/// that action) in its `audio` or `video` element, else the first reference there.
+/// An element keeps stale references for the other actions, left from an earlier
+/// choice in the editor, so the action's own one wins. `stopG` is in neither type,
+/// so they are read by name.
+fn media_target<'a>(data: &'a Data, attr: &str) -> Option<&'a str> {
+    let refs = || {
+        ["audio", "video"]
+            .into_iter()
+            .filter_map(|child| elements(&data.children).find(|e| e.local() == child))
+    };
+    refs().find_map(|el| guid(el, attr)).or_else(|| {
+        refs().find_map(|el| {
             ["playG", "pauseG", "stopG"]
                 .into_iter()
-                .find_map(|attr| guid(el, attr))
+                .find_map(|a| guid(el, a))
         })
+    })
 }
 
 fn set_variable(cx: &mut Ctx<'_>, other: Option<&Other>) -> Res<Value> {
