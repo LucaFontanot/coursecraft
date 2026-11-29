@@ -6,6 +6,9 @@
 //! limits. Text is deliberately not rendered: the build has no
 //! text feature, so no system font is ever loaded.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use resvg::tiny_skia::Pixmap;
 use resvg::usvg::{self, ImageHrefResolver, ImageKind, Options, Tree};
 
@@ -17,21 +20,42 @@ pub const MAX_SVG_BYTES: usize = 5 * 1024 * 1024;
 /// Largest number of elements/nodes accepted in one SVG.
 pub const MAX_SVG_ELEMENTS: usize = 20_000;
 
-/// Parse options that forbid external file and network references.
-fn options() -> Options<'static> {
+/// Parse options that forbid external file and network references, cap
+/// cumulative embedded raster bytes, and reject nested SVG data URLs.
+fn options(limits: &Limits) -> Options<'static> {
+    let used_bytes = Arc::new(AtomicU64::new(0));
+    let limits = Limits {
+        max_width: limits.max_width,
+        max_height: limits.max_height,
+        max_decoded_bytes: limits.max_decoded_bytes,
+    };
     Options {
         resources_dir: None,
         image_href_resolver: ImageHrefResolver {
             // Data URLs (inline raster images) are decoded in memory, and
-            // only when their stated size is within the decode limits.
-            resolve_data: Box::new(|mime, data, options| {
-                let kind = (ImageHrefResolver::default_data_resolver())(mime, data, options)?;
-                match &kind {
-                    ImageKind::PNG(bytes)
-                    | ImageKind::JPEG(bytes)
-                    | ImageKind::GIF(bytes)
-                    | ImageKind::WEBP(bytes) => raster_within_limits(bytes).then_some(kind),
-                    ImageKind::SVG(_) => Some(kind),
+            // only when their stated size fits within the per-image and
+            // cumulative decode limits. Nested SVGs are rejected before
+            // usvg's default resolver can parse them.
+            resolve_data: Box::new(move |mime, data, _options| {
+                if mime.eq_ignore_ascii_case("image/svg+xml") {
+                    return None;
+                }
+                let (format, decoded) = raster_format_and_bytes(data.as_slice(), &limits)?;
+                let within_budget = used_bytes
+                    .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                        let next = current.checked_add(decoded)?;
+                        (next <= limits.max_decoded_bytes).then_some(next)
+                    })
+                    .is_ok();
+                if !within_budget {
+                    return None;
+                }
+                match format {
+                    image::ImageFormat::Png => Some(ImageKind::PNG(data)),
+                    image::ImageFormat::Jpeg => Some(ImageKind::JPEG(data)),
+                    image::ImageFormat::Gif => Some(ImageKind::GIF(data)),
+                    image::ImageFormat::WebP => Some(ImageKind::WEBP(data)),
+                    _ => None,
                 }
             }),
             // Any path or URL is refused: usvg never reads a file or the network.
@@ -41,28 +65,39 @@ fn options() -> Options<'static> {
     }
 }
 
-/// Whether an embedded raster image's header states a size the decoder may
-/// allocate (the default [`Limits`]). Unreadable headers are refused.
-fn raster_within_limits(bytes: &[u8]) -> bool {
-    let limits = Limits::default();
-    let Ok(reader) = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format()
-    else {
-        return false;
-    };
-    let Ok((width, height)) = reader.into_dimensions() else {
-        return false;
-    };
-    width > 0
-        && height > 0
-        && width <= limits.max_width
-        && height <= limits.max_height
-        && u64::from(width)
-            .saturating_mul(u64::from(height))
-            .saturating_mul(4)
-            <= limits.max_decoded_bytes
+/// Inspect an embedded raster image's header and return its format and decoded
+/// RGBA byte size when within `limits`. Unreadable or non-raster inputs return
+/// `None`.
+fn raster_format_and_bytes(bytes: &[u8], limits: &Limits) -> Option<(image::ImageFormat, u64)> {
+    let reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let format = reader.format()?;
+    if !matches!(
+        format,
+        image::ImageFormat::Png
+            | image::ImageFormat::Jpeg
+            | image::ImageFormat::Gif
+            | image::ImageFormat::WebP
+    ) {
+        return None;
+    }
+    let (width, height) = reader.into_dimensions().ok()?;
+    if width == 0 || height == 0 || width > limits.max_width || height > limits.max_height {
+        return None;
+    }
+    let decoded = u64::from(width)
+        .saturating_mul(u64::from(height))
+        .saturating_mul(4);
+    (decoded > 0 && decoded <= limits.max_decoded_bytes).then_some((format, decoded))
 }
 
-fn parse(bytes: &[u8]) -> Result<Tree, MediaError> {
+#[cfg(test)]
+fn raster_within_limits(bytes: &[u8]) -> bool {
+    raster_format_and_bytes(bytes, &Limits::default()).is_some()
+}
+
+fn parse(bytes: &[u8], limits: &Limits) -> Result<Tree, MediaError> {
     if bytes.len() > MAX_SVG_BYTES {
         return Err(MediaError::SvgTooLarge {
             bytes: bytes.len(),
@@ -72,7 +107,7 @@ fn parse(bytes: &[u8]) -> Result<Tree, MediaError> {
     if bytes.is_empty() {
         return Err(MediaError::Unsupported);
     }
-    let tree = Tree::from_data(bytes, &options()).map_err(map_parse_error)?;
+    let tree = Tree::from_data(bytes, &options(limits)).map_err(map_parse_error)?;
     let count = count_nodes(&tree);
     if count > MAX_SVG_ELEMENTS {
         return Err(MediaError::SvgTooComplex {
@@ -116,7 +151,7 @@ fn count_nodes(tree: &Tree) -> usize {
 /// Returns `None` for oversized, malformed or dimensionless SVGs.
 #[must_use]
 pub fn svg_natural_size(bytes: &[u8]) -> Option<(f32, f32)> {
-    let tree = parse(bytes).ok()?;
+    let tree = parse(bytes, &Limits::default()).ok()?;
     let size = tree.size();
     let (width, height) = (size.width(), size.height());
     if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 {
@@ -140,7 +175,7 @@ pub fn decode_svg(
     target_px: (u32, u32),
     limits: &Limits,
 ) -> Result<Rgba8Image, MediaError> {
-    let tree = parse(bytes)?;
+    let tree = parse(bytes, limits)?;
     let size = tree.size();
     let natural_w = size.width();
     let natural_h = size.height();
@@ -271,5 +306,44 @@ mod tests {
         )
         .unwrap();
         assert_eq!(refused.pixels[3], 0, "the oversized image is not drawn");
+    }
+
+    #[test]
+    fn m53_b22_svg_cumulative_raster_budget_caps_repeated_data_urls() {
+        use base64::Engine as _;
+        let encoded = base64::engine::general_purpose::STANDARD.encode(png(4, 4));
+        let svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"4\">\
+             <image x=\"0\" y=\"0\" width=\"4\" height=\"4\" href=\"data:image/png;base64,{encoded}\"/>\
+             <image x=\"4\" y=\"0\" width=\"4\" height=\"4\" href=\"data:image/png;base64,{encoded}\"/>\
+             </svg>"
+        );
+        // Each 4x4 RGBA image is 64 bytes: one fits in 100 bytes, two (128 bytes) exceed it.
+        let limits = Limits {
+            max_width: 100,
+            max_height: 100,
+            max_decoded_bytes: 100,
+        };
+        let decoded = decode_svg(svg.as_bytes(), (8, 4), &limits).unwrap();
+        assert_eq!(&decoded.pixels[0..4], &[0, 200, 0, 255]);
+        assert_eq!(
+            decoded.pixels[4 * 4 + 3],
+            0,
+            "second image exceeding cumulative budget must not draw"
+        );
+    }
+
+    #[test]
+    fn m53_b22_svg_rejects_nested_svg_data_url() {
+        use base64::Engine as _;
+        let inner = b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><rect width=\"4\" height=\"4\" fill=\"#ff0000\"/></svg>";
+        let encoded = base64::engine::general_purpose::STANDARD.encode(inner);
+        let outer = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\">\
+             <image width=\"4\" height=\"4\" href=\"data:image/svg+xml;base64,{encoded}\"/>\
+             </svg>"
+        );
+        let decoded = decode_svg(outer.as_bytes(), (4, 4), &Limits::default()).unwrap();
+        assert_eq!(decoded.pixels[3], 0, "nested SVG data URL must not render");
     }
 }

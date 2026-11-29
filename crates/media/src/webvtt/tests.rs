@@ -218,3 +218,22 @@ fn invalid_utf8_is_lossy() {
     assert!(cues[0].text.starts_with("Hi "));
     assert!(cues[0].text.contains('\u{fffd}'));
 }
+
+#[test]
+fn m53_b52_webvtt_voice_tags_entities_and_empty_cues() {
+    let cues = parse(&format!(
+        "{HEADER}\
+         00:00:01.000 --> 00:00:02.000\n<var>x</var> = 1\n\n\
+         00:00:02.000 --> 00:00:03.000\n<v Dr. Smith>Hello</v>\n\n\
+         00:00:03.000 --> 00:00:04.000\n<v.loud Dr. Smith>World</v>\n\n\
+         00:00:04.000 --> 00:00:05.000\nIt&#39;s &#x27;ok&#X27; &quot;a&quot; &apos;b&apos; &mdash; &ndash;\n\n\
+         00:00:05.000 --> 00:00:06.000\n<i>   </i>\n\n\
+         00:00:06.000 --> 00:00:07.000\n&#0; &#99999999;\n"
+    ));
+    assert_eq!(cues.len(), 5);
+    assert_eq!(cues[0].text, "x = 1");
+    assert_eq!(cues[1].text, "Dr. Smith: Hello");
+    assert_eq!(cues[2].text, "Dr. Smith: World");
+    assert_eq!(cues[3].text, "It's 'ok' \"a\" 'b' \u{2014} \u{2013}");
+    assert_eq!(cues[4].text, "&#0; &#99999999;");
+}

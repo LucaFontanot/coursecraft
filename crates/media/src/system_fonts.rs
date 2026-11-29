@@ -262,7 +262,8 @@ impl SystemFontIndex {
             .faces
             .iter()
             .find(|f| f.style == style)
-            .or_else(|| fam.faces.iter().find(|f| f.style == FontFileStyle::Regular))?;
+            .or_else(|| fam.faces.iter().find(|f| f.style == FontFileStyle::Regular))
+            .or_else(|| fam.faces.first())?;
         Some((fam, face))
     }
 

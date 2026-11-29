@@ -213,6 +213,9 @@ fn clean_cue_text(lines: &[&str]) -> Option<String> {
         };
     }
     let text = decode_entities(&text);
+    if text.trim().is_empty() {
+        return None;
+    }
     Some(text.chars().take(MAX_CUE_CHARS).collect())
 }
 
@@ -248,19 +251,19 @@ fn strip_tags(line: &str) -> (String, Option<String>) {
 }
 
 fn speaker_from_tag(tag: &str) -> Option<String> {
-    let rest = tag.strip_prefix(['v', 'V'])?.trim_start();
-    let rest = if rest.starts_with('.') {
-        let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
-        rest.get(end..).unwrap_or_default().trim_start()
-    } else {
-        rest
-    };
-    let name = rest.split('.').next()?.trim();
-    if name.is_empty() {
-        None
-    } else {
-        Some(name.to_owned())
+    let after_v = tag.strip_prefix(['v', 'V'])?;
+    let first = after_v.chars().next()?;
+    if first != '.' && !first.is_ascii_whitespace() {
+        return None;
     }
+    let rest = if first == '.' {
+        let ws = after_v.find(char::is_whitespace)?;
+        after_v.get(ws..)?
+    } else {
+        after_v
+    };
+    let name = rest.trim();
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 fn decode_entities(input: &str) -> String {
@@ -269,12 +272,43 @@ fn decode_entities(input: &str) -> String {
     while let Some(index) = rest.find('&') {
         out.push_str(rest.get(..index).unwrap_or_default());
         let after = rest.get(index..).unwrap_or_default();
-        let (replacement, consumed) = entity_at(after);
-        out.push_str(replacement);
-        rest = after.get(consumed..).unwrap_or_default();
+        if let Some((ch, consumed)) = numeric_entity_at(after) {
+            out.push(ch);
+            rest = after.get(consumed..).unwrap_or_default();
+        } else {
+            let (replacement, consumed) = entity_at(after);
+            out.push_str(replacement);
+            rest = after.get(consumed..).unwrap_or_default();
+        }
     }
     out.push_str(rest);
     out
+}
+
+fn numeric_entity_at(input: &str) -> Option<(char, usize)> {
+    const MAX_ENTITY_DIGITS: usize = 7;
+    let rest = input.strip_prefix("&#")?;
+    let (radix, digits, prefix_len) = if let Some(hex) = rest.strip_prefix(['x', 'X']) {
+        (16, hex, 3)
+    } else {
+        (10, rest, 2)
+    };
+    let semi = digits.find(';')?;
+    if semi == 0 || semi > MAX_ENTITY_DIGITS {
+        return None;
+    }
+    let code_str = digits.get(..semi)?;
+    let valid_digits = if radix == 16 {
+        code_str.bytes().all(|b| b.is_ascii_hexdigit())
+    } else {
+        code_str.bytes().all(|b| b.is_ascii_digit())
+    };
+    if !valid_digits {
+        return None;
+    }
+    let code = u32::from_str_radix(code_str, radix).ok()?;
+    let ch = char::from_u32(code).filter(|&c| c != '\0')?;
+    Some((ch, prefix_len + semi + 1))
 }
 
 fn entity_at(input: &str) -> (&str, usize) {
@@ -282,6 +316,10 @@ fn entity_at(input: &str) -> (&str, usize) {
         ("&amp;", "&"),
         ("&lt;", "<"),
         ("&gt;", ">"),
+        ("&quot;", "\""),
+        ("&apos;", "'"),
+        ("&mdash;", "\u{2014}"),
+        ("&ndash;", "\u{2013}"),
         ("&nbsp;", "\u{a0}"),
         ("&lrm;", "\u{200e}"),
         ("&rlm;", "\u{200f}"),

@@ -777,7 +777,7 @@ fn system_font_index_handles_lookup_fallback_ttc_corrupt_and_missing_dirs() {
     ttc.extend_from_slice(&f2);
     std::fs::write(dir.join("pair.ttc"), &ttc).expect("write ttc");
 
-    let index = SystemFontIndex::from_folders(std::slice::from_ref(&dir));
+    let index = crate::system_fonts::SystemFontIndex::from_folders(std::slice::from_ref(&dir));
     assert!(index.has_family("dm serif display"));
     assert!(index.has_family("  DM Serif Display  "));
     assert!(index.has_family("test family"));
@@ -806,6 +806,37 @@ fn system_font_index_handles_lookup_fallback_ttc_corrupt_and_missing_dirs() {
         .resolve_face("Test Family", FontFileStyle::Regular)
         .expect("resolve ttc face");
     assert!(index.load_face_bytes(ttc_face).is_some());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn m53_b55_resolve_face_falls_back_to_only_face_for_heavy_single_weight_family() {
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("coursecraft-m53-b55-{stamp}"));
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    let mut heavy = synthetic_font(Some(0), None);
+    // OS/2 starts at offset 44 (12-byte sfnt header + two 16-byte table records);
+    // usWeightClass is at OS/2 + 4 = 48..50.
+    heavy[48..50].copy_from_slice(&900u16.to_be_bytes());
+    let info = font_info(&heavy).expect("read heavy synthetic font");
+    assert_eq!(info.style, FontFileStyle::Bold);
+
+    std::fs::write(dir.join("HeavyOnly.ttf"), &heavy).expect("write heavy font");
+
+    let index = crate::system_fonts::SystemFontIndex::from_folders(std::slice::from_ref(&dir));
+    let (fam, face) = index
+        .resolve_face("Test Family", FontFileStyle::Regular)
+        .expect("heavy-only family must still resolve when Regular is requested");
+    assert_eq!(fam.name, "Test Family");
+    assert_eq!(face.style, FontFileStyle::Bold);
 
     let _ = std::fs::remove_dir_all(&dir);
 }
