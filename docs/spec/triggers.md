@@ -192,6 +192,8 @@ A `video` object may declare cue points (`at_ms`, `name`, `pause`; see [course-m
   - `CourseCraft.getVar(name)` returns the current value (`true`/`false`, a number or text) of a user variable, a built-in variable (such as `Course.Progress` or `Learner.Name`) or a `Timer.<id>.Remaining` variable of a timer on the current slide, or `undefined` when the variable does not exist. The values are read when the code starts. `setVar` still accepts user variables only.
   - `CourseCraft.setVar(name, value)` writes a variable. The value must match the variable's kind; a wrong type or unknown name is ignored with a console warning. A write goes back into the runtime as `Input::SetVariable`, so `variable_changes` triggers fire exactly as they would for a `set_variable` action.
   - `CourseCraft.jump(slideId)` goes back into the runtime as `Input::Jump`, which performs the same jump as `jump_to_slide { id }`.
+  - A single script execution accepts at most 1,024 `setVar`/`jump` calls; any calls beyond that limit are ignored with a console warning.
+  - Per player turn, at most 64 follow-up inputs (from JavaScript or media callbacks) are dispatched iteratively; exceeding that cap stops further follow-up dispatches and emits `Effect::Warning`.
   - The code is wrapped so an exception is caught and logged to the console; the learner keeps playing.
   - A syntax error is caught the same way. The helper works only while the code runs: calls made later (from `setTimeout`, promises or event handlers) do nothing.
 - **Desktop player:** ignores the action and logs "JavaScript runs in the published course".

@@ -234,6 +234,18 @@ fn install_guarded(
     }
 }
 
+const MAX_JS_INPUTS: usize = 1024;
+
+fn push_capped_input(inputs: &mut Vec<Input>, warned: &std::cell::Cell<bool>, input: Input) {
+    if inputs.len() < MAX_JS_INPUTS {
+        inputs.push(input);
+    } else if !warned.replace(true) {
+        warn(&format!(
+            "CourseCraft: script exceeded {MAX_JS_INPUTS} follow-up calls; extra calls were ignored"
+        ));
+    }
+}
+
 /// Run author JavaScript with the `CourseCraft` helper and return the variable
 /// writes and jumps it made.
 ///
@@ -274,6 +286,7 @@ pub fn run_javascript(player: &Player<'_>, code: &str) -> Vec<Input> {
     }
 
     let inputs = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let warned_cap = std::rc::Rc::new(std::cell::Cell::new(false));
     let values = std::rc::Rc::new(std::cell::RefCell::new(values));
     let helper = js_sys::Object::new();
     // Each helper function is a guard around a Rust closure. When the code has
@@ -295,6 +308,7 @@ pub fn run_javascript(player: &Player<'_>, code: &str) -> Vec<Input> {
 
     let values_set = std::rc::Rc::clone(&values);
     let inputs_set = std::rc::Rc::clone(&inputs);
+    let warned_set = std::rc::Rc::clone(&warned_cap);
     let kinds_set = kinds.clone();
     let set_var = Closure::<dyn FnMut(JsValue, JsValue) -> JsValue>::new(
         move |name: JsValue, value: JsValue| {
@@ -321,19 +335,28 @@ pub fn run_javascript(player: &Player<'_>, code: &str) -> Vec<Input> {
                 return JsValue::UNDEFINED;
             };
             values_set.borrow_mut().insert(name.clone(), value.clone());
-            inputs_set.borrow_mut().push(Input::SetVariable {
-                variable: name,
-                value,
-            });
+            push_capped_input(
+                &mut inputs_set.borrow_mut(),
+                &warned_set,
+                Input::SetVariable {
+                    variable: name,
+                    value,
+                },
+            );
             JsValue::UNDEFINED
         },
     );
     set_helper2(&helper, "setVar", &set_var, &mut revokers);
 
     let inputs_jump = std::rc::Rc::clone(&inputs);
+    let warned_jump = std::rc::Rc::clone(&warned_cap);
     let jump = Closure::<dyn FnMut(JsValue) -> JsValue>::new(move |slide: JsValue| {
         if let Some(slide) = slide.as_string() {
-            inputs_jump.borrow_mut().push(Input::Jump { slide });
+            push_capped_input(
+                &mut inputs_jump.borrow_mut(),
+                &warned_jump,
+                Input::Jump { slide },
+            );
         } else {
             warn("CourseCraft.jump: the slide id must be a string");
         }
