@@ -1466,13 +1466,14 @@ fn layout_at(
         } else {
             1.0
         };
+        // Spaces are slide pixels, so they scale with the slide like the font sizes.
         let space_before = if style.space_before.is_finite() {
-            style.space_before.clamp(0.0, 200.0)
+            style.space_before.clamp(0.0, 200.0) * scale * shrink
         } else {
             0.0
         };
         let space_after = if style.space_after.is_finite() {
-            style.space_after.clamp(0.0, 200.0)
+            style.space_after.clamp(0.0, 200.0) * scale * shrink
         } else {
             0.0
         };

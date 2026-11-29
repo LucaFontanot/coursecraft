@@ -649,6 +649,25 @@ fn master_and_layout_objects_draw_on_their_slides() {
 }
 
 #[test]
+fn a_layout_button_takes_clicks_on_every_slide() {
+    let layout = r#"<oval g="next" name="Next"><loc l="0" t="0" r="50" b="20" /><trigLst><trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="next" /><condLst /></trig></trigLst></oval>"#;
+    let c = import_story(&themed_package_with("", "", ["", layout, ""]), "T")
+        .unwrap()
+        .course;
+    let slide = &c.scenes[0].slides[0];
+    let button = slide
+        .objects
+        .iter()
+        .find(|o| o.name == "Next")
+        .expect("a layout object with a trigger is copied onto the slide");
+    let t = serde_json::to_value(&slide.triggers).unwrap();
+    assert_eq!(t[0]["when"]["event"], "click");
+    assert_eq!(t[0]["when"]["object"], button.id.as_str());
+    assert_eq!(t[0]["action"]["action"], "jump_to_slide");
+    assert_eq!(t[0]["action"]["target"], "next");
+}
+
+#[test]
 fn a_group_plays_its_entrance_as_one() {
     let member = |g: &str, start: u32, anim: &str| {
         format!(
@@ -1400,6 +1419,38 @@ fn rotated_shadows_paragraph_ends_and_line_rules_import() {
     assert_eq!(
         paragraphs[0].space_before, 0.0,
         "the first paragraph's is ignored"
+    );
+}
+
+#[test]
+fn a_break_ending_a_shape_paragraph_draws_an_empty_line_and_a_text_box_drops_it() {
+    let body = esc(
+        r#"<Document><Content><Block><Style SpacingBefore="6" SpacingAfter="6"><ListStyle ListType="Bullet" BulletChar="•" /></Style><Span Text="One&#xA;"><Style FontSize="10" /></Span></Block><Block><Style SpacingBefore="6" SpacingAfter="6"><ListStyle ListType="Bullet" BulletChar="•" /></Style><Span Text="Two"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<roundRect g="r" name="Card"><loc l="0" t="0" r="400" b="300" /><text>{body}</text></roundRect><textBox g="t" name="Box"><loc l="0" t="400" r="400" b="700" /><text>{body}</text></textBox>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let objects = &c["scenes"][0]["slides"][0]["objects"];
+    let card = &objects[0]["kind"]["text"];
+    assert_eq!(card["text"], "One\n\nTwo");
+    let p = card["paragraphs"].as_array().unwrap();
+    assert_eq!(p.len(), 3, "{p:?}");
+    assert_eq!(p[0]["list"], "bullet");
+    assert!(
+        p[0].get("space_after").is_none(),
+        "the block's space after goes on its last line: {p:?}"
+    );
+    assert!(
+        p[1].get("list").is_none() && p[1].get("space_before").is_none(),
+        "the empty line has no marker and no space before: {p:?}"
+    );
+    assert_eq!(p[1]["space_after"].as_f64(), Some(8.0));
+    assert_eq!(p[2]["list"], "bullet");
+    assert_eq!(
+        objects[1]["kind"]["text"], "One\nTwo",
+        "a text box ends the paragraph there"
     );
 }
 

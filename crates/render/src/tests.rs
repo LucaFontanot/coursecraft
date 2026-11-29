@@ -3358,6 +3358,56 @@ fn text_layout_line_spacing_changes_height() {
 }
 
 #[test]
+fn text_layout_paragraph_spaces_scale_with_the_slide() {
+    use coursecraft_course::{Autofit, Paragraph, VAlign};
+
+    let ctx = text_layout_context();
+    let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
+        highlight: None,
+        shadow: false,
+        text: "one\ntwo".into(),
+        size: 20.0,
+        color: Color32::BLACK,
+        bold: false,
+        italic: false,
+        underline: false,
+        link: None,
+        font: None,
+        strikethrough: false,
+        baseline: coursecraft_course::Baseline::Normal,
+        letter_spacing: 0.0,
+    }];
+    let paragraphs = vec![
+        Paragraph {
+            space_after: 60.0,
+            ..Paragraph::default()
+        },
+        Paragraph::default(),
+    ];
+    let gap = |scale: f32| {
+        let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0 * scale, 800.0 * scale));
+        let laid = crate::text_layout::layout_text(
+            &ctx,
+            rect,
+            scale,
+            &runs,
+            &paragraphs,
+            coursecraft_course::Align::Left,
+            VAlign::Top,
+            Autofit::None,
+        );
+        laid.paragraphs[1].pos.y - laid.paragraphs[0].pos.y
+    };
+    // Spaces are slide pixels: at half scale the whole step halves, as the row does.
+    let (full, half) = (gap(1.0), gap(0.5));
+    assert!(
+        (half * 2.0 - full).abs() < 2.0,
+        "the step between paragraphs should halve at half scale: {full} vs {half}"
+    );
+}
+
+#[test]
 fn text_layout_shrink_stops_at_forty_percent_and_fits() {
     use coursecraft_course::{Autofit, VAlign};
 

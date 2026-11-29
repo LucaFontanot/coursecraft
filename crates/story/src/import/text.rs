@@ -658,9 +658,12 @@ fn read_contents(
         let last_span = block.all::<Span>().filter(has_text).count();
         for (si, span) in block.all::<Span>().filter(has_text).enumerate() {
             let mut text = raw(&span.text).unwrap_or_default();
-            // A break ending a paragraph's text is the paragraph's own end, drawn
-            // as no extra line.
-            if si + 1 == last_span && (ends_paragraph || bi + 1 < block_count) {
+            // A break ending a paragraph's text is the paragraph's own end in a
+            // text box, drawn as no extra line; a drawn shape draws it as an
+            // empty line.
+            if si + 1 == last_span
+                && (ends_paragraph || (normal_paragraphs && bi + 1 < block_count))
+            {
                 let trimmed = text.trim_end_matches(['\n', '\r', '\u{b}']);
                 if ends_paragraph || !trimmed.is_empty() {
                     text = trimmed;
@@ -674,18 +677,34 @@ fn read_contents(
             pieces.push((normalize_breaks(text), fmt));
         }
         // Breaks inside the block start lines the model holds as paragraphs of
-        // their own; each takes the block's look, without its space before.
+        // their own. They take the block's look, but the block's space before
+        // stays on its first line and its space after on its last, and a line
+        // that a break starts in a list item carries no marker of its own.
         let breaks = pieces
             .iter()
             .skip(pieces_before)
             .map(|(t, _)| t.matches('\n').count())
-            .sum::<usize>();
-        let mut rest = paragraph.clone();
-        if let Value::Object(m) = &mut rest {
-            m.remove("space_before");
+            .sum::<usize>()
+            .min(MAX_CHARS);
+        if breaks == 0 {
+            paragraphs.push(paragraph);
+        } else {
+            let without = |keys: &[&str]| {
+                let mut p = paragraph.clone();
+                if let Value::Object(m) = &mut p {
+                    for k in keys {
+                        m.remove(*k);
+                    }
+                }
+                p
+            };
+            let first = without(&["space_after"]);
+            let middle = without(&["space_before", "space_after", "list", "level"]);
+            let last = without(&["space_before", "list", "level"]);
+            paragraphs.push(first);
+            paragraphs.extend(std::iter::repeat_n(middle, breaks - 1));
+            paragraphs.push(last);
         }
-        paragraphs.push(paragraph);
-        paragraphs.extend(std::iter::repeat_n(rest, breaks.min(MAX_CHARS)));
     }
     if pieces.is_empty() {
         return RichText::default();

@@ -12,6 +12,7 @@ use super::context::{Ctx, soft_part};
 use super::objects::{self, SlideCx};
 use super::text::Fonts;
 use super::timeline;
+use super::triggers::{self, SlideInfo};
 use super::values::g;
 use crate::model::{Bg, Element, Item, Layout, SolidFill};
 
@@ -147,6 +148,9 @@ pub(crate) struct MasterParts {
     /// The interactive groups the copied objects belong to (an object and the icons
     /// its states draw), added to each slide with them.
     pub(crate) per_slide_groups: Vec<Value>,
+    /// The copied objects' own triggers (a layout's Back and Next buttons), added to
+    /// each slide before the slide's own.
+    pub(crate) per_slide_triggers: Vec<Value>,
 }
 
 /// Name the slide's master and add the master objects copied onto it (over its
@@ -167,11 +171,23 @@ pub(crate) fn place_on_slide(slide: &mut Value, master: Option<&str>, parts: &Ma
     {
         list.extend(parts.per_slide_groups.iter().cloned());
     }
+    if !parts.per_slide_triggers.is_empty()
+        && let Value::Array(list) = s.entry("triggers").or_insert_with(|| json!([]))
+    {
+        list.splice(0..0, parts.per_slide_triggers.iter().cloned());
+    }
 }
 
 /// Whether a converted object needs a slide to play: media, objects that change
-/// state or move, and members of an interactive group (`interactive`).
-fn plays(o: &Value, interactive: &HashSet<String>) -> bool {
+/// state, move or own triggers (`owners`), and members of an interactive group
+/// (`interactive`).
+fn plays(o: &Value, interactive: &HashSet<String>, owners: &HashSet<String>) -> bool {
+    if o.get("id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| owners.contains(id))
+    {
+        return true;
+    }
     if o.get("group")
         .and_then(Value::as_str)
         .is_some_and(|g| interactive.contains(g))
@@ -214,8 +230,31 @@ pub(crate) fn convert(
         .filter(|g| g.get("interactive").and_then(Value::as_bool) == Some(true))
         .filter_map(|g| g.get("id").and_then(Value::as_str).map(str::to_string))
         .collect();
-    let (mut per_slide, objs): (Vec<Value>, Vec<Value>) =
-        objs.into_iter().partition(|o| plays(o, &interactive));
+    let owners: HashSet<String> = scx
+        .triggers
+        .iter()
+        .filter(|p| p.layer.is_none())
+        .filter_map(|p| p.owner.clone())
+        .collect();
+    let (mut per_slide, objs): (Vec<Value>, Vec<Value>) = objs
+        .into_iter()
+        .partition(|o| plays(o, &interactive, &owners));
+    // Objects on a master take no clicks, so only the copies' triggers are kept.
+    let copied: HashSet<&str> = per_slide
+        .iter()
+        .filter_map(|o| o.get("id").and_then(Value::as_str))
+        .collect();
+    let info = SlideInfo {
+        layer_ids: &[],
+        has_question: false,
+        choices: &HashMap::new(),
+    };
+    let pending = std::mem::take(&mut scx.triggers);
+    let per_slide_triggers: Vec<Value> = pending
+        .iter()
+        .filter(|p| p.layer.is_none() && p.owner.as_deref().is_some_and(|o| copied.contains(o)))
+        .flat_map(|p| triggers::convert(cx, &scx, &info, p))
+        .collect();
     // Groups stay with the master; a copied object draws on its own, except in an
     // interactive group, which goes to the slide with its members.
     for o in &mut per_slide {
@@ -240,6 +279,7 @@ pub(crate) fn convert(
             master: None,
             per_slide,
             per_slide_groups,
+            per_slide_triggers,
         };
     }
     let used_groups: HashSet<&str> = objs
@@ -277,5 +317,6 @@ pub(crate) fn convert(
         master: Some(Value::Object(s)),
         per_slide,
         per_slide_groups,
+        per_slide_triggers,
     }
 }
