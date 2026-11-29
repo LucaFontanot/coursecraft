@@ -319,25 +319,7 @@ pub(crate) fn run(
         if !banks_json.is_empty() {
             c.insert("banks".into(), Value::Array(banks_json));
         }
-        let most_used = master_use
-            .iter()
-            .max_by_key(|(i, n)| (**n, std::cmp::Reverse(**i)))
-            .and_then(|(i, _)| masters.master(*i));
-        let mut theme = most_used.map_or_else(serde_json::Map::new, |(palette, fonts)| {
-            theme_from_master(palette, fonts)
-        });
-        if let Some(props) = context::soft_part(cx.pkg, "story/playerProps.xml") {
-            let imported = player::convert(&props);
-            if let Some(settings) = imported.player {
-                c.insert("player".into(), settings);
-            }
-            if let Some(chrome) = imported.chrome {
-                theme.insert("player".into(), chrome);
-            }
-        }
-        if !theme.is_empty() {
-            c.insert("theme".into(), Value::Object(theme));
-        }
+        insert_theme_and_player(c, cx.pkg, &masters, &master_use);
         if let Some((quiz, tracking)) = quiz_settings(&cx, &root) {
             c.insert("quiz".into(), quiz);
             if let Some(t) = tracking {
@@ -614,4 +596,33 @@ fn theme_from_master(palette: &colors::Palette, fonts: &Fonts) -> serde_json::Ma
         theme.insert("palette".into(), Value::Array(named));
     }
     theme
+}
+
+/// The course `theme` (from the master most slides use, plus the light or dark
+/// player preset) and `player` settings (from `playerProps.xml`).
+fn insert_theme_and_player(
+    course: &mut serde_json::Map<String, Value>,
+    pkg: &craft_opc::Package,
+    masters: &Masters,
+    master_use: &HashMap<usize, usize>,
+) {
+    let most_used = master_use
+        .iter()
+        .max_by_key(|(i, n)| (**n, std::cmp::Reverse(**i)))
+        .and_then(|(i, _)| masters.master(*i));
+    let mut theme = most_used.map_or_else(serde_json::Map::new, |(palette, fonts)| {
+        theme_from_master(palette, fonts)
+    });
+    if let Some(props) = context::soft_part(pkg, "story/playerProps.xml") {
+        let imported = player::convert(&props);
+        if let Some(settings) = imported.player {
+            course.insert("player".into(), settings);
+        }
+        if let Some(chrome) = imported.chrome {
+            theme.insert("player".into(), chrome);
+        }
+    }
+    if !theme.is_empty() {
+        course.insert("theme".into(), Value::Object(theme));
+    }
 }
