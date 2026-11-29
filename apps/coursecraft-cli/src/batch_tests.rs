@@ -309,3 +309,54 @@ fn colliding_package_names_each_get_their_own_file() {
     assert_eq!(b, PathBuf::from("out/lesson-2.zip"));
     assert_eq!(c, PathBuf::from("out/lesson-3.zip"));
 }
+
+#[test]
+fn m52_b20_batch_keeps_sibling_media_for_renamed_json_files() {
+    let dir = scratch("m52-b20-renamed-json-media");
+    let in_dir = dir.join("in");
+    std::fs::create_dir_all(in_dir.join("media")).unwrap();
+    let mut course = Course::from_json(HELLO).unwrap();
+    let mut img = course.scenes[0].slides[0].objects[0].clone();
+    img.id = "pic".to_owned();
+    img.kind = coursecraft_course::ObjectKind::Image {
+        src: "pic.png".to_owned(),
+        alt: "Pic".to_owned(),
+        crop: None,
+        outline: None,
+        shape: None,
+    };
+    course.scenes[0].slides[0].objects.push(img);
+
+    let lesson_json = in_dir.join("lesson1.json");
+    std::fs::write(&lesson_json, course.to_json().unwrap()).unwrap();
+    std::fs::write(in_dir.join("media/pic.png"), PNG).unwrap();
+
+    let new_png_bytes = b"\x89PNG\r\n\x1a\n-replaced-picture-bytes";
+    let replacement = dir.join("new_pic.png");
+    std::fs::write(&replacement, new_png_bytes).unwrap();
+
+    let script_path = script(&dir, RENAME);
+    let out_dir = dir.join("out");
+
+    // 1) --out-dir preserves sibling media
+    let mut out_job = args(script_path.clone(), vec![lesson_json.clone()]);
+    out_job.out_dir = Some(out_dir.clone());
+    assert!(!failed(run_batch(&out_job).unwrap()));
+    assert_eq!(std::fs::read(out_dir.join("media/pic.png")).unwrap(), PNG);
+
+    // 2) --in-place with --replace-media updates sibling media
+    let mut in_place_job = args(script_path, vec![lesson_json.clone()]);
+    in_place_job.in_place = true;
+    in_place_job.replace_media = vec![format!("pic.png={}", replacement.display())];
+    assert!(!failed(run_batch(&in_place_job).unwrap()));
+    assert_eq!(
+        std::fs::read(in_dir.join("media/pic.png")).unwrap(),
+        new_png_bytes
+    );
+}
+
+#[test]
+fn m52_b20_main_with_args_help_returns_without_process_exit() {
+    let code = crate::main_with_args(["coursecraft-cli".into(), "--help".into()]);
+    assert_eq!(code, std::process::ExitCode::SUCCESS);
+}

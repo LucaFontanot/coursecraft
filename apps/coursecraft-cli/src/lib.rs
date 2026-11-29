@@ -452,8 +452,9 @@ fn resolve_for_compare(p: &Path) -> PathBuf {
 /// an input project folder. Commands that promise "a copy" use this.
 fn refuse_input_as_output(input: &Path, out: &Path) -> Res<()> {
     let target = resolve_for_compare(out);
+    let target_file = resolve_for_compare(&course_file(out));
     let input_file = resolve_for_compare(&course_file(input));
-    if target == resolve_for_compare(input) || target == input_file {
+    if target == resolve_for_compare(input) || target == input_file || target_file == input_file {
         return Err(format!(
             "{}: the output must not be the input course; choose another path",
             out.display()
@@ -2389,7 +2390,19 @@ fn run(cli: Cli) -> Res<ExitCode> {
 
 /// Parse `args` (the first is the program name) and run the command.
 pub fn main_with_args(args: impl IntoIterator<Item = std::ffi::OsString>) -> ExitCode {
-    match run(Cli::parse_from(args)) {
+    let cli = match Cli::try_parse_from(args) {
+        Ok(cli) => cli,
+        Err(e) => {
+            let _ = e.print();
+            return match e.kind() {
+                clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion => {
+                    ExitCode::SUCCESS
+                }
+                _ => ExitCode::from(2),
+            };
+        }
+    };
+    match run(cli) {
         Ok(code) => code,
         Err(e) => {
             eprintln!("error: {e}");

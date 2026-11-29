@@ -317,3 +317,42 @@ fn pack_creates_its_parent_folder() {
     );
     assert_eq!(open_ccraft(&out).media.len(), 1);
 }
+
+#[test]
+fn m52_b20_import_xliff_refuses_input_parent_folder() {
+    let dir = temp_dir("m52-b20-xliff-parent");
+    let project = dir.join("course_dir");
+    std::fs::create_dir_all(&project).expect("project");
+    let course_json = project.join("course.json");
+    let original_json = image_course("pic.png").to_json().expect("json");
+    std::fs::write(&course_json, &original_json).expect("course");
+
+    let xliff = dir.join("tx.xlf");
+    std::fs::write(
+        &xliff,
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="course.json" source-language="en" target-language="fr" datatype="plaintext">
+    <body><trans-unit id="course/title"><source>Original</source><target>Titre</target></trans-unit></body>
+  </file>
+</xliff>"#,
+    )
+    .expect("xliff");
+
+    let code = run_cli(&[
+        "import-xliff",
+        s(&course_json),
+        s(&xliff),
+        "-o",
+        s(&project),
+    ]);
+    assert_ne!(
+        code,
+        ExitCode::SUCCESS,
+        "import-xliff must refuse writing to the input course's parent folder"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&course_json).expect("read course.json"),
+        original_json
+    );
+}

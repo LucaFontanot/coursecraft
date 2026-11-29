@@ -256,10 +256,16 @@ fn load(path: &Path) -> Res<Loaded> {
     }
     let text = read(path)?;
     let course = Course::from_json(&text).map_err(|e| format!("{shown}: {e}"))?;
+    let media_dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
+        .join("media");
+    let media = crate::load_media_from_dir(&media_dir);
     Ok(Loaded {
         source: Source::JsonFile,
         course,
-        media: Vec::new(),
+        media,
         record: None,
     })
 }
@@ -462,24 +468,6 @@ fn write_ccraft_safely(path: &Path, bytes: &[u8]) -> Res<()> {
     result
 }
 
-fn write_json_safely(path: &Path, course: &Course) -> Res<()> {
-    let mut json = course.to_json().map_err(|e| e.to_string())?;
-    json.push('\n');
-    Course::from_json(&json)
-        .map_err(|e| format!("the saved file could not be opened again ({e})"))?;
-    let name = path
-        .file_name()
-        .map_or_else(|| "course".into(), |n| n.to_string_lossy().into_owned());
-    let temp = path.with_file_name(format!(".{name}.batch-tmp"));
-    let result = std::fs::write(&temp, json)
-        .and_then(|()| std::fs::rename(&temp, path))
-        .map_err(|e| format!("{}: {e}", path.display()));
-    if result.is_err() {
-        let _ = std::fs::remove_file(&temp);
-    }
-    result
-}
-
 fn save_in_place(path: &Path, loaded: Loaded, edited: &Edited) -> Res<()> {
     match loaded.source {
         Source::Ccraft => {
@@ -505,7 +493,7 @@ fn save_in_place(path: &Path, loaded: Loaded, edited: &Edited) -> Res<()> {
             .map(|_| ())
             .map_err(|e| format!("save error: {e}"))
         }
-        Source::JsonFile => write_json_safely(path, &edited.course),
+        Source::JsonFile => crate::write_course_json_file(path, &edited.course, &edited.media),
     }
 }
 

@@ -957,3 +957,137 @@ fn u07_background_autosave_coalesces_overlapping_triggers() {
         "stale epoch outcome must not overwrite last_autosaved_revision"
     );
 }
+
+#[test]
+fn m52_b06_editor_host_adapter_save_to_normal_folder_keeps_media() {
+    use coursecraft_control::ControlHost;
+
+    let dir = scratch_dir("m52-b06-normal-folder");
+    let src_ccraft = dir.join("source.ccraft");
+    let target_folder = dir.join("exported-folder");
+
+    let mut initial = course_titled("B06 Folder");
+    let mut img = initial.scenes[0].slides[0].objects[0].clone();
+    img.id = "logo".to_owned();
+    img.kind = coursecraft_course::ObjectKind::Image {
+        src: "logo.png".to_owned(),
+        alt: "Logo".to_owned(),
+        crop: None,
+        outline: None,
+        shape: None,
+    };
+    initial.scenes[0].slides[0].objects.push(img);
+
+    let media = vec![("logo.png".to_owned(), vec![7_u8; 32])];
+    save_to(&src_ccraft, &initial, &media).expect("save source ccraft");
+
+    let mut app = crate::EditorApp::new_desktop(course_titled("Blank"), None);
+    let mut adapter = crate::EditorHostAdapter {
+        editor: &mut app.editor,
+        project: &mut app.project,
+        config_dir: app.config_dir.as_deref(),
+        prefs: &mut app.prefs,
+        save_epoch: &app.save_epoch,
+    };
+    ControlHost::open(&mut adapter, &src_ccraft, true).expect("open source ccraft");
+
+    let saved =
+        ControlHost::save(&mut adapter, Some(&target_folder)).expect("save to normal folder");
+    assert_eq!(saved, target_folder);
+    assert!(
+        app.project.folder.is_some(),
+        "saving to a normal folder must keep a FolderRecord"
+    );
+    assert!(target_folder.join("course.json").is_file());
+    assert_eq!(
+        std::fs::read(target_folder.join("media/logo.png")).expect("read saved media"),
+        vec![7_u8; 32]
+    );
+}
+
+#[test]
+fn m52_b06_editor_host_adapter_save_to_json_file_writes_sibling_media() {
+    use coursecraft_control::ControlHost;
+
+    let dir = scratch_dir("m52-b06-json-file");
+    let src_ccraft = dir.join("source.ccraft");
+    let json_target = dir.join("out").join("lesson.json");
+
+    let mut initial = course_titled("B06 Json");
+    let mut img = initial.scenes[0].slides[0].objects[0].clone();
+    img.id = "logo".to_owned();
+    img.kind = coursecraft_course::ObjectKind::Image {
+        src: "logo.png".to_owned(),
+        alt: "Logo".to_owned(),
+        crop: None,
+        outline: None,
+        shape: None,
+    };
+    initial.scenes[0].slides[0].objects.push(img);
+
+    let media = vec![("logo.png".to_owned(), vec![9_u8; 24])];
+    save_to(&src_ccraft, &initial, &media).expect("save source ccraft");
+
+    let mut app = crate::EditorApp::new_desktop(course_titled("Blank"), None);
+    let mut adapter = crate::EditorHostAdapter {
+        editor: &mut app.editor,
+        project: &mut app.project,
+        config_dir: app.config_dir.as_deref(),
+        prefs: &mut app.prefs,
+        save_epoch: &app.save_epoch,
+    };
+    ControlHost::open(&mut adapter, &src_ccraft, true).expect("open source ccraft");
+
+    let saved = ControlHost::save(&mut adapter, Some(&json_target)).expect("save to lesson.json");
+    assert_eq!(saved, json_target);
+    assert!(app.project.folder.is_none());
+    assert!(json_target.is_file());
+    assert_eq!(
+        std::fs::read(dir.join("out/media/logo.png")).expect("read sibling media"),
+        vec![9_u8; 24]
+    );
+}
+
+#[test]
+fn m52_b20_cli_with_player_injection_rules() {
+    use crate::should_inject_bundled_player;
+
+    let args = |items: &[&str]| items.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+
+    assert!(should_inject_bundled_player(
+        &args(&["coursecraft", "publish", "c.ccraft", "-o", "out.zip"]),
+        true
+    ));
+    assert!(should_inject_bundled_player(
+        &args(&["coursecraft", "batch", "--publish", "scorm12"]),
+        true
+    ));
+    assert!(should_inject_bundled_player(
+        &args(&["coursecraft", "batch", "--publish=scorm2004"]),
+        true
+    ));
+    assert!(!should_inject_bundled_player(
+        &args(&["coursecraft", "batch", "--in-place"]),
+        true
+    ));
+    assert!(!should_inject_bundled_player(
+        &args(&["coursecraft", "publish", "c.ccraft"]),
+        false
+    ));
+    assert!(!should_inject_bundled_player(
+        &args(&["coursecraft", "publish", "c.ccraft", "--player", "/tmp/p"]),
+        true
+    ));
+    assert!(!should_inject_bundled_player(
+        &args(&["coursecraft", "publish", "c.ccraft", "--player=/tmp/p"]),
+        true
+    ));
+    assert!(!should_inject_bundled_player(
+        &args(&["coursecraft", "publish", "--help"]),
+        true
+    ));
+    assert!(!should_inject_bundled_player(
+        &args(&["coursecraft", "batch", "--publish", "scorm12", "-h"]),
+        true
+    ));
+}

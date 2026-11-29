@@ -2730,8 +2730,16 @@ pub(crate) fn save_kind(path: &Path, is_open_folder: bool, has_media: bool) -> S
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn control_save_is_folder(target: &Path, project: &Project) -> bool {
+    if has_extension_ignore_ascii_case(target, "ccraft") {
+        return false;
+    }
     let is_open_folder = project.folder.is_some() && project.path.as_deref() == Some(target);
-    is_open_folder || has_extension_ignore_ascii_case(target, coursecraft_format::FOLDER_EXTENSION)
+    is_open_folder
+        || target.is_dir()
+        || target
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_none_or(|e| !e.eq_ignore_ascii_case("json"))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2886,7 +2894,19 @@ impl<'a> coursecraft_control::ControlHost for EditorHostAdapter<'a> {
         self.save_epoch
             .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
 
-        if is_project_folder {
+        if is_ccraft {
+            if let Some(dir) = self.config_dir {
+                let keep = self.prefs.versions_to_keep_clamped();
+                let title = &self.editor.session.course.title;
+                if let Err(e) = versions::snapshot_before_save(dir, &target, keep, title) {
+                    eprintln!("Couldn't keep a version of {}: {e}", target.display());
+                    self.editor
+                        .set_status("Couldn't keep a version of this file");
+                }
+            }
+            files::save_to_arc(&target, &self.editor.session.course, &media)
+                .map_err(coursecraft_control::HostError::Engine)?;
+        } else if is_project_folder {
             // Keep the record when saving over the folder that is already open.
             let same = self.project.path.as_deref() == Some(target.as_path());
             let mut record = self
@@ -2903,38 +2923,44 @@ impl<'a> coursecraft_control::ControlHost for EditorHostAdapter<'a> {
             );
             self.project.folder = Some(record);
             result.map_err(coursecraft_control::HostError::Engine)?;
-        } else if is_ccraft {
-            if let Some(dir) = self.config_dir {
-                let keep = self.prefs.versions_to_keep_clamped();
-                let title = &self.editor.session.course.title;
-                if let Err(e) = versions::snapshot_before_save(dir, &target, keep, title) {
-                    eprintln!("Couldn't keep a version of {}: {e}", target.display());
-                    self.editor
-                        .set_status("Couldn't keep a version of this file");
-                }
-            }
-            files::save_to_arc(&target, &self.editor.session.course, &media)
-                .map_err(coursecraft_control::HostError::Engine)?;
         } else {
-            let is_dir = target.is_dir()
-                || target
-                    .extension()
-                    .and_then(|ext| ext.to_str())
-                    .is_none_or(|e| !e.eq_ignore_ascii_case("json"));
-            let json_file = if is_dir {
-                std::fs::create_dir_all(&target)
-                    .map_err(|e| coursecraft_control::HostError::Io(e.to_string()))?;
-                target.join("course.json")
-            } else {
-                target.clone()
-            };
             let json = self
                 .editor
                 .session
                 .course
                 .to_json()
                 .map_err(|e| coursecraft_control::HostError::Engine(e.to_string()))?;
-            files::write_atomic(&json_file, format!("{json}\n").as_bytes())
+            if let Some(parent) = target.parent()
+                && !parent.as_os_str().is_empty()
+            {
+                std::fs::create_dir_all(parent)
+                    .map_err(|e| coursecraft_control::HostError::Io(e.to_string()))?;
+            }
+            if !media.is_empty() {
+                let media_dir = target
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or_else(|| Path::new("."))
+                    .join("media");
+                for (name, bytes) in &media {
+                    if !coursecraft_format::is_safe_relative_path(name) {
+                        return Err(coursecraft_control::HostError::Io(format!(
+                            "media name {name:?} is not a safe path, nothing was marked saved"
+                        )));
+                    }
+                    let file = media_dir.join(name);
+                    if std::fs::read(&file).is_ok_and(|old| old == bytes.as_ref()) {
+                        continue;
+                    }
+                    if let Some(parent) = file.parent() {
+                        std::fs::create_dir_all(parent)
+                            .map_err(|e| coursecraft_control::HostError::Io(e.to_string()))?;
+                    }
+                    files::write_atomic(&file, bytes.as_ref())
+                        .map_err(|e| coursecraft_control::HostError::Io(e.to_string()))?;
+                }
+            }
+            files::write_atomic(&target, format!("{json}\n").as_bytes())
                 .map_err(|e| coursecraft_control::HostError::Io(e.to_string()))?;
         }
 
@@ -3695,15 +3721,35 @@ impl EditorApp {
     }
 }
 
+/// Whether `cli_with_player` should unpack the bundled player and append `--player <dir>`.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn should_inject_bundled_player(args: &[String], has_player: bool) -> bool {
+    if !has_player {
+        return false;
+    }
+    if args
+        .iter()
+        .any(|a| a == "--player" || a.starts_with("--player=") || a == "--help" || a == "-h")
+    {
+        return false;
+    }
+    match args.get(1).map(String::as_str) {
+        Some("publish") => true,
+        Some("batch") => args
+            .iter()
+            .any(|a| a == "--publish" || a.starts_with("--publish=")),
+        _ => false,
+    }
+}
+
 /// Files the CLI's `publish` needs: put the embedded player in a temp folder and point at it.
 #[cfg(not(target_arch = "wasm32"))]
 fn cli_with_player(mut args: Vec<std::ffi::OsString>) -> std::process::ExitCode {
-    let publishing = args.get(1).is_some_and(|a| a == "publish");
-    if !publishing
-        || args
-            .iter()
-            .any(|a| a.to_string_lossy().starts_with("--player"))
-    {
+    let str_args: Vec<String> = args
+        .iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    if !should_inject_bundled_player(&str_args, player_bundle::has_player()) {
         return coursecraft_cli::main_with_args(args);
     }
     let dir = std::env::temp_dir().join(format!("coursecraft-player-{}", std::process::id()));
@@ -3715,6 +3761,7 @@ fn cli_with_player(mut args: Vec<std::ffi::OsString>) -> std::process::ExitCode 
             .and_then(|()| std::fs::write(&path, &file.bytes));
         if let Err(err) = written {
             eprintln!("error: {}: {err}", path.display());
+            let _ = std::fs::remove_dir_all(&dir);
             return std::process::ExitCode::FAILURE;
         }
     }
