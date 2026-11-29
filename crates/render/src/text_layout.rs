@@ -1464,6 +1464,7 @@ fn paragraph_line_height(style: &Paragraph, row_height: f32, size: f32, px_scale
     (row_height * spacing).max(size * 0.5)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn layout_at(
     ctx: &Context,
     rect: Rect,
