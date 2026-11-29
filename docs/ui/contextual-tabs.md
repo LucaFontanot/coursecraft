@@ -26,6 +26,7 @@ switch to its tab, except when the object is just inserted.
 | Video Tools | **Options** | a video |
 | Audio Tools | **Options** | an audio object |
 | Table Tools | **Design**, **Layout** | a table or a table cell |
+| Icon Tools | **Format** | a library icon |
 | Question Tools | **Design** | the slide is a question slide (any selection) |
 
 Several captions can show at once (Question Tools + Drawing Tools). If the current tab disappears
@@ -147,6 +148,23 @@ CourseCraft already has the commands.
 | | Merge | Merge Cells, Split Cells | `table.merge`, `table.split` | 🟡 Split ✅ wired; Merge needs a range of cells selected ⛔ |
 | | Cell Size | row height, column width | `table.resize` | ✅ drawn disabled: ribbon wiring |
 | | Alignment | cell text alignment | `table.set_cell` | 🟡 |
+
+## Icon Tools › Format
+
+Shown for a library icon (Insert › Icons, course-model.md › Icons). The Format inspector has the
+matching **Icon** section (`icon_ui::inspector_section`): Icon name, Style, Fill, Outline (with
+Outline Color and Outline Width), Background (None, Circle, Square, Rounded Square) with Background
+Color, Padding and Background Border. Every edit there is one `icon.set`.
+
+| Group | Control | Kind | Action | Status | Notes |
+|---|---|---|---|---|---|
+| Icon | Change Icon | L | `ContextOp::IconChange`, then `icon.set` `{name}` | ✅ | opens the Icons window on this icon; size, colours and triggers stay |
+| | Filled, Outlined, Round, Sharp | S | `icon.set` `{style}` | ✅ | on for the selected icons' style; disabled when an icon lacks the style |
+| Icon Styles ↘ | Icon Colors | L | `UiAction::PanelAt(Format, None)` | ✅ | opens the Format inspector's Icon section (fill, outline, background colours) |
+| | No Background, Circle, Square, Rounded Square | S | `icon.set` `{background}` | ✅ | keeps the background colour; a new background is white with 20% padding |
+| Arrange and Align | as Drawing Tools | | | ✅ | Rotate holds the flips (`object.set_rotation`, `object.flip`) |
+| Size ↘ | X, Y, Width, Height | N | `object.set_frame` | ✅ | ↘ opens the Size and Position panel |
+| Publish | Preview | LS | | ✅ | |
 
 ## Question Tools › Design
 

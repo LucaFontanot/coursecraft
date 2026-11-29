@@ -10084,7 +10084,11 @@ fn show_object_properties(
                 }
             });
         }
-        ObjectKind::Icon { .. } => {}
+        ObjectKind::Icon { .. } => {
+            if let Some(action) = crate::icon_ui::inspector_section(ui, &slide.id, obj) {
+                action_to_run = Some(action);
+            }
+        }
         ObjectKind::TextEntry { .. }
         | ObjectKind::Slider { .. }
         | ObjectKind::Dial { .. }

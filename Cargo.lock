@@ -1187,6 +1187,7 @@ dependencies = [
  "coursecraft-course",
  "coursecraft-engine",
  "coursecraft-format",
+ "coursecraft-icons",
  "coursecraft-logic",
  "coursecraft-media",
  "coursecraft-playback",

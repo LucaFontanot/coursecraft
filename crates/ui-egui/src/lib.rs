@@ -59,6 +59,9 @@ pub mod font_picker;
 pub mod format_painter;
 pub mod history;
 pub(crate) mod hover_preview;
+pub mod icon_ui;
+#[cfg(test)]
+mod icon_ui_tests;
 pub mod input_insert;
 pub mod insert_text;
 pub mod interaction_gallery;
@@ -5988,6 +5991,7 @@ impl Editor {
         // Insert ▸ Symbol and Reference windows.
         insert_text::show_symbol_window(self, ui.ctx());
         insert_text::show_reference_window(self, ui.ctx());
+        icon_ui::show_icon_window(self, ui.ctx());
 
         // Delete-scene confirmation
         slides::show_scene_delete_dialog(self, ui.ctx());

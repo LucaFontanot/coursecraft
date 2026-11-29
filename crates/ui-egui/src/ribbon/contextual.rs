@@ -61,6 +61,7 @@ fn context_of(object: &Object) -> Option<Context> {
         ObjectKind::Video { .. } => Context::Video,
         ObjectKind::Audio { .. } => Context::Audio,
         ObjectKind::Table { .. } => Context::Table,
+        ObjectKind::Icon { .. } => Context::Icon,
         _ => return None,
     })
 }
@@ -174,6 +175,24 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
             Some(t) if !t.merged => Err("Select a merged cell first"),
             Some(_) => Ok(()),
         },
+        ContextOp::IconChange => need(
+            matches!(kind, Some(ObjectKind::Icon { .. })),
+            "Select one icon",
+        ),
+        ContextOp::IconStyle(style) => match icon_names(editor) {
+            names if names.is_empty() => Err("Select an icon"),
+            names
+                if names.iter().all(|name| {
+                    coursecraft_icons::get(name).is_some_and(|icon| {
+                        icon.glyph(crate::icon_ui::library_style(style)).is_some()
+                    })
+                }) =>
+            {
+                Ok(())
+            }
+            _ => Err("The selected icon has no such style"),
+        },
+        ContextOp::IconBackground(_) => need(!icon_names(editor).is_empty(), "Select an icon"),
         ContextOp::QuestionPanel | ContextOp::QuestionShuffle => need(
             !editor.ui.master_view
                 && editor
@@ -191,6 +210,21 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
 pub fn selected(editor: &Editor, op: ContextOp) -> bool {
     match op {
         ContextOp::TableHeaderRow => table(editor).is_some_and(|t| t.header_row),
+        ContextOp::IconStyle(want) => {
+            let icons = selected_icons(editor);
+            !icons.is_empty()
+                && icons
+                    .iter()
+                    .all(|o| matches!(&o.kind, ObjectKind::Icon { style, .. } if *style == want))
+        }
+        ContextOp::IconBackground(want) => {
+            let icons = selected_icons(editor);
+            !icons.is_empty()
+                && icons.iter().all(|o| {
+                    matches!(&o.kind, ObjectKind::Icon { background, .. }
+                        if background.as_ref().map(|b| b.shape) == want)
+                })
+        }
         ContextOp::QuestionShuffle => editor
             .session
             .course
@@ -199,6 +233,31 @@ pub fn selected(editor: &Editor, op: ContextOp) -> bool {
             .is_some_and(|q| q.shuffle),
         _ => false,
     }
+}
+
+/// The selected icons of the current slide.
+fn selected_icons(editor: &Editor) -> Vec<&Object> {
+    let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
+        return Vec::new();
+    };
+    editor
+        .selection
+        .ids()
+        .iter()
+        .filter_map(|id| slide.object(id).map(|(o, _)| o))
+        .filter(|o| matches!(o.kind, ObjectKind::Icon { .. }))
+        .collect()
+}
+
+/// The library names of the selected icons.
+fn icon_names(editor: &Editor) -> Vec<String> {
+    selected_icons(editor)
+        .iter()
+        .filter_map(|o| match &o.kind {
+            ObjectKind::Icon { name, .. } => Some(name.clone()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The selected table and its selected cell.
@@ -276,6 +335,51 @@ pub fn run(editor: &mut Editor, op: ContextOp, _requests: &mut Vec<EditorRequest
             editor.request(request);
         }
         ContextOp::ResetPicture => reset_picture(editor),
+        ContextOp::IconChange => {
+            if let Some((slide, o)) = one(editor) {
+                let (slide, o) = (slide.id.clone(), o.clone());
+                crate::icon_ui::open_replace(editor, &slide, &o);
+            }
+        }
+        ContextOp::IconStyle(style) => {
+            let ids: Vec<String> = selected_icons(editor)
+                .iter()
+                .map(|o| o.id.clone())
+                .collect();
+            let slide = editor.selection.slide.clone();
+            editor.run(
+                "icon.set",
+                json!({ "slide": slide, "objects": ids, "style": style }),
+            );
+        }
+        ContextOp::IconBackground(shape) => {
+            let icons: Vec<(String, Option<coursecraft_course::IconBackground>)> =
+                selected_icons(editor)
+                    .iter()
+                    .filter_map(|o| match &o.kind {
+                        ObjectKind::Icon { background, .. } => {
+                            Some((o.id.clone(), background.clone()))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+            let slide = editor.selection.slide.clone();
+            // Each icon keeps its own colours, so one command per icon, as one step.
+            if let [(id, background)] = icons.as_slice() {
+                editor.run(
+                    "icon.set",
+                    json!({ "slide": slide, "object": id,
+                            "background": crate::icon_ui::background_patch(background.as_ref(), shape) }),
+                );
+            } else {
+                let ids: Vec<&String> = icons.iter().map(|(id, _)| id).collect();
+                editor.run(
+                    "icon.set",
+                    json!({ "slide": slide, "objects": ids,
+                            "background": crate::icon_ui::background_patch(None, shape) }),
+                );
+            }
+        }
         ContextOp::TableHeaderRow => {
             if let Some(t) = table(editor) {
                 editor.run(
@@ -422,6 +526,7 @@ pub fn caption_color(context: Context) -> egui::Color32 {
         Context::Picture => egui::Color32::from_rgb(0x8E, 0x5B, 0xD0),
         Context::Video | Context::Audio => egui::Color32::from_rgb(0xC9, 0x4F, 0x7C),
         Context::Table => egui::Color32::from_rgb(0x3D, 0x7E, 0xD6),
+        Context::Icon => egui::Color32::from_rgb(0x1F, 0x8F, 0x9E),
         Context::Question => egui::Color32::from_rgb(0xC0, 0x5A, 0x2E),
     }
 }

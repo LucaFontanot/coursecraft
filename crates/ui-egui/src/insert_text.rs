@@ -108,13 +108,15 @@ pub struct InsertTextState {
     pending_inline: String,
     pub(crate) symbol_rect: Option<Rect>,
     pub(crate) reference_rect: Option<Rect>,
+    /// The Insert ▸ Icons window (`crate::icon_ui`).
+    pub icon: crate::icon_ui::IconPickerState,
 }
 
 impl InsertTextState {
     /// Whether one of the two windows is open.
     #[must_use]
     pub fn any_window_open(&self) -> bool {
-        self.symbol_open || self.reference_open
+        self.symbol_open || self.reference_open || self.icon.open
     }
 
     /// Whether `pos` is over one of the open windows (as of the last frame they were drawn).
@@ -122,6 +124,7 @@ impl InsertTextState {
     pub fn window_contains(&self, pos: egui::Pos2) -> bool {
         (self.symbol_open && self.symbol_rect.is_some_and(|r| r.contains(pos)))
             || (self.reference_open && self.reference_rect.is_some_and(|r| r.contains(pos)))
+            || self.icon.contains(pos)
     }
 
     /// Take the text waiting for the in-place editor.
@@ -136,6 +139,8 @@ impl InsertTextState {
         self.pending_inline.clear();
         self.symbol_rect = None;
         self.reference_rect = None;
+        self.icon.open = false;
+        self.icon.rect = None;
     }
 
     fn note_recent(&mut self, c: char) {
