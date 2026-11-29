@@ -277,30 +277,48 @@ pub(crate) fn state_delete_blocker(
     None
 }
 
+/// Buffered States panel edits collected against a pre-flush course snapshot.
+pub(crate) struct PendingEdits {
+    actions: Vec<(&'static str, Json)>,
+    renamed: Option<(String, String)>,
+    clear_renaming: bool,
+}
+
 /// Flush any buffered States panel edits (fill color, text override, or active rename)
 /// before a selection change, dock switch, or save/close, provided no external
 /// command has already advanced `session.revision`.
 pub(crate) fn flush_pending_edits(editor: &mut Editor) {
-    flush_pending_edits_with_rev(editor, editor.session.revision);
+    let pending = collect_pending_edits(editor, editor.session.revision);
+    apply_pending_edits(editor, pending);
 }
 
-pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u64) {
+pub(crate) fn collect_pending_edits(editor: &Editor, expected_rev: u64) -> PendingEdits {
+    let empty = PendingEdits {
+        actions: Vec::new(),
+        renamed: None,
+        clear_renaming: false,
+    };
     if !editor.ui.states.last_synced_revision.is(expected_rev)
         || editor.ui.states.last_synced_selection.slide.is_empty()
     {
-        return;
+        return empty;
     }
     let prev_slide_id = editor.ui.states.last_synced_selection.slide.clone();
     let Some(prev_obj_id) = editor.ui.states.last_synced_selection.object.clone() else {
-        return;
+        return empty;
     };
     let Some(slide) = editor.session.course.slide(&prev_slide_id) else {
-        return;
+        return empty;
     };
     let Some((obj, _)) = slide.object(&prev_obj_id) else {
-        return;
+        return empty;
     };
 
+    let state_fill_allowed = match &obj.kind {
+        ObjectKind::Button { .. } | ObjectKind::Shape { .. } => true,
+        ObjectKind::Path { path } => path.closed,
+        _ => false,
+    };
     let allows_state_text = match &obj.kind {
         ObjectKind::Text { .. } | ObjectKind::Button { .. } => true,
         ObjectKind::Shape { shape, .. } => coursecraft_course::shape_allows_text(*shape),
@@ -315,18 +333,20 @@ pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u6
         let mut updated = state.clone();
         let mut changed = false;
 
-        let fill_trimmed = buf.fill_hex.trim();
-        let fill_valid =
-            fill_trimmed.is_empty() || parse_color(&Color(fill_trimmed.to_owned())).is_some();
-        if fill_valid {
-            let new_fill = if fill_trimmed.is_empty() {
-                None
-            } else {
-                Some(Color(fill_trimmed.to_owned()))
-            };
-            if new_fill != updated.fill {
-                updated.fill = new_fill;
-                changed = true;
+        if state_fill_allowed {
+            let fill_trimmed = buf.fill_hex.trim();
+            let fill_valid =
+                fill_trimmed.is_empty() || parse_color(&Color(fill_trimmed.to_owned())).is_some();
+            if fill_valid {
+                let new_fill = if fill_trimmed.is_empty() {
+                    None
+                } else {
+                    Some(Color(fill_trimmed.to_owned()))
+                };
+                if new_fill != updated.fill {
+                    updated.fill = new_fill;
+                    changed = true;
+                }
             }
         }
 
@@ -354,13 +374,18 @@ pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u6
         }
     }
 
-    if let Some(old_name) = editor.ui.states.renaming_state.take() {
+    let clear_renaming = editor.ui.states.renaming_state.is_some();
+    let mut renamed = None;
+    if let Some(old_name) = editor.ui.states.renaming_state.as_ref() {
         let trimmed = editor.ui.states.rename_buffer.trim().to_owned();
-        if !trimmed.is_empty() && trimmed != old_name {
+        if !trimmed.is_empty()
+            && trimmed != *old_name
+            && obj.states.iter().any(|s| s.name == *old_name)
+        {
             let other_states: Vec<StateDef> = obj
                 .states
                 .iter()
-                .filter(|s| s.name != old_name)
+                .filter(|s| s.name != *old_name)
                 .cloned()
                 .collect();
             if validate_new_state_name(&trimmed, &other_states).is_ok() {
@@ -373,27 +398,32 @@ pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u6
                         "to": trimmed,
                     }),
                 ));
-                if editor.ui.preview_state.as_deref() == Some(old_name.as_str()) {
-                    editor.ui.preview_state = Some(trimmed.clone());
-                }
-                if let Some(session) = editor.ui.editing_state.as_mut()
-                    && session.state_name == old_name
-                {
-                    session.state_name = trimmed;
-                }
+                renamed = Some((old_name.clone(), trimmed));
             }
         }
     }
 
-    if !actions.is_empty() {
+    PendingEdits {
+        actions,
+        renamed,
+        clear_renaming,
+    }
+}
+
+pub(crate) fn apply_pending_edits(editor: &mut Editor, mut pending: PendingEdits) {
+    if pending.clear_renaming {
+        editor.ui.states.renaming_state = None;
+    }
+    if !pending.actions.is_empty() {
         let rev_before = editor.session.revision;
-        if actions.len() > 1 {
-            let steps: Vec<(String, Json)> = actions
+        if pending.actions.len() > 1 {
+            let steps: Vec<(String, Json)> = pending
+                .actions
                 .into_iter()
                 .map(|(cmd, params)| (cmd.to_owned(), params))
                 .collect();
             editor.run_batch(&steps);
-        } else if let Some((cmd, params)) = actions.pop() {
+        } else if let Some((cmd, params)) = pending.actions.pop() {
             editor.run(cmd, params);
         }
         if editor.session.revision != rev_before {
@@ -402,6 +432,20 @@ pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u6
                 .states
                 .last_synced_revision
                 .set(editor.session.revision);
+            if let Some((old_name, new_name)) = pending.renamed {
+                if editor.ui.preview_state.as_deref() == Some(old_name.as_str()) {
+                    editor.ui.preview_state = Some(new_name.clone());
+                }
+                if let Some(session) = editor.ui.editing_state.as_mut()
+                    && session.state_name == old_name
+                {
+                    session.state_name = new_name.clone();
+                }
+                if let Some(mut buf) = editor.ui.states.edit_buffers.remove(&old_name) {
+                    buf.name = new_name.clone();
+                    editor.ui.states.edit_buffers.insert(new_name, buf);
+                }
+            }
         }
     }
 }

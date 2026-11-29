@@ -3989,11 +3989,19 @@ impl Editor {
 
     /// Flush any in-progress panel edits (Inspector/Notes, Question, States)
     /// without committing canvas inline text editing.
+    ///
+    /// All panels are diffed against the pre-flush course snapshot before any
+    /// command runs so a panel that was not edited (for example `States` while
+    /// editing a state's fill/text in `Inspector`) never overwrites another
+    /// panel's freshly flushed edit.
     pub(crate) fn flush_panel_edits(&mut self) {
         let expected_rev = self.session.revision;
-        properties::flush_pending_edits_with_rev(self, expected_rev);
-        question::flush_pending_edits_with_rev(self, expected_rev);
-        states::flush_pending_edits_with_rev(self, expected_rev);
+        let props = properties::collect_pending_edits(self, expected_rev);
+        let question = question::collect_pending_edits(self, expected_rev);
+        let states = states::collect_pending_edits(self, expected_rev);
+        properties::apply_pending_edits(self, props);
+        question::apply_pending_edits(self, question);
+        states::apply_pending_edits(self, states);
     }
 
     /// Flush any in-progress inline or panel edits into the course session.

@@ -155,3 +155,100 @@ fn m52_b03_dock_tab_switch_flushes_dirty_notes_and_question() {
         Some("Buffered prompt before dock switch")
     );
 }
+
+#[test]
+fn m52_b03_inspector_edit_state_flush_not_overwritten_by_states_panel() {
+    let mut h = TestHarness::new(question_and_states_course());
+    h.editor.ui.bottom_tab = BottomTab::States;
+    dock::request_bottom_tab(&mut h.editor, BottomTab::States);
+    h.editor.enter_edit_state("s1", "btn1", "visited");
+    h.frame(vec![]);
+
+    // Both Inspector (Format) and States are synced at the same revision.
+    // Edit the state's fill and label in the Inspector without touching States.
+    h.editor.ui.properties.button_fill = "#AABBCC".to_owned();
+    h.editor.ui.properties.button_label = "Inspector text".to_owned();
+
+    h.editor.flush_pending_edits();
+
+    let slide1 = h.editor.session.course.slide("s1").expect("slide 1");
+    let (btn1, _) = slide1.object("btn1").expect("btn1");
+    let visited = btn1
+        .states
+        .iter()
+        .find(|s| s.name == "visited")
+        .expect("visited state");
+    assert_eq!(visited.fill.as_ref().map(|c| c.0.as_str()), Some("#AABBCC"));
+    assert_eq!(visited.text.as_deref(), Some("Inspector text"));
+}
+
+#[test]
+fn m52_b03_states_rename_flush_preserves_edit_buffer_fill_and_text() {
+    let mut h = TestHarness::new(question_and_states_course());
+    h.editor.ui.bottom_tab = BottomTab::States;
+    dock::request_bottom_tab(&mut h.editor, BottomTab::States);
+    h.editor.selection.slide = "s1".to_owned();
+    h.editor.selection.object = Some("btn1".to_owned());
+    h.editor.ui.preview_state = Some("visited".to_owned());
+    h.frame(vec![]);
+
+    // Buffer an inline rename of "visited" -> "done", then flush (e.g. Ctrl+S).
+    h.editor.ui.states.renaming_state = Some("visited".to_owned());
+    h.editor.ui.states.rename_buffer = "done".to_owned();
+    h.editor.flush_pending_edits();
+
+    // Render another frame on the same object, then switch away to btn2.
+    h.frame(vec![]);
+    h.editor.selection.object = Some("btn2".to_owned());
+    h.frame(vec![]);
+
+    let slide1 = h.editor.session.course.slide("s1").expect("slide 1");
+    let (btn1, _) = slide1.object("btn1").expect("btn1");
+    let done = btn1
+        .states
+        .iter()
+        .find(|s| s.name == "done")
+        .expect("renamed state");
+    assert_eq!(done.fill.as_ref().map(|c| c.0.as_str()), Some("#112233"));
+    assert_eq!(done.text.as_deref(), Some("Visited"));
+}
+
+#[test]
+fn m52_b03_question_and_states_undo_does_not_recommit_stale_buffers() {
+    let mut h = TestHarness::new(question_and_states_course());
+    h.editor.ui.inspector_tab = InspectorTab::Slide;
+    h.editor.ui.bottom_tab = BottomTab::States;
+    dock::request_bottom_tab(&mut h.editor, BottomTab::States);
+    h.editor.selection.slide = "s1".to_owned();
+    h.editor.selection.object = Some("btn1".to_owned());
+    h.frame(vec![]);
+
+    h.editor.ui.question.prompt = "Stale prompt".to_owned();
+    h.editor
+        .ui
+        .states
+        .edit_buffers
+        .get_mut("visited")
+        .expect("visited buffer")
+        .text_override = "Stale text".to_owned();
+
+    // External command advances revision (e.g. Undo/Redo or script edit).
+    h.editor.run(
+        "slide.update",
+        json!({ "slide": "s1", "title": "Updated title" }),
+    );
+    h.editor.flush_pending_edits();
+
+    let slide1 = h.editor.session.course.slide("s1").expect("slide 1");
+    assert_eq!(
+        slide1.question.as_ref().map(|q| q.prompt.as_str()),
+        Some("Original prompt")
+    );
+    let (btn1, _) = slide1.object("btn1").expect("btn1");
+    let visited = btn1
+        .states
+        .iter()
+        .find(|s| s.name == "visited")
+        .expect("visited state");
+    assert_eq!(visited.text.as_deref(), Some("Visited"));
+}

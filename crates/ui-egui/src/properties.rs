@@ -83,7 +83,7 @@ fn inspector_tabs(editor: &mut crate::Editor, ui: &mut Ui) {
                 .add_sized([width, 24.0], egui::Button::selectable(active, text))
                 .on_hover_text(craft_i18n::fmt(tl!("{tab} inspector"), &[("tab", name)]));
             if resp.clicked() && !active {
-                flush_pending_edits(editor);
+                editor.flush_panel_edits();
                 editor.ui.inspector_tab = tab;
             }
         }
@@ -2576,28 +2576,32 @@ fn dispatch_flush_actions(editor: &mut Editor, mut actions: Vec<(&'static str, J
 }
 
 fn flush_state_extra_pending_edits(editor: &mut Editor) {
-    flush_state_extra_pending_edits_with_rev(editor, editor.session.revision);
+    let actions = collect_state_extra_pending_edits(editor, editor.session.revision);
+    apply_state_extra_pending_edits(editor, actions);
 }
 
-fn flush_state_extra_pending_edits_with_rev(editor: &mut Editor, expected_rev: u64) {
+fn collect_state_extra_pending_edits(
+    editor: &Editor,
+    expected_rev: u64,
+) -> Vec<(&'static str, Json)> {
     let (cached_rev, prev_slide_id, prev_object_id, prev_state_name, prev_extra_id) =
         editor.ui.properties.extra_cache_key.clone();
     if cached_rev != expected_rev || prev_slide_id.is_empty() {
-        return;
+        return Vec::new();
     }
 
     let props = &editor.ui.properties;
     let Some(slide) = editor.session.course.slide(&prev_slide_id) else {
-        return;
+        return Vec::new();
     };
     let Some((obj, _)) = slide.object(&prev_object_id) else {
-        return;
+        return Vec::new();
     };
     let Some(state) = obj.states.iter().find(|s| s.name == prev_state_name) else {
-        return;
+        return Vec::new();
     };
     let Some(extra) = state.extras.iter().find(|e| e.id == prev_extra_id) else {
-        return;
+        return Vec::new();
     };
 
     let mut actions: Vec<(&'static str, Json)> = Vec::new();
@@ -2669,6 +2673,10 @@ fn flush_state_extra_pending_edits_with_rev(editor: &mut Editor, expected_rev: u
         _ => {}
     }
 
+    actions
+}
+
+fn apply_state_extra_pending_edits(editor: &mut Editor, actions: Vec<(&'static str, Json)>) {
     if !actions.is_empty() {
         let rev_before = editor.session.revision;
         dispatch_flush_actions(editor, actions);
@@ -3310,22 +3318,33 @@ fn flush_media_trim(
     }
 }
 
+/// Buffered Inspector/Notes edits collected against a pre-flush course snapshot.
+pub(crate) struct PendingEdits {
+    extra_actions: Vec<(&'static str, Json)>,
+    actions: Vec<(&'static str, Json)>,
+}
+
 /// Flush any buffered Inspector/Notes text edits that haven't lost focus yet
 /// before a selection/state change or save/undo, provided no external command
 /// has already advanced `session.revision`.
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn flush_pending_edits(editor: &mut Editor) {
-    flush_pending_edits_with_rev(editor, editor.session.revision);
+    let pending = collect_pending_edits(editor, editor.session.revision);
+    apply_pending_edits(editor, pending);
 }
 
-pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u64) {
+pub(crate) fn collect_pending_edits(editor: &Editor, expected_rev: u64) -> PendingEdits {
+    let extra_actions = collect_state_extra_pending_edits(editor, expected_rev);
     let props_synced = editor.ui.properties.last_synced_revision == expected_rev
         && !(editor.ui.properties.last_synced_revision == 0
             && editor.ui.properties.last_synced_selection.slide.is_empty());
 
-    flush_state_extra_pending_edits_with_rev(editor, expected_rev);
-
     if !props_synced {
-        return;
+        return PendingEdits {
+            extra_actions,
+            actions: Vec::new(),
+        };
     }
     let props = &editor.ui.properties;
 
@@ -3434,9 +3453,17 @@ pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u6
         }
     }
 
-    if !actions.is_empty() {
+    PendingEdits {
+        extra_actions,
+        actions,
+    }
+}
+
+pub(crate) fn apply_pending_edits(editor: &mut Editor, pending: PendingEdits) {
+    apply_state_extra_pending_edits(editor, pending.extra_actions);
+    if !pending.actions.is_empty() {
         let rev_before = editor.session.revision;
-        dispatch_flush_actions(editor, actions);
+        dispatch_flush_actions(editor, pending.actions);
         if editor.session.revision != rev_before {
             editor.ui.properties.last_synced_revision = editor.session.revision;
             if editor.ui.properties.extra_cache_key.0 == rev_before {

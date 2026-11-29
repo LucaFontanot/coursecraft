@@ -359,43 +359,61 @@ pub(crate) fn selected_object_is_question_related(
     is_question_object(slide, obj_id)
 }
 
+/// Buffered Question panel edit collected against a pre-flush course snapshot.
+pub(crate) struct PendingEdits {
+    slide_id: String,
+    question: Question,
+}
+
 /// Flush any buffered Question panel edits that haven't lost focus yet
 /// before a slide switch, dock switch, or save/close, provided no external
 /// command has already advanced `session.revision`.
 pub(crate) fn flush_pending_edits(editor: &mut crate::Editor) {
-    flush_pending_edits_with_rev(editor, editor.session.revision);
+    let pending = collect_pending_edits(editor, editor.session.revision);
+    apply_pending_edits(editor, pending);
 }
 
-pub(crate) fn flush_pending_edits_with_rev(editor: &mut crate::Editor, expected_rev: u64) {
+pub(crate) fn collect_pending_edits(
+    editor: &crate::Editor,
+    expected_rev: u64,
+) -> Option<PendingEdits> {
     if editor.ui.question.last_synced_revision != expected_rev
         || editor.ui.question.last_synced_slide.is_empty()
     {
-        return;
+        return None;
     }
     let prev_slide_id = editor.ui.question.last_synced_slide.clone();
-    let Some(slide) = editor.session.course.slide(&prev_slide_id) else {
-        return;
-    };
-    let Some(existing_q) = slide.question.as_ref() else {
-        return;
-    };
+    let slide = editor.session.course.slide(&prev_slide_id)?;
+    let existing_q = slide.question.as_ref()?;
     let next_q = editor.ui.question.to_question();
     if next_q != *existing_q {
-        let rev_before = editor.session.revision;
-        editor.run(
-            "question.set",
-            serde_json::json!({
-                "slide": prev_slide_id,
-                "question": next_q,
-            }),
-        );
-        if editor.session.revision != rev_before {
-            editor.ui.question.last_synced_revision = editor.session.revision;
-            if let Some(updated_slide) = editor.session.course.slide(&prev_slide_id) {
-                #[cfg(test)]
-                crate::guard_counters::note_slide_clone();
-                editor.ui.question.cached_slide = Some(std::sync::Arc::new(updated_slide.clone()));
-            }
+        Some(PendingEdits {
+            slide_id: prev_slide_id,
+            question: next_q,
+        })
+    } else {
+        None
+    }
+}
+
+pub(crate) fn apply_pending_edits(editor: &mut crate::Editor, pending: Option<PendingEdits>) {
+    let Some(PendingEdits { slide_id, question }) = pending else {
+        return;
+    };
+    let rev_before = editor.session.revision;
+    editor.run(
+        "question.set",
+        serde_json::json!({
+            "slide": slide_id,
+            "question": question,
+        }),
+    );
+    if editor.session.revision != rev_before {
+        editor.ui.question.last_synced_revision = editor.session.revision;
+        if let Some(updated_slide) = editor.session.course.slide(&slide_id) {
+            #[cfg(test)]
+            crate::guard_counters::note_slide_clone();
+            editor.ui.question.cached_slide = Some(std::sync::Arc::new(updated_slide.clone()));
         }
     }
 }
@@ -441,6 +459,11 @@ pub fn show_question_tab(
     ui: &mut Ui,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
+    if editor.ui.question.last_synced_slide != editor.selection.slide
+        && editor.ui.question.last_synced_revision == editor.session.revision
+    {
+        flush_pending_edits(editor);
+    }
     let slide_arc = {
         let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
             ui.label("No slide selected");
