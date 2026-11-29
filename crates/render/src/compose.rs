@@ -2717,7 +2717,9 @@ pub fn question_prompt_rect(slide_w: f32, slide_h: f32) -> egui::Rect {
 fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
     let (slide_w, slide_h) = finite_slide(view.slide_w, view.slide_h);
     let question = view.question;
-    let own_prompt = question.prompt_object.is_some();
+    // A prompt shown by its own object, or a blank one (the slide's own text asks
+    // the question), takes no room: the rows start at the top of the frame.
+    let own_prompt = question.prompt_object.is_some() || question.prompt.trim().is_empty();
     let grid = question_grid(slide_w, slide_h, question.frame.as_ref(), own_prompt);
     let prompt_rect = grid.prompt;
     if !own_prompt && (question.kind != QuestionKind::Freeform || !question.prompt.is_empty()) {
