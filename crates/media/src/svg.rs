@@ -21,12 +21,15 @@ pub const MAX_SVG_BYTES: usize = 5 * 1024 * 1024;
 /// Largest number of elements/nodes accepted in one SVG.
 pub const MAX_SVG_ELEMENTS: usize = 20_000;
 
-/// Most characters of text accepted in one SVG. Text is shaped into glyph
-/// outlines while the file is parsed, so it is capped before parsing.
+/// Most characters of text drawn in one SVG. Text is shaped into glyph
+/// outlines while the file is parsed, so it is counted before parsing; an SVG
+/// over the cap, or whose text could be repeated in ways the count does not
+/// follow, loads with its text left undrawn.
 pub const MAX_SVG_TEXT_CHARS: usize = 10_000;
 
-/// Parse options that forbid external file and network references.
-fn options() -> Options<'static> {
+/// Parse options that forbid external file and network references. Without
+/// `draw_text` no font is offered, so usvg shapes no text.
+fn options(draw_text: bool) -> Options<'static> {
     Options {
         resources_dir: None,
         image_href_resolver: ImageHrefResolver {
@@ -46,7 +49,11 @@ fn options() -> Options<'static> {
             resolve_string: Box::new(|_href, _options| None),
         },
         font_family: BUNDLED_FAMILY.to_string(),
-        fontdb: bundled_fonts(),
+        fontdb: if draw_text {
+            bundled_fonts()
+        } else {
+            Arc::new(fontdb::Database::new())
+        },
         ..Options::default()
     }
 }
@@ -105,14 +112,8 @@ fn parse(bytes: &[u8]) -> Result<Tree, MediaError> {
     if bytes.is_empty() {
         return Err(MediaError::Unsupported);
     }
-    let chars = text_chars(bytes)?;
-    if chars > MAX_SVG_TEXT_CHARS {
-        return Err(MediaError::SvgTooComplex {
-            count: chars,
-            max: MAX_SVG_TEXT_CHARS,
-        });
-    }
-    let tree = Tree::from_data(bytes, &options()).map_err(map_parse_error)?;
+    let draw_text = text_chars(bytes) <= MAX_SVG_TEXT_CHARS;
+    let tree = Tree::from_data(bytes, &options(draw_text)).map_err(map_parse_error)?;
     let count = count_nodes(&tree);
     if count > MAX_SVG_ELEMENTS {
         return Err(MediaError::SvgTooComplex {
@@ -135,29 +136,39 @@ fn map_parse_error(error: usvg::Error) -> MediaError {
 
 /// The characters of text under `<text>` elements, read without shaping them,
 /// counted as drawn: a `<use>` adds its target's text once per reference, so
-/// nested references cannot multiply text past the cap unseen.
-fn text_chars(bytes: &[u8]) -> Result<usize, MediaError> {
-    let source = std::str::from_utf8(bytes)
-        .map_err(|_| MediaError::Corrupt("SVG is not UTF-8".to_string()))?;
+/// nested references cannot multiply text past the cap unseen. Anything the
+/// count cannot bound (an unreadable file, `tref`, text inside an element
+/// usvg may draw many times, a reference it cannot resolve, deep nesting)
+/// counts as over the cap.
+fn text_chars(bytes: &[u8]) -> usize {
+    const UNBOUNDED: usize = MAX_SVG_TEXT_CHARS.saturating_add(1);
+    let Ok(source) = std::str::from_utf8(bytes) else {
+        return UNBOUNDED;
+    };
     let options = roxmltree::ParsingOptions {
         allow_dtd: true,
         nodes_limit: u32::try_from(MAX_SVG_ELEMENTS.saturating_mul(4)).unwrap_or(u32::MAX),
         ..roxmltree::ParsingOptions::default()
     };
-    let doc = roxmltree::Document::parse_with_options(source, options).map_err(|e| match e {
-        roxmltree::Error::NodesLimitReached => MediaError::SvgTooComplex {
-            count: MAX_SVG_ELEMENTS.saturating_add(1),
-            max: MAX_SVG_ELEMENTS,
-        },
-        other => MediaError::Corrupt(format!("invalid SVG: {other}")),
-    })?;
-    // `tref` copies another element's text in ways this count does not follow.
-    if doc.descendants().any(|n| n.has_tag_name("tref")) {
-        return Ok(MAX_SVG_TEXT_CHARS.saturating_add(1));
-    }
+    let Ok(doc) = roxmltree::Document::parse_with_options(source, options) else {
+        return UNBOUNDED;
+    };
     // No text, nothing to shape.
     if !doc.descendants().any(|n| n.has_tag_name("text")) {
-        return Ok(0);
+        return 0;
+    }
+    // `tref` copies another element's text, and patterns, markers, clip paths
+    // and masks may be drawn once per element that uses them.
+    let repeated = |n: &roxmltree::Node<'_, '_>| {
+        ["pattern", "marker", "clipPath", "mask"]
+            .iter()
+            .any(|t| n.has_tag_name(*t))
+    };
+    if doc.descendants().any(|n| {
+        n.has_tag_name("tref")
+            || (n.has_tag_name("text") && n.ancestors().skip(1).any(|a| repeated(&a)))
+    }) {
+        return UNBOUNDED;
     }
     // The first element with an id wins, as usvg looks it up.
     let mut ids: HashMap<&str, roxmltree::Node<'_, '_>> = HashMap::new();
@@ -174,11 +185,7 @@ fn text_chars(bytes: &[u8]) -> Result<usize, MediaError> {
         exceeded: false,
     };
     let total = counter.count(doc.root(), false, 0);
-    Ok(if counter.exceeded {
-        MAX_SVG_TEXT_CHARS.saturating_add(1)
-    } else {
-        total
-    })
+    if counter.exceeded { UNBOUNDED } else { total }
 }
 
 /// Deepest nesting the count follows, child elements and `<use>` hops alike.
@@ -458,10 +465,15 @@ mod tests {
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><text>{}</text></svg>",
             "x".repeat(MAX_SVG_TEXT_CHARS + 1)
         );
-        assert!(matches!(
-            decode_svg(long.as_bytes(), (4, 4), &Limits::default()),
-            Err(MediaError::SvgTooComplex { .. })
-        ));
+        assert!(text_chars(long.as_bytes()) > MAX_SVG_TEXT_CHARS);
+        // Over the cap the SVG still loads, its text undrawn.
+        let undrawn = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"30\"><rect width=\"1\" height=\"1\"/><text x=\"2\" y=\"24\" font-size=\"24\">{}</text></svg>",
+            "4".repeat(MAX_SVG_TEXT_CHARS + 1)
+        );
+        let img = decode_svg(undrawn.as_bytes(), (60, 30), &Limits::default()).unwrap();
+        let inked = img.pixels.chunks(4).filter(|p| p[3] > 128).count();
+        assert!(inked <= 1, "only the 1 px rect is drawn: {inked}");
         // References multiply the text they draw: 4^8 uses of 1 character.
         let mut nested = String::from("<defs><text id=\"l0\">x</text>");
         for level in 1..=8 {
@@ -476,26 +488,29 @@ mod tests {
         let svg = format!(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\">{nested}</svg>"
         );
-        assert!(text_chars(svg.as_bytes()).unwrap() > MAX_SVG_TEXT_CHARS);
-        assert!(matches!(
-            decode_svg(svg.as_bytes(), (4, 4), &Limits::default()),
-            Err(MediaError::SvgTooComplex { .. })
-        ));
+        assert!(text_chars(svg.as_bytes()) > MAX_SVG_TEXT_CHARS);
         // A reference cycle counts once and ends.
         let cycle = r##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><g id="a"><text>hi</text><use href="#a"/></g></svg>"##;
-        assert_eq!(text_chars(cycle.as_bytes()).unwrap(), 2);
-        // Hrefs read as usvg reads them; tref and unresolvable references to
-        // text are refused; deep nesting stops the count.
+        assert_eq!(text_chars(cycle.as_bytes()), 2);
+        // Hrefs read as usvg reads them; tref, text that patterns, markers,
+        // clip paths or masks may repeat, unresolvable references and deep
+        // nesting leave the text undrawn.
         assert_eq!(href_id("  #a b "), Some("a"));
         let tref = r##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><text id="t">x<tref href="#t"/></text></svg>"##;
-        assert!(text_chars(tref.as_bytes()).unwrap() > MAX_SVG_TEXT_CHARS);
+        assert!(text_chars(tref.as_bytes()) > MAX_SVG_TEXT_CHARS);
         let odd = r##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><text>x</text><use href="url(#t)"/></svg>"##;
-        assert!(text_chars(odd.as_bytes()).unwrap() > MAX_SVG_TEXT_CHARS);
+        assert!(text_chars(odd.as_bytes()) > MAX_SVG_TEXT_CHARS);
         let deep = format!(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\">{}<text>x</text>{}</svg>",
             "<g>".repeat(300),
             "</g>".repeat(300)
         );
-        assert!(text_chars(deep.as_bytes()).unwrap() > MAX_SVG_TEXT_CHARS);
+        assert!(text_chars(deep.as_bytes()) > MAX_SVG_TEXT_CHARS);
+        for wrap in ["pattern", "marker", "clipPath", "mask"] {
+            let svg = format!(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><{wrap} id=\"p\"><text>x</text></{wrap}></svg>"
+            );
+            assert!(text_chars(svg.as_bytes()) > MAX_SVG_TEXT_CHARS, "{wrap}");
+        }
     }
 }
