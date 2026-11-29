@@ -349,7 +349,7 @@ pub(crate) struct Exporter<'a> {
     pub(crate) player: Player<'a>,
     mixer: AudioMixer,
     video: VideoPlayback,
-    warnings: Vec<String>,
+    pub(crate) warnings: Vec<String>,
     skipped_questions: Vec<String>,
     slide_end_t: Option<u64>,
     slide_id: Option<String>,
@@ -493,12 +493,17 @@ impl<'a> Exporter<'a> {
         }
         let before = self.player.state().slide;
         let effects = self.player.handle(&Input::Next);
-        self.apply(&effects, media, t);
         if self.player.state().slide == before
+            && !self.player.state().exited
             && before.saturating_add(1) < self.player.play_order().len()
             && !self.player.lightbox_open()
+            && effects
+                .iter()
+                .all(|effect| matches!(effect, Effect::Warning { .. }))
         {
             let effects = self.player.advance_next_unrestricted();
+            self.apply(&effects, media, t);
+        } else {
             self.apply(&effects, media, t);
         }
         self.slide_end_t = None;

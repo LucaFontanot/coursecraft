@@ -741,12 +741,45 @@ fn m53_b33_mp4_slide_finished_advances_when_nav_is_hidden_or_locked() {
         .handle(&coursecraft_logic::Input::Tick { ms: 150 });
     assert_eq!(exporter.player.state().slide, 0);
 
-    // First call at slide end starts the tail timer; second call after tail_ms advances.
+    // With tail_ms = 0, slide_finished advances immediately without recording a spurious nav warning.
     assert!(!exporter.slide_finished(150, 0, &NoMedia));
     assert_eq!(
         exporter.player.state().slide,
         1,
         "export must advance past slide 0 even when nav is hidden"
+    );
+    assert!(
+        exporter.warnings.is_empty(),
+        "fallback advance must not emit spurious nav warnings: {:?}",
+        exporter.warnings
+    );
+
+    // Locked navigation via next_requires variable gate must also advance cleanly.
+    let mut locked = hello_course();
+    locked.variables.push(coursecraft_course::VariableDef {
+        name: "gate".to_owned(),
+        value: coursecraft_course::Value::Bool(false),
+    });
+    locked.player.next_requires = coursecraft_course::NextRequirement::Variable {
+        name: "gate".to_owned(),
+    };
+    locked.scenes[0].slides[0].duration_ms = 100;
+
+    let mut exporter = crate::mp4::Exporter::new(&locked, 640).expect("locked exporter");
+    let _ = exporter.player.handle(&coursecraft_logic::Input::Start);
+    let _ = exporter
+        .player
+        .handle(&coursecraft_logic::Input::Tick { ms: 150 });
+    assert!(!exporter.slide_finished(150, 0, &NoMedia));
+    assert_eq!(
+        exporter.player.state().slide,
+        1,
+        "export must advance past slide 0 when next_requires blocks Input::Next"
+    );
+    assert!(
+        exporter.warnings.is_empty(),
+        "locked-nav fallback must not emit spurious warnings: {:?}",
+        exporter.warnings
     );
 }
 
