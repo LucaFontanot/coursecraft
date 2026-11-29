@@ -868,31 +868,52 @@ pub(super) fn bank_move_slide(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let bank_id: String = req(C, p, "bank")?;
     let index: Option<usize> = opt(C, p, "index")?;
+    if s.course.slides().count() <= 1 {
+        return Err(EngineError::Invalid(
+            "a course needs at least one slide".into(),
+        ));
+    }
     if s.course.bank(&bank_id).is_none() {
         return Err(EngineError::NotFound(format!(
             "bank {bank_id:?} does not exist"
         )));
     }
-    let mut found = None;
-    for scene in &mut s.course.scenes {
-        if let Some(pos) = scene.slides.iter().position(|slide| slide.id == sid) {
-            let slide = scene.slides.remove(pos);
-            found = Some(slide);
-            break;
-        }
-    }
-    let slide =
-        found.ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} does not exist")))?;
-    if slide.question.is_none() {
+    let (scene_idx, slide_idx) = s
+        .course
+        .scenes
+        .iter()
+        .enumerate()
+        .find_map(|(si, scene)| {
+            scene
+                .slides
+                .iter()
+                .position(|slide| slide.id == sid)
+                .map(|pi| (si, pi))
+        })
+        .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} does not exist")))?;
+    let slide_ref = s
+        .course
+        .scenes
+        .get(scene_idx)
+        .and_then(|sc| sc.slides.get(slide_idx))
+        .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} does not exist")))?;
+    if slide_ref.question.is_none() {
         return Err(EngineError::Invalid(format!(
             "slide {sid:?} has no question; only question slides can move into a bank"
         )));
     }
-    if slide.draw.is_some() {
+    if slide_ref.draw.is_some() {
         return Err(EngineError::Invalid(format!(
             "slide {sid:?} is a draw slide; it cannot move into a bank"
         )));
     }
+    let slide = s
+        .course
+        .scenes
+        .get_mut(scene_idx)
+        .map(|sc| sc.slides.remove(slide_idx))
+        .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} does not exist")))?;
+    clean_after_slides_removed(s, was_valid, std::slice::from_ref(&sid), None);
     let bank = bank_mut(s, &bank_id)?;
     let at = index.unwrap_or(bank.slides.len()).min(bank.slides.len());
     bank.slides.insert(at, slide);
@@ -1979,6 +2000,11 @@ fn sanitize_copied_object_links(
         } => {
             sanitize_copied_runs(&mut shape_text.runs, course, self_pair, allow_missing_jump);
         }
+        ObjectKind::Path { path } => {
+            if let Some(shape_text) = &mut path.text {
+                sanitize_copied_runs(&mut shape_text.runs, course, self_pair, allow_missing_jump);
+            }
+        }
         ObjectKind::Table { rows, .. } => {
             for row in rows {
                 for cell in &mut row.cells {
@@ -2007,6 +2033,16 @@ fn sanitize_copied_object_links(
                         self_pair,
                         allow_missing_jump,
                     );
+                }
+                coursecraft_course::StateExtraKind::Path { path } => {
+                    if let Some(shape_text) = &mut path.text {
+                        sanitize_copied_runs(
+                            &mut shape_text.runs,
+                            course,
+                            self_pair,
+                            allow_missing_jump,
+                        );
+                    }
                 }
                 _ => {}
             }

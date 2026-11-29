@@ -3,10 +3,11 @@
 use std::collections::HashSet;
 
 use coursecraft_course::{
-    Action, BackgroundAudio, Color, Condition, Event, FontFace, FontStyle, Guide, Location,
-    MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, QuizSettings, QuizTracking, SlidesViewedTracking,
-    Trigger, Value, VariableDef, course_string_locations, find_in_course, replace_in_target,
-    string_mut,
+    Action, Autofit, BackgroundAudio, Color, Condition, Course, Event, FontFace, FontStyle, Guide,
+    Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, Object, ObjectKind, Paragraph, QuizSettings,
+    QuizTracking, Rect, Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun,
+    TextStyle, Trigger, Value, VariableDef, course_string_locations, find_in_course,
+    replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -651,6 +652,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
             let Some(target) = string_mut(&mut s.course, location) else {
                 continue;
             };
+            let old_plain = target_plain(&target);
             let outcome = replace_in_target(
                 target,
                 &query,
@@ -665,6 +667,9 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
                     format!("the replacement would make a text longer than {MAX_TEXT} bytes"),
                 ));
             }
+            if outcome.replaced > 0 {
+                post_replace_update(&mut s.course, location, &old_plain);
+            }
             replaced = replaced.saturating_add(outcome.replaced);
             skipped = skipped.saturating_add(outcome.skipped);
         }
@@ -676,6 +681,186 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
     }
     keep_valid(s, was_valid)?;
     Ok(json!({ "replaced": replaced, "skipped_variable_refs": skipped }))
+}
+
+fn target_plain(target: &StringTarget<'_>) -> String {
+    match target {
+        StringTarget::Plain(text) => (*text).clone(),
+        StringTarget::Optional(slot) => slot.as_deref().unwrap_or_default().to_owned(),
+        StringTarget::Runs { text, runs } => {
+            if runs.is_empty() {
+                (*text).clone()
+            } else {
+                runs.iter().map(|r| r.text.as_str()).collect()
+            }
+        }
+    }
+}
+
+fn sync_paragraphs(old_plain: &str, new_plain: &str, paragraphs: &mut Vec<Paragraph>) {
+    let old_newlines = old_plain.bytes().filter(|&b| b == b'\n').count();
+    let new_newlines = new_plain.bytes().filter(|&b| b == b'\n').count();
+    if old_newlines != new_newlines || new_plain.is_empty() {
+        *paragraphs = coursecraft_course::align_paragraphs(old_plain, paragraphs, new_plain);
+    }
+}
+
+fn refit_text_frame(
+    frame: &mut Rect,
+    text: &str,
+    runs: &[TextRun],
+    style: &TextStyle,
+    paragraphs: &[Paragraph],
+    point_text: bool,
+    autofit: Autofit,
+) {
+    if point_text {
+        super::text::fit_point_text_frame(frame, text, runs, style, paragraphs, None, false);
+    } else if autofit == Autofit::Grow {
+        super::text::fit_grow_text_frame(frame, text, runs, style, paragraphs, None, false);
+    }
+}
+
+fn object_mut_in_slide<'a>(
+    slide: &'a mut Slide,
+    layer: Option<&str>,
+    object_id: &str,
+) -> Option<&'a mut Object> {
+    match layer {
+        None => slide.objects.iter_mut().find(|o| o.id == object_id),
+        Some(layer_id) => slide
+            .layers
+            .iter_mut()
+            .find(|l| l.id == layer_id)?
+            .objects
+            .iter_mut()
+            .find(|o| o.id == object_id),
+    }
+}
+
+fn post_replace_state_update(object: &mut Object, rest: &str, old_plain: &str) {
+    let Some(before_text) = rest.strip_suffix("/text") else {
+        return;
+    };
+    if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/") {
+        let Some(state) = object.states.iter_mut().find(|s| s.name == state_name) else {
+            return;
+        };
+        let Some(extra) = state.extras.iter_mut().find(|e| e.id == extra_id) else {
+            return;
+        };
+        match &mut extra.kind {
+            StateExtraKind::Text {
+                text,
+                style,
+                runs,
+                paragraphs,
+                autofit,
+                point_text,
+                ..
+            } => {
+                sync_paragraphs(old_plain, text, paragraphs);
+                refit_text_frame(
+                    &mut extra.frame,
+                    text,
+                    runs,
+                    style,
+                    paragraphs,
+                    *point_text,
+                    *autofit,
+                );
+            }
+            StateExtraKind::Shape {
+                text: Some(shape_text),
+                ..
+            } => sync_paragraphs(old_plain, &shape_text.text, &mut shape_text.paragraphs),
+            StateExtraKind::Path { path } => {
+                if let Some(shape_text) = &mut path.text {
+                    sync_paragraphs(old_plain, &shape_text.text, &mut shape_text.paragraphs);
+                }
+            }
+            StateExtraKind::Image { .. } | StateExtraKind::Shape { text: None, .. } => {}
+        }
+        return;
+    }
+    if let Some(state) = object.states.iter_mut().find(|s| s.name == before_text)
+        && let Some(paragraphs) = &mut state.paragraphs
+    {
+        let new_plain = state.text.as_deref().unwrap_or_default();
+        sync_paragraphs(old_plain, new_plain, paragraphs);
+    }
+}
+
+fn post_replace_update(course: &mut Course, location: &Location, old_plain: &str) {
+    let (Some(slide_id), Some(object_id)) = (location.slide.as_deref(), location.object.as_deref())
+    else {
+        return;
+    };
+    let Some(slide) = course.slide_mut(slide_id) else {
+        return;
+    };
+    let Some(object) = object_mut_in_slide(slide, location.layer.as_deref(), object_id) else {
+        return;
+    };
+    let field = location.field.as_str();
+    if let Some(rest) = field.strip_prefix("state/") {
+        post_replace_state_update(object, rest, old_plain);
+        return;
+    }
+    if let Some(rest) = field
+        .strip_prefix("table/")
+        .and_then(|r| r.strip_suffix("/text"))
+        && let Some((row_str, col_str)) = rest.split_once('/')
+        && let (Ok(row), Ok(col)) = (row_str.parse::<usize>(), col_str.parse::<usize>())
+        && let ObjectKind::Table { rows, .. } = &mut object.kind
+        && let Some(cell) = rows.get_mut(row).and_then(|r| r.cells.get_mut(col))
+    {
+        sync_paragraphs(old_plain, &cell.text, &mut cell.paragraphs);
+        return;
+    }
+    match field {
+        "text" => match &mut object.kind {
+            ObjectKind::Text {
+                text,
+                style,
+                runs,
+                paragraphs,
+                autofit,
+                point_text,
+                ..
+            } => {
+                sync_paragraphs(old_plain, text, paragraphs);
+                refit_text_frame(
+                    &mut object.frame,
+                    text,
+                    runs,
+                    style,
+                    paragraphs,
+                    *point_text,
+                    *autofit,
+                );
+            }
+            ObjectKind::Shape {
+                text: Some(shape_text),
+                ..
+            } => sync_paragraphs(old_plain, &shape_text.text, &mut shape_text.paragraphs),
+            ObjectKind::Path { path } => {
+                if let Some(shape_text) = &mut path.text {
+                    sync_paragraphs(old_plain, &shape_text.text, &mut shape_text.paragraphs);
+                }
+            }
+            _ => {}
+        },
+        "body" => {
+            if let ObjectKind::Marker {
+                body, paragraphs, ..
+            } = &mut object.kind
+            {
+                sync_paragraphs(old_plain, body, paragraphs);
+            }
+        }
+        _ => {}
+    }
 }
 
 pub(super) fn edit_undo(s: &mut Session, _p: &Json) -> Result<Json> {

@@ -340,6 +340,12 @@ fn scale_slide(slide: &mut Slide, m: Map) {
         }
     }
     if let Some(question) = slide.question.as_mut() {
+        if let Some(frame) = question.frame.as_mut() {
+            frame.x = clamp_coord(m.x(frame.x).round());
+            frame.y = clamp_coord(m.y(frame.y).round());
+            frame.w = round_len(m.len(frame.w), 1.0);
+            frame.h = round_len(m.len(frame.h), 1.0);
+        }
         for region in &mut question.regions {
             region.x = clamp_coord(m.x(region.x).round());
             region.y = clamp_coord(m.y(region.y).round());

@@ -16546,3 +16546,135 @@ fn m50_s4_results_slide_uses_quiz_passing_percent_variable() {
         "expected %Quiz.PassingPercent%% on Results slide"
     );
 }
+
+#[test]
+fn m53_b40_slide_paste_sanitizes_path_and_state_extra_path_links() {
+    let mut s = Session::blank("Paste Path Links");
+    ok(
+        &mut s,
+        "slide.add",
+        json!({ "scene": "scene1", "id": "slide2", "title": "S2" }),
+    );
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "id": "p1",
+            "kind": {
+                "type": "path",
+                "points": [{ "x": 0.0, "y": 0.0 }, { "x": 1.0, "y": 1.0 }],
+                "outline": { "color": "#1F1F1F", "width": 2.0 },
+                "text": {
+                    "text": "Go",
+                    "runs": [{ "text": "Go", "link": { "type": "slide", "slide": "slide2" } }]
+                }
+            },
+            "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 }
+        }),
+    );
+    ok(
+        &mut s,
+        "object.add_state",
+        json!({
+            "slide": "slide1",
+            "object": "p1",
+            "state": { "name": "Hover" }
+        }),
+    );
+    ok(
+        &mut s,
+        "object.state_add_extra",
+        json!({
+            "slide": "slide1",
+            "object": "p1",
+            "state": "Hover",
+            "extra": {
+                "id": "e1",
+                "frame": { "x": 0.0, "y": 0.0, "w": 50.0, "h": 50.0 },
+                "kind": {
+                    "type": "path",
+                    "points": [{ "x": 0.0, "y": 0.0 }, { "x": 1.0, "y": 1.0 }],
+                    "outline": { "color": "#1F1F1F", "width": 2.0 },
+                    "text": {
+                        "text": "Go2",
+                        "runs": [{ "text": "Go2", "link": { "type": "slide", "slide": "slide2" } }]
+                    }
+                }
+            }
+        }),
+    );
+    let source = s.course.slide("slide1").expect("slide1").clone();
+    ok(&mut s, "slide.delete", json!({ "slide": "slide2" }));
+    let pasted = ok(
+        &mut s,
+        "slide.paste",
+        json!({ "slide": source, "after": "slide1" }),
+    );
+    let pasted_id = pasted["id"].as_str().expect("pasted slide id");
+    let pasted_slide = s.course.slide(pasted_id).expect("pasted slide");
+    let p1 = pasted_slide.objects.first().expect("p1");
+    if let ObjectKind::Path { path } = &p1.kind {
+        let shape_text = path.text.as_ref().expect("path text");
+        assert!(
+            shape_text.runs.iter().all(|r| r.link.is_none()),
+            "expected path text link sanitized"
+        );
+    } else {
+        panic!("expected path object");
+    }
+    let hover = p1
+        .states
+        .iter()
+        .find(|st| st.name == "Hover")
+        .expect("Hover state");
+    let extra = hover.extras.first().expect("extra");
+    if let coursecraft_course::StateExtraKind::Path { path } = &extra.kind {
+        let shape_text = path.text.as_ref().expect("extra path text");
+        assert!(
+            shape_text.runs.iter().all(|r| r.link.is_none()),
+            "expected state extra path text link sanitized"
+        );
+    } else {
+        panic!("expected state extra path");
+    }
+}
+
+#[test]
+fn m53_b40_slide_size_scales_question_frame() {
+    let mut s = Session::blank("Scale Question Frame");
+    ok(
+        &mut s,
+        "question.insert",
+        json!({
+            "slide": "slide1"
+        }),
+    );
+    s.course
+        .slide_mut("slide1")
+        .expect("slide1")
+        .question
+        .as_mut()
+        .expect("question")
+        .frame = Some(coursecraft_course::Rect {
+        x: 100.0,
+        y: 50.0,
+        w: 300.0,
+        h: 200.0,
+    });
+    ok(
+        &mut s,
+        "course.set_slide_size",
+        json!({ "w": 2560, "h": 1440, "mode": "scale" }),
+    );
+    let q = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.question.as_ref())
+        .expect("question");
+    let frame = q.frame.as_ref().expect("question frame");
+    assert_eq!(frame.x, 200.0);
+    assert_eq!(frame.y, 100.0);
+    assert_eq!(frame.w, 600.0);
+    assert_eq!(frame.h, 400.0);
+}

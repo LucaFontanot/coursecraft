@@ -508,3 +508,106 @@ fn every_walked_string_resolves_to_a_mutable_target() {
         );
     }
 }
+
+#[test]
+fn m53_b40_course_replace_aligns_paragraphs_and_refits_point_and_grow_frames() {
+    let mut s = fixture();
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "id": "pt",
+            "kind": {
+                "type": "text",
+                "text": "hello",
+                "point_text": true
+            },
+            "frame": { "x": 10.0, "y": 10.0, "w": 40.0, "h": 20.0 }
+        }),
+    );
+    ok(
+        &mut s,
+        "text.set_paragraphs",
+        json!({
+            "slide": "slide1",
+            "object": "pt",
+            "start": 0,
+            "end": 1,
+            "list": "bullet"
+        }),
+    );
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "id": "grow_txt",
+            "kind": {
+                "type": "text",
+                "text": "hello",
+                "autofit": "grow"
+            },
+            "frame": { "x": 10.0, "y": 60.0, "w": 120.0, "h": 20.0 }
+        }),
+    );
+    let pt_before_h = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.object("pt"))
+        .expect("pt")
+        .0
+        .frame
+        .h;
+    let grow_before_h = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.object("grow_txt"))
+        .expect("grow_txt")
+        .0
+        .frame
+        .h;
+
+    let res = ok(
+        &mut s,
+        "course.replace",
+        json!({
+            "query": "hello",
+            "replacement": "hello\nsecond line\nthird line",
+            "only": [
+                { "slide": "slide1", "object": "pt", "field": "text" },
+                { "slide": "slide1", "object": "grow_txt", "field": "text" }
+            ]
+        }),
+    );
+    assert_eq!(res["replaced"], json!(2));
+
+    let (pt, _) = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.object("pt"))
+        .expect("pt");
+    let coursecraft_course::ObjectKind::Text { paragraphs, .. } = &pt.kind else {
+        panic!("expected text");
+    };
+    assert!(
+        paragraphs.len() >= 2,
+        "expected paragraphs aligned after adding newlines, got {paragraphs:?}"
+    );
+    assert!(
+        pt.frame.h > pt_before_h,
+        "expected point_text frame height to grow: before={pt_before_h}, after={}",
+        pt.frame.h
+    );
+
+    let (grow, _) = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.object("grow_txt"))
+        .expect("grow_txt");
+    assert!(
+        grow.frame.h > grow_before_h,
+        "expected Autofit::Grow frame height to grow: before={grow_before_h}, after={}",
+        grow.frame.h
+    );
+}

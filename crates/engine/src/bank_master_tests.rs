@@ -112,3 +112,110 @@ fn validation_warns_only_about_a_missing_bank_slide_master() {
         "{issues:?}"
     );
 }
+
+#[test]
+fn m53_b40_bank_move_slide_blocks_last_slide_and_cleans_dangling_links() {
+    let mut s = Session::blank("Bank Move Guard");
+    ok(
+        &mut s,
+        "question.insert",
+        json!({
+            "slide": "slide1",
+            "question": {
+                "kind": "multiple_choice",
+                "prompt": "Q1",
+                "choices": [
+                    { "id": "a", "text": "A", "correct": true },
+                    { "id": "b", "text": "B", "correct": false }
+                ]
+            }
+        }),
+    );
+    let bank = ok(&mut s, "bank.create", json!({ "title": "Bank" }))["id"]
+        .as_str()
+        .expect("bank id")
+        .to_owned();
+    let err = s
+        .execute(
+            "bank.move_slide",
+            &json!({ "slide": "slide1", "bank": bank }),
+        )
+        .expect_err("cannot move the last slide into a bank");
+    assert!(
+        err.to_string().contains("at least one slide"),
+        "unexpected error: {err}"
+    );
+
+    ok(
+        &mut s,
+        "slide.add",
+        json!({ "scene": "scene1", "id": "slide2", "title": "S2" }),
+    );
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide2",
+            "id": "btn",
+            "kind": { "type": "button", "label": "Go" },
+            "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 }
+        }),
+    );
+    ok(
+        &mut s,
+        "trigger.add",
+        json!({
+            "slide": "slide2",
+            "trigger": {
+                "when": { "event": "click", "object": "btn" },
+                "action": { "action": "jump_to_slide", "target": { "id": "slide1" } }
+            }
+        }),
+    );
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide2",
+            "id": "txt",
+            "kind": {
+                "type": "text",
+                "text": "Go",
+                "runs": [{ "text": "Go", "link": { "type": "slide", "slide": "slide1" } }]
+            },
+            "frame": { "x": 10.0, "y": 60.0, "w": 100.0, "h": 40.0 }
+        }),
+    );
+    s.course.start_slide = Some("slide1".to_owned());
+    s.course.tracking.quiz = Some(coursecraft_course::QuizTracking {
+        slide: Some("slide1".to_owned()),
+    });
+
+    ok(
+        &mut s,
+        "bank.move_slide",
+        json!({ "slide": "slide1", "bank": bank }),
+    );
+    assert!(s.course.slides().all(|sl| sl.id != "slide1"));
+    assert_eq!(s.course.bank(&bank).map(|b| b.slides.len()), Some(1));
+    assert_eq!(s.course.start_slide, None);
+    assert_eq!(
+        s.course
+            .tracking
+            .quiz
+            .as_ref()
+            .and_then(|q| q.slide.as_deref()),
+        None
+    );
+    let slide2 = s.course.slide("slide2").expect("slide2");
+    assert!(slide2.triggers.is_empty(), "dangling jump trigger removed");
+    let (txt, _) = slide2.object("txt").expect("txt");
+    if let coursecraft_course::ObjectKind::Text { runs, .. } = &txt.kind {
+        assert!(
+            runs.iter().all(|r| r.link.is_none()),
+            "dangling link cleared"
+        );
+    } else {
+        panic!("expected text object");
+    }
+}
