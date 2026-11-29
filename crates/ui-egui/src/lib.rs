@@ -285,6 +285,8 @@ mod m51_logic_guard_ui_tests;
 #[cfg(test)]
 mod m51_why_panel_tests;
 #[cfg(test)]
+mod m52_b01_tests;
+#[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
 mod neon_editor_fix_tests;
@@ -3407,27 +3409,30 @@ impl Editor {
                 self.apply_picture_fill(&slide_id, &object_id, &src);
             }
             Some(PendingImagePick::ReplaceObject(object_id)) => {
-                let current_alt = self
+                let kind = self
                     .session
                     .course
                     .slide(&self.selection.slide)
-                    .and_then(|s| s.objects.iter().find(|o| o.id == object_id))
-                    .and_then(|o| match &o.kind {
-                        coursecraft_course::ObjectKind::Image { alt, .. } => Some(alt.clone()),
-                        _ => None,
+                    .and_then(|s| s.object(&object_id))
+                    .map(|(o, _)| {
+                        crate::properties::patch_object_kind(&o.kind, |map| {
+                            map.insert("src".into(), serde_json::json!(src));
+                        })
                     })
-                    .unwrap_or_default();
+                    .unwrap_or_else(|| {
+                        serde_json::json!({
+                            "type": "image",
+                            "src": src,
+                            "alt": "",
+                        })
+                    });
 
                 self.run(
                     "object.update",
                     serde_json::json!({
                         "slide": self.selection.slide,
                         "object": object_id,
-                        "kind": {
-                            "type": "image",
-                            "src": src,
-                            "alt": current_alt,
-                        }
+                        "kind": kind,
                     }),
                 );
             }
@@ -3676,34 +3681,42 @@ impl Editor {
         ) && let Some(PendingImagePick::ReplaceObject(object_id)) =
             self.pending_image_pick.take()
         {
-            let current_autoplay =
-                self.session
-                    .course
-                    .slide(&self.selection.slide)
-                    .and_then(|s| s.object(&object_id))
-                    .and_then(|(o, _)| match (&o.kind, kind) {
+            let kind_json = self
+                .session
+                .course
+                .slide(&self.selection.slide)
+                .and_then(|s| s.object(&object_id))
+                .filter(|(o, _)| {
+                    matches!(
+                        (&o.kind, kind),
                         (
-                            coursecraft_course::ObjectKind::Audio { autoplay, .. },
-                            MediaKind::Audio,
+                            coursecraft_course::ObjectKind::Audio { .. },
+                            MediaKind::Audio
+                        ) | (
+                            coursecraft_course::ObjectKind::Video { .. },
+                            MediaKind::Video
                         )
-                        | (
-                            coursecraft_course::ObjectKind::Video { autoplay, .. },
-                            MediaKind::Video,
-                        ) => Some(*autoplay),
-                        _ => None,
+                    )
+                })
+                .map(|(o, _)| {
+                    crate::properties::patch_object_kind(&o.kind, |map| {
+                        map.insert("src".into(), serde_json::json!(src));
                     })
-                    .unwrap_or(false);
+                })
+                .unwrap_or_else(|| {
+                    serde_json::json!({
+                        "type": label,
+                        "src": src,
+                        "autoplay": false,
+                    })
+                });
 
             self.run(
                 "object.update",
                 serde_json::json!({
                     "slide": self.selection.slide,
                     "object": object_id,
-                    "kind": {
-                        "type": label,
-                        "src": src,
-                        "autoplay": current_autoplay,
-                    }
+                    "kind": kind_json,
                 }),
             );
         } else {

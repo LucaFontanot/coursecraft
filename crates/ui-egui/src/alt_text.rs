@@ -605,7 +605,7 @@ fn apply_rows(editor: &mut Editor) {
             skipped = skipped.saturating_add(1);
             continue;
         };
-        let ObjectKind::Image { src, alt, crop, .. } = &object.kind else {
+        let ObjectKind::Image { alt, .. } = &object.kind else {
             skipped = skipped.saturating_add(1);
             continue;
         };
@@ -613,19 +613,9 @@ fn apply_rows(editor: &mut Editor) {
             skipped = skipped.saturating_add(1);
             continue;
         }
-        let mut kind = serde_json::json!({
-            "type": "image",
-            "src": src,
-            "alt": suggestion,
+        let kind = crate::properties::patch_object_kind(&object.kind, |map| {
+            map.insert("alt".into(), serde_json::json!(suggestion));
         });
-        if let Some(crop) = crop {
-            kind["crop"] = serde_json::json!({
-                "x": crop.x,
-                "y": crop.y,
-                "w": crop.w,
-                "h": crop.h,
-            });
-        }
         steps.push((
             "object.update".to_string(),
             serde_json::json!({

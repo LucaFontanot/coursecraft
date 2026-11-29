@@ -1448,6 +1448,19 @@ fn patch_state_action(ctx: &StateEditCtx<'_>, patch: Json) -> (&'static str, Jso
     )
 }
 
+/// Serialises `kind` to JSON, applies `f` to the resulting object map, and
+/// returns the updated value (or `Json::Null` if serialisation fails).
+pub(crate) fn patch_object_kind(
+    kind: &coursecraft_course::ObjectKind,
+    f: impl FnOnce(&mut serde_json::Map<String, Json>),
+) -> Json {
+    let mut val = serde_json::to_value(kind).unwrap_or(Json::Null);
+    if let Some(map) = val.as_object_mut() {
+        f(map);
+    }
+    val
+}
+
 /// The text of the edited state: its own values, or the base object's where it has none.
 fn state_text_view<'a>(
     ctx: &'a StateEditCtx<'a>,
@@ -9726,6 +9739,7 @@ fn show_object_properties(
                 ui,
                 props,
                 ImagePropTarget {
+                    kind: &obj.kind,
                     src,
                     alt,
                     slide_id: &slide.id,
@@ -9771,16 +9785,15 @@ fn show_object_properties(
                     && !props.media_src.trim().is_empty()
                     && props.media_src.trim() != src
                 {
+                    let kind = patch_object_kind(&obj.kind, |map| {
+                        map.insert("src".into(), serde_json::json!(props.media_src.trim()));
+                    });
                     action_to_run = Some((
                         "object.update",
                         serde_json::json!({
                             "slide": slide.id,
                             "object": obj.id,
-                            "kind": {
-                                "type": "audio",
-                                "src": props.media_src.trim(),
-                                "autoplay": props.media_autoplay,
-                            },
+                            "kind": kind,
                         }),
                     ));
                 }
@@ -9788,16 +9801,15 @@ fn show_object_properties(
 
             inspector_row(ui, "Autoplay", |ui| {
                 if ui.checkbox(&mut props.media_autoplay, "").changed() {
+                    let kind = patch_object_kind(&obj.kind, |map| {
+                        map.insert("autoplay".into(), serde_json::json!(props.media_autoplay));
+                    });
                     action_to_run = Some((
                         "object.update",
                         serde_json::json!({
                             "slide": slide.id,
                             "object": obj.id,
-                            "kind": {
-                                "type": "audio",
-                                "src": props.media_src.trim(),
-                                "autoplay": props.media_autoplay,
-                            },
+                            "kind": kind,
                         }),
                     ));
                 }
@@ -9849,16 +9861,15 @@ fn show_object_properties(
                     && !props.media_src.trim().is_empty()
                     && props.media_src.trim() != src
                 {
+                    let kind = patch_object_kind(&obj.kind, |map| {
+                        map.insert("src".into(), serde_json::json!(props.media_src.trim()));
+                    });
                     action_to_run = Some((
                         "object.update",
                         serde_json::json!({
                             "slide": slide.id,
                             "object": obj.id,
-                            "kind": {
-                                "type": "video",
-                                "src": props.media_src.trim(),
-                                "autoplay": props.media_autoplay,
-                            },
+                            "kind": kind,
                         }),
                     ));
                 }
@@ -9866,16 +9877,15 @@ fn show_object_properties(
 
             inspector_row(ui, "Autoplay", |ui| {
                 if ui.checkbox(&mut props.media_autoplay, "").changed() {
+                    let kind = patch_object_kind(&obj.kind, |map| {
+                        map.insert("autoplay".into(), serde_json::json!(props.media_autoplay));
+                    });
                     action_to_run = Some((
                         "object.update",
                         serde_json::json!({
                             "slide": slide.id,
                             "object": obj.id,
-                            "kind": {
-                                "type": "video",
-                                "src": props.media_src.trim(),
-                                "autoplay": props.media_autoplay,
-                            },
+                            "kind": kind,
                         }),
                     ));
                 }
@@ -11515,6 +11525,7 @@ fn show_transition_section(
 }
 
 struct ImagePropTarget<'a> {
+    kind: &'a coursecraft_course::ObjectKind,
     src: &'a str,
     alt: &'a str,
     slide_id: &'a str,
@@ -11796,16 +11807,15 @@ fn show_image_properties(
                 *suggest_alt_requested = true;
             }
             if is_committed(&r, ui) && props.image_alt != target.alt {
+                let kind = patch_object_kind(target.kind, |map| {
+                    map.insert("alt".into(), serde_json::json!(props.image_alt.trim()));
+                });
                 *action_to_run = Some((
                     "object.update",
                     serde_json::json!({
                         "slide": target.slide_id,
                         "object": target.obj_id,
-                        "kind": {
-                            "type": "image",
-                            "src": target.src,
-                            "alt": props.image_alt.trim(),
-                        },
+                        "kind": kind,
                     }),
                 ));
             }
@@ -11870,17 +11880,20 @@ fn show_image_properties(
                                 };
                                 shape_state_action = Some(patch_state_action(ctx, patch));
                             } else {
+                                let kind = patch_object_kind(target.kind, |map| match choice {
+                                    Some(shape_kind) => {
+                                        map.insert("shape".into(), serde_json::json!(shape_kind));
+                                    }
+                                    None => {
+                                        map.remove("shape");
+                                    }
+                                });
                                 *action_to_run = Some((
                                     "object.update",
                                     serde_json::json!({
                                         "slide": target.slide_id,
                                         "object": target.obj_id,
-                                        "kind": {
-                                            "type": "image",
-                                            "src": target.src,
-                                            "alt": target.alt,
-                                            "shape": choice,
-                                        },
+                                        "kind": kind,
                                     }),
                                 ));
                             }
