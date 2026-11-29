@@ -643,3 +643,71 @@ fn m51_s7_mcp_prove_tool_returns_report() {
     assert_eq!(bad_responses[0]["result"]["isError"], true);
     assert_eq!(bad_responses[1]["result"]["isError"], true);
 }
+
+#[test]
+fn m52_b18_notifications_produce_no_response() {
+    let mut host = HeadlessHost::new(Session::blank("Notification Test"), None);
+
+    let messages = vec![
+        json!({
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized",
+            "params": {}
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "method": "notifications/cancelled",
+            "params": { "requestId": 99, "reason": "user aborted" }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "method": "notifications/roots/list_changed"
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "method": "notifications/custom",
+            "params": { "flag": true }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "ping",
+            "params": {}
+        }),
+    ];
+
+    let responses = run_mcp_exchange(&messages, &mut host);
+    assert_eq!(responses.len(), 1);
+    assert_eq!(responses[0]["id"], 7);
+    assert!(responses[0]["result"].is_object());
+}
+
+#[test]
+fn m52_b18_request_missing_or_non_string_method_returns_invalid_request() {
+    let mut host = HeadlessHost::new(Session::blank("Invalid Request Test"), None);
+
+    let messages = vec![
+        json!({
+            "jsonrpc": "2.0",
+            "id": 1
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": 123
+        }),
+        json!([1, 2, 3]),
+    ];
+
+    let responses = run_mcp_exchange(&messages, &mut host);
+    assert_eq!(responses.len(), 3);
+
+    assert_eq!(responses[0]["id"], 1);
+    assert_eq!(responses[0]["error"]["code"], -32600);
+
+    assert_eq!(responses[1]["id"], 2);
+    assert_eq!(responses[1]["error"]["code"], -32600);
+
+    assert_eq!(responses[2]["id"], Json::Null);
+    assert_eq!(responses[2]["error"]["code"], -32600);
+}

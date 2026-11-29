@@ -97,8 +97,21 @@ pub fn serve<R: BufRead, W: Write>(
 }
 
 fn handle_message(req: &Json, backend: &mut dyn McpBackend) -> Option<Json> {
-    let id = req.get("id").cloned().unwrap_or(Json::Null);
-    let method = req.get("method").and_then(Json::as_str)?;
+    let Some(obj) = req.as_object() else {
+        return Some(serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": Json::Null,
+            "error": { "code": -32600, "message": "Invalid Request" }
+        }));
+    };
+    let id = obj.get("id").cloned()?;
+    let Some(method) = obj.get("method").and_then(Json::as_str) else {
+        return Some(serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "error": { "code": -32600, "message": "Invalid Request: missing or invalid method" }
+        }));
+    };
 
     match method {
         "notifications/initialized" => None,
