@@ -228,9 +228,9 @@ element! {
 }
 
 element! {
-    /// `<navData>`: Player buttons and gestures on this slide.
+    /// `<navData>`: Player buttons and gestures on this slide → `slide.player` (controls the slide turns off)
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `layout`, `master`, `sld`.
     NavData = "navData" {
@@ -246,13 +246,13 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         lt_bx_clse: Flag = "ltBxClse",
-        /// `@menu`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
+        /// `@menu`: Menu shown on this slide; `false` → `player.show_menu: false`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         menu: Flag = "menu",
-        /// `@next`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
+        /// `@next`: Next button shown; `false` with `@prev` `false` → `player.show_nav: false` (one switch for both)
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         next: Flag = "next",
         /// `@nextGesture`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
         ///
@@ -266,9 +266,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         play: Flag = "play",
-        /// `@prev`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
+        /// `@prev`: Previous button shown; see `@next`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         prev: Flag = "prev",
         /// `@prevGesture`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
         ///
@@ -286,9 +286,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         search: Flag = "search",
-        /// `@seek`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
+        /// `@seek`: Seekbar shown; `false` → `player.show_seekbar: false`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         seek: Flag = "seek",
         /// `@submit`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
         ///

@@ -157,6 +157,11 @@ pub(crate) fn run(
         {
             s.insert("hide_from_menu".into(), json!(true));
         }
+        if let Some(player) = slide_player(root)
+            && let Value::Object(s) = &mut slide
+        {
+            s.insert("player".into(), player);
+        }
         if let Place::Scene(si) = place
             && results_scene.is_some_and(|rs| rs != *si)
             && let Some(Value::Object(q)) = slide.get_mut("question")
@@ -518,4 +523,24 @@ fn renamed(text: &str, names: &HashMap<&str, &str>) -> Option<String> {
     }
     out.push_str(rest);
     changed.then_some(out)
+}
+
+/// The slide's player overrides from its `navData`: a control the slide turns
+/// off. Previous and Next share one switch, hidden only when both are off (a
+/// question slide hides both and submits from its own button). A control the
+/// slide keeps on needs no override: it shows only when the player shows it.
+fn slide_player(root: &Item) -> Option<Value> {
+    let nav = root.child("navData")?;
+    let off = |name: &str| nav.attr(name).is_some_and(|v| v.trim() == "false");
+    let mut player = serde_json::Map::new();
+    if off("prev") && off("next") {
+        player.insert("show_nav".into(), json!(false));
+    }
+    if off("seek") {
+        player.insert("show_seekbar".into(), json!(false));
+    }
+    if off("menu") {
+        player.insert("show_menu".into(), json!(false));
+    }
+    (!player.is_empty()).then_some(Value::Object(player))
 }

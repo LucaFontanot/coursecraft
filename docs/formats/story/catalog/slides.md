@@ -17,7 +17,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Transitions | `trans` + `fade`/`push`/`cover`/`wipe`/`zoom`/`none`, `@dur`, `@dir` | ✅ | |
 | Revisit behaviour | `@resetMode` | — | |
 | Advance mode | `@advMode` | — | |
-| Player controls per slide | `navData` | — | |
+| Player controls per slide | `navData` | 🟡 | Previous and Next (both off), seekbar and menu → `slide.player` |
 | Hidden from menu, counted in slide numbers, shown in review | `@hideToc`, `@includeInSlideCounts`, `@showInReview` | — | |
 | Zoom region | `panRect`, `panTime` | — | |
 
@@ -115,21 +115,21 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 432 (27) |  | Player buttons and gestures on this slide | 🟡 | ignored |
+| (element) | 432 (27) |  | Player buttons and gestures on this slide → `slide.player` (controls the slide turns off) | 🟡 | mapped |
 | `@default` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@glos` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@ltBxClse` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@menu` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@next` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@menu` | 432 (27) | bool | Menu shown on this slide; `false` → `player.show_menu: false` | 🟡 | mapped |
+| `@next` | 432 (27) | bool | Next button shown; `false` with `@prev` `false` → `player.show_nav: false` (one switch for both) | 🟡 | mapped |
 | `@nextGesture` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@notes` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@play` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@prev` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@prev` | 432 (27) | bool | Previous button shown; see `@next` | 🟡 | mapped |
 | `@prevGesture` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@replay` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@res` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@search` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@seek` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@seek` | 432 (27) | bool | Seekbar shown; `false` → `player.show_seekbar: false` | 🟡 | mapped |
 | `@submit` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 
 ### `none`

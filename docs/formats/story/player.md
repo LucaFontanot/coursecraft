@@ -146,7 +146,7 @@ and no chrome font of its own; the model holds the bar fill and bar text colours
 | Master text styles | ✅ | `text_styles`, and each text's own look |
 | Master colours and fonts | used to resolve each object's colours and fonts | `theme` stays at CourseCraft's defaults (Inter, blue accent) |
 | Everything in `playerProps.xml` but the strings | ❌ | `player` stays at CourseCraft's defaults |
-| `navData` per slide | ❌ | no `slide.player` |
+| `navData` per slide | ✅ for Previous and Next (only when both are off), seekbar and menu | `slide.player` turns those controls off |
 | Resources, glossary | ❌ | empty |
 | LMS publish settings | ❌ | `publish` empty |
 
@@ -191,8 +191,8 @@ the course model (and the player) needs a new field first. `No` means we do not 
 
 | Storyline setting | CourseCraft | Gap |
 |---|---|---|
-| `navData@prev`, `@next` | `slide.player.show_nav` (one switch for both) | Map, Model (separate Previous / Next) |
-| `navData@menu`, `@seek` | `slide.player.show_menu`, `show_seekbar` | Map |
+| `navData@prev`, `@next` | `slide.player.show_nav` (one switch for both) | Imported when both are off; Model (separate Previous / Next) |
+| `navData@menu`, `@seek` | `slide.player.show_menu`, `show_seekbar` | Imported |
 | `navData@submit` | — (questions submit from their own button) | Model |
 | `navData@res`, `@glos`, `@notes`, `@replay`, `@play`, `@search`, gestures, `@ltBxClse` | — | Model |
 

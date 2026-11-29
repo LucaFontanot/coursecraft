@@ -1970,3 +1970,21 @@ fn a_state_watch_ignores_an_object_deleted_from_the_slide() {
         "one trigger per box still on the slide"
     );
 }
+
+#[test]
+fn nav_data_hides_previous_next_seekbar_and_menu_on_its_slide() {
+    let nav = r#"<navData prev="false" prevGesture="false" next="false" nextGesture="false" submit="true" default="true" menu="false" res="true" seek="false" replay="true" play="true" />"#;
+    let c = import_story(&one_slide(nav, ""), "T").unwrap().course;
+    let player = c.scenes[0].slides[0].player.as_ref().expect("overrides");
+    assert_eq!(player.show_nav, Some(false));
+    assert_eq!(player.show_seekbar, Some(false));
+    assert_eq!(player.show_menu, Some(false));
+    assert_eq!(player.show_bar, None);
+
+    let one_way = r#"<navData prev="false" next="true" menu="true" seek="true" />"#;
+    let c = import_story(&one_slide(one_way, ""), "T").unwrap().course;
+    assert!(
+        c.scenes[0].slides[0].player.is_none(),
+        "Next still shows, so the shared switch stays on"
+    );
+}
