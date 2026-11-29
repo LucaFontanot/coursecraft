@@ -827,6 +827,56 @@ mod worker_tests {
         tx.send(WorkerCmd::Stop).unwrap();
         handle.join().unwrap();
     }
+
+    #[test]
+    fn m52_b12_video_decoder_allows_not_send_impl() {
+        struct NotSendDecoder {
+            inner: FakeDecoder,
+            _not_send: std::marker::PhantomData<*const ()>,
+        }
+        impl VideoDecoder for NotSendDecoder {
+            fn duration_ms(&self) -> u64 {
+                self.inner.duration_ms()
+            }
+            fn seek(&mut self, ms: u64) -> Result<(), String> {
+                self.inner.seek(ms)
+            }
+            fn next_frame(&mut self) -> Result<Option<VideoFrame>, String> {
+                self.inner.next_frame()
+            }
+        }
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let shared = Arc::new(std::sync::Mutex::new(WorkerState::default()));
+        let shared_worker = Arc::clone(&shared);
+        let handle = std::thread::spawn(move || {
+            let decoder = NotSendDecoder {
+                inner: FakeDecoder {
+                    frames: vec![0, 100, 200],
+                    index: 0,
+                    duration_ms: 300,
+                    seeks: Vec::new(),
+                    audio: None,
+                    clock_now: None,
+                    decode_cost_ms: 0,
+                    hiccup_index: None,
+                    hiccup_ms: 0,
+                },
+                _not_send: std::marker::PhantomData,
+            };
+            run_video_worker(decoder, rx, shared_worker, fake_clock());
+        });
+        tx.send(WorkerCmd::Play).unwrap();
+        for _ in 0..50 {
+            if shared.lock().unwrap().ended {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(shared.lock().unwrap().ended);
+        tx.send(WorkerCmd::Stop).unwrap();
+        handle.join().unwrap();
+    }
 }
 
 /// 16-bit mono PCM WAV, 8 kHz, `ms` long, a quiet square wave.

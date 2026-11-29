@@ -165,6 +165,8 @@ pub struct VideoFile {
     mac: Option<macos::MacReader>,
     #[cfg(windows)]
     windows: Option<windows_impl::WindowsReader>,
+    #[cfg(not(any(target_os = "macos", windows)))]
+    _not_send: std::marker::PhantomData<*const ()>,
 }
 
 impl std::fmt::Debug for VideoFile {
@@ -3004,6 +3006,33 @@ mod tests {
         assert!(scaled_size(0, 100, 1280).is_err());
         assert!(scaled_size(9000, 100, 1280).is_err());
         assert_eq!(scaled_size(1920, 1080, 0), Ok((1, 1)));
+    }
+}
+
+#[cfg(test)]
+mod send_tests {
+    use super::VideoFile;
+
+    #[test]
+    fn m52_b12_video_file_is_not_send() {
+        trait Fallback {
+            const IS_SEND: bool = false;
+        }
+        impl<T: ?Sized> Fallback for T {}
+
+        struct Probe<T: ?Sized>(std::marker::PhantomData<T>);
+        impl<T: Send + ?Sized> Probe<T> {
+            const IS_SEND: bool = true;
+        }
+
+        const {
+            assert!(Probe::<u32>::IS_SEND, "sanity: u32 is Send");
+            assert!(!Probe::<*const ()>::IS_SEND, "sanity: raw pointer is !Send");
+            assert!(
+                !Probe::<VideoFile>::IS_SEND,
+                "VideoFile must not implement Send"
+            );
+        }
     }
 }
 
