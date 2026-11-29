@@ -10,7 +10,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `entr`, `exit`.
     AnimEffect = "animEffect" {
@@ -26,6 +26,112 @@ element! {
     ///
     /// Inside: `fade`.
     AnimationGenerationData = "animationGenerationData" {
+    }
+}
+
+token_enum! {
+    /// The values of `<arcPath>`'s `@autoFit`.
+    ArcPathAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<arcPath>`'s `@defHorzAlign`.
+    ArcPathDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<arcPath>`'s `@dir`.
+    ArcPathDir {
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        L = "l",
+        /// `r`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        R = "r",
+        /// `d`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        D = "d",
+        /// `u`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        U = "u",
+    }
+}
+
+token_enum! {
+    /// The values of `<arcPath>`'s `@horzAlign`.
+    ArcPathHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<arcPath>`'s `@shdw`.
+    ArcPathShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<arcPath>`'s `@vertAlign`.
+    ArcPathVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<arcPath>`'s `@wrap`.
+    ArcPathWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
     }
 }
 
@@ -49,7 +155,7 @@ element! {
         /// `@autoFit`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: ArcPathAutoFit = "autoFit",
         /// `@autoReverse`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -57,11 +163,11 @@ element! {
         /// `@defHorzAlign`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        def_horz_align: String = "defHorzAlign",
+        def_horz_align: ArcPathDefHorzAlign = "defHorzAlign",
         /// `@dir`: Direction the path was drawn in.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        dir: String = "dir",
+        dir: ArcPathDir = "dir",
         /// `@easingDir`: Path timing; the path is reported.
         ///
         /// 🟡 Import: reported. Seen as: token.
@@ -85,7 +191,7 @@ element! {
         /// `@horzAlign`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: ArcPathHorzAlign = "horzAlign",
         /// `@id`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … 6.0].
@@ -129,7 +235,7 @@ element! {
         /// `@shdw`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool, token.
-        shdw: String = "shdw",
+        shdw: ArcPathShdw = "shdw",
         /// `@state`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: int [107271.0 … 107271.0].
@@ -153,11 +259,11 @@ element! {
         /// `@vertAlign`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: ArcPathVertAlign = "vertAlign",
         /// `@wrap`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: ArcPathWrap = "wrap",
         /// `@zOrder`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: int [2.0 … 43.0].
@@ -188,6 +294,20 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: token.
         lvl: String = "lvl",
+    }
+}
+
+token_enum! {
+    /// The values of `<customPath>`'s `@easingType`.
+    CustomPathEasingType {
+        /// `cubic`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Cubic = "cubic",
+        /// `quad`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Quad = "quad",
     }
 }
 
@@ -227,7 +347,7 @@ element! {
         /// `@easingType`: Path timing; the path is reported.
         ///
         /// 🟡 Import: reported. Seen as: token.
-        easing_type: String = "easingType",
+        easing_type: CustomPathEasingType = "easingType",
         /// `@editCtx`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
@@ -502,6 +622,46 @@ element! {
 }
 
 token_enum! {
+    /// The values of `<fly>`'s `@dir`.
+    FlyDir {
+        /// `r`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        R = "r",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        L = "l",
+        /// `t`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        T = "t",
+        /// `b`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        B = "b",
+        /// `tr`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Tr = "tr",
+    }
+}
+
+token_enum! {
+    /// The values of `<fly>`'s `@easingDir`.
+    FlyEasingDir {
+        /// `out`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Out = "out",
+        /// `in`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        In = "in",
+    }
+}
+
+token_enum! {
     /// The values of `<fly>`'s `@lvl`.
     FlyLvl {
         /// `none`: See `@lvl`.
@@ -525,7 +685,7 @@ element! {
         /// `@dir`: Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        dir: String = "dir",
+        dir: FlyDir = "dir",
         /// `@dur`: Duration (ISO 8601) → `duration_ms`.
         ///
         /// ✅ Import: mapped. Seen as: duration.
@@ -533,7 +693,7 @@ element! {
         /// `@easingDir`: Easing direction (`in`, `out`, `inOut`, `none`) → `easing`.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        easing_dir: String = "easingDir",
+        easing_dir: FlyEasingDir = "easingDir",
         /// `@easingType`: Easing curve (`lin`: linear) → `easing`.
         ///
         /// ✅ Import: mapped. Seen as: token.
@@ -542,6 +702,24 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: token.
         lvl: FlyLvl = "lvl",
+    }
+}
+
+token_enum! {
+    /// The values of `<growShrink>`'s `@dir`.
+    GrowShrinkDir {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `t`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        T = "t",
+        /// `b`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        B = "b",
     }
 }
 
@@ -555,7 +733,7 @@ element! {
         /// `@dir`: Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        dir: String = "dir",
+        dir: GrowShrinkDir = "dir",
         /// `@dur`: Duration (ISO 8601) → `duration_ms`.
         ///
         /// ✅ Import: mapped. Seen as: duration.
@@ -580,7 +758,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `feedBackBtn`, `feedbackTextBox`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `oval`, `radio`, `rect`, `roundRect`, `rsltBtn`, `rsltsIntr`, `table`, `textBox`.
+    /// Inside: `checkBox`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `oval`, `radio`, `rect`, `roundRect`, `rsltBtn`, `rsltsIntr`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `table`, `textBox`, `triangle`, `trueFalseIntr`, `video`.
     Issues = "issues" {
     }
 }
@@ -686,6 +864,24 @@ token_enum! {
         ///
         /// 🟡 Import: ignored.
         Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<linePath>`'s `@scrollOverflow`.
+    LinePathScrollOverflow {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
     }
 }
 
@@ -831,7 +1027,7 @@ element! {
         /// `@scrollOverflow`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool, token.
-        scroll_overflow: String = "scrollOverflow",
+        scroll_overflow: LinePathScrollOverflow = "scrollOverflow",
         /// `@scrollbar`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -1131,6 +1327,48 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<shpMask>`'s `@dir`.
+    ShpMaskDir {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `b`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        B = "b",
+    }
+}
+
+token_enum! {
+    /// The values of `<shpMask>`'s `@lvl`.
+    ShpMaskLvl {
+        /// `txt1`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Txt1 = "txt1",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<shpMask>`'s `@mask`.
+    ShpMaskMask {
+        /// `box`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Box = "box",
+        /// `circle`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Circle = "circle",
+    }
+}
+
 element! {
     /// `<shpMask>`: Shape → `shape`.
     ///
@@ -1141,7 +1379,7 @@ element! {
         /// `@dir`: Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        dir: String = "dir",
+        dir: ShpMaskDir = "dir",
         /// `@dur`: Duration (ISO 8601) → `duration_ms`.
         ///
         /// ✅ Import: mapped. Seen as: duration.
@@ -1157,11 +1395,11 @@ element! {
         /// `@lvl`: Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph.
         ///
         /// 🟡 Import: mapped. Seen as: token.
-        lvl: String = "lvl",
+        lvl: ShpMaskLvl = "lvl",
         /// `@mask`: Outline: `box`, `diamond`, `plus`, else circle.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        mask: String = "mask",
+        mask: ShpMaskMask = "mask",
         /// `@maskDir`: `in` or out.
         ///
         /// ✅ Import: mapped. Seen as: token.
@@ -1265,6 +1503,20 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<spinGrow>`'s `@amt`.
+    SpinGrowAmt {
+        /// `half`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Half = "half",
+        /// `full`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Full = "full",
+    }
+}
+
 element! {
     /// `<spinGrow>`: Spin & grow → `spin_grow`.
     ///
@@ -1275,7 +1527,7 @@ element! {
         /// `@amt`: How far it turns (`quarter`, `half`, `full`, `two`) → `turn` (90, 180, 360, 720 degrees)
         ///
         /// 🟡 Import: mapped. Seen as: token.
-        amt: String = "amt",
+        amt: SpinGrowAmt = "amt",
         /// `@dir`: Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side.
         ///
         /// ✅ Import: mapped. Seen as: token.
@@ -1303,6 +1555,38 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<split>`'s `@dir`.
+    SplitDir {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `b`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        B = "b",
+    }
+}
+
+token_enum! {
+    /// The values of `<split>`'s `@sd`.
+    SplitSd {
+        /// `horzIn`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        HorzIn = "horzIn",
+        /// `vertOut`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        VertOut = "vertOut",
+        /// `vertIn`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        VertIn = "vertIn",
+    }
+}
+
 element! {
     /// `<split>`: Split → `split`.
     ///
@@ -1313,7 +1597,7 @@ element! {
         /// `@dir`: Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        dir: String = "dir",
+        dir: SplitDir = "dir",
         /// `@dur`: Duration (ISO 8601) → `duration_ms`.
         ///
         /// ✅ Import: mapped. Seen as: duration.
@@ -1333,7 +1617,7 @@ element! {
         /// `@sd`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        sd: String = "sd",
+        sd: SplitSd = "sd",
     }
 }
 
@@ -1426,7 +1710,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `layout`, `line`, `linePath`, `master`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `p`, `panTime`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `sound`, `star`, `state`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `p`, `panTime`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `state`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `paraTmCtx`, `sndTmCtx`, `tmCtx`, `txtTmCtx`, `vidTmCtx`.
     TmCtxLst = "tmCtxLst" {
@@ -1442,7 +1726,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `bankSld`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `layout`, `line`, `linePath`, `master`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `p`, `panTime`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `sound`, `star`, `state`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `bankSld`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `p`, `panTime`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `state`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `markers`.
     TmProps = "tmProps" {
@@ -1470,6 +1754,34 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         visible: Flag = "visible",
+    }
+}
+
+token_enum! {
+    /// The values of `<turnPath>`'s `@easingDir`.
+    TurnPathEasingDir {
+        /// `out`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Out = "out",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<turnPath>`'s `@easingType`.
+    TurnPathEasingType {
+        /// `bnce`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Bnce = "bnce",
+        /// `cubic`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Cubic = "cubic",
     }
 }
 
@@ -1509,11 +1821,11 @@ element! {
         /// `@easingDir`: Path timing; the path is reported.
         ///
         /// 🟡 Import: reported. Seen as: token.
-        easing_dir: String = "easingDir",
+        easing_dir: TurnPathEasingDir = "easingDir",
         /// `@easingType`: Path timing; the path is reported.
         ///
         /// 🟡 Import: reported. Seen as: token.
-        easing_type: String = "easingType",
+        easing_type: TurnPathEasingType = "easingType",
         /// `@editCtx`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
@@ -1717,6 +2029,32 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<wheel>`'s `@dir`.
+    WheelDir {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `r`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        R = "r",
+        /// `t`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        T = "t",
+        /// `tr`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Tr = "tr",
+        /// `br`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Br = "br",
+    }
+}
+
 element! {
     /// `<wheel>`: Wheel → `wheel`.
     ///
@@ -1731,7 +2069,7 @@ element! {
         /// `@dir`: Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        dir: String = "dir",
+        dir: WheelDir = "dir",
         /// `@dur`: Duration (ISO 8601) → `duration_ms`.
         ///
         /// ✅ Import: mapped. Seen as: duration.
@@ -1766,16 +2104,38 @@ token_enum! {
 }
 
 token_enum! {
+    /// The values of `<wipe>`'s `@lvl`.
+    WipeLvl {
+        /// `txt1`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Txt1 = "txt1",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
+token_enum! {
     /// The values of `<wipe>`'s `@wd`.
     WipeWd {
         /// `l`: Side.
         ///
         /// ✅ Import: mapped.
         L = "l",
+        /// `t`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        T = "t",
         /// `r`: Side.
         ///
         /// ✅ Import: mapped.
         R = "r",
+        /// `b`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        B = "b",
     }
 }
 
@@ -1805,7 +2165,7 @@ element! {
         /// `@lvl`: Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph.
         ///
         /// 🟡 Import: mapped. Seen as: token.
-        lvl: String = "lvl",
+        lvl: WipeLvl = "lvl",
         /// `@wd`: Wipe side when `@dir` is `none`.
         ///
         /// ✅ Import: mapped. Seen as: token.

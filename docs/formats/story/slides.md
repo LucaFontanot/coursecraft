@@ -125,15 +125,25 @@ Document › Content › Block (paragraph) › Style@Justification…
 ```
 
 A `Block` is a paragraph with its own `Style`; a `Span` is a run whose characters are in the `Text`
-attribute and whose formatting is a child `Style`. Unset properties inherit from the object's
-default style and then the master's text styles 🟡.
+attribute and whose formatting is a child `Style`. Unset properties inherit from the paragraph's
+text style: the master's `textStyles › textStyle` whose `lev` is the block's `StyleKey` (`H1` …
+`H4`), or `P` (Normal Text) for a block without one ✅ (the published player names it as the
+block's `tagType`). Each master has its own set. Only the built-in style of a level
+(`typ` `BuiltIn` or `ModifiedBuiltIn`) is the one a key names; custom styles (`ModifiedCustom`)
+share level `P`. A style gives `bStyle@just`, `@spacBef`, `@spacAft` and `baseSpStl@fFam`,
+`@fSize` (points), `@bold`, `@italic`, `@uLine` and `foreCol`; the block's own `Justification`
+wins over `just`, which wins over the object's `horzAlign` ✅ (one sample).
 
 Newer builds also keep one document per paragraph in `parLst › p › fmtText` (`<Content>` with one
 `Block`). These are what the published player draws. The whole-text document in `text` can lag
 behind them: in a project whose slides were enlarged, every `text` font size was half its
 paragraph copy while the paragraphs matched the published sizes ✅. Read the paragraph documents
 when every paragraph has one. For objects that have only `text`, scale its sizes by the ratio the
-other objects of the project show between the two.
+other objects of the project show between the two. A project where no object has paragraph
+documents but the story root sets `UseNewFontScaling="true"` draws every `FontSize` written in a
+`text` document at slide width ÷ 960 times its value (a 1920-wide project: 27.5 pt is drawn at
+55 pt, all 87 sizes of one published sample) 🟡; never below 1, as no narrower sample was published.
+Master text style sizes are drawn as written, not scaled ✅ (same sample).
 
 `FontFamily` can name one weight of a family as a family of its own (`Montserrat ExtraBold`) with
 `FontIsBold="False"`; the weight is in the name.
@@ -151,7 +161,16 @@ backgrounds, list markers and shadows. On a scheme name it selects a gallery var
 decoded). Slide coordinates are pixels, but font sizes, `Spacing` (letter spacing) and paragraph
 spacing are points drawn at 96 per inch: one point is 4/3 px ✅ (the published player's measured
 ascent of a 20 pt line is 25.8 px, an em of 26.7 px). How fractional sizes relate to autofit is ❓.
-When a Block has no `Justification`, the object's `horzAlign` (`l`, `c`, `r`) aligns the text ✅.
+When a Block has no `Justification` and its text style has no `just`, the object's `horzAlign`
+(`l`, `c`, `r`) aligns the text ✅.
+
+A text box's `wrap` decides whether lines wrap 🟡 (one published sample): `true` wraps, `false`
+keeps each paragraph on one line, and `none` keeps it on one line unless the box grows to fit its
+text (`autoFit="resize"`). Shapes wrap whatever `wrap` says.
+
+An object drawn mirrored keeps `loc` with its sides swapped (`l > r` mirrors it left to right,
+`t > b` top to bottom) ✅. Its text is not mirrored, and its `bounds` are measured from the swapped
+side, so they run negative; adding the width (or height) gives the text margins as drawn.
 
 `plain` holds the same text without formatting (useful for search, titles and a fallback) ✅. Font
 names `+minor` / `+major` refer to the master's `fonts@minor` / `fonts@major` ✅.

@@ -54,7 +54,7 @@ element! {
     ///
     /// Inside: `data`, `mediaLst`.
     ///
-    /// Holds: `checksum`, `langAltText`, `md5Checksum`, `props`, `userState`, `wordTimings`.
+    /// Holds: `checksum`, `langAltText`, `md5Checksum`, `props`, `ttsProps`, `userState`, `wordTimings`.
     Audio = "audio" {
         /// `@ClosedCaptionsAssetGuid`: Library: media metadata (dates, original file, captions); paths from the author's machine are never read.
         ///
@@ -132,6 +132,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: path.
         source: String = "source",
+        /// `@stopG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: guid.
+        stop_g: Guid = "stopG",
         /// `@type`: Library: file type.
         ///
         /// 🟡 Import: ignored. Seen as: token.
@@ -288,14 +292,14 @@ token_enum! {
 token_enum! {
     /// The values of `<data>`'s `@action`.
     DataAction {
-        /// `Move`: Move along motion path `other@motionPathG` → `move_on_path`.
-        ///
-        /// ✅ Import: mapped.
-        Move = "Move",
         /// `changeShapeState`: Set object `shape@setStateG` to state `shape@setStateName` → `change_state`.
         ///
         /// ✅ Import: mapped.
         ChangeShapeState = "changeShapeState",
+        /// `Move`: Move along motion path `other@motionPathG` → `move_on_path`.
+        ///
+        /// ✅ Import: mapped.
+        Move = "Move",
         /// `jumpToSlide`: Go to `slide@jumpG`, else next / previous by `@actSubType` → `jump_to_slide`.
         ///
         /// ✅ Import: mapped.
@@ -352,26 +356,26 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         ExitProject = "exitProject",
-        /// `SubmitQuizSL`: Submit a results slide's quiz → `submit_results`.
-        ///
-        /// ✅ Import: mapped.
-        SubmitQuizSL = "SubmitQuizSL",
-        /// `ResetQuizSL`: Retry the quiz → `retry_quiz`.
-        ///
-        /// ✅ Import: mapped.
-        ResetQuizSL = "ResetQuizSL",
         /// `ReviewQuizSL`: Review the quiz answers → `review_quiz`.
         ///
         /// ✅ Import: mapped.
         ReviewQuizSL = "ReviewQuizSL",
-        /// `executeJavaScript`: Run `other@js` → `run_javascript` (up to 64 KiB)
+        /// `SubmitQuizSL`: Submit a results slide's quiz → `submit_results`.
         ///
         /// ✅ Import: mapped.
-        ExecuteJavaScript = "executeJavaScript",
+        SubmitQuizSL = "SubmitQuizSL",
         /// `CompleteCourse`: Mark the course complete → `complete_course`.
         ///
         /// 🟡 Import: mapped.
         CompleteCourse = "CompleteCourse",
+        /// `ResetQuizSL`: Retry the quiz → `retry_quiz`.
+        ///
+        /// ✅ Import: mapped.
+        ResetQuizSL = "ResetQuizSL",
+        /// `executeJavaScript`: Run `other@js` → `run_javascript` (up to 64 KiB)
+        ///
+        /// ✅ Import: mapped.
+        ExecuteJavaScript = "executeJavaScript",
     }
 }
 
@@ -406,6 +410,10 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         OnEnd = "OnEnd",
+        /// `OnDrop`: Drag item dropped on a target (`shape` drop lists)
+        ///
+        /// 🟡 Import: reported.
+        OnDrop = "OnDrop",
         /// `OnMediaComplete`: Owner media ends → `media_ends`.
         ///
         /// ✅ Import: mapped.
@@ -418,10 +426,6 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         OnAnimationComplete = "OnAnimationComplete",
-        /// `OnDrop`: Drag item dropped on a target (`shape` drop lists)
-        ///
-        /// 🟡 Import: reported.
-        OnDrop = "OnDrop",
         /// `OnIntersect`: Object starts to overlap another (`intersectLst`)
         ///
         /// 🟡 Import: reported.
@@ -1366,7 +1370,7 @@ element! {
     ///
     /// ✅ Import: parsed.
     ///
-    /// Inside: `arc`, `arcPath`, `bankSld`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `layout`, `line`, `linePath`, `master`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `sound`, `star`, `state`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `bankSld`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `state`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `gotoFirstInQuizTrig`, `hlinkTrig`, `resetQuizTrig`, `reviewQuizTrig`, `submitQuizTrig`, `textEntryTrig`, `trig`.
     TrigLst = "trigLst" {

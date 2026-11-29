@@ -208,7 +208,7 @@ element! {
     ///
     /// Inside: `checkBox`, `radio`.
     ///
-    /// Holds: `foreClr`, `glow`, `gradOvrlyFill`, `lineStyle`, `shdw`, `solidFill`, `solidLine`.
+    /// Holds: `foreClr`, `glow`, `gradFill`, `gradOvrlyFill`, `lineStyle`, `noFill`, `noLine`, `reflection`, `shdw`, `softEdge`, `solidFill`, `solidLine`.
     BtnBg = "btnBg" {
         /// `@clrSchmOvr`: ❓ Not studied yet.
         ///
@@ -222,6 +222,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: guid.
         qs_g: Guid = "qsG",
+        /// `@shine`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        shine: Flag = "shine",
     }
 }
 
@@ -244,6 +248,20 @@ element! {
     ///
     /// Inside: `quiz`.
     DataLst = "dataLst" {
+    }
+}
+
+token_enum! {
+    /// The values of `<ddProps>`'s `@snapLoc`.
+    DdPropsSnapLoc {
+        /// `rand`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Rand = "rand",
+        /// `free`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Free = "free",
     }
 }
 
@@ -273,7 +291,7 @@ element! {
         /// `@snapLoc`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        snap_loc: String = "snapLoc",
+        snap_loc: DdPropsSnapLoc = "snapLoc",
         /// `@snapX`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: int [0.0 … 0.0].
@@ -282,6 +300,20 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: int [0.0 … 0.0].
         snap_y: Num = "snapY",
+    }
+}
+
+token_enum! {
+    /// The values of `<dragDrop>`'s `@snapLoc`.
+    DragDropSnapLoc {
+        /// `rand`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Rand = "rand",
+        /// `cntr`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Cntr = "cntr",
     }
 }
 
@@ -317,11 +349,25 @@ element! {
         /// `@snapLoc`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        snap_loc: String = "snapLoc",
+        snap_loc: DragDropSnapLoc = "snapLoc",
         /// `@snapTarget`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
         snap_target: Flag = "snapTarget",
+    }
+}
+
+token_enum! {
+    /// The values of `<dragDropIntr>`'s `@autoFit`.
+    DragDropIntrAutoFit {
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
     }
 }
 
@@ -332,7 +378,7 @@ element! {
     ///
     /// Inside: `shapeLst`.
     ///
-    /// Holds: `animEffect`, `autoScrollMrgn`, `autoScrollPos`, `bG`, `bounds`, `childLst`, `choices`, `dialData`, `dragDrop`, `hLink`, `intrProps`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `parLst`, `ph`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    /// Holds: `animEffect`, `autoScrollMrgn`, `autoScrollPos`, `bG`, `bounds`, `childLst`, `choices`, `dialData`, `dragDrop`, `hLink`, `intrProps`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `parLst`, `ph`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     DragDropIntr = "dragDropIntr" {
         /// `@acc`: Object attributes of a question that is reported.
         ///
@@ -349,7 +395,7 @@ element! {
         /// `@autoFit`: Object attributes of a question that is reported.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: DragDropIntrAutoFit = "autoFit",
         /// `@canCopy`: Object attributes of a question that is reported.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -420,7 +466,7 @@ element! {
         shdw: String = "shdw",
         /// `@state`: Object attributes of a question that is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: int [106631.0 … 106631.0].
+        /// 🟡 Import: ignored. Seen as: int [106631.0 … 110727.0].
         state: Num = "state",
         /// `@textDir`: Object attributes of a question that is reported.
         ///
@@ -492,6 +538,34 @@ element! {
 }
 
 token_enum! {
+    /// The values of `<feedBackBtn>`'s `@autoFit`.
+    FeedBackBtnAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<feedBackBtn>`'s `@defHorzAlign`.
+    FeedBackBtnDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
     /// The values of `<feedBackBtn>`'s `@editCtx`.
     FeedBackBtnEditCtx {
         /// `Normal`: ❓ Not studied yet.
@@ -502,6 +576,20 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         Disabled = "Disabled",
+    }
+}
+
+token_enum! {
+    /// The values of `<feedBackBtn>`'s `@horzAlign`.
+    FeedBackBtnHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
     }
 }
 
@@ -524,6 +612,34 @@ token_enum! {
 }
 
 token_enum! {
+    /// The values of `<feedBackBtn>`'s `@scrollOverflow`.
+    FeedBackBtnScrollOverflow {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<feedBackBtn>`'s `@shdw`.
+    FeedBackBtnShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
     /// The values of `<feedBackBtn>`'s `@type`.
     FeedBackBtnType {
         /// `con`: ❓ Not studied yet.
@@ -534,6 +650,38 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         Try = "try",
+    }
+}
+
+token_enum! {
+    /// The values of `<feedBackBtn>`'s `@vertAlign`.
+    FeedBackBtnVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<feedBackBtn>`'s `@wrap`.
+    FeedBackBtnWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        False = "false",
     }
 }
 
@@ -553,11 +701,11 @@ element! {
         /// `@autoFit`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: FeedBackBtnAutoFit = "autoFit",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        def_horz_align: String = "defHorzAlign",
+        def_horz_align: FeedBackBtnDefHorzAlign = "defHorzAlign",
         /// `@defTxtShdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -577,7 +725,7 @@ element! {
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: FeedBackBtnHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … 4.0].
@@ -594,6 +742,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: int [50.0 … 50.0].
         opac: Num = "opac",
+        /// `@parentG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: guid.
+        parent_g: Guid = "parentG",
         /// `@rot`: Rotation in degrees → `rotation`.
         ///
         /// ✅ Import: mapped. Seen as: int [-1.0 … -1.0].
@@ -605,11 +757,11 @@ element! {
         /// `@scrollOverflow`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        scroll_overflow: String = "scrollOverflow",
+        scroll_overflow: FeedBackBtnScrollOverflow = "scrollOverflow",
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        shdw: String = "shdw",
+        shdw: FeedBackBtnShdw = "shdw",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
         /// 🟡 Import: mapped. Seen as: int [32775.0 … 107271.0].
@@ -645,11 +797,11 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: FeedBackBtnVertAlign = "vertAlign",
         /// `@wrap`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: FeedBackBtnWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
         /// ✅ Import: parsed. Seen as: int [0.0 … 6.0].
@@ -682,6 +834,20 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<feedbackTextBox>`'s `@scrollbar`.
+    FeedbackTextBoxScrollbar {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
     }
 }
 
@@ -813,7 +979,7 @@ element! {
         /// `@scrollbar`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        scrollbar: String = "scrollbar",
+        scrollbar: FeedbackTextBoxScrollbar = "scrollbar",
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
@@ -872,7 +1038,7 @@ element! {
     ///
     /// Inside: `shapeLst`.
     ///
-    /// Holds: `animEffect`, `autoScrollMrgn`, `autoScrollPos`, `bG`, `bounds`, `childLst`, `choices`, `dialData`, `hLink`, `intrProps`, `loc`, `parLst`, `ph`, `plain`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    /// Holds: `animEffect`, `autoScrollMrgn`, `autoScrollPos`, `bG`, `bounds`, `childLst`, `choices`, `dialData`, `hLink`, `intrProps`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `ph`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     FreePickManyIntr = "freePickManyIntr" {
         /// `@acc`: Object attributes of a question that is reported.
         ///
@@ -890,6 +1056,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         auto_fit: String = "autoFit",
+        /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [1.3333334 … 1.3333334].
+        built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@canCopy`: Object attributes of a question that is reported.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -960,7 +1130,7 @@ element! {
         shdw: String = "shdw",
         /// `@state`: Object attributes of a question that is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: int [106631.0 … 106631.0].
+        /// 🟡 Import: ignored. Seen as: int [106631.0 … 110727.0].
         state: Num = "state",
         /// `@textDir`: Object attributes of a question that is reported.
         ///
@@ -988,7 +1158,7 @@ element! {
         wrap: Flag = "wrap",
         /// `@zOrder`: Object attributes of a question that is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: int [5.0 … 5.0].
+        /// 🟡 Import: ignored. Seen as: int [5.0 … 9.0].
         z_order: Num = "zOrder",
     }
 }
@@ -1000,7 +1170,7 @@ element! {
     ///
     /// Inside: `shapeLst`.
     ///
-    /// Holds: `animEffect`, `autoScrollMrgn`, `autoScrollPos`, `bG`, `bounds`, `childLst`, `choices`, `dialData`, `hLink`, `intrProps`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `parLst`, `ph`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    /// Holds: `animEffect`, `autoScrollMrgn`, `autoScrollPos`, `bG`, `bounds`, `childLst`, `choices`, `dialData`, `hLink`, `intrProps`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `parLst`, `ph`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     FreePickOneIntr = "freePickOneIntr" {
         /// `@acc`: Object attributes of a question that is reported.
         ///
@@ -1124,7 +1294,7 @@ element! {
         wrap: Flag = "wrap",
         /// `@zOrder`: Object attributes of a question that is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: int [4.0 … 33.0].
+        /// 🟡 Import: ignored. Seen as: int [2.0 … 33.0].
         z_order: Num = "zOrder",
     }
 }
@@ -1184,6 +1354,10 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         One = "one",
+        /// `unlimited`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Unlimited = "unlimited",
         /// `two`: Two attempts.
         ///
         /// ✅ Import: mapped.
@@ -1194,6 +1368,10 @@ token_enum! {
 token_enum! {
     /// The values of `<intrProps>`'s `@feedbk`.
     IntrPropsFeedbk {
+        /// `choice`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Choice = "choice",
         /// `intr`: By question: correct and incorrect layers.
         ///
         /// ✅ Import: mapped.
@@ -1224,7 +1402,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `dragDropIntr`, `freePickManyIntr`, `freePickOneIntr`, `multiChoiceIntr`, `multiRespIntr`, `rsltsIntr`.
+    /// Inside: `dragDropIntr`, `freePickManyIntr`, `freePickOneIntr`, `multiChoiceIntr`, `multiRespIntr`, `rsltsIntr`, `trueFalseIntr`.
     ///
     /// Holds: `exclQuizLst`, `tipText`.
     IntrProps = "intrProps" {
@@ -1270,7 +1448,7 @@ element! {
         keys: String = "keys",
         /// `@max`: Most choices selectable.
         ///
-        /// 🟡 Import: ignored. Seen as: int [10.0 … 10.0].
+        /// 🟡 Import: ignored. Seen as: int [2.0 … 10.0].
         max: Num = "max",
         /// `@mediaG`: ❓ Not studied yet.
         ///
@@ -1351,6 +1529,20 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<multiChoiceIntr>`'s `@wrap`.
+    MultiChoiceIntrWrap {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+    }
+}
+
 element! {
     /// `<multiChoiceIntr>`: Multiple choice question → slide `question` (`multiple_choice`, or `multiple_response` with several correct choices)
     ///
@@ -1410,7 +1602,7 @@ element! {
         horz_align: String = "horzAlign",
         /// `@id`: Object attributes; the question frame comes from `loc`.
         ///
-        /// 🟡 Import: ignored. Seen as: int [-1.0 … -1.0].
+        /// 🟡 Import: ignored. Seen as: int [-1.0 … 1.0].
         id: Num = "id",
         /// `@initState`: Object attributes; the question frame comes from `loc`.
         ///
@@ -1418,7 +1610,7 @@ element! {
         init_state: String = "initState",
         /// `@name`: Object attributes; the question frame comes from `loc`.
         ///
-        /// 🟡 Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: empty, text.
         name: String = "name",
         /// `@rot`: Object attributes; the question frame comes from `loc`.
         ///
@@ -1462,11 +1654,11 @@ element! {
         vert_align: String = "vertAlign",
         /// `@wrap`: Object attributes; the question frame comes from `loc`.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
-        wrap: String = "wrap",
+        /// 🟡 Import: ignored. Seen as: bool, token.
+        wrap: MultiChoiceIntrWrap = "wrap",
         /// `@zOrder`: Object attributes; the question frame comes from `loc`.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 2.0].
+        /// 🟡 Import: ignored. Seen as: int [0.0 … 5.0].
         z_order: Num = "zOrder",
     }
 }
@@ -1808,6 +2000,10 @@ token_enum! {
         ///
         /// 🟡 Import: ignored.
         Def = "def",
+        /// `resize`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Resize = "resize",
         /// `none`: Object attributes; the player draws the choices.
         ///
         /// 🟡 Import: ignored.
@@ -1830,6 +2026,20 @@ token_enum! {
 }
 
 token_enum! {
+    /// The values of `<radio>`'s `@horzAlign`.
+    RadioHorzAlign {
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        L = "l",
+    }
+}
+
+token_enum! {
     /// The values of `<radio>`'s `@initState`.
     RadioInitState {
         /// ``: Object attributes; the player draws the choices.
@@ -1844,6 +2054,62 @@ token_enum! {
         ///
         /// 🟡 Import: ignored.
         Selected = "Selected",
+    }
+}
+
+token_enum! {
+    /// The values of `<radio>`'s `@scrollOverflow`.
+    RadioScrollOverflow {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+    }
+}
+
+token_enum! {
+    /// The values of `<radio>`'s `@shdw`.
+    RadioShdw {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+    }
+}
+
+token_enum! {
+    /// The values of `<radio>`'s `@style`.
+    RadioStyle {
+        /// `style1`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style1 = "style1",
+        /// `style3`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style3 = "style3",
+    }
+}
+
+token_enum! {
+    /// The values of `<radio>`'s `@vertAlign`.
+    RadioVertAlign {
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
     }
 }
 
@@ -1901,7 +2167,7 @@ element! {
         /// `@horzAlign`: Object attributes; the player draws the choices.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: RadioHorzAlign = "horzAlign",
         /// `@id`: Object attributes; the player draws the choices.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … 7.0].
@@ -1928,20 +2194,20 @@ element! {
         rtl: Flag = "rtl",
         /// `@scrollOverflow`: Object attributes; the player draws the choices.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
-        scroll_overflow: String = "scrollOverflow",
+        /// 🟡 Import: ignored. Seen as: bool, token.
+        scroll_overflow: RadioScrollOverflow = "scrollOverflow",
         /// `@shdw`: Object attributes; the player draws the choices.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
-        shdw: String = "shdw",
+        /// 🟡 Import: ignored. Seen as: bool, token.
+        shdw: RadioShdw = "shdw",
         /// `@state`: Object attributes; the player draws the choices.
         ///
-        /// 🟡 Import: ignored. Seen as: int [32775.0 … 107015.0].
+        /// 🟡 Import: ignored. Seen as: int [32775.0 … 107271.0].
         state: Num = "state",
         /// `@style`: Object attributes; the player draws the choices.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        style: String = "style",
+        style: RadioStyle = "style",
         /// `@textDir`: Object attributes; the player draws the choices.
         ///
         /// 🟡 Import: ignored. Seen as: token.
@@ -1961,7 +2227,7 @@ element! {
         /// `@vertAlign`: Object attributes; the player draws the choices.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: RadioVertAlign = "vertAlign",
         /// `@vertexSet`: Object attributes; the player draws the choices.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -1972,8 +2238,50 @@ element! {
         wrap: RadioWrap = "wrap",
         /// `@zOrder`: Object attributes; the player draws the choices.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 4.0].
+        /// 🟡 Import: ignored. Seen as: int [0.0 … 5.0].
         z_order: Num = "zOrder",
+    }
+}
+
+token_enum! {
+    /// The values of `<rsltBtn>`'s `@autoFit`.
+    RsltBtnAutoFit {
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+        /// `resize`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Resize = "resize",
+    }
+}
+
+token_enum! {
+    /// The values of `<rsltBtn>`'s `@btnType`.
+    RsltBtnBtnType {
+        /// `rvwQuiz`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RvwQuiz = "rvwQuiz",
+        /// `retryQuiz`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RetryQuiz = "retryQuiz",
+    }
+}
+
+token_enum! {
+    /// The values of `<rsltBtn>`'s `@initState`.
+    RsltBtnInitState {
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Normal = "Normal",
     }
 }
 
@@ -1993,11 +2301,11 @@ element! {
         /// `@autoFit`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: RsltBtnAutoFit = "autoFit",
         /// `@btnType`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        btn_type: String = "btnType",
+        btn_type: RsltBtnBtnType = "btnType",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -2029,7 +2337,7 @@ element! {
         /// `@initState`: State shown when the slide starts → `initial_state` (kept only when the state was imported)
         ///
         /// ✅ Import: mapped. Seen as: empty, token.
-        init_state: String = "initState",
+        init_state: RsltBtnInitState = "initState",
         /// `@name`: Object name → `name`.
         ///
         /// ✅ Import: mapped. Seen as: token.
@@ -2092,8 +2400,36 @@ element! {
         wrap: String = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
-        /// ✅ Import: parsed. Seen as: int [0.0 … 3.0].
+        /// ✅ Import: parsed. Seen as: int [0.0 … 5.0].
         z_order: Num = "zOrder",
+    }
+}
+
+token_enum! {
+    /// The values of `<rsltsIntr>`'s `@type`.
+    RsltsIntrType {
+        /// `graded`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Graded = "graded",
+        /// `blank`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Blank = "blank",
+    }
+}
+
+token_enum! {
+    /// The values of `<rsltsIntr>`'s `@wrap`.
+    RsltsIntrWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
     }
 }
 
@@ -2213,7 +2549,7 @@ element! {
         /// `@type`: Object attributes of a question that is reported.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        type_: String = "type",
+        type_: RsltsIntrType = "type",
         /// `@typeName`: Object attributes of a question that is reported.
         ///
         /// 🟡 Import: ignored. Seen as: empty.
@@ -2229,7 +2565,7 @@ element! {
         /// `@wrap`: Object attributes of a question that is reported.
         ///
         /// 🟡 Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: RsltsIntrWrap = "wrap",
         /// `@zOrder`: Object attributes of a question that is reported.
         ///
         /// 🟡 Import: ignored. Seen as: int [0.0 … 0.0].

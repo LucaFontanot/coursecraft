@@ -24,11 +24,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `animEffect`
 
-22682 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `pic`, `linePath`, `feedBackBtn`, … 43 more.
+24573 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, `feedBackBtn`, … 50 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22682 (28) |  | Entrance (`entr`) and exit (`exit`) animations | ✅ | mapped |
+| (element) | 24573 (29) |  | Entrance (`entr`) and exit (`exit`) animations | ✅ | mapped |
 
 ### `animationGenerationData`
 
@@ -49,15 +49,25 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@acc` | 163 (3) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@aniDur` | 163 (3) | duration | Path timing; the path is reported | 🟡 | reported |
 | `@autoFit` | 163 (3) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@autoFit` = `none` | 145 (2) |  |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 18 (3) |  |  | ❓ | ignored |
 | `@autoReverse` | 163 (3) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@defHorzAlign` | 163 (3) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@defHorzAlign` = `c` | 145 (2) |  |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 18 (3) |  |  | ❓ | ignored |
 | `@dir` | 163 (3) | token | Direction the path was drawn in | 🟡 | ignored |
+| `@dir` = `l` | 66 (1) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | unreviewed |
+| `@dir` = `r` | 44 (1) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | unreviewed |
+| `@dir` = `d` | 32 (3) |  |  | ❓ | unreviewed |
+| `@dir` = `u` | 21 (1) |  |  | ❓ | ignored |
 | `@easingDir` | 163 (3) | token | Path timing; the path is reported | 🟡 | reported |
 | `@easingType` | 163 (3) | token | Path timing; the path is reported | 🟡 | reported |
 | `@editCtx` | 163 (3) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@g` | 163 (3) | guid | Path id, named by `Move` triggers | ✅ | parsed |
 | `@handCur` | 163 (3) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@horzAlign` | 163 (3) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@horzAlign` = `c` | 145 (2) |  |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 18 (3) |  |  | ❓ | unreviewed |
 | `@id` | 163 (3) | int [-1.0 … 6.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@initState` | 163 (3) | empty | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@name` | 163 (3) | text | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -69,13 +79,19 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@rtl` | 163 (3) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@shapeG` | 163 (3) | guid | Object the path moves | ✅ | parsed |
 | `@shdw` | 163 (3) | bool, token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@shdw` = `false` | 145 (2) |  |  | ❓ | ignored |
+| `@shdw` = `none` | 18 (3) |  |  | ❓ | ignored |
 | `@state` | 163 (3) | int [107271.0 … 107271.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@textDir` | 163 (3) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@timeManagerVisibilityLocked` | 163 (3) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@typeName` | 163 (3) | empty, text | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@verG` | 163 (3) | guid | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@vertAlign` | 163 (3) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@vertAlign` = `m` | 145 (2) |  |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 18 (3) |  |  | ❓ | unreviewed |
 | `@wrap` | 163 (3) | bool, token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@wrap` = `true` | 145 (2) |  |  | ❓ | unreviewed |
+| `@wrap` = `none` | 18 (3) |  |  | ❓ | unreviewed |
 | `@zOrder` | 163 (3) | int [2.0 … 43.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 
 ### `bounce`
@@ -104,6 +120,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@defHorzAlign` | 3 (2) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@easingDir` | 3 (2) | token | Path timing; the path is reported | 🟡 | reported |
 | `@easingType` | 3 (2) | token | Path timing; the path is reported | 🟡 | reported |
+| `@easingType` = `cubic` | 2 (1) |  |  | ❓ | ignored |
+| `@easingType` = `quad` | 1 (1) | with `@typeName` |  | ❓ | ignored |
 | `@editCtx` | 3 (2) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@g` | 3 (2) | guid | Path id, named by `Move` triggers | ✅ | parsed |
 | `@handCur` | 3 (2) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -131,11 +149,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `entr`
 
-4998 uses in 19 projects, in `sld`, `layout`, `master`; parents `animEffect`.
+5258 uses in 20 projects, in `sld`, `layout`, `master`; parents `animEffect`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4998 (19) |  | Entrance → `entrance`; one child names the effect | ✅ | mapped |
+| (element) | 5258 (20) |  | Entrance → `entrance`; one child names the effect | ✅ | mapped |
 
 ### `exit`
 
@@ -165,22 +183,22 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `fade`
 
-3918 uses in 15 projects, in `sld`, `layout`, `master`; parents `entr`, `exit`, `trans`.
+4079 uses in 16 projects, in `sld`, `layout`, `master`; parents `entr`, `exit`, `trans`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3918 (15) |  | Fade → `fade`; also the fade transition (`@type=thruBlack` → `fade_black`) | ✅ | mapped |
-| `@dir` | 3887 (15) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
-| `@dir` = `none` | 3529 (15) |  | See `@dir`; `none`: no side | ✅ | mapped |
+| (element) | 4079 (16) |  | Fade → `fade`; also the fade transition (`@type=thruBlack` → `fade_black`) | ✅ | mapped |
+| `@dir` | 4048 (16) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
+| `@dir` = `none` | 3690 (16) |  | See `@dir`; `none`: no side | ✅ | mapped |
 | `@dir` = `b` | 345 (1) |  | See `@dir`; `none`: no side | ✅ | mapped |
 | `@dir` = `l` | 10 (3) |  | See `@dir`; `none`: no side | ✅ | mapped |
 | `@dir` = `r` | 2 (1) |  | See `@dir`; `none`: no side | ✅ | mapped |
 | `@dir` = `t` | 1 (1) |  | See `@dir`; `none`: no side | ✅ | mapped |
-| `@dur` | 3918 (15) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
-| `@easingDir` | 3887 (15) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
-| `@easingType` | 3887 (15) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
-| `@lvl` | 3887 (15) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
-| `@lvl` = `none` | 3625 (15) |  | See `@lvl` | 🟡 | mapped |
+| `@dur` | 4079 (16) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
+| `@easingDir` | 4048 (16) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
+| `@easingType` | 4048 (16) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
+| `@lvl` | 4048 (16) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
+| `@lvl` = `none` | 3786 (16) |  | See `@lvl` | 🟡 | mapped |
 | `@lvl` = `txt1` | 262 (2) |  | See `@lvl` | 🟡 | mapped |
 | `@type` | 31 (6) | token | Transition variant | ✅ | mapped |
 | `@type` = `smooth` | 30 (5) |  |  | ❓ | ignored |
@@ -201,104 +219,117 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `fly`
 
-64 uses in 6 projects, in `sld`, `layout`; parents `entr`, `exit`.
+121 uses in 7 projects, in `sld`, `layout`; parents `entr`, `exit`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 64 (6) |  | Fly → `fly_in` | ✅ | mapped |
-| `@dir` | 64 (6) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
-| `@dur` | 64 (6) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
-| `@easingDir` | 64 (6) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
-| `@easingType` | 64 (6) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
-| `@lvl` | 64 (6) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
-| `@lvl` = `none` | 62 (6) |  | See `@lvl` | 🟡 | mapped |
+| (element) | 121 (7) |  | Fly → `fly_in` | ✅ | mapped |
+| `@dir` | 121 (7) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
+| `@dir` = `r` | 67 (3) |  |  | ❓ | unreviewed |
+| `@dir` = `l` | 22 (3) |  |  | ❓ | unreviewed |
+| `@dir` = `t` | 20 (2) |  |  | ❓ | unreviewed |
+| `@dir` = `b` | 11 (4) |  |  | ❓ | unreviewed |
+| `@dir` = `tr` | 1 (1) |  |  | ❓ | unreviewed |
+| `@dur` | 121 (7) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
+| `@easingDir` | 121 (7) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
+| `@easingDir` = `out` | 108 (7) |  |  | ❓ | unreviewed |
+| `@easingDir` = `in` | 13 (1) |  |  | ❓ | unreviewed |
+| `@easingType` | 121 (7) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
+| `@lvl` | 121 (7) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
+| `@lvl` = `none` | 119 (7) |  | See `@lvl` | 🟡 | mapped |
 | `@lvl` = `txt1` | 2 (1) |  | See `@lvl` | 🟡 | mapped |
 
 ### `growShrink`
 
-277 uses in 4 projects, in `sld`, `layout`, `master`; parents `entr`, `exit`.
+318 uses in 5 projects, in `sld`, `layout`, `master`; parents `entr`, `exit`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 277 (4) |  | Grow → `grow` | ✅ | mapped |
-| `@dir` | 277 (4) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
-| `@dur` | 277 (4) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
-| `@easingDir` | 277 (4) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
-| `@easingType` | 277 (4) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
-| `@lvl` | 277 (4) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
+| (element) | 318 (5) |  | Grow → `grow` | ✅ | mapped |
+| `@dir` | 318 (5) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
+| `@dir` = `none` | 170 (5) |  |  | ❓ | unreviewed |
+| `@dir` = `t` | 84 (1) |  |  | ❓ | unreviewed |
+| `@dir` = `b` | 64 (1) |  |  | ❓ | unreviewed |
+| `@dur` | 318 (5) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
+| `@easingDir` | 318 (5) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
+| `@easingType` | 318 (5) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
+| `@lvl` | 318 (5) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
 
 ### `issues`
 
-8461 uses in 1 projects, in `sld`; parents `linePath`, `feedBackBtn`, `radio`, `textBox`, `roundRect`, `feedbackTextBox`, … 8 more.
+9712 uses in 2 projects, in `sld`; parents `feedBackBtn`, `linePath`, `radio`, `textBox`, `roundRect`, `feedbackTextBox`, … 21 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 8461 (1) |  |  | ❓ | ignored |
+| (element) | 9712 (2) |  |  | ❓ | ignored |
 
 ### `linePath`
 
-1841 uses in 8 projects, in `sld`, `layout`; parents `shapeLst`.
+1857 uses in 9 projects, in `sld`, `layout`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1841 (8) |  | Straight motion path → `motion_paths` on the moved object (relative two points) | ✅ | mapped |
-| `@acc` | 1841 (8) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@aniDur` | 1841 (8) | duration | Duration → `duration_ms` | ✅ | mapped |
-| `@autoFit` | 1841 (8) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@autoFit` = `none` | 1811 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@autoFit` = `def` | 30 (6) | with `<fmtText>` | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@autoReverse` | 1841 (8) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@defHorzAlign` | 1841 (8) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@defHorzAlign` = `c` | 1811 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@defHorzAlign` = `l` | 30 (6) | with `<fmtText>` | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@dir` | 1841 (8) | token | Direction the path was drawn in | 🟡 | ignored |
-| `@dir` = `d` | 1804 (6) |  | See `@dir` | 🟡 | ignored |
+| (element) | 1857 (9) |  | Straight motion path → `motion_paths` on the moved object (relative two points) | ✅ | mapped |
+| `@acc` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@aniDur` | 1857 (9) | duration | Duration → `duration_ms` | ✅ | mapped |
+| `@autoFit` | 1857 (9) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@autoFit` = `none` | 1818 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@autoFit` = `def` | 39 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@autoReverse` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@defHorzAlign` | 1857 (9) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@defHorzAlign` = `c` | 1818 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@defHorzAlign` = `l` | 39 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@dir` | 1857 (9) | token | Direction the path was drawn in | 🟡 | ignored |
+| `@dir` = `d` | 1820 (7) |  | See `@dir` | 🟡 | ignored |
 | `@dir` = `u` | 26 (2) | with `<fmtText>` | See `@dir` | 🟡 | ignored |
 | `@dir` = `l` | 10 (2) | with `<fmtText>`, `@typeName` | See `@dir` | 🟡 | ignored |
 | `@dir` = `r` | 1 (1) | with `<fmtText>` | See `@dir` | 🟡 | ignored |
-| `@easingDir` | 1841 (8) | token | Easing → `easing` | ✅ | mapped |
+| `@easingDir` | 1857 (9) | token | Easing → `easing` | ✅ | mapped |
 | `@easingDir` = `out` | 1795 (4) |  | See `@easingDir` | ✅ | mapped |
-| `@easingDir` = `inOut` | 35 (3) | with `<fmtText>` | See `@easingDir` | ✅ | mapped |
+| `@easingDir` = `inOut` | 51 (4) | with `<fmtText>` | See `@easingDir` | ✅ | mapped |
 | `@easingDir` = `none` | 11 (3) | with `<fmtText>`, `@newAutofit`, `@scrollbar` | See `@easingDir` | ✅ | mapped |
-| `@easingType` | 1841 (8) | token | Easing → `easing` | ✅ | mapped |
-| `@easingType` = `cubic` | 1802 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@easingType` | 1857 (9) | token | Easing → `easing` | ✅ | mapped |
+| `@easingType` = `cubic` | 1818 (9) |  | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@easingType` = `bnce` | 30 (2) | with `<fmtText>` | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@easingType` = `quin` | 8 (1) |  | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@easingType` = `quar` | 1 (1) | with `<fmtText>` | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@editCtx` | 1841 (8) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@g` | 1841 (8) | guid | Path id, named by `Move` triggers | ✅ | parsed |
-| `@handCur` | 1841 (8) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@horzAlign` | 1841 (8) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@horzAlign` = `c` | 1811 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@horzAlign` = `not` | 30 (6) | with `<fmtText>` | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@id` | 1841 (8) | int [-1.0 … 40.0] | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@initState` | 1841 (8) | empty | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@name` | 1841 (8) | text | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@editCtx` | 1857 (9) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@g` | 1857 (9) | guid | Path id, named by `Move` triggers | ✅ | parsed |
+| `@handCur` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@horzAlign` | 1857 (9) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@horzAlign` = `c` | 1818 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@horzAlign` = `not` | 39 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@id` | 1857 (9) | int [-1.0 … 40.0] | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@initState` | 1857 (9) | empty | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@name` | 1857 (9) | text | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@newAutofit` | 6 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@orientShape` | 1841 (8) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@originLocked` | 1841 (8) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@relativeStart` | 1841 (8) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@reverse` | 1841 (8) | bool | Played from the end back to the start; with an immediate own `Move`, folds into the entrance | ✅ | mapped |
-| `@rot` | 1841 (8) | int [-1.0 … -1.0] | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@rtl` | 1841 (8) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@scrollOverflow` | 1777 (1) | bool, token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@orientShape` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@originLocked` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@relativeStart` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@reverse` | 1857 (9) | bool | Played from the end back to the start; with an immediate own `Move`, folds into the entrance | ✅ | mapped |
+| `@rot` | 1857 (9) | int [-1.0 … -1.0] | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@rtl` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@scrollOverflow` | 1793 (2) | bool, token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@scrollOverflow` = `false` | 1769 (1) |  |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 17 (2) | with `@typeName` |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 7 (1) | with `@typeName` |  | ❓ | ignored |
 | `@scrollbar` | 6 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@shapeG` | 1841 (8) | guid | Object the path moves | ✅ | parsed |
-| `@shdw` | 1841 (8) | bool, token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@shdw` = `false` | 1811 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@shdw` = `none` | 30 (6) | with `<fmtText>` | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@state` | 1841 (8) | int [106759.0 … 111367.0] | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@textDir` | 1841 (8) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 1841 (8) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@typeName` | 1841 (8) | empty, text | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@verG` | 1841 (8) | guid | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@vertAlign` | 1841 (8) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@vertAlign` = `m` | 1811 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@vertAlign` = `not` | 30 (6) | with `<fmtText>` | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@wrap` | 1841 (8) | bool, token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@wrap` = `true` | 1811 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@wrap` = `none` | 30 (6) | with `<fmtText>` | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@zOrder` | 1841 (8) | int [1.0 … 51.0] | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@shapeG` | 1857 (9) | guid | Object the path moves | ✅ | parsed |
+| `@shdw` | 1857 (9) | bool, token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@shdw` = `false` | 1818 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@shdw` = `none` | 39 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@state` | 1857 (9) | int [106759.0 … 111367.0] | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@textDir` | 1857 (9) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@typeName` | 1857 (9) | empty, text | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@verG` | 1857 (9) | guid | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@vertAlign` | 1857 (9) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@vertAlign` = `m` | 1818 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@vertAlign` = `not` | 39 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@wrap` | 1857 (9) | bool, token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@wrap` = `true` | 1818 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@wrap` = `none` | 39 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@zOrder` | 1857 (9) | int [1.0 … 51.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 
 ### `marker`
 
@@ -315,12 +346,12 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `markers`
 
-2683 uses in 28 projects, in `layout`, `sld`, `master`, `bankSld`; parents `tmProps`.
+2985 uses in 29 projects, in `layout`, `sld`, `master`, `bankSld`; parents `tmProps`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2683 (28) |  |  | ❓ | ignored |
-| `@nextId` | 2683 (28) | int [0.0 … 9.0] |  | ❓ | ignored |
+| (element) | 2985 (29) |  |  | ❓ | ignored |
+| `@nextId` | 2985 (29) | int [0.0 … 9.0] |  | ❓ | ignored |
 
 ### `paraTmCtx`
 
@@ -392,32 +423,38 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 1079 (1) |  | Shape → `shape` | ✅ | mapped |
 | `@dir` | 1079 (1) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
+| `@dir` = `none` | 1078 (1) |  |  | ❓ | unreviewed |
+| `@dir` = `b` | 1 (1) |  |  | ❓ | unreviewed |
 | `@dur` | 1079 (1) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
 | `@easingDir` | 1079 (1) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
 | `@easingType` | 1079 (1) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
 | `@lvl` | 1079 (1) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
+| `@lvl` = `txt1` | 600 (1) |  |  | ❓ | ignored |
+| `@lvl` = `none` | 479 (1) |  |  | ❓ | unreviewed |
 | `@mask` | 1079 (1) | token | Outline: `box`, `diamond`, `plus`, else circle | ✅ | mapped |
+| `@mask` = `box` | 714 (1) |  |  | ❓ | unreviewed |
+| `@mask` = `circle` | 365 (1) |  |  | ❓ | unreviewed |
 | `@maskDir` | 1079 (1) | token | `in` or out | ✅ | mapped |
 
 ### `sndTmCtx`
 
-624 uses in 9 projects, in `sld`, `layout`; parents `tmCtxLst`.
+630 uses in 10 projects, in `sld`, `layout`; parents `tmCtxLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 624 (9) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
-| `@alwysShw` | 624 (9) | bool | Always shown | ✅ | mapped |
-| `@assetStart` | 624 (9) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
-| `@audioStart` | 624 (9) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
-| `@dur` | 624 (9) | int [130.0 … 94156.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
-| `@g` | 624 (9) | guid | Id and version GUID | ✅ | ignored |
-| `@hasMax` | 624 (9) | bool | Length bounds of the media or object | 🟡 | ignored |
-| `@max` | 624 (9) | int [0.0 … 0.0] | Length bounds of the media or object | 🟡 | ignored |
-| `@min` | 624 (9) | int [250.0 … 250.0] | Length bounds of the media or object | 🟡 | ignored |
-| `@name` | 624 (9) | empty | Name on the timeline | 🟡 | ignored |
-| `@start` | 624 (9) | int [0.0 … 93812.0] | Start on the slide's timeline (ISO 8601) → `timing.start_ms`; for a paragraph, the paragraph's start | ✅ | mapped |
-| `@untilEnd` | 624 (9) | bool | Shows until the timeline ends (default true) | ✅ | mapped |
-| `@verG` | 624 (9) | guid | Id and version GUID | ✅ | ignored |
+| (element) | 630 (10) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
+| `@alwysShw` | 630 (10) | bool | Always shown | ✅ | mapped |
+| `@assetStart` | 630 (10) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
+| `@audioStart` | 630 (10) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
+| `@dur` | 630 (10) | int [130.0 … 94156.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
+| `@g` | 630 (10) | guid | Id and version GUID | ✅ | ignored |
+| `@hasMax` | 630 (10) | bool | Length bounds of the media or object | 🟡 | ignored |
+| `@max` | 630 (10) | int [0.0 … 0.0] | Length bounds of the media or object | 🟡 | ignored |
+| `@min` | 630 (10) | int [250.0 … 250.0] | Length bounds of the media or object | 🟡 | ignored |
+| `@name` | 630 (10) | empty | Name on the timeline | 🟡 | ignored |
+| `@start` | 630 (10) | int [0.0 … 93812.0] | Start on the slide's timeline (ISO 8601) → `timing.start_ms`; for a paragraph, the paragraph's start | ✅ | mapped |
+| `@untilEnd` | 630 (10) | bool | Shows until the timeline ends (default true) | ✅ | mapped |
+| `@verG` | 630 (10) | guid | Id and version GUID | ✅ | ignored |
 
 ### `spin`
 
@@ -442,6 +479,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 5 (3) |  | Spin & grow → `spin_grow` | ✅ | mapped |
 | `@amt` | 5 (3) | token | How far it turns (`quarter`, `half`, `full`, `two`) → `turn` (90, 180, 360, 720 degrees) | 🟡 | mapped |
+| `@amt` = `half` | 3 (1) |  |  | ❓ | unreviewed |
+| `@amt` = `full` | 2 (2) |  |  | ❓ | unreviewed |
 | `@dir` | 5 (3) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
 | `@dur` | 5 (3) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
 | `@easingDir` | 5 (3) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
@@ -457,11 +496,16 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 27 (2) |  | Split → `split` | ✅ | mapped |
 | `@dir` | 27 (2) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
+| `@dir` = `none` | 19 (2) |  |  | ❓ | unreviewed |
+| `@dir` = `b` | 8 (1) |  |  | ❓ | unreviewed |
 | `@dur` | 27 (2) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
 | `@easingDir` | 27 (2) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
 | `@easingType` | 27 (2) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
 | `@lvl` | 27 (2) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
 | `@sd` | 27 (2) | token |  | ❓ | ignored |
+| `@sd` = `horzIn` | 10 (1) |  |  | ❓ | ignored |
+| `@sd` = `vertOut` | 10 (1) |  |  | ❓ | ignored |
+| `@sd` = `vertIn` | 7 (1) |  |  | ❓ | ignored |
 
 ### `swivel`
 
@@ -478,45 +522,45 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `tmCtx`
 
-9704 uses in 28 projects, in `sld`, `layout`, `master`; parents `tmCtxLst`.
+10848 uses in 29 projects, in `sld`, `layout`, `master`; parents `tmCtxLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9704 (28) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
-| `@alwysShw` | 9704 (28) | bool | Always shown | ✅ | mapped |
-| `@assetStart` | 9704 (28) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
-| `@dur` | 9704 (28) | int [0.0 … 147252.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
-| `@g` | 9704 (28) | guid | Id and version GUID | ✅ | ignored |
-| `@hasMax` | 9704 (28) | bool | Length bounds of the media or object | 🟡 | ignored |
-| `@max` | 9704 (28) | int [0.0 … 0.0] | Length bounds of the media or object | 🟡 | ignored |
-| `@min` | 9704 (28) | int [125.0 … 3000.0] | Length bounds of the media or object | 🟡 | ignored |
-| `@name` | 9704 (28) | empty | Name on the timeline | 🟡 | ignored |
-| `@start` | 9704 (28) | int [0.0 … 65750.0] | Start on the slide's timeline (ISO 8601) → `timing.start_ms`; for a paragraph, the paragraph's start | ✅ | mapped |
-| `@untilEnd` | 9704 (28) | bool | Shows until the timeline ends (default true) | ✅ | mapped |
-| `@verG` | 9704 (28) | guid | Id and version GUID | ✅ | ignored |
+| (element) | 10848 (29) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
+| `@alwysShw` | 10848 (29) | bool | Always shown | ✅ | mapped |
+| `@assetStart` | 10848 (29) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
+| `@dur` | 10848 (29) | int [0.0 … 147252.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
+| `@g` | 10848 (29) | guid | Id and version GUID | ✅ | ignored |
+| `@hasMax` | 10848 (29) | bool | Length bounds of the media or object | 🟡 | ignored |
+| `@max` | 10848 (29) | int [0.0 … 0.0] | Length bounds of the media or object | 🟡 | ignored |
+| `@min` | 10848 (29) | int [125.0 … 3000.0] | Length bounds of the media or object | 🟡 | ignored |
+| `@name` | 10848 (29) | empty | Name on the timeline | 🟡 | ignored |
+| `@start` | 10848 (29) | int [0.0 … 65750.0] | Start on the slide's timeline (ISO 8601) → `timing.start_ms`; for a paragraph, the paragraph's start | ✅ | mapped |
+| `@untilEnd` | 10848 (29) | bool | Shows until the timeline ends (default true) | ✅ | mapped |
+| `@verG` | 10848 (29) | guid | Id and version GUID | ✅ | ignored |
 
 ### `tmCtxLst`
 
-31410 uses in 28 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `roundRect`, `textBox`, `radio`, `pic`, `linePath`, … 53 more.
+34315 uses in 29 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, … 61 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 31410 (28) |  | Object timing: its first entry gives start and end | ✅ | mapped |
-| `@version` | 31410 (28) | int [0.0 … 61.0] |  | ❓ | ignored |
+| (element) | 34315 (29) |  | Object timing: its first entry gives start and end | ✅ | mapped |
+| `@version` | 34315 (29) | int [0.0 … 61.0] |  | ❓ | ignored |
 
 ### `tmProps`
 
-34388 uses in 28 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `roundRect`, `textBox`, `radio`, `pic`, `linePath`, … 55 more.
+37328 uses in 29 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, … 62 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 34388 (28) |  | Timeline of a slide or layer | ✅ | mapped |
-| `@cur` | 34388 (28) | int [0.0 … 30042.0] |  | ❓ | ignored |
-| `@g` | 34388 (28) | guid | Timeline id | 🟡 | ignored |
-| `@hideAll` | 34388 (28) | bool |  | ❓ | ignored |
-| `@min` | 34388 (28) | int [625.0 … 152250.0] | Timeline length (ISO 8601) → `duration_ms` | ✅ | mapped |
-| `@verG` | 34388 (28) | guid |  | ❓ | ignored |
-| `@visible` | 34388 (28) | bool |  | ❓ | ignored |
+| (element) | 37328 (29) |  | Timeline of a slide or layer | ✅ | mapped |
+| `@cur` | 37328 (29) | int [0.0 … 30042.0] |  | ❓ | ignored |
+| `@g` | 37328 (29) | guid | Timeline id | 🟡 | ignored |
+| `@hideAll` | 37328 (29) | bool |  | ❓ | ignored |
+| `@min` | 37328 (29) | int [625.0 … 152250.0] | Timeline length (ISO 8601) → `duration_ms` | ✅ | mapped |
+| `@verG` | 37328 (29) | guid |  | ❓ | ignored |
+| `@visible` | 37328 (29) | bool |  | ❓ | ignored |
 
 ### `turnPath`
 
@@ -532,7 +576,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@defHorzAlign` | 3 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@dir` | 3 (1) | token | Direction the path was drawn in | 🟡 | ignored |
 | `@easingDir` | 3 (1) | token | Path timing; the path is reported | 🟡 | reported |
+| `@easingDir` = `out` | 2 (1) | with `@typeName` |  | ❓ | unreviewed |
+| `@easingDir` = `none` | 1 (1) |  |  | ❓ | unreviewed |
 | `@easingType` | 3 (1) | token | Path timing; the path is reported | 🟡 | reported |
+| `@easingType` = `bnce` | 2 (1) | with `@typeName` |  | ❓ | ignored |
+| `@easingType` = `cubic` | 1 (1) |  |  | ❓ | ignored |
 | `@editCtx` | 3 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@g` | 3 (1) | guid | Path id, named by `Move` triggers | ✅ | parsed |
 | `@handCur` | 3 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -559,41 +607,41 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `txtTmCtx`
 
-19275 uses in 28 projects, in `sld`, `layout`, `master`; parents `tmCtxLst`.
+20999 uses in 29 projects, in `sld`, `layout`, `master`; parents `tmCtxLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 19275 (28) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
-| `@alwysShw` | 19275 (28) | bool | Always shown | ✅ | mapped |
-| `@assetStart` | 19275 (28) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
-| `@dur` | 19275 (28) | int [250.0 … 152250.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
-| `@g` | 19275 (28) | guid | Id and version GUID | ✅ | ignored |
-| `@hasMax` | 19275 (28) | bool | Length bounds of the media or object | 🟡 | ignored |
-| `@max` | 19275 (28) | int [0.0 … 0.0] | Length bounds of the media or object | 🟡 | ignored |
-| `@min` | 19275 (28) | int [125.0 … 3000.0] | Length bounds of the media or object | 🟡 | ignored |
-| `@name` | 19275 (28) | empty | Name on the timeline | 🟡 | ignored |
-| `@start` | 19275 (28) | int [0.0 … 89500.0] | Start on the slide's timeline (ISO 8601) → `timing.start_ms`; for a paragraph, the paragraph's start | ✅ | mapped |
-| `@untilEnd` | 19275 (28) | bool | Shows until the timeline ends (default true) | ✅ | mapped |
-| `@verG` | 19275 (28) | guid | Id and version GUID | ✅ | ignored |
+| (element) | 20999 (29) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
+| `@alwysShw` | 20999 (29) | bool | Always shown | ✅ | mapped |
+| `@assetStart` | 20999 (29) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
+| `@dur` | 20999 (29) | int [250.0 … 152250.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
+| `@g` | 20999 (29) | guid | Id and version GUID | ✅ | ignored |
+| `@hasMax` | 20999 (29) | bool | Length bounds of the media or object | 🟡 | ignored |
+| `@max` | 20999 (29) | int [0.0 … 0.0] | Length bounds of the media or object | 🟡 | ignored |
+| `@min` | 20999 (29) | int [125.0 … 3000.0] | Length bounds of the media or object | 🟡 | ignored |
+| `@name` | 20999 (29) | empty | Name on the timeline | 🟡 | ignored |
+| `@start` | 20999 (29) | int [0.0 … 89500.0] | Start on the slide's timeline (ISO 8601) → `timing.start_ms`; for a paragraph, the paragraph's start | ✅ | mapped |
+| `@untilEnd` | 20999 (29) | bool | Shows until the timeline ends (default true) | ✅ | mapped |
+| `@verG` | 20999 (29) | guid | Id and version GUID | ✅ | ignored |
 
 ### `vidTmCtx`
 
-43 uses in 2 projects, in `sld`; parents `tmCtxLst`.
+44 uses in 3 projects, in `sld`; parents `tmCtxLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 43 (2) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
-| `@alwysShw` | 43 (2) | bool | Always shown | ✅ | mapped |
-| `@assetStart` | 43 (2) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
-| `@dur` | 43 (2) | int [3875.0 … 120750.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
-| `@g` | 43 (2) | guid | Id and version GUID | ✅ | ignored |
-| `@hasMax` | 43 (2) | bool | Length bounds of the media or object | 🟡 | ignored |
-| `@max` | 43 (2) | int [0.0 … 0.0] | Length bounds of the media or object | 🟡 | ignored |
-| `@min` | 43 (2) | int [250.0 … 250.0] | Length bounds of the media or object | 🟡 | ignored |
-| `@name` | 43 (2) | empty | Name on the timeline | 🟡 | ignored |
-| `@start` | 43 (2) | int [0.0 … 4000.0] | Start on the slide's timeline (ISO 8601) → `timing.start_ms`; for a paragraph, the paragraph's start | ✅ | mapped |
-| `@untilEnd` | 43 (2) | bool | Shows until the timeline ends (default true) | ✅ | mapped |
-| `@verG` | 43 (2) | guid | Id and version GUID | ✅ | ignored |
+| (element) | 44 (3) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
+| `@alwysShw` | 44 (3) | bool | Always shown | ✅ | mapped |
+| `@assetStart` | 44 (3) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
+| `@dur` | 44 (3) | int [3875.0 … 120750.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
+| `@g` | 44 (3) | guid | Id and version GUID | ✅ | ignored |
+| `@hasMax` | 44 (3) | bool | Length bounds of the media or object | 🟡 | ignored |
+| `@max` | 44 (3) | int [0.0 … 0.0] | Length bounds of the media or object | 🟡 | ignored |
+| `@min` | 44 (3) | int [250.0 … 250.0] | Length bounds of the media or object | 🟡 | ignored |
+| `@name` | 44 (3) | empty | Name on the timeline | 🟡 | ignored |
+| `@start` | 44 (3) | int [0.0 … 4000.0] | Start on the slide's timeline (ISO 8601) → `timing.start_ms`; for a paragraph, the paragraph's start | ✅ | mapped |
+| `@untilEnd` | 44 (3) | bool | Shows until the timeline ends (default true) | ✅ | mapped |
+| `@verG` | 44 (3) | guid | Id and version GUID | ✅ | ignored |
 
 ### `wheel`
 
@@ -604,6 +652,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | (element) | 25 (2) |  | Wheel → `wheel` | ✅ | mapped |
 | `@amt` | 25 (2) | token |  | ❓ | ignored |
 | `@dir` | 25 (2) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
+| `@dir` = `none` | 18 (2) |  |  | ❓ | unreviewed |
+| `@dir` = `r` | 2 (1) |  |  | ❓ | unreviewed |
+| `@dir` = `t` | 2 (1) |  |  | ❓ | unreviewed |
+| `@dir` = `tr` | 2 (1) |  |  | ❓ | unreviewed |
+| `@dir` = `br` | 1 (1) |  |  | ❓ | unreviewed |
 | `@dur` | 25 (2) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
 | `@easingDir` | 25 (2) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
 | `@easingType` | 25 (2) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
@@ -611,21 +664,25 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `wipe`
 
-1398 uses in 7 projects, in `sld`, `layout`; parents `entr`, `exit`.
+1399 uses in 8 projects, in `sld`, `layout`; parents `entr`, `exit`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1398 (7) |  | Wipe → `wipe`; also the wipe transition | ✅ | mapped |
-| `@dir` | 1398 (7) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
-| `@dir` = `none` | 1369 (7) |  | See `@dir`; `none`: no side | ✅ | mapped |
+| (element) | 1399 (8) |  | Wipe → `wipe`; also the wipe transition | ✅ | mapped |
+| `@dir` | 1399 (8) | token | Side (`t`, `b`, `l`, `r`, corners); used by fly and wipe. Also the transition side | ✅ | mapped |
+| `@dir` = `none` | 1370 (8) |  | See `@dir`; `none`: no side | ✅ | mapped |
 | `@dir` = `l` | 29 (1) |  | See `@dir`; `none`: no side | ✅ | mapped |
-| `@dur` | 1398 (7) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
-| `@easingDir` | 1398 (7) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
-| `@easingType` | 1398 (7) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
-| `@lvl` | 1398 (7) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
-| `@wd` | 1398 (7) | token | Wipe side when `@dir` is `none` | ✅ | mapped |
+| `@dur` | 1399 (8) | duration | Duration (ISO 8601) → `duration_ms` | ✅ | mapped |
+| `@easingDir` | 1399 (8) | token | Easing direction (`in`, `out`, `inOut`, `none`) → `easing` | ✅ | mapped |
+| `@easingType` | 1399 (8) | token | Easing curve (`lin`: linear) → `easing` | ✅ | mapped |
+| `@lvl` | 1399 (8) | token | Play by object or by paragraph (`txt…`): by paragraph, the object starts with its first paragraph | 🟡 | mapped |
+| `@lvl` = `txt1` | 1145 (1) |  |  | ❓ | ignored |
+| `@lvl` = `none` | 254 (8) |  |  | ❓ | unreviewed |
+| `@wd` | 1399 (8) | token | Wipe side when `@dir` is `none` | ✅ | mapped |
 | `@wd` = `l` | 1109 (6) |  | Side | ✅ | mapped |
+| `@wd` = `t` | 224 (3) |  |  | ❓ | unreviewed |
 | `@wd` = `r` | 44 (4) |  | Side | ✅ | mapped |
+| `@wd` = `b` | 22 (2) |  |  | ❓ | unreviewed |
 
 ### `zoom`
 

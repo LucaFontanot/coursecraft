@@ -12,7 +12,7 @@ element! {
     ///
     /// Inside: `bankSld`, `charShapeState`, `checkShapeState`, `face`, `feedBackLayer`, `layout`, `master`, `radioShapeState`, `sld`, `sldLayer`, `state`, `track`.
     ///
-    /// Holds: `InnerStroke`, `defaultFont`, `foreClr`, `frmt3d`, `glow`, `gradFill`, `gradLine`, `gradOvrlyFill`, `lineStyle`, `noFill`, `noLine`, `reflection`, `rot3d`, `shdw`, `softEdge`, `solidFill`, `solidLine`.
+    /// Holds: `InnerStroke`, `defaultFont`, `foreClr`, `frmt3d`, `glow`, `gradFill`, `gradLine`, `gradOvrlyFill`, `lineStyle`, `noFill`, `noLine`, `picFill`, `reflection`, `rot3d`, `shdw`, `softEdge`, `solidFill`, `solidLine`.
     Bg = "bg" {
         /// `@bsG`: Background style references.
         ///
@@ -120,7 +120,7 @@ element! {
     ///
     /// Inside: `stateLst`.
     ///
-    /// Holds: `bg`, `shapeLst`, `shapeSz`, `sz`, `text`, `tmProps`, `trans`, `trigLst`.
+    /// Holds: `bg`, `shapeLst`, `shapeSz`, `sz`, `text`, `tmCtxLst`, `tmProps`, `trans`, `trigLst`.
     CheckShapeState = "checkShapeState" {
         /// `@clrScheme`: Surface attribute of a state definition that is not read.
         ///
@@ -368,7 +368,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shape`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shape`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `charShapeState`, `checkShapeState`, `g`, `radioShapeState`, `state`.
     StateLst = "stateLst" {

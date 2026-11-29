@@ -117,7 +117,9 @@ pub(crate) fn run(
     scene_jumps(&mut cx, &scene_defs, &planned);
     let results_scene = practice_rule(&root, &planned);
 
-    let scale = text::size_scale(planned.iter().map(|(_, root)| root)).unwrap_or(1.0);
+    let scale = text::size_scale(planned.iter().map(|(_, root)| root))
+        .or_else(|| project::new_font_scale(&root, size))
+        .unwrap_or(1.0);
     let mut scene_slides: Vec<Vec<Value>> = vec![Vec::new(); scene_defs.len()];
     let mut bank_slides: Vec<Vec<Value>> = vec![Vec::new(); bank_defs.len()];
     // Draw slides: (scene, position in it, bank GUID, how many it draws).
@@ -126,6 +128,8 @@ pub(crate) fn run(
     // Layout index → the CourseCraft master made from it (`None` when every object
     // plays) and the objects copied onto each slide.
     let mut master_for: HashMap<usize, (Option<String>, Vec<Value>)> = HashMap::new();
+    // The master text styles each slide uses, for the course's built-in styles.
+    let mut style_sets: Vec<(Vec<text::MasterTextStyle>, usize)> = Vec::new();
     for (n, (place, root)) in planned.iter().enumerate() {
         let id = format!("slide{}", n.saturating_add(1));
         let layout = guid(root, "layoutG");
@@ -134,6 +138,7 @@ pub(crate) fn run(
             scale,
             ..fonts.clone()
         };
+        text::tally_styles(&mut style_sets, &fonts.styles);
         let slide = slides::convert(
             &mut cx,
             root,
@@ -302,6 +307,10 @@ pub(crate) fn run(
     if let Value::Object(c) = &mut course {
         if !master_list.is_empty() {
             c.insert("masters".into(), Value::Array(master_list));
+        }
+        let list = text::most_used_styles(&style_sets);
+        if !list.is_empty() {
+            c.insert("text_styles".into(), Value::Array(list));
         }
         if !banks_json.is_empty() {
             c.insert("banks".into(), Value::Array(banks_json));

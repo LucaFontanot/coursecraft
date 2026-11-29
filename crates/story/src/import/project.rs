@@ -30,6 +30,16 @@ pub(crate) fn slide_size(story: &Story) -> (u32, u32) {
     }
 }
 
+/// The factor the published player applies to text-document font sizes in a
+/// project with `UseNewFontScaling="true"`: the slide width over 960, never
+/// below 1. A 1920-wide project draws a span's 27.5 pt at 55 pt while its
+/// master text styles stay as written. Used when no object carries the
+/// per-paragraph documents that give the factor directly.
+pub(crate) fn new_font_scale(story: &Item, (w, _): (u32, u32)) -> Option<f64> {
+    (super::values::flag(story, "UseNewFontScaling") == Some(true))
+        .then(|| (f64::from(w) / 960.0).clamp(1.0, 8.0))
+}
+
 /// The CourseCraft built-in a source built-in maps to, if there is one. Menu
 /// sections are CourseCraft scenes, so `MenuSection.*` and the menu's section
 /// counts map to `Scene.*` and the course's scene counts. Player settings the
@@ -276,5 +286,23 @@ mod builtin_map_tests {
             assert_eq!(builtin_equivalent(source).map(Builtin::name), Some(ours));
         }
         assert_eq!(builtin_equivalent("Player.DisplayCaptions"), None);
+    }
+}
+
+#[cfg(test)]
+mod font_scale_tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::new_font_scale;
+    use crate::model::parse_document as parse;
+
+    #[test]
+    fn new_font_scaling_grows_with_the_slide_width_from_960() {
+        let on = parse(br#"<story UseNewFontScaling="true" />"#).unwrap();
+        let off = parse(br#"<story UseNewFontScaling="false" />"#).unwrap();
+        assert_eq!(new_font_scale(&on, (1920, 1080)), Some(2.0));
+        assert_eq!(new_font_scale(&on, (960, 540)), Some(1.0));
+        assert_eq!(new_font_scale(&on, (720, 405)), Some(1.0), "never below 1");
+        assert_eq!(new_font_scale(&off, (1920, 1080)), None);
     }
 }

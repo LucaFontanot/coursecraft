@@ -320,8 +320,9 @@ macro_rules! items {
                 #[doc = concat!("`", $xml, "`")]
                 $name(Box<$name>),
             )*
-            /// An element the census never saw, kept as read.
-            Unknown(craft_xml::El),
+            /// An element the census never saw, kept as read. Its children are typed
+            /// like any other element's, so name-based reading reaches them.
+            Unknown(Box<$crate::model::UnknownEl>),
             /// Text, CDATA, a comment or a processing instruction.
             Node(craft_xml::Node),
         }
@@ -330,8 +331,8 @@ macro_rules! items {
             /// Type an element by its local name.
             pub fn from_element(el: craft_xml::El) -> Self {
                 match el.name.as_str() {
-                    $($xml => Self::$name(Box::new(<$name as $crate::model::Element>::from_el(el))),)*
-                    _ => Self::Unknown(el),
+                    $($xml => Self::$name($crate::model::boxed::<$name>(el)),)*
+                    _ => Self::Unknown(Box::new($crate::model::UnknownEl::from_el(el))),
                 }
             }
 
@@ -349,7 +350,8 @@ macro_rules! items {
             pub fn items(&self) -> &[Item] {
                 match self {
                     $(Self::$name(x) => &x.children,)*
-                    Self::Unknown(_) | Self::Node(_) => &[],
+                    Self::Unknown(x) => &x.children,
+                    Self::Node(_) => &[],
                 }
             }
 
@@ -375,7 +377,7 @@ macro_rules! items {
             pub fn to_node(&self) -> craft_xml::Node {
                 match self {
                     $(Self::$name(x) => craft_xml::Node::El($crate::model::Element::to_el(&**x)),)*
-                    Self::Unknown(el) => craft_xml::Node::El(el.clone()),
+                    Self::Unknown(x) => craft_xml::Node::El(x.to_el()),
                     Self::Node(n) => n.clone(),
                 }
             }
@@ -386,6 +388,52 @@ macro_rules! items {
 mod generated;
 
 pub use generated::*;
+
+/// Read one element into its boxed type. Kept out of line so the match in
+/// `Item::from_element` holds only a pointer per arm: built there by value,
+/// every element type would get its own stack slot in that one frame, and
+/// nesting would run out of stack in debug builds.
+#[inline(never)]
+fn boxed<T: Element>(el: xml::El) -> Box<T> {
+    Box::new(T::from_el(el))
+}
+
+/// An element the census never saw: its name and attributes as read, and its
+/// children typed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnknownEl {
+    pub name: String,
+    /// Attributes in document order.
+    pub attrs: Vec<(String, String)>,
+    pub children: Vec<Item>,
+}
+
+impl UnknownEl {
+    fn from_el(el: xml::El) -> Self {
+        Self {
+            name: el.name,
+            attrs: el.attrs,
+            children: el.children.into_iter().map(Item::from_node).collect(),
+        }
+    }
+
+    /// An attribute's text by its name.
+    #[must_use]
+    pub fn attr(&self, name: &str) -> Option<&str> {
+        self.attrs
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+    }
+
+    fn to_el(&self) -> xml::El {
+        xml::El {
+            name: self.name.clone(),
+            attrs: self.attrs.clone(),
+            children: self.children.iter().map(Item::to_node).collect(),
+        }
+    }
+}
 
 impl Item {
     /// Type one node.
@@ -518,6 +566,7 @@ pub fn verify(bytes: &[u8], limits: Limits) -> Result<Verified, StoryError> {
         while let Some(item) = stack.pop() {
             if let Item::Unknown(el) = item {
                 *out.unknown_elements.entry(el.name.clone()).or_default() += 1;
+                stack.extend(item.items());
                 continue;
             }
             let element = item.name().unwrap_or_default();

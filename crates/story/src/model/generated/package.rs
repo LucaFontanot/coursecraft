@@ -170,6 +170,14 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         description_2052: String = "description-2052",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
+        /// `@fixable`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        fixable: Flag = "fixable",
     }
 }
 
@@ -196,6 +204,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
         /// `@fixable`: Whether an older build can drop the feature.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -288,6 +300,10 @@ token_enum! {
         ///
         /// ✅ Import: ignored.
         Gif = "gif",
+        /// `svg`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Svg = "svg",
     }
 }
 
@@ -400,6 +416,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
         /// `@fixable`: Whether an older build can drop the feature.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -570,6 +590,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
         /// `@fixable`: Whether an older build can drop the feature.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -788,6 +812,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
         /// `@fixable`: Whether an older build can drop the feature.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -878,6 +906,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
         /// `@fixable`: Whether an older build can drop the feature.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -908,6 +940,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
         /// `@fixable`: Whether an older build can drop the feature.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -938,6 +974,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
         /// `@fixable`: Whether an older build can drop the feature.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -952,6 +992,26 @@ element! {
     ///
     /// Inside: `features`.
     TextToSpeech = "TextToSpeech" {
+        /// `@description-10`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_10: String = "description-10",
+        /// `@description-1033`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_1033: String = "description-1033",
+        /// `@description-1036`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_1036: String = "description-1036",
+        /// `@description-7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: text.
+        description_7: String = "description-7",
+        /// `@fixable`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        fixable: Flag = "fixable",
     }
 }
 
@@ -1034,7 +1094,7 @@ element! {
     ///
     /// 🟡 Import: ignored.
     ///
-    /// Holds: `AiCaptions`, `BackgroundAudio`, `ClosedCaptions`, `CompleteCourseTrigger`, `CustomFeedbackColors`, `CustomShapeName`, `Directwrite`, `DisabledTriggers`, `FeedbackMasterProperties`, `MediaLibrary`, `MediaLibraryAccessibility`, `ModernButtonStyle`, `ModernPlayer`, `MultipleQuizTracking`, `NotesTextStyles`, `PlaceholderParagraphFormatting`, `RandomVariables`, `RoundedCorners`, `SlideNumbers`, `SoundCompressionOption`, `Tables`, `TextScrolling2`, `TextScrolling3`, `TextStyles`, `TextToSpeech`, `TriggersSeekTimeline`, `UseNewFontScaling`.
+    /// Holds: `AiCaptions`, `BackgroundAudio`, `ClosedCaptions`, `CompleteCourseTrigger`, `CustomFeedbackColors`, `CustomShapeName`, `CustomTextStyles`, `Directwrite`, `DisabledTriggers`, `FeedbackMasterProperties`, `InsertSvgPicture2`, `MediaLibrary`, `MediaLibraryAccessibility`, `ModernButtonStyle`, `ModernPlayer`, `MultipleQuizTracking`, `NotesTextStyles`, `PlaceholderParagraphFormatting`, `QuestionCorrectVariable`, `RandomVariables`, `RevisitQuestionNavigationOption`, `RoundedCorners`, `SlideNumbers`, `SoundCompressionOption`, `Tables`, `TextScrolling2`, `TextScrolling3`, `TextStyleHyperlinks`, `TextStyles`, `TextToSpeech`, `TriggersSeekTimeline`, `UseNewFontScaling`.
     Features = "features" {
     }
 }

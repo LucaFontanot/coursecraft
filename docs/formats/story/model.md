@@ -62,14 +62,17 @@ names gets `El` appended (`DefaultEl`).
 
 Every value type keeps the attribute text as written, so writing back never reformats a number
 or a boolean. An attribute the census never saw on that element, a repeated attribute, and the
-namespace declarations go to `other_attrs`. An element the census never saw stays a raw
-`Item::Unknown` tree, and text nodes, whitespace included, stay `Item::Node`. Two things are not
+namespace declarations go to `other_attrs`. An element the census never saw is an
+`Item::Unknown` holding its name and attributes as read, with its children typed like any
+other element's, so name-based reading (`child`, `items`, `first`) reaches them; this is how
+objects seen in too few samples to be typed (such as the snipped rectangles) still import.
+Text nodes, whitespace included, stay `Item::Node`. Two things are not
 kept: attribute order and namespace prefixes, since elements are read by local name.
 
 `cargo xtask story-model --verify <folder>` reads every XML part of every sample into the
 model, writes it back and compares the trees, attribute order aside. It prints counts and format
 vocabulary only (element and attribute names), never file names, part names or content. On the
-current sample set it reads and writes back all 1 891 parts unchanged, with no untyped attribute
+current sample set it reads and writes back all 2 053 parts unchanged, with no untyped attribute
 and no unknown element.
 
 ## Limits

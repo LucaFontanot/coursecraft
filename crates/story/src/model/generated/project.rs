@@ -367,6 +367,38 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<defaultVoice>`'s `@gender`.
+    DefaultVoiceGender {
+        /// `Female`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Female = "Female",
+        /// `Male`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Male = "Male",
+    }
+}
+
+token_enum! {
+    /// The values of `<defaultVoice>`'s `@id`.
+    DefaultVoiceId {
+        /// `Justin`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Justin = "Justin",
+        /// `Liv`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Liv = "Liv",
+        /// `Olivia`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Olivia = "Olivia",
+    }
+}
+
 element! {
     /// `<defaultVoice>`: ❓ Not studied yet.
     ///
@@ -377,11 +409,11 @@ element! {
         /// `@gender`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        gender: String = "gender",
+        gender: DefaultVoiceGender = "gender",
         /// `@id`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        id: String = "id",
+        id: DefaultVoiceId = "id",
         /// `@langCode`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -390,6 +422,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: text, token.
         lang_name: String = "langName",
+        /// `@recordedEngine`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        recorded_engine: String = "recordedEngine",
         /// `@voiceName`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -910,7 +946,7 @@ element! {
     Guide = "guide" {
         /// `@pos`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [-576.0 … 576.0].
+        /// ❓ Import: ignored. Seen as: int [-860.0 … 910.0].
         pos: Num = "pos",
     }
 }
@@ -984,7 +1020,7 @@ element! {
     Int = "int" {
         /// `@val`: Typed setting value.
         ///
-        /// 🟡 Import: ignored. Seen as: int [1.0 … 1.0].
+        /// 🟡 Import: ignored. Seen as: int [1.0 … 8.0].
         val: Num = "val",
     }
 }
@@ -1089,6 +1125,8 @@ element! {
     /// ❓ Import: ignored.
     ///
     /// Inside: `story`.
+    ///
+    /// Holds: `reviewItem`.
     LinkedReviewItemLst = "linkedReviewItemLst" {
     }
 }
@@ -1104,6 +1142,20 @@ token_enum! {
         ///
         /// ✅ Import: ignored.
         Edition3 = "Edition3",
+    }
+}
+
+token_enum! {
+    /// The values of `<lms>`'s `@reporting`.
+    LmsReporting {
+        /// `PassedIncomplete`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        PassedIncomplete = "PassedIncomplete",
+        /// `CompletedIncomplete`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        CompletedIncomplete = "CompletedIncomplete",
     }
 }
 
@@ -1137,7 +1189,7 @@ element! {
         /// `@reporting`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
         ///
         /// ✅ Import: ignored. Seen as: token.
-        reporting: String = "reporting",
+        reporting: LmsReporting = "reporting",
         /// `@type`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
         ///
         /// ✅ Import: ignored. Seen as: token.
@@ -1178,7 +1230,7 @@ element! {
     ///
     /// ✅ Import: parsed.
     ///
-    /// Inside: `audio`, `media`, `video`.
+    /// Inside: `audio`, `media`, `svgasset`, `video`.
     ///
     /// Holds: `source`, `stream`.
     Md5Checksum = "md5Checksum" {
@@ -1250,7 +1302,7 @@ element! {
         mod_dt: String = "modDT",
         /// `@origFile`: Path on the author's machine; never read.
         ///
-        /// ✅ Import: ignored. Seen as: empty, path, token.
+        /// ✅ Import: ignored. Seen as: empty, path, text, token.
         orig_file: String = "origFile",
         /// `@source`: Path on the author's machine; never read.
         ///
@@ -1278,7 +1330,7 @@ element! {
     ///
     /// Inside: `assetLst`, `mediaLst`, `story`.
     ///
-    /// Holds: `audio`, `media`, `mediaLst`, `video`.
+    /// Holds: `audio`, `media`, `mediaLst`, `svgasset`, `video`.
     MediaLst = "mediaLst" {
     }
 }
@@ -1566,15 +1618,15 @@ element! {
     Source = "source" {
         /// `@dur`: Original media size, duration and path.
         ///
-        /// 🟡 Import: ignored. Seen as: int [3875.0 … 17917.0].
+        /// 🟡 Import: ignored. Seen as: int [0.0 … 17917.0].
         dur: Num = "dur",
         /// `@h`: Original media size, duration and path.
         ///
-        /// 🟡 Import: ignored. Seen as: int [1076.0 … 1080.0].
+        /// 🟡 Import: ignored. Seen as: int [0.0 … 1080.0].
         h: Num = "h",
         /// `@w`: Original media size, duration and path.
         ///
-        /// 🟡 Import: ignored. Seen as: int [1442.0 … 1920.0].
+        /// 🟡 Import: ignored. Seen as: int [0.0 … 1920.0].
         w: Num = "w",
     }
 }
@@ -1590,9 +1642,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         use_new_autofit_defaults: Flag = "UseNewAutofitDefaults",
-        /// `@UseNewFontScaling`: Project id, start scene, default styles, renderer and upgrade flags (see story-part.md)
+        /// `@UseNewFontScaling`: Text documents' font sizes are drawn at slide width ÷ 960 times their value (not below 1) when no object carries paragraph documents.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         use_new_font_scaling: Flag = "UseNewFontScaling",
         /// `@autofitUpgraded`: Project id, start scene, default styles, renderer and upgrade flags (see story-part.md)
         ///
@@ -1856,11 +1908,11 @@ element! {
     UserState = "userState" {
         /// `@h`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 562.0].
+        /// ❓ Import: ignored. Seen as: int [0.0 … 1080.0].
         h: Num = "h",
         /// `@w`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 1000.0].
+        /// ❓ Import: ignored. Seen as: int [0.0 … 1920.0].
         w: Num = "w",
     }
 }

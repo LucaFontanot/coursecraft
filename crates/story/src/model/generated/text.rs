@@ -182,7 +182,7 @@ element! {
         bullet_char: String = "BulletChar",
         /// `@BulletFont`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// ❓ Import: ignored. Seen as: text, token.
         bullet_font: String = "BulletFont",
         /// `@Color`: ❓ Not studied yet.
         ///
@@ -420,9 +420,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: float, int [0.0 … 29.5300064].
         spacing_before: Num = "SpacingBefore",
-        /// `@StyleKey`: ❓ Not studied yet.
+        /// `@StyleKey`: The paragraph's master text style (`P`, `H1` … `H4`); none means `P`; linked to the built-in style.
         ///
-        /// ❓ Import: ignored. Seen as: text, token.
+        /// ✅ Import: mapped. Seen as: text, token.
         style_key: String = "StyleKey",
         /// `@TrailingMargin`: ❓ Not studied yet.
         ///
@@ -444,7 +444,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `dragDropIntr`, `freePickManyIntr`, `freePickOneIntr`, `multiChoiceIntr`, `multiRespIntr`, `rsltsIntr`.
+    /// Inside: `dragDropIntr`, `freePickManyIntr`, `freePickOneIntr`, `multiChoiceIntr`, `multiRespIntr`, `rsltsIntr`, `trueFalseIntr`.
     AutoScrollMrgn = "autoScrollMrgn" {
         /// `@h`: ❓ Not studied yet.
         ///
@@ -462,7 +462,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `dragDropIntr`, `freePickManyIntr`, `freePickOneIntr`, `multiChoiceIntr`, `multiRespIntr`, `rsltsIntr`.
+    /// Inside: `dragDropIntr`, `freePickManyIntr`, `freePickOneIntr`, `multiChoiceIntr`, `multiRespIntr`, `rsltsIntr`, `trueFalseIntr`.
     AutoScrollPos = "autoScrollPos" {
         /// `@x`: ❓ Not studied yet.
         ///
@@ -492,7 +492,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     HLink = "hLink" {
         /// `@enabled`: ❓ Not studied yet.
         ///
@@ -510,7 +510,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `importedVector`, `line`, `linePath`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `shapePath`, `slider`, `star`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`.
     ///
     /// Holds: `item`.
     HLinkLst = "hLinkLst" {
@@ -522,7 +522,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `btnPh`, `char`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `oval`, `ph`, `pic`, `radio`, `rect`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `sound`, `table`, `textBox`.
+    /// Inside: `btnPh`, `char`, `checkBox`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `oval`, `ph`, `pic`, `radio`, `rect`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `svgimage`, `table`, `textBox`, `triangle`, `trueFalseIntr`, `tts`, `video`.
     LangText = "langText" {
     }
 }
@@ -542,7 +542,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `btnPh`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickOneIntr`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `oval`, `ph`, `radio`, `rect`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `table`, `textBox`.
+    /// Inside: `btnPh`, `checkBox`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `oval`, `ph`, `radio`, `rect`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `table`, `textBox`, `triangle`, `trueFalseIntr`, `video`.
     LocalizedPlainText = "localizedPlainText" {
     }
 }
@@ -562,7 +562,7 @@ element! {
     ///
     /// 🟡 Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `shapePath`, `slider`, `star`, `style`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `style`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `turnPath`, `video`.
     Margins = "margins" {
         /// `@b`: Bottom margin, pixels.
         ///
@@ -632,7 +632,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `turnPath`, `video`.
     ///
     /// Holds: `p`.
     ParLst = "parLst" {
@@ -646,7 +646,7 @@ element! {
     ///
     /// Text: The text. (✅)
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `turnPath`, `video`.
     Plain = "plain" {
     }
 }
@@ -656,23 +656,23 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `turnPath`, `video`.
     TextMargin = "textMargin" {
         /// `@b`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [-1.0 … 30.0].
+        /// ❓ Import: ignored. Seen as: int [-1.0 … 50.0].
         b: Num = "b",
         /// `@l`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [-1.0 … 40.0].
+        /// ❓ Import: ignored. Seen as: int [-1.0 … 140.0].
         l: Num = "l",
         /// `@r`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [-1.0 … 150.0].
+        /// ❓ Import: ignored. Seen as: int [-1.0 … 800.0].
         r: Num = "r",
         /// `@t`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [-1.0 … 30.0].
+        /// ❓ Import: ignored. Seen as: int [-1.0 … 40.0].
         t: Num = "t",
     }
 }

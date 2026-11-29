@@ -13,7 +13,7 @@ transformers (see the plan in [../knowledge-roadmap.md](../knowledge-roadmap.md)
 
 ```sh
 cargo xtask story-schema /path/to/samples            # writes census.md and census.json here
-cargo xtask story-schema /path/to/samples -o out/ --min-files 3
+cargo xtask story-schema /path/to/samples -o out/ --min-files 3   # list only values seen in 3+ projects
 ```
 
 The tool (`coursecraft_story::census`) reads every `.story` under the folder, every XML part in
@@ -47,7 +47,8 @@ text content or media, and prints values only when all of these hold:
    paths, addresses or credentials (`name`, `title`, `text`, `value`, `str…`, `path`, `url`,
    `user`, `pass…`, `server`, `key`, `secret`, `token`, `auth`, `account`, `tenant`, …). An
    element's own text counts as a field named after the element, in both outputs;
-3. the value was seen in at least `--min-files` projects (default 3). The only exception is an
+3. the value was seen in at least `--min-files` projects (default 1: everything seen once is
+   catalogued). The only exception is an
    enum-shaped field, where the common values already cover 90 % of uses: its rarer values are
    listed too, with their project count, but only when they look like format vocabulary (a
    number, a boolean, or an identifier of at most 32 characters made of letters first, then

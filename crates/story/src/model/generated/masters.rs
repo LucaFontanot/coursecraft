@@ -89,6 +89,38 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<bStyle>`'s `@just`.
+    BStyleJust {
+        /// `Left`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Left = "Left",
+        /// `Center`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Center = "Center",
+    }
+}
+
+token_enum! {
+    /// The values of `<bStyle>`'s `@lsRule`.
+    BStyleLsRule {
+        /// `Exactly`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Exactly = "Exactly",
+        /// `Multiple`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Multiple = "Multiple",
+        /// `Single`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Single = "Single",
+    }
+}
+
 element! {
     /// `<bStyle>`: Master text styles by level (font, size, spacing, colours)
     ///
@@ -106,29 +138,29 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: int [0.0 … 0.0].
         indent_lev: Num = "indentLev",
-        /// `@just`: Master text styles by level (font, size, spacing, colours)
+        /// `@just`: Alignment for paragraphs whose own justification is unset.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
-        just: String = "just",
+        /// ✅ Import: mapped. Seen as: token.
+        just: BStyleJust = "just",
         /// `@lMarg`: Master text styles by level (font, size, spacing, colours)
         ///
         /// 🟡 Import: ignored. Seen as: int [0.0 … 0.0].
         l_marg: Num = "lMarg",
         /// `@lineSp`: Master text styles by level (font, size, spacing, colours)
         ///
-        /// 🟡 Import: ignored. Seen as: int [20.0 … 20.0].
+        /// 🟡 Import: ignored. Seen as: float, int [20.0 … 29.984385].
         line_sp: Num = "lineSp",
         /// `@lsRule`: Master text styles by level (font, size, spacing, colours)
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        ls_rule: String = "lsRule",
-        /// `@spacAft`: Master text styles by level (font, size, spacing, colours)
+        ls_rule: BStyleLsRule = "lsRule",
+        /// `@spacAft`: Space after, points.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 16.0].
+        /// ✅ Import: mapped. Seen as: float, int [0.0 … 16.0].
         spac_aft: Num = "spacAft",
-        /// `@spacBef`: Master text styles by level (font, size, spacing, colours)
+        /// `@spacBef`: Space before, points.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 32.0].
+        /// ✅ Import: mapped. Seen as: float, int [0.0 … 32.0].
         spac_bef: Num = "spacBef",
     }
 }
@@ -143,6 +175,28 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<baseSpStl>`'s `@fFam`.
+    BaseSpStlFFam {
+        /// `+major`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Major = "+major",
+        /// `+minor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Minor = "+minor",
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Aptos`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Aptos = "Aptos",
+    }
+}
+
 element! {
     /// `<baseSpStl>`: Master text styles by level (font, size, spacing, colours)
     ///
@@ -152,9 +206,9 @@ element! {
     ///
     /// Holds: `backCol`, `foreCol`, `lnkCol`.
     BaseSpStl = "baseSpStl" {
-        /// `@bold`: Master text styles by level (font, size, spacing, colours)
+        /// `@bold`: Bold.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         bold: Flag = "bold",
         /// `@dispCase`: Master text styles by level (font, size, spacing, colours)
         ///
@@ -164,17 +218,17 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         elev: String = "elev",
-        /// `@fFam`: Master text styles by level (font, size, spacing, colours)
+        /// `@fFam`: Font family, `+major` / `+minor` for the theme fonts.
         ///
-        /// 🟡 Import: ignored. Seen as: empty, token.
-        f_fam: String = "fFam",
-        /// `@fSize`: Master text styles by level (font, size, spacing, colours)
+        /// ✅ Import: mapped. Seen as: empty, token.
+        f_fam: BaseSpStlFFam = "fFam",
+        /// `@fSize`: Size in points, drawn as written.
         ///
-        /// 🟡 Import: ignored. Seen as: int [12.0 … 48.0].
+        /// ✅ Import: mapped. Seen as: float, int [12.0 … 60.0].
         f_size: Num = "fSize",
-        /// `@italic`: Master text styles by level (font, size, spacing, colours)
+        /// `@italic`: Italic.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         italic: Flag = "italic",
         /// `@spc`: Master text styles by level (font, size, spacing, colours)
         ///
@@ -184,9 +238,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         stk_out: Flag = "stkOut",
-        /// `@uLine`: Master text styles by level (font, size, spacing, colours)
+        /// `@uLine`: Underline.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         u_line: Flag = "uLine",
     }
 }
@@ -338,6 +392,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         auto_fit: BtnPhAutoFit = "autoFit",
+        /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [1.3333334 … 1.3333334].
+        built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -382,6 +440,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: int [50.0 … 50.0].
         opac: Num = "opac",
+        /// `@parentG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: guid.
+        parent_g: Guid = "parentG",
         /// `@rot`: Rotation in degrees → `rotation`.
         ///
         /// ✅ Import: mapped. Seen as: int [-1.0 … -1.0].
@@ -758,7 +820,7 @@ element! {
     ///
     /// Inside: `baseSpStl`.
     ///
-    /// Holds: `grad`, `schemeClr`.
+    /// Holds: `grad`, `schemeClr`, `srgbClr`.
     ForeCol = "foreCol" {
     }
 }
@@ -1034,6 +1096,20 @@ token_enum! {
 }
 
 token_enum! {
+    /// The values of `<line>`'s `@scrollOverflow`.
+    LineScrollOverflow {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
     /// The values of `<line>`'s `@shdw`.
     LineShdw {
         /// `none`: ❓ Not studied yet.
@@ -1092,6 +1168,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         auto_fit: LineAutoFit = "autoFit",
+        /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [1.3333334 … 1.3333334].
+        built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -1150,8 +1230,8 @@ element! {
         rtl: Flag = "rtl",
         /// `@scrollOverflow`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: token.
-        scroll_overflow: String = "scrollOverflow",
+        /// ❓ Import: ignored. Seen as: bool, token.
+        scroll_overflow: LineScrollOverflow = "scrollOverflow",
         /// `@scrollbar`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -1286,6 +1366,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         copy_version_g: Guid = "copyVersionG",
+        /// `@fmGuid`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: guid.
+        fm_guid: Guid = "fmGuid",
         /// `@g`: Surface id; slides are found by it from jumps, layers from show/hide actions.
         ///
         /// ✅ Import: parsed. Seen as: guid.
@@ -1448,6 +1532,10 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         Not = "not",
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
         /// `l`: Left (the default)
         ///
         /// ✅ Import: mapped.
@@ -1462,14 +1550,14 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         None = "none",
-        /// `false`: ❓ Not studied yet.
-        ///
-        /// ❓ Import: ignored.
-        False = "false",
         /// `true`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
         True = "true",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
     }
 }
 
@@ -1502,14 +1590,14 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         Interaction = "Interaction",
-        /// `Line`: ❓ Not studied yet.
-        ///
-        /// ❓ Import: ignored.
-        Line = "Line",
         /// `RoundedRectangle`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
         RoundedRectangle = "RoundedRectangle",
+        /// `Line`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Line = "Line",
     }
 }
 
@@ -1520,14 +1608,14 @@ token_enum! {
         ///
         /// 🟡 Import: ignored.
         Title = "title",
-        /// `body`: `title`, `text`, `pic`, ….
-        ///
-        /// 🟡 Import: ignored.
-        Body = "body",
         /// `cstm`: `title`, `text`, `pic`, ….
         ///
         /// 🟡 Import: ignored.
         Cstm = "cstm",
+        /// `body`: `title`, `text`, `pic`, ….
+        ///
+        /// 🟡 Import: ignored.
+        Body = "body",
         /// `dcsn`: `title`, `text`, `pic`, ….
         ///
         /// 🟡 Import: ignored.
@@ -1548,6 +1636,10 @@ token_enum! {
         ///
         /// 🟡 Import: ignored.
         SubTitle = "subTitle",
+        /// `mov`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Mov = "mov",
     }
 }
 
@@ -1588,7 +1680,7 @@ element! {
     ///
     /// ✅ Import: parsed.
     ///
-    /// Inside: `btnPh`, `checkBox`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freePickManyIntr`, `freePickOneIntr`, `line`, `multiChoiceIntr`, `multiRespIntr`, `ph`, `pic`, `radio`, `roundRect`, `rsltsIntr`, `shapeLst`, `textBox`.
+    /// Inside: `btnPh`, `checkBox`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freePickManyIntr`, `freePickOneIntr`, `intrTitleTextBox`, `line`, `multiChoiceIntr`, `multiRespIntr`, `ph`, `pic`, `radio`, `roundRect`, `rsltsIntr`, `shapeLst`, `textBox`, `trueFalseIntr`.
     ///
     /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `defaults`, `dialData`, `fmtText`, `hLink`, `hLinkLst`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `ph`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     Ph = "ph" {
@@ -1600,6 +1692,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         auto_fit: PhAutoFit = "autoFit",
+        /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [1.3333334 … 1.3333334].
+        built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -1622,7 +1718,7 @@ element! {
         horz_align: PhHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
-        /// 🟡 Import: ignored. Seen as: int [1.0 … 5.0].
+        /// 🟡 Import: ignored. Seen as: int [-1.0 … 5.0].
         id: Num = "id",
         /// `@initState`: State shown when the slide starts → `initial_state` (kept only when the state was imported)
         ///
@@ -1644,6 +1740,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: int [100.0 … 100.0].
         opac: Num = "opac",
+        /// `@parentG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: guid.
+        parent_g: Guid = "parentG",
         /// `@rot`: Rotation in degrees → `rotation`.
         ///
         /// ✅ Import: mapped. Seen as: int [-1.0 … 0.0].
@@ -1686,7 +1786,7 @@ element! {
         type_: PhType = "type",
         /// `@typeName`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: empty.
+        /// ❓ Import: ignored. Seen as: empty, text, token.
         type_name: String = "typeName",
         /// `@verG`: Version GUID, changes on every save.
         ///
@@ -1771,31 +1871,79 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<textStyle>`'s `@lev`.
+    TextStyleLev {
+        /// `P`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        P = "P",
+        /// `A`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        A = "A",
+        /// `H1`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        H1 = "H1",
+        /// `H2`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        H2 = "H2",
+        /// `H3`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        H3 = "H3",
+        /// `H4`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        H4 = "H4",
+    }
+}
+
+token_enum! {
+    /// The values of `<textStyle>`'s `@typ`.
+    TextStyleTyp {
+        /// `BuiltIn`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        BuiltIn = "BuiltIn",
+        /// `ModifiedBuiltIn`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        ModifiedBuiltIn = "ModifiedBuiltIn",
+        /// `ModifiedCustom`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        ModifiedCustom = "ModifiedCustom",
+    }
+}
+
 element! {
-    /// `<textStyle>`: Master text styles by level (font, size, spacing, colours)
+    /// `<textStyle>`: A master text style; the built-in ones of `P`, `H1` … `H4` start paragraphs with that `StyleKey` and become CourseCraft's built-in styles.
     ///
-    /// 🟡 Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `notesTextStyles`, `textStyles`.
     ///
-    /// Holds: `bStyle`.
+    /// Holds: `bStyle`, `hStyle`.
     TextStyle = "textStyle" {
         /// `@g`: Master text styles by level (font, size, spacing, colours)
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@lev`: Master text styles by level (font, size, spacing, colours)
+        /// `@lev`: Level a `StyleKey` names: `P`, `H1` … `H4`, `A` (hyperlink)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
-        lev: String = "lev",
-        /// `@name`: Master text styles by level (font, size, spacing, colours)
+        /// ✅ Import: mapped. Seen as: token.
+        lev: TextStyleLev = "lev",
+        /// `@name`: Display name, such as Heading 1.
         ///
-        /// 🟡 Import: ignored. Seen as: text, token.
+        /// ✅ Import: mapped. Seen as: text, token.
         name: String = "name",
-        /// `@typ`: Master text styles by level (font, size, spacing, colours)
+        /// `@typ`: `BuiltIn` / `ModifiedBuiltIn` (the level's own style) or `ModifiedCustom` (a custom style sharing level `P`)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
-        typ: String = "typ",
+        /// ✅ Import: mapped. Seen as: token.
+        typ: TextStyleTyp = "typ",
         /// `@verG`: Master text styles by level (font, size, spacing, colours)
         ///
         /// 🟡 Import: ignored. Seen as: guid.

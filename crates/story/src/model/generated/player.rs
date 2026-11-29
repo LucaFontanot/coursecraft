@@ -310,6 +310,10 @@ element! {
     ///
     /// Holds: `fill`.
     Accent = "accent" {
+        /// `@name`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        name: String = "name",
     }
 }
 
@@ -1062,7 +1066,7 @@ element! {
     Options = "options" {
         /// `@screenshotsize`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [1.0 … 1.0].
+        /// ❓ Import: ignored. Seen as: int [0.0 … 1.0].
         screenshotsize: Num = "screenshotsize",
         /// `@showlayers`: ❓ Not studied yet.
         ///
@@ -1144,7 +1148,7 @@ element! {
         soundeffects: Flag = "soundeffects",
         /// `@unifiedclosedcaptionsfontname`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// ❓ Import: ignored. Seen as: text, token.
         unifiedclosedcaptionsfontname: String = "unifiedclosedcaptionsfontname",
         /// `@unifiedfontname`: ❓ Not studied yet.
         ///
@@ -1280,7 +1284,7 @@ element! {
     SettingsAnalytics = "settingsAnalytics" {
         /// `@hashCode`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [-1032465494.0 … 0.0].
+        /// ❓ Import: ignored. Seen as: int [-1032465494.0 … 1650340070.0].
         hash_code: Num = "hashCode",
     }
 }

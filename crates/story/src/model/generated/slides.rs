@@ -39,6 +39,34 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<feedBackLayer>`'s `@resetMode`.
+    FeedBackLayerResetMode {
+        /// `auto`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Auto = "auto",
+        /// `n`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        N = "n",
+    }
+}
+
+token_enum! {
+    /// The values of `<feedBackLayer>`'s `@seek`.
+    FeedBackLayerSeek {
+        /// `n`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        N = "n",
+        /// `auto`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Auto = "auto",
+    }
+}
+
 element! {
     /// `<feedBackLayer>`: A question's feedback layer → `layers[]` (named "Feedback" when unnamed)
     ///
@@ -107,7 +135,11 @@ element! {
         /// `@resetMode`: Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        reset_mode: String = "resetMode",
+        reset_mode: FeedBackLayerResetMode = "resetMode",
+        /// `@resetModeInheritable`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        reset_mode_inheritable: String = "resetModeInheritable",
         /// `@role`: Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …)
         ///
         /// 🟡 Import: ignored. Seen as: empty.
@@ -115,7 +147,7 @@ element! {
         /// `@seek`: Allow seeking.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        seek: String = "seek",
+        seek: FeedBackLayerSeek = "seek",
         /// `@seekInheritable`: Seek setting inherited.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -140,6 +172,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         stop: Flag = "stop",
+        /// `@stopInheritable`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        stop_inheritable: Flag = "stopInheritable",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
@@ -374,6 +410,28 @@ token_enum! {
 }
 
 token_enum! {
+    /// The values of `<sld>`'s `@contentLibraryTemplateId`.
+    SldContentLibraryTemplateId {
+        /// `Template-00025-SL`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Template00025SL = "Template-00025-SL",
+        /// `Template-00011-SL`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Template00011SL = "Template-00011-SL",
+        /// `Template-00027-SL`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Template00027SL = "Template-00027-SL",
+        /// `Template-00028-SL`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Template00028SL = "Template-00028-SL",
+    }
+}
+
+token_enum! {
     /// The values of `<sld>`'s `@linkType`.
     SldLinkType {
         /// `none`: See `@linkType`.
@@ -394,14 +452,14 @@ token_enum! {
         ///
         /// 🟡 Import: ignored.
         Auto = "auto",
-        /// `y`: See `@resetMode`.
-        ///
-        /// 🟡 Import: ignored.
-        Y = "y",
         /// `n`: See `@resetMode`.
         ///
         /// 🟡 Import: ignored.
         N = "n",
+        /// `y`: See `@resetMode`.
+        ///
+        /// 🟡 Import: ignored.
+        Y = "y",
     }
 }
 
@@ -431,7 +489,7 @@ element! {
         /// `@contentLibraryTemplateId`: Template the slide came from.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        content_library_template_id: String = "contentLibraryTemplateId",
+        content_library_template_id: SldContentLibraryTemplateId = "contentLibraryTemplateId",
         /// `@fmGuid`: Id kept across copies.
         ///
         /// ❓ Import: ignored. Seen as: guid.
@@ -534,6 +592,28 @@ token_enum! {
         ///
         /// 🟡 Import: ignored.
         Y = "y",
+        /// `n`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        N = "n",
+    }
+}
+
+token_enum! {
+    /// The values of `<sldLayer>`'s `@seek`.
+    SldLayerSeek {
+        /// `auto`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Auto = "auto",
+        /// `n`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        N = "n",
+        /// `y`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Y = "y",
     }
 }
 
@@ -588,7 +668,7 @@ element! {
         modal: Flag = "modal",
         /// `@name`: Layer name → `name`.
         ///
-        /// ✅ Import: mapped. Seen as: text, token.
+        /// ✅ Import: mapped. Seen as: int, text, token [1.0 … 6.0].
         name: String = "name",
         /// `@pause`: Pause the base timeline while shown → `pause_base_timeline`.
         ///
@@ -602,6 +682,10 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         reset_mode: SldLayerResetMode = "resetMode",
+        /// `@resetModeInheritable`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        reset_mode_inheritable: String = "resetModeInheritable",
         /// `@role`: Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …)
         ///
         /// 🟡 Import: ignored. Seen as: empty.
@@ -609,7 +693,7 @@ element! {
         /// `@seek`: Allow seeking.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        seek: String = "seek",
+        seek: SldLayerSeek = "seek",
         /// `@showG`: Trigger parameter: layer `showSubSlide` shows.
         ///
         /// ✅ Import: parsed. Seen as: guid.
@@ -674,7 +758,7 @@ element! {
     ///
     /// 🟡 Import: ignored.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     SldSz = "sldSz" {
         /// `@h`: Slide size in an escaped document.
         ///
@@ -682,7 +766,7 @@ element! {
         h: Num = "h",
         /// `@w`: Slide size in an escaped document.
         ///
-        /// 🟡 Import: ignored. Seen as: int [686.0 … 1920.0].
+        /// 🟡 Import: ignored. Seen as: int [686.0 … 1921.0].
         w: Num = "w",
     }
 }

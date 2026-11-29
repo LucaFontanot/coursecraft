@@ -46,21 +46,21 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `alpha`
 
-14663 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `clr`.
+16099 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `clr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 14663 (28) |  |  | ❓ | ignored |
-| `@val` | 14663 (28) | int [0.0 … 100000.0] |  | ❓ | ignored |
+| (element) | 16099 (29) |  |  | ❓ | ignored |
+| `@val` | 16099 (29) | int [0.0 … 100000.0] |  | ❓ | ignored |
 
 ### `alt`
 
-377 uses in 5 projects, in `sld`, `layout`, `master`; parents `pic`, `linePath`, `rect`.
+449 uses in 6 projects, in `sld`, `layout`, `master`; parents `pic`, `importedVector`, `oval`, `linePath`, `snipSingleCorner`, `clkAreaRect`, … 1 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 377 (5) |  | Picture alt text → `alt` | ✅ | mapped |
-| (text) | 377 (5) | int, path, text, token [1.0 … 1.0] | Alt text; text that is only a file path is dropped (it names a machine and its user) | ✅ | mapped |
+| (element) | 449 (6) |  | Picture alt text → `alt` | ✅ | mapped |
+| (text) | 449 (6) | int, path, text, token [1.0 … 1.0] | Alt text; text that is only a file path is dropped (it names a machine and its user) | ✅ | mapped |
 
 ### `altTextGenerationData`
 
@@ -105,65 +105,65 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `arrow`
 
-28240 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `lineStyle`.
+30695 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `lineStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28240 (28) |  |  | ❓ | ignored |
-| `@scale` | 28240 (28) | float, int [0.421875 … 1.901353] |  | ❓ | ignored |
+| (element) | 30695 (29) |  |  | ❓ | ignored |
+| `@scale` | 30695 (29) | float, int [0.421875 … 7.111111] |  | ❓ | ignored |
 
 ### `bG`
 
-22682 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `pic`, `linePath`, `feedBackBtn`, … 43 more.
+24573 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, `feedBackBtn`, … 50 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22682 (28) |  | Fill, outline and effects of the object | ✅ | mapped |
-| `@clrSchmOvr` | 939 (17) | token |  | ❓ | ignored |
-| `@penAlign` | 3823 (28) | token |  | ❓ | ignored |
-| `@penAlign` = `Center` | 3748 (28) | with `<foreClr>`, `<glow>`, `<glow>@spread`, `<glow>@type`, `<reflection>` |  | ❓ | ignored |
-| `@penAlign` = `Inset` | 60 (28) | with `<foreClr>`, `<frmt3d>`, `<frmt3d>@angle`, `<frmt3d>@lighting`, `<frmt3d>@material` |  | ❓ | ignored |
+| (element) | 24573 (29) |  | Fill, outline and effects of the object | ✅ | mapped |
+| `@clrSchmOvr` | 1152 (18) | token |  | ❓ | ignored |
+| `@penAlign` | 3841 (29) | token |  | ❓ | ignored |
+| `@penAlign` = `Center` | 3757 (29) | with `<foreClr>`, `<shdw>@angle`, `<shdw>@blur`, `<shdw>@dist`, `<shdw>@sz` |  | ❓ | ignored |
+| `@penAlign` = `Inset` | 69 (29) | with `<foreClr>`, `<frmt3d>`, `<frmt3d>@angle`, `<frmt3d>@lighting`, `<frmt3d>@material` |  | ❓ | ignored |
 | `@penAlign` = `Outset` | 15 (1) | with `<foreClr>`, `<glow>`, `<glow>@spread`, `<glow>@type`, `<gradOvrlyFill>@adjustY` |  | ❓ | ignored |
-| `@qsG` | 309 (28) | guid |  | ❓ | ignored |
-| `@shine` | 9826 (28) | bool |  | ❓ | ignored |
+| `@qsG` | 492 (29) | guid |  | ❓ | ignored |
+| `@shine` | 10850 (29) | bool |  | ❓ | ignored |
 
 ### `begin`
 
-28240 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `arrow`.
+30695 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `arrow`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28240 (28) |  |  | ❓ | ignored |
-| `@sz` | 28240 (28) | token |  | ❓ | ignored |
-| `@sz` = `def` | 18455 (28) |  |  | ❓ | ignored |
-| `@sz` = `size5` | 9785 (28) |  |  | ❓ | ignored |
-| `@type` | 28240 (28) | token |  | ❓ | ignored |
-| `@type` = `def` | 18431 (28) |  |  | ❓ | ignored |
-| `@type` = `none` | 9809 (28) |  |  | ❓ | ignored |
+| (element) | 30695 (29) |  |  | ❓ | ignored |
+| `@sz` | 30695 (29) | token |  | ❓ | ignored |
+| `@sz` = `def` | 19903 (29) |  |  | ❓ | ignored |
+| `@sz` = `size5` | 10792 (29) |  |  | ❓ | ignored |
+| `@type` | 30695 (29) | token |  | ❓ | ignored |
+| `@type` = `def` | 19872 (29) |  |  | ❓ | ignored |
+| `@type` = `none` | 10823 (29) |  |  | ❓ | ignored |
 
 ### `bevel`
 
-6556 uses in 28 projects, in `layout`, `sld`, `master`; parents `frmt3d`.
+7276 uses in 29 projects, in `layout`, `sld`, `master`; parents `frmt3d`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6556 (28) |  |  | ❓ | ignored |
-| `@bottom` | 6556 (28) | token |  | ❓ | ignored |
-| `@bottom` = `none` | 4807 (28) |  |  | ❓ | ignored |
-| `@bottom` = `cstm` | 1749 (28) |  |  | ❓ | ignored |
-| `@top` | 6556 (28) | token |  | ❓ | ignored |
-| `@top` = `cstm` | 4782 (28) |  |  | ❓ | ignored |
-| `@top` = `none` | 1752 (28) |  |  | ❓ | ignored |
+| (element) | 7276 (29) |  |  | ❓ | ignored |
+| `@bottom` | 7276 (29) | token |  | ❓ | ignored |
+| `@bottom` = `none` | 5272 (29) |  |  | ❓ | ignored |
+| `@bottom` = `cstm` | 2004 (29) |  |  | ❓ | ignored |
+| `@top` | 7276 (29) | token |  | ❓ | ignored |
+| `@top` = `cstm` | 5420 (29) |  |  | ❓ | ignored |
+| `@top` = `none` | 1834 (29) |  |  | ❓ | ignored |
 | `@top` = `cir` | 22 (21) |  |  | ❓ | ignored |
 
 ### `blend`
 
-2114 uses in 24 projects, in `sld`, `layout`, `master`; parents `pic`.
+2124 uses in 25 projects, in `sld`, `layout`, `master`; parents `pic`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2114 (24) |  |  | ❓ | ignored |
-| `@mode` | 847 (19) | token |  | ❓ | ignored |
+| (element) | 2124 (25) |  |  | ❓ | ignored |
+| `@mode` | 851 (20) | token |  | ❓ | ignored |
 
 ### `bottomBorder`
 
@@ -177,36 +177,36 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `bottomSz`
 
-6556 uses in 28 projects, in `layout`, `sld`, `master`; parents `bevel`.
+7276 uses in 29 projects, in `layout`, `sld`, `master`; parents `bevel`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6556 (28) |  |  | ❓ | ignored |
-| `@h` | 6556 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@w` | 6556 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 7276 (29) |  |  | ❓ | ignored |
+| `@h` | 7276 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@w` | 7276 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `bounds`
 
-19318 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `linePath`, `feedBackBtn`, `btnPh`, … 38 more.
+21043 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `btnPh`, `feedBackBtn`, `linePath`, … 44 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 19318 (28) |  | Text area inside the object → text `insets` | ✅ | mapped |
-| `@b` | 19318 (28) | int [-5.0 … 843.0] | Bottom | ✅ | mapped |
-| `@l` | 19318 (28) | int [-140.0 … 44.0] | Left | ✅ | mapped |
-| `@r` | 19318 (28) | int [-10.0 … 1747.0] | Right | ✅ | mapped |
-| `@t` | 19318 (28) | int [-5.0 … 85.0] | Top | ✅ | mapped |
+| (element) | 21043 (29) |  | Text area inside the object → text `insets` | ✅ | mapped |
+| `@b` | 21043 (29) | int [-30.0 … 1075.0] | Bottom | ✅ | mapped |
+| `@l` | 21043 (29) | int [-932.0 … 141.0] | Left | ✅ | mapped |
+| `@r` | 21043 (29) | int [-349.0 … 1910.0] | Right | ✅ | mapped |
+| `@t` | 21043 (29) | int [-615.0 … 85.0] | Top | ✅ | mapped |
 
 ### `brightness`
 
-2114 uses in 24 projects, in `sld`, `layout`, `master`; parents `pic`.
+2124 uses in 25 projects, in `sld`, `layout`, `master`; parents `pic`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2114 (24) |  |  | ❓ | ignored |
-| `@level` | 1042 (20) | int [-30.0 … 35.0] |  | ❓ | ignored |
-| `@val` | 1053 (21) | token |  | ❓ | ignored |
-| `@val` = `Normal` | 1035 (20) | with `@level` |  | ❓ | ignored |
+| (element) | 2124 (25) |  |  | ❓ | ignored |
+| `@level` | 1046 (21) | int [-30.0 … 35.0] |  | ❓ | ignored |
+| `@val` | 1057 (22) | token |  | ❓ | ignored |
+| `@val` = `Normal` | 1039 (21) | with `@level` |  | ❓ | ignored |
 | `@val` = `Custom` | 16 (3) | with `@level` |  | ❓ | ignored |
 | `@val` = `Darker30` | 1 (1) | with `@level` |  | ❓ | ignored |
 | `@val` = `Lighter10` | 1 (1) | with `@level` |  | ❓ | ignored |
@@ -254,7 +254,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@state` | 310 (7) | int [32775.0 … 107335.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
 | `@style` | 310 (7) | token | Editor style preset | ❓ | ignored |
 | `@style` = `def` | 257 (7) |  |  | ❓ | ignored |
+| `@style` = `rect2` | 31 (2) | with `<bG>@clrSchmOvr`, `<text>`, `<bG>@qsG` |  | ❓ | ignored |
 | `@style` = `rectFlat` | 12 (3) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
+| `@style` = `style1` | 10 (1) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
 | `@textDir` | 310 (7) | token |  | ❓ | ignored |
 | `@timeManagerVisibilityLocked` | 310 (7) | bool |  | ❓ | ignored |
 | `@typeName` | 310 (7) | empty, text, token |  | ❓ | ignored |
@@ -269,12 +271,12 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `button`
 
-3940 uses in 28 projects, in `sld`, `layout`, `master`; parents `prstGeom`.
+4303 uses in 29 projects, in `sld`, `layout`, `master`; parents `prstGeom`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3940 (28) |  |  | ❓ | ignored |
-| `@vertexSet` | 3940 (28) | bool |  | ❓ | ignored |
+| (element) | 4303 (29) |  |  | ❓ | ignored |
+| `@vertexSet` | 4303 (29) | bool |  | ❓ | ignored |
 
 ### `cells`
 
@@ -286,13 +288,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `centerPt`
 
-26248 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `gradOvrlyFill`, `gradFill`, `gradLine`.
+29411 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `gradOvrlyFill`, `gradFill`, `gradLine`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26248 (28) |  |  | ❓ | ignored |
-| `@x` | 26248 (28) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
-| `@y` | 26248 (28) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
+| (element) | 29411 (29) |  |  | ❓ | ignored |
+| `@x` | 29411 (29) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
+| `@y` | 29411 (29) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
 
 ### `char`
 
@@ -326,36 +328,57 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `checkBox`
 
-60 uses in 1 projects, in `sld`; parents `prstGeom`, `shapeLst`.
+252 uses in 2 projects, in `sld`; parents `prstGeom`, `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 60 (1) |  | Checkbox object; reported and left out (also a `prstGeom` preset) | 🟡 | reported |
-| `@acc` | 30 (1) | bool |  | ❓ | ignored |
-| `@autoFit` | 30 (1) | token |  | ❓ | ignored |
-| `@defHorzAlign` | 30 (1) | token |  | ❓ | ignored |
-| `@editCtx` | 30 (1) | token |  | ❓ | ignored |
-| `@g` | 30 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 30 (1) | bool |  | ❓ | ignored |
-| `@horzAlign` | 30 (1) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@id` | 30 (1) | int [1.0 … 7.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 30 (1) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@name` | 30 (1) | text | Object name → `name` | ✅ | mapped |
+| (element) | 252 (2) |  | Checkbox object; reported and left out (also a `prstGeom` preset) | 🟡 | reported |
+| `@acc` | 126 (2) | bool |  | ❓ | ignored |
+| `@autoFit` | 126 (2) | token |  | ❓ | ignored |
+| `@autoFit` = `def` | 80 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@autoFit` = `resize` | 38 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@autoFit` = `none` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@builtInDefaultTextScaleFactor` | 54 (1) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
+| `@defHorzAlign` | 126 (2) | token |  | ❓ | ignored |
+| `@editCtx` | 126 (2) | token |  | ❓ | ignored |
+| `@editCtx` = `Normal` | 123 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@editCtx` = `Selected` | 3 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@g` | 126 (2) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 126 (2) | bool |  | ❓ | ignored |
+| `@horzAlign` | 126 (2) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `not` | 78 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@horzAlign` = `l` | 48 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@id` | 126 (2) | int [1.0 … 9.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 126 (2) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 105 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@initState` = `Normal` | 18 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@initState` = `Selected` | 3 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@name` | 126 (2) | text | Object name → `name` | ✅ | mapped |
 | `@parentG` | 5 (1) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 30 (1) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 30 (1) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 30 (1) | token |  | ❓ | ignored |
-| `@shdw` | 30 (1) | token |  | ❓ | ignored |
-| `@state` | 30 (1) | int [32775.0 … 106503.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@style` | 30 (1) | token | Editor style preset | ❓ | ignored |
-| `@textDir` | 30 (1) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 30 (1) | bool |  | ❓ | ignored |
-| `@typeName` | 30 (1) | empty |  | ❓ | ignored |
-| `@verG` | 30 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 30 (1) | token | Vertical text alignment | ✅ | mapped |
-| `@vertexSet` | 30 (1) | bool |  | ❓ | ignored |
-| `@wrap` | 30 (1) | bool, token |  | ❓ | ignored |
-| `@zOrder` | 30 (1) | int [0.0 … 4.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@rot` | 126 (2) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 126 (2) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 126 (2) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `false` | 84 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 42 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` | 126 (2) | bool, token |  | ❓ | ignored |
+| `@shdw` = `none` | 78 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `false` | 48 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@state` | 126 (2) | int [32775.0 … 111367.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@style` | 126 (2) | token | Editor style preset | ❓ | ignored |
+| `@style` = `style1` | 110 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@style` = `style3` | 16 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@textDir` | 126 (2) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 126 (2) | bool |  | ❓ | ignored |
+| `@typeName` | 126 (2) | empty |  | ❓ | ignored |
+| `@verG` | 126 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 126 (2) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `not` | 78 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `m` | 48 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@vertexSet` | 126 (2) | bool |  | ❓ | ignored |
+| `@wrap` | 126 (2) | bool, token |  | ❓ | ignored |
+| `@wrap` = `none` | 65 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@wrap` = `true` | 61 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@zOrder` | 126 (2) | int [0.0 … 8.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `chevron`
 
@@ -394,51 +417,65 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `childLst`
 
-22682 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `pic`, `linePath`, `feedBackBtn`, … 43 more.
+24573 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, `feedBackBtn`, … 50 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22682 (28) |  | Ids of a group's or question's children, in order (question choice order) | 🟡 | parsed |
+| (element) | 24573 (29) |  | Ids of a group's or question's children, in order (question choice order) | 🟡 | parsed |
 
 ### `clkAreaRect`
 
-25 uses in 3 projects, in `sld`; parents `shapeLst`.
+28 uses in 4 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 25 (3) |  | Hotspot → transparent rectangle that still takes clicks | ✅ | mapped |
-| `@acc` | 25 (3) | bool |  | ❓ | ignored |
-| `@autoFit` | 25 (3) | token |  | ❓ | ignored |
-| `@defHorzAlign` | 25 (3) | token |  | ❓ | ignored |
-| `@editCtx` | 25 (3) | token |  | ❓ | ignored |
-| `@g` | 25 (3) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 25 (3) | bool |  | ❓ | ignored |
-| `@horzAlign` | 25 (3) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@id` | 25 (3) | int [-1.0 … 13.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 25 (3) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@name` | 25 (3) | text | Object name → `name` | ✅ | mapped |
+| (element) | 28 (4) |  | Hotspot → transparent rectangle that still takes clicks | ✅ | mapped |
+| `@acc` | 28 (4) | bool |  | ❓ | ignored |
+| `@autoFit` | 28 (4) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 20 (2) | with `<bG>@shine` |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 8 (4) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `@scrollOverflow` |  | ❓ | ignored |
+| `@defHorzAlign` | 28 (4) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 21 (3) | with `<bG>@shine` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 7 (4) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `@scrollOverflow` |  | ❓ | ignored |
+| `@editCtx` | 28 (4) | token |  | ❓ | ignored |
+| `@g` | 28 (4) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 28 (4) | bool |  | ❓ | ignored |
+| `@horzAlign` | 28 (4) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 21 (3) | with `<bG>@shine` |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 7 (4) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `@scrollOverflow` |  | ❓ | unreviewed |
+| `@id` | 28 (4) | int [-1.0 … 13.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 28 (4) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@name` | 28 (4) | text | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 10 (1) | bool |  | ❓ | ignored |
-| `@rot` | 25 (3) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 25 (3) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 2 (1) | token |  | ❓ | ignored |
+| `@rot` | 28 (4) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 28 (4) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 5 (2) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 4 (2) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `<ddProps>`, `<ddProps>@align` |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 1 (1) | with `<alt>`, `<bG>@shine`, `<issues>`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
 | `@scrollbar` | 10 (1) | token |  | ❓ | ignored |
-| `@shdw` | 25 (3) | bool, token |  | ❓ | ignored |
-| `@state` | 25 (3) | int [106759.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 25 (3) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 25 (3) | bool |  | ❓ | ignored |
-| `@typeName` | 25 (3) | empty, text |  | ❓ | ignored |
-| `@verG` | 25 (3) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 25 (3) | token | Vertical text alignment | ✅ | mapped |
-| `@wrap` | 25 (3) | bool, token |  | ❓ | ignored |
-| `@zOrder` | 25 (3) | int [0.0 … 33.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@shdw` | 28 (4) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 21 (3) | with `<bG>@shine` |  | ❓ | ignored |
+| `@shdw` = `none` | 7 (4) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `@scrollOverflow` |  | ❓ | ignored |
+| `@state` | 28 (4) | int [106759.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 28 (4) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 28 (4) | bool |  | ❓ | ignored |
+| `@typeName` | 28 (4) | empty, text |  | ❓ | ignored |
+| `@verG` | 28 (4) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 28 (4) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 21 (3) | with `<bG>@shine` |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 7 (4) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `@scrollOverflow` |  | ❓ | unreviewed |
+| `@wrap` | 28 (4) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 21 (3) | with `<bG>@shine` |  | ❓ | unreviewed |
+| `@wrap` = `none` | 7 (4) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `@scrollOverflow` |  | ❓ | unreviewed |
+| `@zOrder` | 28 (4) | int [0.0 … 33.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `clr`
 
-127906 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `stop`, `shdw`, `glow`, `solidFill`, `contour`, `depth`, … 6 more.
+145200 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `stop`, `shdw`, `glow`, `solidFill`, `contour`, `depth`, … 6 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 127906 (28) |  | Colour holder: a colour element plus its transforms | ✅ | mapped |
+| (element) | 145200 (29) |  | Colour holder: a colour element plus its transforms | ✅ | mapped |
 
 ### `columns`
 
@@ -450,80 +487,80 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `contour`
 
-6556 uses in 28 projects, in `layout`, `sld`, `master`; parents `frmt3d`.
+7276 uses in 29 projects, in `layout`, `sld`, `master`; parents `frmt3d`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6556 (28) |  |  | ❓ | ignored |
-| `@sz` | 6556 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 7276 (29) |  |  | ❓ | ignored |
+| `@sz` | 7276 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `contrast`
 
-2114 uses in 24 projects, in `sld`, `layout`, `master`; parents `pic`.
+2124 uses in 25 projects, in `sld`, `layout`, `master`; parents `pic`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2114 (24) |  |  | ❓ | ignored |
-| `@level` | 1039 (19) | int [-70.0 … 20.0] |  | ❓ | ignored |
-| `@val` | 1050 (20) | token |  | ❓ | ignored |
-| `@val` = `Normal` | 1036 (20) | with `@level` |  | ❓ | ignored |
+| (element) | 2124 (25) |  |  | ❓ | ignored |
+| `@level` | 1043 (20) | int [-70.0 … 20.0] |  | ❓ | ignored |
+| `@val` | 1054 (21) | token |  | ❓ | ignored |
+| `@val` = `Normal` | 1040 (21) | with `@level` |  | ❓ | ignored |
 | `@val` = `Custom` | 12 (2) | with `@level` |  | ❓ | ignored |
 | `@val` = `Increase20` | 2 (1) | with `@level` |  | ❓ | ignored |
 
 ### `crop`
 
-187 uses in 13 projects, in `sld`, `story`, `theme`, `layout`; parents `char`, `pic`, `encPkg`.
+189 uses in 14 projects, in `sld`, `story`, `theme`, `layout`; parents `char`, `encPkg`, `pic`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 187 (13) |  |  | ❓ | ignored |
-| `@enabled` | 38 (1) | bool |  | ❓ | ignored |
+| (element) | 189 (14) |  |  | ❓ | ignored |
+| `@enabled` | 40 (2) | bool |  | ❓ | ignored |
 | `@scaleX` | 149 (12) | float [-0.6258138 … 1.01054585] |  | ❓ | ignored |
 | `@scaleY` | 149 (12) | float [0.0595717765 … 1.01488829] |  | ❓ | ignored |
 
 ### `defStyle`
 
-123 uses in 27 projects, in `defStyles`; parents `defStyles`.
+139 uses in 28 projects, in `defStyles`; parents `defStyles`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 123 (27) |  |  | ❓ | ignored |
-| `@clrSchmOvr` | 72 (26) | token |  | ❓ | ignored |
-| `@name` | 123 (27) | token |  | ❓ | ignored |
-| `@penAlign` | 6 (5) | token |  | ❓ | ignored |
-| `@qsG` | 74 (26) | guid |  | ❓ | ignored |
+| (element) | 139 (28) |  |  | ❓ | ignored |
+| `@clrSchmOvr` | 82 (27) | token |  | ❓ | ignored |
+| `@name` | 139 (28) | token |  | ❓ | ignored |
+| `@penAlign` | 10 (6) | token |  | ❓ | ignored |
+| `@qsG` | 84 (27) | guid |  | ❓ | ignored |
 
 ### `defStyles`
 
-28 uses in 28 projects, in `defStyles`.
+29 uses in 29 projects, in `defStyles`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
+| (element) | 29 (29) |  |  | ❓ | ignored |
 
 ### `defaultFont`
 
-7070 uses in 26 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `defStyle`.
+7694 uses in 27 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7070 (26) |  |  | ❓ | ignored |
-| `@cap` | 4114 (8) | token |  | ❓ | ignored |
-| `@name` | 4665 (25) | text, token |  | ❓ | ignored |
-| `@style` | 4684 (26) | token |  | ❓ | ignored |
-| `@style` = `Bold` | 2654 (15) | with `<clr>`, `@name`, `@cap` |  | ❓ | ignored |
-| `@style` = `Regular` | 2030 (25) | with `@name`, `<clr>` |  | ❓ | ignored |
-| `@sz` | 4505 (26) | float, int [8.0 … 66.0] |  | ❓ | ignored |
-| `@tsKey` | 1 (1) | token |  | ❓ | ignored |
+| (element) | 7694 (27) |  |  | ❓ | ignored |
+| `@cap` | 4564 (9) | token |  | ❓ | ignored |
+| `@name` | 5197 (26) | text, token |  | ❓ | ignored |
+| `@style` | 5197 (27) | token |  | ❓ | ignored |
+| `@style` = `Bold` | 2733 (16) | with `@name`, `@cap` |  | ❓ | ignored |
+| `@style` = `Regular` | 2464 (26) | with `@name`, `<clr>` |  | ❓ | ignored |
+| `@sz` | 4844 (27) | float, int [8.0 … 66.0] |  | ❓ | ignored |
+| `@tsKey` | 42 (2) | token |  | ❓ | ignored |
 
 ### `depth`
 
-6556 uses in 28 projects, in `layout`, `sld`, `master`; parents `frmt3d`.
+7276 uses in 29 projects, in `layout`, `sld`, `master`; parents `frmt3d`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6556 (28) |  |  | ❓ | ignored |
-| `@val` | 6556 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 7276 (29) |  |  | ❓ | ignored |
+| `@val` | 7276 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `dial`
 
@@ -541,12 +578,16 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@horzAlign` | 9 (1) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
 | `@id` | 9 (1) | int [1.0 … 3.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
 | `@initState` | 9 (1) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 6 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@initState` = `Normal` | 3 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
 | `@name` | 9 (1) | token | Object name → `name` | ✅ | mapped |
 | `@rot` | 9 (1) | int [-1.0 … 284.0] | Rotation in degrees → `rotation` | ✅ | mapped |
 | `@rtl` | 9 (1) | bool |  | ❓ | ignored |
 | `@shdw` | 9 (1) | token |  | ❓ | ignored |
 | `@state` | 9 (1) | int [32775.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
 | `@style` | 9 (1) | token | Editor style preset | ❓ | ignored |
+| `@style` = `def` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@style` = `style3` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | ignored |
 | `@textDir` | 9 (1) | token |  | ❓ | ignored |
 | `@timeManagerVisibilityLocked` | 9 (1) | bool |  | ❓ | ignored |
 | `@typeName` | 9 (1) | empty |  | ❓ | ignored |
@@ -558,43 +599,43 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `dialData`
 
-22682 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `pic`, `linePath`, `feedBackBtn`, … 43 more.
+24573 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, `feedBackBtn`, … 50 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22682 (28) |  | Dial settings | ✅ | mapped |
-| `@defVarG` | 22682 (28) | guid |  | ❓ | ignored |
-| `@dialType` | 22682 (28) | token |  | ❓ | ignored |
-| `@increment` | 22682 (28) | int [1.0 … 1.0] | Step → `step` | ✅ | mapped |
-| `@indicatorPaintMode` | 22682 (28) | token |  | ❓ | ignored |
-| `@indicatorPaintMode` = `Always` | 22550 (28) |  |  | ❓ | ignored |
-| `@indicatorPaintMode` = `WhenSelected` | 132 (3) |  |  | ❓ | ignored |
-| `@rotation` | 22682 (28) | int [150.0 … 360.0] | Rotation range of the dial face | 🟡 | ignored |
-| `@rotationIndicatorOffsetDegrees` | 22682 (28) | int [0.0 … 90.0] |  | ❓ | ignored |
-| `@updateAction` | 22682 (28) | token |  | ❓ | ignored |
-| `@varG` | 22682 (28) | guid | Variable the dial writes | ✅ | parsed |
+| (element) | 24573 (29) |  | Dial settings | ✅ | mapped |
+| `@defVarG` | 24573 (29) | guid |  | ❓ | ignored |
+| `@dialType` | 24573 (29) | token |  | ❓ | ignored |
+| `@increment` | 24573 (29) | int [1.0 … 1.0] | Step → `step` | ✅ | mapped |
+| `@indicatorPaintMode` | 24573 (29) | token |  | ❓ | ignored |
+| `@indicatorPaintMode` = `Always` | 24393 (29) |  |  | ❓ | ignored |
+| `@indicatorPaintMode` = `WhenSelected` | 180 (4) |  |  | ❓ | ignored |
+| `@rotation` | 24573 (29) | int [150.0 … 360.0] | Rotation range of the dial face | 🟡 | ignored |
+| `@rotationIndicatorOffsetDegrees` | 24573 (29) | int [0.0 … 90.0] |  | ❓ | ignored |
+| `@updateAction` | 24573 (29) | token |  | ❓ | ignored |
+| `@varG` | 24573 (29) | guid | Variable the dial writes | ✅ | parsed |
 
 ### `embed`
 
-43 uses in 2 projects, in `sld`; parents `video`.
+44 uses in 3 projects, in `sld`; parents `video`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 43 (2) |  |  | ❓ | ignored |
+| (element) | 44 (3) |  |  | ❓ | ignored |
 
 ### `end`
 
-28240 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `arrow`.
+30695 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `arrow`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28240 (28) |  | Line end arrow | 🟡 | ignored |
-| `@sz` | 28240 (28) | token | Line end arrow | 🟡 | ignored |
-| `@sz` = `def` | 18455 (28) |  | Line end arrow | 🟡 | ignored |
-| `@sz` = `size5` | 9785 (28) |  | Line end arrow | 🟡 | ignored |
-| `@type` | 28240 (28) | token | Line end arrow | 🟡 | ignored |
-| `@type` = `def` | 18431 (28) |  | Line end arrow | 🟡 | ignored |
-| `@type` = `none` | 9809 (28) |  | Line end arrow | 🟡 | ignored |
+| (element) | 30695 (29) |  | Line end arrow | 🟡 | ignored |
+| `@sz` | 30695 (29) | token | Line end arrow | 🟡 | ignored |
+| `@sz` = `def` | 19903 (29) |  | Line end arrow | 🟡 | ignored |
+| `@sz` = `size5` | 10792 (29) |  | Line end arrow | 🟡 | ignored |
+| `@type` | 30695 (29) | token | Line end arrow | 🟡 | ignored |
+| `@type` = `def` | 19872 (29) |  | Line end arrow | 🟡 | ignored |
+| `@type` = `none` | 10823 (29) |  | Line end arrow | 🟡 | ignored |
 
 ### `face`
 
@@ -606,143 +647,145 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `fillMode`
 
-85 uses in 7 projects, in `layout`, `sld`; parents `importedVector`.
+384 uses in 8 projects, in `sld`, `layout`; parents `importedVector`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 85 (7) |  |  | ❓ | ignored |
-| (text) | 85 (7) | token |  | ❓ | ignored |
+| (element) | 384 (8) |  |  | ❓ | ignored |
+| (text) | 384 (8) | token |  | ❓ | ignored |
+| (text) = `Winding` | 282 (2) |  |  | ❓ | ignored |
+| (text) = `Alternate` | 102 (8) |  |  | ❓ | ignored |
 
 ### `fillRect`
 
-26248 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `gradOvrlyFill`, `gradFill`, `gradLine`.
+29411 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `gradOvrlyFill`, `gradFill`, `gradLine`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26248 (28) |  |  | ❓ | ignored |
-| `@b` | 26248 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@l` | 26248 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@r` | 26248 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@t` | 26248 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 29411 (29) |  |  | ❓ | ignored |
+| `@b` | 29411 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@l` | 29411 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@r` | 29411 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@t` | 29411 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `foreClr`
 
-19343 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `defaults`, `btnBg`, `defStyle`.
+21456 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `defaults`, `btnBg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 19343 (28) |  | Text colour of placeholder defaults | ✅ | mapped |
+| (element) | 21456 (29) |  | Text colour of placeholder defaults | ✅ | mapped |
 
 ### `freeForm`
 
-55 uses in 26 projects, in `layout`, `sld`; parents `shapeLst`.
+67 uses in 27 projects, in `layout`, `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 55 (26) |  | Freeform shape; read like `importedVector` when it carries `points`, otherwise reported | 🟡 | mapped |
-| `@acc` | 55 (26) | bool |  | ❓ | ignored |
-| `@autoFit` | 55 (26) | token |  | ❓ | ignored |
-| `@autoFit` = `none` | 54 (25) |  |  | ❓ | ignored |
+| (element) | 67 (27) |  | Freeform shape; read like `importedVector` when it carries `points`, otherwise reported | 🟡 | mapped |
+| `@acc` | 67 (27) | bool |  | ❓ | ignored |
+| `@autoFit` | 67 (27) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 66 (26) |  |  | ❓ | ignored |
 | `@autoFit` = `def` | 1 (1) | with `<bG>@clrSchmOvr`, `@initState`, `@typeName` |  | ❓ | ignored |
-| `@defHorzAlign` | 55 (26) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `c` | 54 (25) |  |  | ❓ | ignored |
+| `@defHorzAlign` | 67 (27) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 66 (26) |  |  | ❓ | ignored |
 | `@defHorzAlign` = `l` | 1 (1) | with `<bG>@clrSchmOvr`, `@initState`, `@typeName` |  | ❓ | ignored |
-| `@editCtx` | 55 (26) | token |  | ❓ | ignored |
-| `@g` | 55 (26) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 55 (26) | bool |  | ❓ | ignored |
-| `@horzAlign` | 55 (26) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `c` | 54 (25) |  | Centre | ✅ | mapped |
+| `@editCtx` | 67 (27) | token |  | ❓ | ignored |
+| `@g` | 67 (27) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 67 (27) | bool |  | ❓ | ignored |
+| `@horzAlign` | 67 (27) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 66 (26) |  | Centre | ✅ | mapped |
 | `@horzAlign` = `not` | 1 (1) | with `<bG>@clrSchmOvr`, `@initState`, `@typeName` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@id` | 55 (26) | int [-1.0 … 4.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 55 (26) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 54 (25) |  | Normal | ✅ | mapped |
+| `@id` | 67 (27) | int [-1.0 … 4.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 67 (27) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 66 (26) |  | Normal | ✅ | mapped |
 | `@initState` = `Hidden` | 1 (1) | with `<bG>@clrSchmOvr`, `@typeName` | Hidden | ✅ | mapped |
-| `@name` | 55 (26) | token | Object name → `name` | ✅ | mapped |
+| `@name` | 67 (27) | token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 6 (3) | bool |  | ❓ | ignored |
-| `@parentG` | 52 (24) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 55 (26) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 55 (26) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 19 (7) | token |  | ❓ | ignored |
+| `@parentG` | 64 (25) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@rot` | 67 (27) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 67 (27) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 31 (8) | token |  | ❓ | ignored |
 | `@scrollbar` | 6 (3) | token |  | ❓ | ignored |
-| `@shdw` | 55 (26) | bool, token |  | ❓ | ignored |
-| `@shdw` = `false` | 54 (25) |  |  | ❓ | ignored |
+| `@shdw` | 67 (27) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 66 (26) |  |  | ❓ | ignored |
 | `@shdw` = `none` | 1 (1) | with `<bG>@clrSchmOvr`, `@initState`, `@typeName` |  | ❓ | ignored |
-| `@state` | 55 (26) | int [107271.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 55 (26) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 55 (26) | bool |  | ❓ | ignored |
-| `@typeName` | 55 (26) | empty, text |  | ❓ | ignored |
-| `@verG` | 55 (26) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 55 (26) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `m` | 54 (25) |  | Middle | ✅ | mapped |
+| `@state` | 67 (27) | int [107271.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 67 (27) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 67 (27) | bool |  | ❓ | ignored |
+| `@typeName` | 67 (27) | empty, text |  | ❓ | ignored |
+| `@verG` | 67 (27) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 67 (27) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 66 (26) |  | Middle | ✅ | mapped |
 | `@vertAlign` = `not` | 1 (1) | with `<bG>@clrSchmOvr`, `@initState`, `@typeName` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@wrap` | 55 (26) | bool, token |  | ❓ | ignored |
-| `@wrap` = `true` | 54 (25) |  |  | ❓ | ignored |
+| `@wrap` | 67 (27) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 66 (26) |  |  | ❓ | ignored |
 | `@wrap` = `none` | 1 (1) | with `<bG>@clrSchmOvr`, `@initState`, `@typeName` |  | ❓ | ignored |
-| `@zOrder` | 55 (26) | int [2.0 … 14.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@zOrder` | 67 (27) | int [2.0 … 14.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `frmt3d`
 
-6556 uses in 28 projects, in `layout`, `sld`, `master`; parents `bG`, `bg`.
+7276 uses in 29 projects, in `layout`, `sld`, `master`; parents `bG`, `bg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6556 (28) |  |  | ❓ | ignored |
-| `@angle` | 6556 (28) | int [0.0 … 120.0] |  | ❓ | ignored |
-| `@lighting` | 6556 (28) | token |  | ❓ | ignored |
-| `@lighting` = `none` | 6534 (28) |  |  | ❓ | ignored |
+| (element) | 7276 (29) |  |  | ❓ | ignored |
+| `@angle` | 7276 (29) | int [0.0 … 120.0] |  | ❓ | ignored |
+| `@lighting` | 7276 (29) | token |  | ❓ | ignored |
+| `@lighting` = `none` | 7254 (29) |  |  | ❓ | ignored |
 | `@lighting` = `point2` | 22 (21) |  |  | ❓ | ignored |
-| `@material` | 6556 (28) | token |  | ❓ | ignored |
-| `@material` = `none` | 6534 (28) |  |  | ❓ | ignored |
+| `@material` | 7276 (29) | token |  | ❓ | ignored |
+| `@material` = `none` | 7254 (29) |  |  | ❓ | ignored |
 | `@material` = `warm` | 22 (21) |  |  | ❓ | ignored |
 
 ### `g`
 
-2254 uses in 18 projects, in `sld`, `layout`; parents `childLst`, `stateLst`, `intersectLst`, `dropLst`, `order`, `hoverLst`.
+2991 uses in 19 projects, in `sld`, `layout`; parents `childLst`, `stateLst`, `dropLst`, `intersectLst`, `order`, `hoverLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2254 (18) |  | One child id | 🟡 | parsed |
-| (text) | 2254 (18) | guid | The child's GUID | 🟡 | parsed |
+| (element) | 2991 (19) |  | One child id | 🟡 | parsed |
+| (text) | 2991 (19) | guid | The child's GUID | 🟡 | parsed |
 
 ### `glow`
 
-14459 uses in 28 projects, in `sld`, `layout`, `master`; parents `bG`, `bg`, `btnBg`.
+15847 uses in 29 projects, in `sld`, `layout`, `master`; parents `bG`, `bg`, `btnBg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 14459 (28) |  |  | ❓ | ignored |
-| `@spread` | 14459 (28) | int [0.0 … 24.0] |  | ❓ | ignored |
-| `@type` | 14459 (28) | token |  | ❓ | ignored |
-| `@type` = `none` | 14125 (28) |  |  | ❓ | ignored |
-| `@type` = `accent5_7` | 310 (3) |  |  | ❓ | ignored |
+| (element) | 15847 (29) |  |  | ❓ | ignored |
+| `@spread` | 15847 (29) | int [0.0 … 24.0] |  | ❓ | ignored |
+| `@type` | 15847 (29) | token |  | ❓ | ignored |
+| `@type` = `none` | 15504 (29) |  |  | ❓ | ignored |
+| `@type` = `accent5_7` | 319 (4) |  |  | ❓ | ignored |
 | `@type` = `accent1_24` | 12 (1) |  |  | ❓ | ignored |
 | `@type` = `accent2_15` | 9 (2) |  |  | ❓ | ignored |
 | `@type` = `accent5_15` | 3 (1) |  |  | ❓ | ignored |
 
 ### `grad`
 
-2624 uses in 27 projects, in `sld`, `layout`, `master`, `defStyles`; parents `clr`, `themeColor`, `foreClr`, `foreCol`.
+2976 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `clr`, `themeColor`, `foreClr`, `foreCol`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2624 (27) |  |  | ❓ | ignored |
-| `@val` | 2624 (27) | int [1.0 … 10.0] |  | ❓ | ignored |
+| (element) | 2976 (28) |  |  | ❓ | ignored |
+| `@val` | 2976 (28) | int [1.0 … 10.0] |  | ❓ | ignored |
 
 ### `gradFill`
 
-176 uses in 28 projects, in `sld`, `master`, `defStyles`; parents `bG`, `bg`, `defStyle`.
+191 uses in 29 projects, in `sld`, `master`, `defStyles`; parents `bG`, `btnBg`, `defStyle`, `bg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 176 (28) |  | Gradient fill; only its first stop is kept | 🟡 | mapped |
-| `@angle` | 176 (28) | float, int [0.0 … 3.4028234700000002e+38] | Gradient kind and angle | 🟡 | ignored |
-| `@rot` | 176 (28) | bool, token | Gradient kind and angle | 🟡 | ignored |
-| `@rot` = `none` | 113 (7) |  | Gradient kind and angle | 🟡 | ignored |
-| `@rot` = `true` | 63 (28) |  | Gradient kind and angle | 🟡 | ignored |
-| `@style` | 176 (28) | token | Gradient kind and angle | 🟡 | ignored |
-| `@style` = `def` | 170 (28) |  | Gradient kind and angle | 🟡 | ignored |
+| (element) | 191 (29) |  | Gradient fill; only its first stop is kept | 🟡 | mapped |
+| `@angle` | 191 (29) | float, int [0.0 … 3.4028234700000002e+38] | Gradient kind and angle | 🟡 | ignored |
+| `@rot` | 191 (29) | bool, token | Gradient kind and angle | 🟡 | ignored |
+| `@rot` = `none` | 126 (8) |  | Gradient kind and angle | 🟡 | ignored |
+| `@rot` = `true` | 65 (29) |  | Gradient kind and angle | 🟡 | ignored |
+| `@style` | 191 (29) | token | Gradient kind and angle | 🟡 | ignored |
+| `@style` = `def` | 185 (29) |  | Gradient kind and angle | 🟡 | ignored |
 | `@style` = `lin` | 6 (4) |  | Gradient kind and angle | 🟡 | ignored |
-| `@type` | 176 (28) | token | Gradient kind and angle | 🟡 | ignored |
+| `@type` | 191 (29) | token | Gradient kind and angle | 🟡 | ignored |
 
 ### `gradLine`
 
@@ -754,65 +797,67 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@angle` | 5 (2) | float, int [135.0 … 3.4028234700000002e+38] | Gradient kind and angle | 🟡 | ignored |
 | `@rot` | 5 (2) | bool | Gradient kind and angle | 🟡 | ignored |
 | `@style` | 5 (2) | token | Gradient kind and angle | 🟡 | ignored |
+| `@style` = `def` | 4 (1) |  |  | ❓ | ignored |
+| `@style` = `lin` | 1 (1) |  |  | ❓ | unreviewed |
 | `@type` | 5 (2) | token | Gradient kind and angle | 🟡 | ignored |
 
 ### `gradOvrlyFill`
 
-26067 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `bG`, `bg`, `btnBg`, `defStyle`.
+29215 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `bG`, `bg`, `btnBg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26067 (28) |  |  | ❓ | ignored |
-| `@adjustY` | 26067 (28) | int, unset [0.0 … 42.0] |  | ❓ | ignored |
-| `@alpha` | 26067 (28) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
-| `@angle` | 26067 (28) | float, int, unset [90.0 … 3.4028234700000002e+38] |  | ❓ | ignored |
-| `@blendMode` | 26067 (28) | token |  | ❓ | ignored |
-| `@blendMode` = `def` | 13879 (28) |  |  | ❓ | ignored |
-| `@blendMode` = `ovrly` | 12176 (28) | with `@adjustY`, `@angle` |  | ❓ | ignored |
+| (element) | 29215 (29) |  |  | ❓ | ignored |
+| `@adjustY` | 29215 (29) | int, unset [0.0 … 42.0] |  | ❓ | ignored |
+| `@alpha` | 29215 (29) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
+| `@angle` | 29215 (29) | float, int, unset [90.0 … 3.4028234700000002e+38] |  | ❓ | ignored |
+| `@blendMode` | 29215 (29) | token |  | ❓ | ignored |
+| `@blendMode` = `def` | 15843 (29) |  |  | ❓ | ignored |
+| `@blendMode` = `ovrly` | 13360 (29) | with `@adjustY`, `@angle` |  | ❓ | ignored |
 | `@blendMode` = `screen` | 12 (1) | with `@adjustY`, `@angle` |  | ❓ | ignored |
-| `@overlayFillType` | 26067 (28) | token |  | ❓ | ignored |
-| `@overlayFillType` = `None` | 15008 (28) | with `@angle`, `@adjustY` |  | ❓ | ignored |
-| `@overlayFillType` = `Default` | 10858 (28) |  |  | ❓ | ignored |
-| `@overlayFillType` = `Gradient` | 201 (28) | with `@adjustY`, `@angle` |  | ❓ | ignored |
-| `@reverse` | 26067 (28) | bool, token |  | ❓ | ignored |
-| `@reverse` = `none` | 13913 (28) |  |  | ❓ | ignored |
-| `@reverse` = `false` | 11952 (28) | with `@adjustY`, `@angle` |  | ❓ | ignored |
-| `@reverse` = `true` | 202 (27) | with `@angle` |  | ❓ | ignored |
-| `@rot` | 26067 (28) | bool, token |  | ❓ | ignored |
-| `@rot` = `none` | 14072 (28) |  |  | ❓ | ignored |
-| `@rot` = `true` | 11989 (28) | with `@adjustY`, `@angle` |  | ❓ | ignored |
+| `@overlayFillType` | 29215 (29) | token |  | ❓ | ignored |
+| `@overlayFillType` = `None` | 16544 (29) | with `@angle`, `@adjustY` |  | ❓ | ignored |
+| `@overlayFillType` = `Default` | 12460 (29) |  |  | ❓ | ignored |
+| `@overlayFillType` = `Gradient` | 211 (29) | with `@adjustY`, `@angle` |  | ❓ | ignored |
+| `@reverse` | 29215 (29) | bool, token |  | ❓ | ignored |
+| `@reverse` = `none` | 15877 (29) |  |  | ❓ | ignored |
+| `@reverse` = `false` | 13131 (29) | with `@adjustY`, `@angle` |  | ❓ | ignored |
+| `@reverse` = `true` | 207 (28) | with `@angle` |  | ❓ | ignored |
+| `@rot` | 29215 (29) | bool, token |  | ❓ | ignored |
+| `@rot` = `none` | 16041 (29) |  |  | ❓ | ignored |
+| `@rot` = `true` | 13168 (29) | with `@adjustY`, `@angle` |  | ❓ | ignored |
 | `@rot` = `false` | 6 (1) | with `@adjustY`, `@angle` |  | ❓ | ignored |
-| `@scale` | 26067 (28) | float, int [-1.0 … 1.5] |  | ❓ | ignored |
-| `@style` | 26067 (28) | token |  | ❓ | ignored |
-| `@style` = `def` | 14048 (28) |  |  | ❓ | ignored |
-| `@style` = `lin` | 11952 (28) | with `@adjustY`, `@angle` |  | ❓ | ignored |
+| `@scale` | 29215 (29) | float, int [-1.0 … 1.5] |  | ❓ | ignored |
+| `@style` | 29215 (29) | token |  | ❓ | ignored |
+| `@style` = `def` | 16017 (29) |  |  | ❓ | ignored |
+| `@style` = `lin` | 13131 (29) | with `@adjustY`, `@angle` |  | ❓ | ignored |
 | `@style` = `ref` | 67 (2) | with `@adjustY`, `@angle` |  | ❓ | ignored |
-| `@type` | 26067 (28) | token |  | ❓ | ignored |
-| `@type` = `def` | 13819 (28) |  |  | ❓ | ignored |
-| `@type` = `lin` | 12248 (28) | with `@adjustY`, `@angle` |  | ❓ | ignored |
+| `@type` | 29215 (29) | token |  | ❓ | ignored |
+| `@type` = `def` | 15774 (29) |  |  | ❓ | ignored |
+| `@type` = `lin` | 13441 (29) | with `@adjustY`, `@angle` |  | ❓ | ignored |
 
 ### `group`
 
-635 uses in 12 projects, in `sld`, `layout`; parents `shapeLst`.
+702 uses in 13 projects, in `sld`, `layout`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 635 (12) |  | Group → `groups` record and `group` on its members; its entrance and exit play on members without their own | ✅ | mapped |
-| `@acc` | 635 (12) | bool |  | ❓ | ignored |
-| `@customName` | 15 (4) | text |  | ❓ | ignored |
-| `@editCtx` | 635 (12) | token |  | ❓ | ignored |
-| `@g` | 635 (12) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 635 (12) | bool |  | ❓ | ignored |
-| `@id` | 635 (12) | int [-1.0 … 16.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 635 (12) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@name` | 635 (12) | token | Group name | ✅ | mapped |
-| `@parentG` | 123 (3) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 635 (12) | int [-1.0 … 359.0] | Group rotation | 🟡 | ignored |
-| `@state` | 635 (12) | int [73735.0 … 123655.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@timeManagerVisibilityLocked` | 635 (12) | bool |  | ❓ | ignored |
-| `@typeName` | 635 (12) | empty, text, token |  | ❓ | ignored |
-| `@verG` | 635 (12) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@zOrder` | 635 (12) | int [0.0 … 45.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| (element) | 702 (13) |  | Group → `groups` record and `group` on its members; its entrance and exit play on members without their own | ✅ | mapped |
+| `@acc` | 702 (13) | bool |  | ❓ | ignored |
+| `@customName` | 29 (5) | text |  | ❓ | ignored |
+| `@editCtx` | 702 (13) | token |  | ❓ | ignored |
+| `@g` | 702 (13) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 702 (13) | bool |  | ❓ | ignored |
+| `@id` | 702 (13) | int [-1.0 … 16.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 702 (13) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@name` | 702 (13) | token | Group name | ✅ | mapped |
+| `@parentG` | 140 (4) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@rot` | 702 (13) | int [-1.0 … 359.0] | Group rotation | 🟡 | ignored |
+| `@state` | 702 (13) | int [73735.0 … 123655.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@timeManagerVisibilityLocked` | 702 (13) | bool |  | ❓ | ignored |
+| `@typeName` | 702 (13) | empty, text, token |  | ❓ | ignored |
+| `@verG` | 702 (13) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@zOrder` | 702 (13) | int [0.0 … 45.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `illConfig`
 
@@ -824,96 +869,125 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@characterId` | 141 (7) | token |  | ❓ | ignored |
 | `@characterId` = `realistic-female-00004` | 56 (6) |  |  | ❓ | ignored |
 | `@characterId` = `realistic-male-00018` | 20 (3) |  |  | ❓ | ignored |
+| `@characterId` = `realistic-female-00006` | 17 (2) |  |  | ❓ | ignored |
 | `@characterId` = `realistic-female-00009` | 12 (3) |  |  | ❓ | ignored |
 | `@characterId` = `realistic-female-00011` | 12 (3) |  |  | ❓ | ignored |
+| `@characterId` = `realistic-female-00005` | 8 (2) |  |  | ❓ | ignored |
+| `@characterId` = `illustrated-male-00016` | 6 (1) |  |  | ❓ | ignored |
+| `@characterId` = `realistic-female-00003` | 2 (1) |  |  | ❓ | ignored |
+| `@characterId` = `realistic-female-00008` | 2 (1) |  |  | ❓ | ignored |
+| `@characterId` = `realistic-female-00010` | 2 (1) |  |  | ❓ | ignored |
+| `@characterId` = `realistic-female-00020` | 2 (1) |  |  | ❓ | ignored |
+| `@characterId` = `realistic-male-00002` | 2 (1) |  |  | ❓ | ignored |
 | `@characterName` | 141 (7) | token |  | ❓ | ignored |
 | `@expression` | 141 (7) | token |  | ❓ | ignored |
+| `@expression` = `Happy` | 90 (6) |  |  | ❓ | ignored |
+| `@expression` = `Talking` | 22 (2) |  |  | ❓ | ignored |
+| `@expression` = `Neutral` | 16 (2) |  |  | ❓ | ignored |
+| `@expression` = `Alarmed` | 5 (1) |  |  | ❓ | ignored |
+| `@expression` = `Surprised` | 4 (2) |  |  | ❓ | ignored |
+| `@expression` = `Worried` | 3 (1) | with `@pose` |  | ❓ | ignored |
+| `@expression` = `Angry` | 1 (1) | with `@pose` |  | ❓ | ignored |
 | `@g` | 141 (7) | guid |  | ❓ | ignored |
 | `@perspective` | 141 (7) | token |  | ❓ | ignored |
 | `@perspective` = `Front` | 109 (7) |  |  | ❓ | ignored |
+| `@perspective` = `Left` | 24 (1) | with `@pose` |  | ❓ | ignored |
 | `@perspective` = `Right` | 8 (3) | with `@pose` |  | ❓ | ignored |
 | `@pose` | 56 (7) | token |  | ❓ | ignored |
+| `@pose` = `HoldingFolder` | 15 (1) |  |  | ❓ | ignored |
+| `@pose` = `Neutral` | 8 (1) |  |  | ❓ | ignored |
 | `@pose` = `Angry` | 6 (3) |  |  | ❓ | ignored |
+| `@pose` = `Happy` | 5 (1) |  |  | ❓ | ignored |
 | `@pose` = `Pointer3` | 5 (3) |  |  | ❓ | ignored |
 | `@pose` = `HoldingPapers` | 3 (3) |  |  | ❓ | ignored |
+| `@pose` = `Pointer1` | 3 (1) |  |  | ❓ | ignored |
+| `@pose` = `Pointer2` | 3 (1) |  |  | ❓ | ignored |
+| `@pose` = `Thinking` | 3 (2) |  |  | ❓ | ignored |
+| `@pose` = `Asking` | 2 (1) |  |  | ❓ | ignored |
+| `@pose` = `Talking` | 2 (1) |  |  | ❓ | ignored |
+| `@pose` = `Worried` | 1 (1) |  |  | ❓ | ignored |
 | `@verG` | 141 (7) | guid |  | ❓ | ignored |
 
 ### `importedVector`
 
-181 uses in 24 projects, in `layout`, `sld`; parents `shapeLst`.
+480 uses in 25 projects, in `sld`, `layout`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 181 (24) |  | Imported vector graphic → `bezier` path with `subpaths`, even-odd fill | ✅ | mapped |
-| `@acc` | 181 (24) | bool |  | ❓ | ignored |
-| `@autoFit` | 181 (24) | token |  | ❓ | ignored |
-| `@autoFit` = `none` | 112 (24) | with `<bG>@shine`, `@typeName`, `@customName` |  | ❓ | ignored |
-| `@autoFit` = `def` | 69 (7) | with `@parentG`, `<fillMode>`, `@scrollOverflow`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
-| `@customName` | 91 (24) | text |  | ❓ | ignored |
-| `@defHorzAlign` | 181 (24) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `c` | 112 (24) | with `<bG>@shine`, `@typeName`, `@customName` |  | ❓ | ignored |
-| `@defHorzAlign` = `l` | 69 (7) | with `@parentG`, `<fillMode>`, `@scrollOverflow`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
-| `@editCtx` | 181 (24) | token |  | ❓ | ignored |
-| `@g` | 181 (24) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 181 (24) | bool |  | ❓ | ignored |
-| `@horzAlign` | 181 (24) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `c` | 105 (24) | with `<bG>@shine`, `<fmtText>`, `@typeName`, `@customName` | Centre | ✅ | mapped |
-| `@horzAlign` = `not` | 76 (7) | with `@parentG`, `<fillMode>`, `@scrollOverflow`, `<langAltText>`, `<langText>` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@id` | 181 (24) | int [-1.0 … 18.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 181 (24) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 175 (24) |  | Normal | ✅ | mapped |
-| `@initState` = `Normal` | 6 (1) | with `<fmtText>`, `@newAutofit`, `@parentG`, `@scrollbar` | Normal | ✅ | mapped |
-| `@name` | 181 (24) | token | Object name → `name` | ✅ | mapped |
+| (element) | 480 (25) |  | Imported vector graphic → `bezier` path with `subpaths`, even-odd fill | ✅ | mapped |
+| `@acc` | 480 (25) | bool |  | ❓ | ignored |
+| `@autoFit` | 480 (25) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 286 (25) | with `<bG>@shine`, `@typeName`, `@customName` |  | ❓ | ignored |
+| `@autoFit` = `def` | 194 (8) | with `@parentG` |  | ❓ | ignored |
+| `@builtInDefaultTextScaleFactor` | 101 (1) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
+| `@customName` | 283 (25) | text |  | ❓ | ignored |
+| `@defHorzAlign` | 480 (25) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 302 (25) | with `<bG>@shine`, `@typeName`, `@customName` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 178 (8) | with `@parentG` |  | ❓ | ignored |
+| `@editCtx` | 480 (25) | token |  | ❓ | ignored |
+| `@g` | 480 (25) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 480 (25) | bool |  | ❓ | ignored |
+| `@horzAlign` | 480 (25) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 295 (25) | with `<bG>@shine`, `@typeName`, `@customName` | Centre | ✅ | mapped |
+| `@horzAlign` = `not` | 185 (8) | with `@parentG` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@id` | 480 (25) | int [-1.0 … 54.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 480 (25) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 455 (25) |  | Normal | ✅ | mapped |
+| `@initState` = `Normal` | 25 (2) | with `<bG>@shine` | Normal | ✅ | mapped |
+| `@name` | 480 (25) | token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 44 (3) | bool |  | ❓ | ignored |
-| `@parentG` | 118 (6) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 181 (24) | float, int [-1.0 … 234.5849] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 181 (24) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 85 (7) | bool, token |  | ❓ | ignored |
-| `@scrollOverflow` = `none` | 78 (7) | with `<fillMode>`, `<langAltText>`, `<langText>`, `<localizedPlainText>` |  | ❓ | ignored |
-| `@scrollOverflow` = `true` | 7 (1) | with `<bG>@penAlign`, `<bG>@shine`, `<fillMode>`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
+| `@parentG` | 248 (7) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@rot` | 480 (25) | float, int [-1.0 … 234.5849] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 480 (25) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 384 (8) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 201 (8) | with `@parentG` |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 140 (2) | with `<bG>@shine`, `<issues>`, `@customName`, `@typeName`, `<resize>@fontNm` |  | ❓ | ignored |
+| `@scrollOverflow` = `false` | 43 (1) | with `<bG>@shine`, `<langText>`, `<localizedPlainText>`, `<text>`, `@builtInDefaultTextScaleFactor` |  | ❓ | ignored |
 | `@scrollbar` | 44 (3) | bool, token |  | ❓ | ignored |
-| `@shdw` | 181 (24) | bool, token |  | ❓ | ignored |
-| `@shdw` = `false` | 112 (24) | with `<bG>@shine`, `@typeName`, `@customName` |  | ❓ | ignored |
-| `@shdw` = `none` | 69 (7) | with `@parentG`, `<fillMode>`, `@scrollOverflow`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
-| `@state` | 181 (24) | int [106503.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 181 (24) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 181 (24) | bool |  | ❓ | ignored |
-| `@typeName` | 181 (24) | empty, text, token |  | ❓ | ignored |
-| `@verG` | 181 (24) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 181 (24) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `m` | 112 (24) | with `<bG>@shine`, `@typeName`, `@customName` | Middle | ✅ | mapped |
-| `@vertAlign` = `not` | 69 (7) | with `@parentG`, `<fillMode>`, `@scrollOverflow`, `<langAltText>`, `<langText>` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@wrap` | 181 (24) | bool, token |  | ❓ | ignored |
-| `@wrap` = `true` | 112 (24) | with `<bG>@shine`, `@typeName`, `@customName` |  | ❓ | ignored |
-| `@wrap` = `none` | 69 (7) | with `@parentG`, `<fillMode>`, `@scrollOverflow`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
-| `@zOrder` | 181 (24) | int [0.0 … 8.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@scrollbar` = `false` | 27 (1) | with `<bG>@shine`, `<fmtText>`, `@newAutofit`, `<text>` |  | ❓ | ignored |
+| `@scrollbar` = `none` | 17 (3) | with `<fmtText>`, `@newAutofit` |  | ❓ | ignored |
+| `@shdw` | 480 (25) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 302 (25) | with `<bG>@shine`, `@typeName`, `@customName` |  | ❓ | ignored |
+| `@shdw` = `none` | 178 (8) | with `@parentG` |  | ❓ | ignored |
+| `@state` | 480 (25) | int [98311.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 480 (25) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 480 (25) | bool |  | ❓ | ignored |
+| `@typeName` | 480 (25) | empty, text, token |  | ❓ | ignored |
+| `@verG` | 480 (25) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 480 (25) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 302 (25) | with `<bG>@shine`, `@typeName`, `@customName` | Middle | ✅ | mapped |
+| `@vertAlign` = `not` | 178 (8) | with `@parentG` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@wrap` | 480 (25) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 302 (25) | with `<bG>@shine`, `@typeName`, `@customName` |  | ❓ | ignored |
+| `@wrap` = `none` | 178 (8) | with `@parentG` |  | ❓ | ignored |
+| `@zOrder` | 480 (25) | int [0.0 … 27.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `innerStroke`
 
-277 uses in 28 projects, in `layout`, `master`; parents `bG`.
+301 uses in 29 projects, in `layout`, `master`; parents `bG`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 277 (28) |  |  | ❓ | ignored |
-| `@val` | 277 (28) | bool |  | ❓ | ignored |
-| `@w` | 277 (28) | int [0.0 … 3.0] |  | ❓ | ignored |
+| (element) | 301 (29) |  |  | ❓ | ignored |
+| `@val` | 301 (29) | bool |  | ❓ | ignored |
+| `@w` | 301 (29) | int [0.0 … 3.0] |  | ❓ | ignored |
 
 ### `key`
 
-24973 uses in 28 projects, in `sld`, `layout`, `master`; parents `prop`.
+29182 uses in 29 projects, in `sld`, `layout`, `master`; parents `prop`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 24973 (28) |  |  | ❓ | ignored |
-| (text) | 24973 (28) | text, token |  | ❓ | ignored |
+| (element) | 29182 (29) |  |  | ❓ | ignored |
+| (text) | 29182 (29) | text, token |  | ❓ | ignored |
 
 ### `langAltText`
 
-11448 uses in 4 projects, in `sld`, `layout`, `story`, `theme`, … 1 more; parents `linePath`, `feedBackBtn`, `radio`, `textBox`, `roundRect`, `media`, … 21 more.
+13413 uses in 5 projects, in `sld`, `layout`, `story`, `theme`, … 1 more; parents `feedBackBtn`, `linePath`, `radio`, `textBox`, `roundRect`, `media`, … 34 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 11448 (4) |  |  | ❓ | ignored |
+| (element) | 13413 (5) |  |  | ❓ | ignored |
 
 ### `leftBorder`
 
@@ -936,52 +1010,52 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `lineStyle`
 
-28240 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `bG`, `bg`, `btnBg`, `defStyle`.
+30695 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `bG`, `bg`, `btnBg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28240 (28) |  | Outline style | ✅ | mapped |
-| `@cap` | 28240 (28) | token |  | ❓ | ignored |
-| `@cap` = `def` | 18442 (28) |  |  | ❓ | ignored |
-| `@cap` = `flat` | 9741 (28) |  |  | ❓ | ignored |
-| `@cap` = `rnd` | 57 (25) |  |  | ❓ | ignored |
-| `@cmpnd` | 28240 (28) | token |  | ❓ | ignored |
-| `@cmpnd` = `cstm` | 17420 (28) |  |  | ❓ | ignored |
-| `@cmpnd` = `sng` | 10820 (28) |  |  | ❓ | ignored |
-| `@dash` | 28240 (28) | token |  | ❓ | ignored |
-| `@dash` = `cstm` | 17410 (28) |  |  | ❓ | ignored |
-| `@dash` = `sld` | 10781 (28) |  |  | ❓ | ignored |
-| `@dash` = `sqDot` | 25 (2) |  |  | ❓ | ignored |
+| (element) | 30695 (29) |  | Outline style | ✅ | mapped |
+| `@cap` | 30695 (29) | token |  | ❓ | ignored |
+| `@cap` = `def` | 19870 (29) |  |  | ❓ | ignored |
+| `@cap` = `flat` | 10755 (29) |  |  | ❓ | ignored |
+| `@cap` = `rnd` | 70 (26) |  |  | ❓ | ignored |
+| `@cmpnd` | 30695 (29) | token |  | ❓ | ignored |
+| `@cmpnd` = `cstm` | 18862 (29) |  |  | ❓ | ignored |
+| `@cmpnd` = `sng` | 11833 (29) |  |  | ❓ | ignored |
+| `@dash` | 30695 (29) | token |  | ❓ | ignored |
+| `@dash` = `cstm` | 18851 (29) |  |  | ❓ | ignored |
+| `@dash` = `sld` | 11742 (29) |  |  | ❓ | ignored |
+| `@dash` = `sqDot` | 74 (3) |  |  | ❓ | ignored |
 | `@dash` = `rndDot` | 17 (2) |  |  | ❓ | ignored |
-| `@dash` = `dash` | 7 (2) |  |  | ❓ | ignored |
-| `@join` | 28240 (28) | token |  | ❓ | ignored |
-| `@join` = `def` | 18443 (28) |  |  | ❓ | ignored |
-| `@join` = `rnd` | 9792 (28) |  |  | ❓ | ignored |
-| `@join` = `mtr` | 5 (1) |  |  | ❓ | ignored |
-| `@scale` | 28240 (28) | float, int [0.421875 … 1.901353] |  | ❓ | ignored |
-| `@w` | 28240 (28) | float, int [0.0 … 16.0] | Outline width in pixels → `outline.width` | ✅ | mapped |
+| `@dash` = `dash` | 11 (3) |  |  | ❓ | ignored |
+| `@join` | 30695 (29) | token |  | ❓ | ignored |
+| `@join` = `def` | 19871 (29) |  |  | ❓ | ignored |
+| `@join` = `rnd` | 10805 (29) |  |  | ❓ | ignored |
+| `@join` = `mtr` | 19 (2) |  |  | ❓ | ignored |
+| `@scale` | 30695 (29) | float, int [0.421875 … 7.111111] |  | ❓ | ignored |
+| `@w` | 30695 (29) | float, int [0.0 … 32.0] | Outline width in pixels → `outline.width` | ✅ | mapped |
 
 ### `loc`
 
-22758 uses in 28 projects, in `sld`, `layout`, `master`, `story`, … 1 more; parents `roundRect`, `textBox`, `radio`, `pic`, `linePath`, `feedBackBtn`, … 45 more.
+24653 uses in 29 projects, in `sld`, `layout`, `master`, `story`, … 1 more; parents `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, `feedBackBtn`, … 52 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22758 (28) |  | Object rectangle in slide pixels → `frame` | ✅ | mapped |
-| `@b` | 22682 (28) | float, int [-250.0 … 1573.23254] | Bottom | ✅ | mapped |
-| `@l` | 22682 (28) | float, int [-566.8712 … 1990.0] | Left | ✅ | mapped |
-| `@r` | 22682 (28) | float, int [-660.0 … 2379.0] | Right | ✅ | mapped |
-| `@t` | 22682 (28) | float, int [-330.75 … 1051.0] | Top | ✅ | mapped |
-| `@x` | 76 (1) | int [0.0 … 0.0] | Rotation centre X | 🟡 | ignored |
-| `@y` | 76 (1) | int [0.0 … 0.0] | Rotation centre Y | 🟡 | ignored |
+| (element) | 24653 (29) |  | Object rectangle in slide pixels → `frame` | ✅ | mapped |
+| `@b` | 24573 (29) | float, int [-250.0 … 1573.23254] | Bottom | ✅ | mapped |
+| `@l` | 24573 (29) | float, int [-566.8712 … 1990.0] | Left | ✅ | mapped |
+| `@r` | 24573 (29) | float, int [-660.0 … 2379.0] | Right | ✅ | mapped |
+| `@t` | 24573 (29) | float, int [-330.75 … 1090.0] | Top | ✅ | mapped |
+| `@x` | 80 (2) | int [0.0 … 0.0] | Rotation centre X | 🟡 | ignored |
+| `@y` | 80 (2) | int [0.0 … 0.0] | Rotation centre Y | 🟡 | ignored |
 
 ### `localizedAltText`
 
-132 uses in 2 projects, in `sld`, `player`; parents `tableCell`, `table`, `logoAltTextOptions`.
+133 uses in 3 projects, in `sld`, `player`; parents `tableCell`, `table`, `logoAltTextOptions`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 132 (2) |  |  | ❓ | ignored |
+| (element) | 133 (3) |  |  | ❓ | ignored |
 
 ### `lumMod`
 
@@ -994,25 +1068,25 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `marg`
 
-25 uses in 3 projects, in `sld`; parents `bG`.
+28 uses in 4 projects, in `sld`; parents `bG`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 25 (3) |  |  | ❓ | ignored |
-| `@b` | 25 (3) | int [1.0 … 1.0] |  | ❓ | ignored |
-| `@l` | 25 (3) | int [1.0 … 1.0] |  | ❓ | ignored |
-| `@r` | 25 (3) | int [1.0 … 1.0] |  | ❓ | ignored |
-| `@t` | 25 (3) | int [1.0 … 1.0] |  | ❓ | ignored |
+| (element) | 28 (4) |  |  | ❓ | ignored |
+| `@b` | 28 (4) | int [1.0 … 1.0] |  | ❓ | ignored |
+| `@l` | 28 (4) | int [1.0 … 1.0] |  | ❓ | ignored |
+| `@r` | 28 (4) | int [1.0 … 1.0] |  | ❓ | ignored |
+| `@t` | 28 (4) | int [1.0 … 1.0] |  | ❓ | ignored |
 
 ### `movie`
 
-43 uses in 2 projects, in `sld`; parents `video`.
+44 uses in 3 projects, in `sld`; parents `video`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 43 (2) |  |  | ❓ | ignored |
-| `@dur` | 43 (2) | int [3875.0 … 20875.0] |  | ❓ | ignored |
-| `@fps` | 43 (2) | int [30.0 … 30.0] |  | ❓ | ignored |
+| (element) | 44 (3) |  |  | ❓ | ignored |
+| `@dur` | 44 (3) | int [3875.0 … 20875.0] |  | ❓ | ignored |
+| `@fps` | 44 (3) | int [30.0 … 250.0] |  | ❓ | ignored |
 
 ### `multiply`
 
@@ -1047,31 +1121,31 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `noFill`
 
-6348 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `defStyle`.
+6914 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `btnBg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6348 (28) |  | No fill → transparent | ✅ | mapped |
+| (element) | 6914 (29) |  | No fill → transparent | ✅ | mapped |
 
 ### `noLine`
 
-12724 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `defStyle`.
+14005 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `btnBg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 12724 (28) |  | No outline | ✅ | mapped |
+| (element) | 14005 (29) |  | No outline | ✅ | mapped |
 
 ### `offset`
 
-2114 uses in 24 projects, in `sld`, `layout`, `master`; parents `picFormat`, `picFill`.
+2124 uses in 25 projects, in `sld`, `layout`, `master`; parents `picFormat`, `picFill`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2114 (24) |  |  | ❓ | ignored |
-| `@b` | 847 (19) | int [0.0 … 10.0] |  | ❓ | ignored |
-| `@l` | 847 (19) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@r` | 847 (19) | int [0.0 … 10.0] |  | ❓ | ignored |
-| `@t` | 847 (19) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 2124 (25) |  |  | ❓ | ignored |
+| `@b` | 851 (20) | int [0.0 … 10.0] |  | ❓ | ignored |
+| `@l` | 851 (20) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@r` | 851 (20) | int [0.0 … 10.0] |  | ❓ | ignored |
+| `@t` | 851 (20) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `origRoundRectCallout`
 
@@ -1104,58 +1178,61 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `oval`
 
-1602 uses in 26 projects, in `sld`, `master`, `layout`; parents `prstGeom`, `shapeLst`.
+1834 uses in 27 projects, in `sld`, `master`, `layout`; parents `prstGeom`, `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1602 (26) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
-| `@acc` | 797 (26) | bool |  | ❓ | ignored |
-| `@autoFit` | 797 (26) | token |  | ❓ | ignored |
-| `@autoFit` = `def` | 578 (9) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@autoFit` = `none` | 211 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| (element) | 1834 (27) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
+| `@acc` | 913 (27) | bool |  | ❓ | ignored |
+| `@autoFit` | 913 (27) | token |  | ❓ | ignored |
+| `@autoFit` = `def` | 602 (10) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@autoFit` = `none` | 303 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@autoFit` = `resize` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@defHorzAlign` | 797 (26) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `l` | 575 (9) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@defHorzAlign` = `c` | 222 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@defHorzOvr` | 1 (1) | token |  | ❓ | ignored |
-| `@editCtx` | 797 (26) | token |  | ❓ | ignored |
-| `@g` | 797 (26) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 797 (26) | bool |  | ❓ | ignored |
-| `@horzAlign` | 797 (26) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `not` | 586 (9) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@horzAlign` = `c` | 211 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre | ✅ | mapped |
-| `@id` | 797 (26) | int [-1.0 … 9.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 797 (26) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 766 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
-| `@initState` = `Normal` | 30 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
-| `@initState` = `Hidden` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Hidden | ✅ | mapped |
-| `@name` | 797 (26) | text, token | Object name → `name` | ✅ | mapped |
+| `@builtInDefaultTextScaleFactor` | 74 (1) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
+| `@defHorzAlign` | 913 (27) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 582 (10) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 331 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzOvr` | 25 (2) | token |  | ❓ | ignored |
+| `@editCtx` | 913 (27) | token |  | ❓ | ignored |
+| `@g` | 913 (27) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 913 (27) | bool |  | ❓ | ignored |
+| `@horzAlign` | 913 (27) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `not` | 605 (10) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@horzAlign` = `c` | 308 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre | ✅ | mapped |
+| `@id` | 913 (27) | int [-1.0 … 9.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 913 (27) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 853 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
+| `@initState` = `Normal` | 55 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
+| `@initState` = `Hidden` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Hidden | ✅ | mapped |
+| `@name` | 913 (27) | text, token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 9 (3) | bool |  | ❓ | ignored |
-| `@parentG` | 446 (25) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 797 (26) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 797 (26) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 382 (7) | bool, token |  | ❓ | ignored |
-| `@scrollOverflow` = `none` | 370 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@scrollOverflow` = `false` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@scrollOverflow` = `true` | 4 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bG>@shine`, `<bounds>` |  | ❓ | ignored |
+| `@parentG` | 507 (26) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@rot` | 913 (27) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 913 (27) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 498 (8) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 418 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `false` | 52 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 28 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
 | `@scrollbar` | 9 (3) | bool, token |  | ❓ | ignored |
-| `@shdw` | 797 (26) | bool, token |  | ❓ | ignored |
-| `@shdw` = `none` | 581 (9) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@shdw` = `false` | 216 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@state` | 797 (26) | int [74503.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 797 (26) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 797 (26) | bool |  | ❓ | ignored |
-| `@typeName` | 797 (26) | empty, text, token |  | ❓ | ignored |
-| `@verG` | 797 (26) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 797 (26) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `not` | 581 (9) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@vertAlign` = `m` | 210 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Middle | ✅ | mapped |
+| `@scrollbar` = `none` | 6 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollbar` = `false` | 3 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@shdw` | 913 (27) | bool, token |  | ❓ | ignored |
+| `@shdw` = `none` | 605 (10) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `false` | 308 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@state` | 913 (27) | int [74503.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 913 (27) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 913 (27) | bool |  | ❓ | ignored |
+| `@typeName` | 913 (27) | empty, int, text, token [1.0 … 6.0] |  | ❓ | ignored |
+| `@verG` | 913 (27) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 913 (27) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `not` | 605 (10) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@vertAlign` = `m` | 302 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Middle | ✅ | mapped |
 | `@vertAlign` = `b` | 6 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Bottom | ✅ | mapped |
-| `@vertexSet` | 805 (26) | bool |  | ❓ | ignored |
-| `@wrap` | 797 (26) | bool, token |  | ❓ | ignored |
-| `@wrap` = `none` | 581 (9) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@wrap` = `true` | 216 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@zOrder` | 797 (26) | int [0.0 … 25.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@vertexSet` | 921 (27) | bool |  | ❓ | ignored |
+| `@wrap` | 913 (27) | bool, token |  | ❓ | ignored |
+| `@wrap` = `none` | 605 (10) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@wrap` = `true` | 308 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@zOrder` | 913 (27) | int [0.0 … 25.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `parallelogram`
 
@@ -1208,24 +1285,36 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | (element) | 5 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 5 (2) | bool |  | ❓ | ignored |
 | `@autoFit` | 5 (2) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 4 (2) |  |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 1 (1) |  |  | ❓ | ignored |
 | `@defHorzAlign` | 5 (2) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 4 (2) |  |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 1 (1) |  |  | ❓ | ignored |
 | `@editCtx` | 5 (2) | token |  | ❓ | ignored |
 | `@g` | 5 (2) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@handCur` | 5 (2) | bool |  | ❓ | ignored |
 | `@horzAlign` | 5 (2) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 4 (2) |  |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 1 (1) |  |  | ❓ | unreviewed |
 | `@id` | 5 (2) | int [-1.0 … 1.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
 | `@initState` | 5 (2) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
 | `@name` | 5 (2) | token | Object name → `name` | ✅ | mapped |
 | `@rot` | 5 (2) | int [-1.0 … 90.0] | Rotation in degrees → `rotation` | ✅ | mapped |
 | `@rtl` | 5 (2) | bool |  | ❓ | ignored |
 | `@shdw` | 5 (2) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 4 (2) |  |  | ❓ | ignored |
+| `@shdw` = `none` | 1 (1) |  |  | ❓ | ignored |
 | `@state` | 5 (2) | int [107271.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
 | `@textDir` | 5 (2) | token |  | ❓ | ignored |
 | `@timeManagerVisibilityLocked` | 5 (2) | bool |  | ❓ | ignored |
 | `@typeName` | 5 (2) | text, token |  | ❓ | ignored |
 | `@verG` | 5 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
 | `@vertAlign` | 5 (2) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 4 (2) |  |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 1 (1) |  |  | ❓ | unreviewed |
 | `@wrap` | 5 (2) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 4 (2) |  |  | ❓ | unreviewed |
+| `@wrap` = `none` | 1 (1) |  |  | ❓ | unreviewed |
 | `@zOrder` | 5 (2) | int [2.0 … 6.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `photoConfig`
@@ -1236,6 +1325,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 9 (2) |  |  | ❓ | ignored |
 | `@characterId` | 9 (2) | token |  | ❓ | ignored |
+| `@characterId` = `photo-female-00035` | 8 (1) |  |  | ❓ | ignored |
+| `@characterId` = `photo-female-00038` | 1 (1) |  |  | ❓ | ignored |
 | `@characterName` | 9 (2) | token |  | ❓ | ignored |
 | `@g` | 9 (2) | guid |  | ❓ | ignored |
 | `@poseId` | 9 (2) | int [39.0 … 381.0] |  | ❓ | ignored |
@@ -1243,74 +1334,74 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `pic`
 
-4069 uses in 24 projects, in `sld`, `layout`, `master`; parents `picFormat`, `shapeLst`, `picFill`.
+4085 uses in 25 projects, in `sld`, `layout`, `master`; parents `picFormat`, `shapeLst`, `picFill`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4069 (24) |  | Picture → `image` (file through `@assetG` and the media library) | ✅ | mapped |
-| `@acc` | 1955 (21) | bool |  | ❓ | ignored |
-| `@assetG` | 1955 (21) | guid | Media library entry of the picture | ✅ | parsed |
-| `@blend` | 1955 (21) | token |  | ❓ | ignored |
+| (element) | 4085 (25) |  | Picture → `image` (file through `@assetG` and the media library) | ✅ | mapped |
+| `@acc` | 1961 (22) | bool |  | ❓ | ignored |
+| `@assetG` | 1961 (22) | guid | Media library entry of the picture | ✅ | parsed |
+| `@blend` | 1961 (22) | token |  | ❓ | ignored |
 | `@clrKey` | 3 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@customName` | 3 (2) | text |  | ❓ | ignored |
-| `@editCtx` | 1955 (21) | token |  | ❓ | ignored |
-| `@editCtx` = `Normal` | 1946 (21) | with `<animEffect>`, `<bG>`, `<childLst>`, `<dialData>`, `<dialData>@dialType` |  | ❓ | ignored |
+| `@editCtx` | 1961 (22) | token |  | ❓ | ignored |
+| `@editCtx` = `Normal` | 1952 (22) | with `<animEffect>`, `<bG>`, `<childLst>`, `<dialData>`, `<dialData>@dialType` |  | ❓ | ignored |
 | `@editCtx` = `Turn` | 9 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<childLst>`, `<dialData>` |  | ❓ | ignored |
-| `@freeForm` | 1955 (21) | bool | Picture cropped to a freeform outline | ❓ | ignored |
-| `@g` | 1955 (21) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@freeForm` | 1961 (22) | bool | Picture cropped to a freeform outline | ❓ | ignored |
+| `@g` | 1961 (22) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@grpId` | 111 (2) | text, token |  | ❓ | ignored |
-| `@handCur` | 1955 (21) | bool |  | ❓ | ignored |
-| `@id` | 1955 (21) | int [-1.0 … 27.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@imgSet` | 1955 (21) | bool |  | ❓ | ignored |
-| `@initState` | 1955 (21) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 1692 (21) | with `<animEffect>`, `<bG>`, `<childLst>`, `<dialData>`, `<dialData>@dialType` | Normal | ✅ | mapped |
+| `@handCur` | 1961 (22) | bool |  | ❓ | ignored |
+| `@id` | 1961 (22) | int [-1.0 … 27.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@imgSet` | 1961 (22) | bool |  | ❓ | ignored |
+| `@initState` | 1961 (22) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 1698 (22) | with `<animEffect>`, `<bG>`, `<childLst>`, `<dialData>`, `<dialData>@dialType` | Normal | ✅ | mapped |
 | `@initState` = `Normal` | 251 (9) | with `<animEffect>`, `<bG>`, `<childLst>`, `<dialData>`, `<dialData>@dialType` | Normal | ✅ | mapped |
 | `@initState` = `Turn` | 9 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<childLst>`, `<dialData>` |  | ❓ | ignored |
 | `@initState` = `Hidden` | 3 (2) | with `<animEffect>`, `<bG>`, `<childLst>`, `<dialData>`, `<dialData>@dialType` | Hidden | ✅ | mapped |
-| `@name` | 1955 (21) | text, token | Object name → `name` | ✅ | mapped |
+| `@name` | 1961 (22) | text, token | Object name → `name` | ✅ | mapped |
 | `@opac` | 286 (6) | int [17.0 … 100.0] |  | ❓ | ignored |
-| `@parentG` | 528 (9) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 1955 (21) | float, int [-1.0 … 356.43222] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@state` | 1955 (21) | int [73799.0 … 111431.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@timeManagerVisibilityLocked` | 1955 (21) | bool |  | ❓ | ignored |
-| `@typeName` | 1955 (21) | empty, text, token |  | ❓ | ignored |
-| `@useFileName` | 1955 (21) | bool |  | ❓ | ignored |
-| `@verG` | 1955 (21) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@zOrder` | 1955 (21) | int [0.0 … 33.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@parentG` | 530 (10) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@rot` | 1961 (22) | float, int [-1.0 … 356.43222] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@state` | 1961 (22) | int [73799.0 … 111431.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@timeManagerVisibilityLocked` | 1961 (22) | bool |  | ❓ | ignored |
+| `@typeName` | 1961 (22) | empty, text, token |  | ❓ | ignored |
+| `@useFileName` | 1961 (22) | bool |  | ❓ | ignored |
+| `@verG` | 1961 (22) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@zOrder` | 1961 (22) | int [0.0 … 33.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `picFill`
 
-9 uses in 4 projects, in `sld`; parents `bG`.
+13 uses in 5 projects, in `sld`; parents `bG`, `bg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9 (4) |  | Picture fill → `fill_style` picture | ✅ | mapped |
-| `@assetG` | 9 (4) | guid | Media library entry | ✅ | parsed |
+| (element) | 13 (5) |  | Picture fill → `fill_style` picture | ✅ | mapped |
+| `@assetG` | 13 (5) | guid | Media library entry | ✅ | parsed |
 | `@rot` | 4 (1) | bool | Rotate the picture with the shape | 🟡 | ignored |
-| `@tile` | 9 (4) | bool | Tile instead of stretch → `mode` | ✅ | mapped |
-| `@trans` | 4 (1) | int [0.0 … 0.0] | Picture transparency | 🟡 | ignored |
+| `@tile` | 13 (5) | bool | Tile instead of stretch → `mode` | ✅ | mapped |
+| `@trans` | 8 (2) | int [0.0 … 90.0] | Picture transparency | 🟡 | ignored |
 
 ### `picFormat`
 
-2105 uses in 22 projects, in `sld`, `layout`, `master`; parents `pic`, `char`.
+2111 uses in 23 projects, in `sld`, `layout`, `master`; parents `pic`, `char`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2105 (22) |  |  | ❓ | ignored |
-| `@rot` | 843 (19) | bool |  | ❓ | ignored |
-| `@tile` | 843 (19) | bool |  | ❓ | ignored |
-| `@trans` | 843 (19) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 2111 (23) |  |  | ❓ | ignored |
+| `@rot` | 847 (20) | bool |  | ❓ | ignored |
+| `@tile` | 847 (20) | bool |  | ❓ | ignored |
+| `@trans` | 847 (20) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `pict`
 
-3940 uses in 28 projects, in `sld`, `layout`, `master`; parents `feedBackBtn`, `btnPh`, `btn`, `rsltBtn`.
+4303 uses in 29 projects, in `sld`, `layout`, `master`; parents `btnPh`, `feedBackBtn`, `btn`, `rsltBtn`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3940 (28) |  |  | ❓ | ignored |
-| `@align` | 3940 (28) | token |  | ❓ | ignored |
-| `@val` | 3940 (28) | token |  | ❓ | ignored |
-| `@val` = `Default` | 3888 (28) |  |  | ❓ | ignored |
+| (element) | 4303 (29) |  |  | ❓ | ignored |
+| `@align` | 4303 (29) | token |  | ❓ | ignored |
+| `@val` | 4303 (29) | token |  | ❓ | ignored |
+| `@val` = `Default` | 4251 (29) |  |  | ❓ | ignored |
 | `@val` = `PlayRight1` | 20 (1) |  |  | ❓ | ignored |
 | `@val` = `Check1` | 12 (1) |  |  | ❓ | ignored |
 | `@val` = `Stop` | 10 (1) |  |  | ❓ | ignored |
@@ -1329,6 +1420,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@angle2` | 2 (1) | float, int [270.0 … 270.245361] |  | ❓ | ignored |
 | `@autoFit` | 2 (1) | token |  | ❓ | ignored |
 | `@defHorzAlign` | 2 (1) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@editCtx` | 2 (1) | token |  | ❓ | ignored |
 | `@g` | 2 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@handCur` | 2 (1) | bool |  | ❓ | ignored |
@@ -1353,165 +1446,171 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `point`
 
-8568 uses in 24 projects, in `layout`, `sld`; parents `points`.
+18636 uses in 25 projects, in `sld`, `layout`; parents `points`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 8568 (24) |  | One point | ✅ | mapped |
-| `@x` | 8568 (24) | float, int [0.6389614 … 1039.4653] | X in the graphic's own units | ✅ | mapped |
-| `@y` | 8568 (24) | float, int [-190.122482 … 621.0] | Y in the graphic's own units | ✅ | mapped |
+| (element) | 18636 (25) |  | One point | ✅ | mapped |
+| `@x` | 18636 (25) | float, int [0.6389614 … 1041.0] | X in the graphic's own units | ✅ | mapped |
+| `@y` | 18636 (25) | float, int [-190.122482 … 621.01013] | Y in the graphic's own units | ✅ | mapped |
 
 ### `points`
 
-181 uses in 24 projects, in `layout`, `sld`; parents `importedVector`.
+480 uses in 25 projects, in `sld`, `layout`; parents `importedVector`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 181 (24) |  | Path points of a vector graphic | ✅ | mapped |
+| (element) | 480 (25) |  | Path points of a vector graphic | ✅ | mapped |
 
 ### `preset`
 
-25971 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `shdw`.
+28299 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `shdw`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 25971 (28) |  |  | ❓ | ignored |
-| `@mode` | 25971 (28) | token |  | ❓ | ignored |
-| `@mode` = `cstm` | 13807 (28) |  |  | ❓ | ignored |
-| `@mode` = `noShdw` | 11405 (28) |  |  | ❓ | ignored |
+| (element) | 28299 (29) |  |  | ❓ | ignored |
+| `@mode` | 28299 (29) | token |  | ❓ | ignored |
+| `@mode` = `cstm` | 14889 (29) |  |  | ❓ | ignored |
+| `@mode` = `noShdw` | 12524 (29) |  |  | ❓ | ignored |
 | `@mode` = `offTr` | 504 (1) |  |  | ❓ | ignored |
-| `@mode` = `offB` | 216 (28) |  |  | ❓ | ignored |
+| `@mode` = `offB` | 222 (29) |  |  | ❓ | ignored |
+| `@mode` = `offBr` | 124 (3) |  |  | ❓ | ignored |
 | `@mode` = `offC` | 20 (4) |  |  | ❓ | ignored |
 | `@mode` = `inC` | 9 (1) |  |  | ❓ | ignored |
 | `@mode` = `inTl` | 4 (1) |  |  | ❓ | ignored |
-| `@mode` = `offBr` | 3 (2) |  |  | ❓ | ignored |
 | `@mode` = `inT` | 2 (1) |  |  | ❓ | ignored |
 | `@mode` = `offR` | 1 (1) |  |  | ❓ | ignored |
-| `@val` | 25971 (28) | token |  | ❓ | ignored |
-| `@val` = `cstm` | 13798 (28) |  |  | ❓ | ignored |
-| `@val` = `noShdw` | 11403 (28) |  |  | ❓ | ignored |
-| `@val` = `none` | 621 (28) |  |  | ❓ | ignored |
-| `@val` = `offB` | 142 (28) |  |  | ❓ | ignored |
+| `@val` | 28299 (29) | token |  | ❓ | ignored |
+| `@val` = `cstm` | 14880 (29) |  |  | ❓ | ignored |
+| `@val` = `noShdw` | 12519 (29) |  |  | ❓ | ignored |
+| `@val` = `none` | 702 (29) |  |  | ❓ | ignored |
+| `@val` = `offB` | 147 (29) |  |  | ❓ | ignored |
+| `@val` = `offBr` | 46 (2) |  |  | ❓ | ignored |
 | `@val` = `offC` | 3 (1) |  |  | ❓ | ignored |
 | `@val` = `inT` | 2 (1) |  |  | ❓ | ignored |
-| `@val` = `offBr` | 2 (1) |  |  | ❓ | ignored |
 
 ### `prop`
 
-25197 uses in 28 projects, in `sld`, `layout`, `story`, `master`; parents `propBag`, `propLst`.
+29429 uses in 29 projects, in `sld`, `layout`, `master`, `story`; parents `propBag`, `propLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 25197 (28) |  | Property bag entry; in the story part, project setting `@id` (setting 15 holds the slide size) | 🟡 | ignored |
-| `@id` | 224 (28) | int [2.0 … 103.0] | Setting number | ✅ | parsed |
-| (text) | 110 (28) | path, text, token, xml | Setting value | ❓ | ignored |
+| (element) | 29429 (29) |  | Property bag entry; in the story part, project setting `@id` (setting 15 holds the slide size) | 🟡 | ignored |
+| `@id` | 247 (29) | int [2.0 … 103.0] | Setting number | ✅ | parsed |
+| (text) | 115 (29) | path, text, token, xml | Setting value | ❓ | ignored |
 
 ### `propBag`
 
-17849 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `linePath`, `feedBackBtn`, `radio`, `pic`, … 41 more.
+19831 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `linePath`, `radio`, `feedBackBtn`, `pic`, … 49 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 17849 (28) |  |  | ❓ | ignored |
+| (element) | 19831 (29) |  |  | ❓ | ignored |
 
 ### `prstGeom`
 
-11600 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `radio`, `feedBackBtn`, `btnPh`, `oval`, `btn`, … 19 more.
+12682 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `radio`, `btnPh`, `feedBackBtn`, `oval`, `btn`, … 23 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 11600 (28) |  |  | ❓ | ignored |
+| (element) | 12682 (29) |  |  | ❓ | ignored |
 
 ### `pt`
 
-1455 uses in 26 projects, in `sld`, `layout`; parents `val`, `pts`.
+1648 uses in 27 projects, in `sld`, `layout`; parents `val`, `pts`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1455 (26) |  |  | ❓ | ignored |
-| `@x` | 1455 (26) | float, int [0.0 … 1147.0] |  | ❓ | ignored |
-| `@y` | 1455 (26) | float, int [-1.0 … 642.0] |  | ❓ | ignored |
+| (element) | 1648 (27) |  |  | ❓ | ignored |
+| `@x` | 1648 (27) | float, int [0.0 … 1922.0] |  | ❓ | ignored |
+| `@y` | 1648 (27) | float, int [-1.0 … 989.0] |  | ❓ | ignored |
 
 ### `pts`
 
-58 uses in 26 projects, in `layout`, `sld`; parents `freeForm`, `customPath`.
+70 uses in 27 projects, in `layout`, `sld`; parents `freeForm`, `customPath`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 58 (26) |  | Freeform outline points (another encoding) | 🟡 | ignored |
+| (element) | 70 (27) |  | Freeform outline points (another encoding) | 🟡 | ignored |
 
 ### `recolor`
 
-2114 uses in 24 projects, in `sld`, `layout`, `master`; parents `pic`.
+2124 uses in 25 projects, in `sld`, `layout`, `master`; parents `pic`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2114 (24) |  |  | ❓ | ignored |
-| `@val` | 1044 (20) | token |  | ❓ | ignored |
-| `@val` = `None` | 1034 (20) |  |  | ❓ | ignored |
+| (element) | 2124 (25) |  |  | ❓ | ignored |
+| `@val` | 1048 (21) | token |  | ❓ | ignored |
+| `@val` = `None` | 1038 (21) |  |  | ❓ | ignored |
 | `@val` = `Custom` | 8 (2) |  |  | ❓ | ignored |
 | `@val` = `Grayscale` | 1 (1) |  |  | ❓ | ignored |
 | `@val` = `Washout` | 1 (1) |  |  | ❓ | ignored |
 
 ### `rect`
 
-1465 uses in 28 projects, in `sld`, `master`, `layout`, `bankSld`; parents `shapeLst`, `panRect`, `crop`.
+1536 uses in 29 projects, in `sld`, `master`, `layout`, `bankSld`; parents `shapeLst`, `panRect`, `crop`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1465 (28) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
-| `@acc` | 908 (26) | bool |  | ❓ | ignored |
-| `@autoFit` | 908 (26) | token |  | ❓ | ignored |
-| `@autoFit` = `none` | 481 (19) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@autoFit` = `def` | 410 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| (element) | 1536 (29) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
+| `@acc` | 949 (27) | bool |  | ❓ | ignored |
+| `@autoFit` | 949 (27) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 497 (20) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@autoFit` = `def` | 435 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@autoFit` = `resize` | 17 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@penAlign`, `<bG>@shine` |  | ❓ | ignored |
-| `@b` | 557 (28) | float, int [0.0 … 1920.0] |  | ❓ | ignored |
-| `@defHorzAlign` | 908 (26) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `c` | 573 (19) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@defHorzAlign` = `l` | 335 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@defHorzOvr` | 28 (25) | token |  | ❓ | ignored |
-| `@editCtx` | 908 (26) | int, token [16.0 … 16.0] |  | ❓ | ignored |
-| `@editCtx` = `Normal` | 905 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@b` | 587 (29) | float, int [0.0 … 1920.0] |  | ❓ | ignored |
+| `@builtInDefaultTextScaleFactor` | 9 (1) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
+| `@defHorzAlign` | 949 (27) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 604 (20) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 345 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzOvr` | 34 (26) | token |  | ❓ | ignored |
+| `@editCtx` | 949 (27) | int, token [16.0 … 16.0] |  | ❓ | ignored |
+| `@editCtx` = `Normal` | 946 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@editCtx` = `16` | 3 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
-| `@g` | 908 (26) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@g` | 949 (27) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@grpId` | 17 (2) | text |  | ❓ | ignored |
-| `@handCur` | 908 (26) | bool |  | ❓ | ignored |
-| `@horzAlign` | 908 (26) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `not` | 448 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@horzAlign` = `c` | 443 (19) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre | ✅ | mapped |
+| `@handCur` | 949 (27) | bool |  | ❓ | ignored |
+| `@horzAlign` | 949 (27) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 474 (20) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre | ✅ | mapped |
+| `@horzAlign` = `not` | 458 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
 | `@horzAlign` = `l` | 17 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@penAlign`, `<bG>@shine` | Left (the default) | ✅ | mapped |
-| `@id` | 908 (26) | int [-1.0 … 24.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 908 (26) | empty, int, token [16.0 … 16.0] | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 829 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
-| `@initState` = `Normal` | 76 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
+| `@id` | 949 (27) | int [-1.0 … 24.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 949 (27) | empty, int, token [16.0 … 16.0] | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 858 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
+| `@initState` = `Normal` | 88 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
 | `@initState` = `16` | 3 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
-| `@l` | 557 (28) | float, int [0.0 … 1280.0] |  | ❓ | ignored |
+| `@l` | 587 (29) | float, int [0.0 … 1280.0] |  | ❓ | ignored |
 | `@margCalcType` | 7 (2) | token |  | ❓ | ignored |
-| `@name` | 908 (26) | text, token | Object name → `name` | ✅ | mapped |
+| `@name` | 949 (27) | text, token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 21 (3) | bool |  | ❓ | ignored |
-| `@parentG` | 214 (11) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@r` | 557 (28) | float, int [0.0 … 2048.0] |  | ❓ | ignored |
-| `@rot` | 908 (26) | float, int [-1.0 … 6.1155014] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 908 (26) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 358 (7) | bool, token |  | ❓ | ignored |
+| `@parentG` | 222 (12) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@r` | 587 (29) | float, int [0.0 … 2048.0] |  | ❓ | ignored |
+| `@rot` | 949 (27) | float, int [-1.0 … 6.1155014] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 949 (27) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 399 (8) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 267 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 113 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `false` | 19 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bG>@shine`, `<bounds>` |  | ❓ | ignored |
 | `@scrollbar` | 21 (3) | bool, token |  | ❓ | ignored |
-| `@shdw` | 908 (26) | bool, token |  | ❓ | ignored |
-| `@shdw` = `false` | 498 (19) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@shdw` = `none` | 410 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@state` | 908 (26) | int [73991.0 … 123655.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@t` | 557 (28) | float, int [0.0 … 568.8889] |  | ❓ | ignored |
-| `@textDir` | 908 (26) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 908 (26) | bool |  | ❓ | ignored |
-| `@typeName` | 908 (26) | empty, text, token |  | ❓ | ignored |
-| `@verG` | 908 (26) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 908 (26) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `m` | 482 (19) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Middle | ✅ | mapped |
-| `@vertAlign` = `not` | 408 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@scrollbar` = `false` | 14 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@scrollbar` = `none` | 7 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` | 949 (27) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 524 (20) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `none` | 425 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@state` | 949 (27) | int [73991.0 … 123655.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@t` | 587 (29) | float, int [0.0 … 568.8889] |  | ❓ | ignored |
+| `@textDir` | 949 (27) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 949 (27) | bool |  | ❓ | ignored |
+| `@typeName` | 949 (27) | empty, text, token |  | ❓ | ignored |
+| `@verG` | 949 (27) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 949 (27) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 508 (20) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Middle | ✅ | mapped |
+| `@vertAlign` = `not` | 423 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
 | `@vertAlign` = `t` | 18 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bounds>`, `<bounds>@b` | Top | ✅ | mapped |
-| `@wrap` | 908 (26) | bool, token |  | ❓ | ignored |
-| `@wrap` = `true` | 498 (19) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@wrap` = `none` | 410 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@zOrder` | 908 (26) | int [0.0 … 49.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@wrap` | 949 (27) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 524 (20) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@wrap` = `none` | 425 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@zOrder` | 949 (27) | int [0.0 … 49.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `rectCallout`
 
@@ -1522,18 +1621,31 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | (element) | 48 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 24 (1) | bool |  | ❓ | ignored |
 | `@autoFit` | 24 (1) | token |  | ❓ | ignored |
+| `@autoFit` = `def` | 22 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@autoFit` = `shrink` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
 | `@defHorzAlign` | 24 (1) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 20 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 4 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
 | `@defTextShadow` | 24 (1) | bool |  | ❓ | ignored |
 | `@editCtx` | 24 (1) | token |  | ❓ | ignored |
+| `@editCtx` = `Normal` | 19 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@editCtx` = `Disabled` | 5 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@g` | 24 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@handCur` | 24 (1) | bool |  | ❓ | ignored |
 | `@horzAlign` | 24 (1) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `not` | 20 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@horzAlign` = `c` | 4 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
 | `@id` | 24 (1) | int [-1.0 … 3.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
 | `@initState` | 24 (1) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 18 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@initState` = `Disabled` | 5 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@initState` = `Normal` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
 | `@name` | 24 (1) | text | Object name → `name` | ✅ | mapped |
 | `@rot` | 24 (1) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
 | `@rtl` | 24 (1) | bool |  | ❓ | ignored |
 | `@shdw` | 24 (1) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 12 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `none` | 12 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@showV` | 24 (1) | bool |  | ❓ | ignored |
 | `@state` | 24 (1) | int [98311.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
 | `@textDir` | 24 (1) | token |  | ❓ | ignored |
@@ -1541,28 +1653,32 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@typeName` | 24 (1) | empty, token |  | ❓ | ignored |
 | `@verG` | 24 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
 | `@vertAlign` | 24 (1) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `not` | 22 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `m` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
 | `@vertexSet` | 24 (1) | bool |  | ❓ | ignored |
 | `@wrap` | 24 (1) | bool, token |  | ❓ | ignored |
+| `@wrap` = `none` | 22 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@wrap` = `true` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
 | `@zOrder` | 24 (1) | int [0.0 … 28.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `reflection`
 
-13750 uses in 28 projects, in `sld`, `layout`, `master`; parents `bG`, `bg`.
+15129 uses in 29 projects, in `sld`, `layout`, `master`; parents `bG`, `bg`, `btnBg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 13750 (28) |  |  | ❓ | ignored |
-| `@type` | 13750 (28) | token |  | ❓ | ignored |
+| (element) | 15129 (29) |  |  | ❓ | ignored |
+| `@type` | 15129 (29) | token |  | ❓ | ignored |
 
 ### `resize`
 
-19318 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `linePath`, `feedBackBtn`, `btnPh`, … 38 more.
+21043 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `btnPh`, `feedBackBtn`, `linePath`, … 44 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 19318 (28) |  |  | ❓ | ignored |
-| `@fontNm` | 19318 (28) | empty, text, token |  | ❓ | ignored |
-| `@fontSz` | 19318 (28) | float, int [0.0 … 66.0] |  | ❓ | ignored |
+| (element) | 21043 (29) |  |  | ❓ | ignored |
+| `@fontNm` | 21043 (29) | empty, text, token |  | ❓ | ignored |
+| `@fontSz` | 21043 (29) | float, int [0.0 … 66.0] |  | ❓ | ignored |
 
 ### `rightBorder`
 
@@ -1590,92 +1706,96 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `rot3d`
 
-5929 uses in 28 projects, in `layout`, `sld`, `master`; parents `bG`, `bg`.
+6572 uses in 29 projects, in `layout`, `sld`, `master`; parents `bG`, `bg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5929 (28) |  |  | ❓ | ignored |
-| `@dist` | 5929 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@flat` | 5929 (28) | bool |  | ❓ | ignored |
-| `@pers` | 5929 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@x` | 5929 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@y` | 5929 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@z` | 5929 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 6572 (29) |  |  | ❓ | ignored |
+| `@dist` | 6572 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@flat` | 6572 (29) | bool |  | ❓ | ignored |
+| `@pers` | 6572 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@x` | 6572 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@y` | 6572 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@z` | 6572 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `rotationPoint`
 
-22682 uses in 28 projects, in `sld`, `layout`, `master`; parents `dialData`.
+24573 uses in 29 projects, in `sld`, `layout`, `master`; parents `dialData`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22682 (28) |  |  | ❓ | ignored |
-| `@xOffset` | 22682 (28) | float, int [0.0 … 422.005249] |  | ❓ | ignored |
-| `@yOffset` | 22682 (28) | float, int [-234.178284 … 95.72992] |  | ❓ | ignored |
+| (element) | 24573 (29) |  |  | ❓ | ignored |
+| `@xOffset` | 24573 (29) | float, int [0.0 … 422.005249] |  | ❓ | ignored |
+| `@yOffset` | 24573 (29) | float, int [-234.178284 … 95.72992] |  | ❓ | ignored |
 
 ### `roundRect`
 
-7939 uses in 27 projects, in `sld`, `master`, `layout`; parents `shapeLst`, `prstGeom`.
+8021 uses in 28 projects, in `sld`, `master`, `layout`; parents `shapeLst`, `prstGeom`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7939 (27) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
-| `@acc` | 3987 (27) | bool |  | ❓ | ignored |
-| `@autoFit` | 3987 (27) | token |  | ❓ | ignored |
-| `@autoFit` = `none` | 2303 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@autoFit` = `def` | 1436 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@autoFit` = `resize` | 247 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| (element) | 8021 (28) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
+| `@acc` | 4028 (28) | bool |  | ❓ | ignored |
+| `@autoFit` | 4028 (28) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 2309 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@autoFit` = `def` | 1462 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@autoFit` = `resize` | 256 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@autoFit` = `shrink` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
-| `@builtInDefaultTextScaleFactor` | 34 (1) | float [1.3333333 … 1.3333333] |  | ❓ | ignored |
-| `@defHorzAlign` | 3987 (27) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `c` | 2880 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@defHorzAlign` = `l` | 1107 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@builtInDefaultTextScaleFactor` | 35 (2) | float [1.3333333 … 1.3333334] |  | ❓ | ignored |
+| `@defHorzAlign` | 4028 (28) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 2891 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 1137 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@defHorzOvr` | 611 (2) | token |  | ❓ | ignored |
-| `@editCtx` | 3987 (27) | token |  | ❓ | ignored |
-| `@editCtx` = `Normal` | 3980 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzOvr` = `c` | 505 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzOvr` = `l` | 106 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@editCtx` | 4028 (28) | token |  | ❓ | ignored |
+| `@editCtx` = `Normal` | 4021 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@editCtx` = `Disabled` | 7 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | ignored |
-| `@g` | 3987 (27) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@g` | 4028 (28) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@grpId` | 588 (2) | text |  | ❓ | ignored |
-| `@handCur` | 3987 (27) | bool |  | ❓ | ignored |
-| `@horzAlign` | 3987 (27) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `c` | 3003 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre | ✅ | mapped |
-| `@horzAlign` = `not` | 899 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@handCur` | 4028 (28) | bool |  | ❓ | ignored |
+| `@horzAlign` | 4028 (28) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 3014 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre | ✅ | mapped |
+| `@horzAlign` = `not` | 929 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
 | `@horzAlign` = `l` | 85 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Left (the default) | ✅ | mapped |
-| `@id` | 3987 (27) | int [-1.0 … 10.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 3987 (27) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 3557 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
-| `@initState` = `Normal` | 364 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
+| `@id` | 4028 (28) | int [-1.0 … 10.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 4028 (28) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 3591 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
+| `@initState` = `Normal` | 371 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
 | `@initState` = `Hidden` | 59 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Hidden | ✅ | mapped |
 | `@initState` = `Disabled` | 7 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` | Disabled | ✅ | mapped |
 | `@margCalcType` | 1 (1) | token |  | ❓ | ignored |
-| `@name` | 3987 (27) | text, token | Object name → `name` | ✅ | mapped |
+| `@name` | 4028 (28) | text, token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 81 (3) | bool |  | ❓ | ignored |
 | `@opac` | 1 (1) | int [100.0 … 100.0] |  | ❓ | ignored |
-| `@parentG` | 1956 (5) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@radius` | 3952 (27) | float [0.013888889 … 0.5] |  | ❓ | ignored |
-| `@rot` | 3987 (27) | int [-1.0 … 0.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 3987 (27) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 806 (7) | bool, token |  | ❓ | ignored |
-| `@scrollOverflow` = `none` | 764 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@scrollOverflow` = `false` | 34 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bG>@shine`, `<bounds>` |  | ❓ | ignored |
+| `@parentG` | 1965 (6) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@radius` | 3993 (28) | float [0.013888889 … 0.5] |  | ❓ | ignored |
+| `@rot` | 4028 (28) | int [-1.0 … 0.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 4028 (28) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 847 (8) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 772 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `false` | 67 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@scrollOverflow` = `true` | 8 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bG>@shine`, `<bounds>` |  | ❓ | ignored |
 | `@scrollbar` | 81 (3) | bool, token |  | ❓ | ignored |
-| `@shdw` | 3987 (27) | bool, token |  | ❓ | ignored |
-| `@shdw` = `false` | 2714 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@shdw` = `none` | 1273 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@state` | 3987 (27) | int [58119.0 … 123687.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 3987 (27) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 3987 (27) | bool |  | ❓ | ignored |
-| `@typeName` | 3987 (27) | empty, int, text, token [1.0 … 15.0] |  | ❓ | ignored |
-| `@verG` | 3987 (27) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 3987 (27) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `m` | 2693 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Middle | ✅ | mapped |
-| `@vertAlign` = `not` | 1273 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@scrollbar` = `false` | 77 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollbar` = `none` | 4 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` | 4028 (28) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 2725 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `none` | 1303 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@state` | 4028 (28) | int [58119.0 … 123687.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 4028 (28) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 4028 (28) | bool |  | ❓ | ignored |
+| `@typeName` | 4028 (28) | empty, int, text, token [1.0 … 15.0] |  | ❓ | ignored |
+| `@verG` | 4028 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 4028 (28) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 2704 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Middle | ✅ | mapped |
+| `@vertAlign` = `not` | 1303 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
 | `@vertAlign` = `t` | 21 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Top | ✅ | mapped |
-| `@vertexSet` | 3952 (27) | bool |  | ❓ | ignored |
-| `@wrap` | 3987 (27) | bool, token |  | ❓ | ignored |
-| `@wrap` = `true` | 2714 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@wrap` = `none` | 1273 (27) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@zOrder` | 3987 (27) | int [0.0 … 59.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@vertexSet` | 3993 (28) | bool |  | ❓ | ignored |
+| `@wrap` | 4028 (28) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 2725 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@wrap` = `none` | 1303 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@zOrder` | 4028 (28) | int [0.0 … 59.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `roundRectCallout`
 
@@ -1706,6 +1826,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@rtl` | 19 (5) | bool |  | ❓ | ignored |
 | `@scrollOverflow` | 7 (3) | token |  | ❓ | ignored |
 | `@shdw` | 19 (5) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 13 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `none` | 6 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | ignored |
 | `@showV` | 19 (5) | bool |  | ❓ | ignored |
 | `@state` | 19 (5) | int [73991.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
 | `@textDir` | 19 (5) | token |  | ❓ | ignored |
@@ -1740,64 +1862,66 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `satMod`
 
-45334 uses in 6 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `clr`.
+54787 uses in 7 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `clr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 45334 (6) |  |  | ❓ | ignored |
-| `@val` | 45334 (6) | int [103000.0 … 175000.0] |  | ❓ | ignored |
+| (element) | 54787 (7) |  |  | ❓ | ignored |
+| `@val` | 54787 (7) | int [103000.0 … 175000.0] |  | ❓ | ignored |
 
 ### `schemeClr`
 
-72991 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `clr`, `foreClr`, `themeColor`, `fillColor`, `foreCol`, `lnkCol`.
+85451 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `clr`, `foreClr`, `themeColor`, `fillColor`, `foreCol`, `lnkCol`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 72991 (28) |  | Colour from the master's palette (`clrLst`) | ✅ | mapped |
-| `@val` | 72991 (28) | token | Palette slot (`tx1`/`bg1`/`tx2`/`bg2` alias `dk1`/`lt1`/`dk2`/`lt2`) | ✅ | mapped |
-| `@val` = `accent1` | 55940 (28) |  | Palette slot | ✅ | mapped |
-| `@val` = `lt1` | 10482 (28) |  | Palette slot | ✅ | mapped |
-| `@val` = `dk1` | 5012 (28) |  | Palette slot | ✅ | mapped |
-| `@val` = `accent5` | 403 (27) |  | Palette slot | ✅ | mapped |
-| `@val` = `control1` | 310 (3) |  | Palette slot | ✅ | mapped |
-| `@val` = `accent2` | 290 (12) |  | Palette slot | ✅ | mapped |
-| `@val` = `accent3` | 182 (14) |  | Palette slot | ✅ | mapped |
-| `@val` = `custom1` | 130 (15) |  | Palette slot | ✅ | mapped |
-| `@val` = `dk2` | 126 (6) |  | Palette slot | ✅ | mapped |
-| `@val` = `hlink` | 44 (2) |  | Palette slot | ✅ | mapped |
-| `@val` = `accent4` | 43 (6) |  | Palette slot | ✅ | mapped |
+| (element) | 85451 (29) |  | Colour from the master's palette (`clrLst`) | ✅ | mapped |
+| `@val` | 85451 (29) | token | Palette slot (`tx1`/`bg1`/`tx2`/`bg2` alias `dk1`/`lt1`/`dk2`/`lt2`) | ✅ | mapped |
+| `@val` = `accent1` | 66478 (29) |  | Palette slot | ✅ | mapped |
+| `@val` = `lt1` | 11186 (29) |  | Palette slot | ✅ | mapped |
+| `@val` = `dk1` | 6031 (29) |  | Palette slot | ✅ | mapped |
+| `@val` = `accent5` | 428 (28) |  | Palette slot | ✅ | mapped |
+| `@val` = `control1` | 319 (4) |  | Palette slot | ✅ | mapped |
+| `@val` = `accent2` | 317 (13) |  | Palette slot | ✅ | mapped |
+| `@val` = `accent3` | 197 (15) |  | Palette slot | ✅ | mapped |
+| `@val` = `dk2` | 155 (7) |  | Palette slot | ✅ | mapped |
+| `@val` = `custom1` | 138 (16) |  | Palette slot | ✅ | mapped |
+| `@val` = `lt2` | 73 (6) |  | Palette slot | ✅ | mapped |
+| `@val` = `hlink` | 57 (3) |  | Palette slot | ✅ | mapped |
+| `@val` = `accent4` | 47 (7) |  | Palette slot | ✅ | mapped |
 | `@val` = `accent6` | 19 (7) |  | Palette slot | ✅ | mapped |
-| `@val` = `lt2` | 8 (5) |  | Palette slot | ✅ | mapped |
-| `@val` = `correct` | 2 (1) |  | Palette slot | ✅ | mapped |
+| `@val` = `correct` | 3 (2) |  | Palette slot | ✅ | mapped |
+| `@val` = `custom2` | 2 (1) |  |  | ❓ | unreviewed |
+| `@val` = `incorrect` | 1 (1) |  |  | ❓ | unreviewed |
 
 ### `shade`
 
-657 uses in 28 projects, in `sld`, `layout`, `defStyles`, `master`; parents `clr`.
+763 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `clr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 657 (28) |  |  | ❓ | ignored |
-| `@val` | 657 (28) | int [50000.0 … 100000.0] |  | ❓ | ignored |
+| (element) | 763 (29) |  |  | ❓ | ignored |
+| `@val` | 763 (29) | int [50000.0 … 100000.0] |  | ❓ | ignored |
 
 ### `shapeLst`
 
-9942 uses in 28 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `radioShapeState`, `layout`, `sldLayer`, `sld`, `feedBackLayer`, … 4 more.
+10961 uses in 29 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `radioShapeState`, `layout`, `sldLayer`, `sld`, `feedBackLayer`, … 4 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9942 (28) |  | Objects of a slide, layer, state copy, master or layout, in stored order; drawn by group tree and `zOrder` (at most the object limit per surface) | ✅ | mapped |
+| (element) | 10961 (29) |  | Objects of a slide, layer, state copy, master or layout, in stored order; drawn by group tree and `zOrder` (at most the object limit per surface) | ✅ | mapped |
 
 ### `shdw`
 
-25971 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `btnBg`, `defStyle`.
+28299 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `btnBg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 25971 (28) |  |  | ❓ | ignored |
-| `@angle` | 25971 (28) | float, int, unset [-3.4028234700000002e+38 … 270.0] |  | ❓ | ignored |
-| `@blur` | 25971 (28) | float, int, unset [-3.4028234700000002e+38 … 25.0] |  | ❓ | ignored |
-| `@dist` | 25971 (28) | float, int, unset [-3.4028234700000002e+38 … 10.0] |  | ❓ | ignored |
-| `@sz` | 25971 (28) | float, int, unset [-3.4028234700000002e+38 … 102.0] |  | ❓ | ignored |
+| (element) | 28299 (29) |  |  | ❓ | ignored |
+| `@angle` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 270.0] |  | ❓ | ignored |
+| `@blur` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 25.0] |  | ❓ | ignored |
+| `@dist` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 10.0] |  | ❓ | ignored |
+| `@sz` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 102.0] |  | ❓ | ignored |
 
 ### `slider`
 
@@ -1825,6 +1949,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` | 57 (4) | token |  | ❓ | ignored |
 | `@state` | 57 (4) | int [32775.0 … 111367.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
 | `@style` | 57 (4) | token | Editor style preset | ❓ | ignored |
+| `@style` = `def` | 46 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@style` = `style7` | 6 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@style` = `style4` | 4 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@style` = `style5` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
 | `@textDir` | 57 (4) | token |  | ❓ | ignored |
 | `@thumbH` | 4 (3) | float, int [0.454545468 … 1.0] |  | ❓ | ignored |
 | `@timeManagerVisibilityLocked` | 57 (4) | bool |  | ❓ | ignored |
@@ -1839,94 +1967,249 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `sndProps`
 
-624 uses in 9 projects, in `sld`, `layout`; parents `sound`, `tts`.
+630 uses in 10 projects, in `sld`, `layout`; parents `sound`, `tts`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 624 (9) |  | Audio settings | ✅ | mapped |
-| `@advMode` | 624 (9) | token |  | ❓ | ignored |
-| `@advMode` = `auto` | 468 (6) |  |  | ❓ | ignored |
-| `@advMode` = `user` | 156 (5) |  |  | ❓ | ignored |
+| (element) | 630 (10) |  | Audio settings | ✅ | mapped |
+| `@advMode` | 630 (10) | token |  | ❓ | ignored |
+| `@advMode` = `auto` | 470 (7) |  |  | ❓ | ignored |
+| `@advMode` = `user` | 160 (6) |  |  | ❓ | ignored |
 | `@ccG` | 141 (1) | guid |  | ❓ | ignored |
 | `@compressOnPublish` | 156 (1) | bool |  | ❓ | ignored |
-| `@loop` | 624 (9) | bool |  | ❓ | ignored |
-| `@mute` | 624 (9) | bool |  | ❓ | ignored |
-| `@playAll` | 624 (9) | bool |  | ❓ | ignored |
-| `@volume` | 624 (9) | int [50.0 … 50.0] | Volume 0–100 → `volume` | ✅ | mapped |
+| `@loop` | 630 (10) | bool |  | ❓ | ignored |
+| `@mute` | 630 (10) | bool |  | ❓ | ignored |
+| `@playAll` | 630 (10) | bool |  | ❓ | ignored |
+| `@volume` | 630 (10) | int [50.0 … 50.0] | Volume 0–100 → `volume` | ✅ | mapped |
+
+### `snipDiagCorner`
+
+140 uses in 1 projects, in `sld`; parents `prstGeom`, `shapeLst`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 140 (1) |  | Rectangle with two opposite corners cut (`snip2DiagRect`) → `shape` | ✅ | mapped |
+| `@acc` | 70 (1) | bool |  | ❓ | ignored |
+| `@autoFit` | 70 (1) | token |  | ❓ | unreviewed |
+| `@autoFit` = `none` | 52 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 17 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@autoFit` = `resize` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@defHorzAlign` | 70 (1) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 56 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 14 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzOvr` | 9 (1) | token |  | ❓ | ignored |
+| `@defHorzOvr` = `l` | 8 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@defHorzOvr` = `c` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@editCtx` | 70 (1) | token |  | ❓ | ignored |
+| `@g` | 70 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 70 (1) | bool |  | ❓ | ignored |
+| `@horzAlign` | 70 (1) | token | Text alignment used when the paragraphs and their text style set none | ✅ | mapped |
+| `@horzAlign` = `c` | 60 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@horzAlign` = `l` | 6 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 4 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@id` | 70 (1) | int [-1.0 … 3.0] |  | ❓ | unreviewed |
+| `@initState` | 70 (1) | empty, token |  | ❓ | unreviewed |
+| `@initState` = `` | 58 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@initState` = `Normal` | 12 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@l` | 70 (1) | int [0.0 … 0.0] |  | ❓ | unreviewed |
+| `@name` | 70 (1) | text |  | ❓ | unreviewed |
+| `@r` | 70 (1) | float [0.074257426 … 0.16666667] |  | ❓ | unreviewed |
+| `@rot` | 70 (1) | int [-1.0 … -1.0] |  | ❓ | unreviewed |
+| `@rtl` | 70 (1) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 70 (1) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 57 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `false` | 5 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@shdw` | 70 (1) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 56 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `none` | 14 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@state` | 70 (1) | int [98311.0 … 107271.0] |  | ❓ | unreviewed |
+| `@textDir` | 70 (1) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 70 (1) | bool |  | ❓ | ignored |
+| `@typeName` | 70 (1) | empty, token |  | ❓ | ignored |
+| `@verG` | 70 (1) | guid |  | ❓ | ignored |
+| `@vertAlign` | 70 (1) | token |  | ❓ | unreviewed |
+| `@vertAlign` = `m` | 50 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 12 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `t` | 8 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@vertexSet` | 70 (1) | bool |  | ❓ | ignored |
+| `@wrap` | 70 (1) | bool, token |  | ❓ | unreviewed |
+| `@wrap` = `true` | 56 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@wrap` = `none` | 14 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@zOrder` | 70 (1) | int [0.0 … 13.0] |  | ❓ | unreviewed |
+
+### `snipSameSideCorner`
+
+92 uses in 1 projects, in `sld`, `master`; parents `prstGeom`, `shapeLst`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 92 (1) |  | Rectangle with two corners on one side cut (`snip2SameRect`) → `shape` | ✅ | mapped |
+| `@acc` | 46 (1) | bool |  | ❓ | ignored |
+| `@autoFit` | 46 (1) | token |  | ❓ | unreviewed |
+| `@autoFit` = `none` | 36 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 10 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` | 46 (1) | token |  | ❓ | ignored |
+| `@editCtx` | 46 (1) | token |  | ❓ | ignored |
+| `@editCtx` = `Normal` | 35 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@editCtx` = `Disabled` | 11 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@g` | 46 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 46 (1) | bool |  | ❓ | ignored |
+| `@horzAlign` | 46 (1) | token | Text alignment used when the paragraphs and their text style set none | ✅ | mapped |
+| `@id` | 46 (1) | int [-1.0 … 3.0] |  | ❓ | unreviewed |
+| `@initState` | 46 (1) | empty, token |  | ❓ | unreviewed |
+| `@initState` = `` | 35 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@initState` = `Disabled` | 11 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@l` | 46 (1) | int [0.0 … 0.0] |  | ❓ | unreviewed |
+| `@name` | 46 (1) | text |  | ❓ | unreviewed |
+| `@r` | 46 (1) | float [0.16666667 … 0.16666667] |  | ❓ | unreviewed |
+| `@rot` | 46 (1) | int [-1.0 … -1.0] |  | ❓ | unreviewed |
+| `@rtl` | 46 (1) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 46 (1) | bool |  | ❓ | ignored |
+| `@shdw` | 46 (1) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 36 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `none` | 10 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@state` | 46 (1) | int [98311.0 … 107303.0] |  | ❓ | unreviewed |
+| `@textDir` | 46 (1) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 46 (1) | bool |  | ❓ | ignored |
+| `@typeName` | 46 (1) | empty, text |  | ❓ | ignored |
+| `@verG` | 46 (1) | guid |  | ❓ | ignored |
+| `@vertAlign` | 46 (1) | token |  | ❓ | unreviewed |
+| `@vertAlign` = `m` | 36 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 10 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertexSet` | 46 (1) | bool |  | ❓ | ignored |
+| `@wrap` | 46 (1) | bool, token |  | ❓ | unreviewed |
+| `@wrap` = `true` | 36 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@wrap` = `none` | 10 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@zOrder` | 46 (1) | int [0.0 … 19.0] |  | ❓ | unreviewed |
+
+### `snipSingleCorner`
+
+434 uses in 1 projects, in `sld`, `layout`; parents `prstGeom`, `shapeLst`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 434 (1) |  | Rectangle with one corner cut (`snip1Rect`) → `shape` | ✅ | mapped |
+| `@acc` | 217 (1) | bool |  | ❓ | ignored |
+| `@autoFit` | 217 (1) | token |  | ❓ | unreviewed |
+| `@autoFit` = `none` | 160 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 57 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@corner` | 217 (1) | float [0.07730658 … 0.32142857] |  | ❓ | ignored |
+| `@defHorzAlign` | 217 (1) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 155 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 62 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzOvr` | 76 (1) | token |  | ❓ | ignored |
+| `@defHorzOvr` = `l` | 43 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@defHorzOvr` = `c` | 33 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@editCtx` | 217 (1) | token |  | ❓ | ignored |
+| `@g` | 217 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 217 (1) | bool |  | ❓ | ignored |
+| `@horzAlign` | 217 (1) | token | Text alignment used when the paragraphs and their text style set none | ✅ | mapped |
+| `@horzAlign` = `c` | 139 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 50 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@horzAlign` = `l` | 28 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@id` | 217 (1) | int [-1.0 … 7.0] |  | ❓ | unreviewed |
+| `@initState` | 217 (1) | empty, token |  | ❓ | unreviewed |
+| `@initState` = `` | 164 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@initState` = `Normal` | 53 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@name` | 217 (1) | text |  | ❓ | unreviewed |
+| `@parentG` | 4 (1) | guid |  | ❓ | unreviewed |
+| `@rot` | 217 (1) | int [-1.0 … 180.0] |  | ❓ | unreviewed |
+| `@rtl` | 217 (1) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 217 (1) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 183 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 34 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` | 217 (1) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 161 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `none` | 56 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@state` | 217 (1) | int [74503.0 … 107271.0] |  | ❓ | unreviewed |
+| `@textDir` | 217 (1) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 217 (1) | bool |  | ❓ | ignored |
+| `@typeName` | 217 (1) | empty, text, token |  | ❓ | ignored |
+| `@verG` | 217 (1) | guid |  | ❓ | ignored |
+| `@vertAlign` | 217 (1) | token |  | ❓ | unreviewed |
+| `@vertAlign` = `m` | 136 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 44 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `t` | 37 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertexSet` | 217 (1) | bool |  | ❓ | ignored |
+| `@wrap` | 217 (1) | bool, token |  | ❓ | unreviewed |
+| `@wrap` = `true` | 161 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@wrap` = `none` | 56 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@zOrder` | 217 (1) | int [0.0 … 22.0] |  | ❓ | unreviewed |
 
 ### `softEdge`
 
-13750 uses in 28 projects, in `sld`, `layout`, `master`; parents `bG`, `bg`.
+15129 uses in 29 projects, in `sld`, `layout`, `master`; parents `bG`, `bg`, `btnBg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 13750 (28) |  |  | ❓ | ignored |
-| `@spread` | 13750 (28) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@type` | 13750 (28) | token |  | ❓ | ignored |
+| (element) | 15129 (29) |  |  | ❓ | ignored |
+| `@spread` | 15129 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@type` | 15129 (29) | token |  | ❓ | ignored |
 
 ### `solidFill`
 
-11569 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `btnBg`, `defStyle`.
+12804 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `bg`, `btnBg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 11569 (28) |  | Solid fill colour → `fill` | ✅ | mapped |
+| (element) | 12804 (29) |  | Solid fill colour → `fill` | ✅ | mapped |
 
 ### `solidLine`
 
-4134 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `btnBg`, `bg`, `defStyle`.
+4595 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`; parents `bG`, `btnBg`, `bg`, `defStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4134 (28) |  | Outline colour → `outline` | ✅ | mapped |
+| (element) | 4595 (29) |  | Outline colour → `outline` | ✅ | mapped |
 
 ### `sound`
 
-568 uses in 7 projects, in `sld`, `layout`; parents `shapeLst`.
+570 uses in 8 projects, in `sld`, `layout`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 568 (7) |  | Audio, or text-to-speech audio → `audio` (autoplay) | ✅ | mapped |
-| `@acc` | 568 (7) | bool |  | ❓ | ignored |
-| `@assetG` | 568 (7) | guid | Media library entry | ✅ | parsed |
-| `@editCtx` | 568 (7) | token |  | ❓ | ignored |
-| `@g` | 568 (7) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 568 (7) | bool |  | ❓ | ignored |
-| `@id` | 568 (7) | int [-1.0 … 3.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 568 (7) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@name` | 568 (7) | token | Object name → `name` | ✅ | mapped |
-| `@rot` | 568 (7) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@state` | 568 (7) | int [106503.0 … 107015.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@timeManagerVisibilityLocked` | 568 (7) | bool |  | ❓ | ignored |
-| `@typeName` | 568 (7) | empty, text, token |  | ❓ | ignored |
-| `@verG` | 568 (7) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@zOrder` | 568 (7) | int [0.0 … 60.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| (element) | 570 (8) |  | Audio, or text-to-speech audio → `audio` (autoplay) | ✅ | mapped |
+| `@acc` | 570 (8) | bool |  | ❓ | ignored |
+| `@assetG` | 570 (8) | guid | Media library entry | ✅ | parsed |
+| `@editCtx` | 570 (8) | token |  | ❓ | ignored |
+| `@g` | 570 (8) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 570 (8) | bool |  | ❓ | ignored |
+| `@id` | 570 (8) | int [-1.0 … 3.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 570 (8) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@name` | 570 (8) | token | Object name → `name` | ✅ | mapped |
+| `@rot` | 570 (8) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@state` | 570 (8) | int [106503.0 … 107015.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@timeManagerVisibilityLocked` | 570 (8) | bool |  | ❓ | ignored |
+| `@typeName` | 570 (8) | empty, text, token |  | ❓ | ignored |
+| `@verG` | 570 (8) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@zOrder` | 570 (8) | int [0.0 … 60.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `sourceRect`
 
-2114 uses in 24 projects, in `sld`, `layout`, `master`; parents `picFormat`, `picFill`.
+2124 uses in 25 projects, in `sld`, `layout`, `master`; parents `picFormat`, `picFill`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2114 (24) |  |  | ❓ | ignored |
-| `@b` | 2114 (24) | int [0.0 … 512.0] |  | ❓ | ignored |
-| `@l` | 2114 (24) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@r` | 2114 (24) | int [0.0 … 512.0] |  | ❓ | ignored |
-| `@t` | 2114 (24) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 2124 (25) |  |  | ❓ | ignored |
+| `@b` | 2124 (25) | int [0.0 … 512.0] |  | ❓ | ignored |
+| `@l` | 2124 (25) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@r` | 2124 (25) | int [0.0 … 512.0] |  | ❓ | ignored |
+| `@t` | 2124 (25) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `srgbClr`
 
-46629 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `clr`, `foreClr`, `themeColor`, `accent1`, `accent2`, `accent3`, … 16 more.
+51187 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `clr`, `foreClr`, `themeColor`, `accent1`, `accent2`, `accent3`, … 18 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 46629 (28) |  | RGB colour | ✅ | mapped |
-| `@state` | 35 (26) | int [1.0 … 2.0] | Colour picker state | ❓ | ignored |
-| `@type` | 35 (26) | token | Colour picker state | ❓ | ignored |
-| `@type` = `Accent1` | 19 (19) | with `@state` | Colour picker state | ❓ | ignored |
-| `@type` = `None` | 13 (9) | with `@state` | Colour picker state | ❓ | ignored |
+| (element) | 51187 (29) |  | RGB colour | ✅ | mapped |
+| `@state` | 39 (27) | int [1.0 … 2.0] | Colour picker state | ❓ | ignored |
+| `@type` | 39 (27) | token | Colour picker state | ❓ | ignored |
+| `@type` = `Accent1` | 22 (20) | with `@state` | Colour picker state | ❓ | ignored |
+| `@type` = `None` | 14 (10) | with `@state` | Colour picker state | ❓ | ignored |
 | `@type` = `Accent2` | 3 (3) | with `@state` | Colour picker state | ❓ | ignored |
-| `@val` | 46629 (28) | color, empty, float, int, token [0.0 … 3.43e+50] | Hex colour | ✅ | mapped |
+| `@val` | 51187 (29) | color, empty, float, int, token [0.0 … 3.43e+50] | Hex colour | ✅ | mapped |
 
 ### `star`
 
@@ -1937,11 +2220,17 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | (element) | 444 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 222 (2) | bool |  | ❓ | ignored |
 | `@autoFit` | 222 (2) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@defHorzAlign` | 222 (2) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@editCtx` | 222 (2) | text, token |  | ❓ | ignored |
 | `@g` | 222 (2) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@handCur` | 222 (2) | bool |  | ❓ | ignored |
 | `@horzAlign` | 222 (2) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
 | `@id` | 222 (2) | int [-1.0 … 4.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
 | `@initState` | 222 (2) | empty, text, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
 | `@name` | 222 (2) | token | Object name → `name` | ✅ | mapped |
@@ -1951,43 +2240,49 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@rot` | 222 (2) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
 | `@rtl` | 222 (2) | bool |  | ❓ | ignored |
 | `@shdw` | 222 (2) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `none` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@state` | 222 (2) | int [74503.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
 | `@textDir` | 222 (2) | token |  | ❓ | ignored |
 | `@timeManagerVisibilityLocked` | 222 (2) | bool |  | ❓ | ignored |
 | `@typeName` | 222 (2) | empty, text |  | ❓ | ignored |
 | `@verG` | 222 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
 | `@vertAlign` | 222 (2) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
 | `@vertexSet` | 222 (2) | bool |  | ❓ | ignored |
 | `@wrap` | 222 (2) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@wrap` = `none` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
 | `@zOrder` | 222 (2) | int [0.0 … 29.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `stop`
 
-45424 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `stops`.
+54899 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `stops`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 45424 (28) |  | One stop; its colour is read | 🟡 | mapped |
-| `@g` | 45424 (28) | guid | Stop id | 🟡 | ignored |
-| `@pos` | 45424 (28) | int [0.0 … 100.0] |  | ❓ | ignored |
-| `@verG` | 45424 (28) | guid |  | ❓ | ignored |
+| (element) | 54899 (29) |  | One stop; its colour is read | 🟡 | mapped |
+| `@g` | 54899 (29) | guid | Stop id | 🟡 | ignored |
+| `@pos` | 54899 (29) | int [0.0 … 100.0] |  | ❓ | ignored |
+| `@verG` | 54899 (29) | guid |  | ❓ | ignored |
 
 ### `stops`
 
-26248 uses in 28 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `gradOvrlyFill`, `gradFill`, `gradLine`.
+29411 uses in 29 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `gradOvrlyFill`, `gradFill`, `gradLine`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26248 (28) |  | Gradient stops | 🟡 | mapped |
+| (element) | 29411 (29) |  | Gradient stops | 🟡 | mapped |
 
 ### `str`
 
-10886 uses in 7 projects, in `sld`, `layout`, `master`; parents `val`.
+12792 uses in 8 projects, in `sld`, `layout`, `master`; parents `val`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 10886 (7) |  |  | ❓ | ignored |
-| (text) | 10886 (7) | text, token |  | ❓ | ignored |
+| (element) | 12792 (8) |  |  | ❓ | ignored |
+| (text) | 12792 (8) | text, token |  | ❓ | ignored |
 
 ### `style`
 
@@ -1998,15 +2293,41 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | (element) | 267 (2) |  | Table cell style → cell fill, edges, margins and vertical alignment | ✅ | mapped |
 | `@verticalAlign` | 123 (1) | token | Cell vertical alignment (`Top`, `Middle`, `Bottom`) → `valign` | ✅ | mapped |
 
-### `sz`
+### `svgimage`
 
-22424 uses in 28 projects, in `sld`, `layout`, `master`, `story`, … 2 more; parents `val`, `state`, `radioShapeState`, `layout`, `sldLayer`, `sld`, … 9 more.
+87 uses in 1 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22424 (28) |  | Size: project setting 15 → `slide_size` | ✅ | mapped |
-| `@h` | 22424 (28) | int [0.0 … 1080.0] | Height in pixels | ✅ | mapped |
-| `@w` | 22424 (28) | int [0.0 … 1920.0] | Width in pixels | ✅ | mapped |
+| (element) | 87 (1) |  | An SVG picture placed on the slide → `image` (the file through the media library) | ✅ | mapped |
+| `@acc` | 87 (1) | bool |  | ❓ | ignored |
+| `@assetG` | 87 (1) | guid | The picture's media library asset | ✅ | mapped |
+| `@editCtx` | 87 (1) | token |  | ❓ | ignored |
+| `@g` | 87 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 87 (1) | bool |  | ❓ | ignored |
+| `@id` | 87 (1) | int [-1.0 … 4.0] |  | ❓ | unreviewed |
+| `@initState` | 87 (1) | empty, token |  | ❓ | unreviewed |
+| `@initState` = `` | 69 (1) |  |  | ❓ | unreviewed |
+| `@initState` = `Normal` | 18 (1) |  |  | ❓ | unreviewed |
+| `@name` | 87 (1) | text, token |  | ❓ | unreviewed |
+| `@parentG` | 10 (1) | guid |  | ❓ | unreviewed |
+| `@rot` | 87 (1) | int [-1.0 … -1.0] |  | ❓ | unreviewed |
+| `@state` | 87 (1) | int [73799.0 … 107351.0] |  | ❓ | unreviewed |
+| `@timeManagerVisibilityLocked` | 87 (1) | bool |  | ❓ | ignored |
+| `@typeName` | 87 (1) | empty, text, token |  | ❓ | ignored |
+| `@useFileName` | 87 (1) | bool |  | ❓ | ignored |
+| `@verG` | 87 (1) | guid |  | ❓ | ignored |
+| `@zOrder` | 87 (1) | int [0.0 … 8.0] |  | ❓ | unreviewed |
+
+### `sz`
+
+25434 uses in 29 projects, in `sld`, `layout`, `master`, `story`, … 2 more; parents `val`, `state`, `radioShapeState`, `layout`, `sldLayer`, `sld`, … 9 more.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 25434 (29) |  | Size: project setting 15 → `slide_size` | ✅ | mapped |
+| `@h` | 25434 (29) | int [0.0 … 1080.0] | Height in pixels | ✅ | mapped |
+| `@w` | 25434 (29) | int [0.0 … 1921.0] | Width in pixels | ✅ | mapped |
 
 ### `table`
 
@@ -2090,73 +2411,73 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `text`
 
-18071 uses in 28 projects, in `sld`, `layout`, `master`; parents `state`, `textBox`, `radioShapeState`, `linePath`, `p`, `roundRect`, … 21 more.
+19744 uses in 29 projects, in `sld`, `layout`, `master`; parents `state`, `textBox`, `radioShapeState`, `linePath`, `p`, `roundRect`, … 25 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 18071 (28) |  | Rich text as an escaped `Document` (see text.md); the census merges it with the state-level `text` | ✅ | mapped |
-| (text) | 9815 (28) | float, path, text, token, xml [60.0 … 60.0] | Escaped XML document | ✅ | mapped |
+| (element) | 19744 (29) |  | Rich text as an escaped `Document` (see text.md); the census merges it with the state-level `text` | ✅ | mapped |
+| (text) | 10635 (29) | float, path, text, token, xml [60.0 … 60.0] | Escaped XML document | ✅ | mapped |
 
 ### `textBox`
 
-2757 uses in 28 projects, in `sld`, `layout`, `master`; parents `shapeLst`.
+2849 uses in 29 projects, in `sld`, `layout`, `master`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2757 (28) |  | Text box → `text` object | ✅ | mapped |
-| `@acc` | 2757 (28) | bool |  | ❓ | ignored |
-| `@autoFit` | 2757 (28) | token |  | ❓ | ignored |
-| `@autoFit` = `none` | 1496 (6) | with `@typeName`, `<issues>`, `<langAltText>`, `<langText>`, `<localizedPlainText>` |  | ❓ | ignored |
-| `@autoFit` = `def` | 830 (27) | with `<resize>@fontNm` |  | ❓ | ignored |
-| `@autoFit` = `resize` | 398 (21) | with `<resize>@fontNm`, `<bG>@shine`, `<fmtText>`, `@parentG` |  | ❓ | ignored |
+| (element) | 2849 (29) |  | Text box → `text` object | ✅ | mapped |
+| `@acc` | 2849 (29) | bool |  | ❓ | ignored |
+| `@autoFit` | 2849 (29) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 1532 (7) | with `@typeName`, `<issues>`, `<langAltText>`, `<langText>`, `<localizedPlainText>` |  | ❓ | ignored |
+| `@autoFit` = `def` | 868 (28) | with `<resize>@fontNm` |  | ❓ | ignored |
+| `@autoFit` = `resize` | 416 (22) | with `<resize>@fontNm`, `<bG>@shine`, `<fmtText>`, `@parentG` |  | ❓ | ignored |
 | `@autoFit` = `shrink` | 33 (5) | with `<fmtText>`, `<bG>@shine`, `<resize>@fontNm`, `<extTmLst>` |  | ❓ | ignored |
-| `@builtInDefaultTextScaleFactor` | 4 (1) | float [1.3333333 … 1.3333333] |  | ❓ | ignored |
-| `@defHorzAlign` | 2757 (28) | token |  | ❓ | ignored |
-| `@editCtx` | 2757 (28) | token |  | ❓ | ignored |
-| `@g` | 2757 (28) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@builtInDefaultTextScaleFactor` | 33 (2) | float [1.3333333 … 1.3333334] |  | ❓ | ignored |
+| `@defHorzAlign` | 2849 (29) | token |  | ❓ | ignored |
+| `@editCtx` | 2849 (29) | token |  | ❓ | ignored |
+| `@g` | 2849 (29) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
 | `@grpId` | 51 (2) | text |  | ❓ | ignored |
-| `@handCur` | 2757 (28) | bool |  | ❓ | ignored |
-| `@horzAlign` | 2757 (28) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `not` | 1892 (27) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@horzAlign` = `l` | 621 (21) | with `<resize>@fontNm`, `<bG>@shine`, `<fmtText>`, `@parentG` | Left (the default) | ✅ | mapped |
-| `@horzAlign` = `c` | 235 (4) | with `@typeName`, `<issues>`, `<langAltText>`, `<langText>`, `<localizedPlainText>` | Centre | ✅ | mapped |
+| `@handCur` | 2849 (29) | bool |  | ❓ | ignored |
+| `@horzAlign` | 2849 (29) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `not` | 1928 (28) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@horzAlign` = `l` | 674 (22) | with `<resize>@fontNm`, `<bG>@shine`, `<fmtText>`, `@parentG` | Left (the default) | ✅ | mapped |
+| `@horzAlign` = `c` | 238 (5) | with `@typeName`, `<issues>`, `<langAltText>`, `<langText>`, `<localizedPlainText>` | Centre | ✅ | mapped |
 | `@horzAlign` = `j` | 7 (1) | with `@parentG`, `@typeName` |  | ❓ | ignored |
-| `@horzAlign` = `r` | 2 (2) | with `@typeName`, `<bG>@penAlign`, `<bG>@shine` | Right | ✅ | mapped |
-| `@id` | 2757 (28) | int [-1.0 … 130.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 2757 (28) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 2632 (28) |  | Normal | ✅ | mapped |
+| `@horzAlign` = `r` | 2 (2) | with `@typeName`, `<bG>@penAlign` | Right | ✅ | mapped |
+| `@id` | 2849 (29) | int [-1.0 … 130.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 2849 (29) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 2724 (29) |  | Normal | ✅ | mapped |
 | `@initState` = `Normal` | 82 (4) | with `<fmtText>`, `<resize>@fontNm`, `<bG>@shine`, `@parentG`, `@grpId` | Normal | ✅ | mapped |
 | `@initState` = `Hidden` | 43 (2) | with `<bG>@shine`, `<fmtText>`, `<resize>@fontNm`, `<extTmLst>`, `@parentG` | Hidden | ✅ | mapped |
-| `@name` | 2757 (28) | text | Object name → `name` | ✅ | mapped |
+| `@name` | 2849 (29) | text | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 69 (3) | bool |  | ❓ | ignored |
-| `@parentG` | 650 (12) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 2757 (28) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 2757 (28) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 1634 (7) | bool, token |  | ❓ | ignored |
-| `@scrollOverflow` = `none` | 1604 (7) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `<issues>` |  | ❓ | ignored |
-| `@scrollOverflow` = `false` | 20 (1) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `<bG>@penAlign`, `<bG>@shine` |  | ❓ | ignored |
-| `@scrollOverflow` = `true` | 10 (1) | with `<bG>@penAlign`, `<bG>@shine`, `<langAltText>`, `<langText>`, `<localizedPlainText>` |  | ❓ | ignored |
+| `@parentG` | 667 (13) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@rot` | 2849 (29) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 2849 (29) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 1726 (8) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 1640 (8) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `<issues>` |  | ❓ | ignored |
+| `@scrollOverflow` = `false` | 54 (2) | with `<langAltText>`, `<langText>`, `<localizedPlainText>`, `<resize>@fontNm`, `<bG>@shine` |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 32 (2) | with `<bG>@shine`, `<langAltText>`, `<langText>`, `<localizedPlainText>`, `<issues>` |  | ❓ | ignored |
 | `@scrollbar` | 69 (3) | bool, token |  | ❓ | ignored |
 | `@scrollbar` = `false` | 35 (3) | with `<fmtText>`, `<resize>@fontNm`, `@newAutofit`, `<bG>@shine` |  | ❓ | ignored |
 | `@scrollbar` = `none` | 34 (3) | with `<resize>@fontNm`, `@newAutofit`, `<fmtText>` |  | ❓ | ignored |
-| `@shdw` | 2757 (28) | bool, token |  | ❓ | ignored |
-| `@shdw` = `none` | 2117 (27) |  |  | ❓ | ignored |
-| `@shdw` = `false` | 639 (22) | with `<bG>@shine`, `<resize>@fontNm`, `<fmtText>`, `@parentG` |  | ❓ | ignored |
+| `@shdw` | 2849 (29) | bool, token |  | ❓ | ignored |
+| `@shdw` = `none` | 2153 (28) |  |  | ❓ | ignored |
+| `@shdw` = `false` | 695 (23) | with `<bG>@shine`, `<resize>@fontNm`, `<fmtText>`, `@parentG` |  | ❓ | ignored |
 | `@shdw` = `true` | 1 (1) | with `<resize>@fontNm` |  | ❓ | ignored |
-| `@state` | 2757 (28) | int [74503.0 … 123399.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 2757 (28) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 2757 (28) | bool |  | ❓ | ignored |
-| `@typeName` | 2757 (28) | bool, empty, int, text, token [1.0 … 6.0] |  | ❓ | ignored |
-| `@verG` | 2757 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 2757 (28) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `not` | 1326 (27) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@vertAlign` = `m` | 1001 (3) | with `@typeName` | Middle | ✅ | mapped |
-| `@vertAlign` = `t` | 430 (22) | with `<bG>@shine`, `<resize>@fontNm`, `<fmtText>`, `@parentG` | Top | ✅ | mapped |
-| `@wrap` | 2757 (28) | bool, token |  | ❓ | ignored |
-| `@wrap` = `true` | 1708 (26) |  |  | ❓ | ignored |
-| `@wrap` = `none` | 693 (21) | with `<resize>@fontNm` |  | ❓ | ignored |
-| `@wrap` = `false` | 356 (12) | with `<bG>@shine`, `<resize>@fontNm`, `<fmtText>`, `@parentG` |  | ❓ | ignored |
-| `@zOrder` | 2757 (28) | int [0.0 … 71.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@state` | 2849 (29) | int [74247.0 … 123399.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 2849 (29) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 2849 (29) | bool |  | ❓ | ignored |
+| `@typeName` | 2849 (29) | bool, empty, int, text, token [1.0 … 6.0] |  | ❓ | ignored |
+| `@verG` | 2849 (29) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 2849 (29) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `not` | 1358 (28) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@vertAlign` = `m` | 1010 (4) | with `@typeName` | Middle | ✅ | mapped |
+| `@vertAlign` = `t` | 481 (23) | with `<bG>@shine`, `<resize>@fontNm`, `<fmtText>`, `@parentG` | Top | ✅ | mapped |
+| `@wrap` | 2849 (29) | bool, token | Whether lines wrap: `true` wraps, `false` does not, `none` does not unless `autoFit` is `resize` | 🟡 | mapped |
+| `@wrap` = `true` | 1789 (27) |  | Lines wrap | 🟡 | mapped |
+| `@wrap` = `none` | 700 (22) | with `<resize>@fontNm` | One line, unless the box grows to fit its text (`autoFit` `resize`) | 🟡 | mapped |
+| `@wrap` = `false` | 360 (13) | with `<bG>@shine`, `<resize>@fontNm`, `<fmtText>`, `@parentG` | Each paragraph stays on one line | 🟡 | mapped |
+| `@zOrder` | 2849 (29) | int [0.0 … 71.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `textEntry`
 
@@ -2191,6 +2512,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@typeName` | 3 (3) | text |  | ❓ | ignored |
 | `@verG` | 3 (3) | guid | Version GUID, changes on every save | ✅ | ignored |
 | `@vertAlign` | 3 (3) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `not` | 2 (2) |  |  | ❓ | unreviewed |
+| `@vertAlign` = `m` | 1 (1) | with `@createVarG` |  | ❓ | unreviewed |
 | `@wrap` | 3 (3) | token |  | ❓ | ignored |
 | `@zOrder` | 3 (3) | int [2.0 … 7.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
@@ -2214,29 +2537,29 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `tile`
 
-2114 uses in 24 projects, in `sld`, `layout`, `master`; parents `picFormat`, `picFill`.
+2124 uses in 25 projects, in `sld`, `layout`, `master`; parents `picFormat`, `picFill`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2114 (24) |  | Picture tiling offset and alignment | 🟡 | ignored |
-| `@align` | 847 (19) | int [1.0 … 1.0] | Picture tiling offset and alignment | 🟡 | ignored |
-| `@mirror` | 1447 (24) | token | Picture tiling offset and alignment | 🟡 | ignored |
-| `@mirror` = `Tile` | 847 (19) | with `@align`, `@scaleX`, `@scaleY`, `@x`, `@y` | Picture tiling offset and alignment | 🟡 | ignored |
+| (element) | 2124 (25) |  | Picture tiling offset and alignment | 🟡 | ignored |
+| `@align` | 851 (20) | int [1.0 … 1.0] | Picture tiling offset and alignment | 🟡 | ignored |
+| `@mirror` | 1451 (25) | token | Picture tiling offset and alignment | 🟡 | ignored |
+| `@mirror` = `Tile` | 851 (20) | with `@align`, `@scaleX`, `@scaleY`, `@x`, `@y` | Picture tiling offset and alignment | 🟡 | ignored |
 | `@mirror` = `Clamp` | 600 (13) |  | Picture tiling offset and alignment | 🟡 | ignored |
-| `@scaleX` | 848 (19) | int [10.0 … 100.0] | Picture tiling offset and alignment | 🟡 | ignored |
-| `@scaleY` | 848 (19) | int [10.0 … 100.0] | Picture tiling offset and alignment | 🟡 | ignored |
-| `@x` | 847 (19) | int [0.0 … 0.0] | Picture tiling offset and alignment | 🟡 | ignored |
-| `@y` | 847 (19) | int [0.0 … 0.0] | Picture tiling offset and alignment | 🟡 | ignored |
+| `@scaleX` | 852 (20) | int [10.0 … 100.0] | Picture tiling offset and alignment | 🟡 | ignored |
+| `@scaleY` | 852 (20) | int [10.0 … 100.0] | Picture tiling offset and alignment | 🟡 | ignored |
+| `@x` | 851 (20) | int [0.0 … 0.0] | Picture tiling offset and alignment | 🟡 | ignored |
+| `@y` | 851 (20) | int [0.0 … 0.0] | Picture tiling offset and alignment | 🟡 | ignored |
 | (text) | 902 (13) | token | Picture tiling offset and alignment | 🟡 | ignored |
 
 ### `tint`
 
-45037 uses in 25 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `clr`.
+54490 uses in 26 projects, in `sld`, `layout`, `master`, `defStyles`, … 1 more; parents `clr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 45037 (25) |  |  | ❓ | ignored |
-| `@val` | 45037 (25) | int [23500.0 … 94000.0] |  | ❓ | ignored |
+| (element) | 54490 (26) |  |  | ❓ | ignored |
+| `@val` | 54490 (26) | int [23500.0 … 94000.0] |  | ❓ | ignored |
 
 ### `topBorder`
 
@@ -2250,13 +2573,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `topSz`
 
-6556 uses in 28 projects, in `layout`, `sld`, `master`; parents `bevel`.
+7276 uses in 29 projects, in `layout`, `sld`, `master`; parents `bevel`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6556 (28) |  |  | ❓ | ignored |
-| `@h` | 6556 (28) | float, int [0.0 … 1.125] |  | ❓ | ignored |
-| `@w` | 6556 (28) | float, int [0.0 … 1.5] |  | ❓ | ignored |
+| (element) | 7276 (29) |  |  | ❓ | ignored |
+| `@h` | 7276 (29) | float, int [0.0 … 1.125] |  | ❓ | ignored |
+| `@w` | 7276 (29) | float, int [0.0 … 1.5] |  | ❓ | ignored |
 
 ### `track`
 
@@ -2301,86 +2624,101 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `triangle`
 
-516 uses in 1 projects, in `sld`; parents `prstGeom`, `shapeLst`.
+524 uses in 2 projects, in `sld`; parents `prstGeom`, `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 516 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
-| `@acc` | 258 (1) | bool |  | ❓ | ignored |
-| `@autoFit` | 258 (1) | token |  | ❓ | ignored |
-| `@defHorzAlign` | 258 (1) | token |  | ❓ | ignored |
-| `@editCtx` | 258 (1) | token |  | ❓ | ignored |
-| `@g` | 258 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 258 (1) | bool |  | ❓ | ignored |
-| `@horzAlign` | 258 (1) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@id` | 258 (1) | int [1.0 … 1.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 258 (1) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@name` | 258 (1) | token | Object name → `name` | ✅ | mapped |
-| `@parentG` | 258 (1) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 258 (1) | int [180.0 … 180.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 258 (1) | bool |  | ❓ | ignored |
-| `@shdw` | 258 (1) | bool |  | ❓ | ignored |
-| `@state` | 258 (1) | int [107271.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 258 (1) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 258 (1) | bool |  | ❓ | ignored |
-| `@typeName` | 258 (1) | empty |  | ❓ | ignored |
-| `@v` | 258 (1) | float [0.5 … 0.5] |  | ❓ | ignored |
-| `@verG` | 258 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 258 (1) | token | Vertical text alignment | ✅ | mapped |
-| `@vertexSet` | 258 (1) | bool |  | ❓ | ignored |
-| `@wrap` | 258 (1) | bool |  | ❓ | ignored |
-| `@zOrder` | 258 (1) | int [1.0 … 1.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| (element) | 524 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
+| `@acc` | 262 (2) | bool |  | ❓ | ignored |
+| `@autoFit` | 262 (2) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 261 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` | 262 (2) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 261 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@editCtx` | 262 (2) | token |  | ❓ | ignored |
+| `@g` | 262 (2) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 262 (2) | bool |  | ❓ | ignored |
+| `@horzAlign` | 262 (2) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 261 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@id` | 262 (2) | int [1.0 … 1.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 262 (2) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@name` | 262 (2) | token | Object name → `name` | ✅ | mapped |
+| `@parentG` | 262 (2) | guid | Group the object belongs to → `group` | ✅ | parsed |
+| `@rot` | 262 (2) | int [-1.0 … 180.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 262 (2) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 4 (1) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 3 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` | 262 (2) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 261 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@shdw` = `none` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@state` | 262 (2) | int [106759.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 262 (2) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 262 (2) | bool |  | ❓ | ignored |
+| `@typeName` | 262 (2) | empty |  | ❓ | ignored |
+| `@v` | 262 (2) | float [0.5 … 0.5] |  | ❓ | ignored |
+| `@verG` | 262 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 262 (2) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 261 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertexSet` | 262 (2) | bool |  | ❓ | ignored |
+| `@wrap` | 262 (2) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 261 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@wrap` = `none` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@zOrder` | 262 (2) | int [1.0 … 1.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `tts`
 
-56 uses in 2 projects, in `sld`; parents `shapeLst`.
+60 uses in 3 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 56 (2) |  | Audio, or text-to-speech audio → `audio` (autoplay) | ✅ | mapped |
-| `@acc` | 56 (2) | bool |  | ❓ | ignored |
-| `@assetG` | 56 (2) | guid | Media library entry | ✅ | parsed |
-| `@editCtx` | 56 (2) | token |  | ❓ | ignored |
-| `@g` | 56 (2) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 56 (2) | bool |  | ❓ | ignored |
-| `@id` | 56 (2) | int [1.0 … 1.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 56 (2) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@name` | 56 (2) | token | Object name → `name` | ✅ | mapped |
-| `@rot` | 56 (2) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@state` | 56 (2) | int [106503.0 … 106503.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@timeManagerVisibilityLocked` | 56 (2) | bool |  | ❓ | ignored |
-| `@typeName` | 56 (2) | empty |  | ❓ | ignored |
-| `@verG` | 56 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@zOrder` | 56 (2) | int [0.0 … 1.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| (element) | 60 (3) |  | Audio, or text-to-speech audio → `audio` (autoplay) | ✅ | mapped |
+| `@acc` | 60 (3) | bool |  | ❓ | ignored |
+| `@assetG` | 60 (3) | guid | Media library entry | ✅ | parsed |
+| `@editCtx` | 60 (3) | token |  | ❓ | ignored |
+| `@g` | 60 (3) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 60 (3) | bool |  | ❓ | ignored |
+| `@id` | 60 (3) | int [-1.0 … 1.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 60 (3) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@name` | 60 (3) | token | Object name → `name` | ✅ | mapped |
+| `@rot` | 60 (3) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@state` | 60 (3) | int [106503.0 … 106503.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@timeManagerVisibilityLocked` | 60 (3) | bool |  | ❓ | ignored |
+| `@typeName` | 60 (3) | empty, text |  | ❓ | ignored |
+| `@verG` | 60 (3) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@zOrder` | 60 (3) | int [0.0 … 10.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `ttsPrps`
 
-56 uses in 2 projects, in `sld`; parents `tts`.
+60 uses in 3 projects, in `sld`; parents `tts`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 56 (2) |  |  | ❓ | ignored |
-| `@daccG` | 56 (2) | guid |  | ❓ | ignored |
-| `@generateCC` | 56 (2) | bool |  | ❓ | ignored |
-| `@synthTxt` | 56 (2) | text |  | ❓ | ignored |
+| (element) | 60 (3) |  |  | ❓ | ignored |
+| `@daccG` | 60 (3) | guid |  | ❓ | ignored |
+| `@generateCC` | 60 (3) | bool |  | ❓ | ignored |
+| `@synthTxt` | 60 (3) | text |  | ❓ | ignored |
 
 ### `types`
 
-181 uses in 24 projects, in `layout`, `sld`; parents `importedVector`.
+480 uses in 25 projects, in `sld`, `layout`; parents `importedVector`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 181 (24) |  | Point types, base64, one byte per point | ✅ | mapped |
-| (text) | 181 (24) | base64, text, token | `0` starts a figure, `1` line, `3` Bézier; `0x80` closes the figure | ✅ | mapped |
+| (element) | 480 (25) |  | Point types, base64, one byte per point | ✅ | mapped |
+| (text) | 480 (25) | base64, text, token | `0` starts a figure, `1` line, `3` Bézier; `0x80` closes the figure | ✅ | mapped |
 
 ### `url`
 
-63 uses in 20 projects, in `sld`, `state`; parents `video`, `course`.
+65 uses in 21 projects, in `sld`, `state`; parents `video`, `course`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 63 (20) |  | Web video address | 🟡 | ignored |
-| (text) | 20 (20) | path | Web video address | 🟡 | ignored |
+| (element) | 65 (21) |  | Web video address | 🟡 | ignored |
+| (text) | 21 (21) | path | Web video address | 🟡 | ignored |
 
 ### `v`
 
@@ -2394,101 +2732,116 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `val`
 
-24973 uses in 28 projects, in `sld`, `layout`, `master`; parents `prop`.
+29182 uses in 29 projects, in `sld`, `layout`, `master`; parents `prop`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 24973 (28) |  | Property value | ❓ | ignored |
-| `@bool` | 197 (10) | bool | Property value | ❓ | ignored |
+| (element) | 29182 (29) |  | Property value | ❓ | ignored |
+| `@bool` | 222 (11) | bool | Property value | ❓ | ignored |
 | `@float` | 1 (1) | int [356.0 … 356.0] | Property value | ❓ | ignored |
-| `@g` | 496 (22) | guid | Property value | ❓ | ignored |
-| `@int` | 20 (1) | int [0.0 … 19.0] | Property value | ❓ | ignored |
+| `@g` | 580 (23) | guid | Property value | ❓ | ignored |
+| `@int` | 73 (2) | int [0.0 … 19.0] | Property value | ❓ | ignored |
 
 ### `values`
 
-22682 uses in 28 projects, in `sld`, `layout`, `master`; parents `dialData`.
+24573 uses in 29 projects, in `sld`, `layout`, `master`; parents `dialData`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22682 (28) |  | Dial range | ✅ | mapped |
-| `@end` | 22682 (28) | int [3.0 … 1400.0] | Highest value → `max` | ✅ | mapped |
-| `@start` | 22682 (28) | int [0.0 … 1.0] | Lowest value → `min` | ✅ | mapped |
+| (element) | 24573 (29) |  | Dial range | ✅ | mapped |
+| `@end` | 24573 (29) | int [3.0 … 1400.0] | Highest value → `max` | ✅ | mapped |
+| `@start` | 24573 (29) | int [0.0 … 1.0] | Lowest value → `min` | ✅ | mapped |
 
 ### `video`
 
-9269 uses in 28 projects, in `sld`, `story`, `theme`, `layout`, … 2 more; parents `data`, `mediaLst`, `shapeLst`.
+9661 uses in 29 projects, in `sld`, `story`, `theme`, `layout`, … 2 more; parents `data`, `mediaLst`, `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9269 (28) |  | Video → `video` (autoplay); the census also merges trigger `data/video` entries here | ✅ | mapped |
-| `@acc` | 43 (2) | bool |  | ❓ | ignored |
-| `@addDT` | 76 (2) | token |  | ❓ | ignored |
-| `@ansG` | 43 (2) | guid |  | ❓ | ignored |
-| `@as` | 76 (2) | token |  | ❓ | ignored |
-| `@assetG` | 43 (2) | guid | Media library entry | ✅ | parsed |
-| `@autoFit` | 43 (2) | token |  | ❓ | ignored |
-| `@brwsrDispMode` | 43 (2) | token |  | ❓ | ignored |
-| `@bytes` | 76 (2) | int [265135.0 … 16457616.0] | File size | 🟡 | ignored |
-| `@canCopy` | 43 (2) | bool |  | ❓ | ignored |
-| `@canDel` | 43 (2) | bool |  | ❓ | ignored |
-| `@codec` | 43 (2) | token |  | ❓ | ignored |
-| `@compressOnPublish` | 43 (2) | bool |  | ❓ | ignored |
-| `@compressedOnInsert` | 76 (2) | bool |  | ❓ | ignored |
-| `@defHorzAlign` | 43 (2) | token |  | ❓ | ignored |
-| `@displayName` | 76 (2) | text, token |  | ❓ | ignored |
-| `@editCtx` | 43 (2) | token |  | ❓ | ignored |
+| (element) | 9661 (29) |  | Video → `video` (autoplay); the census also merges trigger `data/video` entries here | ✅ | mapped |
+| `@acc` | 44 (3) | bool |  | ❓ | ignored |
+| `@addDT` | 78 (3) | token |  | ❓ | ignored |
+| `@ansG` | 44 (3) | guid |  | ❓ | ignored |
+| `@as` | 78 (3) | token |  | ❓ | ignored |
+| `@assetG` | 44 (3) | guid | Media library entry | ✅ | parsed |
+| `@autoFit` | 44 (3) | token |  | ❓ | ignored |
+| `@brwsrDispMode` | 44 (3) | token |  | ❓ | ignored |
+| `@bytes` | 78 (3) | int [265135.0 … 37165688.0] | File size | 🟡 | ignored |
+| `@canCopy` | 44 (3) | bool |  | ❓ | ignored |
+| `@canDel` | 44 (3) | bool |  | ❓ | ignored |
+| `@codec` | 44 (3) | token |  | ❓ | ignored |
+| `@codec` = `h264` | 43 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@codec` = `unk` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@compressOnPublish` | 44 (3) | bool |  | ❓ | ignored |
+| `@compressedOnInsert` | 78 (3) | bool |  | ❓ | ignored |
+| `@defHorzAlign` | 44 (3) | token |  | ❓ | ignored |
+| `@displayName` | 78 (3) | text, token |  | ❓ | ignored |
+| `@editCtx` | 44 (3) | token |  | ❓ | ignored |
 | `@editDT` | 38 (1) | token |  | ❓ | ignored |
-| `@flvG` | 43 (2) | guid |  | ❓ | ignored |
-| `@full` | 43 (2) | bool |  | ❓ | ignored |
-| `@g` | 119 (2) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 43 (2) | bool |  | ❓ | ignored |
-| `@horzAlign` | 43 (2) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@id` | 43 (2) | int [-1.0 … 1.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 43 (2) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@loop` | 43 (2) | bool |  | ❓ | ignored |
-| `@modDT` | 76 (2) | token |  | ❓ | ignored |
-| `@mode` | 43 (2) | token | Video playback mode | 🟡 | ignored |
-| `@mute` | 43 (2) | bool |  | ❓ | ignored |
-| `@name` | 43 (2) | token | Object name → `name` | ✅ | mapped |
-| `@origBytes` | 76 (2) | int [0.0 … 16457616.0] |  | ❓ | ignored |
-| `@origFile` | 76 (2) | path |  | ❓ | ignored |
-| `@origModDt` | 76 (2) | token |  | ❓ | ignored |
-| `@origThumbG` | 43 (2) | guid |  | ❓ | ignored |
-| `@play` | 43 (2) | token |  | ❓ | ignored |
+| `@flvG` | 44 (3) | guid |  | ❓ | ignored |
+| `@full` | 44 (3) | bool |  | ❓ | ignored |
+| `@g` | 122 (3) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 44 (3) | bool |  | ❓ | ignored |
+| `@hasClosedCaptions` | 2 (1) | bool |  | ❓ | ignored |
+| `@horzAlign` | 44 (3) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `l` | 25 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 19 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@id` | 44 (3) | int [-1.0 … 1.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 44 (3) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@loop` | 44 (3) | bool |  | ❓ | ignored |
+| `@modDT` | 78 (3) | token |  | ❓ | ignored |
+| `@mode` | 44 (3) | token | Video playback mode | 🟡 | ignored |
+| `@mute` | 44 (3) | bool |  | ❓ | ignored |
+| `@name` | 44 (3) | token | Object name → `name` | ✅ | mapped |
+| `@origBytes` | 78 (3) | int [0.0 … 37165688.0] |  | ❓ | ignored |
+| `@origFile` | 78 (3) | path |  | ❓ | ignored |
+| `@origModDt` | 78 (3) | token |  | ❓ | ignored |
+| `@origThumbG` | 44 (3) | guid |  | ❓ | ignored |
+| `@play` | 44 (3) | token |  | ❓ | ignored |
 | `@playG` | 488 (2) | guid |  | ❓ | ignored |
-| `@rew` | 43 (2) | bool |  | ❓ | ignored |
-| `@rot` | 43 (2) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 43 (2) | bool |  | ❓ | ignored |
-| `@shdw` | 43 (2) | bool, token |  | ❓ | ignored |
-| `@showCtrls` | 43 (2) | bool |  | ❓ | ignored |
-| `@source` | 76 (2) | path |  | ❓ | ignored |
-| `@srcG` | 43 (2) | guid |  | ❓ | ignored |
-| `@state` | 43 (2) | int [107079.0 … 107335.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 43 (2) | token |  | ❓ | ignored |
-| `@thumbG` | 43 (2) | guid |  | ❓ | ignored |
-| `@thumbType` | 43 (2) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 43 (2) | bool |  | ❓ | ignored |
-| `@type` | 76 (2) | token | Object sub-kind | ❓ | ignored |
-| `@typeName` | 43 (2) | empty, text, token |  | ❓ | ignored |
-| `@useCnt` | 76 (2) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@verG` | 119 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 43 (2) | token | Vertical text alignment | ✅ | mapped |
-| `@vidDispMode` | 43 (2) | token |  | ❓ | ignored |
-| `@vidG` | 43 (2) | guid |  | ❓ | ignored |
-| `@vidSrcType` | 43 (2) | token |  | ❓ | ignored |
-| `@vol` | 43 (2) | int [50.0 … 50.0] |  | ❓ | ignored |
-| `@wrap` | 43 (2) | bool, token |  | ❓ | ignored |
-| `@zOrder` | 43 (2) | int [0.0 … 3.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@rew` | 44 (3) | bool |  | ❓ | ignored |
+| `@rot` | 44 (3) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 44 (3) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 1 (1) | token |  | ❓ | ignored |
+| `@shdw` | 44 (3) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 25 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@shdw` = `none` | 19 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@showCtrls` | 44 (3) | bool |  | ❓ | ignored |
+| `@source` | 78 (3) | path |  | ❓ | ignored |
+| `@srcG` | 44 (3) | guid |  | ❓ | ignored |
+| `@state` | 44 (3) | int [107079.0 … 107351.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 44 (3) | token |  | ❓ | ignored |
+| `@thumbG` | 44 (3) | guid |  | ❓ | ignored |
+| `@thumbType` | 44 (3) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 44 (3) | bool |  | ❓ | ignored |
+| `@type` | 78 (3) | token | Object sub-kind | ❓ | ignored |
+| `@typeName` | 44 (3) | empty, text, token |  | ❓ | ignored |
+| `@useCnt` | 78 (3) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@verG` | 122 (3) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 44 (3) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `t` | 25 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 19 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vidDispMode` | 44 (3) | token |  | ❓ | ignored |
+| `@vidG` | 44 (3) | guid |  | ❓ | ignored |
+| `@vidSrcType` | 44 (3) | token |  | ❓ | ignored |
+| `@vol` | 44 (3) | int [50.0 … 50.0] |  | ❓ | ignored |
+| `@wrap` | 44 (3) | bool, token |  | ❓ | ignored |
+| `@wrap` = `false` | 25 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@wrap` = `none` | 19 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@zOrder` | 44 (3) | int [0.0 … 3.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `voice`
 
-56 uses in 2 projects, in `sld`; parents `ttsPrps`.
+68 uses in 3 projects, in `sld`, `story`, `theme`; parents `ttsPrps`, `ttsProps`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 56 (2) |  |  | ❓ | ignored |
-| `@gender` | 56 (2) | token |  | ❓ | ignored |
-| `@id` | 56 (2) | token |  | ❓ | ignored |
-| `@langCode` | 56 (2) | token |  | ❓ | ignored |
-| `@langName` | 56 (2) | text, token |  | ❓ | ignored |
-| `@voiceName` | 56 (2) | text, token |  | ❓ | ignored |
+| (element) | 68 (3) |  |  | ❓ | ignored |
+| `@gender` | 68 (3) | token |  | ❓ | ignored |
+| `@gender` = `Female` | 49 (3) |  |  | ❓ | ignored |
+| `@gender` = `Male` | 19 (1) |  |  | ❓ | ignored |
+| `@id` | 68 (3) | token |  | ❓ | ignored |
+| `@langCode` | 68 (3) | token |  | ❓ | ignored |
+| `@langName` | 68 (3) | text, token |  | ❓ | ignored |
+| `@recordedEngine` | 12 (1) | token |  | ❓ | ignored |
+| `@voiceName` | 68 (3) | text, token |  | ❓ | ignored |

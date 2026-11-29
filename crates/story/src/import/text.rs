@@ -19,6 +19,146 @@ const MAX_RUNS: usize = 900;
 /// Most characters kept per text object.
 const MAX_CHARS: usize = 100_000;
 
+/// The built-in text style levels a master defines (`textStyle@lev`) that
+/// CourseCraft keeps as built-in styles of its own.
+pub(crate) const STYLE_LEVELS: [&str; 5] = ["P", "H1", "H2", "H3", "H4"];
+
+/// The CourseCraft built-in text style a master style level maps to.
+pub(crate) fn builtin_id(level: &str) -> Option<&'static str> {
+    match level {
+        "P" => Some("normal"),
+        "H1" => Some("h1"),
+        "H2" => Some("h2"),
+        "H3" => Some("h3"),
+        "H4" => Some("h4"),
+        _ => None,
+    }
+}
+
+/// Count one slide's master text styles (`styles`) in `sets`.
+pub(crate) fn tally_styles(
+    sets: &mut Vec<(Vec<MasterTextStyle>, usize)>,
+    styles: &[MasterTextStyle],
+) {
+    if styles.is_empty() {
+        return;
+    }
+    match sets.iter_mut().find(|(s, _)| s.as_slice() == styles) {
+        Some((_, n)) => *n = n.saturating_add(1),
+        None => sets.push((styles.to_vec(), 1)),
+    }
+}
+
+/// [`course_text_styles`] for the set most slides use; the first wins a tie.
+pub(crate) fn most_used_styles(sets: &[(Vec<MasterTextStyle>, usize)]) -> Vec<Value> {
+    let mut best: Option<&(Vec<MasterTextStyle>, usize)> = None;
+    for set in sets {
+        if best.is_none_or(|b| set.1 > b.1) {
+            best = Some(set);
+        }
+    }
+    best.map(|(s, _)| course_text_styles(s)).unwrap_or_default()
+}
+
+/// The course's built-in text styles (`text_styles` entries) from one master's
+/// styles.
+pub(crate) fn course_text_styles(styles: &[MasterTextStyle]) -> Vec<Value> {
+    styles
+        .iter()
+        .filter_map(|s| {
+            let id = builtin_id(&s.level)?;
+            let (style, paragraphs) = s.style_json();
+            let mut m = Map::new();
+            m.insert("id".into(), json!(id));
+            m.insert("name".into(), json!(s.name));
+            m.insert("style".into(), Value::Object(style));
+            if let Some(p) = paragraphs {
+                m.insert("paragraphs".into(), p);
+            }
+            Some(Value::Object(m))
+        })
+        .collect()
+}
+
+/// One of a master's built-in text styles (`textStyles › textStyle`): the look
+/// a paragraph with that `StyleKey` starts from. Sizes are points as written;
+/// the published player draws them unscaled, unlike the sizes in a text
+/// document (see [`Fonts::scale`]).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct MasterTextStyle {
+    /// `lev`: `P`, `H1` … `H4`.
+    pub(crate) level: String,
+    /// `name`, such as "Heading 1".
+    pub(crate) name: String,
+    /// Resolved family (`+minor` / `+major` already replaced).
+    pub(crate) font: Option<String>,
+    pub(crate) size_pt: Option<f64>,
+    pub(crate) bold: Option<bool>,
+    pub(crate) italic: Option<bool>,
+    pub(crate) underline: Option<bool>,
+    pub(crate) color: Option<String>,
+    /// `bStyle@just`, as a CourseCraft `align`.
+    pub(crate) align: Option<&'static str>,
+    /// `bStyle@spacBef` / `@spacAft`, points.
+    pub(crate) space_before_pt: Option<f64>,
+    pub(crate) space_after_pt: Option<f64>,
+}
+
+impl MasterTextStyle {
+    /// The style's span look in slide px.
+    fn fmt_over(&self, base: &SpanFmt) -> SpanFmt {
+        SpanFmt {
+            font: self.font.clone().or_else(|| base.font.clone()),
+            size: self
+                .size_pt
+                .map(|s| (s * PT_TO_PX).clamp(1.0, 400.0))
+                .or(base.size),
+            color: self.color.clone().or_else(|| base.color.clone()),
+            bold: self.bold.or(base.bold),
+            italic: self.italic.or(base.italic),
+            underline: self.underline.or(base.underline),
+            ..base.clone()
+        }
+    }
+
+    /// The style as `NamedTextStyle` JSON fields: `style` (font, size, colour,
+    /// bold, italic, underline) and `paragraphs` (spacing), in slide px.
+    pub(crate) fn style_json(&self) -> (Map<String, Value>, Option<Value>) {
+        let mut s = Map::new();
+        if let Some(f) = &self.font {
+            s.insert("font".into(), json!(f));
+        }
+        if let Some(sz) = self.size_pt {
+            s.insert(
+                "size".into(),
+                json!(round1((sz * PT_TO_PX).clamp(1.0, 400.0))),
+            );
+        }
+        if let Some(c) = &self.color {
+            s.insert("color".into(), json!(c));
+        }
+        for (key, v) in [
+            ("bold", self.bold),
+            ("italic", self.italic),
+            ("underline", self.underline),
+        ] {
+            if v == Some(true) {
+                s.insert(key.into(), json!(true));
+            }
+        }
+        let mut p = Map::new();
+        for (key, v) in [
+            ("space_before", self.space_before_pt),
+            ("space_after", self.space_after_pt),
+        ] {
+            if let Some(v) = v.filter(|v| *v > 0.0) {
+                p.insert(key.into(), json!((v * PT_TO_PX).clamp(0.0, 200.0).round()));
+            }
+        }
+        (s, (!p.is_empty()).then_some(Value::Object(p)))
+    }
+}
+
 /// Theme fonts a `+minor` / `+major` family resolves to.
 #[derive(Debug, Clone)]
 pub(crate) struct Fonts {
@@ -27,6 +167,8 @@ pub(crate) struct Fonts {
     /// Factor applied to sizes read from an object's whole-text document (see
     /// [`size_scale`]). Per-paragraph documents are read unscaled.
     pub(crate) scale: f64,
+    /// The master's built-in text styles, by level.
+    pub(crate) styles: Vec<MasterTextStyle>,
 }
 
 impl Default for Fonts {
@@ -35,12 +177,13 @@ impl Default for Fonts {
             minor: "Open Sans".to_string(),
             major: "Open Sans".to_string(),
             scale: 1.0,
+            styles: Vec::new(),
         }
     }
 }
 
 impl Fonts {
-    pub(crate) fn from_master(master: &Item) -> Self {
+    pub(crate) fn from_master(master: &Item, palette: &Palette) -> Self {
         let mut fonts = Self::default();
         if let Some(f) = master.first::<model::Fonts>() {
             if let Some(minor) = raw(&f.minor).filter(|s| !s.is_empty()) {
@@ -50,7 +193,13 @@ impl Fonts {
                 major.clone_into(&mut fonts.major);
             }
         }
+        fonts.styles = master_text_styles(master, palette, &fonts);
         fonts
+    }
+
+    /// The master's built-in style for a paragraph `StyleKey` (`P`, `H1` …).
+    pub(crate) fn style(&self, level: &str) -> Option<&MasterTextStyle> {
+        self.styles.iter().find(|s| s.level == level)
     }
 
     fn resolve(&self, family: &str) -> String {
@@ -62,6 +211,63 @@ impl Fonts {
     }
 }
 
+/// A master's built-in text styles (`textStyles › textStyle`) for the levels in
+/// [`STYLE_LEVELS`]. Custom styles share level `P` with "Normal Text"; only the
+/// built-in one (`typ` `BuiltIn` or `ModifiedBuiltIn`) is kept per level.
+fn master_text_styles(master: &Item, palette: &Palette, fonts: &Fonts) -> Vec<MasterTextStyle> {
+    let Some(list) = master.child("textStyles") else {
+        return Vec::new();
+    };
+    let mut out: Vec<MasterTextStyle> = Vec::new();
+    for ts in list
+        .elements()
+        .filter(|e| e.local() == "textStyle")
+        .take(64)
+    {
+        let level = ts.attr("lev").unwrap_or_default();
+        let builtin = matches!(ts.attr("typ"), Some("BuiltIn" | "ModifiedBuiltIn"));
+        if !builtin || !STYLE_LEVELS.contains(&level) || out.iter().any(|s| s.level == level) {
+            continue;
+        }
+        let b = ts.child("bStyle");
+        let sp = b.and_then(|b| b.child("baseSpStl"));
+        let flag = |name: &str| match sp.and_then(|s| s.attr(name)) {
+            Some("true" | "True") => Some(true),
+            Some("false" | "False") => Some(false),
+            _ => None,
+        };
+        out.push(MasterTextStyle {
+            level: level.to_string(),
+            name: ts
+                .attr("name")
+                .map(str::trim)
+                .filter(|n| !n.is_empty())
+                .unwrap_or(level)
+                .chars()
+                .take(64)
+                .collect(),
+            font: sp
+                .and_then(|s| s.attr("fFam"))
+                .filter(|f| !f.is_empty())
+                .map(|f| fonts.resolve(f)),
+            size_pt: sp
+                .and_then(|s| num(s, "fSize"))
+                .filter(|v| *v > 0.0 && *v < 1000.0),
+            bold: flag("bold"),
+            italic: flag("italic"),
+            underline: flag("uLine"),
+            color: sp
+                .and_then(|s| s.child("foreCol"))
+                .and_then(|c| resolve(c.items(), palette))
+                .map(to_hex),
+            align: b.and_then(|b| b.attr("just")).and_then(map_align),
+            space_before_pt: b.and_then(|b| num(b, "spacBef")).filter(|v| v.is_finite()),
+            space_after_pt: b.and_then(|b| num(b, "spacAft")).filter(|v| v.is_finite()),
+        });
+    }
+    out
+}
+
 /// Text converted for one object.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct RichText {
@@ -70,6 +276,9 @@ pub(crate) struct RichText {
     pub(crate) style: Map<String, Value>,
     pub(crate) runs: Vec<Value>,
     pub(crate) paragraphs: Vec<Value>,
+    /// The first paragraph's `StyleKey` when it names a master style
+    /// ([`STYLE_LEVELS`]), such as `H1`.
+    pub(crate) style_key: Option<String>,
 }
 
 impl RichText {
@@ -280,16 +489,26 @@ fn read_contents(
     base: &Map<String, Value>,
 ) -> RichText {
     let text = |key: &str| base.get(key).and_then(Value::as_str).map(str::to_string);
-    let default_fmt = SpanFmt {
-        font: text("font").or_else(|| Some(fonts.minor.clone())),
-        size: base
-            .get("size")
-            .and_then(Value::as_f64)
-            .or(Some((18.0 * PT_TO_PX).round())),
-        color: text("color").or_else(|| Some(to_hex(palette.text()))),
-        bold: base.get("bold").and_then(Value::as_bool),
+    let fallback = SpanFmt {
+        font: Some(fonts.minor.clone()),
+        size: Some((18.0 * PT_TO_PX).round()),
+        color: Some(to_hex(palette.text())),
         ..SpanFmt::default()
     };
+    // Paragraphs without a `StyleKey` are "Normal Text" (`P`).
+    let normal = fonts
+        .style("P")
+        .map_or_else(|| fallback.clone(), |p| p.fmt_over(&fallback));
+    let default_fmt = SpanFmt {
+        font: text("font").or(normal.font.clone()),
+        size: base.get("size").and_then(Value::as_f64).or(normal.size),
+        color: text("color").or(normal.color.clone()),
+        bold: base.get("bold").and_then(Value::as_bool).or(normal.bold),
+        italic: normal.italic,
+        underline: normal.underline,
+        ..SpanFmt::default()
+    };
+    let mut style_key: Option<String> = None;
 
     let mut pieces: Vec<(String, SpanFmt)> = Vec::new();
     let mut paragraphs: Vec<Value> = Vec::new();
@@ -315,17 +534,34 @@ fn read_contents(
             ));
         }
         let bstyle = block.first::<StyleUpper>();
+        let named = bstyle
+            .and_then(|s| raw(&s.style_key))
+            .filter(|k| STYLE_LEVELS.contains(k))
+            .and_then(|k| fonts.style(k));
+        let block_base = named.map_or_else(|| default_fmt.clone(), |s| s.fmt_over(&default_fmt));
         let para_base = read_span_fmt(
             bstyle.and_then(|s| elements(&s.children).find(|e| e.local() == "BaseSpanStyle")),
-            &default_fmt,
+            &block_base,
             palette,
             fonts,
             scale,
         );
         if bi == 0 {
+            // The paragraph's own justification, else its text style's.
             align = bstyle
                 .and_then(|s| raw(&s.justification))
-                .and_then(map_align);
+                .and_then(map_align)
+                .or_else(|| match bstyle.and_then(|s| raw(&s.style_key)) {
+                    Some(k) => named
+                        .filter(|_| STYLE_LEVELS.contains(&k))
+                        .and_then(|n| n.align),
+                    None => fonts.style("P").and_then(|p| p.align),
+                });
+            // A paragraph without a `StyleKey` is "Normal Text".
+            style_key = match bstyle.and_then(|s| raw(&s.style_key)) {
+                Some(k) => STYLE_LEVELS.contains(&k).then(|| k.to_string()),
+                None => fonts.style("P").map(|_| "P".to_string()),
+            };
         }
         paragraphs.push(read_paragraph(bstyle, scale));
         let ends_paragraph = one_paragraph_each && last_blocks.contains(&bi);
@@ -347,7 +583,10 @@ fn read_contents(
     if pieces.is_empty() {
         return RichText::default();
     }
-    assemble(pieces, paragraphs, align)
+    RichText {
+        style_key,
+        ..assemble(pieces, paragraphs, align)
+    }
 }
 
 fn is_empty_block(b: &Block) -> bool {
@@ -493,6 +732,7 @@ fn assemble(
         style,
         runs,
         paragraphs,
+        style_key: None,
     }
 }
 
@@ -559,7 +799,7 @@ pub(crate) fn plain_notes(field: &str) -> String {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-    use super::{Fonts, read, read_paragraphs_on, size_scale};
+    use super::{Fonts, course_text_styles, read, read_paragraphs_on, size_scale};
     use crate::import::colors::Palette;
     use crate::model::parse_document as parse;
     use serde_json::Map;
@@ -629,5 +869,79 @@ mod tests {
         )
         .unwrap();
         assert_eq!(t.style["size"], 42.7);
+    }
+
+    /// A master with Arial / Arial Black theme fonts and three built-in styles.
+    fn master_fonts() -> Fonts {
+        let master = parse(
+            br#"<master><fonts name="T" major="Arial Black" minor="Arial" /><textStyles>
+<textStyle name="Normal Text" lev="P" typ="ModifiedBuiltIn"><bStyle just="Left" spacBef="6" spacAft="6"><baseSpStl fFam="+minor" fSize="20" bold="false"><foreCol><srgbClr val="111111" /></foreCol></baseSpStl></bStyle></textStyle>
+<textStyle name="Heading 1" lev="H1" typ="BuiltIn"><bStyle spacBef="16" spacAft="8"><baseSpStl fFam="+major" fSize="24" bold="false" /></bStyle></textStyle>
+<textStyle name="Button" lev="P" typ="ModifiedCustom"><bStyle><baseSpStl fFam="+major" fSize="22" bold="true" /></bStyle></textStyle>
+</textStyles></master>"#,
+        )
+        .unwrap();
+        Fonts::from_master(&master, &Palette::default())
+    }
+
+    fn doc(blocks: &str) -> String {
+        format!("<Document><Content>{blocks}</Content></Document>")
+    }
+
+    #[test]
+    fn style_keys_start_from_the_master_styles_and_sizes_set_on_spans_scale() {
+        let fonts = Fonts {
+            scale: 2.0,
+            ..master_fonts()
+        };
+        assert_eq!(
+            fonts.styles.len(),
+            2,
+            "the custom P style is not the built-in one"
+        );
+        // A heading paragraph: the style's font, the span's size doubled.
+        let t = read(
+            &doc(r#"<Block><Style StyleKey="H1" /><Span Text="Title"><Style FontSize="27.5" /></Span></Block>"#),
+            &Palette::default(),
+            &fonts,
+        )
+        .unwrap();
+        assert_eq!(t.style["font"], "Arial Black");
+        assert_eq!(t.style["size"], 73.3, "27.5 pt × 2 at 4/3 px");
+        assert_eq!(t.style_key.as_deref(), Some("H1"));
+        // A heading span without a size of its own takes the style's, unscaled.
+        let t = read(
+            &doc(r#"<Block><Style StyleKey="H1" /><Span Text="X"><Style /></Span></Block>"#),
+            &Palette::default(),
+            &fonts,
+        )
+        .unwrap();
+        assert_eq!(t.style["size"], 32.0, "24 pt, not scaled");
+        // A paragraph without a key is Normal Text: its font, size, colour and alignment.
+        let t = read(
+            &doc(r#"<Block><Span Text="Body"><Style FontIsBold="True" /></Span></Block>"#),
+            &Palette::default(),
+            &fonts,
+        )
+        .unwrap();
+        assert_eq!(t.style["font"], "Arial");
+        assert_eq!(t.style["size"], 26.7);
+        assert_eq!(t.style["color"], "#111111");
+        assert_eq!(t.style["align"], "left");
+        assert_eq!(t.style["bold"], true);
+        assert_eq!(t.style_key.as_deref(), Some("P"));
+    }
+
+    #[test]
+    fn master_styles_become_the_built_in_text_styles() {
+        let list = course_text_styles(&master_fonts().styles);
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0]["id"], "normal");
+        assert_eq!(list[0]["name"], "Normal Text");
+        assert_eq!(list[1]["id"], "h1");
+        assert_eq!(list[1]["style"]["font"], "Arial Black");
+        assert_eq!(list[1]["style"]["size"], 32.0);
+        assert_eq!(list[1]["paragraphs"]["space_before"], 21.0);
+        assert_eq!(list[1]["paragraphs"]["space_after"], 11.0);
     }
 }

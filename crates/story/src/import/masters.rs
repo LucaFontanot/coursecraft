@@ -68,7 +68,8 @@ impl Masters {
                 };
                 let palette = Palette::from_master(&master);
                 let bg = bg_color(&master, &palette);
-                list.push((palette, Fonts::from_master(&master), bg));
+                let fonts = Fonts::from_master(&master, &palette);
+                list.push((palette, fonts, bg));
                 master_parts.push(master);
                 let idx = list.len().saturating_sub(1);
                 for lrel in pkg

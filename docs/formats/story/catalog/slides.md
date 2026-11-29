@@ -46,38 +46,44 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `feedBackLayer`
 
-359 uses in 7 projects, in `sld`; parents `sldLayerLst`.
+381 uses in 8 projects, in `sld`; parents `sldLayerLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 359 (7) |  | A question's feedback layer → `layers[]` (named "Feedback" when unnamed) | ✅ | mapped |
-| `@choiceG` | 359 (7) | guid | Choice the feedback belongs to | 🟡 | ignored |
-| `@clrScheme` | 359 (7) | token | Colour scheme name | 🟡 | ignored |
-| `@defaultName` | 359 (7) | empty, token | Default name (Correct, Incorrect, …) → the feedback layer's `name` when `@name` is empty | 🟡 | mapped |
-| `@describedBy` | 292 (3) | guid | Accessibility links | 🟡 | ignored |
-| `@g` | 359 (7) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
-| `@hideEnd` | 359 (7) | bool | Hide when its timeline ends → `hide_when_timeline_ends` | ✅ | mapped |
-| `@id` | 359 (7) | int [1.0 … 4.0] | Small index within the parent | 🟡 | ignored |
-| `@isDrawingThemeUpgraded` | 359 (7) | bool | Editor upgrade marker | 🟡 | ignored |
-| `@labeledBy` | 292 (3) | guid | Accessibility links | 🟡 | ignored |
-| `@layoutG` | 359 (7) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`). A layout other than the slide's draws its own objects under the layer's and its placeholders shape the layer's text | ✅ | mapped |
-| `@modal` | 359 (7) | bool | Block clicks on the base layer → `prevent_base_clicks` | ✅ | mapped |
-| `@name` | 359 (7) | empty, text | Layer name → `name` | ✅ | mapped |
-| `@pause` | 359 (7) | bool | Pause the base timeline while shown → `pause_base_timeline` | ✅ | mapped |
-| `@presentAs` | 292 (3) | token | How the layer is presented | ❓ | ignored |
-| `@resetMode` | 359 (7) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
-| `@role` | 359 (7) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
-| `@seek` | 359 (7) | token | Allow seeking | 🟡 | ignored |
+| (element) | 381 (8) |  | A question's feedback layer → `layers[]` (named "Feedback" when unnamed) | ✅ | mapped |
+| `@choiceG` | 381 (8) | guid | Choice the feedback belongs to | 🟡 | ignored |
+| `@clrScheme` | 381 (8) | token | Colour scheme name | 🟡 | ignored |
+| `@defaultName` | 381 (8) | empty, token | Default name (Correct, Incorrect, …) → the feedback layer's `name` when `@name` is empty | 🟡 | mapped |
+| `@describedBy` | 314 (4) | guid | Accessibility links | 🟡 | ignored |
+| `@g` | 381 (8) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
+| `@hideEnd` | 381 (8) | bool | Hide when its timeline ends → `hide_when_timeline_ends` | ✅ | mapped |
+| `@id` | 381 (8) | int [1.0 … 4.0] | Small index within the parent | 🟡 | ignored |
+| `@isDrawingThemeUpgraded` | 381 (8) | bool | Editor upgrade marker | 🟡 | ignored |
+| `@labeledBy` | 314 (4) | guid | Accessibility links | 🟡 | ignored |
+| `@layoutG` | 381 (8) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`). A layout other than the slide's draws its own objects under the layer's and its placeholders shape the layer's text | ✅ | mapped |
+| `@modal` | 381 (8) | bool | Block clicks on the base layer → `prevent_base_clicks` | ✅ | mapped |
+| `@name` | 381 (8) | empty, text | Layer name → `name` | ✅ | mapped |
+| `@pause` | 381 (8) | bool | Pause the base timeline while shown → `pause_base_timeline` | ✅ | mapped |
+| `@presentAs` | 314 (4) | token | How the layer is presented | ❓ | ignored |
+| `@resetMode` | 381 (8) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
+| `@resetMode` = `auto` | 377 (8) |  |  | ❓ | ignored |
+| `@resetMode` = `n` | 4 (1) | with `<propBag>`, `@describedBy`, `@labeledBy`, `@resetModeInheritable`, `@stopInheritable` |  | ❓ | ignored |
+| `@resetModeInheritable` | 4 (1) | token |  | ❓ | ignored |
+| `@role` | 381 (8) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
+| `@seek` | 381 (8) | token | Allow seeking | 🟡 | ignored |
+| `@seek` = `n` | 272 (1) | with `@choiceG`, `@seekInheritable` |  | ❓ | ignored |
+| `@seek` = `auto` | 109 (7) | with `<propBag>` |  | ❓ | ignored |
 | `@seekInheritable` | 272 (1) | token | Seek setting inherited | ❓ | ignored |
-| `@showMasterSp` | 359 (7) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
-| `@showPlay` | 359 (7) | bool | Show the play control | ❓ | ignored |
-| `@state` | 359 (7) | int [0.0 … 2.0] | Bit field | ❓ | ignored |
-| `@stateG` | 359 (7) | guid | State reference | ❓ | ignored |
-| `@stop` | 359 (7) | bool | Stop the base layer's media | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 359 (7) | bool | Editor timeline panel lock | 🟡 | ignored |
-| `@top` | 359 (7) | bool | Hide other layers when shown | 🟡 | ignored |
-| `@typeName` | 359 (7) | empty | Feedback kind | 🟡 | ignored |
-| `@verG` | 359 (7) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@showMasterSp` | 381 (8) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
+| `@showPlay` | 381 (8) | bool | Show the play control | ❓ | ignored |
+| `@state` | 381 (8) | int [0.0 … 2.0] | Bit field | ❓ | ignored |
+| `@stateG` | 381 (8) | guid | State reference | ❓ | ignored |
+| `@stop` | 381 (8) | bool | Stop the base layer's media | 🟡 | ignored |
+| `@stopInheritable` | 11 (1) | bool |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 381 (8) | bool | Editor timeline panel lock | 🟡 | ignored |
+| `@top` | 381 (8) | bool | Hide other layers when shown | 🟡 | ignored |
+| `@typeName` | 381 (8) | empty | Feedback kind | 🟡 | ignored |
+| `@verG` | 381 (8) | guid | Version GUID, changes on every save | ✅ | ignored |
 
 ### `fillColor`
 
@@ -89,74 +95,74 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `localizedName`
 
-827 uses in 4 projects, in `sld`, `story`, `bankSld`; parents `feedBackLayer`, `sld`, `tocSlideEntry`, `scene`, `tocSceneEntry`, `sldLayer`, … 2 more.
+978 uses in 5 projects, in `sld`, `story`, `bankSld`; parents `feedBackLayer`, `sld`, `tocSlideEntry`, `sldLayer`, `scene`, `tocSceneEntry`, … 2 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 827 (4) |  | Translation slot | 🟡 | ignored |
+| (element) | 978 (5) |  | Translation slot | 🟡 | ignored |
 
 ### `localizedNote`
 
-391 uses in 4 projects, in `sld`, `layout`, `master`, `bankSld`; parents `sld`, `layout`, `master`, `bankSld`.
+497 uses in 5 projects, in `sld`, `layout`, `master`, `bankSld`; parents `sld`, `layout`, `master`, `bankSld`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 391 (4) |  | Translation slot | 🟡 | ignored |
+| (element) | 497 (5) |  | Translation slot | 🟡 | ignored |
 
 ### `navData`
 
-395 uses in 26 projects, in `sld`, `layout`, `master`; parents `sld`, `layout`, `master`.
+432 uses in 27 projects, in `sld`, `layout`, `master`; parents `sld`, `layout`, `master`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 395 (26) |  | Player buttons and gestures on this slide | 🟡 | ignored |
-| `@default` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@glos` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@ltBxClse` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@menu` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@next` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@nextGesture` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@notes` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@play` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@prev` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@prevGesture` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@replay` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@res` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@search` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@seek` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@submit` | 395 (26) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| (element) | 432 (27) |  | Player buttons and gestures on this slide | 🟡 | ignored |
+| `@default` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@glos` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@ltBxClse` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@menu` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@next` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@nextGesture` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@notes` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@play` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@prev` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@prevGesture` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@replay` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@res` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@search` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@seek` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@submit` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 
 ### `none`
 
-135 uses in 28 projects, in `master`, `sld`; parents `trans`.
+150 uses in 29 projects, in `master`, `sld`; parents `trans`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 135 (28) |  | No transition; the census merges it with the theme's line-end `none` | ✅ | mapped |
-| `@dur` | 135 (28) | duration | Unused duration | 🟡 | ignored |
+| (element) | 150 (29) |  | No transition; the census merges it with the theme's line-end `none` | ✅ | mapped |
+| `@dur` | 150 (29) | duration | Unused duration | 🟡 | ignored |
 
 ### `panRect`
 
-408 uses in 28 projects, in `sld`, `bankSld`; parents `sld`, `bankSld`.
+438 uses in 29 projects, in `sld`, `bankSld`; parents `sld`, `bankSld`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 408 (28) |  | Zoom region and its timing | ❓ | ignored |
-| `@g` | 408 (28) | guid | Zoom region and its timing | ❓ | ignored |
+| (element) | 438 (29) |  | Zoom region and its timing | ❓ | ignored |
+| `@g` | 438 (29) | guid | Zoom region and its timing | ❓ | ignored |
 
 ### `panTime`
 
-408 uses in 28 projects, in `sld`, `bankSld`; parents `sld`, `bankSld`.
+438 uses in 29 projects, in `sld`, `bankSld`; parents `sld`, `bankSld`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 408 (28) |  | Zoom region and its timing | ❓ | ignored |
-| `@g` | 408 (28) | guid | Zoom region and its timing | ❓ | ignored |
-| `@hide` | 408 (28) | bool | Zoom region and its timing | ❓ | ignored |
-| `@lock` | 408 (28) | bool | Zoom region and its timing | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 408 (28) | bool | Zoom region and its timing | ❓ | ignored |
-| `@typeName` | 408 (28) | empty | Zoom region and its timing | ❓ | ignored |
-| `@verG` | 408 (28) | guid | Zoom region and its timing | ❓ | ignored |
+| (element) | 438 (29) |  | Zoom region and its timing | ❓ | ignored |
+| `@g` | 438 (29) | guid | Zoom region and its timing | ❓ | ignored |
+| `@hide` | 438 (29) | bool | Zoom region and its timing | ❓ | ignored |
+| `@lock` | 438 (29) | bool | Zoom region and its timing | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 438 (29) | bool | Zoom region and its timing | ❓ | ignored |
+| `@typeName` | 438 (29) | empty | Zoom region and its timing | ❓ | ignored |
+| `@verG` | 438 (29) | guid | Zoom region and its timing | ❓ | ignored |
 
 ### `push`
 
@@ -170,128 +176,137 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `sld`
 
-405 uses in 28 projects, in `sld`.
+435 uses in 29 projects, in `sld`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 405 (28) |  | A slide part → `scenes[].slides[]`, in scene order (`sldIdLst`) | ✅ | mapped |
-| `@advMode` | 405 (28) | token | How the slide advances | 🟡 | ignored |
-| `@advMode` = `user` | 403 (28) |  | By the user | 🟡 | ignored |
+| (element) | 435 (29) |  | A slide part → `scenes[].slides[]`, in scene order (`sldIdLst`) | ✅ | mapped |
+| `@advMode` | 435 (29) | token | How the slide advances | 🟡 | ignored |
+| `@advMode` = `user` | 433 (29) |  | By the user | 🟡 | ignored |
 | `@advMode` = `auto` | 2 (1) | with `<localizedName>`, `<localizedNote>`, `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx` | When the timeline ends | 🟡 | ignored |
-| `@assetG` | 405 (28) | guid | Asset link | ❓ | ignored |
-| `@backVis` | 405 (28) | token | Background visibility | 🟡 | ignored |
-| `@backVis` = `trans` | 403 (27) |  | See `@backVis` | 🟡 | ignored |
-| `@backVis` = `show` | 2 (2) | with `@name` | See `@backVis` | 🟡 | ignored |
-| `@clrScheme` | 405 (28) | token | Colour scheme name | 🟡 | ignored |
-| `@contentLibraryTemplateId` | 6 (1) | token | Template the slide came from | 🟡 | ignored |
-| `@fmGuid` | 143 (20) | guid | Id kept across copies | ❓ | ignored |
-| `@g` | 405 (28) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
-| `@hideToc` | 405 (28) | bool | Hidden from the menu | 🟡 | ignored |
-| `@id` | 405 (28) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
-| `@includeInSlideCounts` | 378 (19) | bool | Counted in slide number variables | 🟡 | ignored |
-| `@isDrawingThemeUpgraded` | 404 (27) | bool | Editor upgrade marker | 🟡 | ignored |
-| `@layoutG` | 405 (28) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
-| `@layoutType` | 405 (28) | text, token | `Content`, `Quiz Questions`, `Quiz Review` | 🟡 | ignored |
-| `@linkType` | 405 (28) | token | Slide link kind | ❓ | ignored |
-| `@linkType` = `none` | 404 (28) |  | See `@linkType` | ❓ | ignored |
+| `@assetG` | 435 (29) | guid | Asset link | ❓ | ignored |
+| `@backVis` | 435 (29) | token | Background visibility | 🟡 | ignored |
+| `@backVis` = `trans` | 431 (28) |  | See `@backVis` | 🟡 | ignored |
+| `@backVis` = `show` | 4 (3) | with `@name`, `@fmGuid` | See `@backVis` | 🟡 | ignored |
+| `@clrScheme` | 435 (29) | token | Colour scheme name | 🟡 | ignored |
+| `@contentLibraryTemplateId` | 9 (2) | token | Template the slide came from | 🟡 | ignored |
+| `@contentLibraryTemplateId` = `Template-00025-SL` | 6 (1) | with `<propBag>`, `<trans>@dur`, `@name` |  | ❓ | ignored |
+| `@contentLibraryTemplateId` = `Template-00011-SL` | 1 (1) | with `<localizedName>`, `<localizedNote>`, `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx` |  | ❓ | ignored |
+| `@contentLibraryTemplateId` = `Template-00027-SL` | 1 (1) | with `<localizedName>`, `<localizedNote>`, `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx` |  | ❓ | ignored |
+| `@contentLibraryTemplateId` = `Template-00028-SL` | 1 (1) | with `<localizedName>`, `<localizedNote>`, `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx` |  | ❓ | ignored |
+| `@fmGuid` | 167 (21) | guid | Id kept across copies | ❓ | ignored |
+| `@g` | 435 (29) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
+| `@hideToc` | 435 (29) | bool | Hidden from the menu | 🟡 | ignored |
+| `@id` | 435 (29) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
+| `@includeInSlideCounts` | 408 (20) | bool | Counted in slide number variables | 🟡 | ignored |
+| `@isDrawingThemeUpgraded` | 434 (28) | bool | Editor upgrade marker | 🟡 | ignored |
+| `@layoutG` | 435 (29) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
+| `@layoutType` | 435 (29) | text, token | `Content`, `Quiz Questions`, `Quiz Review` | 🟡 | ignored |
+| `@linkType` | 435 (29) | token | Slide link kind | ❓ | ignored |
+| `@linkType` = `none` | 434 (29) |  | See `@linkType` | ❓ | ignored |
 | `@linkType` = `abv` | 1 (1) | with `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx`, `@fmGuid` | See `@linkType` | ❓ | ignored |
-| `@name` | 405 (28) | empty, text, token | Slide title → `title` (empty: "Slide n") | ✅ | mapped |
-| `@resetMode` | 405 (28) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
+| `@name` | 435 (29) | empty, text, token | Slide title → `title` (empty: "Slide n") | ✅ | mapped |
+| `@resetMode` | 435 (29) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
 | `@resetMode` = `auto` | 377 (24) |  | See `@resetMode` | 🟡 | ignored |
-| `@resetMode` = `y` | 25 (5) | with `<sldLayerLst>`, `<sldLayerLst>@nextIdx`, `@fmGuid`, `@name`, `<propBag>` | See `@resetMode` | 🟡 | ignored |
-| `@resetMode` = `n` | 3 (1) | with `<propBag>`, `@name` | See `@resetMode` | 🟡 | ignored |
-| `@role` | 405 (28) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
-| `@showInReview` | 405 (28) | bool | Shown when reviewing a quiz | 🟡 | ignored |
-| `@showMasterSp` | 405 (28) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
-| `@showPlay` | 405 (28) | bool | Show the play control | ❓ | ignored |
-| `@state` | 405 (28) | int [0.0 … 0.0] | Bit field | ❓ | ignored |
-| `@stateG` | 405 (28) | guid | State reference | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 405 (28) | bool | Editor timeline panel lock | 🟡 | ignored |
-| `@typeName` | 405 (28) | empty | Editor type name | ❓ | ignored |
-| `@useNextTrans` | 405 (28) | bool | Use the next slide's transition | ❓ | ignored |
-| `@verG` | 405 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@zoomTransDur` | 405 (28) | int [1000.0 … 1000.0] | Zoom transition duration | ❓ | ignored |
+| `@resetMode` = `n` | 33 (2) | with `@name`, `<propBag>`, `@fmGuid`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx` | See `@resetMode` | 🟡 | ignored |
+| `@resetMode` = `y` | 25 (5) | with `<sldLayerLst>`, `<sldLayerLst>@nextIdx`, `@fmGuid`, `<propBag>`, `<trans>@dur` | See `@resetMode` | 🟡 | ignored |
+| `@role` | 435 (29) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
+| `@showInReview` | 435 (29) | bool | Shown when reviewing a quiz | 🟡 | ignored |
+| `@showMasterSp` | 435 (29) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
+| `@showPlay` | 435 (29) | bool | Show the play control | ❓ | ignored |
+| `@state` | 435 (29) | int [0.0 … 0.0] | Bit field | ❓ | ignored |
+| `@stateG` | 435 (29) | guid | State reference | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 435 (29) | bool | Editor timeline panel lock | 🟡 | ignored |
+| `@typeName` | 435 (29) | empty | Editor type name | ❓ | ignored |
+| `@useNextTrans` | 435 (29) | bool | Use the next slide's transition | ❓ | ignored |
+| `@verG` | 435 (29) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@zoomTransDur` | 435 (29) | int [1000.0 … 1000.0] | Zoom transition duration | ❓ | ignored |
 
 ### `sldLayer`
 
-9559 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`, `sldLayerLst`.
+10015 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`, `sldLayerLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9559 (28) |  | A layer → `layers[]`; the census merges it with the trigger parameter of the same name | ✅ | mapped |
-| `@clrScheme` | 409 (17) | token | Colour scheme name | 🟡 | ignored |
-| `@describedBy` | 4 (3) | guid | Accessibility links | 🟡 | ignored |
-| `@g` | 409 (17) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
-| `@hideEnd` | 409 (17) | bool | Hide when its timeline ends → `hide_when_timeline_ends` | ✅ | mapped |
-| `@hideG` | 491 (9) | guid | Trigger parameter: layer `hideSubSlide` hides | ✅ | parsed |
-| `@id` | 409 (17) | int [1.0 … 48.0] | Small index within the parent | 🟡 | ignored |
-| `@isDrawingThemeUpgraded` | 402 (16) | bool | Editor upgrade marker | 🟡 | ignored |
-| `@labeledBy` | 4 (3) | guid | Accessibility links | 🟡 | ignored |
-| `@layoutG` | 409 (17) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
-| `@modal` | 409 (17) | bool | Block clicks on the base layer → `prevent_base_clicks` | ✅ | mapped |
-| `@name` | 409 (17) | text, token | Layer name → `name` | ✅ | mapped |
-| `@pause` | 409 (17) | bool | Pause the base timeline while shown → `pause_base_timeline` | ✅ | mapped |
-| `@presentAs` | 4 (3) | token | How the layer is presented | ❓ | ignored |
-| `@resetMode` | 409 (17) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
-| `@resetMode` = `auto` | 322 (14) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` | See `@resetMode` | 🟡 | ignored |
+| (element) | 10015 (29) |  | A layer → `layers[]`; the census merges it with the trigger parameter of the same name | ✅ | mapped |
+| `@clrScheme` | 476 (18) | token | Colour scheme name | 🟡 | ignored |
+| `@describedBy` | 71 (4) | guid | Accessibility links | 🟡 | ignored |
+| `@g` | 476 (18) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
+| `@hideEnd` | 476 (18) | bool | Hide when its timeline ends → `hide_when_timeline_ends` | ✅ | mapped |
+| `@hideG` | 526 (10) | guid | Trigger parameter: layer `hideSubSlide` hides | ✅ | parsed |
+| `@id` | 476 (18) | int [1.0 … 48.0] | Small index within the parent | 🟡 | ignored |
+| `@isDrawingThemeUpgraded` | 469 (17) | bool | Editor upgrade marker | 🟡 | ignored |
+| `@labeledBy` | 71 (4) | guid | Accessibility links | 🟡 | ignored |
+| `@layoutG` | 476 (18) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
+| `@modal` | 476 (18) | bool | Block clicks on the base layer → `prevent_base_clicks` | ✅ | mapped |
+| `@name` | 476 (18) | int, text, token [1.0 … 6.0] | Layer name → `name` | ✅ | mapped |
+| `@pause` | 476 (18) | bool | Pause the base timeline while shown → `pause_base_timeline` | ✅ | mapped |
+| `@presentAs` | 71 (4) | token | How the layer is presented | ❓ | ignored |
+| `@resetMode` | 476 (18) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
+| `@resetMode` = `auto` | 378 (15) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` | See `@resetMode` | 🟡 | ignored |
 | `@resetMode` = `y` | 87 (6) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` | See `@resetMode` | 🟡 | ignored |
-| `@role` | 409 (17) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
-| `@seek` | 409 (17) | token | Allow seeking | 🟡 | ignored |
-| `@showG` | 607 (18) | guid | Trigger parameter: layer `showSubSlide` shows | ✅ | parsed |
-| `@showMasterSp` | 409 (17) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
-| `@showPlay` | 409 (17) | bool | Show the play control | ❓ | ignored |
-| `@state` | 409 (17) | int [0.0 … 2.0] | Bit field | ❓ | ignored |
-| `@stateG` | 409 (17) | guid | State reference | ❓ | ignored |
-| `@stop` | 409 (17) | bool | Stop the base layer's media | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 409 (17) | bool | Editor timeline panel lock | 🟡 | ignored |
-| `@top` | 409 (17) | bool | Hide other layers when shown | 🟡 | ignored |
-| `@typeName` | 409 (17) | empty | Editor type name | ❓ | ignored |
-| `@verG` | 409 (17) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@resetMode` = `n` | 11 (1) | with `<bg>`, `<localizedName>`, `<propBag>`, `<shapeLst>`, `<sz>` |  | ❓ | ignored |
+| `@resetModeInheritable` | 11 (1) | token |  | ❓ | ignored |
+| `@role` | 476 (18) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
+| `@seek` | 476 (18) | token | Allow seeking | 🟡 | ignored |
+| `@seek` = `auto` | 293 (18) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` |  | ❓ | ignored |
+| `@seek` = `n` | 181 (1) | with `<bg>`, `<propBag>`, `<shapeLst>`, `<sz>`, `<sz>@h` |  | ❓ | ignored |
+| `@seek` = `y` | 2 (1) | with `<bg>`, `<propBag>`, `<shapeLst>`, `<sz>`, `<sz>@h` |  | ❓ | ignored |
+| `@showG` | 659 (19) | guid | Trigger parameter: layer `showSubSlide` shows | ✅ | parsed |
+| `@showMasterSp` | 476 (18) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
+| `@showPlay` | 476 (18) | bool | Show the play control | ❓ | ignored |
+| `@state` | 476 (18) | int [0.0 … 2.0] | Bit field | ❓ | ignored |
+| `@stateG` | 476 (18) | guid | State reference | ❓ | ignored |
+| `@stop` | 476 (18) | bool | Stop the base layer's media | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 476 (18) | bool | Editor timeline panel lock | 🟡 | ignored |
+| `@top` | 476 (18) | bool | Hide other layers when shown | 🟡 | ignored |
+| `@typeName` | 476 (18) | empty | Editor type name | ❓ | ignored |
+| `@verG` | 476 (18) | guid | Version GUID, changes on every save | ✅ | ignored |
 
 ### `sldLayerLst`
 
-131 uses in 20 projects, in `sld`; parents `sld`.
+152 uses in 21 projects, in `sld`; parents `sld`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 131 (20) |  | Layers of the slide (at most 200) → `layers` | ✅ | mapped |
-| `@nextIdx` | 131 (20) | int [0.0 … 0.0] | Next free layer index | 🟡 | ignored |
+| (element) | 152 (21) |  | Layers of the slide (at most 200) → `layers` | ✅ | mapped |
+| `@nextIdx` | 152 (21) | int [0.0 … 0.0] | Next free layer index | 🟡 | ignored |
 
 ### `sldSz`
 
-22682 uses in 28 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `pic`, `linePath`, `feedBackBtn`, … 43 more.
+24573 uses in 29 projects, in `sld`, `layout`, `master`; parents `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, `feedBackBtn`, … 50 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 22682 (28) |  | Slide size in an escaped document | 🟡 | ignored |
-| `@h` | 22682 (28) | int [405.0 … 1080.0] | Slide size in an escaped document | 🟡 | ignored |
-| `@w` | 22682 (28) | int [686.0 … 1920.0] | Slide size in an escaped document | 🟡 | ignored |
+| (element) | 24573 (29) |  | Slide size in an escaped document | 🟡 | ignored |
+| `@h` | 24573 (29) | int [405.0 … 1080.0] | Slide size in an escaped document | 🟡 | ignored |
+| `@w` | 24573 (29) | int [686.0 … 1921.0] | Slide size in an escaped document | 🟡 | ignored |
 
 ### `thumb`
 
-408 uses in 28 projects, in `sld`, `bankSld`; parents `sld`, `bankSld`.
+438 uses in 29 projects, in `sld`, `bankSld`; parents `sld`, `bankSld`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 408 (28) |  | Thumbnail id and size | 🟡 | ignored |
-| `@g` | 408 (28) | guid | Thumbnail id and size | 🟡 | ignored |
-| `@sz` | 408 (28) | int [30.0 … 1366.0] | Thumbnail id and size | 🟡 | ignored |
+| (element) | 438 (29) |  | Thumbnail id and size | 🟡 | ignored |
+| `@g` | 438 (29) | guid | Thumbnail id and size | 🟡 | ignored |
+| `@sz` | 438 (29) | int [30.0 … 1366.0] | Thumbnail id and size | 🟡 | ignored |
 
 ### `thumbProv`
 
-763 uses in 20 projects, in `sld`; parents `sldLayer`, `feedBackLayer`.
+852 uses in 21 projects, in `sld`; parents `sldLayer`, `feedBackLayer`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 763 (20) |  | Thumbnail id and size | 🟡 | ignored |
-| `@g` | 763 (20) | guid | Thumbnail id and size | 🟡 | ignored |
-| `@sz` | 763 (20) | int [30.0 … 120.0] | Thumbnail id and size | 🟡 | ignored |
+| (element) | 852 (21) |  | Thumbnail id and size | 🟡 | ignored |
+| `@g` | 852 (21) | guid | Thumbnail id and size | 🟡 | ignored |
+| `@sz` | 852 (21) | int [30.0 … 120.0] | Thumbnail id and size | 🟡 | ignored |
 
 ### `trans`
 
-9942 uses in 28 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `radioShapeState`, `layout`, `sldLayer`, `sld`, `feedBackLayer`, … 4 more.
+10961 uses in 29 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `radioShapeState`, `layout`, `sldLayer`, `sld`, `feedBackLayer`, … 4 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9942 (28) |  | Slide transition → `transition`; one child names the kind | ✅ | mapped |
-| `@dur` | 638 (28) | duration | Duration (ISO 8601) → `duration_ms` (100–10 000 ms) | ✅ | mapped |
+| (element) | 10961 (29) |  | Slide transition → `transition`; one child names the kind | ✅ | mapped |
+| `@dur` | 715 (29) | duration | Duration (ISO 8601) → `duration_ms` (100–10 000 ms) | ✅ | mapped |

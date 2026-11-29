@@ -593,10 +593,30 @@ fn shown_values<'a>(
         .values
         .iter()
         .map(|(k, s)| (k, s, s.seen.files < min_files))
-        .filter(|(v, _, rare)| !rare || (enum_shaped && vocabulary(v)))
+        .filter(|(v, _, rare)| !identifying(v) && (!rare || (enum_shaped && vocabulary(v))))
         .collect();
     v.sort_by(|a, b| b.1.seen.count.cmp(&a.1.seen.count).then(a.0.cmp(b.0)));
     v
+}
+
+/// A value that points at one project however often it is seen, so it never
+/// prints: a date and time (when a sample was saved, with its time zone), or an
+/// id the application generated for one object (`5…` / `6…` of 11 characters,
+/// `R` and a digit then 10 more).
+fn identifying(v: &str) -> bool {
+    let b = v.as_bytes();
+    let date_time = b.len() >= 19
+        && b.get(4) == Some(&b'-')
+        && b.get(7) == Some(&b'-')
+        && b.get(10) == Some(&b'T')
+        && b.get(..4).is_some_and(|y| y.iter().all(u8::is_ascii_digit));
+    let alnum = b.iter().all(u8::is_ascii_alphanumeric);
+    let object_id = alnum
+        && ((b.len() == 11 && b.first().is_some_and(u8::is_ascii_digit))
+            || (b.len() == 12
+                && b.first() == Some(&b'R')
+                && b.get(1).is_some_and(u8::is_ascii_digit)));
+    date_time || object_id
 }
 
 /// A rare value may print only if it looks like format vocabulary: a number,
@@ -728,11 +748,21 @@ fn field_json(key: &str, f: &FieldStats, e: &ElementStats, min_files: u32) -> Va
 
 #[cfg(test)]
 mod tests {
-    use super::{Census, Kind, classify, private_field, vocabulary};
+    use super::{Census, Kind, classify, identifying, private_field, vocabulary};
     use crate::xml::parse;
 
     fn add(c: &mut Census, xml: &str) {
         c.add_document(&parse(xml.as_bytes()).unwrap());
+    }
+
+    #[test]
+    fn save_times_and_generated_ids_never_print() {
+        assert!(identifying("2024-08-12T14:07:13.6864487+10:00"));
+        assert!(identifying("5n5OXN6F6cy"));
+        assert!(identifying("R5oK2ty7AzJ3"));
+        assert!(!identifying("ArrowRight1"));
+        assert!(!identifying("ModifiedBuiltIn"));
+        assert!(!identifying("0001"));
     }
 
     #[test]

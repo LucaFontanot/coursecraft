@@ -40,153 +40,154 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `SeekTimeline`
 
-8128 uses in 18 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
+8517 uses in 19 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 8128 (18) |  | Parameters of `SeekTimeline` | 🟡 | reported |
-| `@cuePoint` | 8128 (18) | int [-2147483647.0 … -1.0] | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
-| `@modifyPlaybackState` | 7957 (15) | bool | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
-| `@playbackState` | 7957 (15) | token | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
-| `@relativeTime` | 7957 (15) | unset | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
-| `@target` | 8128 (18) | guid | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
-| `@timeSeconds` | 8128 (18) | float, int [0.0 … 40.5] | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
-| `@useRelativeTime` | 7957 (15) | bool | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
-| `@variableReference` | 7957 (15) | bool | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
+| (element) | 8517 (19) |  | Parameters of `SeekTimeline` | 🟡 | reported |
+| `@cuePoint` | 8517 (19) | int [-2147483647.0 … -1.0] | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
+| `@modifyPlaybackState` | 8346 (16) | bool | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
+| `@playbackState` | 8346 (16) | token | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
+| `@relativeTime` | 8346 (16) | unset | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
+| `@target` | 8517 (19) | guid | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
+| `@timeSeconds` | 8517 (19) | float, int [0.0 … 40.5] | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
+| `@useRelativeTime` | 8346 (16) | bool | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
+| `@variableReference` | 8346 (16) | bool | Seek target, time, cue point and play state; the action is reported | 🟡 | reported |
 
 ### `audio`
 
-9718 uses in 28 projects, in `sld`, `story`, `theme`, `layout`, … 2 more; parents `data`, `mediaLst`.
+10119 uses in 29 projects, in `sld`, `story`, `theme`, `layout`, … 2 more; parents `data`, `mediaLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9718 (28) |  | As a `data` child: media target (`@playG`, `@pauseG`). The census merges it with the story part's media library `audio` entries | ✅ | parsed |
+| (element) | 10119 (29) |  | As a `data` child: media target (`@playG`, `@pauseG`). The census merges it with the story part's media library `audio` entries | ✅ | parsed |
 | `@ClosedCaptionsAssetGuid` | 282 (1) | guid | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@addDT` | 568 (10) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@addDT` | 580 (11) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
 | `@altText` | 8 (1) | empty | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@bytes` | 568 (10) | int [3261.0 … 11087940.0] | Library: file size | 🟡 | ignored |
-| `@displayName` | 568 (10) | text, token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@editDT` | 62 (4) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@g` | 568 (10) | guid | Library: media id | 🟡 | ignored |
-| `@hasClosedCaptions` | 316 (1) | bool | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@bytes` | 580 (11) | int [3261.0 … 11087940.0] | Library: file size | 🟡 | ignored |
+| `@displayName` | 580 (11) | text, token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@editDT` | 66 (5) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@g` | 580 (11) | guid | Library: media id | 🟡 | ignored |
+| `@hasClosedCaptions` | 328 (2) | bool | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
 | `@importDT` | 20 (2) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
 | `@isUncaptionable` | 8 (1) | bool | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
 | `@mediaDescription` | 8 (1) | empty | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@modDT` | 568 (10) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@modDT` | 580 (11) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
 | `@note` | 8 (1) | empty | Library: author note | 🟡 | ignored |
-| `@origBytes` | 568 (10) | int [3261.0 … 11087940.0] | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@origFile` | 568 (10) | path | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@origModDT` | 568 (10) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@pauseG` | 33 (3) | guid | Media to pause | ✅ | parsed |
-| `@playG` | 711 (5) | guid | Media to play | ✅ | parsed |
-| `@source` | 568 (10) | path | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@type` | 568 (10) | token | Library: file type | 🟡 | ignored |
-| `@useCnt` | 568 (10) | int [0.0 … 0.0] | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
-| `@verG` | 568 (10) | guid | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@origBytes` | 580 (11) | int [3261.0 … 11087940.0] | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@origFile` | 580 (11) | path | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@origModDT` | 580 (11) | token | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@pauseG` | 40 (4) | guid | Media to pause | ✅ | parsed |
+| `@playG` | 719 (6) | guid | Media to play | ✅ | parsed |
+| `@source` | 580 (11) | path | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@stopG` | 4 (1) | guid |  | ❓ | unreviewed |
+| `@type` | 580 (11) | token | Library: file type | 🟡 | ignored |
+| `@useCnt` | 580 (11) | int [0.0 … 0.0] | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
+| `@verG` | 580 (11) | guid | Library: media metadata (dates, original file, captions); paths from the author's machine are never read | 🟡 | ignored |
 
 ### `browserOptions`
 
-159 uses in 10 projects, in `sld`; parents `other`.
+161 uses in 11 projects, in `sld`; parents `other`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 159 (10) |  | Browser window used by `jumpToFileUrl` | 🟡 | ignored |
-| `@action` | 159 (10) | token | Window kind, controls and size | 🟡 | ignored |
-| `@ctrls` | 159 (10) | token | Window kind, controls and size | 🟡 | ignored |
-| `@wndSz` | 159 (10) | token | Window kind, controls and size | 🟡 | ignored |
+| (element) | 161 (11) |  | Browser window used by `jumpToFileUrl` | 🟡 | ignored |
+| `@action` | 161 (11) | token | Window kind, controls and size | 🟡 | ignored |
+| `@ctrls` | 161 (11) | token | Window kind, controls and size | 🟡 | ignored |
+| `@wndSz` | 161 (11) | token | Window kind, controls and size | 🟡 | ignored |
 
 ### `clickLst`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Objects for click-outside events | 🟡 | ignored |
+| (element) | 9539 (29) |  | Objects for click-outside events | 🟡 | ignored |
 
 ### `condLst`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `trig`, `hlinkTrig`, `submitQuizTrig`, `gotoFirstInQuizTrig`, `reviewQuizTrig`, `textEntryTrig`, … 1 more.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `trig`, `hlinkTrig`, `reviewQuizTrig`, `submitQuizTrig`, `gotoFirstInQuizTrig`, `resetQuizTrig`, … 1 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Conditions, joined left to right; an `or` starts a new AND group → `condition` | ✅ | mapped |
+| (element) | 9539 (29) |  | Conditions, joined left to right; an `or` starts a new AND group → `condition` | ✅ | mapped |
 
 ### `custWndSz`
 
-159 uses in 10 projects, in `sld`; parents `browserOptions`.
+161 uses in 11 projects, in `sld`; parents `browserOptions`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 159 (10) |  | Custom browser window size | 🟡 | ignored |
-| `@h` | 159 (10) | int [600.0 … 600.0] | Custom browser window size | 🟡 | ignored |
-| `@w` | 159 (10) | int [800.0 … 800.0] | Custom browser window size | 🟡 | ignored |
+| (element) | 161 (11) |  | Custom browser window size | 🟡 | ignored |
+| `@h` | 161 (11) | int [600.0 … 600.0] | Custom browser window size | 🟡 | ignored |
+| `@w` | 161 (11) | int [800.0 … 800.0] | Custom browser window size | 🟡 | ignored |
 
 ### `customData`
 
-15 uses in 5 projects, in `sld`; parents `data`.
+19 uses in 6 projects, in `sld`; parents `data`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 15 (5) |  | Parameters of results-slide quiz actions | 🟡 | reported |
-| `@bool` | 15 (5) | bool | Results slide and option of `SubmitQuizSL` / `ResetQuizSL` / `ReviewQuizSL` | 🟡 | reported |
-| `@data` | 15 (5) | empty, text, token | Results slide and option of `SubmitQuizSL` / `ResetQuizSL` / `ReviewQuizSL` | 🟡 | reported |
-| `@enumName` | 15 (5) | empty, token | Results slide and option of `SubmitQuizSL` / `ResetQuizSL` / `ReviewQuizSL` | 🟡 | reported |
-| `@g` | 15 (5) | guid | Results slide and option of `SubmitQuizSL` / `ResetQuizSL` / `ReviewQuizSL` | 🟡 | reported |
+| (element) | 19 (6) |  | Parameters of results-slide quiz actions | 🟡 | reported |
+| `@bool` | 19 (6) | bool | Results slide and option of `SubmitQuizSL` / `ResetQuizSL` / `ReviewQuizSL` | 🟡 | reported |
+| `@data` | 19 (6) | empty, text, token | Results slide and option of `SubmitQuizSL` / `ResetQuizSL` / `ReviewQuizSL` | 🟡 | reported |
+| `@enumName` | 19 (6) | empty, token | Results slide and option of `SubmitQuizSL` / `ResetQuizSL` / `ReviewQuizSL` | 🟡 | reported |
+| `@g` | 19 (6) | guid | Results slide and option of `SubmitQuizSL` / `ResetQuizSL` / `ReviewQuizSL` | 🟡 | reported |
 
 ### `data`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `trig`, `hlinkTrig`, `submitQuizTrig`, `gotoFirstInQuizTrig`, `reviewQuizTrig`, `textEntryTrig`, … 1 more.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `trig`, `hlinkTrig`, `reviewQuizTrig`, `submitQuizTrig`, `gotoFirstInQuizTrig`, `resetQuizTrig`, … 1 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Event, action and every possible parameter of the trigger; most child parameters are empty | ✅ | mapped |
-| `@NavigationIntent` | 9150 (28) | token | Which player navigation the trigger stands for | 🟡 | ignored |
-| `@NavigationIntent` = `Unspecified` | 8661 (26) |  | Not a navigation trigger | 🟡 | ignored |
+| (element) | 9539 (29) |  | Event, action and every possible parameter of the trigger; most child parameters are empty | ✅ | mapped |
+| `@NavigationIntent` | 9539 (29) | token | Which player navigation the trigger stands for | 🟡 | ignored |
+| `@NavigationIntent` = `Unspecified` | 9050 (27) |  | Not a navigation trigger | 🟡 | ignored |
 | `@NavigationIntent` = `Next` | 249 (19) | with `<other>@cuePoint`, `<frame>@actionG`, `<shape>@setstateop` | Player Next button | 🟡 | ignored |
 | `@NavigationIntent` = `Previous` | 240 (17) | with `<frame>@actionG`, `<other>@cuePoint`, `<shape>@setstateop` | Player Prev button | 🟡 | ignored |
-| `@NavigationState` | 9150 (28) | text, token | Navigation state kept with the trigger | ❓ | ignored |
-| `@actSubType` | 9150 (28) | token | The editor's last target choice; not reliable as a target. Only decides next / previous for `jumpToSlide` without `slide@jumpG`, and "this layer" for `hideSubSlide` | ✅ | parsed |
-| `@actSubType` = `next` | 4227 (28) | with `<other>@cuePoint`, `<shape>@setstateop`, `<other>@motionPathG`, `<other>@moveG` | Jump: next slide | ✅ | parsed |
-| `@actSubType` = `spec` | 2071 (16) | with `<shape>@setStateG`, `<shape>@setStateName` | A specific target named by a `…G` field | 🟡 | ignored |
-| `@actSubType` = `audio` | 1281 (5) | with `<audio>@playG` | Left over from a media choice; often seen on unrelated actions | 🟡 | ignored |
-| `@actSubType` = `me` | 1198 (12) |  | Hide layer: the layer that owns the trigger | ✅ | parsed |
-| `@actSubType` = `prev` | 296 (19) | with `<other>@cuePoint`, `<shape>@setstateop`, `<frame>@actionG` | Jump: previous slide | ✅ | parsed |
+| `@NavigationState` | 9539 (29) | text, token | Navigation state kept with the trigger | ❓ | ignored |
+| `@actSubType` | 9539 (29) | token | The editor's last target choice; not reliable as a target. Only decides next / previous for `jumpToSlide` without `slide@jumpG`, and "this layer" for `hideSubSlide` | ✅ | parsed |
+| `@actSubType` = `next` | 4345 (29) | with `<other>@cuePoint`, `<shape>@setstateop`, `<other>@motionPathG`, `<other>@moveG` | Jump: next slide | ✅ | parsed |
+| `@actSubType` = `spec` | 2251 (17) |  | A specific target named by a `…G` field | 🟡 | ignored |
+| `@actSubType` = `audio` | 1304 (6) | with `<audio>@playG` | Left over from a media choice; often seen on unrelated actions | 🟡 | ignored |
+| `@actSubType` = `me` | 1256 (13) |  | Hide layer: the layer that owns the trigger | ✅ | parsed |
+| `@actSubType` = `prev` | 306 (20) | with `<other>@cuePoint`, `<shape>@setstateop`, `<frame>@actionG` | Jump: previous slide | ✅ | parsed |
 | `@actSubType` = `video` | 77 (2) | with `<video>@playG` | Left over from a media choice | 🟡 | ignored |
-| `@action` | 9150 (28) | token | What the trigger does | ✅ | mapped |
-| `@action` = `Move` | 2424 (10) | with `<other>@motionPathG`, `<other>@moveG`, `<other>@cuePoint`, `<shape>@setstateop` | Move along motion path `other@motionPathG` → `move_on_path` | ✅ | mapped |
-| `@action` = `changeShapeState` | 2372 (19) | with `<shape>@setStateG`, `<shape>@setStateName` | Set object `shape@setStateG` to state `shape@setStateName` → `change_state` | ✅ | mapped |
-| `@action` = `jumpToSlide` | 1038 (23) | with `<other>@cuePoint`, `<shape>@setstateop` | Go to `slide@jumpG`, else next / previous by `@actSubType` → `jump_to_slide` | ✅ | mapped |
-| `@action` = `playMedia` | 737 (5) | with `<audio>@playG`, `<video>@playG` | Play the media named in `audio` or `video` → `play_media` | ✅ | mapped |
-| `@action` = `adjustVar` | 617 (15) | with `<other>@varG` | Change variable `other@varG` by `other@op` → `set_variable` | ✅ | mapped |
-| `@action` = `showSubSlide` | 579 (18) | with `<sldLayer>@showG` | Show layer `sldLayer@showG` → `show_layer` | ✅ | mapped |
-| `@action` = `hideSubSlide` | 450 (10) | with `<sldLayer>@hideG`, `<shape>@setstateop` | Hide layer `sldLayer@hideG`, or the owner's layer → `hide_layer` | ✅ | mapped |
-| `@action` = `ResumeTimeline` | 411 (2) | with `<other>@resumeG` | Resume the timeline → `resume_timeline` | ✅ | mapped |
-| `@action` = `submitInteraction` | 259 (9) | with `<interaction>@submitG` | Submit the slide's question → `submit_question`; reported when the question was not converted | ✅ | mapped |
-| `@action` = `PauseTimeline` | 118 (3) | with `<other>@pauseG` | Pause the timeline → `pause_timeline` | ✅ | mapped |
+| `@action` | 9539 (29) | token | What the trigger does | ✅ | mapped |
+| `@action` = `changeShapeState` | 2538 (20) | with `<shape>@setStateG`, `<shape>@setStateName` | Set object `shape@setStateG` to state `shape@setStateName` → `change_state` | ✅ | mapped |
+| `@action` = `Move` | 2438 (11) | with `<other>@motionPathG`, `<other>@moveG`, `<other>@cuePoint`, `<shape>@setstateop` | Move along motion path `other@motionPathG` → `move_on_path` | ✅ | mapped |
+| `@action` = `jumpToSlide` | 1066 (24) | with `<other>@cuePoint`, `<shape>@setstateop` | Go to `slide@jumpG`, else next / previous by `@actSubType` → `jump_to_slide` | ✅ | mapped |
+| `@action` = `playMedia` | 741 (6) | with `<audio>@playG`, `<video>@playG` | Play the media named in `audio` or `video` → `play_media` | ✅ | mapped |
+| `@action` = `adjustVar` | 658 (16) | with `<other>@varG` | Change variable `other@varG` by `other@op` → `set_variable` | ✅ | mapped |
+| `@action` = `showSubSlide` | 625 (19) | with `<sldLayer>@showG` | Show layer `sldLayer@showG` → `show_layer` | ✅ | mapped |
+| `@action` = `hideSubSlide` | 490 (11) | with `<sldLayer>@hideG`, `<shape>@setstateop` | Hide layer `sldLayer@hideG`, or the owner's layer → `hide_layer` | ✅ | mapped |
+| `@action` = `ResumeTimeline` | 427 (3) | with `<other>@resumeG` | Resume the timeline → `resume_timeline` | ✅ | mapped |
+| `@action` = `submitInteraction` | 270 (10) | with `<interaction>@submitG` | Submit the slide's question → `submit_question`; reported when the question was not converted | ✅ | mapped |
+| `@action` = `PauseTimeline` | 124 (4) | with `<other>@pauseG` | Pause the timeline → `pause_timeline` | ✅ | mapped |
 | `@action` = `SeekTimeline` | 44 (2) | with `<SeekTimeline>@target`, `<other>@varChangeG` | Jump the timeline to a time or cue point (`SeekTimeline`) | 🟡 | reported |
-| `@action` = `pauseMedia` | 33 (3) | with `<audio>@pauseG` | Pause that media → `pause_media` | ✅ | mapped |
+| `@action` = `pauseMedia` | 40 (4) | with `<audio>@pauseG` | Pause that media → `pause_media` | ✅ | mapped |
 | `@action` = `restartProject` | 20 (7) |  | Restart the course | 🟡 | reported |
 | `@action` = `jumpToScene` | 19 (1) | with `<shape>@setstateop`, `<scene>@jumpG` | Go to scene `scene@jumpG`, else the next scene → `jump_to_slide` to the scene's first slide; Next to the next scene from a scene's last slide is the player's own Next and is dropped | ✅ | mapped |
-| `@action` = `jumpToFileUrl` | 11 (2) | with `<other>@open` | Open `other@open`: web and mail links → `open_url`; local files are reported | ✅ | mapped |
-| `@action` = `exitProject` | 5 (4) |  | Exit the course → `exit_course` | ✅ | mapped |
-| `@action` = `SubmitQuizSL` | 4 (4) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Submit a results slide's quiz → `submit_results` | ✅ | mapped |
-| `@action` = `ResetQuizSL` | 3 (2) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Retry the quiz → `retry_quiz` | ✅ | mapped |
-| `@action` = `ReviewQuizSL` | 3 (2) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Review the quiz answers → `review_quiz` | ✅ | mapped |
+| `@action` = `jumpToFileUrl` | 13 (3) | with `<other>@open` | Open `other@open`: web and mail links → `open_url`; local files are reported | ✅ | mapped |
+| `@action` = `exitProject` | 6 (5) |  | Exit the course → `exit_course` | ✅ | mapped |
+| `@action` = `ReviewQuizSL` | 5 (3) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Review the quiz answers → `review_quiz` | ✅ | mapped |
+| `@action` = `SubmitQuizSL` | 5 (5) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Submit a results slide's quiz → `submit_results` | ✅ | mapped |
+| `@action` = `CompleteCourse` | 4 (2) | with `<shape>@setstateop`, `<other>@varG`, `<shape>@stateName` | Mark the course complete → `complete_course` | 🟡 | mapped |
+| `@action` = `ResetQuizSL` | 4 (3) | with `<customData>`, `<customData>@bool`, `<customData>@enumName`, `<customData>@g`, `<other>@cuePoint` | Retry the quiz → `retry_quiz` | ✅ | mapped |
 | `@action` = `executeJavaScript` | 2 (2) | with `<other>@js` | Run `other@js` → `run_javascript` (up to 64 KiB) | ✅ | mapped |
-| `@action` = `CompleteCourse` | 1 (1) |  | Mark the course complete → `complete_course` | 🟡 | mapped |
-| `@enabled` | 9150 (28) | bool | Trigger on or off → `disabled` | ✅ | mapped |
-| `@event` | 9150 (28) | token | What fires the trigger | ✅ | mapped |
-| `@event` = `OnClick` | 3589 (26) |  | User clicks the owner → `click`; on a slide with `frame@actionG` it is a player button and is dropped | ✅ | mapped |
-| `@event` = `OnStart` | 3569 (18) | with `<other>@motionPathG`, `<other>@moveG` | Timeline starts; on an object, when the object appears → `timeline_starts` or `timeline_reaches` at its start | ✅ | mapped |
-| `@event` = `OnTimelineEvent` | 543 (10) |  | Timeline reaches `other@time` → `timeline_reaches` | ✅ | mapped |
+| `@enabled` | 9539 (29) | bool | Trigger on or off → `disabled` | ✅ | mapped |
+| `@event` | 9539 (29) | token | What fires the trigger | ✅ | mapped |
+| `@event` = `OnClick` | 3864 (27) |  | User clicks the owner → `click`; on a slide with `frame@actionG` it is a player button and is dropped | ✅ | mapped |
+| `@event` = `OnStart` | 3591 (19) | with `<other>@motionPathG`, `<other>@moveG` | Timeline starts; on an object, when the object appears → `timeline_starts` or `timeline_reaches` at its start | ✅ | mapped |
+| `@event` = `OnTimelineEvent` | 555 (11) |  | Timeline reaches `other@time` → `timeline_reaches` | ✅ | mapped |
 | `@event` = `OnSliderMoves` | 501 (4) | with `<other>@cuePoint`, `<shape>@setStateG`, `<shape>@setStateName` | Slider moves → `variable_changes` on the slider's variable | ✅ | mapped |
 | `@event` = `OnVariableValueChange` | 256 (7) | with `<other>@varChangeG` | Variable `other@varChangeG` changes → `variable_changes` | ✅ | mapped |
 | `@event` = `OnNextButtonClick` | 241 (17) | with `<frame>@actionG`, `<other>@cuePoint`, `<shape>@setstateop` | Player Next button; a plain jump to the next slide is dropped (the player does it), other actions are reported | ✅ | mapped |
-| `@event` = `OnEnd` | 132 (7) |  | Timeline ends → `timeline_ends` | ✅ | mapped |
-| `@event` = `OnMediaComplete` | 81 (4) | with `<audio>@playG`, `<video>@playG` | Owner media ends → `media_ends` | ✅ | mapped |
-| `@event` = `OnStateChange` | 72 (4) | with `<shape>@stateName`, `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | The one object in `<shape>›stateLst` (else the owner) changes state → `state_changes`; a question's choices becoming Selected → `choice_selected`; several other objects are reported | ✅ | mapped |
-| `@event` = `OnAnimationComplete` | 62 (5) | with `<other>@animationG`, `<sldLayer>@showG` | Owner's animation `other@animationG` completes → `animation_completes` | ✅ | mapped |
-| `@event` = `OnDrop` | 31 (2) | with `<other>@cuePoint`, `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Drag item dropped on a target (`shape` drop lists) | 🟡 | reported |
+| `@event` = `OnEnd` | 133 (8) |  | Timeline ends → `timeline_ends` | ✅ | mapped |
+| `@event` = `OnDrop` | 97 (3) | with `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Drag item dropped on a target (`shape` drop lists) | 🟡 | reported |
+| `@event` = `OnMediaComplete` | 85 (5) | with `<audio>@playG`, `<video>@playG` | Owner media ends → `media_ends` | ✅ | mapped |
+| `@event` = `OnStateChange` | 81 (5) | with `<shape>@stateName`, `<shape>@setstateop`, `<shape>@setStateG`, `<shape>@setStateName` | The one object in `<shape>›stateLst` (else the owner) changes state → `state_changes`; a question's choices becoming Selected → `choice_selected`; several other objects are reported | ✅ | mapped |
+| `@event` = `OnAnimationComplete` | 62 (5) | with `<other>@animationG`, `<other>@cuePoint`, `<sldLayer>@showG` | Owner's animation `other@animationG` completes → `animation_completes` | ✅ | mapped |
 | `@event` = `OnIntersect` | 28 (2) | with `<sldLayer>@showG` | Object starts to overlap another (`intersectLst`) | 🟡 | reported |
 | `@event` = `OnMouseHover` | 26 (2) | with `<shape>@setStateG`, `<shape>@setStateName` | Pointer enters the owner → `hover_start` | ✅ | mapped |
 | `@event` = `OnDialTurns` | 13 (2) | with `<shape>@setStateG`, `<shape>@setStateName` | Dial turns → `variable_changes` on the dial's variable | ✅ | mapped |
@@ -196,21 +197,21 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `dropLst`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `shape`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `shape`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Drop targets for `OnDrop` | 🟡 | ignored |
+| (element) | 9539 (29) |  | Drop targets for `OnDrop` | 🟡 | ignored |
 
 ### `frame`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Player-frame button the trigger belongs to | ✅ | parsed |
+| (element) | 9539 (29) |  | Player-frame button the trigger belongs to | ✅ | parsed |
 | `@actionG` | 570 (19) | guid | The player's Prev / Next / Submit button; such slide triggers are dropped | ✅ | parsed |
-| `@restore` | 9150 (28) | bool | Restore the button's default behaviour | ❓ | ignored |
+| `@restore` | 9539 (29) | bool | Restore the button's default behaviour | ❓ | ignored |
 
 ### `gotoFirstInQuizTrig`
 
@@ -244,38 +245,38 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `hoverLst`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `shape`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `shape`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Objects for hover events | 🟡 | ignored |
+| (element) | 9539 (29) |  | Objects for hover events | 🟡 | ignored |
 
 ### `interaction`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Question target of `submitInteraction`; the importer submits the slide's own question | ✅ | ignored |
-| `@submitG` | 264 (8) | guid | Question to submit; the importer submits the slide's question | 🟡 | ignored |
+| (element) | 9539 (29) |  | Question target of `submitInteraction`; the importer submits the slide's own question | ✅ | ignored |
+| `@submitG` | 275 (9) | guid | Question to submit; the importer submits the slide's question | 🟡 | ignored |
 
 ### `intersectLst`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `shape`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `shape`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Objects for `OnIntersect` | 🟡 | ignored |
+| (element) | 9539 (29) |  | Objects for `OnIntersect` | 🟡 | ignored |
 
 ### `keyPress`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Key and case for key-press events | 🟡 | ignored |
-| `@case` | 9150 (28) | bool | Keys (`None`: no key event) and case sensitivity | 🟡 | ignored |
-| `@keys` | 9150 (28) | token | Keys (`None`: no key event) and case sensitivity | 🟡 | ignored |
+| (element) | 9539 (29) |  | Key and case for key-press events | 🟡 | ignored |
+| `@case` | 9539 (29) | bool | Keys (`None`: no key event) and case sensitivity | 🟡 | ignored |
+| `@keys` | 9539 (29) | token | Keys (`None`: no key event) and case sensitivity | 🟡 | ignored |
 
 ### `localizedVariableValue1`
 
@@ -287,56 +288,41 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `other`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Most action and event parameters | ✅ | parsed |
+| (element) | 9539 (29) |  | Most action and event parameters | ✅ | parsed |
 | `@animationG` | 66 (5) | guid | Animation watched by `OnAnimationComplete` | ✅ | parsed |
-| `@boolVal` | 9150 (28) | bool, empty | True/false literal | ✅ | mapped |
-| `@cuePoint` | 9150 (28) | int, unset [0.0 … 4.0] | Cue point the time is tied to (`-1`/unset: none) | 🟡 | ignored |
-| `@dblVal` | 9150 (28) | int [-2.0 … 700.0] | Number literal | ✅ | mapped |
-| `@email` | 9150 (28) | empty | Mail address for a send-mail action | 🟡 | ignored |
-| `@js` | 9150 (28) | empty, path, text | JavaScript source of `executeJavaScript` | ✅ | mapped |
-| `@motionPathG` | 2424 (10) | guid | Motion path played by `Move` | ✅ | parsed |
-| `@moveG` | 2424 (10) | guid | Object moved by `Move`; the path already names it | 🟡 | ignored |
-| `@op` | 9150 (28) | token | Variable operation of `adjustVar` | ✅ | mapped |
-| `@op` = `ass` | 8938 (28) |  | Assign | ✅ | mapped |
+| `@boolVal` | 9539 (29) | bool, empty | True/false literal | ✅ | mapped |
+| `@cuePoint` | 9539 (29) | int, unset [0.0 … 4.0] | Cue point the time is tied to (`-1`/unset: none) | 🟡 | ignored |
+| `@dblVal` | 9539 (29) | int [-2.0 … 700.0] | Number literal | ✅ | mapped |
+| `@email` | 9539 (29) | empty | Mail address for a send-mail action | 🟡 | ignored |
+| `@js` | 9539 (29) | empty, path, text | JavaScript source of `executeJavaScript` | ✅ | mapped |
+| `@motionPathG` | 2438 (11) | guid | Motion path played by `Move` | ✅ | parsed |
+| `@moveG` | 2438 (11) | guid | Object moved by `Move`; the path already names it | 🟡 | ignored |
+| `@op` | 9539 (29) | token | Variable operation of `adjustVar` | ✅ | mapped |
+| `@op` = `ass` | 9327 (29) |  | Assign | ✅ | mapped |
 | `@op` = `add` | 131 (4) | with `@varG` | Add | ✅ | mapped |
 | `@op` = `mult` | 45 (2) | with `@varG`, `@var1G` | Multiply | ✅ | mapped |
 | `@op` = `not` | 31 (2) | with `@cuePoint`, `@var1G`, `@varG`, `@resumeG` | Toggle a true/false variable | ✅ | mapped |
 | `@op` = `minus` | 4 (3) | with `@varG`, `@var1G`, `<browserOptions>`, `<browserOptions>@action`, `<browserOptions>@ctrls` | Subtract | ✅ | mapped |
 | `@op` = `div` | 1 (1) | with `<browserOptions>`, `<browserOptions>@action`, `<browserOptions>@ctrls`, `<browserOptions>@wndSz`, `@cuePoint` | Divide | 🟡 | mapped |
-| `@open` | 9150 (28) | empty, path | URL or file opened by `jumpToFileUrl` | ✅ | mapped |
-| `@pauseG` | 117 (2) | guid | Target of `PauseTimeline` | 🟡 | ignored |
-| `@positiveCompletion` | 8960 (26) | bool | Completion kind for `CompleteCourse` | ❓ | ignored |
-| `@randomMax` | 8960 (26) | int [0.0 … 20.0] | Highest random number | 🟡 | ignored |
-| `@randomMin` | 8960 (26) | int [0.0 … 9.0] | Lowest random number | 🟡 | ignored |
-| `@resumeG` | 476 (3) | guid | Target of `ResumeTimeline` | 🟡 | ignored |
-| `@time` | 9150 (28) | duration | Time of `OnTimelineEvent`; also tells an immediate `OnStart` move | ✅ | mapped |
-| `@useRandom` | 8960 (26) | bool | Assign a random number between `@randomMin` and `@randomMax` | 🟡 | ignored |
-| `@useVar` | 9150 (28) | bool | Take the value from a variable instead of a literal | ✅ | mapped |
+| `@open` | 9539 (29) | empty, path | URL or file opened by `jumpToFileUrl` | ✅ | mapped |
+| `@pauseG` | 133 (3) | guid | Target of `PauseTimeline` | 🟡 | ignored |
+| `@positiveCompletion` | 9349 (27) | bool | Completion kind for `CompleteCourse` | ❓ | ignored |
+| `@randomMax` | 9349 (27) | int [0.0 … 20.0] | Highest random number | 🟡 | ignored |
+| `@randomMin` | 9349 (27) | int [0.0 … 9.0] | Lowest random number | 🟡 | ignored |
+| `@resumeG` | 492 (4) | guid | Target of `ResumeTimeline` | 🟡 | ignored |
+| `@time` | 9539 (29) | duration | Time of `OnTimelineEvent`; also tells an immediate `OnStart` move | ✅ | mapped |
+| `@useRandom` | 9349 (27) | bool | Assign a random number between `@randomMin` and `@randomMax` | 🟡 | ignored |
+| `@useVar` | 9539 (29) | bool | Take the value from a variable instead of a literal | ✅ | mapped |
 | `@var1G` | 251 (4) | guid | Source variable when `@useVar` is true | ✅ | parsed |
 | `@varChangeG` | 298 (7) | guid | Variable watched by `OnVariableValueChange` | ✅ | parsed |
-| `@varG` | 621 (15) | guid | Variable the action changes | ✅ | parsed |
-| `@varVal1` | 9150 (28) | empty, text, token | Text literal, or the source variable's name or id | ✅ | mapped |
+| `@varG` | 668 (16) | guid | Variable the action changes | ✅ | parsed |
+| `@varVal1` | 9539 (29) | empty, text, token | Text literal, or the source variable's name or id | ✅ | mapped |
 
 ### `resetQuizTrig`
-
-2 uses in 1 projects, in `sld`; parents `trigLst`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 2 (1) |  | Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger | ✅ | parsed |
-| `@copiedG` | 2 (1) | guid | Same attributes as `trig` | 🟡 | ignored |
-| `@edit` | 2 (1) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@g` | 2 (1) | guid | Same attributes as `trig` | 🟡 | ignored |
-| `@group` | 2 (1) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@name` | 2 (1) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@type` | 2 (1) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@verG` | 2 (1) | guid | Same attributes as `trig` | 🟡 | ignored |
-
-### `reviewQuizTrig`
 
 3 uses in 2 projects, in `sld`; parents `trigLst`.
 
@@ -347,95 +333,110 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@edit` | 3 (2) | token | Same attributes as `trig` | 🟡 | ignored |
 | `@g` | 3 (2) | guid | Same attributes as `trig` | 🟡 | ignored |
 | `@group` | 3 (2) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@name` | 3 (2) | empty, text | Same attributes as `trig` | 🟡 | ignored |
+| `@name` | 3 (2) | token | Same attributes as `trig` | 🟡 | ignored |
 | `@type` | 3 (2) | token | Same attributes as `trig` | 🟡 | ignored |
 | `@verG` | 3 (2) | guid | Same attributes as `trig` | 🟡 | ignored |
 
-### `scene`
+### `reviewQuizTrig`
 
-9330 uses in 28 projects, in `sld`, `story`, `summary`, `layout`, … 2 more; parents `data`, `scenes`, `sceneLst`, `bankLst`.
+5 uses in 3 projects, in `sld`; parents `trigLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9330 (28) |  | As a `data` child: `@jumpG` of `jumpToScene`. The census merges it with the story part's and summary's `scene` entries (see project.md) | 🟡 | parsed |
-| `@collapse` | 90 (28) | bool | Scene folded in the story view | 🟡 | ignored |
-| `@desc` | 90 (28) | empty, text | Scene description | 🟡 | ignored |
-| `@drawG` | 27 (27) | guid | Question bank draw slide of the scene | 🟡 | ignored |
-| `@g` | 180 (28) | guid | Story part and summary: scene id (read in project order, not from here) | ✅ | ignored |
+| (element) | 5 (3) |  | Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger | ✅ | parsed |
+| `@copiedG` | 5 (3) | guid | Same attributes as `trig` | 🟡 | ignored |
+| `@edit` | 5 (3) | token | Same attributes as `trig` | 🟡 | ignored |
+| `@g` | 5 (3) | guid | Same attributes as `trig` | 🟡 | ignored |
+| `@group` | 5 (3) | token | Same attributes as `trig` | 🟡 | ignored |
+| `@name` | 5 (3) | empty, text | Same attributes as `trig` | 🟡 | ignored |
+| `@type` | 5 (3) | token | Same attributes as `trig` | 🟡 | ignored |
+| `@verG` | 5 (3) | guid | Same attributes as `trig` | 🟡 | ignored |
+
+### `scene`
+
+9723 uses in 29 projects, in `sld`, `story`, `summary`, `layout`, … 2 more; parents `data`, `scenes`, `sceneLst`, `bankLst`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 9723 (29) |  | As a `data` child: `@jumpG` of `jumpToScene`. The census merges it with the story part's and summary's `scene` entries (see project.md) | 🟡 | parsed |
+| `@collapse` | 92 (29) | bool | Scene folded in the story view | 🟡 | ignored |
+| `@desc` | 92 (29) | empty, text | Scene description | 🟡 | ignored |
+| `@drawG` | 28 (28) | guid | Question bank draw slide of the scene | 🟡 | ignored |
+| `@g` | 184 (29) | guid | Story part and summary: scene id (read in project order, not from here) | ✅ | ignored |
 | `@jumpG` | 10 (1) | guid | Scene `jumpToScene` goes to | ✅ | mapped |
-| `@name` | 180 (28) | empty, text, token | Story part and summary: scene title | ✅ | ignored |
-| `@primaryId` | 90 (28) | guid | Scene id kept across copies | ❓ | ignored |
-| `@sceneType` | 90 (28) | token | Normal scene or question bank | 🟡 | ignored |
-| `@verG` | 90 (28) | guid | Version GUID | ✅ | ignored |
+| `@name` | 184 (29) | empty, text, token | Story part and summary: scene title | ✅ | ignored |
+| `@primaryId` | 92 (29) | guid | Scene id kept across copies | ❓ | ignored |
+| `@sceneType` | 92 (29) | token | Normal scene or question bank | 🟡 | ignored |
+| `@verG` | 92 (29) | guid | Version GUID | ✅ | ignored |
 
 ### `shape`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `data`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | State-change target and state-related event lists | ✅ | parsed |
-| `@setStateG` | 2427 (19) | guid | Object whose state changes | ✅ | parsed |
-| `@setStateName` | 9150 (28) | bool, empty, int, text, token [0.0 … 100.0] | State to change to (Normal when empty) | ✅ | mapped |
-| `@setstateop` | 3298 (7) | token | State operation | ❓ | ignored |
-| `@stateInclude` | 9150 (28) | token | Whether all or any listed objects must be in the state | 🟡 | ignored |
-| `@stateInclude` = `all` | 9081 (28) |  | All of them | 🟡 | ignored |
-| `@stateInclude` = `any` | 69 (2) | with `@setStateG`, `@setStateName`, `@setstateop`, `@stateName` | Any of them | 🟡 | ignored |
-| `@stateName` | 9150 (28) | empty, text, token | State watched by `OnStateChange` → `to`; a question's choices becoming Selected → `choice_selected` | ✅ | mapped |
-| `@statesNot` | 9150 (28) | token | State test negation; a negated watch keeps no `to` | ✅ | mapped |
-| `@statesNot` = `are` | 9149 (28) |  | Is in the state | ✅ | mapped |
+| (element) | 9539 (29) |  | State-change target and state-related event lists | ✅ | parsed |
+| `@setStateG` | 2594 (20) | guid | Object whose state changes | ✅ | parsed |
+| `@setStateName` | 9539 (29) | bool, empty, int, text, token [0.0 … 100.0] | State to change to (Normal when empty) | ✅ | mapped |
+| `@setstateop` | 3687 (8) | token | State operation | ❓ | ignored |
+| `@stateInclude` | 9539 (29) | token | Whether all or any listed objects must be in the state | 🟡 | ignored |
+| `@stateInclude` = `all` | 9420 (29) |  | All of them | 🟡 | ignored |
+| `@stateInclude` = `any` | 119 (3) | with `@setStateG`, `@setStateName`, `@setstateop`, `@stateName` | Any of them | 🟡 | ignored |
+| `@stateName` | 9539 (29) | empty, text, token | State watched by `OnStateChange` → `to`; a question's choices becoming Selected → `choice_selected` | ✅ | mapped |
+| `@statesNot` | 9539 (29) | token | State test negation; a negated watch keeps no `to` | ✅ | mapped |
+| `@statesNot` = `are` | 9538 (29) |  | Is in the state | ✅ | mapped |
 | `@statesNot` = `not` | 1 (1) | with `@stateName` | Is not in the state | ✅ | mapped |
 
 ### `shapeState`
 
-1402 uses in 18 projects, in `sld`, `master`; parents `trigCond`.
+1566 uses in 19 projects, in `sld`, `master`; parents `trigCond`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1402 (18) |  | Object state test → `object_state` | ✅ | mapped |
-| `@name` | 1402 (18) | text, token | State name | ✅ | mapped |
-| `@op` | 1402 (18) | token | Is or is not | ✅ | mapped |
-| `@op` = `eq` | 1319 (17) |  | Is in the state | ✅ | mapped |
-| `@op` = `noteq` | 83 (3) | with `@shapeG` | Is not in the state | ✅ | mapped |
-| `@shapeG` | 1402 (18) | guid | Object tested (nil: the trigger's owner) | ✅ | parsed |
+| (element) | 1566 (19) |  | Object state test → `object_state` | ✅ | mapped |
+| `@name` | 1566 (19) | text, token | State name | ✅ | mapped |
+| `@op` | 1566 (19) | token | Is or is not | ✅ | mapped |
+| `@op` = `eq` | 1463 (18) |  | Is in the state | ✅ | mapped |
+| `@op` = `noteq` | 103 (4) | with `@shapeG` | Is not in the state | ✅ | mapped |
+| `@shapeG` | 1566 (19) | guid | Object tested (nil: the trigger's owner) | ✅ | parsed |
 
 ### `slide`
 
-9558 uses in 28 projects, in `sld`, `summary`, `layout`, `bankSld`, … 1 more; parents `data`, `slides`.
+9977 uses in 29 projects, in `sld`, `summary`, `layout`, `bankSld`, … 1 more; parents `data`, `slides`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9558 (28) |  | As a `data` child: jump target `@jumpG`. The census merges it with the summary's `slide` entries (`@g`, `@name`, `@note`, `@thumbnail`) | ✅ | parsed |
-| `@g` | 408 (28) | guid | Summary part: slide id | 🟡 | ignored |
-| `@jumpG` | 41 (11) | guid | Slide `jumpToSlide` goes to; nil means next / previous | ✅ | parsed |
-| `@name` | 408 (28) | text, token | Summary part: slide title | 🟡 | ignored |
-| `@note` | 408 (28) | empty, xml | Summary part: slide notes | 🟡 | ignored |
-| `@showNav` | 9150 (28) | bool | Show the player's navigation after the jump | ❓ | ignored |
-| `@thumbnail` | 408 (28) | base64, path | Summary part: thumbnail picture | 🟡 | ignored |
-| `@verG` | 408 (28) | guid | Version GUID | ✅ | ignored |
+| (element) | 9977 (29) |  | As a `data` child: jump target `@jumpG`. The census merges it with the summary's `slide` entries (`@g`, `@name`, `@note`, `@thumbnail`) | ✅ | parsed |
+| `@g` | 438 (29) | guid | Summary part: slide id | 🟡 | ignored |
+| `@jumpG` | 61 (12) | guid | Slide `jumpToSlide` goes to; nil means next / previous | ✅ | parsed |
+| `@name` | 438 (29) | text, token | Summary part: slide title | 🟡 | ignored |
+| `@note` | 438 (29) | empty, xml | Summary part: slide notes | 🟡 | ignored |
+| `@showNav` | 9539 (29) | bool | Show the player's navigation after the jump | ❓ | ignored |
+| `@thumbnail` | 438 (29) | base64, path | Summary part: thumbnail picture | 🟡 | ignored |
+| `@verG` | 438 (29) | guid | Version GUID | ✅ | ignored |
 
 ### `stopIntersectLst`
 
-9150 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `shape`.
+9539 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `shape`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9150 (28) |  | Objects for "stops intersecting" | 🟡 | ignored |
+| (element) | 9539 (29) |  | Objects for "stops intersecting" | 🟡 | ignored |
 
 ### `submitQuizTrig`
 
-4 uses in 4 projects, in `sld`; parents `trigLst`.
+5 uses in 5 projects, in `sld`; parents `trigLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  | Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger | ✅ | parsed |
-| `@copiedG` | 4 (4) | guid | Same attributes as `trig` | 🟡 | ignored |
-| `@edit` | 4 (4) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@g` | 4 (4) | guid | Same attributes as `trig` | 🟡 | ignored |
-| `@group` | 4 (4) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@name` | 4 (4) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@type` | 4 (4) | token | Same attributes as `trig` | 🟡 | ignored |
-| `@verG` | 4 (4) | guid | Same attributes as `trig` | 🟡 | ignored |
+| (element) | 5 (5) |  | Generated quiz trigger (results slide or question); its `data` and conditions import as a trigger | ✅ | parsed |
+| `@copiedG` | 5 (5) | guid | Same attributes as `trig` | 🟡 | ignored |
+| `@edit` | 5 (5) | token | Same attributes as `trig` | 🟡 | ignored |
+| `@g` | 5 (5) | guid | Same attributes as `trig` | 🟡 | ignored |
+| `@group` | 5 (5) | token | Same attributes as `trig` | 🟡 | ignored |
+| `@name` | 5 (5) | token | Same attributes as `trig` | 🟡 | ignored |
+| `@type` | 5 (5) | token | Same attributes as `trig` | 🟡 | ignored |
+| `@verG` | 5 (5) | guid | Same attributes as `trig` | 🟡 | ignored |
 
 ### `textEntryTrig`
 
@@ -454,47 +455,47 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `trig`
 
-9130 uses in 28 projects, in `sld`, `layout`, `bankSld`, `master`; parents `trigLst`.
+9515 uses in 29 projects, in `sld`, `layout`, `bankSld`, `master`; parents `trigLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9130 (28) |  | One trigger: a `data` (event, action, parameters) and a `condLst`; becomes one CourseCraft trigger on the owner's layer | ✅ | mapped |
-| `@copiedG` | 9130 (28) | guid | Id of the trigger this one was copied from | 🟡 | ignored |
-| `@edit` | 9130 (28) | text, token | Editor-side state of the trigger panel | 🟡 | ignored |
-| `@g` | 9130 (28) | guid | Trigger id; not needed, CourseCraft triggers have no id | ✅ | ignored |
-| `@group` | 9130 (28) | token | Trigger panel grouping | 🟡 | ignored |
-| `@group` = `none` | 8808 (28) |  | Ungrouped | 🟡 | ignored |
+| (element) | 9515 (29) |  | One trigger: a `data` (event, action, parameters) and a `condLst`; becomes one CourseCraft trigger on the owner's layer | ✅ | mapped |
+| `@copiedG` | 9515 (29) | guid | Id of the trigger this one was copied from | 🟡 | ignored |
+| `@edit` | 9515 (29) | text, token | Editor-side state of the trigger panel | 🟡 | ignored |
+| `@g` | 9515 (29) | guid | Trigger id; not needed, CourseCraft triggers have no id | ✅ | ignored |
+| `@group` | 9515 (29) | token | Trigger panel grouping | 🟡 | ignored |
+| `@group` = `none` | 9193 (29) |  | Ungrouped | 🟡 | ignored |
 | `@group` = `next` | 322 (18) | with `@name` | Grouped with the player's Next button triggers | 🟡 | ignored |
-| `@name` | 9130 (28) | empty, text, token | Trigger label; author-made triggers leave it empty, generated ones carry a role name | 🟡 | ignored |
-| `@type` | 9130 (28) | token | Who made the trigger | 🟡 | ignored |
-| `@type` = `user` | 9038 (28) |  | Made by the author | 🟡 | ignored |
+| `@name` | 9515 (29) | empty, text, token | Trigger label; author-made triggers leave it empty, generated ones carry a role name | 🟡 | ignored |
+| `@type` | 9515 (29) | token | Who made the trigger | 🟡 | ignored |
+| `@type` = `user` | 9422 (29) |  | Made by the author | 🟡 | ignored |
 | `@type` = `internalEdit` | 78 (4) | with `@name` | Generated by a question and kept in sync by the editor | 🟡 | ignored |
-| `@type` = `internal` | 14 (2) | with `@name` | Generated by the editor, not shown to the author | ❓ | ignored |
-| `@verG` | 9130 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@type` = `internal` | 15 (3) | with `@name` | Generated by the editor, not shown to the author | ❓ | ignored |
+| `@verG` | 9515 (29) | guid | Version GUID, changes on every save | ✅ | ignored |
 
 ### `trigCond`
 
-1402 uses in 18 projects, in `sld`, `master`; parents `condLst`.
+1566 uses in 19 projects, in `sld`, `master`; parents `condLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1402 (18) |  | One condition (at most 64 per trigger) | ✅ | mapped |
-| `@andOr` | 1402 (18) | token | How it joins the condition before it | ✅ | mapped |
-| `@andOr` = `and` | 1371 (18) |  | AND | ✅ | mapped |
+| (element) | 1566 (19) |  | One condition (at most 64 per trigger) | ✅ | mapped |
+| `@andOr` | 1566 (19) | token | How it joins the condition before it | ✅ | mapped |
+| `@andOr` = `and` | 1535 (19) |  | AND | ✅ | mapped |
 | `@andOr` = `or` | 31 (4) | with `<shapeState>@shapeG` | OR, starting a new group | ✅ | mapped |
-| `@boolVal` | 1402 (18) | bool, empty | True/false literal | ✅ | mapped |
-| `@dataType` | 1402 (18) | token | What is compared | ✅ | mapped |
-| `@dataType` = `value` | 1222 (16) |  | Variable `@varG` with a literal | ✅ | mapped |
-| `@dataType` = `state` | 172 (5) | with `<shapeState>@shapeG` | An object state (`shapeState`) | ✅ | mapped |
-| `@dataType` = `var` | 8 (3) | with `@varG2` | Variable `@varG` with variable `@varG2` | ✅ | mapped |
-| `@floatVal1` | 1402 (18) | int [-10.0 … 680.0] | Number literal (low bound for `btw`) | ✅ | mapped |
-| `@floatVal2` | 1402 (18) | int [0.0 … 700.0] | High bound for `btw` | ✅ | mapped |
-| `@g` | 1402 (18) | guid | Condition id | ✅ | ignored |
-| `@lightBox` | 1402 (18) | bool | Lightbox flag | ❓ | ignored |
-| `@op` | 1402 (18) | token | Comparison | ✅ | mapped |
-| `@op` = `eq` | 1136 (16) |  | Equal | ✅ | mapped |
-| `@op` = `gte` | 92 (5) |  | Greater or equal | ✅ | mapped |
-| `@op` = `lt` | 74 (6) |  | Less than | ✅ | mapped |
+| `@boolVal` | 1566 (19) | bool, empty | True/false literal | ✅ | mapped |
+| `@dataType` | 1566 (19) | token | What is compared | ✅ | mapped |
+| `@dataType` = `value` | 1364 (17) |  | Variable `@varG` with a literal | ✅ | mapped |
+| `@dataType` = `state` | 192 (6) | with `<shapeState>@shapeG` | An object state (`shapeState`) | ✅ | mapped |
+| `@dataType` = `var` | 10 (4) | with `@varG2` | Variable `@varG` with variable `@varG2` | ✅ | mapped |
+| `@floatVal1` | 1566 (19) | int [-10.0 … 680.0] | Number literal (low bound for `btw`) | ✅ | mapped |
+| `@floatVal2` | 1566 (19) | int [0.0 … 700.0] | High bound for `btw` | ✅ | mapped |
+| `@g` | 1566 (19) | guid | Condition id | ✅ | ignored |
+| `@lightBox` | 1566 (19) | bool | Lightbox flag | ❓ | ignored |
+| `@op` | 1566 (19) | token | Comparison | ✅ | mapped |
+| `@op` = `eq` | 1298 (17) |  | Equal | ✅ | mapped |
+| `@op` = `gte` | 93 (6) |  | Greater or equal | ✅ | mapped |
+| `@op` = `lt` | 75 (7) |  | Less than | ✅ | mapped |
 | `@op` = `btw` | 55 (2) |  | Between `@floatVal1` and `@floatVal2` | ✅ | mapped |
 | `@op` = `eqIgnore` | 13 (2) |  | Equal, ignoring case | ✅ | mapped |
 | `@op` = `gt` | 11 (3) |  | Greater than | ✅ | mapped |
@@ -502,16 +503,16 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@op` = `noteqIgnore` | 7 (2) |  | Not equal, ignoring case | ✅ | mapped |
 | `@op` = `ass` | 3 (1) | with `<shapeState>@shapeG`, `@varG2` | Seen only in old saves; meaning unknown | ❓ | reported |
 | `@op` = `lte` | 2 (2) |  | Less or equal | ✅ | mapped |
-| `@strVal1` | 1402 (18) | empty, token | Text literal | ✅ | mapped |
-| `@strVal2` | 1402 (18) | empty | Second text literal | 🟡 | mapped |
-| `@varG` | 1402 (18) | guid | Variable compared | ✅ | parsed |
-| `@varG2` | 1402 (18) | guid | Second variable (`dataType=var`) | ✅ | parsed |
-| `@verG` | 1402 (18) | guid | Version GUID | ✅ | ignored |
+| `@strVal1` | 1566 (19) | empty, token | Text literal | ✅ | mapped |
+| `@strVal2` | 1566 (19) | empty | Second text literal | 🟡 | mapped |
+| `@varG` | 1566 (19) | guid | Variable compared | ✅ | parsed |
+| `@varG2` | 1566 (19) | guid | Second variable (`dataType=var`) | ✅ | parsed |
+| `@verG` | 1566 (19) | guid | Version GUID | ✅ | ignored |
 
 ### `trigLst`
 
-32624 uses in 28 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `roundRect`, `textBox`, `radio`, `pic`, `linePath`, … 53 more.
+35534 uses in 29 projects, in `sld`, `layout`, `master`, `bankSld`; parents `state`, `roundRect`, `textBox`, `radio`, `btnPh`, `pic`, … 60 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 32624 (28) |  | List of triggers on the object, slide, layer, master or layout that owns the event; order is evaluation order (🟡) | ✅ | parsed |
+| (element) | 35534 (29) |  | List of triggers on the object, slide, layer, master or layout that owns the event; order is evaluation order (🟡) | ✅ | parsed |

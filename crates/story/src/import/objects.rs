@@ -302,7 +302,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
     let kind = match name {
         "textBox" | "ph" => text_kind(scx, el)?,
         "feedbackTextBox" => feedback_title(cx, text_kind(scx, el)?),
-        "pic" | "char" => image_kind(cx, scx, el)?,
+        "pic" | "char" | "svgimage" => image_kind(cx, scx, el)?,
         "sound" | "tts" => media_kind(cx, scx, el, "audio")?,
         "video" => media_kind(cx, scx, el, "video")?,
         "textEntry" => text_entry_kind(cx, scx, el)?,
@@ -393,6 +393,22 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
     if let Some(r) = num_f32(el, "rot").filter(|r| *r > 0.0 && *r < 360.0) {
         obj.insert("rotation".into(), json!(r));
     }
+    // A shape or picture drawn mirrored keeps `loc` with its sides swapped.
+    let mirrors = matches!(
+        obj.get("kind")
+            .and_then(|k| k.get("type"))
+            .and_then(Value::as_str),
+        Some("shape" | "image")
+    );
+    if mirrors {
+        let (l, t, r, b) = ltrb(place);
+        if l > r {
+            obj.insert("flip_h".into(), json!(true));
+        }
+        if t > b {
+            obj.insert("flip_v".into(), json!(true));
+        }
+    }
     // An object without an entrance or exit of its own plays its layout
     // placeholder's.
     let ph = placeholder(scx, el);
@@ -460,7 +476,15 @@ fn text_insets(el: &Item) -> Option<Value> {
     let b = el.first::<Bounds>()?;
     let w = (n_f32(&loc.r)? - n_f32(&loc.l)?).abs();
     let h = (n_f32(&loc.b)? - n_f32(&loc.t)?).abs();
-    let (l, t, r, bt) = (n_f32(&b.l)?, n_f32(&b.t)?, n_f32(&b.r)?, n_f32(&b.b)?);
+    let (mut l, mut t, mut r, mut bt) = (n_f32(&b.l)?, n_f32(&b.t)?, n_f32(&b.r)?, n_f32(&b.b)?);
+    // In a mirrored object (`loc` sides swapped) the text bounds are measured
+    // from the far side, so they run negative; the text itself is not mirrored.
+    if n_f32(&loc.l)? > n_f32(&loc.r)? {
+        (l, r) = (l + w, r + w);
+    }
+    if n_f32(&loc.t)? > n_f32(&loc.b)? {
+        (t, bt) = (t + h, bt + h);
+    }
     let ins = [l, t, w - r, h - bt];
     let ok = ins
         .iter()
@@ -527,6 +551,7 @@ fn rich_at(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Option<RichText> {
         style: base,
         runs: Vec::new(),
         paragraphs: Vec::new(),
+        style_key: None,
     })
 }
 
@@ -596,6 +621,18 @@ fn halign(el: &Item, ph: Option<&Item>) -> Option<&'static str> {
     }
 }
 
+/// Whether a text box keeps each paragraph on one line, as the published player
+/// draws it: `wrap="false"`, or `wrap="none"` unless the box grows to fit its
+/// text (`autoFit="resize"`). Shapes always wrap.
+fn no_wrap(el: &Item) -> bool {
+    el.local() == "textBox"
+        && match el.attr("wrap") {
+            Some("false") => true,
+            Some("none") => el.attr("autoFit") != Some("resize"),
+            _ => false,
+        }
+}
+
 pub(crate) fn styled(mut t: RichText, el: &Item, ph: Option<&Item>) -> Map<String, Value> {
     if let Some(v) = valign(el, ph) {
         t.style.insert("valign".into(), json!(v));
@@ -607,6 +644,9 @@ pub(crate) fn styled(mut t: RichText, el: &Item, ph: Option<&Item>) -> Map<Strin
     }
     if let Some(i) = text_insets(el) {
         t.style.insert("insets".into(), i);
+    }
+    if no_wrap(el) {
+        t.style.insert("wrap".into(), json!(false));
     }
     let mut m = Map::new();
     m.insert("text".into(), json!(t.text));
@@ -622,8 +662,12 @@ pub(crate) fn styled(mut t: RichText, el: &Item, ph: Option<&Item>) -> Map<Strin
 
 fn text_kind(scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let t = rich(scx, el)?;
+    let linked = t.style_key.as_deref().and_then(super::text::builtin_id);
     let mut m = styled(t, el, placeholder(scx, el));
     m.insert("type".into(), json!("text"));
+    if let Some(id) = linked {
+        m.insert("text_style".into(), json!(id));
+    }
     Some(Value::Object(m))
 }
 
@@ -660,6 +704,9 @@ fn shape_name(el: &Item) -> Option<String> {
         "rectCallout" => "wedgeRectCallout",
         "roundRectCallout" | "origRoundRectCallout" => "wedgeRoundRectCallout",
         "multiply" => "mathMultiply",
+        "snipSingleCorner" => "snip1Rect",
+        "snipSameSideCorner" => "snip2SameRect",
+        "snipDiagCorner" => "snip2DiagRect",
         other => other,
     };
     let kind = shape_kind_for_ooxml(ooxml)?;
@@ -1129,8 +1176,36 @@ fn decode_base64(text: &str) -> Option<Vec<u8>> {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use super::{draw_order, looks_like_path};
+    use super::{draw_order, frame, looks_like_path, no_wrap, text_insets};
     use crate::model::parse_document as parse;
+
+    #[test]
+    fn unknown_shapes_are_read_by_name_and_mirrored_text_keeps_its_margins() {
+        // A snipped rectangle the typed model does not know, drawn mirrored: its
+        // `loc` sides are swapped and its text bounds measured from the far side.
+        let el = parse(
+            br#"<snipSingleCorner wrap="none"><loc l="1921" t="985" r="1657" b="1080" /><bounds l="-229" t="10" r="-10" b="85" /></snipSingleCorner>"#,
+        )
+        .unwrap();
+        let f = frame(&el);
+        assert_eq!(
+            (f["x"].as_f64(), f["w"].as_f64()),
+            (Some(1657.0), Some(264.0))
+        );
+        let ins = text_insets(&el).unwrap();
+        assert_eq!(ins["left"], 35.0);
+        assert_eq!(ins["right"], 10.0);
+        assert!(!no_wrap(&el), "shapes always wrap");
+    }
+
+    #[test]
+    fn text_boxes_stay_on_one_line_as_the_player_draws_them() {
+        let box_with = |attrs: &str| parse(format!("<textBox {attrs} />").as_bytes()).unwrap();
+        assert!(no_wrap(&box_with(r#"wrap="false" autoFit="resize""#)));
+        assert!(no_wrap(&box_with(r#"wrap="none" autoFit="def""#)));
+        assert!(!no_wrap(&box_with(r#"wrap="none" autoFit="resize""#)));
+        assert!(!no_wrap(&box_with(r#"wrap="true""#)));
+    }
 
     #[test]
     fn group_members_draw_in_tree_order_by_z() {

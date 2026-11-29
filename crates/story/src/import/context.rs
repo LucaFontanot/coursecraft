@@ -260,9 +260,24 @@ fn sniff(b: &[u8]) -> Option<&'static str> {
         Some("wav")
     } else if b.starts_with(b"WEBVTT") || b.starts_with(b"\xef\xbb\xbfWEBVTT") {
         Some("vtt")
+    } else if is_svg(b) {
+        Some("svg")
     } else {
         None
     }
+}
+
+/// An SVG document: XML text whose first kilobyte opens an `<svg` element.
+fn is_svg(b: &[u8]) -> bool {
+    let head = b.get(..b.len().min(1024)).unwrap_or_default();
+    let head = head.strip_prefix(b"\xef\xbb\xbf").unwrap_or(head);
+    let start = head
+        .iter()
+        .position(|c| !c.is_ascii_whitespace())
+        .unwrap_or(0);
+    let head = head.get(start..).unwrap_or_default();
+    (head.starts_with(b"<?xml") || head.starts_with(b"<svg") || head.starts_with(b"<!--"))
+        && head.windows(4).any(|w| w == b"<svg")
 }
 
 /// A part the import needs, read into the model; `None` when the package lacks it.
@@ -307,4 +322,19 @@ fn player_strings(pkg: &Package) -> HashMap<String, String> {
 /// An optional part: unreadable is the same as absent.
 pub(crate) fn soft_part(pkg: &Package, part: &str) -> Option<Item> {
     pkg.get(part).and_then(|b| parse_document(b).ok())
+}
+
+#[cfg(test)]
+mod sniff_tests {
+    use super::sniff;
+
+    #[test]
+    fn svg_pictures_are_recognised() {
+        assert_eq!(
+            sniff(b"<?xml version=\"1.0\"?>\n<svg viewBox=\"0 0 1 1\"/>"),
+            Some("svg")
+        );
+        assert_eq!(sniff(b"\xef\xbb\xbf  <svg/>"), Some("svg"));
+        assert_eq!(sniff(b"<?xml version=\"1.0\"?><html/>"), None);
+    }
 }

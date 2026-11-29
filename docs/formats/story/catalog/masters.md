@@ -25,502 +25,517 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `accent1`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `accent2`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `accent3`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `accent4`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `accent5`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `accent6`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `assetLst`
 
-28 uses in 28 projects, in `theme`; parents `theme`.
+29 uses in 29 projects, in `theme`; parents `theme`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
+| (element) | 29 (29) |  |  | ❓ | ignored |
 
 ### `bStyle`
 
-73 uses in 2 projects, in `master`; parents `textStyle`.
+97 uses in 3 projects, in `master`; parents `textStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 73 (2) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@flMarg` | 5 (1) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@indentLev` | 5 (1) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@just` | 5 (1) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@lMarg` | 5 (1) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@lineSp` | 5 (1) | int [20.0 … 20.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@lsRule` | 5 (1) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@spacAft` | 50 (2) | int [0.0 … 16.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@spacBef` | 50 (2) | int [0.0 … 32.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| (element) | 97 (3) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@flMarg` | 21 (2) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@indentLev` | 21 (2) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@just` | 21 (2) | token | Alignment for paragraphs whose own justification is unset | ✅ | mapped |
+| `@just` = `Left` | 18 (2) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@lMarg`, `@lineSp` |  | ❓ | unreviewed |
+| `@just` = `Center` | 3 (1) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@lMarg`, `@lineSp` |  | ❓ | unreviewed |
+| `@lMarg` | 21 (2) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@lineSp` | 21 (2) | float, int [20.0 … 29.984385] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@lsRule` | 21 (2) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@lsRule` = `Exactly` | 10 (1) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@just`, `@lMarg` |  | ❓ | ignored |
+| `@lsRule` = `Multiple` | 10 (2) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@just`, `@lMarg` |  | ❓ | ignored |
+| `@lsRule` = `Single` | 1 (1) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@just`, `@lMarg` |  | ❓ | ignored |
+| `@spacAft` | 71 (3) | float, int [0.0 … 16.0] | Space after, points | ✅ | mapped |
+| `@spacBef` | 71 (3) | float, int [0.0 … 32.0] | Space before, points | ✅ | mapped |
 
 ### `backCol`
 
-50 uses in 2 projects, in `master`; parents `baseSpStl`.
+71 uses in 3 projects, in `master`; parents `baseSpStl`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 50 (2) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| (element) | 71 (3) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
 
 ### `baseSpStl`
 
-73 uses in 2 projects, in `master`; parents `bStyle`.
+97 uses in 3 projects, in `master`; parents `bStyle`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 73 (2) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@bold` | 54 (2) | bool | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@dispCase` | 52 (2) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@elev` | 54 (2) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@fFam` | 55 (2) | empty, token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@fSize` | 54 (2) | int [12.0 … 48.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@italic` | 54 (2) | bool | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@spc` | 9 (2) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@stkOut` | 54 (2) | bool | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@uLine` | 66 (2) | bool | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| (element) | 97 (3) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@bold` | 75 (3) | bool | Bold | ✅ | mapped |
+| `@dispCase` | 54 (3) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@elev` | 75 (3) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@fFam` | 79 (3) | empty, token | Font family, `+major` / `+minor` for the theme fonts | ✅ | mapped |
+| `@fFam` = `+major` | 65 (3) | with `<backCol>` |  | ❓ | unreviewed |
+| `@fFam` = `+minor` | 9 (3) | with `@spc` |  | ❓ | unreviewed |
+| `@fFam` = `` | 4 (2) | with `<foreCol>` |  | ❓ | unreviewed |
+| `@fFam` = `Aptos` | 1 (1) | with `@dispCase`, `@spc` |  | ❓ | ignored |
+| `@fSize` | 75 (3) | float, int [12.0 … 60.0] | Size in points, drawn as written | ✅ | mapped |
+| `@italic` | 75 (3) | bool | Italic | ✅ | mapped |
+| `@spc` | 25 (3) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@stkOut` | 75 (3) | bool | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@uLine` | 90 (3) | bool | Underline | ✅ | mapped |
 
 ### `btnPh`
 
-1780 uses in 28 projects, in `layout`, `master`; parents `shapeLst`.
+2050 uses in 29 projects, in `layout`, `master`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1780 (28) |  | Button placeholder: on a slide, a button with its text (dropped when blank); on a layout, not drawn | 🟡 | mapped |
-| `@acc` | 1780 (28) | bool |  | ❓ | ignored |
-| `@autoFit` | 1780 (28) | token |  | ❓ | ignored |
-| `@autoFit` = `def` | 1765 (28) |  |  | ❓ | ignored |
-| `@autoFit` = `none` | 15 (3) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
-| `@defHorzAlign` | 1780 (28) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `l` | 1770 (28) |  |  | ❓ | ignored |
+| (element) | 2050 (29) |  | Button placeholder: on a slide, a button with its text (dropped when blank); on a layout, not drawn | 🟡 | mapped |
+| `@acc` | 2050 (29) | bool |  | ❓ | ignored |
+| `@autoFit` | 2050 (29) | token |  | ❓ | ignored |
+| `@autoFit` = `def` | 2029 (29) |  |  | ❓ | ignored |
+| `@autoFit` = `none` | 21 (4) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
+| `@builtInDefaultTextScaleFactor` | 6 (1) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
+| `@defHorzAlign` | 2050 (29) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 2040 (29) |  |  | ❓ | ignored |
 | `@defHorzAlign` = `c` | 10 (1) | with `<bG>@penAlign`, `<bG>@shine`, `<langAltText>`, `<langText>`, `<localizedPlainText>` |  | ❓ | ignored |
-| `@defTxtShdw` | 1780 (28) | bool |  | ❓ | ignored |
-| `@editCtx` | 1780 (28) | token |  | ❓ | ignored |
-| `@g` | 1780 (28) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 1780 (28) | bool |  | ❓ | ignored |
-| `@horzAlign` | 1780 (28) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `not` | 1769 (28) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@horzAlign` = `c` | 11 (1) | with `<bG>@penAlign`, `<bG>@shine`, `<langAltText>`, `<langText>`, `<localizedPlainText>` | Centre | ✅ | mapped |
-| `@id` | 1780 (28) | int [1.0 … 3.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 1780 (28) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 1490 (28) |  | Normal | ✅ | mapped |
-| `@initState` = `Normal` | 290 (28) | with `<ph>`, `<ph>@subType`, `<ph>@type` | Normal | ✅ | mapped |
-| `@name` | 1780 (28) | text, token | Object name → `name` | ✅ | mapped |
+| `@defTxtShdw` | 2050 (29) | bool |  | ❓ | ignored |
+| `@editCtx` | 2050 (29) | token |  | ❓ | ignored |
+| `@g` | 2050 (29) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 2050 (29) | bool |  | ❓ | ignored |
+| `@horzAlign` | 2050 (29) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `not` | 2035 (29) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@horzAlign` = `c` | 15 (2) | with `<bG>@shine`, `<langAltText>`, `<margins>`, `<margins>@b`, `<margins>@l` | Centre | ✅ | mapped |
+| `@id` | 2050 (29) | int [1.0 … 3.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 2050 (29) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 1715 (29) |  | Normal | ✅ | mapped |
+| `@initState` = `Normal` | 335 (29) | with `<ph>`, `<ph>@subType`, `<ph>@type` | Normal | ✅ | mapped |
+| `@name` | 2050 (29) | text, token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 180 (3) | bool |  | ❓ | ignored |
-| `@opac` | 271 (28) | int [50.0 … 50.0] |  | ❓ | ignored |
-| `@rot` | 1780 (28) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 1780 (28) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 574 (7) | bool, token |  | ❓ | ignored |
-| `@scrollOverflow` = `none` | 564 (7) | with `<propBag>`, `<langAltText>` |  | ❓ | ignored |
+| `@opac` | 310 (29) | int [50.0 … 50.0] |  | ❓ | ignored |
+| `@parentG` | 4 (1) | guid |  | ❓ | unreviewed |
+| `@rot` | 2050 (29) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 2050 (29) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 844 (8) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 834 (8) | with `<propBag>`, `<langAltText>` |  | ❓ | ignored |
 | `@scrollOverflow` = `true` | 10 (1) | with `<bG>@penAlign`, `<bG>@shine`, `<langAltText>`, `<langText>`, `<localizedPlainText>` |  | ❓ | ignored |
 | `@scrollbar` | 180 (3) | token |  | ❓ | ignored |
-| `@shdw` | 1780 (28) | bool, token |  | ❓ | ignored |
-| `@shdw` = `none` | 1474 (28) |  |  | ❓ | ignored |
-| `@shdw` = `false` | 306 (28) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
-| `@state` | 1780 (28) | int [32775.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@style` | 1780 (28) | token | Editor style preset | ❓ | ignored |
-| `@style` = `def` | 1641 (28) |  |  | ❓ | ignored |
-| `@style` = `rectFlat` | 113 (24) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
-| `@style` = `modFlat` | 26 (24) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
-| `@textDir` | 1780 (28) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 1780 (28) | bool |  | ❓ | ignored |
-| `@typeName` | 1780 (28) | empty |  | ❓ | ignored |
-| `@verG` | 1780 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 1780 (28) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `not` | 1769 (28) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@vertAlign` = `m` | 11 (1) | with `<bG>@penAlign`, `<bG>@shine`, `<langAltText>`, `<langText>`, `<localizedPlainText>` | Middle | ✅ | mapped |
-| `@wrap` | 1780 (28) | bool, token |  | ❓ | ignored |
-| `@wrap` = `none` | 1733 (28) |  |  | ❓ | ignored |
-| `@wrap` = `true` | 47 (28) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
-| `@zOrder` | 1780 (28) | int [0.0 … 5.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@shdw` | 2050 (29) | bool, token |  | ❓ | ignored |
+| `@shdw` = `none` | 1695 (29) |  |  | ❓ | ignored |
+| `@shdw` = `false` | 355 (29) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
+| `@state` | 2050 (29) | int [32775.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@style` | 2050 (29) | token | Editor style preset | ❓ | ignored |
+| `@style` = `def` | 1876 (29) |  |  | ❓ | ignored |
+| `@style` = `rectFlat` | 142 (25) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
+| `@style` = `modFlat` | 32 (25) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
+| `@textDir` | 2050 (29) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 2050 (29) | bool |  | ❓ | ignored |
+| `@typeName` | 2050 (29) | empty |  | ❓ | ignored |
+| `@verG` | 2050 (29) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 2050 (29) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `not` | 2035 (29) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@vertAlign` = `m` | 15 (2) | with `<bG>@shine`, `<langAltText>`, `<margins>`, `<margins>@b`, `<margins>@l` | Middle | ✅ | mapped |
+| `@wrap` | 2050 (29) | bool, token |  | ❓ | ignored |
+| `@wrap` = `none` | 1992 (29) |  |  | ❓ | ignored |
+| `@wrap` = `true` | 58 (29) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
+| `@zOrder` | 2050 (29) | int [0.0 … 5.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `clrLst`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `sld`, `master`, `layout`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `sld`, `master`, `layout`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Master palette: one child per slot, each holding a colour | ✅ | mapped |
-| `@name` | 273 (28) | text, token | Palette name | 🟡 | ignored |
+| (element) | 285 (29) |  | Master palette: one child per slot, each holding a colour | ✅ | mapped |
+| `@name` | 285 (29) | text, token | Palette name | 🟡 | ignored |
 
 ### `control1`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `correct`
 
-205 uses in 7 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+217 uses in 8 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 205 (7) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 217 (8) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `cropRect`
 
-1031 uses in 28 projects, in `layout`, `sld`, `master`, `bankSld`; parents `szCalc`.
+1137 uses in 29 projects, in `layout`, `sld`, `master`, `bankSld`; parents `szCalc`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1031 (28) |  | How the layout scales on size change | ❓ | ignored |
-| `@b` | 1031 (28) | int [0.0 … 0.0] | How the layout scales on size change | ❓ | ignored |
-| `@l` | 1031 (28) | int [0.0 … 0.0] | How the layout scales on size change | ❓ | ignored |
-| `@r` | 1031 (28) | int [0.0 … 0.0] | How the layout scales on size change | ❓ | ignored |
-| `@t` | 1031 (28) | int [0.0 … 0.0] | How the layout scales on size change | ❓ | ignored |
+| (element) | 1137 (29) |  | How the layout scales on size change | ❓ | ignored |
+| `@b` | 1137 (29) | int [0.0 … 0.0] | How the layout scales on size change | ❓ | ignored |
+| `@l` | 1137 (29) | int [0.0 … 0.0] | How the layout scales on size change | ❓ | ignored |
+| `@r` | 1137 (29) | int [0.0 … 0.0] | How the layout scales on size change | ❓ | ignored |
+| `@t` | 1137 (29) | int [0.0 … 0.0] | How the layout scales on size change | ❓ | ignored |
 
 ### `currSz`
 
-1031 uses in 28 projects, in `layout`, `sld`, `master`, `bankSld`; parents `szCalc`.
+1137 uses in 29 projects, in `layout`, `sld`, `master`, `bankSld`; parents `szCalc`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1031 (28) |  | How the layout scales on size change | ❓ | ignored |
-| `@h` | 1031 (28) | int [0.0 … 1080.0] | How the layout scales on size change | ❓ | ignored |
-| `@w` | 1031 (28) | int [0.0 … 1920.0] | How the layout scales on size change | ❓ | ignored |
+| (element) | 1137 (29) |  | How the layout scales on size change | ❓ | ignored |
+| `@h` | 1137 (29) | int [0.0 … 1080.0] | How the layout scales on size change | ❓ | ignored |
+| `@w` | 1137 (29) | int [0.0 … 1920.0] | How the layout scales on size change | ❓ | ignored |
 
 ### `custom1`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `custom2`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `defaults`
 
-2751 uses in 28 projects, in `layout`, `master`, `story`, `sld`; parents `btnPh`, `ph`, `quizMgr`.
+3140 uses in 29 projects, in `layout`, `master`, `story`, `sld`; parents `btnPh`, `ph`, `quizMgr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2751 (28) |  | Placeholder text defaults (font, size, colour); also the quiz manager's question defaults | ✅ | mapped |
-| `@allowSkip` | 10 (10) | bool | Quiz manager: defaults for new questions | 🟡 | ignored |
-| `@attempts` | 10 (10) | int [1.0 … 1.0] | Quiz manager: defaults for new questions | 🟡 | ignored |
-| `@capType` | 2741 (28) | token | Other text defaults | 🟡 | ignored |
-| `@firstLineMargin` | 244 (25) | int [0.0 … 0.0] | Other text defaults | 🟡 | ignored |
-| `@font` | 581 (28) | empty, text, token | Default font | ✅ | mapped |
-| `@g` | 10 (10) | guid | Other text defaults | 🟡 | ignored |
-| `@gradFdbk` | 10 (10) | bool | Quiz manager: defaults for new questions | 🟡 | ignored |
-| `@horzAlign` | 2741 (28) | token | Other text defaults | 🟡 | ignored |
-| `@horzAlign` = `not` | 2533 (28) |  | Other text defaults | 🟡 | ignored |
-| `@horzAlign` = `c` | 148 (28) | with `@firstLineMargin`, `@leadingMargin`, `@lineSpacing`, `@lineSpacingRule`, `@spacingAfter` | Other text defaults | 🟡 | ignored |
-| `@horzAlign` = `l` | 60 (27) |  | Other text defaults | 🟡 | ignored |
-| `@leadingMargin` | 244 (25) | int [0.0 … 0.0] | Other text defaults | 🟡 | ignored |
-| `@lineSpacing` | 244 (25) | float, int [19.688269 … 20.0] | Other text defaults | 🟡 | ignored |
-| `@lineSpacingRule` | 244 (25) | token | Other text defaults | 🟡 | ignored |
-| `@points` | 10 (10) | int [10.0 … 10.0] | Quiz manager: defaults for new questions | 🟡 | ignored |
-| `@shuffle` | 10 (10) | bool | Quiz manager: defaults for new questions | 🟡 | ignored |
-| `@spacingAfter` | 244 (25) | int [0.0 … 0.0] | Other text defaults | 🟡 | ignored |
-| `@spacingBefore` | 244 (25) | int [0.0 … 0.0] | Other text defaults | 🟡 | ignored |
-| `@style` | 2741 (28) | text, token | Other text defaults | 🟡 | ignored |
-| `@survFdbk` | 10 (10) | bool | Quiz manager: defaults for new questions | 🟡 | ignored |
-| `@sz` | 2741 (28) | float, int [0.0 … 27.0] | Default size in points | ✅ | mapped |
-| `@textDir` | 2741 (28) | token | Other text defaults | 🟡 | ignored |
-| `@textShadow` | 2741 (28) | token | Other text defaults | 🟡 | ignored |
-| `@textStyleKey` | 8 (1) | token | Other text defaults | 🟡 | ignored |
-| `@verG` | 10 (10) | guid | Other text defaults | 🟡 | ignored |
-| `@vertAlign` | 2741 (28) | token | Other text defaults | 🟡 | ignored |
-| `@vertAlign` = `not` | 2415 (28) |  | Other text defaults | 🟡 | ignored |
-| `@vertAlign` = `m` | 283 (28) |  | Other text defaults | 🟡 | ignored |
-| `@vertAlign` = `t` | 43 (21) |  | Other text defaults | 🟡 | ignored |
-| `@zoom` | 2741 (28) | bool | Other text defaults | 🟡 | ignored |
+| (element) | 3140 (29) |  | Placeholder text defaults (font, size, colour); also the quiz manager's question defaults | ✅ | mapped |
+| `@allowSkip` | 11 (11) | bool | Quiz manager: defaults for new questions | 🟡 | ignored |
+| `@attempts` | 11 (11) | int [1.0 … 1.0] | Quiz manager: defaults for new questions | 🟡 | ignored |
+| `@capType` | 3129 (29) | token | Other text defaults | 🟡 | ignored |
+| `@firstLineMargin` | 286 (26) | int [0.0 … 0.0] | Other text defaults | 🟡 | ignored |
+| `@font` | 627 (29) | empty, text, token | Default font | ✅ | mapped |
+| `@g` | 11 (11) | guid | Other text defaults | 🟡 | ignored |
+| `@gradFdbk` | 11 (11) | bool | Quiz manager: defaults for new questions | 🟡 | ignored |
+| `@horzAlign` | 3129 (29) | token | Other text defaults | 🟡 | ignored |
+| `@horzAlign` = `not` | 2885 (29) |  | Other text defaults | 🟡 | ignored |
+| `@horzAlign` = `c` | 180 (29) | with `@firstLineMargin`, `@leadingMargin`, `@lineSpacing`, `@lineSpacingRule`, `@spacingAfter` | Other text defaults | 🟡 | ignored |
+| `@horzAlign` = `l` | 64 (28) |  | Other text defaults | 🟡 | ignored |
+| `@leadingMargin` | 286 (26) | int [0.0 … 0.0] | Other text defaults | 🟡 | ignored |
+| `@lineSpacing` | 286 (26) | float, int [19.688269 … 20.0] | Other text defaults | 🟡 | ignored |
+| `@lineSpacingRule` | 286 (26) | token | Other text defaults | 🟡 | ignored |
+| `@points` | 11 (11) | int [10.0 … 10.0] | Quiz manager: defaults for new questions | 🟡 | ignored |
+| `@shuffle` | 11 (11) | bool | Quiz manager: defaults for new questions | 🟡 | ignored |
+| `@spacingAfter` | 286 (26) | int [0.0 … 0.0] | Other text defaults | 🟡 | ignored |
+| `@spacingBefore` | 286 (26) | int [0.0 … 0.0] | Other text defaults | 🟡 | ignored |
+| `@style` | 3129 (29) | text, token | Other text defaults | 🟡 | ignored |
+| `@survFdbk` | 11 (11) | bool | Quiz manager: defaults for new questions | 🟡 | ignored |
+| `@sz` | 3129 (29) | float, int [0.0 … 27.0] | Default size in points | ✅ | mapped |
+| `@textDir` | 3129 (29) | token | Other text defaults | 🟡 | ignored |
+| `@textShadow` | 3129 (29) | token | Other text defaults | 🟡 | ignored |
+| `@textStyleKey` | 56 (2) | token | Other text defaults | 🟡 | ignored |
+| `@verG` | 11 (11) | guid | Other text defaults | 🟡 | ignored |
+| `@vertAlign` | 3129 (29) | token | Other text defaults | 🟡 | ignored |
+| `@vertAlign` = `not` | 2770 (29) |  | Other text defaults | 🟡 | ignored |
+| `@vertAlign` = `m` | 312 (29) |  | Other text defaults | 🟡 | ignored |
+| `@vertAlign` = `t` | 47 (22) |  | Other text defaults | 🟡 | ignored |
+| `@zoom` | 3129 (29) | bool | Other text defaults | 🟡 | ignored |
 
 ### `dk1`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `dk2`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `folHlink`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `fonts`
 
-103 uses in 28 projects, in `master`; parents `master`.
+115 uses in 29 projects, in `master`; parents `master`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 103 (28) |  | Theme fonts | ✅ | mapped |
-| `@major` | 103 (28) | text, token | Heading font | ✅ | mapped |
-| `@minor` | 103 (28) | text, token | Body font: default for text | ✅ | mapped |
-| `@name` | 103 (28) | empty, text, token | Font scheme name | 🟡 | ignored |
+| (element) | 115 (29) |  | Theme fonts | ✅ | mapped |
+| `@major` | 115 (29) | text, token | Heading font | ✅ | mapped |
+| `@minor` | 115 (29) | text, token | Body font: default for text | ✅ | mapped |
+| `@name` | 115 (29) | empty, text, token | Font scheme name | 🟡 | ignored |
 
 ### `foreCol`
 
-46 uses in 2 projects, in `master`; parents `baseSpStl`.
+70 uses in 3 projects, in `master`; parents `baseSpStl`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 46 (2) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| (element) | 70 (3) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
 
 ### `hlink`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `incorrect`
 
-205 uses in 7 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+217 uses in 8 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 205 (7) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 217 (8) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `lastSz`
 
-1031 uses in 28 projects, in `layout`, `sld`, `master`, `bankSld`; parents `szCalc`.
+1137 uses in 29 projects, in `layout`, `sld`, `master`, `bankSld`; parents `szCalc`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1031 (28) |  | How the layout scales on size change | ❓ | ignored |
-| `@h` | 1031 (28) | int [0.0 … 1080.0] | How the layout scales on size change | ❓ | ignored |
-| `@w` | 1031 (28) | int [0.0 … 1920.0] | How the layout scales on size change | ❓ | ignored |
+| (element) | 1137 (29) |  | How the layout scales on size change | ❓ | ignored |
+| `@h` | 1137 (29) | int [0.0 … 1080.0] | How the layout scales on size change | ❓ | ignored |
+| `@w` | 1137 (29) | int [0.0 … 1920.0] | How the layout scales on size change | ❓ | ignored |
 
 ### `layout`
 
-526 uses in 28 projects, in `layout`.
+590 uses in 29 projects, in `layout`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 526 (28) |  | Slide layout part: background, placeholders, objects and triggers; one CourseCraft master per layout used | ✅ | mapped |
-| `@assetG` | 526 (28) | guid | Asset link | ❓ | ignored |
-| `@backVis` | 526 (28) | token | Surface settings copied to new slides | 🟡 | ignored |
-| `@clrScheme` | 526 (28) | token | Colour scheme name | 🟡 | ignored |
-| `@clrScheme` = `def` | 523 (28) |  |  | ❓ | ignored |
+| (element) | 590 (29) |  | Slide layout part: background, placeholders, objects and triggers; one CourseCraft master per layout used | ✅ | mapped |
+| `@assetG` | 590 (29) | guid | Asset link | ❓ | ignored |
+| `@backVis` | 590 (29) | token | Surface settings copied to new slides | 🟡 | ignored |
+| `@clrScheme` | 590 (29) | token | Colour scheme name | 🟡 | ignored |
+| `@clrScheme` = `def` | 587 (29) |  |  | ❓ | ignored |
 | `@clrScheme` = `lt` | 3 (1) |  |  | ❓ | ignored |
-| `@copyG` | 526 (28) | guid | Copy tracking | 🟡 | ignored |
-| `@copyVersionG` | 155 (7) | guid | Copy tracking | 🟡 | ignored |
+| `@copyG` | 590 (29) | guid | Copy tracking | 🟡 | ignored |
+| `@copyVersionG` | 219 (8) | guid | Copy tracking | 🟡 | ignored |
 | `@describedBy` | 4 (1) | guid | Surface settings copied to new slides | 🟡 | ignored |
-| `@g` | 526 (28) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
-| `@hideToc` | 526 (28) | bool | Surface settings copied to new slides | 🟡 | ignored |
-| `@id` | 526 (28) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
-| `@internalG` | 526 (28) | guid | Stable id slides use in `layoutG` | ✅ | parsed |
-| `@isDrawingThemeUpgraded` | 515 (27) | bool | Editor upgrade marker | 🟡 | ignored |
+| `@g` | 590 (29) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
+| `@hideToc` | 590 (29) | bool | Surface settings copied to new slides | 🟡 | ignored |
+| `@id` | 590 (29) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
+| `@internalG` | 590 (29) | guid | Stable id slides use in `layoutG` | ✅ | parsed |
+| `@isDrawingThemeUpgraded` | 579 (28) | bool | Editor upgrade marker | 🟡 | ignored |
 | `@labeledBy` | 4 (1) | guid | Surface settings copied to new slides | 🟡 | ignored |
-| `@layoutG` | 526 (28) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
-| `@layoutType` | 526 (28) | token | Surface settings copied to new slides | 🟡 | ignored |
+| `@layoutG` | 590 (29) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
+| `@layoutType` | 590 (29) | token | Surface settings copied to new slides | 🟡 | ignored |
 | `@modal` | 4 (1) | bool | Surface settings copied to new slides | 🟡 | ignored |
-| `@name` | 526 (28) | empty, text, token | Name of the CourseCraft master (the layout's, else the master's) | ✅ | mapped |
+| `@name` | 590 (29) | empty, text, token | Name of the CourseCraft master (the layout's, else the master's) | ✅ | mapped |
 | `@pause` | 4 (1) | bool | Surface settings copied to new slides | 🟡 | ignored |
 | `@presentAs` | 4 (1) | token | Surface settings copied to new slides | 🟡 | ignored |
-| `@resetMode` | 526 (28) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
-| `@role` | 526 (28) | empty, token | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
-| `@role` = `Content` | 129 (28) |  |  | ❓ | ignored |
-| `@role` = `Blank` | 71 (28) |  |  | ❓ | ignored |
-| `@role` = `Correct` | 62 (28) |  |  | ❓ | ignored |
-| `@role` = `Incorrect` | 62 (28) |  |  | ❓ | ignored |
-| `@role` = `Review` | 62 (28) |  |  | ❓ | ignored |
-| `@role` = `ThankYou` | 62 (28) |  |  | ❓ | ignored |
-| `@role` = `TryAgain` | 62 (28) |  |  | ❓ | ignored |
-| `@role` = `` | 16 (4) | with `<localizedNote>`, `@copyVersionG` |  | ❓ | ignored |
-| `@showMasterSp` | 526 (28) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
-| `@showPlay` | 526 (28) | bool | Show the play control | ❓ | ignored |
-| `@state` | 526 (28) | int [0.0 … 2.0] | Bit field | ❓ | ignored |
-| `@stateG` | 526 (28) | guid | State reference | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 526 (28) | bool | Editor timeline panel lock | 🟡 | ignored |
-| `@typeName` | 526 (28) | empty | Editor type name | ❓ | ignored |
-| `@useCnt` | 526 (28) | int [-52.0 … 137.0] | How many slides use it | 🟡 | ignored |
-| `@verG` | 526 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@resetMode` | 590 (29) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
+| `@role` | 590 (29) | empty, token | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
+| `@role` = `Content` | 134 (29) |  |  | ❓ | ignored |
+| `@role` = `Blank` | 83 (29) |  |  | ❓ | ignored |
+| `@role` = `Correct` | 71 (29) |  |  | ❓ | ignored |
+| `@role` = `Incorrect` | 71 (29) |  |  | ❓ | ignored |
+| `@role` = `Review` | 71 (29) |  |  | ❓ | ignored |
+| `@role` = `ThankYou` | 71 (29) |  |  | ❓ | ignored |
+| `@role` = `TryAgain` | 71 (29) |  |  | ❓ | ignored |
+| `@role` = `` | 18 (5) | with `<localizedNote>`, `@copyVersionG` |  | ❓ | ignored |
+| `@showMasterSp` | 590 (29) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
+| `@showPlay` | 590 (29) | bool | Show the play control | ❓ | ignored |
+| `@state` | 590 (29) | int [0.0 … 2.0] | Bit field | ❓ | ignored |
+| `@stateG` | 590 (29) | guid | State reference | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 590 (29) | bool | Editor timeline panel lock | 🟡 | ignored |
+| `@typeName` | 590 (29) | empty | Editor type name | ❓ | ignored |
+| `@useCnt` | 590 (29) | int [-52.0 … 137.0] | How many slides use it | 🟡 | ignored |
+| `@verG` | 590 (29) | guid | Version GUID, changes on every save | ✅ | ignored |
 
 ### `layoutIdLst`
 
-103 uses in 28 projects, in `master`; parents `master`.
+115 uses in 29 projects, in `master`; parents `master`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 103 (28) |  | Ordered layout / master relationship ids (the importer follows relationships) | 🟡 | ignored |
+| (element) | 115 (29) |  | Ordered layout / master relationship ids (the importer follows relationships) | 🟡 | ignored |
 
 ### `line`
 
-58 uses in 28 projects, in `master`, `sld`, `layout`; parents `shapeLst`.
+106 uses in 29 projects, in `sld`, `master`, `layout`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 58 (28) |  | Line → horizontal, vertical or diagonal line shape from `loc` | ✅ | mapped |
-| `@acc` | 58 (28) | bool |  | ❓ | ignored |
-| `@autoFit` | 58 (28) | token |  | ❓ | ignored |
-| `@autoFit` = `def` | 54 (28) |  |  | ❓ | ignored |
-| `@autoFit` = `none` | 4 (2) | with `<bG>@shine`, `<fmtText>`, `<propBag>` |  | ❓ | ignored |
-| `@defHorzAlign` | 58 (28) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `l` | 54 (28) |  |  | ❓ | ignored |
-| `@defHorzAlign` = `c` | 4 (2) | with `<bG>@shine`, `<fmtText>`, `<propBag>` |  | ❓ | ignored |
-| `@editCtx` | 58 (28) | token |  | ❓ | ignored |
-| `@g` | 58 (28) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 58 (28) | bool |  | ❓ | ignored |
-| `@horzAlign` | 58 (28) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `not` | 54 (28) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@horzAlign` = `c` | 4 (2) | with `<bG>@shine`, `<fmtText>`, `<propBag>` | Centre | ✅ | mapped |
-| `@id` | 58 (28) | int [-1.0 … 5.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 58 (28) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| (element) | 106 (29) |  | Line → horizontal, vertical or diagonal line shape from `loc` | ✅ | mapped |
+| `@acc` | 106 (29) | bool |  | ❓ | ignored |
+| `@autoFit` | 106 (29) | token |  | ❓ | ignored |
+| `@autoFit` = `def` | 58 (29) |  |  | ❓ | ignored |
+| `@autoFit` = `none` | 48 (3) | with `<bG>@shine`, `<propBag>`, `<issues>`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
+| `@builtInDefaultTextScaleFactor` | 1 (1) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
+| `@defHorzAlign` | 106 (29) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 58 (29) |  |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 48 (3) | with `<bG>@shine`, `<propBag>`, `<issues>`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
+| `@editCtx` | 106 (29) | token |  | ❓ | ignored |
+| `@g` | 106 (29) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 106 (29) | bool |  | ❓ | ignored |
+| `@horzAlign` | 106 (29) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `not` | 58 (29) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@horzAlign` = `c` | 48 (3) | with `<bG>@shine`, `<propBag>`, `<issues>`, `<langAltText>`, `<langText>` | Centre | ✅ | mapped |
+| `@id` | 106 (29) | int [-1.0 … 5.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 106 (29) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
 | `@margCalcType` | 1 (1) | token |  | ❓ | ignored |
-| `@name` | 58 (28) | text, token | Object name → `name` | ✅ | mapped |
+| `@name` | 106 (29) | text, token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 3 (3) | bool |  | ❓ | ignored |
 | `@opac` | 1 (1) | int [100.0 … 100.0] |  | ❓ | ignored |
 | `@parentG` | 1 (1) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@rot` | 58 (28) | int [-1.0 … 0.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 58 (28) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 10 (7) | token |  | ❓ | ignored |
+| `@rot` | 106 (29) | int [-1.0 … 0.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 106 (29) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 58 (8) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 41 (1) | with `<bG>@shine`, `<issues>`, `<langAltText>`, `<langText>`, `<localizedPlainText>` |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 17 (8) | with `<langAltText>`, `<langText>` |  | ❓ | ignored |
 | `@scrollbar` | 3 (3) | token |  | ❓ | ignored |
-| `@shdw` | 58 (28) | bool, token |  | ❓ | ignored |
-| `@shdw` = `none` | 54 (28) |  |  | ❓ | ignored |
-| `@shdw` = `false` | 4 (2) | with `<bG>@shine`, `<fmtText>`, `<propBag>` |  | ❓ | ignored |
-| `@state` | 58 (28) | int [58119.0 … 123175.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 58 (28) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 58 (28) | bool |  | ❓ | ignored |
-| `@typeName` | 58 (28) | empty, text |  | ❓ | ignored |
-| `@verG` | 58 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 58 (28) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `not` | 54 (28) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@vertAlign` = `m` | 4 (2) | with `<bG>@shine`, `<fmtText>`, `<propBag>` | Middle | ✅ | mapped |
-| `@wrap` | 58 (28) | bool, token |  | ❓ | ignored |
-| `@wrap` = `none` | 54 (28) |  |  | ❓ | ignored |
-| `@wrap` = `true` | 4 (2) | with `<bG>@shine`, `<fmtText>`, `<propBag>` |  | ❓ | ignored |
-| `@zOrder` | 58 (28) | int [0.0 … 12.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@shdw` | 106 (29) | bool, token |  | ❓ | ignored |
+| `@shdw` = `none` | 58 (29) |  |  | ❓ | ignored |
+| `@shdw` = `false` | 48 (3) | with `<bG>@shine`, `<propBag>`, `<issues>`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
+| `@state` | 106 (29) | int [58119.0 … 123175.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@textDir` | 106 (29) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 106 (29) | bool |  | ❓ | ignored |
+| `@typeName` | 106 (29) | empty, text |  | ❓ | ignored |
+| `@verG` | 106 (29) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 106 (29) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `not` | 58 (29) |  | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@vertAlign` = `m` | 48 (3) | with `<bG>@shine`, `<propBag>`, `<issues>`, `<langAltText>`, `<langText>` | Middle | ✅ | mapped |
+| `@wrap` | 106 (29) | bool, token |  | ❓ | ignored |
+| `@wrap` = `none` | 58 (29) |  |  | ❓ | ignored |
+| `@wrap` = `true` | 48 (3) | with `<bG>@shine`, `<propBag>`, `<issues>`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
+| `@zOrder` | 106 (29) | int [0.0 … 12.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `lnkCol`
 
-32 uses in 2 projects, in `master`; parents `baseSpStl`.
+44 uses in 3 projects, in `master`; parents `baseSpStl`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 32 (2) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| (element) | 44 (3) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
 
 ### `lt1`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `lt2`
 
-273 uses in 28 projects, in `sld`, `master`, `layout`; parents `clrLst`.
+285 uses in 29 projects, in `sld`, `master`, `layout`; parents `clrLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 273 (28) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
+| (element) | 285 (29) |  | Palette slot named by the element; `schemeClr@val` points here | ✅ | mapped |
 
 ### `master`
 
-103 uses in 28 projects, in `master`.
+115 uses in 29 projects, in `master`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 103 (28) |  | Slide master part: palette, fonts, background, objects and triggers for its layouts | ✅ | mapped |
-| `@assetG` | 103 (28) | guid | Asset link | ❓ | ignored |
-| `@backVis` | 103 (28) | token | Surface settings copied to new slides | 🟡 | ignored |
-| `@clrScheme` | 103 (28) | token | Colour scheme name | 🟡 | ignored |
-| `@clrScheme` = `def` | 99 (28) |  |  | ❓ | ignored |
+| (element) | 115 (29) |  | Slide master part: palette, fonts, background, objects and triggers for its layouts | ✅ | mapped |
+| `@assetG` | 115 (29) | guid | Asset link | ❓ | ignored |
+| `@backVis` | 115 (29) | token | Surface settings copied to new slides | 🟡 | ignored |
+| `@clrScheme` | 115 (29) | token | Colour scheme name | 🟡 | ignored |
+| `@clrScheme` = `def` | 111 (29) |  |  | ❓ | ignored |
 | `@clrScheme` = `lt` | 4 (4) | with `<bg>@bsG` |  | ❓ | ignored |
-| `@copyG` | 103 (28) | guid | Copy tracking | 🟡 | ignored |
-| `@copyVersionG` | 35 (7) | guid | Copy tracking | 🟡 | ignored |
-| `@g` | 103 (28) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
-| `@hideToc` | 103 (28) | bool | Surface settings copied to new slides | 🟡 | ignored |
-| `@id` | 103 (28) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
-| `@internalG` | 103 (28) | guid | Stable id slides use in `layoutG` | ✅ | parsed |
-| `@isDrawingThemeUpgraded` | 101 (27) | bool | Editor upgrade marker | 🟡 | ignored |
-| `@layoutG` | 103 (28) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
-| `@layoutType` | 103 (28) | token | Surface settings copied to new slides | 🟡 | ignored |
-| `@name` | 103 (28) | empty, text, token | Name of the CourseCraft master (the layout's, else the master's) | ✅ | mapped |
-| `@preserve` | 103 (28) | bool | Surface settings copied to new slides | 🟡 | ignored |
-| `@resetMode` | 103 (28) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
-| `@role` | 103 (28) | token | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
-| `@role` = `Feedback` | 62 (28) |  |  | ❓ | ignored |
-| `@role` = `Content` | 41 (28) |  |  | ❓ | ignored |
-| `@showMasterSp` | 103 (28) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
-| `@showPlay` | 103 (28) | bool | Show the play control | ❓ | ignored |
-| `@state` | 103 (28) | int [0.0 … 2.0] | Bit field | ❓ | ignored |
-| `@stateG` | 103 (28) | guid | State reference | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 103 (28) | bool | Editor timeline panel lock | 🟡 | ignored |
-| `@typeName` | 103 (28) | empty | Editor type name | ❓ | ignored |
-| `@useCnt` | 103 (28) | int [0.0 … 0.0] | How many slides use it | 🟡 | ignored |
-| `@verG` | 103 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@copyG` | 115 (29) | guid | Copy tracking | 🟡 | ignored |
+| `@copyVersionG` | 47 (8) | guid | Copy tracking | 🟡 | ignored |
+| `@fmGuid` | 3 (1) | guid |  | ❓ | ignored |
+| `@g` | 115 (29) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
+| `@hideToc` | 115 (29) | bool | Surface settings copied to new slides | 🟡 | ignored |
+| `@id` | 115 (29) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
+| `@internalG` | 115 (29) | guid | Stable id slides use in `layoutG` | ✅ | parsed |
+| `@isDrawingThemeUpgraded` | 113 (28) | bool | Editor upgrade marker | 🟡 | ignored |
+| `@layoutG` | 115 (29) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
+| `@layoutType` | 115 (29) | token | Surface settings copied to new slides | 🟡 | ignored |
+| `@name` | 115 (29) | empty, text, token | Name of the CourseCraft master (the layout's, else the master's) | ✅ | mapped |
+| `@preserve` | 115 (29) | bool | Surface settings copied to new slides | 🟡 | ignored |
+| `@resetMode` | 115 (29) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
+| `@role` | 115 (29) | token | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
+| `@role` = `Feedback` | 71 (29) |  |  | ❓ | ignored |
+| `@role` = `Content` | 44 (29) |  |  | ❓ | ignored |
+| `@showMasterSp` | 115 (29) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
+| `@showPlay` | 115 (29) | bool | Show the play control | ❓ | ignored |
+| `@state` | 115 (29) | int [0.0 … 2.0] | Bit field | ❓ | ignored |
+| `@stateG` | 115 (29) | guid | State reference | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 115 (29) | bool | Editor timeline panel lock | 🟡 | ignored |
+| `@typeName` | 115 (29) | empty | Editor type name | ❓ | ignored |
+| `@useCnt` | 115 (29) | int [0.0 … 0.0] | How many slides use it | 🟡 | ignored |
+| `@verG` | 115 (29) | guid | Version GUID, changes on every save | ✅ | ignored |
 
 ### `mstrIdLst`
 
-28 uses in 28 projects, in `theme`; parents `theme`.
+29 uses in 29 projects, in `theme`; parents `theme`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Ordered layout / master relationship ids (the importer follows relationships) | 🟡 | ignored |
+| (element) | 29 (29) |  | Ordered layout / master relationship ids (the importer follows relationships) | 🟡 | ignored |
 
 ### `note`
 
-1037 uses in 28 projects, in `layout`, `sld`, `master`, `bankSld`; parents `layout`, `sld`, `master`, `bankSld`.
+1143 uses in 29 projects, in `layout`, `sld`, `master`, `bankSld`; parents `layout`, `sld`, `master`, `bankSld`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1037 (28) |  | Slide notes (a document); the census merges layout notes into it | ✅ | mapped |
-| (text) | 263 (23) | xml | Notes text → `notes` | ✅ | mapped |
+| (element) | 1143 (29) |  | Slide notes (a document); the census merges layout notes into it | ✅ | mapped |
+| (text) | 281 (24) | xml | Notes text → `notes` | ✅ | mapped |
 
 ### `notesTextStyles`
 
@@ -533,129 +548,142 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `ph`
 
-4034 uses in 28 projects, in `layout`, `sld`, `master`; parents `ph`, `shapeLst`, `feedbackTextBox`, `radio`, `feedBackBtn`, `textBox`, … 11 more.
+4356 uses in 29 projects, in `layout`, `sld`, `master`; parents `ph`, `shapeLst`, `feedbackTextBox`, `feedBackBtn`, `radio`, `btnPh`, … 13 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4034 (28) |  | Layout placeholder: not drawn; slide objects linked to it (`ph@g` child) take its text style and alignment. As a slide object child, the link itself | ✅ | parsed |
-| `@acc` | 961 (28) | bool |  | ❓ | ignored |
-| `@autoFit` | 961 (28) | token |  | ❓ | ignored |
-| `@autoFit` = `def` | 823 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@autoFit` = `none` | 50 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| (element) | 4356 (29) |  | Layout placeholder: not drawn; slide objects linked to it (`ph@g` child) take its text style and alignment. As a slide object child, the link itself | ✅ | parsed |
+| `@acc` | 1079 (29) | bool |  | ❓ | ignored |
+| `@autoFit` | 1079 (29) | token |  | ❓ | ignored |
+| `@autoFit` = `def` | 921 (29) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@autoFit` = `none` | 70 (26) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@autoFit` = `resize` | 44 (22) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@autoFit` = `shrink` | 44 (21) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@defHorzAlign` | 961 (28) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `l` | 957 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@defHorzAlign` = `c` | 4 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
-| `@editCtx` | 961 (28) | token |  | ❓ | ignored |
-| `@g` | 2217 (28) | guid | Placeholder id (and the link from a slide object) | ✅ | parsed |
-| `@handCur` | 961 (28) | bool |  | ❓ | ignored |
-| `@horzAlign` | 961 (28) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@horzAlign` = `not` | 959 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@horzAlign` = `l` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Left (the default) | ✅ | mapped |
-| `@id` | 961 (28) | int [1.0 … 5.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 961 (28) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@builtInDefaultTextScaleFactor` | 8 (1) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
+| `@defHorzAlign` | 1079 (29) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 1067 (29) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 12 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@editCtx` | 1079 (29) | token |  | ❓ | ignored |
+| `@g` | 2348 (29) | guid | Placeholder id (and the link from a slide object) | ✅ | parsed |
+| `@handCur` | 1079 (29) | bool |  | ❓ | ignored |
+| `@horzAlign` | 1079 (29) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `not` | 1068 (29) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@horzAlign` = `c` | 8 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@horzAlign` = `l` | 3 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Left (the default) | ✅ | mapped |
+| `@id` | 1079 (29) | int [-1.0 … 5.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 1079 (29) | empty | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
 | `@margCalcType` | 16 (1) | token |  | ❓ | ignored |
-| `@name` | 148 (28) | empty, token | Object name → `name` | ✅ | mapped |
+| `@name` | 168 (29) | empty, token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 96 (3) | bool |  | ❓ | ignored |
-| `@opac` | 893 (28) | int [100.0 … 100.0] |  | ❓ | ignored |
-| `@rot` | 961 (28) | int [-1.0 … 0.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 961 (28) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 272 (7) | bool, token |  | ❓ | ignored |
-| `@scrollOverflow` = `none` | 270 (7) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@opac` | 1000 (29) | int [100.0 … 100.0] |  | ❓ | ignored |
+| `@parentG` | 8 (1) | guid |  | ❓ | unreviewed |
+| `@rot` | 1079 (29) | int [-1.0 … 0.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 1079 (29) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 390 (8) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 386 (8) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 3 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
 | `@scrollOverflow` = `false` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@scrollOverflow` = `true` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bG>@shine`, `<bounds>` |  | ❓ | ignored |
 | `@scrollbar` | 96 (3) | token |  | ❓ | ignored |
-| `@shdw` | 961 (28) | bool, token |  | ❓ | ignored |
-| `@shdw` = `none` | 943 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@shdw` = `false` | 10 (5) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
-| `@shdw` = `true` | 8 (3) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
-| `@state` | 961 (28) | int [49159.0 … 123655.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@subType` | 890 (28) | token | Placeholder sub-kind | 🟡 | ignored |
-| `@subType` = `Button` | 665 (28) | with `@type` |  | ❓ | ignored |
-| `@subType` = `Interaction` | 170 (24) | with `@type` |  | ❓ | ignored |
-| `@subType` = `Line` | 28 (28) | with `@type` |  | ❓ | ignored |
-| `@subType` = `RoundedRectangle` | 27 (27) |  |  | ❓ | ignored |
-| `@textDir` | 961 (28) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 961 (28) | bool |  | ❓ | ignored |
-| `@type` | 3046 (28) | token | Placeholder kind | 🟡 | ignored |
-| `@type` = `title` | 1024 (28) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
-| `@type` = `body` | 694 (28) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
-| `@type` = `cstm` | 693 (28) | with `@subType` | `title`, `text`, `pic`, … | 🟡 | ignored |
-| `@type` = `dcsn` | 370 (4) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
-| `@type` = `text` | 194 (26) | with `@subType` | `title`, `text`, `pic`, … | 🟡 | ignored |
-| `@type` = `pic` | 41 (24) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
-| `@type` = `content` | 23 (22) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
+| `@shdw` | 1079 (29) | bool, token |  | ❓ | ignored |
+| `@shdw` = `none` | 1048 (29) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `false` | 21 (6) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@shdw` = `true` | 10 (4) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@state` | 1079 (29) | int [49159.0 … 123655.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@subType` | 965 (29) | token | Placeholder sub-kind | 🟡 | ignored |
+| `@subType` = `Button` | 723 (29) | with `@type` |  | ❓ | ignored |
+| `@subType` = `Interaction` | 182 (25) | with `@type` |  | ❓ | ignored |
+| `@subType` = `RoundedRectangle` | 31 (28) |  |  | ❓ | ignored |
+| `@subType` = `Line` | 29 (29) | with `@type` |  | ❓ | ignored |
+| `@textDir` | 1079 (29) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 1079 (29) | bool |  | ❓ | ignored |
+| `@type` | 3246 (29) | token | Placeholder kind | 🟡 | ignored |
+| `@type` = `title` | 1079 (29) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
+| `@type` = `cstm` | 752 (29) | with `@subType` | `title`, `text`, `pic`, … | 🟡 | ignored |
+| `@type` = `body` | 751 (29) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
+| `@type` = `dcsn` | 379 (5) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
+| `@type` = `text` | 206 (27) | with `@subType` | `title`, `text`, `pic`, … | 🟡 | ignored |
+| `@type` = `pic` | 43 (25) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
+| `@type` = `content` | 28 (23) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
 | `@type` = `subTitle` | 7 (2) |  | `title`, `text`, `pic`, … | 🟡 | ignored |
-| `@typeName` | 961 (28) | empty |  | ❓ | ignored |
-| `@verG` | 961 (28) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 961 (28) | token | Vertical text alignment | ✅ | mapped |
-| `@vertAlign` = `m` | 458 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Middle | ✅ | mapped |
-| `@vertAlign` = `not` | 455 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
-| `@vertAlign` = `t` | 48 (24) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Top | ✅ | mapped |
-| `@wrap` | 961 (28) | bool, token |  | ❓ | ignored |
-| `@wrap` = `none` | 951 (28) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@wrap` = `true` | 10 (5) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
-| `@zOrder` | 961 (28) | int [0.0 … 8.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@type` = `mov` | 1 (1) |  |  | ❓ | ignored |
+| `@typeName` | 1079 (29) | empty, text, token |  | ❓ | ignored |
+| `@verG` | 1079 (29) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 1079 (29) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 511 (29) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Middle | ✅ | mapped |
+| `@vertAlign` = `not` | 509 (29) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's alignment applies | ✅ | mapped |
+| `@vertAlign` = `t` | 59 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Top | ✅ | mapped |
+| `@wrap` | 1079 (29) | bool, token |  | ❓ | ignored |
+| `@wrap` = `none` | 1058 (29) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@wrap` = `true` | 21 (6) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@zOrder` | 1079 (29) | int [0.0 … 8.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `sldId`
 
-1037 uses in 28 projects, in `master`, `story`, `theme`; parents `layoutIdLst`, `sldIdLst`, `mstrIdLst`.
+1143 uses in 29 projects, in `master`, `story`, `theme`; parents `layoutIdLst`, `sldIdLst`, `mstrIdLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1037 (28) |  | One slide in a scene (or bank): relationship id of its part | ✅ | parsed |
-| (text) | 1037 (28) | token | Relationship id in `story.xml.rels` | ✅ | parsed |
+| (element) | 1143 (29) |  | One slide in a scene (or bank): relationship id of its part | ✅ | parsed |
+| (text) | 1143 (29) | token | Relationship id in `story.xml.rels` | ✅ | parsed |
 
 ### `szCalc`
 
-1031 uses in 28 projects, in `layout`, `sld`, `master`, `bankSld`; parents `layout`, `sld`, `master`, `bankSld`.
+1137 uses in 29 projects, in `layout`, `sld`, `master`, `bankSld`; parents `layout`, `sld`, `master`, `bankSld`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1031 (28) |  | How the layout scales on size change | ❓ | ignored |
-| `@fillA` | 1031 (28) | token | How the layout scales on size change | ❓ | ignored |
-| `@fillA` = `tl` | 834 (28) |  | How the layout scales on size change | ❓ | ignored |
-| `@fillA` = `mc` | 197 (25) |  | How the layout scales on size change | ❓ | ignored |
-| `@mode` | 1031 (28) | token | How the layout scales on size change | ❓ | ignored |
-| `@mode` = `scale` | 1028 (28) |  | How the layout scales on size change | ❓ | ignored |
+| (element) | 1137 (29) |  | How the layout scales on size change | ❓ | ignored |
+| `@fillA` | 1137 (29) | token | How the layout scales on size change | ❓ | ignored |
+| `@fillA` = `tl` | 915 (29) |  | How the layout scales on size change | ❓ | ignored |
+| `@fillA` = `mc` | 222 (26) |  | How the layout scales on size change | ❓ | ignored |
+| `@mode` | 1137 (29) | token | How the layout scales on size change | ❓ | ignored |
+| `@mode` = `scale` | 1134 (29) |  | How the layout scales on size change | ❓ | ignored |
 | `@mode` = `fill` | 3 (1) |  | How the layout scales on size change | ❓ | ignored |
-| `@v` | 1031 (28) | int [1.0 … 23.0] | How the layout scales on size change | ❓ | ignored |
+| `@v` | 1137 (29) | int [1.0 … 23.0] | How the layout scales on size change | ❓ | ignored |
 
 ### `textStyle`
 
-73 uses in 2 projects, in `master`; parents `textStyles`, `notesTextStyles`.
+97 uses in 3 projects, in `master`; parents `textStyles`, `notesTextStyles`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 73 (2) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@g` | 73 (2) | guid | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@lev` | 73 (2) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@name` | 73 (2) | text, token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@typ` | 73 (2) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@verG` | 73 (2) | guid | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| (element) | 97 (3) |  | A master text style; the built-in ones of `P`, `H1` … `H4` start paragraphs with that `StyleKey` and become CourseCraft's built-in styles | ✅ | mapped |
+| `@g` | 97 (3) | guid | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@lev` | 97 (3) | token | Level a `StyleKey` names: `P`, `H1` … `H4`, `A` (hyperlink) | ✅ | mapped |
+| `@lev` = `P` | 22 (3) | with `<bStyle>@flMarg`, `<bStyle>@indentLev`, `<bStyle>@just`, `<bStyle>@lMarg`, `<bStyle>@lineSp` |  | ❓ | unreviewed |
+| `@lev` = `A` | 15 (3) |  |  | ❓ | ignored |
+| `@lev` = `H1` | 15 (3) | with `<bStyle>@spacAft`, `<bStyle>@spacBef` |  | ❓ | unreviewed |
+| `@lev` = `H2` | 15 (3) | with `<bStyle>@spacAft`, `<bStyle>@spacBef` |  | ❓ | unreviewed |
+| `@lev` = `H3` | 15 (3) | with `<bStyle>@spacAft`, `<bStyle>@spacBef` |  | ❓ | unreviewed |
+| `@lev` = `H4` | 15 (3) | with `<bStyle>@spacAft`, `<bStyle>@spacBef` |  | ❓ | unreviewed |
+| `@name` | 97 (3) | text, token | Display name, such as Heading 1 | ✅ | mapped |
+| `@typ` | 97 (3) | token | `BuiltIn` / `ModifiedBuiltIn` (the level's own style) or `ModifiedCustom` (a custom style sharing level `P`) | ✅ | mapped |
+| `@typ` = `BuiltIn` | 70 (3) |  |  | ❓ | unreviewed |
+| `@typ` = `ModifiedBuiltIn` | 20 (3) | with `<bStyle>@flMarg`, `<bStyle>@indentLev`, `<bStyle>@just`, `<bStyle>@lMarg`, `<bStyle>@lineSp` |  | ❓ | unreviewed |
+| `@typ` = `ModifiedCustom` | 7 (2) | with `<bStyle>@flMarg`, `<bStyle>@indentLev`, `<bStyle>@just`, `<bStyle>@lMarg`, `<bStyle>@lineSp` |  | ❓ | ignored |
+| `@verG` | 97 (3) | guid | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
 
 ### `textStyles`
 
-8 uses in 2 projects, in `master`; parents `master`.
+11 uses in 3 projects, in `master`; parents `master`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 8 (2) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@modified` | 8 (2) | bool | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| (element) | 11 (3) |  | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@modified` | 11 (3) | bool | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
 
 ### `theme`
 
-28 uses in 28 projects, in `theme`.
+29 uses in 29 projects, in `theme`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Theme part: links the masters | ✅ | parsed |
+| (element) | 29 (29) |  | Theme part: links the masters | ✅ | parsed |
 | `@UseAlwaysOnReviewLayers` | 3 (3) | bool | Theme id, name and upgrade flags | 🟡 | ignored |
-| `@UseNewAutofitDefaults` | 7 (7) | bool | Theme id, name and upgrade flags | 🟡 | ignored |
-| `@appName` | 28 (28) | text | Theme id, name and upgrade flags | 🟡 | ignored |
-| `@displayIdx` | 28 (28) | int [0.0 … 0.0] | Theme id, name and upgrade flags | 🟡 | ignored |
-| `@g` | 28 (28) | guid | Theme id, name and upgrade flags | 🟡 | ignored |
-| `@name` | 28 (28) | token | Theme id, name and upgrade flags | 🟡 | ignored |
-| `@type` | 28 (28) | token | Theme id, name and upgrade flags | 🟡 | ignored |
-| `@verG` | 28 (28) | guid | Theme id, name and upgrade flags | 🟡 | ignored |
+| `@UseNewAutofitDefaults` | 8 (8) | bool | Theme id, name and upgrade flags | 🟡 | ignored |
+| `@appName` | 29 (29) | text | Theme id, name and upgrade flags | 🟡 | ignored |
+| `@displayIdx` | 29 (29) | int [0.0 … 0.0] | Theme id, name and upgrade flags | 🟡 | ignored |
+| `@g` | 29 (29) | guid | Theme id, name and upgrade flags | 🟡 | ignored |
+| `@name` | 29 (29) | token | Theme id, name and upgrade flags | 🟡 | ignored |
+| `@type` | 29 (29) | token | Theme id, name and upgrade flags | 🟡 | ignored |
+| `@verG` | 29 (29) | guid | Theme id, name and upgrade flags | 🟡 | ignored |

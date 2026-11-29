@@ -28,72 +28,72 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `LMSLRSTarget`
 
-1 uses in 1 projects, in `state`; parents `state`.
+2 uses in 2 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  | Per-target publish options | 🟡 | ignored |
-| `@format` | 1 (1) | token | Per-target publish options | 🟡 | ignored |
-| `@ios` | 1 (1) | int [0.0 … 0.0] | Per-target publish options | 🟡 | ignored |
-| `@offline` | 1 (1) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
+| (element) | 2 (2) |  | Per-target publish options | 🟡 | ignored |
+| `@format` | 2 (2) | token | Per-target publish options | 🟡 | ignored |
+| `@ios` | 2 (2) | int [0.0 … 0.0] | Per-target publish options | 🟡 | ignored |
+| `@offline` | 2 (2) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
 
 ### `LMSLRSTargetPublishScope`
 
-1 uses in 1 projects, in `state`; parents `state`.
+2 uses in 2 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  | Per-target publish options | 🟡 | ignored |
-| `@guid` | 1 (1) | guid | Per-target publish options | 🟡 | ignored |
-| `@scope` | 1 (1) | token | Per-target publish options | 🟡 | ignored |
+| (element) | 2 (2) |  | Per-target publish options | 🟡 | ignored |
+| `@guid` | 2 (2) | guid | Per-target publish options | 🟡 | ignored |
+| `@scope` | 2 (2) | token | Per-target publish options | 🟡 | ignored |
 
 ### `LrsData`
 
-1 uses in 1 projects, in `state`; parents `lms`.
+2 uses in 2 projects, in `state`; parents `lms`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (element) | 2 (2) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 
 ### `ReportToLms`
 
-1 uses in 1 projects, in `state`; parents `lms`.
+2 uses in 2 projects, in `state`; parents `lms`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| (text) | 1 (1) | bool |  | ❓ | ignored |
+| (element) | 2 (2) |  |  | ❓ | ignored |
+| (text) | 2 (2) | bool |  | ❓ | ignored |
 
 ### `VideoTarget`
 
-18 uses in 18 projects, in `state`; parents `state`.
+19 uses in 19 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 18 (18) |  | Per-target publish options | 🟡 | ignored |
-| `@audioQuality` | 18 (18) | int [2.0 … 2.0] | Per-target publish options | 🟡 | ignored |
-| `@dimensions` | 18 (18) | int [0.0 … 0.0] | Per-target publish options | 🟡 | ignored |
-| `@isNextButtonHonored` | 18 (18) | bool | Per-target publish options | 🟡 | ignored |
-| `@isNormalized` | 18 (18) | bool | Per-target publish options | 🟡 | ignored |
-| `@videoQuality` | 18 (18) | int [2.0 … 2.0] | Per-target publish options | 🟡 | ignored |
+| (element) | 19 (19) |  | Per-target publish options | 🟡 | ignored |
+| `@audioQuality` | 19 (19) | int [2.0 … 2.0] | Per-target publish options | 🟡 | ignored |
+| `@dimensions` | 19 (19) | int [0.0 … 0.0] | Per-target publish options | 🟡 | ignored |
+| `@isNextButtonHonored` | 19 (19) | bool | Per-target publish options | 🟡 | ignored |
+| `@isNormalized` | 19 (19) | bool | Per-target publish options | 🟡 | ignored |
+| `@videoQuality` | 19 (19) | int [2.0 … 2.0] | Per-target publish options | 🟡 | ignored |
 
 ### `actorJavaScriptType`
 
-1 uses in 1 projects, in `state`; parents `LrsData`.
+2 uses in 2 projects, in `state`; parents `LrsData`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| (text) | 1 (1) | token |  | ❓ | ignored |
+| (element) | 2 (2) |  |  | ❓ | ignored |
+| (text) | 2 (2) | token |  | ❓ | ignored |
 
 ### `actorMode`
 
-1 uses in 1 projects, in `state`; parents `LrsData`.
+2 uses in 2 projects, in `state`; parents `LrsData`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| (text) | 1 (1) | token |  | ❓ | ignored |
+| (element) | 2 (2) |  |  | ❓ | ignored |
+| (text) | 2 (2) | token |  | ❓ | ignored |
 
 ### `aiCaptions`
 
@@ -137,11 +137,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `audiosettings`
 
-20 uses in 20 projects, in `audiosettings`; parents `prop#xml`.
+21 uses in 21 projects, in `audiosettings`; parents `prop#xml`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  |  | ❓ | ignored |
+| (element) | 21 (21) |  |  | ❓ | ignored |
 
 ### `backgroundAudio`
 
@@ -156,26 +156,26 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `bool`
 
-26 uses in 12 projects, in `story`; parents `prop`.
+36 uses in 13 projects, in `story`; parents `prop`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26 (12) |  | Typed setting value | 🟡 | ignored |
-| `@val` | 26 (12) | bool | Typed setting value | 🟡 | ignored |
+| (element) | 36 (13) |  | Typed setting value | 🟡 | ignored |
+| `@val` | 36 (13) | bool | Typed setting value | 🟡 | ignored |
 
 ### `cSldViewPr`
 
-28 uses in 28 projects, in `viewPr`; parents `viewPr`.
+29 uses in 29 projects, in `viewPr`; parents `viewPr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
-| `@lockGuides` | 26 (26) | bool |  | ❓ | ignored |
-| `@showGrid` | 28 (28) | bool |  | ❓ | ignored |
-| `@showGuides` | 28 (28) | bool |  | ❓ | ignored |
-| `@showSmartGuides` | 28 (28) | bool |  | ❓ | ignored |
-| `@snapToGrid` | 28 (28) | bool |  | ❓ | ignored |
-| `@snapToObjects` | 28 (28) | bool |  | ❓ | ignored |
+| (element) | 29 (29) |  |  | ❓ | ignored |
+| `@lockGuides` | 27 (27) | bool |  | ❓ | ignored |
+| `@showGrid` | 29 (29) | bool |  | ❓ | ignored |
+| `@showGuides` | 29 (29) | bool |  | ❓ | ignored |
+| `@showSmartGuides` | 29 (29) | bool |  | ❓ | ignored |
+| `@snapToGrid` | 29 (29) | bool |  | ❓ | ignored |
+| `@snapToObjects` | 29 (29) | bool |  | ❓ | ignored |
 
 ### `checksum`
 
@@ -187,105 +187,111 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `configurationMode`
 
-1 uses in 1 projects, in `state`; parents `LrsData`.
+2 uses in 2 projects, in `state`; parents `LrsData`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| (text) | 1 (1) | token |  | ❓ | ignored |
+| (element) | 2 (2) |  |  | ❓ | ignored |
+| (text) | 2 (2) | token |  | ❓ | ignored |
 
 ### `course`
 
-20 uses in 20 projects, in `state`; parents `lms`.
+21 uses in 21 projects, in `state`; parents `lms`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (element) | 21 (21) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 
 ### `curCtx`
+
+29 uses in 29 projects, in `story`; parents `story`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 29 (29) |  |  | ❓ | ignored |
+| `@g` | 29 (29) | guid |  | ❓ | ignored |
+| `@verG` | 29 (29) | guid |  | ❓ | ignored |
+
+### `curLst`
+
+29 uses in 29 projects, in `story`; parents `curCtx`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 29 (29) |  |  | ❓ | ignored |
+
+### `defaultVoice`
+
+3 uses in 3 projects, in `story`; parents `story`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 3 (3) |  |  | ❓ | ignored |
+| `@gender` | 3 (3) | token |  | ❓ | ignored |
+| `@gender` = `Female` | 2 (2) |  |  | ❓ | ignored |
+| `@gender` = `Male` | 1 (1) |  |  | ❓ | ignored |
+| `@id` | 3 (3) | token |  | ❓ | ignored |
+| `@id` = `Justin` | 1 (1) |  |  | ❓ | ignored |
+| `@id` = `Liv` | 1 (1) |  |  | ❓ | ignored |
+| `@id` = `Olivia` | 1 (1) | with `@recordedEngine` |  | ❓ | ignored |
+| `@langCode` | 3 (3) | token |  | ❓ | ignored |
+| `@langName` | 3 (3) | text, token |  | ❓ | ignored |
+| `@recordedEngine` | 1 (1) | token |  | ❓ | ignored |
+| `@voiceName` | 3 (3) | token |  | ❓ | ignored |
+
+### `defmgs`
 
 28 uses in 28 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 28 (28) |  |  | ❓ | ignored |
-| `@g` | 28 (28) | guid |  | ❓ | ignored |
-| `@verG` | 28 (28) | guid |  | ❓ | ignored |
-
-### `curLst`
-
-28 uses in 28 projects, in `story`; parents `curCtx`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
-
-### `defaultVoice`
-
-2 uses in 2 projects, in `story`; parents `story`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 2 (2) |  |  | ❓ | ignored |
-| `@gender` | 2 (2) | token |  | ❓ | ignored |
-| `@id` | 2 (2) | token |  | ❓ | ignored |
-| `@langCode` | 2 (2) | token |  | ❓ | ignored |
-| `@langName` | 2 (2) | text, token |  | ❓ | ignored |
-| `@voiceName` | 2 (2) | token |  | ❓ | ignored |
-
-### `defmgs`
-
-27 uses in 27 projects, in `story`; parents `story`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 27 (27) |  |  | ❓ | ignored |
 
 ### `deleted`
 
-28 uses in 28 projects, in `story`; parents `toc`.
+29 uses in 29 projects, in `story`; parents `toc`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Entries taken out of the player menu (`tocSlideEntry@refG` → slide) → `hide_from_menu` | 🟡 | mapped |
+| (element) | 29 (29) |  | Entries taken out of the player menu (`tocSlideEntry@refG` → slide) → `hide_from_menu` | 🟡 | mapped |
 
 ### `duration`
 
-20 uses in 20 projects, in `state`; parents `course`.
+21 uses in 21 projects, in `state`; parents `course`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  |  | ❓ | ignored |
+| (element) | 21 (21) |  |  | ❓ | ignored |
 
 ### `encPkg`
 
-38 uses in 1 projects, in `story`, `theme`; parents `video`.
+40 uses in 2 projects, in `story`, `theme`; parents `video`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 38 (1) |  |  | ❓ | ignored |
-| `@brightness` | 38 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@contrast` | 38 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@setting` | 38 (1) | text |  | ❓ | ignored |
-| `@volume` | 38 (1) | int [100.0 … 100.0] |  | ❓ | ignored |
+| (element) | 40 (2) |  |  | ❓ | ignored |
+| `@brightness` | 40 (2) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@contrast` | 40 (2) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@setting` | 40 (2) | text |  | ❓ | ignored |
+| `@volume` | 40 (2) | int [100.0 … 100.0] |  | ❓ | ignored |
 
 ### `encoding`
 
-20 uses in 20 projects, in `audiosettings`; parents `audiosettings`.
+21 uses in 21 projects, in `audiosettings`; parents `audiosettings`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  |  | ❓ | ignored |
-| `@bitrate` | 20 (20) | int [48.0 … 160.0] |  | ❓ | ignored |
-| `@frequency` | 20 (20) | int [22050.0 … 44100.0] |  | ❓ | ignored |
+| (element) | 21 (21) |  |  | ❓ | ignored |
+| `@bitrate` | 21 (21) | int [48.0 … 160.0] |  | ❓ | ignored |
+| `@frequency` | 21 (21) | int [22050.0 … 44100.0] |  | ❓ | ignored |
 
 ### `entryLst`
 
-444 uses in 28 projects, in `story`; parents `tocSlideEntry`, `tocSceneEntry`, `toc`, `tocSlideDrawEntry`.
+475 uses in 29 projects, in `story`; parents `tocSlideEntry`, `tocSceneEntry`, `toc`, `tocSlideDrawEntry`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 444 (28) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 475 (29) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 
 ### `exAOTarget`
 
@@ -355,262 +361,264 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `exThreeSixtyTarget`
 
-20 uses in 20 projects, in `state`; parents `state`.
+21 uses in 21 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  | Per-target publish options | 🟡 | ignored |
-| `@format` | 19 (19) | token | Per-target publish options | 🟡 | ignored |
+| (element) | 21 (21) |  | Per-target publish options | 🟡 | ignored |
+| `@format` | 20 (20) | token | Per-target publish options | 🟡 | ignored |
 | `@format` = `HTML5ToFlash` | 18 (18) |  | Per-target publish options | 🟡 | ignored |
-| `@format` = `HTML5` | 1 (1) |  | Per-target publish options | 🟡 | ignored |
+| `@format` = `HTML5` | 2 (2) |  | Per-target publish options | 🟡 | ignored |
 | `@html5` | 1 (1) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
-| `@ios` | 20 (20) | int [0.0 … 1.0] | Per-target publish options | 🟡 | ignored |
-| `@offline` | 20 (20) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
+| `@ios` | 21 (21) | int [0.0 … 1.0] | Per-target publish options | 🟡 | ignored |
+| `@offline` | 21 (21) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
 
 ### `exThreeSixtyTargetPublishScope`
 
-20 uses in 20 projects, in `state`; parents `state`.
+21 uses in 21 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  | Per-target publish options | 🟡 | ignored |
-| `@guid` | 20 (20) | guid | Per-target publish options | 🟡 | ignored |
-| `@scope` | 20 (20) | token | Per-target publish options | 🟡 | ignored |
-| `@scope` = `project` | 19 (19) |  | Per-target publish options | 🟡 | ignored |
+| (element) | 21 (21) |  | Per-target publish options | 🟡 | ignored |
+| `@guid` | 21 (21) | guid | Per-target publish options | 🟡 | ignored |
+| `@scope` | 21 (21) | token | Per-target publish options | 🟡 | ignored |
+| `@scope` = `project` | 20 (20) |  | Per-target publish options | 🟡 | ignored |
 | `@scope` = `slide` | 1 (1) | with `@guid` | Per-target publish options | 🟡 | ignored |
 
 ### `exVideoTarget`
 
-18 uses in 18 projects, in `state`; parents `state`.
+19 uses in 19 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 18 (18) |  | Per-target publish options | 🟡 | ignored |
-| `@format` | 18 (18) | token | Per-target publish options | 🟡 | ignored |
+| (element) | 19 (19) |  | Per-target publish options | 🟡 | ignored |
+| `@format` | 19 (19) | token | Per-target publish options | 🟡 | ignored |
 | `@format` = `HTML5ToFlash` | 17 (17) |  | Per-target publish options | 🟡 | ignored |
-| `@format` = `HTML5` | 1 (1) |  | Per-target publish options | 🟡 | ignored |
-| `@ios` | 18 (18) | int [0.0 … 0.0] | Per-target publish options | 🟡 | ignored |
-| `@offline` | 18 (18) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
+| `@format` = `HTML5` | 2 (2) |  | Per-target publish options | 🟡 | ignored |
+| `@ios` | 19 (19) | int [0.0 … 0.0] | Per-target publish options | 🟡 | ignored |
+| `@offline` | 19 (19) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
 
 ### `exVideoTargetPublishScope`
 
-18 uses in 18 projects, in `state`; parents `state`.
+19 uses in 19 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 18 (18) |  | Per-target publish options | 🟡 | ignored |
-| `@guid` | 18 (18) | guid | Per-target publish options | 🟡 | ignored |
-| `@scope` | 18 (18) | token | Per-target publish options | 🟡 | ignored |
+| (element) | 19 (19) |  | Per-target publish options | 🟡 | ignored |
+| `@guid` | 19 (19) | guid | Per-target publish options | 🟡 | ignored |
+| `@scope` | 19 (19) | token | Per-target publish options | 🟡 | ignored |
 
 ### `exWebTarget`
 
-20 uses in 20 projects, in `state`; parents `state`.
+21 uses in 21 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  | Per-target publish options | 🟡 | ignored |
-| `@format` | 19 (19) | token | Per-target publish options | 🟡 | ignored |
+| (element) | 21 (21) |  | Per-target publish options | 🟡 | ignored |
+| `@format` | 20 (20) | token | Per-target publish options | 🟡 | ignored |
 | `@format` = `HTML5ToFlash` | 16 (16) |  | Per-target publish options | 🟡 | ignored |
-| `@format` = `HTML5` | 3 (3) |  | Per-target publish options | 🟡 | ignored |
+| `@format` = `HTML5` | 4 (4) |  | Per-target publish options | 🟡 | ignored |
 | `@html5` | 1 (1) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
-| `@ios` | 20 (20) | int [0.0 … 0.0] | Per-target publish options | 🟡 | ignored |
-| `@offline` | 20 (20) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
+| `@ios` | 21 (21) | int [0.0 … 0.0] | Per-target publish options | 🟡 | ignored |
+| `@offline` | 21 (21) | int [1.0 … 1.0] | Per-target publish options | 🟡 | ignored |
 
 ### `exWebTargetPublishScope`
 
-20 uses in 20 projects, in `state`; parents `state`.
+21 uses in 21 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  | Per-target publish options | 🟡 | ignored |
-| `@guid` | 20 (20) | guid | Per-target publish options | 🟡 | ignored |
-| `@scope` | 20 (20) | token | Per-target publish options | 🟡 | ignored |
+| (element) | 21 (21) |  | Per-target publish options | 🟡 | ignored |
+| `@guid` | 21 (21) | guid | Per-target publish options | 🟡 | ignored |
+| `@scope` | 21 (21) | token | Per-target publish options | 🟡 | ignored |
 
 ### `file`
 
-38 uses in 1 projects, in `story`, `theme`; parents `overlay`.
+40 uses in 2 projects, in `story`, `theme`; parents `overlay`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 38 (1) |  |  | ❓ | ignored |
+| (element) | 40 (2) |  |  | ❓ | ignored |
 
 ### `ftp`
 
-20 uses in 20 projects, in `state`; parents `state`.
+21 uses in 21 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@anonymous` | 20 (20) | int [0.0 … 0.0] | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@directory` | 20 (20) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@email` | 20 (20) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@password` | 20 (20) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@port` | 20 (20) | int [21.0 … 21.0] | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@server` | 20 (20) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@username` | 20 (20) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@uuid` | 20 (20) | guid | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (element) | 21 (21) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@anonymous` | 21 (21) | int [0.0 … 0.0] | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@directory` | 21 (21) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@email` | 21 (21) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@password` | 21 (21) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@port` | 21 (21) | int [21.0 … 21.0] | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@server` | 21 (21) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@username` | 21 (21) | empty | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@uuid` | 21 (21) | guid | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 
 ### `global_publishcompression`
 
-20 uses in 20 projects, in `state`; parents `state`.
+21 uses in 21 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  |  | ❓ | ignored |
+| (element) | 21 (21) |  |  | ❓ | ignored |
 
 ### `gridSpacing`
 
-28 uses in 28 projects, in `viewPr`; parents `viewPr`.
+29 uses in 29 projects, in `viewPr`; parents `viewPr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
-| `@cx` | 28 (28) | int [8.0 … 8.0] |  | ❓ | ignored |
-| `@cy` | 28 (28) | int [8.0 … 8.0] |  | ❓ | ignored |
+| (element) | 29 (29) |  |  | ❓ | ignored |
+| `@cx` | 29 (29) | int [8.0 … 8.0] |  | ❓ | ignored |
+| `@cy` | 29 (29) | int [8.0 … 8.0] |  | ❓ | ignored |
 
 ### `guid`
-
-3 uses in 3 projects, in `story`; parents `prop`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 3 (3) |  | Typed setting value | 🟡 | ignored |
-| `@val` | 3 (3) | guid | Typed setting value | 🟡 | ignored |
-
-### `guide`
-
-224 uses in 28 projects, in `story`, `viewPr`; parents `vert`, `horz`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 224 (28) |  |  | ❓ | ignored |
-| `@pos` | 224 (28) | int [-576.0 … 576.0] |  | ❓ | ignored |
-
-### `guideLst`
-
-56 uses in 28 projects, in `story`, `viewPr`; parents `cSldViewPr`, `story`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 56 (28) |  |  | ❓ | ignored |
-
-### `horz`
-
-56 uses in 28 projects, in `story`, `viewPr`; parents `guideLst`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 56 (28) |  |  | ❓ | ignored |
-
-### `id`
-
-20 uses in 20 projects, in `state`; parents `lesson`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 20 (20) |  | Publish state and menu items; see the census for each | 🟡 | ignored |
-| (text) | 20 (20) | text, token | Publish state and menu items; see the census for each | 🟡 | ignored |
-
-### `ignoreLst`
-
-2 uses in 2 projects, in `story`; parents `story`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 2 (2) |  |  | ❓ | ignored |
-
-### `input`
-
-38 uses in 1 projects, in `story`, `theme`; parents `encPkg`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 38 (1) |  |  | ❓ | ignored |
-| (text) | 38 (1) | path |  | ❓ | ignored |
-
-### `int`
 
 4 uses in 4 projects, in `story`; parents `prop`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 4 (4) |  | Typed setting value | 🟡 | ignored |
-| `@val` | 4 (4) | int [1.0 … 1.0] | Typed setting value | 🟡 | ignored |
+| `@val` | 4 (4) | guid | Typed setting value | 🟡 | ignored |
+
+### `guide`
+
+256 uses in 29 projects, in `story`, `viewPr`; parents `vert`, `horz`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 256 (29) |  |  | ❓ | ignored |
+| `@pos` | 256 (29) | int [-860.0 … 910.0] |  | ❓ | ignored |
+
+### `guideLst`
+
+58 uses in 29 projects, in `story`, `viewPr`; parents `cSldViewPr`, `story`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 58 (29) |  |  | ❓ | ignored |
+
+### `horz`
+
+58 uses in 29 projects, in `story`, `viewPr`; parents `guideLst`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 58 (29) |  |  | ❓ | ignored |
+
+### `id`
+
+21 uses in 21 projects, in `state`; parents `lesson`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 21 (21) |  | Publish state and menu items; see the census for each | 🟡 | ignored |
+| (text) | 21 (21) | text, token | Publish state and menu items; see the census for each | 🟡 | ignored |
+
+### `ignoreLst`
+
+3 uses in 3 projects, in `story`; parents `story`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 3 (3) |  |  | ❓ | ignored |
+
+### `input`
+
+40 uses in 2 projects, in `story`, `theme`; parents `encPkg`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 40 (2) |  |  | ❓ | ignored |
+| (text) | 40 (2) | path |  | ❓ | ignored |
+
+### `int`
+
+6 uses in 5 projects, in `story`; parents `prop`.
+
+| Field | Seen | Kinds | Meaning | Mark | Status |
+|---|---|---|---|---|---|
+| (element) | 6 (5) |  | Typed setting value | 🟡 | ignored |
+| `@val` | 6 (5) | int [1.0 … 8.0] | Typed setting value | 🟡 | ignored |
 
 ### `item`
 
-60 uses in 27 projects, in `story`, `sld`, `player`; parents `defmgs`, `hLinkLst`, `items`.
+62 uses in 28 projects, in `story`, `sld`, `player`; parents `defmgs`, `hLinkLst`, `items`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 60 (27) |  | Publish state and menu items; see the census for each | 🟡 | ignored |
+| (element) | 62 (28) |  | Publish state and menu items; see the census for each | 🟡 | ignored |
 | `@guid` | 1 (1) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
 | `@id` | 5 (1) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@key` | 54 (27) | token | Publish state and menu items; see the census for each | 🟡 | ignored |
+| `@key` | 56 (28) | token | Publish state and menu items; see the census for each | 🟡 | ignored |
 | `@originalurl` | 1 (1) | path | Publish state and menu items; see the census for each | 🟡 | ignored |
 | `@title` | 1 (1) | text | Publish state and menu items; see the census for each | 🟡 | ignored |
 | `@url` | 1 (1) | token | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@value` | 54 (27) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
+| `@value` | 56 (28) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
 
 ### `lang`
 
-4 uses in 4 projects, in `story`; parents `languages`.
+5 uses in 5 projects, in `story`; parents `languages`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
-| `@formality` | 4 (4) | token |  | ❓ | ignored |
-| `@g` | 4 (4) | guid |  | ❓ | ignored |
-| `@name` | 4 (4) | token |  | ❓ | ignored |
-| `@verG` | 4 (4) | guid |  | ❓ | ignored |
+| (element) | 5 (5) |  |  | ❓ | ignored |
+| `@formality` | 5 (5) | token |  | ❓ | ignored |
+| `@g` | 5 (5) | guid |  | ❓ | ignored |
+| `@name` | 5 (5) | token |  | ❓ | ignored |
+| `@verG` | 5 (5) | guid |  | ❓ | ignored |
 
 ### `languages`
 
-4 uses in 4 projects, in `story`; parents `story`.
+5 uses in 5 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
-| `@primary-name` | 4 (4) | token |  | ❓ | ignored |
+| (element) | 5 (5) |  |  | ❓ | ignored |
+| `@primary-name` | 5 (5) | token |  | ❓ | ignored |
 
 ### `lesson`
 
-20 uses in 20 projects, in `state`; parents `lms`.
+21 uses in 21 projects, in `state`; parents `lms`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (element) | 21 (21) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 
 ### `linkedReviewItemLst`
 
-4 uses in 4 projects, in `story`; parents `story`.
+5 uses in 5 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
+| (element) | 5 (5) |  |  | ❓ | ignored |
 
 ### `lms`
 
-20 uses in 20 projects, in `state`; parents `state`.
+21 uses in 21 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@edition` | 20 (20) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@edition` = `Edition2` | 19 (19) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (element) | 21 (21) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@edition` | 21 (21) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@edition` = `Edition2` | 20 (20) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 | `@edition` = `Edition3` | 1 (1) | with `<LrsData>`, `<ReportToLms>` | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@reporting` | 20 (20) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@type` | 20 (20) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@type` = `Scorm1_2` | 19 (19) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@reporting` | 21 (21) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@reporting` = `PassedIncomplete` | 20 (20) |  |  | ❓ | ignored |
+| `@reporting` = `CompletedIncomplete` | 1 (1) | with `<LrsData>`, `<ReportToLms>` |  | ❓ | ignored |
+| `@type` | 21 (21) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@type` = `Scorm1_2` | 20 (20) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 | `@type` = `Scorm2004` | 1 (1) | with `<LrsData>`, `<ReportToLms>` | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 
 ### `localizedValue`
 
-9 uses in 3 projects, in `story`; parents `var`.
+11 uses in 4 projects, in `story`; parents `var`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9 (3) |  | Translation slot | 🟡 | ignored |
+| (element) | 11 (4) |  | Translation slot | 🟡 | ignored |
 
 ### `lowerRight`
 
@@ -624,89 +632,89 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `md5Checksum`
 
-1828 uses in 20 projects, in `story`, `theme`; parents `media`, `audio`, `video`.
+1936 uses in 21 projects, in `story`, `theme`; parents `media`, `audio`, `svgasset`, `video`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1828 (20) |  | Content hash of the file | ✅ | parsed |
+| (element) | 1936 (21) |  | Content hash of the file | ✅ | parsed |
 
 ### `media`
 
-1584 uses in 26 projects, in `story`, `theme`; parents `mediaLst`.
+1612 uses in 27 projects, in `story`, `theme`; parents `mediaLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1584 (26) |  | One library entry | ✅ | parsed |
-| `@addDT` | 1584 (26) | token | Dates, use count and version | 🟡 | ignored |
-| `@bytes` | 1584 (26) | int [0.0 … 6261585.0] | File size: finds the file when no checksum matches | ✅ | parsed |
-| `@displayName` | 1584 (26) | empty, text, token | Library name | 🟡 | ignored |
-| `@g` | 1584 (26) | guid | Entry id (`assetG` on objects) | ✅ | parsed |
+| (element) | 1612 (27) |  | One library entry | ✅ | parsed |
+| `@addDT` | 1612 (27) | token | Dates, use count and version | 🟡 | ignored |
+| `@bytes` | 1612 (27) | int [0.0 … 6261585.0] | File size: finds the file when no checksum matches | ✅ | parsed |
+| `@displayName` | 1612 (27) | empty, text, token | Library name | 🟡 | ignored |
+| `@g` | 1612 (27) | guid | Entry id (`assetG` on objects) | ✅ | parsed |
 | `@importDT` | 4 (2) | token | Dates, use count and version | 🟡 | ignored |
-| `@modDT` | 1584 (26) | token | Dates, use count and version | 🟡 | ignored |
-| `@origFile` | 1584 (26) | empty, path, token | Path on the author's machine; never read | ✅ | ignored |
-| `@source` | 1584 (26) | empty, path, text | Path on the author's machine; never read | ✅ | ignored |
-| `@type` | 1584 (26) | token | File kind; entries without it are skipped | ✅ | parsed |
-| `@type` = `Png` | 964 (22) |  | Dates, use count and version | 🟡 | ignored |
-| `@type` = `Vtt` | 394 (3) | with `<aiCaptions>`, `<aiCaptions>@modified`, `<aiCaptions>@needsApproval` | Dates, use count and version | 🟡 | ignored |
+| `@modDT` | 1612 (27) | token | Dates, use count and version | 🟡 | ignored |
+| `@origFile` | 1612 (27) | empty, path, text, token | Path on the author's machine; never read | ✅ | ignored |
+| `@source` | 1612 (27) | empty, path, text | Path on the author's machine; never read | ✅ | ignored |
+| `@type` | 1612 (27) | token | File kind; entries without it are skipped | ✅ | parsed |
+| `@type` = `Png` | 982 (23) |  | Dates, use count and version | 🟡 | ignored |
+| `@type` = `Vtt` | 402 (4) | with `<aiCaptions>`, `<aiCaptions>@modified`, `<aiCaptions>@needsApproval` | Dates, use count and version | 🟡 | ignored |
 | `@type` = `Emf` | 124 (8) |  | Dates, use count and version | 🟡 | ignored |
-| `@type` = `Jpeg` | 92 (12) |  | Dates, use count and version | 🟡 | ignored |
+| `@type` = `Jpeg` | 94 (13) |  | Dates, use count and version | 🟡 | ignored |
 | `@type` = `Gif` | 8 (1) |  | Dates, use count and version | 🟡 | ignored |
 | `@type` = `Unknown` | 2 (1) | with `<checksum>` | Dates, use count and version | 🟡 | ignored |
-| `@useCnt` | 1584 (26) | int [0.0 … 8.0] | Dates, use count and version | 🟡 | ignored |
-| `@verG` | 1584 (26) | guid | Dates, use count and version | 🟡 | ignored |
+| `@useCnt` | 1612 (27) | int [0.0 … 8.0] | Dates, use count and version | 🟡 | ignored |
+| `@verG` | 1612 (27) | guid | Dates, use count and version | 🟡 | ignored |
 
 ### `mediaLst`
 
-84 uses in 28 projects, in `story`, `theme`; parents `assetLst`, `mediaLst`, `story`.
+87 uses in 29 projects, in `story`, `theme`; parents `assetLst`, `mediaLst`, `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 84 (28) |  | Media library (saved nested once); objects find files through it | ✅ | parsed |
+| (element) | 87 (29) |  | Media library (saved nested once); objects find files through it | ✅ | parsed |
 
 ### `minSz`
 
-38 uses in 1 projects, in `story`, `theme`; parents `overlay`.
+40 uses in 2 projects, in `story`, `theme`; parents `overlay`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 38 (1) |  |  | ❓ | ignored |
-| `@h` | 38 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@w` | 38 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 40 (2) |  |  | ❓ | ignored |
+| `@h` | 40 (2) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@w` | 40 (2) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `orig`
 
-38 uses in 1 projects, in `story`, `theme`; parents `overlay`.
+40 uses in 2 projects, in `story`, `theme`; parents `overlay`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 38 (1) |  |  | ❓ | ignored |
+| (element) | 40 (2) |  |  | ❓ | ignored |
 
 ### `output`
 
-38 uses in 1 projects, in `story`, `theme`; parents `encPkg`.
+40 uses in 2 projects, in `story`, `theme`; parents `encPkg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 38 (1) |  |  | ❓ | ignored |
+| (element) | 40 (2) |  |  | ❓ | ignored |
 | (text) | 38 (1) | path |  | ❓ | ignored |
 
 ### `overlay`
 
-38 uses in 1 projects, in `story`, `theme`; parents `encPkg`.
+40 uses in 2 projects, in `story`, `theme`; parents `encPkg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 38 (1) |  |  | ❓ | ignored |
-| `@alpha` | 38 (1) | int [100.0 … 100.0] |  | ❓ | ignored |
+| (element) | 40 (2) |  |  | ❓ | ignored |
+| `@alpha` | 40 (2) | int [100.0 … 100.0] |  | ❓ | ignored |
 
 ### `password`
 
-1 uses in 1 projects, in `state`; parents `LrsData`.
+2 uses in 2 projects, in `state`; parents `LrsData`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| (text) | 1 (1) | text | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (element) | 2 (2) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (text) | 2 (2) | text | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 
 ### `playlists`
 
@@ -718,37 +726,37 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `propLst`
 
-28 uses in 28 projects, in `story`; parents `story`.
+29 uses in 29 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Numbered project settings; setting 15 is the slide size | ✅ | parsed |
+| (element) | 29 (29) |  | Numbered project settings; setting 15 is the slide size | ✅ | parsed |
 
 ### `props`
 
-568 uses in 10 projects, in `story`, `theme`; parents `audio`.
+580 uses in 11 projects, in `story`, `theme`; parents `audio`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 568 (10) |  |  | ❓ | ignored |
-| `@bits` | 568 (10) | int [3246.0 … 8128512.0] |  | ❓ | ignored |
-| `@bytes` | 568 (10) | int [3386.0 … 8128590.0] |  | ❓ | ignored |
-| `@channels` | 568 (10) | int [1.0 … 1.0] |  | ❓ | ignored |
-| `@file` | 568 (10) | path |  | ❓ | ignored |
-| `@mp3` | 568 (10) | bool |  | ❓ | ignored |
-| `@origFile` | 568 (10) | path |  | ❓ | ignored |
-| `@sampleCnt` | 568 (10) | int [1623.0 … 4064256.0] |  | ❓ | ignored |
-| `@samples` | 568 (10) | int [22050.0 … 44100.0] |  | ❓ | ignored |
-| `@startPt` | 568 (10) | int [78.0 … 260.0] |  | ❓ | ignored |
-| `@valid` | 568 (10) | bool |  | ❓ | ignored |
+| (element) | 580 (11) |  |  | ❓ | ignored |
+| `@bits` | 580 (11) | int [3246.0 … 8128512.0] |  | ❓ | ignored |
+| `@bytes` | 580 (11) | int [3386.0 … 8128590.0] |  | ❓ | ignored |
+| `@channels` | 580 (11) | int [1.0 … 1.0] |  | ❓ | ignored |
+| `@file` | 580 (11) | path |  | ❓ | ignored |
+| `@mp3` | 580 (11) | bool |  | ❓ | ignored |
+| `@origFile` | 580 (11) | path |  | ❓ | ignored |
+| `@sampleCnt` | 580 (11) | int [1623.0 … 4064256.0] |  | ❓ | ignored |
+| `@samples` | 580 (11) | int [22050.0 … 44100.0] |  | ❓ | ignored |
+| `@startPt` | 580 (11) | int [78.0 … 260.0] |  | ❓ | ignored |
+| `@valid` | 580 (11) | bool |  | ❓ | ignored |
 
 ### `publishtoword`
 
-1 uses in 1 projects, in `state`; parents `state`.
+2 uses in 2 projects, in `state`; parents `state`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
+| (element) | 2 (2) |  |  | ❓ | ignored |
 
 ### `quizslideid`
 
@@ -760,55 +768,55 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `reachProjectIds`
 
-4 uses in 4 projects, in `story`; parents `story`.
+5 uses in 5 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
+| (element) | 5 (5) |  |  | ❓ | ignored |
 
 ### `recLst`
 
-28 uses in 28 projects, in `story`; parents `story`.
+29 uses in 29 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
-| `@selRecId` | 28 (28) | guid |  | ❓ | ignored |
+| (element) | 29 (29) |  |  | ❓ | ignored |
+| `@selRecId` | 29 (29) | guid |  | ❓ | ignored |
 
 ### `recording`
 
-20 uses in 20 projects, in `audiosettings`; parents `audiosettings`.
+21 uses in 21 projects, in `audiosettings`; parents `audiosettings`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  |  | ❓ | ignored |
-| `@bits` | 20 (20) | int [16.0 … 16.0] |  | ❓ | ignored |
-| `@frequency` | 20 (20) | int [22050.0 … 44100.0] |  | ❓ | ignored |
+| (element) | 21 (21) |  |  | ❓ | ignored |
+| `@bits` | 21 (21) | int [16.0 … 16.0] |  | ❓ | ignored |
+| `@frequency` | 21 (21) | int [22050.0 … 44100.0] |  | ❓ | ignored |
 
 ### `reportToLrs`
 
-1 uses in 1 projects, in `state`; parents `LrsData`.
+2 uses in 2 projects, in `state`; parents `LrsData`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| (text) | 1 (1) | bool |  | ❓ | ignored |
+| (element) | 2 (2) |  |  | ❓ | ignored |
+| (text) | 2 (2) | bool |  | ❓ | ignored |
 
 ### `sceneLst`
 
-28 uses in 28 projects, in `story`; parents `story`.
+29 uses in 29 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Scenes in order → `scenes` | ✅ | mapped |
+| (element) | 29 (29) |  | Scenes in order → `scenes` | ✅ | mapped |
 
 ### `sldIdLst`
 
-90 uses in 28 projects, in `story`; parents `scene`.
+92 uses in 29 projects, in `story`; parents `scene`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 90 (28) |  | Slides of a scene, in order | ✅ | parsed |
+| (element) | 92 (29) |  | Slides of a scene, in order | ✅ | parsed |
 
 ### `slice`
 
@@ -831,70 +839,70 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `source`
 
-2245 uses in 23 projects, in `story`, `theme`, `sld`; parents `md5Checksum`, `checksum`, `encPkg`, `rsltsIntr`.
+2356 uses in 24 projects, in `story`, `theme`, `sld`; parents `md5Checksum`, `checksum`, `encPkg`, `rsltsIntr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2245 (23) |  | Original media size, duration and path | 🟡 | ignored |
-| `@dur` | 38 (1) | int [3875.0 … 17917.0] | Original media size, duration and path | 🟡 | ignored |
-| `@h` | 38 (1) | int [1076.0 … 1080.0] | Original media size, duration and path | 🟡 | ignored |
-| `@w` | 38 (1) | int [1442.0 … 1920.0] | Original media size, duration and path | 🟡 | ignored |
-| (text) | 2087 (23) | base64, token | Original media size, duration and path | 🟡 | ignored |
+| (element) | 2356 (24) |  | Original media size, duration and path | 🟡 | ignored |
+| `@dur` | 40 (2) | int [0.0 … 17917.0] | Original media size, duration and path | 🟡 | ignored |
+| `@h` | 40 (2) | int [0.0 … 1080.0] | Original media size, duration and path | 🟡 | ignored |
+| `@w` | 40 (2) | int [0.0 … 1920.0] | Original media size, duration and path | 🟡 | ignored |
+| (text) | 2194 (24) | base64, token | Original media size, duration and path | 🟡 | ignored |
 
 ### `story`
 
-28 uses in 28 projects, in `story`.
+29 uses in 29 projects, in `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Root of the story part | ✅ | parsed |
-| `@UseNewAutofitDefaults` | 7 (7) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@UseNewFontScaling` | 7 (7) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@autofitUpgraded` | 7 (7) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@defChkStyle` | 28 (28) | token | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@defRadStyle` | 28 (28) | token | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@defaultGenerateCC` | 26 (26) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@id` | 28 (28) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| (element) | 29 (29) |  | Root of the story part | ✅ | parsed |
+| `@UseNewAutofitDefaults` | 8 (8) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@UseNewFontScaling` | 8 (8) | bool | Text documents' font sizes are drawn at slide width ÷ 960 times their value (not below 1) when no object carries paragraph documents | 🟡 | mapped |
+| `@autofitUpgraded` | 8 (8) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@defChkStyle` | 29 (29) | token | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@defRadStyle` | 29 (29) | token | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@defaultGenerateCC` | 27 (27) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@id` | 29 (29) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@ligaturesEnabled` | 1 (1) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@pG` | 28 (28) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@renderingEngineType` | 26 (26) | token | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@reviewItemLinkingUpgraded` | 4 (4) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@reviewProjectId` | 4 (4) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@pG` | 29 (29) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@renderingEngineType` | 27 (27) | token | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@reviewItemLinkingUpgraded` | 5 (5) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@reviewProjectId` | 5 (5) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@useAlwaysOneReviewLayers` | 3 (3) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@uselegacyautofit` | 1 (1) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 
 ### `stream`
 
-2206 uses in 23 projects, in `story`, `theme`; parents `md5Checksum`, `checksum`.
+2314 uses in 24 projects, in `story`, `theme`; parents `md5Checksum`, `checksum`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2206 (23) |  | Hash value | ✅ | parsed |
-| (text) | 2206 (23) | base64, token | Hex hash (SHA-256 or MD5); finds the media part | ✅ | parsed |
+| (element) | 2314 (24) |  | Hash value | ✅ | parsed |
+| (text) | 2314 (24) | base64, token | Hex hash (SHA-256 or MD5); finds the media part | ✅ | parsed |
 
 ### `toc`
 
-28 uses in 28 projects, in `story`; parents `story`.
+29 uses in 29 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@g` | 28 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@projectId` | 28 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@verG` | 28 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 29 (29) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@g` | 29 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@projectId` | 29 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@verG` | 29 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 
 ### `tocSceneEntry`
 
-63 uses in 28 projects, in `story`; parents `entryLst`.
+64 uses in 29 projects, in `story`; parents `entryLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 63 (28) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@corG` | 63 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@expanded` | 63 (28) | bool | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@g` | 63 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@refG` | 63 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@verG` | 63 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 64 (29) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@corG` | 64 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@expanded` | 64 (29) | bool | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@g` | 64 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@refG` | 64 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@verG` | 64 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 
 ### `tocSlideDrawEntry`
 
@@ -912,17 +920,17 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `tocSlideEntry`
 
-350 uses in 28 projects, in `story`; parents `entryLst`, `deleted`.
+379 uses in 29 projects, in `story`; parents `entryLst`, `deleted`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 350 (28) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@corG` | 350 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@expanded` | 350 (28) | bool | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@g` | 350 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 379 (29) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@corG` | 379 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@expanded` | 379 (29) | bool | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@g` | 379 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@name` | 5 (2) | text | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@refG` | 350 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@verG` | 350 (28) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@refG` | 379 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@verG` | 379 (29) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 
 ### `trackingData`
 
@@ -943,13 +951,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `trim`
 
-38 uses in 1 projects, in `story`, `theme`; parents `encPkg`.
+40 uses in 2 projects, in `story`, `theme`; parents `encPkg`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 38 (1) |  |  | ❓ | ignored |
-| `@enabled` | 38 (1) | bool |  | ❓ | ignored |
-| `@hiddenMS` | 38 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
+| (element) | 40 (2) |  |  | ❓ | ignored |
+| `@enabled` | 40 (2) | bool |  | ❓ | ignored |
+| `@hiddenMS` | 40 (2) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `upperLeft`
 
@@ -963,71 +971,71 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `userState`
 
-86 uses in 4 projects, in `story`, `theme`; parents `video`, `audio`.
+88 uses in 5 projects, in `story`, `theme`; parents `video`, `audio`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 86 (4) |  |  | ❓ | ignored |
-| `@h` | 86 (4) | int [0.0 … 562.0] |  | ❓ | ignored |
-| `@w` | 86 (4) | int [0.0 … 1000.0] |  | ❓ | ignored |
+| (element) | 88 (5) |  |  | ❓ | ignored |
+| `@h` | 88 (5) | int [0.0 … 1080.0] |  | ❓ | ignored |
+| `@w` | 88 (5) | int [0.0 … 1920.0] |  | ❓ | ignored |
 
 ### `var`
 
-695 uses in 28 projects, in `story`; parents `varLst`.
+777 uses in 29 projects, in `story`; parents `varLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 695 (28) |  | One variable: author variables → `variables`; built-ins map to CourseCraft built-ins where one exists | ✅ | mapped |
-| `@dataType` | 695 (28) | token | Kind | ✅ | mapped |
-| `@dataType` = `num` | 555 (24) |  | Number | ✅ | mapped |
-| `@dataType` = `bool` | 80 (28) |  | True/false | ✅ | mapped |
-| `@dataType` = `text` | 60 (20) |  | Text | ✅ | mapped |
-| `@defaultEmptyIfZero` | 657 (19) | bool | Shown empty when zero | 🟡 | ignored |
-| `@g` | 695 (28) | guid | Variable id, named by triggers and inputs | ✅ | parsed |
-| `@isRandom` | 687 (26) | bool | Random initial number | 🟡 | ignored |
-| `@name` | 695 (28) | token | Name, made safe (`[A-Za-z0-9_-]`, unique); built-ins are dotted | ✅ | mapped |
-| `@propPath` | 695 (28) | empty, text, token | Binding path in the published runtime | 🟡 | ignored |
-| `@randomMax` | 687 (26) | int [0.0 … 20.0] | Random initial number | 🟡 | ignored |
-| `@randomMin` | 687 (26) | int [0.0 … 1.0] | Random initial number | 🟡 | ignored |
-| `@type` | 695 (28) | token | Who owns it | ✅ | parsed |
-| `@type` = `builtIn` | 590 (27) |  | Built-in | ✅ | ignored |
-| `@type` = `user` | 89 (19) |  | Author variable | ✅ | parsed |
-| `@type` = `prop` | 16 (4) |  | Bound to an object property (a quiz score) | 🟡 | ignored |
-| `@val` | 695 (28) | bool, empty, int, text [0.0 … 720.0] | Initial value as text → `value` | ✅ | mapped |
-| `@verG` | 695 (28) | guid | Version GUID | ✅ | ignored |
+| (element) | 777 (29) |  | One variable: author variables → `variables`; built-ins map to CourseCraft built-ins where one exists | ✅ | mapped |
+| `@dataType` | 777 (29) | token | Kind | ✅ | mapped |
+| `@dataType` = `num` | 587 (25) |  | Number | ✅ | mapped |
+| `@dataType` = `bool` | 124 (29) |  | True/false | ✅ | mapped |
+| `@dataType` = `text` | 66 (21) |  | Text | ✅ | mapped |
+| `@defaultEmptyIfZero` | 739 (20) | bool | Shown empty when zero | 🟡 | ignored |
+| `@g` | 777 (29) | guid | Variable id, named by triggers and inputs | ✅ | parsed |
+| `@isRandom` | 769 (27) | bool | Random initial number | 🟡 | ignored |
+| `@name` | 777 (29) | token | Name, made safe (`[A-Za-z0-9_-]`, unique); built-ins are dotted | ✅ | mapped |
+| `@propPath` | 777 (29) | empty, text, token | Binding path in the published runtime | 🟡 | ignored |
+| `@randomMax` | 769 (27) | int [0.0 … 20.0] | Random initial number | 🟡 | ignored |
+| `@randomMin` | 769 (27) | int [0.0 … 1.0] | Random initial number | 🟡 | ignored |
+| `@type` | 777 (29) | token | Who owns it | ✅ | parsed |
+| `@type` = `builtIn` | 627 (28) |  | Built-in | ✅ | ignored |
+| `@type` = `user` | 130 (20) |  | Author variable | ✅ | parsed |
+| `@type` = `prop` | 20 (5) |  | Bound to an object property (a quiz score) | 🟡 | ignored |
+| `@val` | 777 (29) | bool, empty, int, text [0.0 … 720.0] | Initial value as text → `value` | ✅ | mapped |
+| `@verG` | 777 (29) | guid | Version GUID | ✅ | ignored |
 
 ### `varLst`
 
-28 uses in 28 projects, in `story`; parents `story`.
+29 uses in 29 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Project variables (at most 5000) | ✅ | mapped |
+| (element) | 29 (29) |  | Project variables (at most 5000) | ✅ | mapped |
 
 ### `ver`
 
-20 uses in 20 projects, in `state`; parents `course`.
+21 uses in 21 projects, in `state`; parents `course`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (20) |  |  | ❓ | ignored |
-| (text) | 20 (20) | int [1.0 … 1.0] |  | ❓ | ignored |
+| (element) | 21 (21) |  |  | ❓ | ignored |
+| (text) | 21 (21) | int [1.0 … 1.0] |  | ❓ | ignored |
 
 ### `vert`
 
-56 uses in 28 projects, in `story`, `viewPr`; parents `guideLst`.
+58 uses in 29 projects, in `story`, `viewPr`; parents `guideLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 56 (28) |  |  | ❓ | ignored |
+| (element) | 58 (29) |  |  | ❓ | ignored |
 
 ### `viewPr`
 
-28 uses in 28 projects, in `viewPr`.
+29 uses in 29 projects, in `viewPr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
+| (element) | 29 (29) |  |  | ❓ | ignored |
 
 ### `window`
 
@@ -1039,12 +1047,12 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `word`
 
-6 uses in 2 projects, in `story`; parents `ignoreLst`.
+7 uses in 3 projects, in `story`; parents `ignoreLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6 (2) |  |  | ❓ | ignored |
-| (text) | 6 (2) | text |  | ❓ | ignored |
+| (element) | 7 (3) |  |  | ❓ | ignored |
+| (text) | 7 (3) | text |  | ❓ | ignored |
 
 ### `wordTiming`
 

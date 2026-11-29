@@ -40,7 +40,7 @@ element! {
     ///
     /// Text: Alt text; text that is only a file path is dropped (it names a machine and its user) (✅)
     ///
-    /// Inside: `linePath`, `pic`, `rect`.
+    /// Inside: `clkAreaRect`, `importedVector`, `linePath`, `oval`, `pic`, `rect`, `snipSingleCorner`.
     Alt = "alt" {
     }
 }
@@ -178,7 +178,7 @@ element! {
     Arrow = "arrow" {
         /// `@scale`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.421875 … 1.901353].
+        /// ❓ Import: ignored. Seen as: float, int [0.421875 … 7.111111].
         scale: Num = "scale",
     }
 }
@@ -206,7 +206,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `InnerStroke`, `defaultFont`, `foreClr`, `frmt3d`, `glow`, `gradFill`, `gradLine`, `gradOvrlyFill`, `innerStroke`, `lineStyle`, `marg`, `noFill`, `noLine`, `picFill`, `reflection`, `rot3d`, `shdw`, `softEdge`, `solidFill`, `solidLine`.
     BG = "bG" {
@@ -386,23 +386,23 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `turnPath`, `video`.
     Bounds = "bounds" {
         /// `@b`: Bottom.
         ///
-        /// ✅ Import: mapped. Seen as: int [-5.0 … 843.0].
+        /// ✅ Import: mapped. Seen as: int [-30.0 … 1075.0].
         b: Num = "b",
         /// `@l`: Left.
         ///
-        /// ✅ Import: mapped. Seen as: int [-140.0 … 44.0].
+        /// ✅ Import: mapped. Seen as: int [-932.0 … 141.0].
         l: Num = "l",
         /// `@r`: Right.
         ///
-        /// ✅ Import: mapped. Seen as: int [-10.0 … 1747.0].
+        /// ✅ Import: mapped. Seen as: int [-349.0 … 1910.0].
         r: Num = "r",
         /// `@t`: Top.
         ///
-        /// ✅ Import: mapped. Seen as: int [-5.0 … 85.0].
+        /// ✅ Import: mapped. Seen as: int [-615.0 … 85.0].
         t: Num = "t",
     }
 }
@@ -546,10 +546,18 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         Def = "def",
+        /// `rect2`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Rect2 = "rect2",
         /// `rectFlat`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
         RectFlat = "rectFlat",
+        /// `style1`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style1 = "style1",
     }
 }
 
@@ -855,6 +863,140 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<checkBox>`'s `@autoFit`.
+    CheckBoxAutoFit {
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+        /// `resize`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Resize = "resize",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<checkBox>`'s `@editCtx`.
+    CheckBoxEditCtx {
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Normal = "Normal",
+        /// `Selected`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Selected = "Selected",
+    }
+}
+
+token_enum! {
+    /// The values of `<checkBox>`'s `@horzAlign`.
+    CheckBoxHorzAlign {
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<checkBox>`'s `@initState`.
+    CheckBoxInitState {
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Normal = "Normal",
+        /// `Selected`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Selected = "Selected",
+    }
+}
+
+token_enum! {
+    /// The values of `<checkBox>`'s `@scrollOverflow`.
+    CheckBoxScrollOverflow {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<checkBox>`'s `@shdw`.
+    CheckBoxShdw {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+    }
+}
+
+token_enum! {
+    /// The values of `<checkBox>`'s `@style`.
+    CheckBoxStyle {
+        /// `style1`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style1 = "style1",
+        /// `style3`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style3 = "style3",
+    }
+}
+
+token_enum! {
+    /// The values of `<checkBox>`'s `@vertAlign`.
+    CheckBoxVertAlign {
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+    }
+}
+
+token_enum! {
+    /// The values of `<checkBox>`'s `@wrap`.
+    CheckBoxWrap {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+    }
+}
+
 element! {
     /// `<checkBox>`: Checkbox object; reported and left out (also a `prstGeom` preset)
     ///
@@ -862,7 +1004,7 @@ element! {
     ///
     /// Inside: `prstGeom`, `shapeLst`.
     ///
-    /// Holds: `animEffect`, `bG`, `bounds`, `btnBg`, `childLst`, `dialData`, `hLink`, `hLinkLst`, `loc`, `margins`, `parLst`, `ph`, `plain`, `propBag`, `prstGeom`, `resize`, `scoreData`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    /// Holds: `animEffect`, `bG`, `bounds`, `btnBg`, `childLst`, `dialData`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `ph`, `plain`, `propBag`, `prstGeom`, `resize`, `scoreData`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     CheckBox = "checkBox" {
         /// `@acc`: ❓ Not studied yet.
         ///
@@ -871,7 +1013,11 @@ element! {
         /// `@autoFit`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: CheckBoxAutoFit = "autoFit",
+        /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [1.3333334 … 1.3333334].
+        built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -879,7 +1025,7 @@ element! {
         /// `@editCtx`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        edit_ctx: String = "editCtx",
+        edit_ctx: CheckBoxEditCtx = "editCtx",
         /// `@g`: Object id; links triggers, groups, motion paths and states to the object.
         ///
         /// ✅ Import: parsed. Seen as: guid.
@@ -891,15 +1037,15 @@ element! {
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: CheckBoxHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
-        /// 🟡 Import: ignored. Seen as: int [1.0 … 7.0].
+        /// 🟡 Import: ignored. Seen as: int [1.0 … 9.0].
         id: Num = "id",
         /// `@initState`: State shown when the slide starts → `initial_state` (kept only when the state was imported)
         ///
         /// ✅ Import: mapped. Seen as: empty, token.
-        init_state: String = "initState",
+        init_state: CheckBoxInitState = "initState",
         /// `@name`: Object name → `name`.
         ///
         /// ✅ Import: mapped. Seen as: text.
@@ -918,20 +1064,20 @@ element! {
         rtl: Flag = "rtl",
         /// `@scrollOverflow`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: token.
-        scroll_overflow: String = "scrollOverflow",
+        /// ❓ Import: ignored. Seen as: bool, token.
+        scroll_overflow: CheckBoxScrollOverflow = "scrollOverflow",
         /// `@shdw`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: token.
-        shdw: String = "shdw",
+        /// ❓ Import: ignored. Seen as: bool, token.
+        shdw: CheckBoxShdw = "shdw",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
-        /// 🟡 Import: mapped. Seen as: int [32775.0 … 106503.0].
+        /// 🟡 Import: mapped. Seen as: int [32775.0 … 111367.0].
         state: Num = "state",
         /// `@style`: Editor style preset.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        style: String = "style",
+        style: CheckBoxStyle = "style",
         /// `@textDir`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -951,7 +1097,7 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: CheckBoxVertAlign = "vertAlign",
         /// `@vertexSet`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -959,10 +1105,10 @@ element! {
         /// `@wrap`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: CheckBoxWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
-        /// ✅ Import: parsed. Seen as: int [0.0 … 4.0].
+        /// ✅ Import: parsed. Seen as: int [0.0 … 8.0].
         z_order: Num = "zOrder",
     }
 }
@@ -1092,10 +1238,108 @@ element! {
     ///
     /// 🟡 Import: parsed.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `g`.
     ChildLst = "childLst" {
+    }
+}
+
+token_enum! {
+    /// The values of `<clkAreaRect>`'s `@autoFit`.
+    ClkAreaRectAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<clkAreaRect>`'s `@defHorzAlign`.
+    ClkAreaRectDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<clkAreaRect>`'s `@horzAlign`.
+    ClkAreaRectHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<clkAreaRect>`'s `@scrollOverflow`.
+    ClkAreaRectScrollOverflow {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
+    }
+}
+
+token_enum! {
+    /// The values of `<clkAreaRect>`'s `@shdw`.
+    ClkAreaRectShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<clkAreaRect>`'s `@vertAlign`.
+    ClkAreaRectVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<clkAreaRect>`'s `@wrap`.
+    ClkAreaRectWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
     }
 }
 
@@ -1106,7 +1350,7 @@ element! {
     ///
     /// Inside: `shapeLst`.
     ///
-    /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `ddProps`, `dialData`, `fmtText`, `hLink`, `hLinkLst`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    /// Holds: `alt`, `animEffect`, `bG`, `bounds`, `childLst`, `ddProps`, `dialData`, `fmtText`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     ClkAreaRect = "clkAreaRect" {
         /// `@acc`: ❓ Not studied yet.
         ///
@@ -1115,11 +1359,11 @@ element! {
         /// `@autoFit`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: ClkAreaRectAutoFit = "autoFit",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        def_horz_align: String = "defHorzAlign",
+        def_horz_align: ClkAreaRectDefHorzAlign = "defHorzAlign",
         /// `@editCtx`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -1135,7 +1379,7 @@ element! {
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: ClkAreaRectHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … 13.0].
@@ -1162,8 +1406,8 @@ element! {
         rtl: Flag = "rtl",
         /// `@scrollOverflow`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: token.
-        scroll_overflow: String = "scrollOverflow",
+        /// ❓ Import: ignored. Seen as: bool, token.
+        scroll_overflow: ClkAreaRectScrollOverflow = "scrollOverflow",
         /// `@scrollbar`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -1171,7 +1415,7 @@ element! {
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        shdw: String = "shdw",
+        shdw: ClkAreaRectShdw = "shdw",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
         /// 🟡 Import: mapped. Seen as: int [106759.0 … 107271.0].
@@ -1195,11 +1439,11 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: ClkAreaRectVertAlign = "vertAlign",
         /// `@wrap`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: ClkAreaRectWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
         /// ✅ Import: parsed. Seen as: int [0.0 … 33.0].
@@ -1407,6 +1651,34 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<dial>`'s `@initState`.
+    DialInitState {
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Normal = "Normal",
+    }
+}
+
+token_enum! {
+    /// The values of `<dial>`'s `@style`.
+    DialStyle {
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+        /// `style3`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style3 = "style3",
+    }
+}
+
 element! {
     /// `<dial>`: Dial → `dial`.
     ///
@@ -1451,7 +1723,7 @@ element! {
         /// `@initState`: State shown when the slide starts → `initial_state` (kept only when the state was imported)
         ///
         /// ✅ Import: mapped. Seen as: empty, token.
-        init_state: String = "initState",
+        init_state: DialInitState = "initState",
         /// `@name`: Object name → `name`.
         ///
         /// ✅ Import: mapped. Seen as: token.
@@ -1475,7 +1747,7 @@ element! {
         /// `@style`: Editor style preset.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        style: String = "style",
+        style: DialStyle = "style",
         /// `@textDir`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -1530,7 +1802,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `rotationPoint`, `values`.
     DialData = "dialData" {
@@ -2054,7 +2326,7 @@ element! {
     ///
     /// 🟡 Import: mapped.
     ///
-    /// Inside: `bG`, `bg`, `defStyle`.
+    /// Inside: `bG`, `bg`, `btnBg`, `defStyle`.
     ///
     /// Holds: `centerPt`, `fillRect`, `stops`.
     GradFill = "gradFill" {
@@ -2074,6 +2346,20 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         type_: String = "type",
+    }
+}
+
+token_enum! {
+    /// The values of `<gradLine>`'s `@style`.
+    GradLineStyle {
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+        /// `lin`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Lin = "lin",
     }
 }
 
@@ -2097,7 +2383,7 @@ element! {
         /// `@style`: Gradient kind and angle.
         ///
         /// 🟡 Import: ignored. Seen as: token.
-        style: String = "style",
+        style: GradLineStyle = "style",
         /// `@type`: Gradient kind and angle.
         ///
         /// 🟡 Import: ignored. Seen as: token.
@@ -2344,6 +2630,10 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         RealisticMale00018 = "realistic-male-00018",
+        /// `realistic-female-00006`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RealisticFemale00006 = "realistic-female-00006",
         /// `realistic-female-00009`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
@@ -2352,6 +2642,68 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         RealisticFemale00011 = "realistic-female-00011",
+        /// `realistic-female-00005`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RealisticFemale00005 = "realistic-female-00005",
+        /// `illustrated-male-00016`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        IllustratedMale00016 = "illustrated-male-00016",
+        /// `realistic-female-00003`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RealisticFemale00003 = "realistic-female-00003",
+        /// `realistic-female-00008`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RealisticFemale00008 = "realistic-female-00008",
+        /// `realistic-female-00010`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RealisticFemale00010 = "realistic-female-00010",
+        /// `realistic-female-00020`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RealisticFemale00020 = "realistic-female-00020",
+        /// `realistic-male-00002`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        RealisticMale00002 = "realistic-male-00002",
+    }
+}
+
+token_enum! {
+    /// The values of `<illConfig>`'s `@expression`.
+    IllConfigExpression {
+        /// `Happy`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Happy = "Happy",
+        /// `Talking`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Talking = "Talking",
+        /// `Neutral`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Neutral = "Neutral",
+        /// `Alarmed`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Alarmed = "Alarmed",
+        /// `Surprised`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Surprised = "Surprised",
+        /// `Worried`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Worried = "Worried",
+        /// `Angry`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Angry = "Angry",
     }
 }
 
@@ -2362,6 +2714,10 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         Front = "Front",
+        /// `Left`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Left = "Left",
         /// `Right`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
@@ -2372,10 +2728,22 @@ token_enum! {
 token_enum! {
     /// The values of `<illConfig>`'s `@pose`.
     IllConfigPose {
+        /// `HoldingFolder`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        HoldingFolder = "HoldingFolder",
+        /// `Neutral`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Neutral = "Neutral",
         /// `Angry`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
         Angry = "Angry",
+        /// `Happy`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Happy = "Happy",
         /// `Pointer3`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
@@ -2384,6 +2752,30 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         HoldingPapers = "HoldingPapers",
+        /// `Pointer1`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Pointer1 = "Pointer1",
+        /// `Pointer2`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Pointer2 = "Pointer2",
+        /// `Thinking`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Thinking = "Thinking",
+        /// `Asking`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Asking = "Asking",
+        /// `Talking`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Talking = "Talking",
+        /// `Worried`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Worried = "Worried",
     }
 }
 
@@ -2405,7 +2797,7 @@ element! {
         /// `@expression`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        expression: String = "expression",
+        expression: IllConfigExpression = "expression",
         /// `@g`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: guid.
@@ -2492,6 +2884,24 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         True = "true",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+    }
+}
+
+token_enum! {
+    /// The values of `<importedVector>`'s `@scrollbar`.
+    ImportedVectorScrollbar {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
     }
 }
 
@@ -2544,7 +2954,7 @@ element! {
     ///
     /// Inside: `shapeLst`.
     ///
-    /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `fillMode`, `fmtText`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `points`, `propBag`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`, `types`.
+    /// Holds: `alt`, `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `fillMode`, `fmtText`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `points`, `propBag`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`, `types`.
     ImportedVector = "importedVector" {
         /// `@acc`: ❓ Not studied yet.
         ///
@@ -2554,6 +2964,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         auto_fit: ImportedVectorAutoFit = "autoFit",
+        /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [1.3333334 … 1.3333334].
+        built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@customName`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: text.
@@ -2580,7 +2994,7 @@ element! {
         horz_align: ImportedVectorHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
-        /// 🟡 Import: ignored. Seen as: int [-1.0 … 18.0].
+        /// 🟡 Import: ignored. Seen as: int [-1.0 … 54.0].
         id: Num = "id",
         /// `@initState`: State shown when the slide starts → `initial_state` (kept only when the state was imported)
         ///
@@ -2613,14 +3027,14 @@ element! {
         /// `@scrollbar`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        scrollbar: String = "scrollbar",
+        scrollbar: ImportedVectorScrollbar = "scrollbar",
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
         shdw: ImportedVectorShdw = "shdw",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
-        /// 🟡 Import: mapped. Seen as: int [106503.0 … 123719.0].
+        /// 🟡 Import: mapped. Seen as: int [98311.0 … 123719.0].
         state: Num = "state",
         /// `@textDir`: ❓ Not studied yet.
         ///
@@ -2648,7 +3062,7 @@ element! {
         wrap: ImportedVectorWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
-        /// ✅ Import: parsed. Seen as: int [0.0 … 8.0].
+        /// ✅ Import: parsed. Seen as: int [0.0 … 27.0].
         z_order: Num = "zOrder",
     }
 }
@@ -2690,7 +3104,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `audio`, `btnPh`, `char`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `media`, `multiChoiceIntr`, `oval`, `ph`, `pic`, `radio`, `rect`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `sound`, `table`, `textBox`.
+    /// Inside: `audio`, `btnPh`, `char`, `checkBox`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `media`, `minus`, `multiChoiceIntr`, `oval`, `ph`, `pic`, `radio`, `rect`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `svgasset`, `svgimage`, `table`, `textBox`, `triangle`, `trueFalseIntr`, `tts`, `video`.
     LangAltText = "langAltText" {
     }
 }
@@ -2834,11 +3248,11 @@ element! {
         join: LineStyleJoin = "join",
         /// `@scale`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.421875 … 1.901353].
+        /// ❓ Import: ignored. Seen as: float, int [0.421875 … 7.111111].
         scale: Num = "scale",
         /// `@w`: Outline width in pixels → `outline.width`.
         ///
-        /// ✅ Import: mapped. Seen as: float, int [0.0 … 16.0].
+        /// ✅ Import: mapped. Seen as: float, int [0.0 … 32.0].
         w: Num = "w",
     }
 }
@@ -2848,7 +3262,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `orig`, `origRoundRectCallout`, `oval`, `overlay`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `orig`, `origRoundRectCallout`, `oval`, `overlay`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     Loc = "loc" {
         /// `@b`: Bottom.
         ///
@@ -2864,7 +3278,7 @@ element! {
         r: Num = "r",
         /// `@t`: Top.
         ///
-        /// ✅ Import: mapped. Seen as: float, int [-330.75 … 1051.0].
+        /// ✅ Import: mapped. Seen as: float, int [-330.75 … 1090.0].
         t: Num = "t",
         /// `@x`: Rotation centre X.
         ///
@@ -2942,7 +3356,7 @@ element! {
         dur: Num = "dur",
         /// `@fps`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [30.0 … 30.0].
+        /// ❓ Import: ignored. Seen as: int [30.0 … 250.0].
         fps: Num = "fps",
     }
 }
@@ -3056,7 +3470,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `bG`, `bg`, `defStyle`.
+    /// Inside: `bG`, `bg`, `btnBg`, `defStyle`.
     NoFill = "noFill" {
     }
 }
@@ -3066,7 +3480,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `bG`, `bg`, `defStyle`.
+    /// Inside: `bG`, `bg`, `btnBg`, `defStyle`.
     NoLine = "noLine" {
     }
 }
@@ -3276,6 +3690,20 @@ token_enum! {
 }
 
 token_enum! {
+    /// The values of `<oval>`'s `@scrollbar`.
+    OvalScrollbar {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+    }
+}
+
+token_enum! {
     /// The values of `<oval>`'s `@shdw`.
     OvalShdw {
         /// `none`: ❓ Not studied yet.
@@ -3328,7 +3756,7 @@ element! {
     ///
     /// Inside: `prstGeom`, `shapeLst`.
     ///
-    /// Holds: `altTextGenerationData`, `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `extTmLst`, `fmtText`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    /// Holds: `alt`, `altTextGenerationData`, `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `extTmLst`, `fmtText`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     Oval = "oval" {
         /// `@acc`: ❓ Not studied yet.
         ///
@@ -3338,6 +3766,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         auto_fit: OvalAutoFit = "autoFit",
+        /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [1.3333334 … 1.3333334].
+        built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -3397,7 +3829,7 @@ element! {
         /// `@scrollbar`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        scrollbar: String = "scrollbar",
+        scrollbar: OvalScrollbar = "scrollbar",
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
@@ -3416,7 +3848,7 @@ element! {
         time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
         /// `@typeName`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: empty, text, token.
+        /// ❓ Import: ignored. Seen as: empty, int, text, token [1.0 … 6.0].
         type_name: String = "typeName",
         /// `@verG`: Version GUID, changes on every save.
         ///
@@ -3567,6 +3999,90 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<pentagonArrow>`'s `@autoFit`.
+    PentagonArrowAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<pentagonArrow>`'s `@defHorzAlign`.
+    PentagonArrowDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<pentagonArrow>`'s `@horzAlign`.
+    PentagonArrowHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<pentagonArrow>`'s `@shdw`.
+    PentagonArrowShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<pentagonArrow>`'s `@vertAlign`.
+    PentagonArrowVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<pentagonArrow>`'s `@wrap`.
+    PentagonArrowWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
 element! {
     /// `<pentagonArrow>`: Basic shape; the element name names the DrawingML preset → `shape`.
     ///
@@ -3583,11 +4099,11 @@ element! {
         /// `@autoFit`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: PentagonArrowAutoFit = "autoFit",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        def_horz_align: String = "defHorzAlign",
+        def_horz_align: PentagonArrowDefHorzAlign = "defHorzAlign",
         /// `@editCtx`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -3603,7 +4119,7 @@ element! {
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: PentagonArrowHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … 1.0].
@@ -3627,7 +4143,7 @@ element! {
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        shdw: String = "shdw",
+        shdw: PentagonArrowShdw = "shdw",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
         /// 🟡 Import: mapped. Seen as: int [107271.0 … 107271.0].
@@ -3651,15 +4167,29 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: PentagonArrowVertAlign = "vertAlign",
         /// `@wrap`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: PentagonArrowWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
         /// ✅ Import: parsed. Seen as: int [2.0 … 6.0].
         z_order: Num = "zOrder",
+    }
+}
+
+token_enum! {
+    /// The values of `<photoConfig>`'s `@characterId`.
+    PhotoConfigCharacterId {
+        /// `photo-female-00035`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        PhotoFemale00035 = "photo-female-00035",
+        /// `photo-female-00038`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        PhotoFemale00038 = "photo-female-00038",
     }
 }
 
@@ -3673,7 +4203,7 @@ element! {
         /// `@characterId`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        character_id: String = "characterId",
+        character_id: PhotoConfigCharacterId = "characterId",
         /// `@characterName`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -3838,7 +4368,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `bG`.
+    /// Inside: `bG`, `bg`.
     ///
     /// Holds: `offset`, `pic`, `sourceRect`, `tile`.
     PicFill = "picFill" {
@@ -3856,7 +4386,7 @@ element! {
         tile: Flag = "tile",
         /// `@trans`: Picture transparency.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 0.0].
+        /// 🟡 Import: ignored. Seen as: int [0.0 … 90.0].
         trans: Num = "trans",
     }
 }
@@ -3935,6 +4465,20 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<pie>`'s `@defHorzAlign`.
+    PieDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
 element! {
     /// `<pie>`: Basic shape; the element name names the DrawingML preset → `shape`.
     ///
@@ -3963,7 +4507,7 @@ element! {
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        def_horz_align: String = "defHorzAlign",
+        def_horz_align: PieDefHorzAlign = "defHorzAlign",
         /// `@editCtx`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -4060,11 +4604,11 @@ element! {
     Point = "point" {
         /// `@x`: X in the graphic's own units.
         ///
-        /// ✅ Import: mapped. Seen as: float, int [0.6389614 … 1039.4653].
+        /// ✅ Import: mapped. Seen as: float, int [0.6389614 … 1041.0].
         x: Num = "x",
         /// `@y`: Y in the graphic's own units.
         ///
-        /// ✅ Import: mapped. Seen as: float, int [-190.122482 … 621.0].
+        /// ✅ Import: mapped. Seen as: float, int [-190.122482 … 621.01013].
         y: Num = "y",
     }
 }
@@ -4100,6 +4644,10 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         OffB = "offB",
+        /// `offBr`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        OffBr = "offBr",
         /// `offC`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
@@ -4112,10 +4660,6 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         InTl = "inTl",
-        /// `offBr`: ❓ Not studied yet.
-        ///
-        /// ❓ Import: ignored.
-        OffBr = "offBr",
         /// `inT`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
@@ -4146,6 +4690,10 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         OffB = "offB",
+        /// `offBr`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        OffBr = "offBr",
         /// `offC`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored.
@@ -4154,10 +4702,6 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         InT = "inT",
-        /// `offBr`: ❓ Not studied yet.
-        ///
-        /// ❓ Import: ignored.
-        OffBr = "offBr",
     }
 }
 
@@ -4202,7 +4746,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickOneIntr`, `group`, `importedVector`, `layout`, `line`, `linePath`, `master`, `multiChoiceIntr`, `multiply`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `sld`, `sldLayer`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `minus`, `multiChoiceIntr`, `multiply`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `video`.
     ///
     /// Holds: `prop`.
     PropBag = "propBag" {
@@ -4214,9 +4758,9 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `arc`, `btn`, `btnPh`, `checkBox`, `chevron`, `dial`, `feedBackBtn`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `slider`, `star`, `table`, `trapezoid`, `triangle`.
+    /// Inside: `arc`, `btn`, `btnPh`, `checkBox`, `chevron`, `dial`, `feedBackBtn`, `minus`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `table`, `trapezoid`, `triangle`.
     ///
-    /// Holds: `arc`, `button`, `checkBox`, `chevron`, `dial`, `legacyRoundRectCall`, `multiply`, `oval`, `parallelogram`, `pentagon`, `pie`, `radio`, `rectCallout`, `roundRect`, `roundRectCallout`, `roundedCorners`, `slider`, `star`, `tableShapeRenderer`, `trapezoid`, `triangle`.
+    /// Holds: `arc`, `button`, `checkBox`, `chevron`, `dial`, `legacyRoundRectCall`, `minus`, `multiply`, `oval`, `parallelogram`, `pentagon`, `pie`, `radio`, `rectCallout`, `roundRect`, `roundRectCallout`, `roundedCorners`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `tableShapeRenderer`, `trapezoid`, `triangle`.
     PrstGeom = "prstGeom" {
     }
 }
@@ -4230,11 +4774,11 @@ element! {
     Pt = "pt" {
         /// `@x`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.0 … 1147.0].
+        /// ❓ Import: ignored. Seen as: float, int [0.0 … 1922.0].
         x: Num = "x",
         /// `@y`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [-1.0 … 642.0].
+        /// ❓ Import: ignored. Seen as: float, int [-1.0 … 989.0].
         y: Num = "y",
     }
 }
@@ -4338,14 +4882,14 @@ token_enum! {
 token_enum! {
     /// The values of `<rect>`'s `@horzAlign`.
     RectHorzAlign {
-        /// `not`: Unset: the layout placeholder's alignment applies.
-        ///
-        /// ✅ Import: mapped.
-        Not = "not",
         /// `c`: Centre.
         ///
         /// ✅ Import: mapped.
         C = "c",
+        /// `not`: Unset: the layout placeholder's alignment applies.
+        ///
+        /// ✅ Import: mapped.
+        Not = "not",
         /// `l`: Left (the default)
         ///
         /// ✅ Import: mapped.
@@ -4368,6 +4912,38 @@ token_enum! {
         ///
         /// ❓ Import: ignored.
         V16 = "16",
+    }
+}
+
+token_enum! {
+    /// The values of `<rect>`'s `@scrollOverflow`.
+    RectScrollOverflow {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+    }
+}
+
+token_enum! {
+    /// The values of `<rect>`'s `@scrollbar`.
+    RectScrollbar {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
     }
 }
 
@@ -4438,6 +5014,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: float, int [0.0 … 1920.0].
         b: Num = "b",
+        /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [1.3333334 … 1.3333334].
+        built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -4509,11 +5089,11 @@ element! {
         /// `@scrollOverflow`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        scroll_overflow: String = "scrollOverflow",
+        scroll_overflow: RectScrollOverflow = "scrollOverflow",
         /// `@scrollbar`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        scrollbar: String = "scrollbar",
+        scrollbar: RectScrollbar = "scrollbar",
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
@@ -4557,6 +5137,122 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<rectCallout>`'s `@autoFit`.
+    RectCalloutAutoFit {
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+        /// `shrink`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Shrink = "shrink",
+    }
+}
+
+token_enum! {
+    /// The values of `<rectCallout>`'s `@defHorzAlign`.
+    RectCalloutDefHorzAlign {
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+    }
+}
+
+token_enum! {
+    /// The values of `<rectCallout>`'s `@editCtx`.
+    RectCalloutEditCtx {
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Normal = "Normal",
+        /// `Disabled`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Disabled = "Disabled",
+    }
+}
+
+token_enum! {
+    /// The values of `<rectCallout>`'s `@horzAlign`.
+    RectCalloutHorzAlign {
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+    }
+}
+
+token_enum! {
+    /// The values of `<rectCallout>`'s `@initState`.
+    RectCalloutInitState {
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Disabled`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Disabled = "Disabled",
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Normal = "Normal",
+    }
+}
+
+token_enum! {
+    /// The values of `<rectCallout>`'s `@shdw`.
+    RectCalloutShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<rectCallout>`'s `@vertAlign`.
+    RectCalloutVertAlign {
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+    }
+}
+
+token_enum! {
+    /// The values of `<rectCallout>`'s `@wrap`.
+    RectCalloutWrap {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+    }
+}
+
 element! {
     /// `<rectCallout>`: Basic shape; the element name names the DrawingML preset → `shape`.
     ///
@@ -4573,11 +5269,11 @@ element! {
         /// `@autoFit`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: RectCalloutAutoFit = "autoFit",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        def_horz_align: String = "defHorzAlign",
+        def_horz_align: RectCalloutDefHorzAlign = "defHorzAlign",
         /// `@defTextShadow`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -4585,7 +5281,7 @@ element! {
         /// `@editCtx`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        edit_ctx: String = "editCtx",
+        edit_ctx: RectCalloutEditCtx = "editCtx",
         /// `@g`: Object id; links triggers, groups, motion paths and states to the object.
         ///
         /// ✅ Import: parsed. Seen as: guid.
@@ -4597,7 +5293,7 @@ element! {
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: RectCalloutHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … 3.0].
@@ -4605,7 +5301,7 @@ element! {
         /// `@initState`: State shown when the slide starts → `initial_state` (kept only when the state was imported)
         ///
         /// ✅ Import: mapped. Seen as: empty, token.
-        init_state: String = "initState",
+        init_state: RectCalloutInitState = "initState",
         /// `@name`: Object name → `name`.
         ///
         /// ✅ Import: mapped. Seen as: text.
@@ -4621,7 +5317,7 @@ element! {
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        shdw: String = "shdw",
+        shdw: RectCalloutShdw = "shdw",
         /// `@showV`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -4649,7 +5345,7 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: RectCalloutVertAlign = "vertAlign",
         /// `@vertexSet`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -4657,7 +5353,7 @@ element! {
         /// `@wrap`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: RectCalloutWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
         /// ✅ Import: parsed. Seen as: int [0.0 … 28.0].
@@ -4670,7 +5366,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `bG`, `bg`.
+    /// Inside: `bG`, `bg`, `btnBg`.
     Reflection = "reflection" {
         /// `@type`: ❓ Not studied yet.
         ///
@@ -4684,7 +5380,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`, `video`.
+    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `turnPath`, `video`.
     Resize = "resize" {
         /// `@fontNm`: ❓ Not studied yet.
         ///
@@ -4840,6 +5536,20 @@ token_enum! {
 }
 
 token_enum! {
+    /// The values of `<roundRect>`'s `@defHorzOvr`.
+    RoundRectDefHorzOvr {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
     /// The values of `<roundRect>`'s `@editCtx`.
     RoundRectEditCtx {
         /// `Normal`: ❓ Not studied yet.
@@ -4912,6 +5622,20 @@ token_enum! {
 }
 
 token_enum! {
+    /// The values of `<roundRect>`'s `@scrollbar`.
+    RoundRectScrollbar {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
     /// The values of `<roundRect>`'s `@shdw`.
     RoundRectShdw {
         /// `false`: ❓ Not studied yet.
@@ -4976,7 +5700,7 @@ element! {
         auto_fit: RoundRectAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: float [1.3333333 … 1.3333333].
+        /// ❓ Import: ignored. Seen as: float [1.3333333 … 1.3333334].
         built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
@@ -4985,7 +5709,7 @@ element! {
         /// `@defHorzOvr`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        def_horz_ovr: String = "defHorzOvr",
+        def_horz_ovr: RoundRectDefHorzOvr = "defHorzOvr",
         /// `@editCtx`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -5053,7 +5777,7 @@ element! {
         /// `@scrollbar`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        scrollbar: String = "scrollbar",
+        scrollbar: RoundRectScrollbar = "scrollbar",
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
@@ -5136,6 +5860,20 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         C = "c",
+    }
+}
+
+token_enum! {
+    /// The values of `<roundRectCallout>`'s `@shdw`.
+    RoundRectCalloutShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
     }
 }
 
@@ -5239,7 +5977,7 @@ element! {
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        shdw: String = "shdw",
+        shdw: RoundRectCalloutShdw = "shdw",
         /// `@showV`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -5354,14 +6092,18 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         Accent3 = "accent3",
-        /// `custom1`: Palette slot.
-        ///
-        /// ✅ Import: mapped.
-        Custom1 = "custom1",
         /// `dk2`: Palette slot.
         ///
         /// ✅ Import: mapped.
         Dk2 = "dk2",
+        /// `custom1`: Palette slot.
+        ///
+        /// ✅ Import: mapped.
+        Custom1 = "custom1",
+        /// `lt2`: Palette slot.
+        ///
+        /// ✅ Import: mapped.
+        Lt2 = "lt2",
         /// `hlink`: Palette slot.
         ///
         /// ✅ Import: mapped.
@@ -5374,14 +6116,18 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         Accent6 = "accent6",
-        /// `lt2`: Palette slot.
-        ///
-        /// ✅ Import: mapped.
-        Lt2 = "lt2",
         /// `correct`: Palette slot.
         ///
         /// ✅ Import: mapped.
         Correct = "correct",
+        /// `custom2`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Custom2 = "custom2",
+        /// `incorrect`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Incorrect = "incorrect",
     }
 }
 
@@ -5420,7 +6166,7 @@ element! {
     ///
     /// Inside: `bankSld`, `charShapeState`, `checkShapeState`, `feedBackLayer`, `layout`, `master`, `radioShapeState`, `sld`, `sldLayer`, `state`.
     ///
-    /// Holds: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `line`, `linePath`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `sound`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `tts`, `turnPath`, `video`.
+    /// Holds: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ShapeLst = "shapeLst" {
     }
 }
@@ -5464,6 +6210,28 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         Normal = "Normal",
+    }
+}
+
+token_enum! {
+    /// The values of `<slider>`'s `@style`.
+    SliderStyle {
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+        /// `style7`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style7 = "style7",
+        /// `style4`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style4 = "style4",
+        /// `style5`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Style5 = "style5",
     }
 }
 
@@ -5543,7 +6311,7 @@ element! {
         /// `@style`: Editor style preset.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        style: String = "style",
+        style: SliderStyle = "style",
         /// `@textDir`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -5643,12 +6411,716 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@autoFit`.
+    SnipDiagCornerAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+        /// `resize`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Resize = "resize",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@defHorzAlign`.
+    SnipDiagCornerDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@defHorzOvr`.
+    SnipDiagCornerDefHorzOvr {
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@horzAlign`.
+    SnipDiagCornerHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        L = "l",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@initState`.
+    SnipDiagCornerInitState {
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Normal = "Normal",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@scrollOverflow`.
+    SnipDiagCornerScrollOverflow {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@shdw`.
+    SnipDiagCornerShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@vertAlign`.
+    SnipDiagCornerVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `t`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        T = "t",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipDiagCorner>`'s `@wrap`.
+    SnipDiagCornerWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
+element! {
+    /// `<snipDiagCorner>`: Rectangle with two opposite corners cut (`snip2DiagRect`) → `shape`.
+    ///
+    /// ✅ Import: mapped.
+    ///
+    /// Inside: `prstGeom`, `shapeLst`.
+    ///
+    /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    SnipDiagCorner = "snipDiagCorner" {
+        /// `@acc`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        acc: Flag = "acc",
+        /// `@autoFit`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        auto_fit: SnipDiagCornerAutoFit = "autoFit",
+        /// `@defHorzAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        def_horz_align: SnipDiagCornerDefHorzAlign = "defHorzAlign",
+        /// `@defHorzOvr`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        def_horz_ovr: SnipDiagCornerDefHorzOvr = "defHorzOvr",
+        /// `@editCtx`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        edit_ctx: String = "editCtx",
+        /// `@g`: Object id; links triggers, groups, motion paths and states to the object.
+        ///
+        /// ✅ Import: parsed. Seen as: guid.
+        g: Guid = "g",
+        /// `@handCur`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        hand_cur: Flag = "handCur",
+        /// `@horzAlign`: Text alignment used when the paragraphs and their text style set none.
+        ///
+        /// ✅ Import: mapped. Seen as: token.
+        horz_align: SnipDiagCornerHorzAlign = "horzAlign",
+        /// `@id`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … 3.0].
+        id: Num = "id",
+        /// `@initState`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: empty, token.
+        init_state: SnipDiagCornerInitState = "initState",
+        /// `@l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [0.0 … 0.0].
+        l: Num = "l",
+        /// `@name`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: text.
+        name: String = "name",
+        /// `@r`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: float [0.074257426 … 0.16666667].
+        r: Num = "r",
+        /// `@rot`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … -1.0].
+        rot: Num = "rot",
+        /// `@rtl`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        rtl: Flag = "rtl",
+        /// `@scrollOverflow`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool, token.
+        scroll_overflow: SnipDiagCornerScrollOverflow = "scrollOverflow",
+        /// `@shdw`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool, token.
+        shdw: SnipDiagCornerShdw = "shdw",
+        /// `@state`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [98311.0 … 107271.0].
+        state: Num = "state",
+        /// `@textDir`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        text_dir: String = "textDir",
+        /// `@timeManagerVisibilityLocked`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
+        /// `@typeName`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: empty, token.
+        type_name: String = "typeName",
+        /// `@verG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: guid.
+        ver_g: Guid = "verG",
+        /// `@vertAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        vert_align: SnipDiagCornerVertAlign = "vertAlign",
+        /// `@vertexSet`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        vertex_set: Flag = "vertexSet",
+        /// `@wrap`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: bool, token.
+        wrap: SnipDiagCornerWrap = "wrap",
+        /// `@zOrder`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [0.0 … 13.0].
+        z_order: Num = "zOrder",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSameSideCorner>`'s `@autoFit`.
+    SnipSameSideCornerAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSameSideCorner>`'s `@editCtx`.
+    SnipSameSideCornerEditCtx {
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Normal = "Normal",
+        /// `Disabled`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Disabled = "Disabled",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSameSideCorner>`'s `@initState`.
+    SnipSameSideCornerInitState {
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Disabled`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Disabled = "Disabled",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSameSideCorner>`'s `@shdw`.
+    SnipSameSideCornerShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSameSideCorner>`'s `@vertAlign`.
+    SnipSameSideCornerVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSameSideCorner>`'s `@wrap`.
+    SnipSameSideCornerWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
+element! {
+    /// `<snipSameSideCorner>`: Rectangle with two corners on one side cut (`snip2SameRect`) → `shape`.
+    ///
+    /// ✅ Import: mapped.
+    ///
+    /// Inside: `prstGeom`, `shapeLst`.
+    ///
+    /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    SnipSameSideCorner = "snipSameSideCorner" {
+        /// `@acc`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        acc: Flag = "acc",
+        /// `@autoFit`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        auto_fit: SnipSameSideCornerAutoFit = "autoFit",
+        /// `@defHorzAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        def_horz_align: String = "defHorzAlign",
+        /// `@editCtx`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        edit_ctx: SnipSameSideCornerEditCtx = "editCtx",
+        /// `@g`: Object id; links triggers, groups, motion paths and states to the object.
+        ///
+        /// ✅ Import: parsed. Seen as: guid.
+        g: Guid = "g",
+        /// `@handCur`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        hand_cur: Flag = "handCur",
+        /// `@horzAlign`: Text alignment used when the paragraphs and their text style set none.
+        ///
+        /// ✅ Import: mapped. Seen as: token.
+        horz_align: String = "horzAlign",
+        /// `@id`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … 3.0].
+        id: Num = "id",
+        /// `@initState`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: empty, token.
+        init_state: SnipSameSideCornerInitState = "initState",
+        /// `@l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [0.0 … 0.0].
+        l: Num = "l",
+        /// `@name`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: text.
+        name: String = "name",
+        /// `@r`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: float [0.16666667 … 0.16666667].
+        r: Num = "r",
+        /// `@rot`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … -1.0].
+        rot: Num = "rot",
+        /// `@rtl`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        rtl: Flag = "rtl",
+        /// `@scrollOverflow`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        scroll_overflow: Flag = "scrollOverflow",
+        /// `@shdw`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool, token.
+        shdw: SnipSameSideCornerShdw = "shdw",
+        /// `@state`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [98311.0 … 107303.0].
+        state: Num = "state",
+        /// `@textDir`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        text_dir: String = "textDir",
+        /// `@timeManagerVisibilityLocked`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
+        /// `@typeName`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: empty, text.
+        type_name: String = "typeName",
+        /// `@verG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: guid.
+        ver_g: Guid = "verG",
+        /// `@vertAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        vert_align: SnipSameSideCornerVertAlign = "vertAlign",
+        /// `@vertexSet`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        vertex_set: Flag = "vertexSet",
+        /// `@wrap`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: bool, token.
+        wrap: SnipSameSideCornerWrap = "wrap",
+        /// `@zOrder`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [0.0 … 19.0].
+        z_order: Num = "zOrder",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@autoFit`.
+    SnipSingleCornerAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@defHorzAlign`.
+    SnipSingleCornerDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@defHorzOvr`.
+    SnipSingleCornerDefHorzOvr {
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@horzAlign`.
+    SnipSingleCornerHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@initState`.
+    SnipSingleCornerInitState {
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Normal = "Normal",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@scrollOverflow`.
+    SnipSingleCornerScrollOverflow {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@shdw`.
+    SnipSingleCornerShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@vertAlign`.
+    SnipSingleCornerVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `t`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        T = "t",
+    }
+}
+
+token_enum! {
+    /// The values of `<snipSingleCorner>`'s `@wrap`.
+    SnipSingleCornerWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
+element! {
+    /// `<snipSingleCorner>`: Rectangle with one corner cut (`snip1Rect`) → `shape`.
+    ///
+    /// ✅ Import: mapped.
+    ///
+    /// Inside: `prstGeom`, `shapeLst`.
+    ///
+    /// Holds: `alt`, `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    SnipSingleCorner = "snipSingleCorner" {
+        /// `@acc`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        acc: Flag = "acc",
+        /// `@autoFit`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        auto_fit: SnipSingleCornerAutoFit = "autoFit",
+        /// `@corner`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [0.07730658 … 0.32142857].
+        corner: Num = "corner",
+        /// `@defHorzAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        def_horz_align: SnipSingleCornerDefHorzAlign = "defHorzAlign",
+        /// `@defHorzOvr`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        def_horz_ovr: SnipSingleCornerDefHorzOvr = "defHorzOvr",
+        /// `@editCtx`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        edit_ctx: String = "editCtx",
+        /// `@g`: Object id; links triggers, groups, motion paths and states to the object.
+        ///
+        /// ✅ Import: parsed. Seen as: guid.
+        g: Guid = "g",
+        /// `@handCur`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        hand_cur: Flag = "handCur",
+        /// `@horzAlign`: Text alignment used when the paragraphs and their text style set none.
+        ///
+        /// ✅ Import: mapped. Seen as: token.
+        horz_align: SnipSingleCornerHorzAlign = "horzAlign",
+        /// `@id`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … 7.0].
+        id: Num = "id",
+        /// `@initState`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: empty, token.
+        init_state: SnipSingleCornerInitState = "initState",
+        /// `@name`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: text.
+        name: String = "name",
+        /// `@parentG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: guid.
+        parent_g: Guid = "parentG",
+        /// `@rot`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … 180.0].
+        rot: Num = "rot",
+        /// `@rtl`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        rtl: Flag = "rtl",
+        /// `@scrollOverflow`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool, token.
+        scroll_overflow: SnipSingleCornerScrollOverflow = "scrollOverflow",
+        /// `@shdw`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool, token.
+        shdw: SnipSingleCornerShdw = "shdw",
+        /// `@state`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [74503.0 … 107271.0].
+        state: Num = "state",
+        /// `@textDir`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        text_dir: String = "textDir",
+        /// `@timeManagerVisibilityLocked`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
+        /// `@typeName`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: empty, text, token.
+        type_name: String = "typeName",
+        /// `@verG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: guid.
+        ver_g: Guid = "verG",
+        /// `@vertAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        vert_align: SnipSingleCornerVertAlign = "vertAlign",
+        /// `@vertexSet`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        vertex_set: Flag = "vertexSet",
+        /// `@wrap`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: bool, token.
+        wrap: SnipSingleCornerWrap = "wrap",
+        /// `@zOrder`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [0.0 … 22.0].
+        z_order: Num = "zOrder",
+    }
+}
+
 element! {
     /// `<softEdge>`: ❓ Not studied yet.
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `bG`, `bg`.
+    /// Inside: `bG`, `bg`, `btnBg`.
     SoftEdge = "softEdge" {
         /// `@spread`: ❓ Not studied yet.
         ///
@@ -5802,7 +7274,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `accent1`, `accent2`, `accent3`, `accent4`, `accent5`, `accent6`, `clr`, `control1`, `correct`, `custom1`, `custom2`, `dk1`, `dk2`, `fillColor`, `folHlink`, `foreClr`, `hlink`, `incorrect`, `lt1`, `lt2`, `themeColor`, `themecolor`.
+    /// Inside: `accent1`, `accent2`, `accent3`, `accent4`, `accent5`, `accent6`, `clr`, `control1`, `correct`, `custom1`, `custom2`, `dk1`, `dk2`, `fC`, `fillColor`, `folHlink`, `foreClr`, `foreCol`, `hlink`, `incorrect`, `lt1`, `lt2`, `themeColor`, `themecolor`.
     SrgbClr = "srgbClr" {
         /// `@state`: Colour picker state.
         ///
@@ -5816,6 +7288,90 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: color, empty, float, int, token [0.0 … 3.43e+50].
         val: String = "val",
+    }
+}
+
+token_enum! {
+    /// The values of `<star>`'s `@autoFit`.
+    StarAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<star>`'s `@defHorzAlign`.
+    StarDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<star>`'s `@horzAlign`.
+    StarHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<star>`'s `@shdw`.
+    StarShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<star>`'s `@vertAlign`.
+    StarVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<star>`'s `@wrap`.
+    StarWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
     }
 }
 
@@ -5835,11 +7391,11 @@ element! {
         /// `@autoFit`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: StarAutoFit = "autoFit",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        def_horz_align: String = "defHorzAlign",
+        def_horz_align: StarDefHorzAlign = "defHorzAlign",
         /// `@editCtx`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: text, token.
@@ -5855,7 +7411,7 @@ element! {
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: StarHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … 4.0].
@@ -5891,7 +7447,7 @@ element! {
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        shdw: String = "shdw",
+        shdw: StarShdw = "shdw",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
         /// 🟡 Import: mapped. Seen as: int [74503.0 … 107271.0].
@@ -5915,7 +7471,7 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: StarVertAlign = "vertAlign",
         /// `@vertexSet`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -5923,7 +7479,7 @@ element! {
         /// `@wrap`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: StarWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
         /// ✅ Import: parsed. Seen as: int [0.0 … 29.0].
@@ -5995,6 +7551,96 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<svgimage>`'s `@initState`.
+    SvgimageInitState {
+        /// ``: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Empty = "",
+        /// `Normal`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Normal = "Normal",
+    }
+}
+
+element! {
+    /// `<svgimage>`: An SVG picture placed on the slide → `image` (the file through the media library)
+    ///
+    /// ✅ Import: mapped.
+    ///
+    /// Inside: `shapeLst`.
+    ///
+    /// Holds: `animEffect`, `bG`, `childLst`, `dialData`, `hLink`, `langAltText`, `langText`, `loc`, `propBag`, `sldSz`, `stateLst`, `tmCtxLst`, `tmProps`, `trigLst`.
+    Svgimage = "svgimage" {
+        /// `@acc`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        acc: Flag = "acc",
+        /// `@assetG`: The picture's media library asset.
+        ///
+        /// ✅ Import: mapped. Seen as: guid.
+        asset_g: Guid = "assetG",
+        /// `@editCtx`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        edit_ctx: String = "editCtx",
+        /// `@g`: Object id; links triggers, groups, motion paths and states to the object.
+        ///
+        /// ✅ Import: parsed. Seen as: guid.
+        g: Guid = "g",
+        /// `@handCur`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        hand_cur: Flag = "handCur",
+        /// `@id`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … 4.0].
+        id: Num = "id",
+        /// `@initState`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: empty, token.
+        init_state: SvgimageInitState = "initState",
+        /// `@name`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: text, token.
+        name: String = "name",
+        /// `@parentG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: guid.
+        parent_g: Guid = "parentG",
+        /// `@rot`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … -1.0].
+        rot: Num = "rot",
+        /// `@state`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [73799.0 … 107351.0].
+        state: Num = "state",
+        /// `@timeManagerVisibilityLocked`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
+        /// `@typeName`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: empty, text, token.
+        type_name: String = "typeName",
+        /// `@useFileName`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        use_file_name: Flag = "useFileName",
+        /// `@verG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: guid.
+        ver_g: Guid = "verG",
+        /// `@zOrder`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [0.0 … 8.0].
+        z_order: Num = "zOrder",
+    }
+}
+
 element! {
     /// `<sz>`: Size: project setting 15 → `slide_size`.
     ///
@@ -6008,7 +7654,7 @@ element! {
         h: Num = "h",
         /// `@w`: Width in pixels.
         ///
-        /// ✅ Import: mapped. Seen as: int [0.0 … 1920.0].
+        /// ✅ Import: mapped. Seen as: int [0.0 … 1921.0].
         w: Num = "w",
     }
 }
@@ -6236,7 +7882,7 @@ element! {
     ///
     /// Text: Escaped XML document. (✅)
     ///
-    /// Inside: `btn`, `btnPh`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `feedBackBtn`, `feedbackTextBox`, `importedVector`, `intrFreeChoice`, `line`, `linePath`, `origRoundRectCallout`, `oval`, `p`, `pentagonArrow`, `ph`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `state`, `textBox`, `textEntry`.
+    /// Inside: `btn`, `btnPh`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `feedBackBtn`, `feedbackTextBox`, `importedVector`, `intrFreeChoice`, `intrTitleTextBox`, `line`, `linePath`, `origRoundRectCallout`, `oval`, `p`, `pentagonArrow`, `ph`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `state`, `textBox`, `textEntry`.
     Text = "text" {
     }
 }
@@ -6378,17 +8024,17 @@ token_enum! {
 token_enum! {
     /// The values of `<textBox>`'s `@wrap`.
     TextBoxWrap {
-        /// `true`: ❓ Not studied yet.
+        /// `true`: Lines wrap.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         True = "true",
-        /// `none`: ❓ Not studied yet.
+        /// `none`: One line, unless the box grows to fit its text (`autoFit` `resize`)
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `false`: ❓ Not studied yet.
+        /// `false`: Each paragraph stays on one line.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         False = "false",
     }
 }
@@ -6412,7 +8058,7 @@ element! {
         auto_fit: TextBoxAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: float [1.3333333 … 1.3333333].
+        /// ❓ Import: ignored. Seen as: float [1.3333333 … 1.3333334].
         built_in_default_text_scale_factor: Num = "builtInDefaultTextScaleFactor",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
@@ -6480,7 +8126,7 @@ element! {
         shdw: TextBoxShdw = "shdw",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
-        /// 🟡 Import: mapped. Seen as: int [74503.0 … 123399.0].
+        /// 🟡 Import: mapped. Seen as: int [74247.0 … 123399.0].
         state: Num = "state",
         /// `@textDir`: ❓ Not studied yet.
         ///
@@ -6502,14 +8148,28 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: token.
         vert_align: TextBoxVertAlign = "vertAlign",
-        /// `@wrap`: ❓ Not studied yet.
+        /// `@wrap`: Whether lines wrap: `true` wraps, `false` does not, `none` does not unless `autoFit` is `resize`.
         ///
-        /// ❓ Import: ignored. Seen as: bool, token.
+        /// 🟡 Import: mapped. Seen as: bool, token.
         wrap: TextBoxWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
         /// ✅ Import: parsed. Seen as: int [0.0 … 71.0].
         z_order: Num = "zOrder",
+    }
+}
+
+token_enum! {
+    /// The values of `<textEntry>`'s `@vertAlign`.
+    TextEntryVertAlign {
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
     }
 }
 
@@ -6625,7 +8285,7 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: TextEntryVertAlign = "vertAlign",
         /// `@wrap`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -6893,6 +8553,104 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<triangle>`'s `@autoFit`.
+    TriangleAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<triangle>`'s `@defHorzAlign`.
+    TriangleDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<triangle>`'s `@horzAlign`.
+    TriangleHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<triangle>`'s `@scrollOverflow`.
+    TriangleScrollOverflow {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<triangle>`'s `@shdw`.
+    TriangleShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<triangle>`'s `@vertAlign`.
+    TriangleVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<triangle>`'s `@wrap`.
+    TriangleWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
 element! {
     /// `<triangle>`: Basic shape; the element name names the DrawingML preset → `shape`.
     ///
@@ -6900,7 +8658,7 @@ element! {
     ///
     /// Inside: `prstGeom`, `shapeLst`.
     ///
-    /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `fmtText`, `hLink`, `hLinkLst`, `loc`, `margins`, `parLst`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `fmtText`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     Triangle = "triangle" {
         /// `@acc`: ❓ Not studied yet.
         ///
@@ -6909,11 +8667,11 @@ element! {
         /// `@autoFit`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        auto_fit: String = "autoFit",
+        auto_fit: TriangleAutoFit = "autoFit",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        def_horz_align: String = "defHorzAlign",
+        def_horz_align: TriangleDefHorzAlign = "defHorzAlign",
         /// `@editCtx`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -6929,7 +8687,7 @@ element! {
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: TriangleHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
         /// 🟡 Import: ignored. Seen as: int [1.0 … 1.0].
@@ -6948,19 +8706,23 @@ element! {
         parent_g: Guid = "parentG",
         /// `@rot`: Rotation in degrees → `rotation`.
         ///
-        /// ✅ Import: mapped. Seen as: int [180.0 … 180.0].
+        /// ✅ Import: mapped. Seen as: int [-1.0 … 180.0].
         rot: Num = "rot",
         /// `@rtl`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
         rtl: Flag = "rtl",
+        /// `@scrollOverflow`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool, token.
+        scroll_overflow: TriangleScrollOverflow = "scrollOverflow",
         /// `@shdw`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
-        shdw: Flag = "shdw",
+        /// ❓ Import: ignored. Seen as: bool, token.
+        shdw: TriangleShdw = "shdw",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
-        /// 🟡 Import: mapped. Seen as: int [107271.0 … 107271.0].
+        /// 🟡 Import: mapped. Seen as: int [106759.0 … 107271.0].
         state: Num = "state",
         /// `@textDir`: ❓ Not studied yet.
         ///
@@ -6985,15 +8747,15 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: TriangleVertAlign = "vertAlign",
         /// `@vertexSet`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
         vertex_set: Flag = "vertexSet",
         /// `@wrap`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
-        wrap: Flag = "wrap",
+        /// ❓ Import: ignored. Seen as: bool, token.
+        wrap: TriangleWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
         /// ✅ Import: parsed. Seen as: int [1.0 … 1.0].
@@ -7008,7 +8770,7 @@ element! {
     ///
     /// Inside: `shapeLst`.
     ///
-    /// Holds: `animEffect`, `bG`, `childLst`, `dialData`, `hLink`, `loc`, `propBag`, `sldSz`, `sndProps`, `stateLst`, `tmCtxLst`, `tmProps`, `trigLst`, `ttsPrps`.
+    /// Holds: `animEffect`, `bG`, `childLst`, `dialData`, `hLink`, `langAltText`, `langText`, `loc`, `propBag`, `sldSz`, `sndProps`, `stateLst`, `tmCtxLst`, `tmProps`, `trigLst`, `ttsPrps`.
     Tts = "tts" {
         /// `@acc`: ❓ Not studied yet.
         ///
@@ -7032,7 +8794,7 @@ element! {
         hand_cur: Flag = "handCur",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
-        /// 🟡 Import: ignored. Seen as: int [1.0 … 1.0].
+        /// 🟡 Import: ignored. Seen as: int [-1.0 … 1.0].
         id: Num = "id",
         /// `@initState`: State shown when the slide starts → `initial_state` (kept only when the state was imported)
         ///
@@ -7056,7 +8818,7 @@ element! {
         time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
         /// `@typeName`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: empty.
+        /// ❓ Import: ignored. Seen as: empty, text.
         type_name: String = "typeName",
         /// `@verG`: Version GUID, changes on every save.
         ///
@@ -7064,7 +8826,7 @@ element! {
         ver_g: Guid = "verG",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
-        /// ✅ Import: parsed. Seen as: int [0.0 … 1.0].
+        /// ✅ Import: parsed. Seen as: int [0.0 … 10.0].
         z_order: Num = "zOrder",
     }
 }
@@ -7181,6 +8943,76 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<video>`'s `@codec`.
+    VideoCodec {
+        /// `h264`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        H264 = "h264",
+        /// `unk`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Unk = "unk",
+    }
+}
+
+token_enum! {
+    /// The values of `<video>`'s `@horzAlign`.
+    VideoHorzAlign {
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        L = "l",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<video>`'s `@shdw`.
+    VideoShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<video>`'s `@vertAlign`.
+    VideoVertAlign {
+        /// `t`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        T = "t",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<video>`'s `@wrap`.
+    VideoWrap {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
 element! {
     /// `<video>`: Video → `video` (autoplay); the census also merges trigger `data/video` entries here.
     ///
@@ -7188,7 +9020,7 @@ element! {
     ///
     /// Inside: `data`, `mediaLst`, `shapeLst`.
     ///
-    /// Holds: `animEffect`, `bG`, `bounds`, `checksum`, `childLst`, `dialData`, `embed`, `encPkg`, `extTmLst`, `fmtText`, `hLink`, `loc`, `md5Checksum`, `movie`, `parLst`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`, `url`, `userState`.
+    /// Holds: `animEffect`, `bG`, `bounds`, `checksum`, `childLst`, `dialData`, `embed`, `encPkg`, `extTmLst`, `fmtText`, `hLink`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `md5Checksum`, `movie`, `parLst`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`, `url`, `userState`.
     Video = "video" {
         /// `@acc`: ❓ Not studied yet.
         ///
@@ -7220,7 +9052,7 @@ element! {
         brwsr_disp_mode: String = "brwsrDispMode",
         /// `@bytes`: File size.
         ///
-        /// 🟡 Import: ignored. Seen as: int [265135.0 … 16457616.0].
+        /// 🟡 Import: ignored. Seen as: int [265135.0 … 37165688.0].
         bytes: Num = "bytes",
         /// `@canCopy`: ❓ Not studied yet.
         ///
@@ -7233,7 +9065,7 @@ element! {
         /// `@codec`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        codec: String = "codec",
+        codec: VideoCodec = "codec",
         /// `@compressOnPublish`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -7274,10 +9106,14 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         hand_cur: Flag = "handCur",
+        /// `@hasClosedCaptions`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        has_closed_captions: Flag = "hasClosedCaptions",
         /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        horz_align: String = "horzAlign",
+        horz_align: VideoHorzAlign = "horzAlign",
         /// `@id`: Editor's numeric id, counted per slide.
         ///
         /// 🟡 Import: ignored. Seen as: int [-1.0 … 1.0].
@@ -7308,7 +9144,7 @@ element! {
         name: String = "name",
         /// `@origBytes`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 16457616.0].
+        /// ❓ Import: ignored. Seen as: int [0.0 … 37165688.0].
         orig_bytes: Num = "origBytes",
         /// `@origFile`: ❓ Not studied yet.
         ///
@@ -7342,10 +9178,14 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         rtl: Flag = "rtl",
+        /// `@scrollOverflow`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        scroll_overflow: String = "scrollOverflow",
         /// `@shdw`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        shdw: String = "shdw",
+        shdw: VideoShdw = "shdw",
         /// `@showCtrls`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
@@ -7360,7 +9200,7 @@ element! {
         src_g: Guid = "srcG",
         /// `@state`: Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown.
         ///
-        /// 🟡 Import: mapped. Seen as: int [107079.0 … 107335.0].
+        /// 🟡 Import: mapped. Seen as: int [107079.0 … 107351.0].
         state: Num = "state",
         /// `@textDir`: ❓ Not studied yet.
         ///
@@ -7397,7 +9237,7 @@ element! {
         /// `@vertAlign`: Vertical text alignment.
         ///
         /// ✅ Import: mapped. Seen as: token.
-        vert_align: String = "vertAlign",
+        vert_align: VideoVertAlign = "vertAlign",
         /// `@vidDispMode`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -7417,11 +9257,25 @@ element! {
         /// `@wrap`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool, token.
-        wrap: String = "wrap",
+        wrap: VideoWrap = "wrap",
         /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
         /// ✅ Import: parsed. Seen as: int [0.0 … 3.0].
         z_order: Num = "zOrder",
+    }
+}
+
+token_enum! {
+    /// The values of `<voice>`'s `@gender`.
+    VoiceGender {
+        /// `Female`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Female = "Female",
+        /// `Male`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Male = "Male",
     }
 }
 
@@ -7430,12 +9284,12 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `ttsPrps`.
+    /// Inside: `ttsProps`, `ttsPrps`.
     Voice = "voice" {
         /// `@gender`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
-        gender: String = "gender",
+        gender: VoiceGender = "gender",
         /// `@id`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: token.
@@ -7448,6 +9302,10 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: text, token.
         lang_name: String = "langName",
+        /// `@recordedEngine`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        recorded_engine: String = "recordedEngine",
         /// `@voiceName`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: text, token.

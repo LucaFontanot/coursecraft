@@ -857,7 +857,7 @@ fn story_files(folder: std::path::PathBuf) -> Result<Vec<std::path::PathBuf>, St
 fn story_schema(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut folder: Option<std::path::PathBuf> = None;
     let mut out = std::path::PathBuf::from("docs/formats/story/schema");
-    let mut min_files: u32 = 3;
+    let mut min_files: u32 = 1;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "-o" | "--out" => out = args.next().ok_or("-o needs a folder")?.into(),

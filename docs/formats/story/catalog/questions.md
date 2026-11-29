@@ -25,23 +25,23 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `bankLst`
 
-28 uses in 28 projects, in `story`; parents `quizMgr`.
+29 uses in 29 projects, in `story`; parents `quizMgr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Question banks → `banks` (one per bank with questions) | ✅ | mapped |
+| (element) | 29 (29) |  | Question banks → `banks` (one per bank with questions) | ✅ | mapped |
 
 ### `bankProps`
 
-27 uses in 27 projects, in `story`; parents `scene`.
+28 uses in 28 projects, in `story`; parents `scene`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 27 (27) |  |  | ❓ | ignored |
-| `@g` | 27 (27) | guid |  | ❓ | ignored |
-| `@include` | 27 (27) | int [-1.0 … -1.0] |  | ❓ | ignored |
-| `@rand` | 27 (27) | bool |  | ❓ | ignored |
-| `@verG` | 27 (27) | guid |  | ❓ | ignored |
+| (element) | 28 (28) |  |  | ❓ | ignored |
+| `@g` | 28 (28) | guid |  | ❓ | ignored |
+| `@include` | 28 (28) | int [-1.0 … -1.0] |  | ❓ | ignored |
+| `@rand` | 28 (28) | bool |  | ❓ | ignored |
+| `@verG` | 28 (28) | guid |  | ❓ | ignored |
 
 ### `bankSld`
 
@@ -88,30 +88,31 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `btnBg`
 
-2220 uses in 4 projects, in `sld`; parents `radio`, `checkBox`.
+2442 uses in 5 projects, in `sld`; parents `radio`, `checkBox`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2220 (4) |  |  | ❓ | ignored |
-| `@clrSchmOvr` | 370 (4) | token |  | ❓ | ignored |
-| `@penAlign` | 370 (4) | token |  | ❓ | ignored |
-| `@qsG` | 367 (4) | guid |  | ❓ | ignored |
+| (element) | 2442 (5) |  |  | ❓ | ignored |
+| `@clrSchmOvr` | 416 (5) | token |  | ❓ | ignored |
+| `@penAlign` | 416 (5) | token |  | ❓ | ignored |
+| `@qsG` | 397 (5) | guid |  | ❓ | ignored |
+| `@shine` | 16 (1) | bool |  | ❓ | ignored |
 
 ### `choices`
 
-34 uses in 8 projects, in `sld`; parents `freePickOneIntr`, `dragDropIntr`, `rsltsIntr`, `freePickManyIntr`.
+42 uses in 9 projects, in `sld`; parents `freePickOneIntr`, `dragDropIntr`, `rsltsIntr`, `freePickManyIntr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 34 (8) |  | Choices of a freeform question | 🟡 | ignored |
+| (element) | 42 (9) |  | Choices of a freeform question | 🟡 | ignored |
 
 ### `dataLst`
 
-4 uses in 4 projects, in `story`; parents `quiz`.
+5 uses in 5 projects, in `story`; parents `quiz`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
+| (element) | 5 (5) |  |  | ❓ | ignored |
 
 ### `ddProps`
 
@@ -125,60 +126,66 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@retn` | 6 (1) | bool |  | ❓ | ignored |
 | `@snap` | 6 (1) | bool |  | ❓ | ignored |
 | `@snapLoc` | 6 (1) | token |  | ❓ | ignored |
+| `@snapLoc` = `rand` | 4 (1) |  |  | ❓ | ignored |
+| `@snapLoc` = `free` | 2 (1) |  |  | ❓ | ignored |
 | `@snapX` | 6 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@snapY` | 6 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `dragDrop`
 
-4 uses in 3 projects, in `sld`; parents `dragDropIntr`.
+6 uses in 4 projects, in `sld`; parents `dragDropIntr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (3) |  |  | ❓ | ignored |
-| `@delay` | 4 (3) | bool |  | ❓ | ignored |
-| `@onlyOne` | 4 (3) | bool |  | ❓ | ignored |
-| `@returnMode` | 4 (3) | token |  | ❓ | ignored |
-| `@returnStart` | 4 (3) | bool |  | ❓ | ignored |
-| `@revealDrag` | 4 (3) | bool |  | ❓ | ignored |
-| `@snapLoc` | 4 (3) | token |  | ❓ | ignored |
-| `@snapTarget` | 4 (3) | bool |  | ❓ | ignored |
+| (element) | 6 (4) |  |  | ❓ | ignored |
+| `@delay` | 6 (4) | bool |  | ❓ | ignored |
+| `@onlyOne` | 6 (4) | bool |  | ❓ | ignored |
+| `@returnMode` | 6 (4) | token |  | ❓ | ignored |
+| `@returnStart` | 6 (4) | bool |  | ❓ | ignored |
+| `@revealDrag` | 6 (4) | bool |  | ❓ | ignored |
+| `@snapLoc` | 6 (4) | token |  | ❓ | ignored |
+| `@snapLoc` = `rand` | 4 (3) |  |  | ❓ | ignored |
+| `@snapLoc` = `cntr` | 2 (2) |  |  | ❓ | ignored |
+| `@snapTarget` | 6 (4) | bool |  | ❓ | ignored |
 
 ### `dragDropIntr`
 
-4 uses in 3 projects, in `sld`; parents `shapeLst`.
+6 uses in 4 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (3) |  | Freeform drag-and-drop question; reported, its objects stay on the slide | 🟡 | reported |
-| `@acc` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@allowDrop` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@ansG` | 4 (3) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@autoFit` | 4 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canCopy` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canDel` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@defHorzAlign` | 4 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@editCtx` | 4 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@g` | 4 (3) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@glowType` | 4 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@hScroll` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@handCur` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@horzAlign` | 4 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@id` | 4 (3) | int [1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@initState` | 4 (3) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@name` | 4 (3) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@new` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rot` | 4 (3) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rtl` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@scrollOverflow` | 3 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@shdw` | 4 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@state` | 4 (3) | int [106631.0 … 106631.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@textDir` | 4 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@typeName` | 4 (3) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@verG` | 4 (3) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@vertAlign` | 4 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@wrap` | 4 (3) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@zOrder` | 4 (3) | int [0.0 … 10.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| (element) | 6 (4) |  | Freeform drag-and-drop question; reported, its objects stay on the slide | 🟡 | reported |
+| `@acc` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@allowDrop` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@ansG` | 6 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@autoFit` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@autoFit` = `def` | 5 (4) |  |  | ❓ | ignored |
+| `@autoFit` = `none` | 1 (1) | with `<intrProps>@mediaG`, `<intrProps>@revNav`, `<intrProps>@tryFbG`, `<issues>`, `<langAltText>` |  | ❓ | unreviewed |
+| `@canCopy` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@canDel` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@defHorzAlign` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@editCtx` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@g` | 6 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@glowType` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@hScroll` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@handCur` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@horzAlign` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@id` | 6 (4) | int [1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@initState` | 6 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@name` | 6 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@new` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@rot` | 6 (4) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@rtl` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@scrollOverflow` | 5 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@shdw` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@state` | 6 (4) | int [106631.0 … 110727.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@textDir` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@typeName` | 6 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@verG` | 6 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@vertAlign` | 6 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@wrap` | 6 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@zOrder` | 6 (4) | int [0.0 … 10.0] | Object attributes of a question that is reported | 🟡 | ignored |
 
 ### `excLst`
 
@@ -190,63 +197,79 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `exclQuizLst`
 
-126 uses in 8 projects, in `sld`; parents `intrProps`.
+138 uses in 9 projects, in `sld`; parents `intrProps`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 126 (8) |  |  | ❓ | ignored |
+| (element) | 138 (9) |  |  | ❓ | ignored |
 
 ### `failure`
 
-4 uses in 4 projects, in `sld`; parents `rsltsIntr`.
+5 uses in 5 projects, in `sld`; parents `rsltsIntr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
-| `@g` | 4 (4) | guid |  | ❓ | ignored |
-| `@trigG` | 4 (4) | guid |  | ❓ | ignored |
+| (element) | 5 (5) |  |  | ❓ | ignored |
+| `@g` | 5 (5) | guid |  | ❓ | ignored |
+| `@trigG` | 5 (5) | guid |  | ❓ | ignored |
 
 ### `feedBackBtn`
 
-1830 uses in 3 projects, in `sld`; parents `shapeLst`.
+1908 uses in 4 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1830 (3) |  | Feedback or results button → rounded rectangle `shape` with centred text | ✅ | mapped |
-| `@acc` | 1830 (3) | bool |  | ❓ | ignored |
-| `@autoFit` | 1830 (3) | token |  | ❓ | ignored |
-| `@defHorzAlign` | 1830 (3) | token |  | ❓ | ignored |
-| `@defTxtShdw` | 1830 (3) | bool |  | ❓ | ignored |
-| `@editCtx` | 1830 (3) | token |  | ❓ | ignored |
-| `@editCtx` = `Normal` | 1762 (3) |  |  | ❓ | ignored |
+| (element) | 1908 (4) |  | Feedback or results button → rounded rectangle `shape` with centred text | ✅ | mapped |
+| `@acc` | 1908 (4) | bool |  | ❓ | ignored |
+| `@autoFit` | 1908 (4) | token |  | ❓ | ignored |
+| `@autoFit` = `none` | 1788 (2) |  |  | ❓ | unreviewed |
+| `@autoFit` = `def` | 120 (2) |  |  | ❓ | ignored |
+| `@defHorzAlign` | 1908 (4) | token |  | ❓ | ignored |
+| `@defHorzAlign` = `c` | 1648 (2) |  |  | ❓ | ignored |
+| `@defHorzAlign` = `l` | 260 (3) |  |  | ❓ | ignored |
+| `@defTxtShdw` | 1908 (4) | bool |  | ❓ | ignored |
+| `@editCtx` | 1908 (4) | token |  | ❓ | ignored |
+| `@editCtx` = `Normal` | 1840 (4) |  |  | ❓ | ignored |
 | `@editCtx` = `Disabled` | 68 (1) | with `<ph>`, `<ph>@g`, `<ph>@subType`, `<ph>@type`, `<rndC>` |  | ❓ | ignored |
-| `@g` | 1830 (3) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 1830 (3) | bool |  | ❓ | ignored |
-| `@horzAlign` | 1830 (3) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@id` | 1830 (3) | int [-1.0 … 4.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 1830 (3) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@initState` = `` | 1468 (3) |  | Normal | ✅ | mapped |
-| `@initState` = `Normal` | 294 (3) | with `<ph>`, `<ph>@g`, `<ph>@subType`, `<ph>@type`, `@typeName` | Normal | ✅ | mapped |
+| `@g` | 1908 (4) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 1908 (4) | bool |  | ❓ | ignored |
+| `@horzAlign` | 1908 (4) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@horzAlign` = `c` | 1448 (2) |  |  | ❓ | unreviewed |
+| `@horzAlign` = `not` | 460 (3) | with `<bG>@clrSchmOvr` |  | ❓ | unreviewed |
+| `@id` | 1908 (4) | int [-1.0 … 4.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 1908 (4) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 1533 (4) |  | Normal | ✅ | mapped |
+| `@initState` = `Normal` | 307 (4) | with `<ph>`, `<ph>@g`, `<ph>@subType`, `<ph>@type`, `@typeName` | Normal | ✅ | mapped |
 | `@initState` = `Disabled` | 68 (1) | with `<ph>`, `<ph>@g`, `<ph>@subType`, `<ph>@type`, `<rndC>` | Disabled | ✅ | mapped |
-| `@name` | 1830 (3) | token | Object name → `name` | ✅ | mapped |
-| `@opac` | 362 (3) | int [50.0 … 50.0] |  | ❓ | ignored |
-| `@rot` | 1830 (3) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 1830 (3) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 1830 (3) | bool, token |  | ❓ | ignored |
-| `@shdw` | 1830 (3) | bool, token |  | ❓ | ignored |
-| `@state` | 1830 (3) | int [32775.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@style` | 1830 (3) | token | Editor style preset | ❓ | ignored |
-| `@textDir` | 1830 (3) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 1830 (3) | bool |  | ❓ | ignored |
-| `@txtSet` | 1830 (3) | bool |  | ❓ | ignored |
-| `@type` | 1830 (3) | token | Object sub-kind | ❓ | ignored |
-| `@type` = `con` | 1829 (3) |  |  | ❓ | ignored |
-| `@type` = `try` | 1 (1) | with `<ph>`, `<ph>@g`, `<ph>@subType`, `<ph>@type`, `@initState` |  | ❓ | ignored |
-| `@typeName` | 1830 (3) | empty, text, token |  | ❓ | ignored |
-| `@verG` | 1830 (3) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 1830 (3) | token | Vertical text alignment | ✅ | mapped |
-| `@wrap` | 1830 (3) | bool, token |  | ❓ | ignored |
-| `@zOrder` | 1830 (3) | int [0.0 … 6.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| `@name` | 1908 (4) | token | Object name → `name` | ✅ | mapped |
+| `@opac` | 375 (4) | int [50.0 … 50.0] |  | ❓ | ignored |
+| `@parentG` | 11 (1) | guid |  | ❓ | unreviewed |
+| `@rot` | 1908 (4) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 1908 (4) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 1908 (4) | bool, token |  | ❓ | ignored |
+| `@scrollOverflow` = `true` | 1648 (2) |  |  | ❓ | ignored |
+| `@scrollOverflow` = `none` | 260 (3) |  |  | ❓ | ignored |
+| `@shdw` | 1908 (4) | bool, token |  | ❓ | ignored |
+| `@shdw` = `false` | 1788 (2) |  |  | ❓ | ignored |
+| `@shdw` = `none` | 120 (2) |  |  | ❓ | ignored |
+| `@state` | 1908 (4) | int [32775.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@style` | 1908 (4) | token | Editor style preset | ❓ | ignored |
+| `@textDir` | 1908 (4) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 1908 (4) | bool |  | ❓ | ignored |
+| `@txtSet` | 1908 (4) | bool |  | ❓ | ignored |
+| `@type` | 1908 (4) | token | Object sub-kind | ❓ | ignored |
+| `@type` = `con` | 1894 (4) |  |  | ❓ | ignored |
+| `@type` = `try` | 14 (2) | with `<ph>`, `<ph>@g`, `<ph>@subType`, `<ph>@type`, `@initState` |  | ❓ | ignored |
+| `@typeName` | 1908 (4) | empty, text, token |  | ❓ | ignored |
+| `@verG` | 1908 (4) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 1908 (4) | token | Vertical text alignment | ✅ | mapped |
+| `@vertAlign` = `m` | 1788 (2) |  |  | ❓ | unreviewed |
+| `@vertAlign` = `not` | 120 (2) |  |  | ❓ | unreviewed |
+| `@wrap` | 1908 (4) | bool, token |  | ❓ | ignored |
+| `@wrap` = `true` | 1749 (2) |  |  | ❓ | unreviewed |
+| `@wrap` = `none` | 120 (2) |  |  | ❓ | unreviewed |
+| `@wrap` = `false` | 39 (1) | with `<bG>@clrSchmOvr`, `<bG>@qsG` |  | ❓ | unreviewed |
+| `@zOrder` | 1908 (4) | int [0.0 … 6.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `feedbackTextBox`
 
@@ -274,6 +297,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@rtl` | 590 (4) | bool |  | ❓ | ignored |
 | `@scrollOverflow` | 584 (3) | token |  | ❓ | ignored |
 | `@scrollbar` | 6 (1) | bool, token |  | ❓ | ignored |
+| `@scrollbar` = `none` | 4 (1) | with `<fmtText>`, `<resize>@fontNm`, `@newAutofit`, `@typeName` |  | ❓ | ignored |
+| `@scrollbar` = `false` | 2 (1) | with `<bG>@shine`, `<fmtText>`, `<resize>@fontNm`, `@newAutofit`, `@typeName` |  | ❓ | ignored |
 | `@shdw` | 590 (4) | bool, token |  | ❓ | ignored |
 | `@shdw` = `none` | 588 (4) |  |  | ❓ | ignored |
 | `@shdw` = `false` | 2 (1) | with `<bG>@shine`, `<fmtText>`, `<resize>@fontNm`, `@newAutofit`, `@scrollbar` |  | ❓ | ignored |
@@ -298,175 +323,180 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `freePickManyIntr`
 
-1 uses in 1 projects, in `sld`; parents `shapeLst`.
+2 uses in 2 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  | Freeform pick-one / pick-many question; reported, its objects stay on the slide | 🟡 | reported |
-| `@acc` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@allowDrop` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@ansG` | 1 (1) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@autoFit` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canCopy` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canDel` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@defHorzAlign` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@editCtx` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@g` | 1 (1) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@glowType` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@hScroll` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@handCur` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@horzAlign` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@id` | 1 (1) | int [1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@initState` | 1 (1) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@name` | 1 (1) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@new` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rot` | 1 (1) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rtl` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@scrollOverflow` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@shdw` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@state` | 1 (1) | int [106631.0 … 106631.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@textDir` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@typeName` | 1 (1) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@verG` | 1 (1) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@vertAlign` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@wrap` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@zOrder` | 1 (1) | int [5.0 … 5.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| (element) | 2 (2) |  | Freeform pick-one / pick-many question; reported, its objects stay on the slide | 🟡 | reported |
+| `@acc` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@allowDrop` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@ansG` | 2 (2) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@autoFit` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@builtInDefaultTextScaleFactor` | 1 (1) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
+| `@canCopy` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@canDel` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@defHorzAlign` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@editCtx` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@g` | 2 (2) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@glowType` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@hScroll` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@handCur` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@horzAlign` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@id` | 2 (2) | int [1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@initState` | 2 (2) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@name` | 2 (2) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@new` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@rot` | 2 (2) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@rtl` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@scrollOverflow` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@shdw` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@state` | 2 (2) | int [106631.0 … 110727.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@textDir` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@typeName` | 2 (2) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@verG` | 2 (2) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@vertAlign` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@wrap` | 2 (2) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@zOrder` | 2 (2) | int [5.0 … 9.0] | Object attributes of a question that is reported | 🟡 | ignored |
 
 ### `freePickOneIntr`
 
-25 uses in 4 projects, in `sld`; parents `shapeLst`.
+29 uses in 5 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 25 (4) |  | Freeform pick-one / pick-many question; reported, its objects stay on the slide | 🟡 | reported |
-| `@acc` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@allowDrop` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@ansG` | 25 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@autoFit` | 25 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canCopy` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canDel` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@defHorzAlign` | 25 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@editCtx` | 25 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@g` | 25 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@glowType` | 25 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@hScroll` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@handCur` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@horzAlign` | 25 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@id` | 25 (4) | int [1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@initState` | 25 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@name` | 25 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@new` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| (element) | 29 (5) |  | Freeform pick-one / pick-many question; reported, its objects stay on the slide | 🟡 | reported |
+| `@acc` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@allowDrop` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@ansG` | 29 (5) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@autoFit` | 29 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@canCopy` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@canDel` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@defHorzAlign` | 29 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@editCtx` | 29 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@g` | 29 (5) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@glowType` | 29 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@hScroll` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@handCur` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@horzAlign` | 29 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@id` | 29 (5) | int [1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@initState` | 29 (5) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@name` | 29 (5) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@new` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
 | `@newAutofit` | 1 (1) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rot` | 25 (4) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rtl` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@scrollOverflow` | 3 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@rot` | 29 (5) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@rtl` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@scrollOverflow` | 7 (3) | token | Object attributes of a question that is reported | 🟡 | ignored |
 | `@scrollbar` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@shdw` | 25 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@state` | 25 (4) | int [106631.0 … 106631.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@textDir` | 25 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@typeName` | 25 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@verG` | 25 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@vertAlign` | 25 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@wrap` | 25 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@zOrder` | 25 (4) | int [4.0 … 33.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@shdw` | 29 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@state` | 29 (5) | int [106631.0 … 106631.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@textDir` | 29 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@typeName` | 29 (5) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@verG` | 29 (5) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@vertAlign` | 29 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@wrap` | 29 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@zOrder` | 29 (5) | int [2.0 … 33.0] | Object attributes of a question that is reported | 🟡 | ignored |
 
 ### `intrFreeChoice`
 
-119 uses in 5 projects, in `sld`; parents `choices`.
+148 uses in 6 projects, in `sld`; parents `choices`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 119 (5) |  |  | ❓ | ignored |
-| `@compType` | 119 (5) | token |  | ❓ | ignored |
-| `@g` | 119 (5) | guid |  | ❓ | ignored |
-| `@matchShpG` | 119 (5) | guid |  | ❓ | ignored |
-| `@matchShpMainGrpG` | 119 (5) | guid |  | ❓ | ignored |
-| `@numA` | 119 (5) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@numB` | 119 (5) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@shpG` | 119 (5) | guid |  | ❓ | ignored |
-| `@shpMainGrpG` | 119 (5) | guid |  | ❓ | ignored |
-| `@verG` | 119 (5) | guid |  | ❓ | ignored |
+| (element) | 148 (6) |  |  | ❓ | ignored |
+| `@compType` | 148 (6) | token |  | ❓ | ignored |
+| `@g` | 148 (6) | guid |  | ❓ | ignored |
+| `@matchShpG` | 148 (6) | guid |  | ❓ | ignored |
+| `@matchShpMainGrpG` | 148 (6) | guid |  | ❓ | ignored |
+| `@numA` | 148 (6) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@numB` | 148 (6) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@shpG` | 148 (6) | guid |  | ❓ | ignored |
+| `@shpMainGrpG` | 148 (6) | guid |  | ❓ | ignored |
+| `@verG` | 148 (6) | guid |  | ❓ | ignored |
 
 ### `intrProps`
 
-126 uses in 8 projects, in `sld`; parents `multiChoiceIntr`, `freePickOneIntr`, `dragDropIntr`, `rsltsIntr`, `freePickManyIntr`, `multiRespIntr`.
+138 uses in 9 projects, in `sld`; parents `multiChoiceIntr`, `freePickOneIntr`, `dragDropIntr`, `rsltsIntr`, `trueFalseIntr`, `freePickManyIntr`, … 1 more.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 126 (8) |  | Question settings | ✅ | mapped |
-| `@attempts` | 126 (8) | token | Attempts → `attempts` | ✅ | mapped |
-| `@attempts` = `one` | 125 (8) |  | Attempts | ✅ | mapped |
+| (element) | 138 (9) |  | Question settings | ✅ | mapped |
+| `@attempts` | 138 (9) | token | Attempts → `attempts` | ✅ | mapped |
+| `@attempts` = `one` | 126 (9) |  | Attempts | ✅ | mapped |
+| `@attempts` = `unlimited` | 11 (1) | with `@corFbG`, `@incFbG`, `@revNav`, `@tryFbG`, `@mediaG` |  | ❓ | ignored |
 | `@attempts` = `two` | 1 (1) | with `@corFbG`, `@incFbG`, `@mediaG`, `@revNav`, `@tryFbG` | Two attempts | ✅ | mapped |
-| `@branch` | 126 (8) | token |  | ❓ | ignored |
-| `@corFbG` | 126 (8) | guid | Correct feedback layer → `correct_layer` | ✅ | parsed |
-| `@corPts` | 126 (8) | int [1.0 … 10.0] | Points for a correct answer → `points` | ✅ | mapped |
-| `@defFb` | 126 (8) | bool |  | ❓ | ignored |
-| `@feedbk` | 126 (8) | token | How feedback is given; `choice` gives each choice its own layer | ✅ | mapped |
-| `@feedbk` = `intr` | 41 (6) | with `@corFbG`, `@incFbG` | By question: correct and incorrect layers | ✅ | mapped |
-| `@feedbk` = `none` | 16 (4) | with `@corFbG`, `@incFbG` | No feedback | 🟡 | ignored |
-| `@incFbG` | 126 (8) | guid | Incorrect feedback layer → `incorrect_layer` | ✅ | parsed |
-| `@incPts` | 126 (8) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@intrG` | 126 (8) | guid |  | ❓ | ignored |
-| `@keys` | 126 (8) | token |  | ❓ | ignored |
-| `@max` | 126 (8) | int [10.0 … 10.0] | Most choices selectable | 🟡 | ignored |
-| `@mediaG` | 126 (8) | guid |  | ❓ | ignored |
-| `@nextBtnG` | 126 (8) | guid |  | ❓ | ignored |
-| `@playBk` | 126 (8) | token |  | ❓ | ignored |
-| `@prevBtnG` | 126 (8) | guid |  | ❓ | ignored |
-| `@resultFbG` | 126 (8) | guid |  | ❓ | ignored |
-| `@revNav` | 73 (2) | bool |  | ❓ | ignored |
-| `@reviewFbG` | 126 (8) | guid |  | ❓ | ignored |
-| `@score` | 126 (8) | token |  | ❓ | ignored |
-| `@score` = `intr` | 114 (8) |  |  | ❓ | ignored |
+| `@branch` | 138 (9) | token |  | ❓ | ignored |
+| `@corFbG` | 138 (9) | guid | Correct feedback layer → `correct_layer` | ✅ | parsed |
+| `@corPts` | 138 (9) | int [1.0 … 10.0] | Points for a correct answer → `points` | ✅ | mapped |
+| `@defFb` | 138 (9) | bool |  | ❓ | ignored |
+| `@feedbk` | 138 (9) | token | How feedback is given; `choice` gives each choice its own layer | ✅ | mapped |
+| `@feedbk` = `choice` | 69 (2) | with `@titleBoxG`, `@revNav` |  | ❓ | unreviewed |
+| `@feedbk` = `intr` | 52 (7) | with `@corFbG`, `@incFbG` | By question: correct and incorrect layers | ✅ | mapped |
+| `@feedbk` = `none` | 17 (5) |  | No feedback | 🟡 | ignored |
+| `@incFbG` | 138 (9) | guid | Incorrect feedback layer → `incorrect_layer` | ✅ | parsed |
+| `@incPts` | 138 (9) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@intrG` | 138 (9) | guid |  | ❓ | ignored |
+| `@keys` | 138 (9) | token |  | ❓ | ignored |
+| `@max` | 138 (9) | int [2.0 … 10.0] | Most choices selectable | 🟡 | ignored |
+| `@mediaG` | 138 (9) | guid |  | ❓ | ignored |
+| `@nextBtnG` | 138 (9) | guid |  | ❓ | ignored |
+| `@playBk` | 138 (9) | token |  | ❓ | ignored |
+| `@prevBtnG` | 138 (9) | guid |  | ❓ | ignored |
+| `@resultFbG` | 138 (9) | guid |  | ❓ | ignored |
+| `@revNav` | 85 (3) | bool |  | ❓ | ignored |
+| `@reviewFbG` | 138 (9) | guid |  | ❓ | ignored |
+| `@score` | 138 (9) | token |  | ❓ | ignored |
+| `@score` = `intr` | 126 (9) |  |  | ❓ | ignored |
 | `@score` = `choice` | 12 (1) | with `@corFbG`, `@incFbG` |  | ❓ | ignored |
-| `@showCorFb` | 126 (8) | bool |  | ❓ | ignored |
-| `@showIncFb` | 126 (8) | bool |  | ❓ | ignored |
-| `@showTip` | 126 (8) | bool |  | ❓ | ignored |
-| `@showTryFb` | 126 (8) | bool |  | ❓ | ignored |
-| `@shuffle` | 126 (8) | bool | Shuffle the choices → `shuffle` | ✅ | mapped |
-| `@skip` | 126 (8) | bool |  | ❓ | ignored |
-| `@sndG` | 126 (8) | guid |  | ❓ | ignored |
-| `@subm` | 126 (8) | token |  | ❓ | ignored |
-| `@thankFbG` | 126 (8) | guid |  | ❓ | ignored |
-| `@titleBoxG` | 126 (8) | guid | Prompt text box: stays on the slide as `prompt_object`, its plain text is the `prompt` | ✅ | parsed |
-| `@tryFbG` | 126 (8) | guid | Try-again feedback layer → `try_again_layer` | ✅ | parsed |
+| `@showCorFb` | 138 (9) | bool |  | ❓ | ignored |
+| `@showIncFb` | 138 (9) | bool |  | ❓ | ignored |
+| `@showTip` | 138 (9) | bool |  | ❓ | ignored |
+| `@showTryFb` | 138 (9) | bool |  | ❓ | ignored |
+| `@shuffle` | 138 (9) | bool | Shuffle the choices → `shuffle` | ✅ | mapped |
+| `@skip` | 138 (9) | bool |  | ❓ | ignored |
+| `@sndG` | 138 (9) | guid |  | ❓ | ignored |
+| `@subm` | 138 (9) | token |  | ❓ | ignored |
+| `@thankFbG` | 138 (9) | guid |  | ❓ | ignored |
+| `@titleBoxG` | 138 (9) | guid | Prompt text box: stays on the slide as `prompt_object`, its plain text is the `prompt` | ✅ | parsed |
+| `@tryFbG` | 138 (9) | guid | Try-again feedback layer → `try_again_layer` | ✅ | parsed |
 
 ### `multiChoiceIntr`
 
-91 uses in 4 projects, in `sld`; parents `shapeLst`.
+92 uses in 5 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 91 (4) |  | Multiple choice question → slide `question` (`multiple_choice`, or `multiple_response` with several correct choices) | ✅ | mapped |
-| `@acc` | 91 (4) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@allowDrop` | 91 (4) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@ansG` | 91 (4) | guid | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@autoFit` | 91 (4) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@canCopy` | 91 (4) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@canDel` | 91 (4) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@defHorzAlign` | 91 (4) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@editCtx` | 91 (4) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@g` | 91 (4) | guid | Question id; choices name it in `parentG` | ✅ | parsed |
-| `@hScroll` | 91 (4) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@handCur` | 91 (4) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@horzAlign` | 91 (4) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@id` | 91 (4) | int [-1.0 … -1.0] | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@initState` | 91 (4) | empty | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@name` | 91 (4) | text | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@rot` | 91 (4) | int [-1.0 … -1.0] | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@rtl` | 91 (4) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@scrollOverflow` | 69 (2) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@shdw` | 91 (4) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@state` | 91 (4) | int [106631.0 … 107399.0] | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@textDir` | 91 (4) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 91 (4) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@typeName` | 91 (4) | empty | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@verG` | 91 (4) | guid | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@vertAlign` | 91 (4) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@wrap` | 91 (4) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
-| `@zOrder` | 91 (4) | int [0.0 … 2.0] | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| (element) | 92 (5) |  | Multiple choice question → slide `question` (`multiple_choice`, or `multiple_response` with several correct choices) | ✅ | mapped |
+| `@acc` | 92 (5) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@allowDrop` | 92 (5) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@ansG` | 92 (5) | guid | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@autoFit` | 92 (5) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@canCopy` | 92 (5) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@canDel` | 92 (5) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@defHorzAlign` | 92 (5) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@editCtx` | 92 (5) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@g` | 92 (5) | guid | Question id; choices name it in `parentG` | ✅ | parsed |
+| `@hScroll` | 92 (5) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@handCur` | 92 (5) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@horzAlign` | 92 (5) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@id` | 92 (5) | int [-1.0 … 1.0] | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@initState` | 92 (5) | empty | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@name` | 92 (5) | empty, text | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@rot` | 92 (5) | int [-1.0 … -1.0] | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@rtl` | 92 (5) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@scrollOverflow` | 70 (3) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@shdw` | 92 (5) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@state` | 92 (5) | int [106631.0 … 107399.0] | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@textDir` | 92 (5) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 92 (5) | bool | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@typeName` | 92 (5) | empty | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@verG` | 92 (5) | guid | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@vertAlign` | 92 (5) | token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@wrap` | 92 (5) | bool, token | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
+| `@wrap` = `none` | 91 (4) |  |  | ❓ | unreviewed |
+| `@wrap` = `true` | 1 (1) | with `<intrProps>@corFbG`, `<intrProps>@incFbG`, `<intrProps>@revNav`, `<intrProps>@tryFbG`, `<issues>` |  | ❓ | unreviewed |
+| `@zOrder` | 92 (5) | int [0.0 … 5.0] | Object attributes; the question frame comes from `loc` | 🟡 | ignored |
 
 ### `multiRespIntr`
 
@@ -505,19 +535,19 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `order`
 
-4 uses in 3 projects, in `sld`; parents `dragDrop`.
+6 uses in 4 projects, in `sld`; parents `dragDrop`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (3) |  |  | ❓ | ignored |
+| (element) | 6 (4) |  |  | ❓ | ignored |
 
 ### `questionIdLst`
 
-4 uses in 4 projects, in `story`; parents `quiz`.
+5 uses in 5 projects, in `story`; parents `quiz`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  | Questions the quiz scores; seen empty only. With an empty list and one results slide, questions in other scenes are imported as `practice` (the published quiz scored only the questions in the results slide's scene) | 🟡 | mapped |
+| (element) | 5 (5) |  | Questions the quiz scores; seen empty only. With an empty list and one results slide, questions in other scenes are imported as `practice` (the published quiz scored only the questions in the results slide's scene) | 🟡 | mapped |
 
 ### `questionLst`
 
@@ -529,221 +559,242 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 ### `quiz`
 
-4 uses in 4 projects, in `story`; parents `quizLst`.
+5 uses in 5 projects, in `story`; parents `quizLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
-| `@failedQuizzesG` | 1 (1) | guid |  | ❓ | ignored |
-| `@g` | 4 (4) | guid |  | ❓ | ignored |
-| `@mustPass` | 4 (4) | bool |  | ❓ | ignored |
-| `@name` | 4 (4) | token |  | ❓ | ignored |
-| `@onlyScoreViewedQuestions` | 1 (1) | bool |  | ❓ | ignored |
-| `@passG` | 4 (4) | guid |  | ❓ | ignored |
-| `@passPct` | 4 (4) | guid |  | ❓ | ignored |
-| `@passPoints` | 4 (4) | guid |  | ❓ | ignored |
-| `@passScore` | 4 (4) | int [0.0 … 80.0] | Passing score, percent → `quiz.passing_percent` | ✅ | mapped |
-| `@passedQuizzesG` | 1 (1) | guid |  | ❓ | ignored |
-| `@resetincorrectquestionsonly` | 4 (4) | bool |  | ❓ | ignored |
-| `@resultMode` | 4 (4) | token |  | ❓ | ignored |
-| `@resultSldG` | 4 (4) | guid | The quiz's results slide → `tracking.quiz.slide`; a quiz whose results slide was imported sets the course quiz | ✅ | mapped |
-| `@reviewincorrectquestionsonly` | 4 (4) | bool |  | ❓ | ignored |
-| `@roundUpScorePercent` | 1 (1) | bool |  | ❓ | ignored |
-| `@scorePct` | 4 (4) | guid |  | ❓ | ignored |
-| `@scorePoints` | 4 (4) | guid |  | ❓ | ignored |
-| `@showcorrectincorrectinreview` | 4 (4) | bool |  | ❓ | ignored |
-| `@timeLimit` | 4 (4) | duration |  | ❓ | ignored |
-| `@timed` | 4 (4) | bool |  | ❓ | ignored |
-| `@timerMode` | 4 (4) | token |  | ❓ | ignored |
-| `@totalQuizzesG` | 1 (1) | guid |  | ❓ | ignored |
-| `@verG` | 4 (4) | guid |  | ❓ | ignored |
+| (element) | 5 (5) |  |  | ❓ | ignored |
+| `@failedQuizzesG` | 2 (2) | guid |  | ❓ | ignored |
+| `@g` | 5 (5) | guid |  | ❓ | ignored |
+| `@mustPass` | 5 (5) | bool |  | ❓ | ignored |
+| `@name` | 5 (5) | token |  | ❓ | ignored |
+| `@onlyScoreViewedQuestions` | 2 (2) | bool |  | ❓ | ignored |
+| `@passG` | 5 (5) | guid |  | ❓ | ignored |
+| `@passPct` | 5 (5) | guid |  | ❓ | ignored |
+| `@passPoints` | 5 (5) | guid |  | ❓ | ignored |
+| `@passScore` | 5 (5) | int [0.0 … 80.0] | Passing score, percent → `quiz.passing_percent` | ✅ | mapped |
+| `@passedQuizzesG` | 2 (2) | guid |  | ❓ | ignored |
+| `@resetincorrectquestionsonly` | 5 (5) | bool |  | ❓ | ignored |
+| `@resultMode` | 5 (5) | token |  | ❓ | ignored |
+| `@resultSldG` | 5 (5) | guid | The quiz's results slide → `tracking.quiz.slide`; a quiz whose results slide was imported sets the course quiz | ✅ | mapped |
+| `@reviewincorrectquestionsonly` | 5 (5) | bool |  | ❓ | ignored |
+| `@roundUpScorePercent` | 2 (2) | bool |  | ❓ | ignored |
+| `@scorePct` | 5 (5) | guid |  | ❓ | ignored |
+| `@scorePoints` | 5 (5) | guid |  | ❓ | ignored |
+| `@showcorrectincorrectinreview` | 5 (5) | bool |  | ❓ | ignored |
+| `@timeLimit` | 5 (5) | duration |  | ❓ | ignored |
+| `@timed` | 5 (5) | bool |  | ❓ | ignored |
+| `@timerMode` | 5 (5) | token |  | ❓ | ignored |
+| `@totalQuizzesG` | 2 (2) | guid |  | ❓ | ignored |
+| `@verG` | 5 (5) | guid |  | ❓ | ignored |
 
 ### `quizLst`
 
-28 uses in 28 projects, in `story`; parents `quizMgr`.
+29 uses in 29 projects, in `story`; parents `quizMgr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
+| (element) | 29 (29) |  |  | ❓ | ignored |
 
 ### `quizMgr`
 
-28 uses in 28 projects, in `story`; parents `story`.
+29 uses in 29 projects, in `story`; parents `story`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  | Quiz manager in the story part: banks and quiz tracking | 🟡 | parsed |
-| `@finishAction` | 28 (28) | token | Manager id and kind | 🟡 | ignored |
-| `@finishUrl` | 28 (28) | path | Manager id and kind | 🟡 | ignored |
-| `@g` | 28 (28) | guid | Manager id and kind | 🟡 | ignored |
-| `@lmsResultSlideG` | 28 (28) | guid | Manager id and kind | 🟡 | ignored |
-| `@numView` | 28 (28) | int [-1.0 … -1.0] | Manager id and kind | 🟡 | ignored |
-| `@showResult` | 28 (28) | bool | Manager id and kind | 🟡 | ignored |
-| `@slidesViewedNumber` | 9 (9) | int [100.0 … 100.0] | Slides to view for completion → `tracking.slides_viewed` (100 percent → all; a count → at least) | ✅ | mapped |
-| `@slidesViewedUnit` | 9 (9) | token | `Percentage` or a slide count, for `@slidesViewedNumber` | ✅ | mapped |
-| `@totalSlidesSource` | 9 (9) | token | Manager id and kind | 🟡 | ignored |
-| `@trackMode` | 28 (28) | text, token | Completion rules: `Slides` → `tracking.slides_viewed`, `Results` → `tracking.quiz` | ✅ | mapped |
-| `@type` | 28 (28) | token | Manager id and kind | 🟡 | ignored |
-| `@verG` | 28 (28) | guid | Manager id and kind | 🟡 | ignored |
+| (element) | 29 (29) |  | Quiz manager in the story part: banks and quiz tracking | 🟡 | parsed |
+| `@finishAction` | 29 (29) | token | Manager id and kind | 🟡 | ignored |
+| `@finishUrl` | 29 (29) | path | Manager id and kind | 🟡 | ignored |
+| `@g` | 29 (29) | guid | Manager id and kind | 🟡 | ignored |
+| `@lmsResultSlideG` | 29 (29) | guid | Manager id and kind | 🟡 | ignored |
+| `@numView` | 29 (29) | int [-1.0 … -1.0] | Manager id and kind | 🟡 | ignored |
+| `@showResult` | 29 (29) | bool | Manager id and kind | 🟡 | ignored |
+| `@slidesViewedNumber` | 10 (10) | int [100.0 … 100.0] | Slides to view for completion → `tracking.slides_viewed` (100 percent → all; a count → at least) | ✅ | mapped |
+| `@slidesViewedUnit` | 10 (10) | token | `Percentage` or a slide count, for `@slidesViewedNumber` | ✅ | mapped |
+| `@totalSlidesSource` | 10 (10) | token | Manager id and kind | 🟡 | ignored |
+| `@trackMode` | 29 (29) | text, token | Completion rules: `Slides` → `tracking.slides_viewed`, `Results` → `tracking.quiz` | ✅ | mapped |
+| `@type` | 29 (29) | token | Manager id and kind | 🟡 | ignored |
+| `@verG` | 29 (29) | guid | Manager id and kind | 🟡 | ignored |
 
 ### `radio`
 
-4380 uses in 4 projects, in `sld`; parents `prstGeom`, `shapeLst`.
+4632 uses in 5 projects, in `sld`; parents `prstGeom`, `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4380 (4) |  | A choice (at most 20) → `choices[]`; its text comes from `plain`, rich text, or its Normal state's copy | ✅ | mapped |
-| `@acc` | 2190 (4) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@autoFit` | 2190 (4) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@autoFit` = `def` | 2154 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@autoFit` = `none` | 36 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@defHorzAlign` | 2190 (4) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@editCtx` | 2190 (4) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@editCtx` = `Normal` | 2111 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@editCtx` = `Selected` | 79 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@g` | 2190 (4) | guid | Choice id; ordered by the question's `childLst` | ✅ | parsed |
-| `@grpId` | 365 (4) | text | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@handCur` | 2190 (4) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@horzAlign` | 2190 (4) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@id` | 2190 (4) | int [-1.0 … 7.0] | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@initState` | 2190 (4) | empty, token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@initState` = `` | 1825 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@initState` = `Normal` | 286 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@initState` = `Selected` | 79 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@name` | 2190 (4) | text | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@parentG` | 365 (4) | guid | Question the choice belongs to | ✅ | parsed |
-| `@rot` | 2190 (4) | int [-1.0 … -1.0] | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@rtl` | 2190 (4) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@scrollOverflow` | 1650 (2) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@shdw` | 2190 (4) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@state` | 2190 (4) | int [32775.0 … 107015.0] | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@style` | 2190 (4) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@textDir` | 2190 (4) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 2190 (4) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@typeName` | 2190 (4) | empty, text, token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@verG` | 2190 (4) | guid | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@vertAlign` | 2190 (4) | token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@vertexSet` | 2190 (4) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@wrap` | 2190 (4) | bool, token | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@wrap` = `none` | 1825 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@wrap` = `true` | 365 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
-| `@zOrder` | 2190 (4) | int [0.0 … 4.0] | Object attributes; the player draws the choices | 🟡 | ignored |
+| (element) | 4632 (5) |  | A choice (at most 20) → `choices[]`; its text comes from `plain`, rich text, or its Normal state's copy | ✅ | mapped |
+| `@acc` | 2316 (5) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@autoFit` | 2316 (5) | token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@autoFit` = `def` | 2208 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@autoFit` = `resize` | 67 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@autoFit` = `none` | 41 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@defHorzAlign` | 2316 (5) | token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@editCtx` | 2316 (5) | token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@editCtx` = `Normal` | 2233 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@editCtx` = `Selected` | 83 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@g` | 2316 (5) | guid | Choice id; ordered by the question's `childLst` | ✅ | parsed |
+| `@grpId` | 386 (5) | text | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@handCur` | 2316 (5) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@horzAlign` | 2316 (5) | token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@horzAlign` = `not` | 2244 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@horzAlign` = `l` | 72 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@id` | 2316 (5) | int [-1.0 … 7.0] | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@initState` | 2316 (5) | empty, token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@initState` = `` | 1890 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@initState` = `Normal` | 343 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@initState` = `Selected` | 83 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@name` | 2316 (5) | text | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@parentG` | 374 (5) | guid | Question the choice belongs to | ✅ | parsed |
+| `@rot` | 2316 (5) | int [-1.0 … -1.0] | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@rtl` | 2316 (5) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@scrollOverflow` | 1776 (3) | bool, token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@scrollOverflow` = `none` | 1728 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@scrollOverflow` = `false` | 48 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@shdw` | 2316 (5) | bool, token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@shdw` = `none` | 2244 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@shdw` = `false` | 72 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@state` | 2316 (5) | int [32775.0 … 107271.0] | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@style` | 2316 (5) | token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@style` = `style1` | 2304 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
+| `@style` = `style3` | 12 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
+| `@textDir` | 2316 (5) | token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 2316 (5) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@typeName` | 2316 (5) | empty, text, token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@verG` | 2316 (5) | guid | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@vertAlign` | 2316 (5) | token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@vertAlign` = `not` | 2244 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@vertAlign` = `m` | 72 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@vertexSet` | 2316 (5) | bool | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@wrap` | 2316 (5) | bool, token | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@wrap` = `none` | 1870 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@wrap` = `true` | 446 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Object attributes; the player draws the choices | 🟡 | ignored |
+| `@zOrder` | 2316 (5) | int [0.0 … 5.0] | Object attributes; the player draws the choices | 🟡 | ignored |
 
 ### `rsltBtn`
 
-20 uses in 2 projects, in `sld`; parents `shapeLst`.
+35 uses in 3 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 20 (2) |  | Feedback or results button → rounded rectangle `shape` with centred text | ✅ | mapped |
-| `@acc` | 20 (2) | bool |  | ❓ | ignored |
-| `@autoFit` | 20 (2) | token |  | ❓ | ignored |
-| `@btnType` | 20 (2) | token |  | ❓ | ignored |
-| `@defHorzAlign` | 20 (2) | token |  | ❓ | ignored |
-| `@defTxtShdw` | 20 (2) | bool |  | ❓ | ignored |
-| `@editCtx` | 20 (2) | token |  | ❓ | ignored |
-| `@g` | 20 (2) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
-| `@handCur` | 20 (2) | bool |  | ❓ | ignored |
-| `@horzAlign` | 20 (2) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
-| `@id` | 20 (2) | int [1.0 … 4.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
-| `@initState` | 20 (2) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
-| `@name` | 20 (2) | token | Object name → `name` | ✅ | mapped |
-| `@opac` | 4 (2) | int [50.0 … 50.0] |  | ❓ | ignored |
-| `@rot` | 20 (2) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
-| `@rtl` | 20 (2) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 15 (1) | token |  | ❓ | ignored |
-| `@shdw` | 20 (2) | token |  | ❓ | ignored |
-| `@state` | 20 (2) | int [32775.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@style` | 20 (2) | token | Editor style preset | ❓ | ignored |
-| `@textDir` | 20 (2) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 20 (2) | bool |  | ❓ | ignored |
-| `@txtSet` | 20 (2) | bool |  | ❓ | ignored |
-| `@typeName` | 20 (2) | empty |  | ❓ | ignored |
-| `@verG` | 20 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
-| `@vertAlign` | 20 (2) | token | Vertical text alignment | ✅ | mapped |
-| `@wrap` | 20 (2) | token |  | ❓ | ignored |
-| `@zOrder` | 20 (2) | int [0.0 … 3.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
+| (element) | 35 (3) |  | Feedback or results button → rounded rectangle `shape` with centred text | ✅ | mapped |
+| `@acc` | 35 (3) | bool |  | ❓ | ignored |
+| `@autoFit` | 35 (3) | token |  | ❓ | ignored |
+| `@autoFit` = `def` | 32 (3) |  |  | ❓ | ignored |
+| `@autoFit` = `resize` | 3 (1) | with `<bG>@clrSchmOvr`, `<bG>@qsG`, `<text>` |  | ❓ | unreviewed |
+| `@btnType` | 35 (3) | token |  | ❓ | ignored |
+| `@btnType` = `rvwQuiz` | 25 (3) |  |  | ❓ | ignored |
+| `@btnType` = `retryQuiz` | 10 (2) |  |  | ❓ | ignored |
+| `@defHorzAlign` | 35 (3) | token |  | ❓ | ignored |
+| `@defTxtShdw` | 35 (3) | bool |  | ❓ | ignored |
+| `@editCtx` | 35 (3) | token |  | ❓ | ignored |
+| `@g` | 35 (3) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
+| `@handCur` | 35 (3) | bool |  | ❓ | ignored |
+| `@horzAlign` | 35 (3) | token | Text alignment used when the paragraphs set none | ✅ | mapped |
+| `@id` | 35 (3) | int [1.0 … 4.0] | Editor's numeric id, counted per slide | 🟡 | ignored |
+| `@initState` | 35 (3) | empty, token | State shown when the slide starts → `initial_state` (kept only when the state was imported) | ✅ | mapped |
+| `@initState` = `` | 28 (3) |  |  | ❓ | unreviewed |
+| `@initState` = `Normal` | 7 (3) |  |  | ❓ | unreviewed |
+| `@name` | 35 (3) | token | Object name → `name` | ✅ | mapped |
+| `@opac` | 7 (3) | int [50.0 … 50.0] |  | ❓ | ignored |
+| `@rot` | 35 (3) | int [-1.0 … -1.0] | Rotation in degrees → `rotation` | ✅ | mapped |
+| `@rtl` | 35 (3) | bool |  | ❓ | ignored |
+| `@scrollOverflow` | 30 (2) | token |  | ❓ | ignored |
+| `@shdw` | 35 (3) | token |  | ❓ | ignored |
+| `@state` | 35 (3) | int [32775.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
+| `@style` | 35 (3) | token | Editor style preset | ❓ | ignored |
+| `@textDir` | 35 (3) | token |  | ❓ | ignored |
+| `@timeManagerVisibilityLocked` | 35 (3) | bool |  | ❓ | ignored |
+| `@txtSet` | 35 (3) | bool |  | ❓ | ignored |
+| `@typeName` | 35 (3) | empty |  | ❓ | ignored |
+| `@verG` | 35 (3) | guid | Version GUID, changes on every save | ✅ | ignored |
+| `@vertAlign` | 35 (3) | token | Vertical text alignment | ✅ | mapped |
+| `@wrap` | 35 (3) | token |  | ❓ | ignored |
+| `@zOrder` | 35 (3) | int [0.0 … 5.0] | Drawing order inside the parent (slide, layer or group) | ✅ | parsed |
 
 ### `rsltsIntr`
 
-4 uses in 4 projects, in `sld`; parents `shapeLst`.
+5 uses in 5 projects, in `sld`; parents `shapeLst`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  | Results slide marker; the slide imports as a plain slide whose triggers submit and report the quiz | ✅ | parsed |
-| `@acc` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@allowDrop` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@ansG` | 4 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@attempts` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@autoFit` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canCopy` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@canDel` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@defHorzAlign` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@editCtx` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@g` | 4 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@glowType` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@hScroll` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@handCur` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@horzAlign` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@id` | 4 (4) | int [-1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@initState` | 4 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@name` | 4 (4) | empty, text | Object attributes of a question that is reported | 🟡 | ignored |
-| `@new` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@quizG` | 4 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rot` | 4 (4) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@rtl` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@scrollOverflow` | 1 (1) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@shdw` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@state` | 4 (4) | int [106631.0 … 106631.0] | Object attributes of a question that is reported | 🟡 | ignored |
-| `@textDir` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@timeManagerVisibilityLocked` | 4 (4) | bool | Object attributes of a question that is reported | 🟡 | ignored |
-| `@type` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@typeName` | 4 (4) | empty | Object attributes of a question that is reported | 🟡 | ignored |
-| `@verG` | 4 (4) | guid | Object attributes of a question that is reported | 🟡 | ignored |
-| `@vertAlign` | 4 (4) | token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@wrap` | 4 (4) | bool, token | Object attributes of a question that is reported | 🟡 | ignored |
-| `@zOrder` | 4 (4) | int [0.0 … 0.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| (element) | 5 (5) |  | Results slide marker; the slide imports as a plain slide whose triggers submit and report the quiz | ✅ | parsed |
+| `@acc` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@allowDrop` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@ansG` | 5 (5) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@attempts` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@autoFit` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@canCopy` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@canDel` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@defHorzAlign` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@editCtx` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@g` | 5 (5) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@glowType` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@hScroll` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@handCur` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@horzAlign` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@id` | 5 (5) | int [-1.0 … 1.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@initState` | 5 (5) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@name` | 5 (5) | empty, text | Object attributes of a question that is reported | 🟡 | ignored |
+| `@new` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@quizG` | 5 (5) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@rot` | 5 (5) | int [-1.0 … -1.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@rtl` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@scrollOverflow` | 2 (2) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@shdw` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@state` | 5 (5) | int [106631.0 … 106631.0] | Object attributes of a question that is reported | 🟡 | ignored |
+| `@textDir` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@timeManagerVisibilityLocked` | 5 (5) | bool | Object attributes of a question that is reported | 🟡 | ignored |
+| `@type` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@type` = `graded` | 3 (3) | with `<failure>@g`, `<failure>@trigG`, `<propBag>`, `<success>@g`, `<success>@trigG` |  | ❓ | ignored |
+| `@type` = `blank` | 2 (2) |  |  | ❓ | ignored |
+| `@typeName` | 5 (5) | empty | Object attributes of a question that is reported | 🟡 | ignored |
+| `@verG` | 5 (5) | guid | Object attributes of a question that is reported | 🟡 | ignored |
+| `@vertAlign` | 5 (5) | token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@wrap` | 5 (5) | bool, token | Object attributes of a question that is reported | 🟡 | ignored |
+| `@wrap` = `true` | 4 (4) |  |  | ❓ | unreviewed |
+| `@wrap` = `none` | 1 (1) | with `<failure>@g`, `<failure>@trigG`, `<intrProps>@revNav`, `<issues>`, `<langAltText>` |  | ❓ | unreviewed |
+| `@zOrder` | 5 (5) | int [0.0 … 0.0] | Object attributes of a question that is reported | 🟡 | ignored |
 
 ### `scoreData`
 
-370 uses in 4 projects, in `sld`; parents `radio`, `checkBox`.
+379 uses in 5 projects, in `sld`; parents `radio`, `checkBox`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 370 (4) |  | Scoring of a choice | ✅ | mapped |
-| `@correct` | 370 (4) | bool | Correct choice → `correct` | ✅ | mapped |
-| `@feedBkG` | 370 (4) | guid | The choice's own feedback layer, used when the question gives feedback by choice → `feedback_layer` | ✅ | mapped |
-| `@pts` | 370 (4) | int [0.0 … 5.0] | Points; when no choice is marked correct, a choice worth points is correct | ✅ | mapped |
-| `@showFeedBk` | 370 (4) | bool |  | ❓ | ignored |
-| `@shuffle` | 370 (4) | bool | Shuffled with the others | 🟡 | ignored |
+| (element) | 379 (5) |  | Scoring of a choice | ✅ | mapped |
+| `@correct` | 379 (5) | bool | Correct choice → `correct` | ✅ | mapped |
+| `@feedBkG` | 379 (5) | guid | The choice's own feedback layer, used when the question gives feedback by choice → `feedback_layer` | ✅ | mapped |
+| `@pts` | 379 (5) | int [0.0 … 5.0] | Points; when no choice is marked correct, a choice worth points is correct | ✅ | mapped |
+| `@showFeedBk` | 379 (5) | bool |  | ❓ | ignored |
+| `@shuffle` | 379 (5) | bool | Shuffled with the others | 🟡 | ignored |
 
 ### `scoringData`
 
-119 uses in 5 projects, in `sld`; parents `intrFreeChoice`.
+148 uses in 6 projects, in `sld`; parents `intrFreeChoice`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 119 (5) |  |  | ❓ | ignored |
-| `@correct` | 119 (5) | bool |  | ❓ | ignored |
-| `@feedBkG` | 119 (5) | guid |  | ❓ | ignored |
-| `@pts` | 119 (5) | int [0.0 … 0.0] |  | ❓ | ignored |
-| `@showFeedBk` | 119 (5) | bool |  | ❓ | ignored |
-| `@shuffle` | 119 (5) | bool |  | ❓ | ignored |
+| (element) | 148 (6) |  |  | ❓ | ignored |
+| `@correct` | 148 (6) | bool |  | ❓ | ignored |
+| `@feedBkG` | 148 (6) | guid |  | ❓ | ignored |
+| `@pts` | 148 (6) | int [0.0 … 0.0] |  | ❓ | ignored |
+| `@showFeedBk` | 148 (6) | bool |  | ❓ | ignored |
+| `@shuffle` | 148 (6) | bool |  | ❓ | ignored |
 
 ### `success`
 
-4 uses in 4 projects, in `sld`; parents `rsltsIntr`.
+5 uses in 5 projects, in `sld`; parents `rsltsIntr`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4 (4) |  |  | ❓ | ignored |
-| `@g` | 4 (4) | guid |  | ❓ | ignored |
-| `@trigG` | 4 (4) | guid |  | ❓ | ignored |
+| (element) | 5 (5) |  |  | ❓ | ignored |
+| `@g` | 5 (5) | guid |  | ❓ | ignored |
+| `@trigG` | 5 (5) | guid |  | ❓ | ignored |
 
 ### `tipText`
 
-126 uses in 8 projects, in `sld`; parents `intrProps`.
+138 uses in 9 projects, in `sld`; parents `intrProps`.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 126 (8) |  |  | ❓ | ignored |
+| (element) | 138 (9) |  |  | ❓ | ignored |
