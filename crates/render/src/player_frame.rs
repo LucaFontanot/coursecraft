@@ -3127,7 +3127,8 @@ fn draw_drawer(
                 }
             }
             // Slides hidden from the menu still play; they just get no row.
-            expanded.retain(|s| !s.hide_from_menu);
+            // Drawn questions follow their hidden draw slide.
+            expanded.retain(|s| !player.course().hidden_from_menu(s));
             outline.push((scene, expanded));
         }
         outline

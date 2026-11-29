@@ -124,7 +124,11 @@ impl Player<'_> {
     #[must_use]
     pub fn builtin_value(&self, b: Builtin) -> Value {
         let scenes = || self.play_scenes();
-        let in_menu = |i: &usize| self.slides.get(*i).is_some_and(|s| !s.hide_from_menu);
+        let in_menu = |i: &usize| {
+            self.slides
+                .get(*i)
+                .is_some_and(|s| !self.course.hidden_from_menu(s))
+        };
         match b {
             Builtin::CourseTitle => Value::Text(self.course.title.clone()),
             Builtin::CourseId => Value::Text(self.course.id.clone()),

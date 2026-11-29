@@ -638,7 +638,7 @@ Slides optionally contain speaker / slide notes:
 
 ## Hidden from the menu
 
-- `hide_from_menu`: `bool` (default false, omitted when false). The player's slide menu lists no row for the slide. It still plays in order and can be reached by Next, Prev, `jump_to_slide` and other triggers.
+- `hide_from_menu`: `bool` (default false, omitted when false). The player's slide menu lists no row for the slide. It still plays in order and can be reached by Next, Prev, `jump_to_slide` and other triggers. Questions drawn from a bank follow their draw slide: when every draw slide that draws from a bank is hidden from the menu, its drawn questions are hidden too.
 
 When importing presentations from PowerPoint (.pptx), speaker notes defined on the slide's notes page body placeholder are imported into this field. The editor displays notes read-only in slide properties.
 
@@ -688,7 +688,7 @@ Validation limits and warnings: an object may have at most 32 custom states (`MA
 
 `frame` is an optional `{x, y, w, h}` in slide pixels, omitted when unset. Without it the prompt and the answer rows use the whole slide width: the prompt at (80, 60), 80 px high, and the rows from y = 160 down to 24 px above the slide's bottom edge, at most 900 px wide. With a frame, the prompt sits at the frame's top-left, as wide as the frame and at most 80 px high (30 % of the frame's height when that is less), and the rows follow 20 px below it, at most 900 px wide. All rows stay inside the frame: row height and gap shrink as for the default layout, using the frame's height. A frame with a non-finite value or a size that is not positive is ignored. Clicks, focus rings and the accessibility tree use the drawn rows, so they follow the frame. Set it with `question.set`.
 
-`prompt_object` is an optional id of a base-layer object that shows the prompt in its own style, omitted when unset. The player then does not draw the prompt: the answer rows start at the top of `frame` (or at y = 160 without a frame). `prompt` still names the question for the LMS record and assistive technology. An id that is not a base-layer object on the slide is a validation warning. Importers use it for a prompt box drawn by the source tool.
+`prompt_object` is an optional id of a base-layer object that shows the prompt in its own style, omitted when unset. The player then does not draw the prompt: the answer rows start at the top of `frame` (or at y = 160 without a frame). A blank `prompt` (only spaces, or empty) is drawn the same way: nothing, with the rows from the top. `prompt` still names the question for the LMS record and assistive technology. An id that is not a base-layer object on the slide is a validation warning. Importers use it for a prompt box drawn by the source tool.
 
 `timing` (`{start_ms, end_ms?}`, omitted when the rows show for the whole slide) and `entrance` (an animation, omitted when none) time the answer rows on the base timeline: they show from `start_ms` and play `entrance` as one block over `frame`. Before then the learner cannot pick a choice. `end_ms` must be after `start_ms`.
 

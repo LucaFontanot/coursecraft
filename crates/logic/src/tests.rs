@@ -8407,6 +8407,18 @@ fn two_draws_from_one_bank_never_overlap_over_50_seeds() {
 }
 
 #[test]
+fn drawn_questions_follow_a_draw_slide_hidden_from_the_menu() {
+    let mut c = course_with_draw(5, 2, "s-draw");
+    let p = Player::new(&c).expect("player");
+    assert_eq!(p.value("Menu.TotalSlides"), Some(Value::Number(5.0)));
+    c.slide_mut("s-draw").expect("draw slide").hide_from_menu = true;
+    let p = Player::new(&c).expect("player");
+    // Both drawn questions leave the menu with their draw slide; they still play.
+    assert_eq!(p.value("Menu.TotalSlides"), Some(Value::Number(3.0)));
+    assert_eq!(p.play_order().len(), 5);
+}
+
+#[test]
 fn total_slides_and_max_count_only_drawn_questions() {
     let c = course_with_draw(5, 2, "s-draw");
     let mut p = Player::new(&c).expect("player");

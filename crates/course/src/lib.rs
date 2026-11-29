@@ -331,6 +331,28 @@ impl Course {
             .find(|s| s.id == id)
     }
 
+    /// Whether the player's slide menu leaves `slide` out: its own
+    /// `hide_from_menu`, or, for a bank slide, every draw slide that draws
+    /// from its bank is hidden from the menu.
+    #[must_use]
+    pub fn hidden_from_menu(&self, slide: &Slide) -> bool {
+        if slide.hide_from_menu {
+            return true;
+        }
+        let Some(bank) = self
+            .banks
+            .iter()
+            .find(|bank| bank.slides.iter().any(|s| s.id == slide.id))
+        else {
+            return false;
+        };
+        let mut draws = self
+            .slides()
+            .filter(|s| s.draw.as_ref().is_some_and(|d| d.bank == bank.id))
+            .peekable();
+        draws.peek().is_some() && draws.all(|s| s.hide_from_menu)
+    }
+
     /// Every slide id in the course: scenes, masters, templates and banks.
     /// Slide ids are unique across all of them.
     pub fn all_slide_ids(&self) -> impl Iterator<Item = &str> {
