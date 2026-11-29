@@ -15070,3 +15070,48 @@ fn unshuffled_choices_keep_the_authored_order() {
     let authored: Vec<String> = (1..=6).map(|i| format!("c{i}")).collect();
     assert_eq!(p.choice_order(), authored);
 }
+
+#[test]
+fn drawn_questions_take_the_draw_slides_player_overrides_then_their_own() {
+    let course = Course::from_json(
+        r#"{
+            "schema_version": 1, "id": "draw-player", "title": "Draw player",
+            "slide_size": { "w": 1280, "h": 720 },
+            "banks": [{ "id": "b1", "title": "Bank", "slides": [
+                { "id": "bs1", "title": "BS1", "duration_ms": 5000,
+                  "player": { "show_nav": false },
+                  "question": { "kind": "multiple_choice", "prompt": "Q1", "choices": [{ "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }] } },
+                { "id": "bs2", "title": "BS2", "duration_ms": 5000,
+                  "player": { "show_nav": false, "show_seekbar": true },
+                  "question": { "kind": "multiple_choice", "prompt": "Q2", "choices": [{ "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }] } }
+            ]}],
+            "scenes": [{ "id": "sc1", "title": "Scene", "slides": [
+                { "id": "draw", "title": "Draw", "duration_ms": 5000,
+                  "draw": { "bank": "b1", "count": 2 },
+                  "player": { "show_seekbar": false, "show_menu": false } }
+            ]}]
+        }"#,
+    )
+    .unwrap();
+    let mut p = Player::with_draw_seed(&course, 3).unwrap();
+    p.handle(&Input::Start);
+    let mut seen = Vec::new();
+    for _ in 0..2 {
+        let id = p.current_slide().map(|s| s.id.clone()).unwrap();
+        seen.push(id.clone());
+        let settings = p.effective_player();
+        assert!(!settings.show_menu, "{id}: from the draw slide");
+        assert!(!settings.show_nav, "{id}: its own");
+        assert_eq!(
+            settings.show_seekbar,
+            id == "bs2",
+            "{id}: its own override beats the draw slide's"
+        );
+        let other = if id == "bs1" { "bs2" } else { "bs1" };
+        p.handle(&Input::Jump {
+            slide: other.into(),
+        });
+    }
+    seen.sort();
+    assert_eq!(seen, ["bs1", "bs2"]);
+}

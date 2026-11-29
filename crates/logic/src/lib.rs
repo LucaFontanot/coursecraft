@@ -1773,11 +1773,20 @@ impl<'c> Player<'c> {
 
     /// The player settings in effect on the current slide: the course settings
     /// with the slide's `show_bar`, `show_nav`, `show_seekbar` and `show_menu`
-    /// overrides applied. Every host and the runtime read this, never
+    /// overrides applied. A question drawn from a bank takes its draw slide's
+    /// overrides first, then its own. Every host and the runtime read this, never
     /// `course.player` directly, for those flags.
     #[must_use]
     pub fn effective_player(&self) -> coursecraft_course::PlayerSettings {
-        self.course.player.for_slide(self.current_slide())
+        let slide = self.current_slide();
+        // A drawn question takes its draw slide's overrides first, then its own.
+        let origin = slide
+            .filter(|s| self.course.bank_slide(&s.id).is_some())
+            .and_then(|s| draw::draw_origin(self.course, self.st.draw_seed, &s.id));
+        match origin {
+            Some(draw) => self.course.player.for_slide(Some(draw)).for_slide(slide),
+            None => self.course.player.for_slide(slide),
+        }
     }
 
     /// Set the playback speed. Snaps to the nearest of 0.5, 0.75, 1, 1.25, 1.5
