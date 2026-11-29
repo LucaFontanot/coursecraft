@@ -422,6 +422,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
         return None;
     }
     let kind = match name {
+        "textBox" if draws_box(scx, el) => boxed_text(cx, scx, el),
         "textBox" | "ph" => text_kind(scx, el)?,
         "feedbackTextBox" => feedback_title(cx, text_kind(scx, el)?),
         "pic" | "char" | "svgimage" => image_kind(cx, scx, el)?,
@@ -769,6 +770,7 @@ fn own_or_placeholder<'e>(el: &'e Item, ph: Option<&'e Item>, key: &str) -> Opti
 
 fn valign(el: &Item, ph: Option<&Item>) -> Option<&'static str> {
     match own_or_placeholder(el, ph, "vertAlign")? {
+        "t" => Some("top"),
         "m" | "ctr" => Some("middle"),
         "b" => Some("bottom"),
         _ => None,
@@ -832,6 +834,24 @@ fn text_kind(scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
         m.insert("text_style".into(), json!(id));
     }
     Some(Value::Object(m))
+}
+
+/// Whether a text box draws a box behind its text: a visible fill or an outline.
+fn draws_box(scx: &SlideCx<'_>, el: &Item) -> bool {
+    let bg = el.child("bG");
+    matches!(fill(bg, scx.palette), Some(Some(c)) if c.a > 0) || outline(bg, scx.palette).is_some()
+}
+
+/// A text box that draws a box: a rectangle carrying the text, as a text object
+/// has no fill. Text boxes align their text to the top unless they say otherwise.
+fn boxed_text(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item) -> Value {
+    let mut kind = shape_kind(cx, scx, el, "rectangle");
+    if valign(el, placeholder(scx, el)).is_none()
+        && let Some(Value::Object(style)) = kind.pointer_mut("/text/style")
+    {
+        style.insert("valign".into(), json!("top"));
+    }
+    kind
 }
 
 /// A feedback layer's title still holding the player's built-in English text
@@ -1227,7 +1247,7 @@ struct Figure {
 /// It becomes a `bezier` path, so the curves stay curves and are drawn at any size:
 /// the first figure is the outline and the rest its `subpaths`, filled with the
 /// even-odd rule so holes stay open. The curves' bounds are fitted to the frame.
-fn vector_kind(scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
+pub(crate) fn vector_kind(scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
     let pts: Vec<(f32, f32)> = el
         .child("points")?
         .children("point")

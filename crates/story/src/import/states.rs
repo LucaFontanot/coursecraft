@@ -4,7 +4,10 @@
 use serde_json::{Map, Value, json};
 
 use super::colors::to_hex;
-use super::objects::{SlideCx, clip, fill, placeholder, rich, shape_text, styled};
+use super::objects::{
+    SlideCx, clip, fill, frame, ltrb, outline, placeholder, rich, shape_text, styled, text_insets,
+    vector_kind,
+};
 use super::values::first_child;
 use crate::model::Item;
 
@@ -42,8 +45,13 @@ pub(crate) fn apply_normal_state(scx: &SlideCx<'_>, el: &Item, kind: &mut Value)
                     None => {}
                 }
             }
+            if let Some(o) = outline(copy.child("bG"), scx.palette) {
+                k.insert("outline".into(), o);
+            }
             if let Some(t) = rich(scx, copy) {
-                k.insert("text".into(), shape_text(t, el, placeholder(scx, el)));
+                let mut text = shape_text(t, el, placeholder(scx, el));
+                copy_insets(el, copy, &mut text);
+                k.insert("text".into(), text);
             }
         }
         Some("text") => {
@@ -51,7 +59,11 @@ pub(crate) fn apply_normal_state(scx: &SlideCx<'_>, el: &Item, kind: &mut Value)
                 for key in ["text", "style", "runs", "paragraphs"] {
                     k.remove(key);
                 }
-                k.extend(styled(t, el, placeholder(scx, el)));
+                let mut text = Value::Object(styled(t, el, placeholder(scx, el)));
+                copy_insets(el, copy, &mut text);
+                if let Value::Object(m) = text {
+                    k.extend(m);
+                }
             }
         }
         _ => {}
@@ -79,6 +91,13 @@ pub(crate) fn states(scx: &SlideCx<'_>, el: &Item, base: &Map<String, Value>) ->
         return Vec::new();
     };
     let base_kind = base.get("kind");
+    // A Normal copy with shapes of its own beside the object's: those are slide
+    // objects too, so other states' extra shapes would draw them twice.
+    let normal_extras = list.elements().take(32).any(|s| {
+        state_name(s.attr("name").unwrap_or_default()) == "normal"
+            && s.child("shapeLst")
+                .is_some_and(|l| l.elements().nth(1).is_some())
+    });
     let mut out: Vec<Value> = Vec::new();
     for state in list.elements().take(32) {
         let name = state_name(state.attr("name").unwrap_or_default());
@@ -95,6 +114,12 @@ pub(crate) fn states(scx: &SlideCx<'_>, el: &Item, base: &Map<String, Value>) ->
         def.insert("name".into(), json!(name));
         if let Some(copy) = state.child("shapeLst").and_then(first_child) {
             state_overrides(scx, el, copy, base_kind, &mut def);
+            if !normal_extras {
+                let extras = extras(scx, state, copy, &name);
+                if !extras.is_empty() {
+                    def.insert("extras".into(), Value::Array(extras));
+                }
+            }
         }
         out.push(Value::Object(def));
     }
@@ -123,15 +148,35 @@ fn state_overrides(
             def.insert("fill".into(), json!(hex));
         }
     }
+    if base_type == Some("shape")
+        && let Some(o) = outline(copy.child("bG"), scx.palette)
+        && base_kind.and_then(|k| k.get("outline")) != Some(&o)
+    {
+        def.insert("outline".into(), o);
+    }
+    let base_text = match base_type {
+        Some("shape") => base_kind
+            .and_then(|k| k.get("text"))
+            .and_then(|t| t.get("text")),
+        _ => base_kind.and_then(|k| k.get("text")),
+    };
+    // A copy whose formatted text is empty shows no text (a visited button that
+    // swaps its number for a tick, say).
+    if matches!(base_type, Some("shape" | "text"))
+        && rich(scx, copy).is_none()
+        && formatted_text(copy)
+        && copy
+            .child("plain")
+            .is_some_and(|p| p.text().trim().is_empty())
+        && base_text
+            .and_then(Value::as_str)
+            .is_some_and(|t| !t.trim().is_empty())
+    {
+        def.insert("text".into(), json!(""));
+    }
     if matches!(base_type, Some("shape" | "text"))
         && let Some(t) = rich(scx, copy)
     {
-        let base_text = match base_type {
-            Some("shape") => base_kind
-                .and_then(|k| k.get("text"))
-                .and_then(|t| t.get("text")),
-            _ => base_kind.and_then(|k| k.get("text")),
-        };
         if base_text.and_then(Value::as_str) != Some(t.text.as_str()) {
             def.insert("text".into(), json!(t.text));
         }
@@ -147,11 +192,12 @@ fn state_overrides(
             _ => base_kind,
         };
         let ph = placeholder(scx, el);
-        let state_text = if base_type == Some("shape") {
+        let mut state_text = if base_type == Some("shape") {
             shape_text(t, el, ph)
         } else {
             Value::Object(styled(t, el, ph))
         };
+        copy_insets(el, copy, &mut state_text);
         for (from, to) in [("style", "text_style"), ("runs", "runs")] {
             let theirs = state_text.get(from);
             let ours = base_text_obj.and_then(|b| b.get(from));
@@ -172,4 +218,54 @@ fn formatted_text(copy: &Item) -> bool {
         || ["text", "fmtText"]
             .into_iter()
             .any(|f| copy.child(f).is_some_and(|t| !t.text().trim().is_empty()))
+}
+
+/// A state copy the object's size takes its text area from its own `bounds`: the
+/// object's can be stale (left from an earlier size) where the copy's fit.
+fn copy_insets(el: &Item, copy: &Item, text: &mut Value) {
+    let size = |e: &Item| {
+        let (l, t, r, b) = ltrb(e);
+        ((r - l).abs(), (b - t).abs())
+    };
+    let ((w, h), (cw, ch)) = (size(el), size(copy));
+    if (w - cw).abs() >= 1.0 || (h - ch).abs() >= 1.0 {
+        return;
+    }
+    if let (Some(insets), Some(Value::Object(style))) = (text_insets(copy), text.get_mut("style")) {
+        style.insert("insets".into(), insets);
+    }
+}
+
+/// The vector shapes a state copy draws beside the object (a tick on a visited
+/// button), as the state's extras: frames relative to the copy's corner. They
+/// are placed for the object's size even where the copy's own size is stale, so
+/// they are not scaled.
+fn extras(scx: &SlideCx<'_>, state: &Item, copy: &Item, name: &str) -> Vec<Value> {
+    let Some(list) = state.child("shapeLst") else {
+        return Vec::new();
+    };
+    let (l, t, r, b) = ltrb(copy);
+    let (ox, oy) = (f64::from(l.min(r)), f64::from(t.min(b)));
+    let round = |v: f64| (v * 100.0).round() / 100.0;
+    list.elements()
+        .skip(1)
+        .take(16)
+        .filter(|e| matches!(e.local(), "importedVector" | "freeForm"))
+        .filter_map(|e| Some((e, vector_kind(scx, e)?)))
+        .enumerate()
+        .map(|(i, (e, kind))| {
+            let f = frame(e);
+            let at = |key: &str| f.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+            json!({
+                "id": format!("{name}-{}", i + 1),
+                "kind": kind,
+                "frame": {
+                    "x": round(at("x") - ox),
+                    "y": round(at("y") - oy),
+                    "w": round(at("w")),
+                    "h": round(at("h")),
+                },
+            })
+        })
+        .collect()
 }

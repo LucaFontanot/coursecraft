@@ -655,17 +655,24 @@ fn read_contents(
             });
         let has_text = |s: &&Span| raw(&s.text).is_some_and(|t| !t.is_empty());
         let last_span = block.all::<Span>().filter(has_text).count();
+        let mut prev_ends_break = false;
         for (si, span) in block.all::<Span>().filter(has_text).enumerate() {
             let mut text = raw(&span.text).unwrap_or_default();
+            let after_break =
+                std::mem::replace(&mut prev_ends_break, text.ends_with(['\n', '\r', '\u{b}']));
             // A break ending a paragraph's text is the paragraph's own end in a
             // text box, drawn as no extra line; a plain block in a drawn shape
-            // draws it as an empty line. A break that is a span of its own is an
-            // empty line in both.
+            // draws it as an empty line. A span holding only that break is an
+            // empty line in both when it is the paragraph's only text, or when it
+            // carries a look of its own and the text before it does not already end
+            // in a break (which draws that empty line itself); a bare one after the
+            // text is only the paragraph's end.
             if si + 1 == last_span
                 && (ends_paragraph || (ends_like_text_box && bi + 1 < block_count))
             {
                 let trimmed = text.trim_end_matches(['\n', '\r', '\u{b}']);
-                if ends_paragraph || !trimmed.is_empty() {
+                let plain_end = si > 0 && (after_break || span_style(span).is_none());
+                if ends_paragraph || !trimmed.is_empty() || plain_end {
                     text = trimmed;
                 }
             }

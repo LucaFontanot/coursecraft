@@ -1548,3 +1548,77 @@ fn a_shape_paragraph_with_its_own_line_rule_or_style_ends_like_a_text_box() {
     let text = &c["scenes"][0]["slides"][0]["objects"][0]["kind"]["text"];
     assert_eq!(text["text"], "Title\nBody\nEnd");
 }
+
+#[test]
+fn a_text_box_with_a_fill_draws_its_box_as_a_rectangle() {
+    let body = esc(
+        r#"<Document><Content><Block><Span Text="Heading"><Style FontSize="12" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<textBox g="b" name="Box" vertAlign="t"><bG><solidFill><clr><srgbClr val="0071BC" /></clr></solidFill><noLine /></bG><loc l="0" t="0" r="400" b="200" /><text>{body}</text></textBox><textBox g="p" name="Plain"><bG><noFill /><noLine /></bG><loc l="0" t="300" r="400" b="400" /><text>{body}</text></textBox>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let objects = &c["scenes"][0]["slides"][0]["objects"];
+    let boxed = &objects[0]["kind"];
+    assert_eq!(boxed["type"], "shape");
+    assert_eq!(boxed["shape"], "rectangle");
+    assert_eq!(boxed["fill"], "#0071BC");
+    assert_eq!(boxed["text"]["text"], "Heading");
+    // Top-aligned like the text box, not centred like a shape.
+    assert!(boxed["text"]["style"].get("valign").is_none());
+    assert_eq!(objects[1]["kind"]["type"], "text");
+}
+
+#[test]
+fn a_state_copy_brings_its_outline_text_area_empty_text_and_vector_extras() {
+    let num = esc(
+        r#"<Document><Content><Block><Style StyleKey="Button" /><Span Text="1"><Style FontSize="12" /></Span></Block></Content></Document>"#,
+    );
+    let empty = esc(
+        r#"<Document><Content><Block><Style StyleKey="Button" /><Span Text=""><Style FontSize="12" /></Span></Block></Content></Document>"#,
+    );
+    let look = |fill: &str, line: &str| {
+        format!(
+            r#"<bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill><solidLine><clr><srgbClr val="{line}" /></clr></solidLine><lineStyle w="3" /></bG>"#
+        )
+    };
+    let normal = look("0000AA", "FFFFFF");
+    let visited = look("CCCCCC", "0000AA");
+    let shapes = format!(
+        r#"<oval g="o" name="Dot" horzAlign="c" vertAlign="m"><bG><solidFill><clr><srgbClr val="00AAFF" /></clr></solidFill><noLine /></bG><loc l="100" t="100" r="165" b="165" /><text>{num}</text><textMargin l="10" t="5" r="10" b="5" /><bounds l="21" t="17" r="59" b="65" /><margins l="9" t="9" r="9" b="9" /><stateLst><state name="Normal"><shapeLst><oval g="n" name="Dot">{normal}<loc l="0" t="0" r="65" b="65" /><text>{num}</text><textMargin l="9" t="5" r="9" b="5" /><bounds l="18" t="14" r="47" b="51" /><margins l="9" t="9" r="9" b="9" /></oval></shapeLst></state><state name="Visited"><shapeLst><oval g="v" name="Dot">{visited}<loc l="0" t="0" r="65" b="65" /><text>{empty}</text><plain /></oval><importedVector g="t" name="Tick"><bG><solidFill><clr><srgbClr val="000000" /></clr></solidFill><noLine /></bG><loc l="15" t="16" r="51" b="49" /><points><point x="0" y="20" /><point x="5" y="15" /><point x="10" y="20" /><point x="25" y="0" /><point x="30" y="5" /><point x="10" y="30" /></points><types>AAEBAQGB</types></importedVector></shapeLst></state></stateLst></oval>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let dot = &c["scenes"][0]["slides"][0]["objects"][0];
+    assert_eq!(dot["kind"]["fill"], "#0000AA");
+    assert_eq!(dot["kind"]["outline"]["color"], "#FFFFFF");
+    // The Normal copy's text area, centred, not the object's stale one.
+    let insets = &dot["kind"]["text"]["style"]["insets"];
+    assert_eq!(insets["left"], insets["right"]);
+    let visited = dot["states"]
+        .as_array()
+        .and_then(|s| s.iter().find(|s| s["name"] == "visited"))
+        .unwrap();
+    assert_eq!(visited["fill"], "#CCCCCC");
+    assert_eq!(visited["outline"]["color"], "#0000AA");
+    assert_eq!(visited["text"], "");
+    let tick = &visited["extras"][0];
+    assert_eq!(tick["kind"]["type"], "path");
+    assert_eq!(tick["frame"]["x"], 15.0);
+    assert_eq!(tick["frame"]["w"], 36.0);
+}
+
+#[test]
+fn a_bare_or_doubled_break_alone_in_the_last_span_only_ends_its_paragraph() {
+    let body = esc(
+        r#"<Document><Content><Block><Style StyleKey="H3" /><Span Text="Title"><Style FontSize="12" /></Span><Span Text="&#xA;" /></Block><Block><Span Text="Line&#xD;"><Style FontSize="10" /></Span><Span Text="&#xA;"><Style FontSize="10" /></Span></Block><Block><Span Text="End"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<textBox g="b" name="Box"><loc l="0" t="0" r="400" b="300" /><text>{body}</text></textBox>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let text = &c["scenes"][0]["slides"][0]["objects"][0]["kind"]["text"];
+    assert_eq!(text, "Title\nLine\n\nEnd");
+}
