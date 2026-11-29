@@ -749,6 +749,69 @@ mod worker_tests {
         }
     }
 
+    /// Run a worker over `frames` decoded at `cost_ms` each on the fake clock,
+    /// after Play (and Pause straight after when `pause`), until it ends, or
+    /// shows its paused picture, or 10 s pass; returns the published log and
+    /// whether a picture was on show when it stopped.
+    fn run_slow_worker(frames: Vec<u64>, cost_ms: u64, pause: bool) -> (Vec<(u64, u64)>, bool) {
+        let clock = fake_clock();
+        let clock_now = Arc::clone(&clock.now);
+        let published = Arc::clone(&clock.published);
+        let decoder = FakeDecoder {
+            frames,
+            index: 0,
+            duration_ms: 10_000,
+            seeks: Vec::new(),
+            audio: None,
+            clock_now: Some(clock_now),
+            decode_cost_ms: cost_ms,
+            hiccup_index: None,
+            hiccup_ms: 0,
+        };
+        let (tx, rx) = std::sync::mpsc::channel::<WorkerCmd>();
+        let shared = Arc::new(std::sync::Mutex::new(WorkerState::default()));
+        let shared_thread = Arc::clone(&shared);
+        let handle = std::thread::spawn(move || {
+            run_video_worker(decoder, rx, shared_thread, clock);
+        });
+        tx.send(WorkerCmd::Play).unwrap();
+        if pause {
+            tx.send(WorkerCmd::Pause).unwrap();
+        }
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let mut framed;
+        loop {
+            let ended;
+            (ended, framed) = shared
+                .lock()
+                .map(|s| (s.ended, s.frame.is_some()))
+                .unwrap_or((false, false));
+            if ended || (pause && framed) || std::time::Instant::now() >= deadline {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        tx.send(WorkerCmd::Stop).unwrap();
+        handle.join().unwrap();
+        (published.lock().unwrap().clone(), framed)
+    }
+
+    #[test]
+    fn a_decoder_slower_than_real_time_still_shows_its_frames() {
+        // 24 fps, but each frame takes 100 ms to decode: every frame is late.
+        let frames: Vec<u64> = (0..48).map(|i| (i as u64) * 1000 / 24).collect();
+        let (log, _) = run_slow_worker(frames, 100, false);
+        assert!(log.len() >= 40, "{} of 48 frames shown", log.len());
+    }
+
+    #[test]
+    fn pausing_before_the_first_frame_still_shows_one() {
+        let frames: Vec<u64> = (0..48).map(|i| (i as u64) * 1000 / 24).collect();
+        let (log, framed) = run_slow_worker(frames, 0, true);
+        assert!(framed, "the paused video shows a picture");
+        assert!(log.is_empty(), "nothing played: {log:?}");
+    }
+
     #[test]
     fn worker_recovers_when_short_sound_ends_before_video() {
         // 8 s of video, sound only 3 s: the master position freezes at

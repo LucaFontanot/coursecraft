@@ -8,7 +8,7 @@ use coursecraft_course::{
     QuestionKind, ScrollBar, ShapeKind, Slide, TextStyle, TimerFormat, Timing, Value,
     clamp_panel_offset, format_timer_text, is_valid_link_url, shape_allows_text,
 };
-use coursecraft_logic::Player;
+use coursecraft_logic::{MediaPlaybackState, Player};
 
 use crate::color::parse_color;
 
@@ -342,6 +342,9 @@ pub enum Visual {
         src: String,
         poster: Option<String>,
         playing: bool,
+        /// Held by the running player (a timeline pause, the learner's pause or
+        /// a pausing cue): the picture stays without a play icon.
+        held: bool,
         show_placeholder: bool,
     },
     /// A web object. Only the published player shows the page; every other host
@@ -1698,8 +1701,16 @@ fn apply_runtime_media_state(item: &mut DrawItem, player: &Player<'_>, id: &str)
     if matches!(item.visual, Visual::Lottie { .. }) {
         item.media_time_ms = player.media_clock_ms(id);
     }
-    if let Visual::Video { playing, .. } = &mut item.visual {
+    if let Visual::Video { playing, held, .. } = &mut item.visual {
         *playing = player.is_media_playing(id);
+        *held = matches!(
+            player.media_state(id),
+            Some(
+                MediaPlaybackState::PausedByTimeline
+                    | MediaPlaybackState::PausedByPlayer
+                    | MediaPlaybackState::PausedAtCue
+            )
+        );
     }
 }
 
@@ -2048,6 +2059,7 @@ fn compose_object_opts(
             src: state_overrides.src.unwrap_or(src).to_string(),
             poster: poster.clone(),
             playing: false,
+            held: false,
             show_placeholder: opts.authoring,
         },
         ObjectKind::Web { source } => Visual::Web {

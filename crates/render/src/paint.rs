@@ -4158,6 +4158,7 @@ fn paint_single_item(
             src: _,
             poster,
             playing,
+            held,
             show_placeholder,
         } => {
             // Desktop playback: draw the newest decoded frame as a texture
@@ -4230,7 +4231,7 @@ fn paint_single_item(
             let center = screen_rect.center();
             let play_radius = (24.0 * scale).min(screen_rect.height() * 0.25).max(4.0);
             let icon_offset_y = if label.is_some() { 12.0 * scale } else { 0.0 };
-            if !*playing {
+            if !*playing && !*held {
                 let icon_center = pos2(center.x, center.y - icon_offset_y);
                 let circle_color = apply_dim(
                     Color32::from_rgba_unmultiplied(0, 0, 0, 140),

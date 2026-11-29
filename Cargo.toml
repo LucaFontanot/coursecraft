@@ -118,6 +118,11 @@ debug = "line-tables-only"
 opt-level = 2
 debug = false
 
+# Video frames are converted and scaled pixel by pixel in coursecraft-video: unoptimised,
+# a debug build plays 1080p video at a few frames per second.
+[profile.dev.package.coursecraft-video]
+opt-level = 3
+
 [profile.release]
 lto = "thin"
 

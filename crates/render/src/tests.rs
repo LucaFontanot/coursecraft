@@ -8249,6 +8249,7 @@ fn video_frame_draws_as_texture_instead_of_poster() {
                 src: "clip.mp4".to_owned(),
                 poster: None,
                 playing: false,
+                held: false,
                 show_placeholder: false,
             },
             dimmed: false,
@@ -10966,4 +10967,45 @@ fn a_table_style_fills_and_edges_cells_that_set_none_of_their_own() {
     let band = &table.rows[2].cells[1];
     assert!(body.fill.is_some() && band.fill.is_some() && body.fill != band.fill);
     assert_eq!(body.margins, [coursecraft_course::TABLE_CELL_MARGIN; 4]);
+}
+
+#[test]
+fn a_video_held_by_a_timeline_pause_draws_without_a_play_icon() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "c",
+        "title": "Held video",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+            "id": "s1",
+            "title": "Video",
+            "duration_ms": 5000,
+            "objects": [{
+                "id": "vid1",
+                "kind": { "type": "video", "src": "sample.mp4", "autoplay": true },
+                "frame": { "x": 0.0, "y": 0.0, "w": 640.0, "h": 360.0 },
+                "timing": { "start_ms": 0 }
+            }],
+            "triggers": [
+                { "when": { "event": "timeline_reaches", "ms": 250 }, "action": { "action": "pause_timeline" } }
+            ]
+        }]}]
+    });
+    let course = Course::from_json(&json.to_string()).unwrap();
+    let mut player = coursecraft_logic::Player::new(&course).unwrap();
+    player.handle(&coursecraft_logic::Input::Start);
+    let video = |player: &coursecraft_logic::Player<'_>| {
+        compose(player)
+            .into_iter()
+            .find_map(|item| match item.visual {
+                Visual::Video { playing, held, .. } => Some((playing, held)),
+                _ => None,
+            })
+    };
+    assert_eq!(video(&player), Some((true, false)), "playing");
+    player.handle(&coursecraft_logic::Input::Tick { ms: 500 });
+    assert_eq!(
+        video(&player),
+        Some((false, true)),
+        "held by the pause, no icon"
+    );
 }
