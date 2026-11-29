@@ -1131,3 +1131,45 @@ fn m52_b20_cli_with_player_injection_rules() {
         true
     ));
 }
+
+#[cfg(unix)]
+#[test]
+fn m53_b49_save_to_read_only_folder_fails_fast_without_sync_lock_message() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::time::{Duration, Instant};
+
+    let dir = scratch_dir("m53-b49-readonly");
+    let target = dir.join("p.ccraft");
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o555)).unwrap();
+
+    let started = Instant::now();
+    let result = crate::files::write_atomic(&target, b"hello");
+    let elapsed = started.elapsed();
+
+    // Restore permissions before asserting so scratch cleanup always works.
+    let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755));
+
+    let err = result.expect_err("saving to a read-only folder must fail");
+    assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
+    assert_ne!(err.to_string(), LOCKED_MESSAGE);
+    assert!(
+        elapsed < Duration::from_secs(1),
+        "read-only folder error must not sleep for sync-lock retries (took {elapsed:?})"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn m53_b49_save_does_not_follow_temp_symlink() {
+    let dir = scratch_dir("m53-b49-symlink");
+    let target = dir.join("p.ccraft");
+    let victim = dir.join("victim.txt");
+    std::fs::write(&victim, b"untouched").unwrap();
+
+    let tmp_link = dir.join(format!("p.ccraft.tmp-{}", std::process::id()));
+    std::os::unix::fs::symlink(&victim, &tmp_link).unwrap();
+
+    crate::files::write_atomic(&target, b"saved").unwrap();
+    assert_eq!(std::fs::read(&victim).unwrap(), b"untouched");
+    assert_eq!(std::fs::read(&target).unwrap(), b"saved");
+}

@@ -342,15 +342,48 @@ pub fn write_atomic_with(
     )
 }
 
+static TMP_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn create_unique_temp(path: &Path) -> std::io::Result<(PathBuf, std::fs::File)> {
+    let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
+    let pid = std::process::id();
+    for attempt in 0..16 {
+        let tmp = if attempt == 0 {
+            path.with_file_name(format!("{file_name}.tmp-{pid}"))
+        } else {
+            let seq = TMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            path.with_file_name(format!("{file_name}.tmp-{pid}-{seq}"))
+        };
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+        {
+            Ok(file) => return Ok((tmp, file)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    "This folder is read-only or doesn't allow saving here.",
+                ));
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "Couldn't create a temporary file for saving.",
+    ))
+}
+
 pub(crate) fn write_atomic_stream_with(
     path: &Path,
     write_file: &mut dyn FnMut(&mut std::fs::File) -> std::io::Result<()>,
     verify: Option<&Verify<'_>>,
     hooks: &Hooks<'_>,
 ) -> std::io::Result<()> {
-    let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-    let tmp = path.with_file_name(format!("{file_name}.tmp-{}", std::process::id()));
-    let result = write_and_swap(path, &tmp, write_file, verify, hooks);
+    let (tmp, mut file) = create_unique_temp(path)?;
+    let result = write_and_swap(path, &tmp, &mut file, write_file, verify, hooks);
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
@@ -360,15 +393,13 @@ pub(crate) fn write_atomic_stream_with(
 fn write_and_swap(
     path: &Path,
     tmp: &Path,
+    file: &mut std::fs::File,
     write_file: &mut dyn FnMut(&mut std::fs::File) -> std::io::Result<()>,
     verify: Option<&Verify<'_>>,
     hooks: &Hooks<'_>,
 ) -> std::io::Result<()> {
-    with_retries(hooks.retry_delay, || {
-        let mut file = std::fs::File::create(tmp)?;
-        write_file(&mut file)?;
-        file.sync_all()
-    })?;
+    write_file(file)?;
+    file.sync_all()?;
     (hooks.after_write)(tmp)?;
     if let Some(check) = verify {
         check(tmp).map_err(|msg| {

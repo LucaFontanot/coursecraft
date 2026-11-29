@@ -280,7 +280,7 @@ pub fn show_export_status(editor: &mut Editor, ui: &mut egui::Ui) {
         ui.separator();
         ui.label(small(message).color(p.text_secondary));
         if ui.button("Show in folder").clicked() {
-            editor.request(EditorRequest::ShowPublished);
+            editor.request(EditorRequest::ShowExported);
         }
     }
 }

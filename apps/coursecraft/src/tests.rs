@@ -1526,7 +1526,8 @@ fn finished_export_sets_the_status() {
         status.contains("Exported Hello Course.mp4 (1:23, 2 questions skipped)"),
         "{status}"
     );
-    assert_eq!(app.published_path.as_deref(), Some(path.as_path()));
+    assert_eq!(app.exported_path.as_deref(), Some(path.as_path()));
+    assert_eq!(app.published_path, None);
 }
 
 #[test]
@@ -2027,4 +2028,128 @@ fn m53_b30_host_drops_stale_course_ai_reply_after_course_epoch_changes() {
         app.editor.ui.outline_text, "# Outline Title",
         "Outline reply must still be delivered after replace_course"
     );
+}
+
+#[test]
+fn m53_b29_drop_pptx_and_project_folder_respects_unsaved_guard() {
+    #[derive(Debug)]
+    struct TestDroppedFile(PathBuf);
+    impl egui::DroppedFile for TestDroppedFile {
+        fn path(&self) -> &Path {
+            &self.0
+        }
+        fn bytes(&self) -> Result<Vec<u8>, String> {
+            Ok(Vec::new())
+        }
+    }
+
+    let dir = scratch_dir("m53-b29-drop-guard");
+    let folder = dir.join("lesson.ccraft-folder");
+    std::fs::create_dir_all(&folder).expect("create project folder");
+    std::fs::write(folder.join("course.json"), HELLO_JSON).expect("write course.json");
+    let pptx = dir.join("slides.pptx");
+
+    let mut app = test_app(None);
+    app.editor.session.revision = app.project.saved_revision.saturating_add(1);
+    let ctx = egui::Context::default();
+
+    let mut drop_folder = egui::RawInput::default();
+    drop_folder
+        .dropped_files
+        .push(std::sync::Arc::new(TestDroppedFile(folder.clone())));
+    ctx.begin_pass(drop_folder);
+    app.handle_dropped_files(&ctx);
+    ctx.end_pass().textures_delta.clear();
+    assert_eq!(
+        app.pending_action,
+        Some(crate::PendingAction::OpenPath(folder)),
+        "dropping a .ccraft-folder on a dirty course must trigger the unsaved guard"
+    );
+
+    app.pending_action = None;
+    let mut drop_pptx = egui::RawInput::default();
+    drop_pptx
+        .dropped_files
+        .push(std::sync::Arc::new(TestDroppedFile(pptx.clone())));
+    ctx.begin_pass(drop_pptx);
+    app.handle_dropped_files(&ctx);
+    ctx.end_pass().textures_delta.clear();
+    assert_eq!(
+        app.pending_action,
+        Some(crate::PendingAction::ImportPptxPath(pptx)),
+        "dropping a .pptx on a dirty course must trigger the unsaved guard"
+    );
+}
+
+#[test]
+fn m53_b29_web_unsaved_drop_ccraft_and_pptx() {
+    use crate::web_state::{WebPendingAction, WebUnsavedState};
+
+    for (action, name) in [
+        (WebPendingAction::OpenDroppedProject, "course.ccraft"),
+        (WebPendingAction::ImportDroppedPptx, "deck.pptx"),
+    ] {
+        let mut state = WebUnsavedState::new(1);
+        let payload = b"bytes".to_vec();
+
+        // Clean: runs immediately without buffering.
+        assert_eq!(
+            state.request_dropped_or_run(action, name.to_owned(), payload.clone(), 1),
+            Some((name.to_owned(), payload.clone()))
+        );
+        assert_eq!(state.pending, None);
+        assert_eq!(state.pending_drop, None);
+
+        // Dirty: buffers payload and queues pending action.
+        assert_eq!(
+            state.request_dropped_or_run(action, name.to_owned(), payload.clone(), 2),
+            None
+        );
+        assert_eq!(state.pending, Some(action));
+        assert_eq!(state.pending_drop, Some((name.to_owned(), payload.clone())));
+
+        // Cancel clears both.
+        state.cancel();
+        assert_eq!(state.pending, None);
+        assert_eq!(state.pending_drop, None);
+
+        // Take returns both and clears them.
+        assert_eq!(
+            state.request_dropped_or_run(action, name.to_owned(), payload.clone(), 2),
+            None
+        );
+        assert_eq!(state.take_pending(), Some(action));
+        assert_eq!(state.take_pending_drop(), Some((name.to_owned(), payload)));
+        assert_eq!(state.pending, None);
+        assert_eq!(state.pending_drop, None);
+    }
+}
+
+#[test]
+fn m53_b46_export_does_not_clobber_published_path() {
+    let dir = scratch_dir("m53-b46-export-path");
+    let pub_zip = dir.join("published.zip");
+    let mp4_path = dir.join("video.mp4");
+    let pdf_path = dir.join("review.pdf");
+
+    let mut app = test_app(None);
+    app.published_path = Some(pub_zip.clone());
+
+    let report = coursecraft_export::ExportReport {
+        duration_ms: 12_000,
+        frames: 360,
+        skipped_questions: Vec::new(),
+        branch_slides: Vec::new(),
+        warnings: Vec::new(),
+    };
+    app.finish_export(Ok(ExportMp4Outcome {
+        path: mp4_path.clone(),
+        report,
+    }));
+    assert_eq!(app.exported_path.as_deref(), Some(mp4_path.as_path()));
+    assert_eq!(app.published_path.as_deref(), Some(pub_zip.as_path()));
+
+    app.finish_export_review(Ok(pdf_path.clone()));
+    assert_eq!(app.exported_path.as_deref(), Some(pdf_path.as_path()));
+    assert_eq!(app.published_path.as_deref(), Some(pub_zip.as_path()));
 }

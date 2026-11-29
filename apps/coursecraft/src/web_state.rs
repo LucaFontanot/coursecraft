@@ -15,6 +15,10 @@ pub enum WebPendingAction {
     OpenTemplate(TemplateId),
     /// Import a PowerPoint (`.pptx`) file.
     ImportPptx,
+    /// Open a dropped `.ccraft` project buffered in `WebUnsavedState::pending_drop`.
+    OpenDroppedProject,
+    /// Import a dropped `.pptx` deck buffered in `WebUnsavedState::pending_drop`.
+    ImportDroppedPptx,
 }
 
 /// Tracks unsaved-changes revision and any pending course-replacing action on the web.
@@ -26,6 +30,8 @@ pub struct WebUnsavedState {
     pub file_name: Option<String>,
     /// Action waiting for user confirmation in the `"Save changes?"` modal.
     pub pending: Option<WebPendingAction>,
+    /// Dropped `(name, bytes)` payload waiting for confirmation in the `"Save changes?"` modal.
+    pub pending_drop: Option<(String, Vec<u8>)>,
 }
 
 impl WebUnsavedState {
@@ -36,6 +42,7 @@ impl WebUnsavedState {
             saved_revision: revision,
             file_name: None,
             pending: None,
+            pending_drop: None,
         }
     }
 
@@ -89,13 +96,37 @@ impl WebUnsavedState {
         }
     }
 
+    /// Buffer a dropped `(name, bytes)` payload and either return `Some((name, bytes))`
+    /// immediately when clean, or store `action` + `pending_drop` and return `None` when dirty.
+    pub fn request_dropped_or_run(
+        &mut self,
+        action: WebPendingAction,
+        name: String,
+        bytes: Vec<u8>,
+        revision: u64,
+    ) -> Option<(String, Vec<u8>)> {
+        if self.is_dirty(revision) {
+            self.pending_drop = Some((name, bytes));
+            self.pending = Some(action);
+            None
+        } else {
+            Some((name, bytes))
+        }
+    }
+
     /// Take and clear any pending action (e.g. after Save or Don't Save).
     pub fn take_pending(&mut self) -> Option<WebPendingAction> {
         self.pending.take()
     }
 
+    /// Take and clear any buffered dropped file payload.
+    pub fn take_pending_drop(&mut self) -> Option<(String, Vec<u8>)> {
+        self.pending_drop.take()
+    }
+
     /// Clear any pending action without running it (Cancel / Escape).
     pub fn cancel(&mut self) {
         self.pending = None;
+        self.pending_drop = None;
     }
 }

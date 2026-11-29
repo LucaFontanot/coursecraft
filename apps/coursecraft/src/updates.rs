@@ -743,7 +743,7 @@ impl Runtime {
                     action = url.map_or(Action::None, Action::OpenUrl);
                 }
                 StartupPromptResponse::Later => {
-                    if self.install.is_some() {
+                    if self.install.is_some() || self.restart.is_some() {
                         self.cancel_install();
                     } else {
                         self.close_wanted = false;
@@ -1353,6 +1353,51 @@ mod tests {
         assert_eq!(rt.updater.status(), &Status::UpToDate);
         rt.answer(CheckResultResponse::CheckAgain);
         assert!(rt.check_requested);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn m53_b49_clicking_later_after_download_ready_clears_restart() {
+        let root = records_dir("m53-b49-later-ready");
+        let installed_on_exit = Arc::new(AtomicBool::new(false));
+        let mut rt = Runtime::with_hooks(
+            InstallMode::CraftUpdate,
+            Some(Arc::new(|| Ok(Some(release_0_5_0())))),
+            Some(&root),
+            Some(Arc::new(|_| true)),
+            None,
+        );
+        let ctx = egui::Context::default();
+        rt.request_check();
+        wait_for_prompt(&mut rt, &ctx);
+
+        // Simulate a ready-to-restart update while the startup prompt is open.
+        rt.restart = Some(ReadyUpdate::Simulated(Arc::clone(&installed_on_exit)));
+        rt.local_status = Some(Status::Ready);
+        rt.close_wanted = true;
+
+        let esc = egui::RawInput {
+            events: vec![egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            ..Default::default()
+        };
+        assert_eq!(frame_with(&mut rt, &ctx, esc, false), Action::None);
+        assert!(!rt.prompt_open());
+        assert!(rt.restart.is_none(), "Later must clear ready restart");
+        assert!(!rt.close_wanted, "Later must clear close_wanted");
+        assert!(rt.local_status.is_none(), "Later must clear Ready status");
+        assert_eq!(frame(&mut rt, &ctx), Action::None);
+
+        rt.start_pending_update();
+        assert!(
+            !installed_on_exit.load(Ordering::SeqCst),
+            "cancelled ready update must not install on exit"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }

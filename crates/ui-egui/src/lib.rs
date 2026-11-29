@@ -632,6 +632,8 @@ pub enum EditorRequest {
         options: ReviewOptionsView,
     },
     ShowPublished,
+    /// Reveal the last exported video or review document in the system file browser (desktop only).
+    ShowExported,
     /// Serve the last published zip on a local server and open it in the browser (desktop only).
     OpenPublishedInBrowser,
     SetAutomation(bool),

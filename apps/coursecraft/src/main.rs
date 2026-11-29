@@ -108,6 +108,8 @@ enum PendingAction {
     Quit,
     CloseRequested,
     ImportPptx,
+    /// Import a specific PowerPoint file (for example from drag-and-drop).
+    ImportPptxPath(PathBuf),
     /// Open this kept version as a new, unsaved copy.
     OpenVersion(PathBuf),
 }
@@ -212,6 +214,9 @@ struct EditorApp {
     /// Last file written by a successful publish, for "Show in folder".
     #[cfg(not(target_arch = "wasm32"))]
     published_path: Option<PathBuf>,
+    /// Last file written by a successful video or review export, for "Show in folder".
+    #[cfg(not(target_arch = "wasm32"))]
+    exported_path: Option<PathBuf>,
     /// Local HTTP server for "Open in browser" after a publish.
     #[cfg(not(target_arch = "wasm32"))]
     preview_server: Option<preview_server::PreviewServer>,
@@ -518,6 +523,7 @@ impl EditorApp {
             system_fonts_rx: Some(fonts_rx),
             system_font_index: None,
             published_path: None,
+            exported_path: None,
             preview_server: None,
             updates: updates::Runtime::default(),
             #[cfg(test)]
@@ -1151,6 +1157,9 @@ impl EditorApp {
                     self.import_pptx_file(&path);
                 }
             }
+            PendingAction::ImportPptxPath(path) => {
+                self.import_pptx_file(&path);
+            }
         }
     }
 
@@ -1519,6 +1528,9 @@ impl EditorApp {
             EditorRequest::ShowPublished => {
                 self.show_published();
             }
+            EditorRequest::ShowExported => {
+                self.show_exported();
+            }
             EditorRequest::OpenPublishedInBrowser => {
                 self.open_published_in_browser();
             }
@@ -1750,6 +1762,10 @@ impl EditorApp {
         let dropped_files = ctx.input(|i| i.raw.dropped_files.clone());
         for file in dropped_files {
             let path = file.path();
+            if coursecraft_format::is_project_folder(path) {
+                self.guard_unsaved(PendingAction::OpenPath(path.to_path_buf()), ctx);
+                continue;
+            }
             let name = path
                 .file_name()
                 .and_then(|n| n.to_str())
@@ -1761,7 +1777,7 @@ impl EditorApp {
                 continue;
             }
             if lower.ends_with(".pptx") {
-                self.import_pptx_file(path);
+                self.guard_unsaved(PendingAction::ImportPptxPath(path.to_path_buf()), ctx);
                 continue;
             }
             let is_font = lower.ends_with(".ttf") || lower.ends_with(".otf");
@@ -2078,6 +2094,18 @@ impl EditorApp {
         }
     }
 
+    /// Reveal the last exported video or review document in the system file browser.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn show_exported(&mut self) {
+        let Some(path) = self.exported_path.clone() else {
+            self.editor.set_status("There is no exported file to show.");
+            return;
+        };
+        if let Err(message) = reveal_in_folder(&path) {
+            self.editor.set_status(message);
+        }
+    }
+
     /// Serve the last published zip on a local server and open it in the browser.
     #[cfg(not(target_arch = "wasm32"))]
     fn open_published_in_browser(&mut self) {
@@ -2256,7 +2284,7 @@ impl EditorApp {
                     seconds / 60,
                     seconds % 60
                 );
-                self.published_path = Some(outcome.path);
+                self.exported_path = Some(outcome.path);
                 self.editor.set_export_report(message);
             }
             Err(message) => {
@@ -2301,7 +2329,7 @@ impl EditorApp {
                     .and_then(|name| name.to_str())
                     .unwrap_or("review document")
                     .to_string();
-                self.published_path = Some(path);
+                self.exported_path = Some(path);
                 self.editor.set_export_report(format!("Exported {name}"));
             }
             Err(message) => {
@@ -2410,32 +2438,39 @@ impl EditorApp {
 /// Open the system file browser at `path`, without a shell.
 #[cfg(not(target_arch = "wasm32"))]
 fn reveal_in_folder(path: &Path) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    let mut command = {
-        let mut command = std::process::Command::new("open");
-        command.arg("-R").arg(path);
-        command
-    };
-
     #[cfg(target_os = "windows")]
-    let mut command = {
+    {
+        use std::os::windows::process::CommandExt;
         let mut command = std::process::Command::new("explorer");
-        command.arg(format!("/select,{}", path.display()));
-        command
-    };
+        command.raw_arg(format!("/select,\"{}\"", path.display()));
+        return command
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("Couldn't open the folder: {e}"));
+    }
 
-    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-    let mut command = {
-        let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
-        let mut command = std::process::Command::new("xdg-open");
-        command.arg(parent.unwrap_or_else(|| Path::new(".")));
-        command
-    };
+    #[cfg(not(target_os = "windows"))]
+    {
+        #[cfg(target_os = "macos")]
+        let mut command = {
+            let mut command = std::process::Command::new("open");
+            command.arg("-R").arg(path);
+            command
+        };
 
-    match command.status() {
-        Ok(status) if status.success() => Ok(()),
-        Ok(status) => Err(format!("Couldn't open the folder: {status}")),
-        Err(e) => Err(format!("Couldn't open the folder: {e}")),
+        #[cfg(not(target_os = "macos"))]
+        let mut command = {
+            let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
+            let mut command = std::process::Command::new("xdg-open");
+            command.arg(parent.unwrap_or_else(|| Path::new(".")));
+            command
+        };
+
+        match command.status() {
+            Ok(status) if status.success() => Ok(()),
+            Ok(status) => Err(format!("Couldn't open the folder: {status}")),
+            Err(e) => Err(format!("Couldn't open the folder: {e}")),
+        }
     }
 }
 
@@ -3455,12 +3490,28 @@ impl EditorApp {
 
             while let Ok((name, bytes)) = self.import_rx.try_recv() {
                 let lower = name.to_ascii_lowercase();
-                if lower.ends_with(".pptx") {
-                    let title = std::path::Path::new(&name)
-                        .file_stem()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("Imported course");
-                    self.finish_import_pptx(&bytes, title);
+                if lower.ends_with(".ccraft") {
+                    if let Some((name, bytes)) = self.web_unsaved.request_dropped_or_run(
+                        web_state::WebPendingAction::OpenDroppedProject,
+                        name,
+                        bytes,
+                        self.editor.session.revision,
+                    ) {
+                        self.open_web_project_bytes(&name, &bytes);
+                    }
+                } else if lower.ends_with(".pptx") {
+                    if let Some((name, bytes)) = self.web_unsaved.request_dropped_or_run(
+                        web_state::WebPendingAction::ImportDroppedPptx,
+                        name,
+                        bytes,
+                        self.editor.session.revision,
+                    ) {
+                        let title = std::path::Path::new(&name)
+                            .file_stem()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("Imported course");
+                        self.finish_import_pptx(&bytes, title);
+                    }
                 } else if lower.ends_with(".ttf") || lower.ends_with(".otf") {
                     self.editor.import_font(&name, &bytes);
                 } else if lower.ends_with(".mp3")
@@ -4198,6 +4249,21 @@ impl EditorApp {
                         ctx.request_repaint();
                     }
                 });
+            }
+            web_state::WebPendingAction::OpenDroppedProject => {
+                if let Some((name, bytes)) = self.web_unsaved.take_pending_drop() {
+                    self.open_web_project_bytes(&name, &bytes);
+                }
+            }
+            web_state::WebPendingAction::ImportDroppedPptx => {
+                if let Some((name, bytes)) = self.web_unsaved.take_pending_drop() {
+                    let title = std::path::Path::new(&name)
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("Imported course")
+                        .to_owned();
+                    self.finish_import_pptx(&bytes, &title);
+                }
             }
         }
     }
