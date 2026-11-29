@@ -29,7 +29,7 @@ yet (sample 17 in [knowledge-roadmap.md](knowledge-roadmap.md) is still open).
 | `story/story.xml` › `quizMgr` | Tracking mode (`Results`, `Slides`, `Trigger`), slides-viewed count and unit, finish action (close window or open a URL), quiz pass score, question defaults (points, attempts, shuffle) | 🟡 |
 | › `propLst/prop@id=3` | Publish state as an embedded XML document: last target, LMS (`Scorm1_2` and edition, `reporting` such as `CompletedIncomplete`, lesson id, LRS options), output quality | 🟡 |
 | › `languages`, `defaultVoice` | Primary language; text-to-speech voice | 🟡 |
-| slide › `navData` | Per slide: which player controls show (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, the swipe gestures, the lightbox close button) and `default` (meaning ❓: true on every slide seen) | 🟡 |
+| slide › `navData` | Per slide: which player controls show (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, the swipe gestures, the lightbox close button) and `default` (the slide uses the player defaults; see Slide properties below) | 🟡 |
 | master › `clrLst`, `fonts` | The theme: 17 named colours (`dk1`, `lt1`, `dk2`, `lt2`, `accent1`…`accent6`, `hlink`, `folHlink`, `control1`, `custom1`, `custom2`, `correct`, `incorrect`) and a font pair (`major` for headings, `minor` for body). **Each master carries its own**, so a project mixes themes | 🟡 |
 | master › `textStyles` | Normal Text and Heading 1–4 | 🟡 |
 | `story/theme/theme.xml` | Only the list of masters and a media library copy; no colours or fonts of its own | 🟡 |
@@ -50,6 +50,71 @@ The published output keeps the same settings, resolved, in `story_content/frame.
 
 Reading the `.story` is enough for import: everything in the published frame is derived from it.
 The published frame is useful as a check of how a value is resolved.
+
+## Where the author sets them
+
+How the authoring tool groups these settings, from its public training videos (preview, publish,
+Review and Reach). It tells us which settings authors think of together, which is the shape our
+own settings should take. We match the capabilities, not the look.
+
+### Player Properties
+
+A dialog with its own ribbon and a live preview of the player on the right:
+
+| Ribbon group | Buttons | Settings | Saved in |
+|---|---|---|---|
+| Layout | Features | Player tabs in two groups, sidebar and top bar (Menu, Glossary, Notes, Resources, custom link tabs), with add, edit, delete and reorder; Title (on/off and text); Sidebar (on left, on right, off) and "starts collapsed"; Logo; Cover photo, with "fill player frame"; Player controls list (Play/Pause, Volume, Captions, Playback speed, Accessibility controls, Seekbar, Replay, Full screen, Search, …) | `control_options` |
+| Data | Menu, Resources, Glossary | The menu tree, resource links and files, glossary terms | `toc`, `resources`, `glossary` |
+| Appearance | Player style (modern / classic), Menus & Controls (on / off), Colors & Effects | Chrome colours, light / dark, accent | colour schemes, `customColors`, `themeKind` |
+| Custom | Text Labels, Other | Player strings by language; browser size, resume, text direction and the rest | `textlabels`, `navigationsettings` |
+| Player | Current Player | Save the player to a file, load one, reset | (whole `playerProps.xml`) |
+
+The preview shows what each switch changes: with Play/Pause off the seekbar row goes; the strip
+keeps replay, volume, captions, speed, settings, full screen and the sidebar toggle as icons.
+
+### Slide properties
+
+Per slide: Slide advances (automatically / by user), When revisiting (resume saved state / reset),
+Buttons (Prev, Next, Submit), Swipe (Prev, Next), Player features (player defaults or custom). This
+is `navData`: `@default` is "player defaults" (🟡, read from the panel), the rest are the custom
+switches. CourseCraft has `advance` and `revisit`; buttons and player features map as in the gap
+table.
+
+### Preview
+
+Preview the project, a scene, a slide or selected slides; in preview, jump to any slide, replay the
+slide or scene, edit the slide, close. Device views (desktop, tablet and phone, landscape and
+portrait), and a preferences gear that limits phones and tablets to landscape: the learner is then
+asked to rotate the device. That choice is the `browsersettings` orientation. CourseCraft has every
+preview scope; replay is partial and device views and Edit Slide are missing (M43).
+
+### Publish
+
+One dialog with the targets on the left: Review (cloud review), Web, Video, Word, LMS / LRS, Reach
+(cloud LMS). Shared by all targets:
+
+| Setting | Detail | CourseCraft |
+|---|---|---|
+| Title, description, folder | Title starts from the project title | title only |
+| Project info (`…` beside the title) | Thumbnail (a slide or a picture), description, keywords, author, email, website, duration (automatic or custom text), date, version, identifier | `id`, `title`, `language` |
+| Player | Which player and style to publish with | one player |
+| Quality | Video adaptive or static with a level; audio bit rate; "optimize audio volume" (level every clip at publish, sources unchanged); JPG quality; reset | ⛔ (M43) |
+| Publish | Entire project, one scene or one slide | entire course only |
+| Tracking | Summary link to the tracking dialog | `tracking` |
+
+Per target:
+
+| Target | Settings | CourseCraft |
+|---|---|---|
+| Web | the shared ones; after publish: view, email, FTP, zip | Web publish, zip |
+| Video | size (such as 1080p), video and audio quality, same volume for all audio, navigation (follow Next actions or slide order) | MP4 export |
+| Word | show layers, show notes, screenshot size | Word export |
+| LMS / LRS | Report to an LMS: SCORM 1.2, SCORM 2004, AICC, xAPI, cmi5; report to an external LRS too | SCORM 1.2 / 2004, cmi5, xAPI, LTI; no external LRS |
+| Reporting and Tracking dialog › LMS | course identity and how status is reported (passed / complete …) | `publish.lms_status` |
+| › LRS | endpoint, key, secret, configuration supplied at launch or manual, actor from the launch URL or JavaScript, test settings | ⛔ (M43) |
+| › Tracking | complete when the learner has viewed N slides or N % of all slides in the project or of the slides in the menu; when the learner completes a quiz (one or more results slides, add tracked quiz); using triggers. The first option met is reported | `tracking`: slides viewed (all or a count), one quiz slide; triggers always; no "slides in the menu" count, no several quizzes |
+| Reach | course duration, completion certificate, due date, note for the admin | 🚫 (hosted service) |
+| Review | new item or a new version of one, local output for upload, cloud backup of the project | 🚫 (hosted service) |
 
 ## What CourseCraft has today
 
@@ -147,6 +212,9 @@ the course model (and the player) needs a new field first. `No` means we do not 
 
 | Storyline setting | CourseCraft | Gap |
 |---|---|---|
+| project info: thumbnail, keywords, author, version | — | Model |
+| publish one scene or one slide | — | Model |
+| tracking by slides in the menu, several tracked quizzes | slides viewed, one quiz slide | Model |
 | player size `Scaled` / `Locked`, `preventUpscale` | always scales to fit, letterboxed | Model (`preventUpscale`) |
 | phone and tablet orientation | — | Model, with device preview (M43) |
 | open in a new window, browser size | — | No for now |
@@ -185,5 +253,8 @@ the course model (and the player) needs a new field first. `No` means we do not 
    side, starts open, title text), separate Previous / Next / Submit with icon or text, chrome
    colours by role with light and dark, player font, captions style, timer, resume prompt, finish
    action, accessibility switches. Decide how a per-master theme maps onto a per-course one.
-3. **Close the open questions** with sample 17 (one player option at a time): which of the
-   duplicated switches wins, `navData@default`, `readonlyOnce`, `chromeless`.
+3. **Shape the editor like the author's workflow:** one Player dialog with a live preview (Layout,
+   Data, Appearance, Text, Save/Load player), slide player features beside advance and revisit,
+   and the publish settings (project info, scope, tracking) in the Publish dialog.
+4. **Close the open questions** with sample 17 (one player option at a time): which of the
+   duplicated switches wins, `readonlyOnce`, `chromeless`.
