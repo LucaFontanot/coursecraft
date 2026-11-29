@@ -21,11 +21,11 @@
 | Interactivity | 13 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 19 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
-| Player, preview, publish | 17 | 5 | 6 | 2 |
+| Player, preview, publish | 18 | 4 | 6 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **144** | **36** | **45** | **12** |
+| **Total** | **145** | **35** | **45** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -239,7 +239,7 @@ Counted from the tables below; recount when a row changes.
 |---|---|---|---|
 | Player: menu, resources, glossary, notes tabs | Course settings | ✅ | — |
 | Player: title, logo, sidebar, seekbar modes, controls | Course settings | ✅ | — |
-| Player colours light/dark, accent from theme | Theme dialog › Player chrome (bar and bar text colours; accent from the theme); no light/dark choice | 🟡 | M43 |
+| Player colours light/dark, accent from theme | Theme dialog › Player chrome: Dark and Light presets (`theme.player.mode`, ground, menu, end card) with a matching bar; bar and bar text colours stay free; accent from the theme | ✅ | — |
 | Player layouts: classic, fixed side menu (phones fall back to classic) | `course.set_player {layout}` (Course settings › Player layout) | ✅ | — |
 | Course image behind the Play button before the course starts | `course.set_player {cover}` (Course settings › General, Add… picks a file) | ✅ | — |
 | Publish quality: JPEG pictures | `course.set_publish_settings {image_quality}` (Course settings › General › Output quality) | ✅ | — |

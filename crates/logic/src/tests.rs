@@ -15056,7 +15056,10 @@ fn shuffled_choices_change_order_per_session_and_hold_within_one() {
             order
         })
         .collect();
-    assert!(orders.iter().any(|o| *o != authored), "some session is shuffled");
+    assert!(
+        orders.iter().any(|o| *o != authored),
+        "some session is shuffled"
+    );
     assert!(orders.iter().any(|o| *o != orders[0]), "sessions differ");
 }
 

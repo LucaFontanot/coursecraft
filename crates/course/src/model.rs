@@ -4741,6 +4741,10 @@ pub struct PlayerTheme {
     pub bar: Color,
     #[serde(default = "default_bar_text_color")]
     pub bar_text: Color,
+    /// Light or dark player chrome: the ground around the slide, the menu
+    /// drawer and column, and the end card. Omitted when dark.
+    #[serde(default, skip_serializing_if = "ChromeMode::is_dark")]
+    pub mode: ChromeMode,
 }
 
 impl Default for PlayerTheme {
@@ -4748,9 +4752,31 @@ impl Default for PlayerTheme {
         Self {
             bar: default_bar_color(),
             bar_text: default_bar_text_color(),
+            mode: ChromeMode::Dark,
         }
     }
 }
+
+/// Light or dark player chrome.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChromeMode {
+    #[default]
+    Dark,
+    Light,
+}
+
+impl ChromeMode {
+    #[must_use]
+    pub fn is_dark(&self) -> bool {
+        *self == Self::Dark
+    }
+}
+
+/// Bar fill a light player chrome starts with.
+pub const LIGHT_BAR_COLOR: &str = "#FFFFFF";
+/// Bar text a light player chrome starts with.
+pub const LIGHT_BAR_TEXT_COLOR: &str = "#1D1D1F";
 
 pub fn default_bar_color() -> Color {
     Color("#1B1B1B".to_owned())

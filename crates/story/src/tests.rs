@@ -1162,11 +1162,15 @@ fn a_question_times_its_rows_gives_feedback_by_choice_and_enables_submit_on_a_pi
 
 /// The test project with one slide made of `bg` and `shapes`.
 fn one_slide(bg: &str, shapes: &str) -> Vec<u8> {
+    one_slide_with(bg, shapes, &[])
+}
+
+fn one_slide_with(bg: &str, shapes: &str, extra: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let hash = md5_hex(PNG_1X1);
     let slide = format!(
         r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="One">{bg}<shapeLst>{shapes}</shapeLst></sld>"#
     );
-    zip(&[
+    let mut parts: Vec<(&str, Vec<u8>)> = vec![
         ("story/story.xml", story_xml(&hash, PNG_1X1.len()).into_bytes()),
         (
             "_rels/.rels",
@@ -1180,7 +1184,9 @@ fn one_slide(bg: &str, shapes: &str) -> Vec<u8> {
         ("story/slides/slide2.xml", slide_b().into_bytes()),
         ("story/media/R5abcdefghij.jpg", PNG_1X1.to_vec()),
         ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
-    ])
+    ];
+    parts.extend(extra.iter().map(|(name, bytes)| (*name, bytes.clone())));
+    zip(&parts)
 }
 
 #[test]
@@ -1987,4 +1993,54 @@ fn nav_data_hides_previous_next_seekbar_and_menu_on_its_slide() {
         c.scenes[0].slides[0].player.is_none(),
         "Next still shows, so the shared switch stays on"
     );
+}
+
+#[test]
+fn player_props_import_layout_menu_flow_controls_and_the_light_preset() {
+    let props = r#"<?xml version="1.0" encoding="utf-8"?><player name="P"><control_options><optiongroups>
+<optiongroup name="sidebaroptions"><options><option name="sidebar_enabled" value="true"><options><option name="sidebarpos" value="left"><options /></option><option name="closed" value="false"><options /></option></options></option><optionlist name="tabs"><listitems><listitem name="outline" value="true" group="sidebar" /></listitems></optionlist></options></optiongroup>
+<optiongroup name="menuoptions"><options><option name="flow" value="restricted"><options /></option></options></optiongroup>
+<optiongroup name="controls"><options><option name="volume" value="false"><options /></option><option name="seekbar" value="true"><options><option name="readonly" value="true"><options /></option><option name="readonlyOnce" value="true"><options /></option></options></option><option name="closed_captions" value="true"><options /></option><option name="playbackSpeedControl" value="false"><options /></option><option name="fullScreenToggle" value="false"><options /></option></options></optiongroup>
+<optiongroup name="bottombaroptions"><options><option name="bottombar_enabled" value="true"><options /></option></options></optiongroup>
+</optiongroups></control_options><themeKind>light</themeKind></player>"#;
+    let bytes = one_slide_with(
+        "",
+        "",
+        &[("story/playerProps.xml", props.as_bytes().to_vec())],
+    );
+    let c = import_story(&bytes, "T").unwrap().course;
+    let p = &c.player;
+    assert_eq!(p.layout, coursecraft_course::PlayerLayout::Sidebar);
+    assert_eq!(p.navigation, coursecraft_course::NavMode::Restricted);
+    assert_eq!(
+        p.seekbar,
+        coursecraft_course::SeekbarBehaviour::UntilTimelineEnds
+    );
+    assert!(!p.show_volume && !p.show_speed && !p.show_fullscreen);
+    assert!(p.show_bar && p.show_menu && p.show_seekbar && p.show_captions);
+    let chrome = &c.theme.player;
+    assert_eq!(chrome.mode, coursecraft_course::ChromeMode::Light);
+    assert_eq!(chrome.bar.0, coursecraft_course::LIGHT_BAR_COLOR);
+}
+
+#[test]
+fn a_project_without_player_props_keeps_the_default_player() {
+    let c = import_story(&one_slide("", ""), "T").unwrap().course;
+    assert_eq!(c.player, coursecraft_course::PlayerSettings::default());
+    assert_eq!(c.theme.player, coursecraft_course::PlayerTheme::default());
+}
+
+#[test]
+fn the_most_used_master_gives_the_course_theme_colours_and_palette() {
+    let c = import_story(&themed_package("", ""), "T").unwrap().course;
+    let theme = &c.theme;
+    assert_eq!(theme.background.0, "#FFFFFF", "lt1, the Office default");
+    let dark2 = theme
+        .palette
+        .iter()
+        .find(|p| p.id == "dk2")
+        .expect("dk2 in the palette");
+    assert_eq!(dark2.color.0, "#001F35", "the master's own slot");
+    assert_eq!(theme.palette.len(), 10);
+    assert_eq!(theme.player, coursecraft_course::PlayerTheme::default());
 }

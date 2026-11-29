@@ -245,7 +245,7 @@ Shown when the Course Map view tab is active.
 | Group | Control | Kind | Action | Status | Notes |
 |---|---|---|---|---|---|
 | Setup | Slide Size | L | `course.set_slide_size` | ✅ | `slide_size_dialog.rs`. In the code: Colors and Fonts open the theme window; Background Styles waits for ribbon wiring (↘ opens the Slide inspector) |
-| Themes | theme gallery | G | `course.set_theme` | ✅ | `ribbon/gallery.rs`: eight built-in themes of our own (accent, background, text), ▾ shows them all, the current one is marked, and hovering a tile previews it live on the slide; Colors and Fonts open the theme window (`theme_dialog.rs`) |
+| Themes | theme gallery | G | `course.set_theme` | ✅ | `ribbon/gallery.rs`: eight built-in themes of our own (accent, background, text), ▾ shows them all, the current one is marked, and hovering a tile previews it live on the slide; Colors and Fonts open the theme window (`theme_dialog.rs`), whose Player chrome section has Dark and Light presets (`player_mode` with a matching bar) |
 | Theme options | Colors | SS | `theme.set_palette` | ✅ | ▾ palettes, Create New Theme Colors… (`theme.set_palette_color`) |
 | | Fonts | SS | `UiAction::ThemeFonts` → `course.set_theme` `{font, heading_font}` | ✅ | the main button opens the Create New Theme Fonts window (heading and body fonts) directly; ▾ lists font pairs (heading / body, with live hover preview on the slide) and Create New Theme Fonts… |
 | Background ↘ | Background Styles | SS | `slide.set_background` | ✅ | |

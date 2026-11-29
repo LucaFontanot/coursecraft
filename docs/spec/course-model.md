@@ -16,7 +16,7 @@ Source of truth: `crates/course/src/model.rs`. Example: `examples/hello-course/c
 Course
 ├─ schema_version (1), id, title, slide_size {w,h}=1280×720
 ├─ theme?           {accent="#2F6FEB", background="#FFFFFF", text="#1F1F1F", font="Inter",
-│                    player {bar="#1B1B1B", bar_text="#FFFFFF"}}
+│                    player {bar="#1B1B1B", bar_text="#FFFFFF", mode=dark}}
 ├─ variables[]      {name, value: bool|number|text}
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
 │                    like Course.Progress and Slide.ElapsedMs are computed by logic)
@@ -647,7 +647,7 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 
 ## Theme
 
-`Course.theme` defines global visual styling (`accent`, `background`, `text`, `font`, `heading_font`, and `player { bar, bar_text }`), skipped when equal to default values. `theme.heading_font` is an optional family name, omitted when absent: headings use it, and everything else uses `font`. Layout title placeholders and the Results slide title take their font from `heading_font` (falling back to `font`) when the slide is built; text already on a slide keeps its own concrete font. It follows the same naming rule as `font` (Inter or a course font, otherwise a validation warning at `/theme/heading_font`), and publishing embeds its font. `course.set_theme` takes `heading_font`: a string sets it, `null` or an empty string clears it; it joins the other theme keys in one undo step. `Slide.background` optionally overrides `theme.background` for an individual slide.
+`Course.theme` defines global visual styling (`accent`, `background`, `text`, `font`, `heading_font`, and `player { bar, bar_text, mode }`), skipped when equal to default values. `theme.player.mode` is `dark` (default, omitted) or `light`: it picks the colours of the player chrome around the slide (the ground, the menu drawer and side column, the end card); the bar keeps `bar` and `bar_text`. The editor's Light and Dark presets set `mode` with a matching bar (`#FFFFFF` / `#1D1D1F` for light, the defaults for dark) in one `course.set_theme` step (`player_mode`), and the colours stay free to change. `theme.heading_font` is an optional family name, omitted when absent: headings use it, and everything else uses `font`. Layout title placeholders and the Results slide title take their font from `heading_font` (falling back to `font`) when the slide is built; text already on a slide keeps its own concrete font. It follows the same naming rule as `font` (Inter or a course font, otherwise a validation warning at `/theme/heading_font`), and publishing embeds its font. `course.set_theme` takes `heading_font`: a string sets it, `null` or an empty string clears it; it joins the other theme keys in one undo step. `Slide.background` optionally overrides `theme.background` for an individual slide.
 
 ### Palette
 

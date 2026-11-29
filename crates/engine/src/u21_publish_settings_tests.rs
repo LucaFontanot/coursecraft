@@ -160,3 +160,24 @@ fn course_set_player_sets_the_course_image_and_layout() {
     session.undo().expect("undo");
     assert_eq!(session.course.player.cover.as_deref(), Some("cover.jpg"));
 }
+
+#[test]
+fn course_set_theme_sets_the_player_mode_and_rejects_unknown_ones() {
+    let mut session = Session::new(hello_course());
+    session
+        .execute("course.set_theme", &json!({ "player_mode": "light" }))
+        .expect("light");
+    assert_eq!(
+        session.course.theme.player.mode,
+        coursecraft_course::ChromeMode::Light
+    );
+    assert!(
+        session
+            .execute("course.set_theme", &json!({ "player_mode": "sepia" }))
+            .is_err()
+    );
+    assert_eq!(
+        session.course.theme.player.mode,
+        coursecraft_course::ChromeMode::Light
+    );
+}

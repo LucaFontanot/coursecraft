@@ -29,6 +29,7 @@ pub(crate) mod context;
 pub(crate) mod masters;
 pub(crate) mod objects;
 pub(crate) mod package;
+mod player;
 pub(crate) mod project;
 pub(crate) mod questions;
 pub(crate) mod slides;
@@ -132,9 +133,14 @@ pub(crate) fn run(
     let mut master_for: HashMap<usize, (Option<String>, masters::MasterParts)> = HashMap::new();
     // The master text styles each slide uses, for the course's built-in styles.
     let mut style_sets: Vec<(Vec<text::MasterTextStyle>, usize)> = Vec::new();
+    // Master index → how many slides use it; the most used one gives the theme.
+    let mut master_use: HashMap<usize, usize> = HashMap::new();
     for (n, (place, root)) in planned.iter().enumerate() {
         let id = format!("slide{}", n.saturating_add(1));
         let layout = guid(root, "layoutG");
+        if let Some(m) = masters.master_of(layout) {
+            *master_use.entry(m).or_insert(0usize) += 1;
+        }
         let (palette, fonts, background) = masters.for_layout(layout);
         let fonts = Fonts {
             scale,
@@ -312,6 +318,25 @@ pub(crate) fn run(
         }
         if !banks_json.is_empty() {
             c.insert("banks".into(), Value::Array(banks_json));
+        }
+        let most_used = master_use
+            .iter()
+            .max_by_key(|(i, n)| (**n, std::cmp::Reverse(**i)))
+            .and_then(|(i, _)| masters.master(*i));
+        let mut theme = most_used.map_or_else(serde_json::Map::new, |(palette, fonts)| {
+            theme_from_master(palette, fonts)
+        });
+        if let Some(props) = context::soft_part(cx.pkg, "story/playerProps.xml") {
+            let imported = player::convert(&props);
+            if let Some(settings) = imported.player {
+                c.insert("player".into(), settings);
+            }
+            if let Some(chrome) = imported.chrome {
+                theme.insert("player".into(), chrome);
+            }
+        }
+        if !theme.is_empty() {
+            c.insert("theme".into(), Value::Object(theme));
         }
         if let Some((quiz, tracking)) = quiz_settings(&cx, &root) {
             c.insert("quiz".into(), quiz);
@@ -543,4 +568,50 @@ fn slide_player(root: &Item) -> Option<Value> {
         player.insert("show_menu".into(), json!(false));
     }
     (!player.is_empty()).then_some(Value::Object(player))
+}
+
+/// The course theme from the master most slides use: its fonts (body and
+/// headings), its text, background and first accent colours, and its ten
+/// named colours as the palette the editor offers first.
+fn theme_from_master(palette: &colors::Palette, fonts: &Fonts) -> serde_json::Map<String, Value> {
+    let mut theme = serde_json::Map::new();
+    let hex = |name: &str| palette.slot(name).map(colors::to_hex);
+    if let Some(accent) = hex("accent1") {
+        theme.insert("accent".into(), json!(accent));
+    }
+    if let Some(text) = hex("dk1") {
+        theme.insert("text".into(), json!(text));
+    }
+    if let Some(background) = hex("lt1") {
+        theme.insert("background".into(), json!(background));
+    }
+    let minor = fonts.minor.trim();
+    let major = fonts.major.trim();
+    if !minor.is_empty() {
+        theme.insert("font".into(), json!(minor));
+        if !major.is_empty() && major != minor {
+            theme.insert("heading_font".into(), json!(major));
+        }
+    }
+    let named: Vec<Value> = [
+        ("dk1", "Dark 1"),
+        ("lt1", "Light 1"),
+        ("dk2", "Dark 2"),
+        ("lt2", "Light 2"),
+        ("accent1", "Accent 1"),
+        ("accent2", "Accent 2"),
+        ("accent3", "Accent 3"),
+        ("accent4", "Accent 4"),
+        ("accent5", "Accent 5"),
+        ("accent6", "Accent 6"),
+    ]
+    .iter()
+    .filter_map(|(slot, name)| {
+        hex(slot).map(|color| json!({ "id": slot, "name": name, "color": color }))
+    })
+    .collect();
+    if !named.is_empty() {
+        theme.insert("palette".into(), Value::Array(named));
+    }
+    theme
 }

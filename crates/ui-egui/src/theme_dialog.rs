@@ -4,7 +4,7 @@ use crate::EditorRequest;
 use crate::dialog::Dialog;
 use crate::font_picker::{FontPickerAction, show_font_picker};
 use crate::properties::{is_committed, show_color_field};
-use coursecraft_course::{Course, Theme};
+use coursecraft_course::{ChromeMode, Course, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, Theme};
 
 /// Local buffers for editing the Course Theme.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -345,6 +345,38 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
                 ui.separator();
                 ui.heading(tl!("Player chrome"));
 
+                // Presets set the mode (ground, menu, end card) and a matching
+                // bar; the bar colours stay free to change afterwards.
+                let mode = editor.session.course.theme.player.mode;
+                crate::properties::inspector_row(ui, tl!("Preset"), |ui| {
+                    ui.horizontal(|ui| {
+                        for (preset, label, bar, bar_text) in [
+                            (
+                                ChromeMode::Dark,
+                                tl!("Dark"),
+                                coursecraft_course::default_bar_color().0,
+                                coursecraft_course::default_bar_text_color().0,
+                            ),
+                            (
+                                ChromeMode::Light,
+                                tl!("Light"),
+                                LIGHT_BAR_COLOR.to_owned(),
+                                LIGHT_BAR_TEXT_COLOR.to_owned(),
+                            ),
+                        ] {
+                            if ui.selectable_label(mode == preset, label).clicked() {
+                                editor.ui.theme_dialog.bar = bar.clone();
+                                editor.ui.theme_dialog.bar_text = bar_text.clone();
+                                update_theme = Some(serde_json::json!({
+                                    "player_mode": preset,
+                                    "bar": bar,
+                                    "bar_text": bar_text,
+                                }));
+                            }
+                        }
+                    });
+                });
+
                 let (cr_bar, valid_bar) = show_color_field(
                     ui,
                     tl!("Bar fill"),
@@ -444,6 +476,7 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
                             "heading_font": serde_json::Value::Null,
                             "bar": def.player.bar.0,
                             "bar_text": def.player.bar_text.0,
+                            "player_mode": def.player.mode,
                         }));
                     }
 

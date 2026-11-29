@@ -21530,3 +21530,32 @@ fn inline_button_label_edit_uses_the_painted_label_colour() {
         "a light fill must not get white text while editing"
     );
 }
+
+#[test]
+fn theme_dialog_player_presets_set_the_mode_and_bar_colours() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.editor.ui.show_theme_window = true;
+    harness.idle_frame();
+    harness.idle_frame();
+
+    let light = harness.find_text("Light").expect("Light preset");
+    harness.click_at(light);
+    harness.idle_frame();
+    let player = &harness.editor.session.course.theme.player;
+    assert_eq!(player.mode, coursecraft_course::ChromeMode::Light);
+    assert_eq!(player.bar.0, coursecraft_course::LIGHT_BAR_COLOR);
+    assert_eq!(player.bar_text.0, coursecraft_course::LIGHT_BAR_TEXT_COLOR);
+    assert_eq!(
+        harness.editor.ui.theme_dialog.bar,
+        coursecraft_course::LIGHT_BAR_COLOR
+    );
+
+    let dark = harness.find_text("Dark").expect("Dark preset");
+    harness.click_at(dark);
+    harness.idle_frame();
+    assert_eq!(
+        harness.editor.session.course.theme.player,
+        coursecraft_course::PlayerTheme::default()
+    );
+}

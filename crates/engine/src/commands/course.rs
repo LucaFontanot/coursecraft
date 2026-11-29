@@ -508,6 +508,11 @@ pub(super) fn course_set_theme(s: &mut Session, p: &Json) -> Result<Json> {
         validate_color(C, &col)?;
         s.course.theme.player.bar_text = col;
     }
+    if let Some(mode) = p.get("player_mode") {
+        s.course.theme.player.mode = serde_json::from_value(mode.clone()).map_err(|_| {
+            EngineError::Invalid(format!("{C}: player_mode must be \"dark\" or \"light\""))
+        })?;
+    }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }

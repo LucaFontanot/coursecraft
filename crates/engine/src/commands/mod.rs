@@ -283,7 +283,7 @@ static REGISTRY: &[Command] = &[
         label: "Theme settings",
         menu: "",
         shortcut: None,
-        params: r#"{"accent"?: color, "background"?: color, "text"?: color, "font"?: string, "bar"?: color, "bar_text"?: color}"#,
+        params: r#"{"accent"?: color, "background"?: color, "text"?: color, "font"?: string, "bar"?: color, "bar_text"?: color, "player_mode"?: "dark"|"light"}"#,
         mutates: true,
         scope: UndoScope::CourseHeader,
         slide_validation: false,

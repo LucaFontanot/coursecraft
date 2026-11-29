@@ -109,6 +109,19 @@ impl Masters {
         }
     }
 
+    /// Index of the master `layout` belongs to, for counting which master the
+    /// slides use most.
+    pub(crate) fn master_of(&self, layout: Option<&str>) -> Option<usize> {
+        layout
+            .and_then(|g| self.by_layout.get(g))
+            .map(|(i, _, _)| *i)
+    }
+
+    /// The palette and fonts of master `index`.
+    pub(crate) fn master(&self, index: usize) -> Option<(&Palette, &Fonts)> {
+        self.list.get(index).map(|(p, f, _)| (p, f))
+    }
+
     /// The palette, fonts and inherited background (the layout's, else the
     /// master's) for a slide on `layout`.
     pub(crate) fn for_layout(&self, layout: Option<&str>) -> (&Palette, &Fonts, Option<&str>) {

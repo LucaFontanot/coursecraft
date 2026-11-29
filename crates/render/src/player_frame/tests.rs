@@ -3593,14 +3593,14 @@ fn m50_s3_player_chrome_contrast_on_light_and_dark_accents() {
         crate::design::contrast_ratio(dark_fg, dark_accent) >= 4.5,
         "expected contrasting_fg on dark accent to have >= 4.5 contrast"
     );
-    let drawer_icon = super::accent_on_dark(dark_accent, super::DRAWER_BG);
+    let drawer_icon = super::accent_on(dark_accent, super::ChromePalette::DARK.drawer_bg);
     assert!(
-        crate::design::contrast_ratio(drawer_icon, super::DRAWER_BG) >= 3.0,
+        crate::design::contrast_ratio(drawer_icon, super::ChromePalette::DARK.drawer_bg) >= 3.0,
         "expected accent_on_dark on DRAWER_BG to have >= 3.0 contrast"
     );
-    let ended_icon = super::accent_on_dark(dark_accent, super::ENDED_CARD_FILL);
+    let ended_icon = super::accent_on(dark_accent, super::ChromePalette::DARK.ended_card);
     assert!(
-        crate::design::contrast_ratio(ended_icon, super::ENDED_CARD_FILL) >= 3.0,
+        crate::design::contrast_ratio(ended_icon, super::ChromePalette::DARK.ended_card) >= 3.0,
         "expected accent_on_dark on ENDED_CARD_FILL to have >= 3.0 contrast"
     );
 
@@ -3706,7 +3706,7 @@ fn m50_s3_player_chrome_contrast_on_light_and_dark_accents() {
         .find(|(text, _, _)| text == &check_glyph)
         .expect("painted ended card CheckCircle glyph");
     assert!(
-        crate::design::contrast_ratio(check_color, super::ENDED_CARD_FILL) >= 3.0,
+        crate::design::contrast_ratio(check_color, super::ChromePalette::DARK.ended_card) >= 3.0,
         "ended card CheckCircle color {check_color:?} must contrast with ENDED_CARD_FILL"
     );
 }
@@ -3870,4 +3870,22 @@ fn sidebar_layout_falls_back_on_phone_sizes() {
     harness.run(&player, Vec::new());
     harness.run(&player, Vec::new());
     assert!(harness.frame.drawer_rect().is_some());
+}
+
+#[test]
+fn light_chrome_darkens_a_pale_accent_and_keeps_text_readable() {
+    let light = super::ChromePalette::LIGHT;
+    let yellow = egui::Color32::from_rgb(0xFF, 0xC2, 0x0D);
+    let icon = super::accent_on(yellow, light.drawer_bg);
+    assert!(crate::design::contrast_ratio(icon, light.drawer_bg) >= 3.0);
+    for text in [
+        light.drawer_text,
+        light.drawer_secondary,
+        light.drawer_tertiary,
+    ] {
+        assert!(crate::design::contrast_ratio(text, light.drawer_bg) >= 4.5);
+    }
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    course.theme.player.mode = coursecraft_course::ChromeMode::Light;
+    assert_eq!(super::ChromePalette::for_course(&course), light);
 }

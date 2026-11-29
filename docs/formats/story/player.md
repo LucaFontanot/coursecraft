@@ -144,15 +144,16 @@ and no chrome font of its own; the model holds the bar fill and bar text colours
 | Player strings | only as defaults for feedback titles | `strings` and `language` stay empty |
 | Slides hidden from the menu | ✅ | `hide_from_menu` |
 | Master text styles | ✅ | `text_styles`, and each text's own look |
-| Master colours and fonts | used to resolve each object's colours and fonts | `theme` stays at CourseCraft's defaults (Inter, blue accent) |
-| Everything in `playerProps.xml` but the strings | ❌ | `player` stays at CourseCraft's defaults |
+| Master colours and fonts | ✅ from the master most slides use; also used to resolve each object's colours and fonts | `theme.font`, `heading_font` (`minor`, `major`), `accent` (`accent1`), `text` (`dk1`), `background` (`lt1`), and `palette` (the ten `dk`/`lt`/`accent` slots) |
+| `themeKind` | ✅ `light` picks the light preset | `theme.player.mode: light` with the preset's bar colours; the player's own colours (`customColors`, colour schemes) are not imported: CourseCraft's presets set them and the author changes them freely |
+| `playerProps.xml` options | ✅ the ones with a field | `show_bar` (`bottombar_enabled`), `show_volume`, `show_seekbar`, `show_captions`, `show_speed`, `show_fullscreen`, `seekbar` (`readonly`: locked; with `readonlyOnce`: until the timeline ends), `layout: sidebar` (sidebar on, at the left, not closed), `show_menu` (the `outline` tab), `navigation` (`flow` restricted or locked) |
 | `navData` per slide | ✅ for Previous and Next (only when both are off), seekbar and menu | `slide.player` turns those controls off |
 | Resources, glossary | ❌ | empty |
 | LMS publish settings | ❌ | `publish` empty |
 
-So an imported course always opens with CourseCraft's full default chrome: strip on, Previous /
-Next on, menu, seekbar, volume, captions and title on. A project that hides the bottom bar and every
-control, and moves with its own on-slide buttons, gets a second set of navigation on top of its own.
+An imported course opens with the controls the project's player shows, the side menu when the
+project keeps it open at the left, and the light or dark preset. The course title in the sidebar,
+the Submit button in the bar, logo, timer and button style are not imported yet (see the gap table).
 
 ## Gap table
 

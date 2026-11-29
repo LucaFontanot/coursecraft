@@ -47,6 +47,12 @@ impl Palette {
         self.get("accent1").unwrap_or(Rgba::rgb(0x4F, 0x81, 0xBD))
     }
 
+    /// A theme slot by its `clrLst` name (`dk1`, `accent1`, …), with the Office
+    /// default when the master lacks it.
+    pub(crate) fn slot(&self, name: &str) -> Option<Rgba> {
+        self.get(name)
+    }
+
     /// The `dk1` colour, the usual default text colour.
     pub(crate) fn text(&self) -> Rgba {
         self.get("dk1").unwrap_or(Rgba::BLACK)
