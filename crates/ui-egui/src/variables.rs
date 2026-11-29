@@ -194,14 +194,20 @@ pub fn show_variables_tab(
 
     let p = coursecraft_render::palette(ui.ctx());
     let own = editor.session.course.variables.len();
+    // A slide master shows built-in variables only: each slide that uses it
+    // fills them with its own values (`%Slide.Reference%` in a footer).
+    let master = editor.ui.master_view;
     ui.horizontal(|ui| {
         let state = &mut editor.ui.variables;
-        ui.selectable_value(
-            &mut state.view,
-            VariablesView::Course,
-            craft_i18n::fmt(tl!("Course ({n})"), &[("n", &own.to_string())]),
-        )
-        .on_hover_text(tl!("Variables you create for this course"));
+        ui.add_enabled_ui(!master, |ui| {
+            ui.selectable_value(
+                &mut state.view,
+                VariablesView::Course,
+                craft_i18n::fmt(tl!("Course ({n})"), &[("n", &own.to_string())]),
+            )
+            .on_hover_text(tl!("Variables you create for this course"))
+            .on_disabled_hover_text(tl!("Slide masters use built-in variables only."));
+        });
         ui.selectable_value(
             &mut state.view,
             VariablesView::Builtin,
@@ -223,8 +229,8 @@ pub fn show_variables_tab(
     ui.separator();
 
     match editor.ui.variables.view {
-        VariablesView::Course => show_course_variables(editor, ui, actions, &p),
-        VariablesView::Builtin => show_builtin_variables(editor, ui, &p),
+        VariablesView::Course if !master => show_course_variables(editor, ui, actions, &p),
+        _ => show_builtin_variables(editor, ui, &p),
     }
 }
 
@@ -570,12 +576,16 @@ fn copy_reference_button(ui: &mut Ui, name: &str) {
 
 fn show_builtin_variables(editor: &crate::Editor, ui: &mut Ui, p: &coursecraft_render::Palette) {
     let state = &editor.ui.variables;
-    ui.label(
-        coursecraft_render::caption(tl!(
+    let intro = if editor.ui.master_view {
+        tl!(
+            "Slide masters use built-in variables only. Type %Name% in master text, such as %Slide.Reference% in a footer; each slide shows its own value."
+        )
+    } else {
+        tl!(
             "Kept up to date by the player. Use them in conditions, “variable changes” triggers and %Name% text; triggers cannot set them."
-        ))
-        .color(p.text_secondary),
-    );
+        )
+    };
+    ui.label(coursecraft_render::caption(intro).color(p.text_secondary));
     ScrollArea::vertical()
         .id_salt("builtin_variables_scroll")
         .auto_shrink([false, false])

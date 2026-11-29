@@ -583,8 +583,16 @@ fn render_timeline_header(
                     if !slide_is_draw {
                         tabs.push(BottomTab::Question);
                     }
-                } else if editor.ui.bottom_tab != BottomTab::Timeline {
-                    editor.ui.bottom_tab = BottomTab::Timeline;
+                } else {
+                    // A master has built-in variables only, and no states,
+                    // triggers or question.
+                    tabs.push(BottomTab::Variables);
+                    if !matches!(
+                        editor.ui.bottom_tab,
+                        BottomTab::Timeline | BottomTab::Variables
+                    ) {
+                        editor.ui.bottom_tab = BottomTab::Timeline;
+                    }
                 }
                 for tab in tabs {
                     let is_sel = editor.ui.bottom_tab == tab;
@@ -3399,9 +3407,8 @@ pub fn bottom_tab_unavailable(editor: &Editor, tab: BottomTab) -> Option<&'stati
             BottomTab::Timeline => None,
             BottomTab::States => Some(tl!("Slide masters have no states.")),
             BottomTab::Triggers => Some(tl!("Slide masters have no triggers.")),
-            BottomTab::Variables => Some(tl!(
-                "Variables are edited on course slides, not on masters."
-            )),
+            // Masters show built-ins such as `%Slide.Reference%`.
+            BottomTab::Variables => None,
             BottomTab::Question => Some(tl!("Slide masters have no question.")),
         };
     }
@@ -3418,7 +3425,12 @@ pub(crate) fn show_timeline_content(
     ui: &mut Ui,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
-    if editor.ui.master_view && editor.ui.bottom_tab != BottomTab::Timeline {
+    if editor.ui.master_view
+        && !matches!(
+            editor.ui.bottom_tab,
+            BottomTab::Timeline | BottomTab::Variables
+        )
+    {
         editor.ui.bottom_tab = BottomTab::Timeline;
     }
     editor.ui.timeline.sync(

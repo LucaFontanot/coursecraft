@@ -11624,8 +11624,9 @@ fn entering_and_leaving_master_view_restores_the_slide_and_hides_tabs() {
             .tab_rects
             .contains_key("Triggers")
     );
+    // Masters keep the Variables tab: they show built-in variables.
     assert!(
-        !harness
+        harness
             .editor
             .ui
             .timeline

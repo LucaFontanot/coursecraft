@@ -106,3 +106,30 @@ fn delete_is_refused_with_a_reason_while_triggers_use_it() {
     h.idle_frame();
     assert!(h.editor.session.course.variable("score_total").is_some());
 }
+
+#[test]
+fn slide_masters_offer_built_in_variables_only() {
+    let mut h = harness();
+    h.editor
+        .run("master.add", serde_json::json!({ "title": "Brand" }))
+        .expect("master added");
+    h.editor.enter_master_view();
+    h.idle_frame();
+    let tab = h
+        .find_text("Variables")
+        .expect("the Variables tab stays on slide masters");
+    h.click_at(tab);
+    h.idle_frame();
+    assert_eq!(h.editor.ui.bottom_tab, crate::BottomTab::Variables);
+    assert!(
+        crate::timeline::bottom_tab_unavailable(&h.editor, crate::BottomTab::Variables).is_none()
+    );
+    // Built-ins are listed even though the stored view is the course one.
+    assert_eq!(h.editor.ui.variables.view, VariablesView::Course);
+    assert!(h.find_text("Course.Title").is_some());
+    assert!(h.find_text("spare").is_none());
+    assert!(
+        h.find_text_containing("Slide masters use built-in variables only")
+            .is_some()
+    );
+}

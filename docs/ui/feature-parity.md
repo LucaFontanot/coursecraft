@@ -165,7 +165,7 @@ Counted from the tables below; recount when a row changes.
 |---|---|---|---|
 | Triggers: actions, events (including the learner picking a question choice), conditions | `trigger.*` | ✅ | — |
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
-| Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%` | `variable.*`, `variables.rs` | ✅ | — |
+| Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%`; slide masters get the built-ins only | `variable.*`, `variables.rs` | ✅ | — |
 | Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (41, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |
 | Buttons, hotspots, markers | `object.add`, `object.set_marker`; no hotspot object yet (hotspot questions and the Hotspot reveal interaction only) | 🟡 | M38 |
 | Sliders, dials | `Slider`, `Dial` | ✅ | — |
