@@ -1324,7 +1324,7 @@ impl Default for DragSpec {
 /// Clamp an opacity into `0..=1`, repairing non-finite input.
 #[must_use]
 pub fn clamp_opacity(value: f32) -> f32 {
-    if value.is_nan() {
+    if !value.is_finite() {
         1.0
     } else {
         value.clamp(0.0, 1.0)
@@ -1565,7 +1565,7 @@ where
 }
 
 fn finite_clamp(value: f32, min: f32, max: f32, fallback: f32) -> f32 {
-    if value.is_nan() {
+    if !value.is_finite() {
         fallback
     } else {
         safe_clamp(value, min, max)

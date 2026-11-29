@@ -60,15 +60,7 @@ pub fn apply_named_style(
     if let Some(wanted) = &named.paragraphs {
         let mut list = crate::text::paragraphs_for(text, paragraphs);
         for paragraph in &mut list {
-            paragraph.line_spacing = wanted.line_spacing;
-            paragraph.space_before = wanted.space_before;
-            paragraph.space_after = wanted.space_after;
-            if wanted.list != ListKind::None {
-                paragraph.list = wanted.list;
-            }
-            if wanted.level != 0 {
-                paragraph.level = wanted.level;
-            }
+            apply_paragraph_style(paragraph, wanted);
         }
         while list.last().is_some_and(|p| *p == Paragraph::default()) {
             list.pop();
@@ -125,16 +117,59 @@ pub fn style_link(course: &Course, object: &Object) -> StyleLink {
         return StyleLink::Matches;
     };
     let has = crate::text::paragraphs_for(text, paragraphs);
-    let same = has.iter().all(|p| {
-        p.line_spacing == wanted.line_spacing
-            && p.space_before == wanted.space_before
-            && p.space_after == wanted.space_after
-            && (wanted.list == ListKind::None || p.list == wanted.list)
-            && (wanted.level == 0 || p.level == wanted.level)
-    });
+    let same = has.iter().all(|p| paragraph_matches_style(p, wanted));
     if same {
         StyleLink::Matches
     } else {
         StyleLink::Modified
     }
+}
+
+fn apply_paragraph_style(paragraph: &mut Paragraph, wanted: &Paragraph) {
+    paragraph.line_spacing = wanted.line_spacing;
+    paragraph.space_before = wanted.space_before;
+    paragraph.space_after = wanted.space_after;
+    if wanted.list != ListKind::None {
+        paragraph.list = wanted.list;
+        paragraph.bullet.clone_from(&wanted.bullet);
+        paragraph.bullet_color.clone_from(&wanted.bullet_color);
+        paragraph.bullet_size = wanted.bullet_size;
+        paragraph.number_scheme = wanted.number_scheme;
+        paragraph.start_at = wanted.start_at;
+    } else {
+        if wanted.bullet.is_some() {
+            paragraph.bullet.clone_from(&wanted.bullet);
+        }
+        if wanted.bullet_color.is_some() {
+            paragraph.bullet_color.clone_from(&wanted.bullet_color);
+        }
+        if wanted.bullet_size.is_some() {
+            paragraph.bullet_size = wanted.bullet_size;
+        }
+        if wanted.number_scheme.is_some() {
+            paragraph.number_scheme = wanted.number_scheme;
+        }
+        if wanted.start_at.is_some() {
+            paragraph.start_at = wanted.start_at;
+        }
+    }
+    if wanted.level != 0 {
+        paragraph.level = wanted.level;
+    }
+}
+
+fn paragraph_matches_style(p: &Paragraph, wanted: &Paragraph) -> bool {
+    let list_active = wanted.list != ListKind::None;
+    p.line_spacing == wanted.line_spacing
+        && p.space_before == wanted.space_before
+        && p.space_after == wanted.space_after
+        && (!list_active || p.list == wanted.list)
+        && (wanted.level == 0 || p.level == wanted.level)
+        && ((!list_active && wanted.bullet.is_none()) || p.bullet == wanted.bullet)
+        && ((!list_active && wanted.bullet_color.is_none())
+            || p.bullet_color == wanted.bullet_color)
+        && ((!list_active && wanted.bullet_size.is_none()) || p.bullet_size == wanted.bullet_size)
+        && ((!list_active && wanted.number_scheme.is_none())
+            || p.number_scheme == wanted.number_scheme)
+        && ((!list_active && wanted.start_at.is_none()) || p.start_at == wanted.start_at)
 }

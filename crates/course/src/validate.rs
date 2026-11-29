@@ -1142,13 +1142,21 @@ fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
             format!("color {:?} is not #RRGGBB or #RRGGBBAA", bg.0),
         );
     }
-    if let Some(ref tr) = slide.transition
-        && (tr.duration_ms == 0 || tr.duration_ms > 60000)
-    {
-        cx.err_at(
-            "transition/duration_ms",
-            "transition duration_ms must be 1..=60000",
-        );
+    if let Some(ref tr) = slide.transition {
+        if tr.duration_ms == 0 || tr.duration_ms > 60000 {
+            cx.err_at(
+                "transition/duration_ms",
+                "transition duration_ms must be 1..=60000",
+            );
+        }
+        if let crate::TransitionEffect::Clock { spokes } = tr.effect
+            && !matches!(spokes, 1 | 2 | 3 | 4 | 8)
+        {
+            cx.err_at(
+                "transition/spokes",
+                format!("clock transition spokes must be 1, 2, 3, 4, or 8 (got {spokes})"),
+            );
+        }
     }
     if cx.should_stop() {
         return;
@@ -1230,6 +1238,10 @@ fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
             }
         });
     }
+    if cx.should_stop() {
+        return;
+    }
+    check_slide_cues(cx, &slide.cue_points);
     if cx.should_stop() {
         return;
     }
@@ -1318,6 +1330,45 @@ fn check_slide_layers<'a>(
                             }
                         }
                     });
+                }
+                if !cx.should_stop() {
+                    check_slide_cues(cx, &layer.cue_points);
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+fn check_slide_cues(cx: &mut Ctx<'_>, cues: &[crate::SlideCue]) {
+    if cues.is_empty() {
+        return;
+    }
+    if cues.len() > crate::MAX_CUES {
+        cx.err_at(
+            "cue_points",
+            format!("at most {} cue points are allowed", crate::MAX_CUES),
+        );
+        if cx.should_stop() {
+            return;
+        }
+    }
+    let mut seen = BTreeSet::new();
+    cx.with_field("cue_points", |cx| {
+        for (i, cue) in cues.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                if !valid_name(&cue.id) {
+                    cx.err_at(
+                        "id",
+                        format!("cue id {:?} must be 1-128 chars of [A-Za-z0-9_-]", cue.id),
+                    );
+                } else if !seen.insert(cue.id.as_str()) {
+                    cx.err_at("id", format!("duplicate cue id {:?}", cue.id));
+                }
+                if cue.name.trim().is_empty() {
+                    cx.err_at("name", "cue name is empty");
                 }
             });
             if cx.should_stop() {
@@ -2207,6 +2258,12 @@ fn check_path(course: &Course, cx: &mut Ctx<'_>, path: &crate::Path) {
             }
             if path.fill.is_some() && !path.closed {
                 cx.err_at("fill", "a path may only have a fill when it is closed");
+            }
+            if path.fill_style.is_some() && !path.closed {
+                cx.err_at(
+                    "fill_style",
+                    "a path may only have a fill_style when it is closed",
+                );
             }
             if let Some(fill) = &path.fill
                 && !fill.is_valid()
@@ -3111,6 +3168,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
         }
         ObjectKind::Video {
             src,
+            poster,
             cues,
             captions,
             volume,
@@ -3121,6 +3179,14 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 cx.err_at("kind/src", "media src is empty");
             }
             check_media_src(cx, src);
+            if let Some(poster) = poster
+                && !crate::is_image_src(poster)
+            {
+                cx.err_at(
+                    "kind/poster",
+                    format!("video poster {poster:?} must be a safe relative path to an image"),
+                );
+            }
             if !cx.should_stop() {
                 check_cues(cx, cues, timeline_ms);
             }
@@ -3487,11 +3553,6 @@ fn check_state_extra_kind(course: &Course, cx: &mut Ctx<'_>, kind: &crate::State
                     "kind/path/glue",
                     "state extra paths cannot have connector glue",
                 );
-            }
-            if !cx.should_stop()
-                && let Some(fs) = &path.fill_style
-            {
-                check_fill_style(cx, fs);
             }
         }
     }

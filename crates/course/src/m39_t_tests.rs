@@ -223,3 +223,121 @@ fn sentence_case_does_not_start_a_sentence_after_an_abbreviation() {
         change_case_in_range(&[], "version 1.5 is out. ok", (0, 0), CaseChange::Sentence);
     assert_eq!(text, "Version 1.5 is out. Ok");
 }
+
+#[test]
+fn m53_b50_named_style_applies_and_tracks_custom_bullet_and_numbering() {
+    let mut course = course_with_runs(serde_json::json!([{ "text": "ab" }]));
+    let named: crate::NamedTextStyle = serde_json::from_value(serde_json::json!({
+        "id": "custom-bullets",
+        "name": "Custom Bullets",
+        "style": {},
+        "paragraphs": {
+            "list": "bullet",
+            "level": 1,
+            "bullet": "★",
+            "bullet_color": "#FF0000",
+            "bullet_size": 22.0
+        }
+    }))
+    .expect("named bullet style");
+    course.text_styles.push(named.clone());
+
+    assert!(crate::apply_named_style(
+        &mut course.scenes[0].slides[0].objects[0].kind,
+        &named,
+        false
+    ));
+    assert_eq!(
+        crate::style_link(&course, &course.scenes[0].slides[0].objects[0]),
+        crate::StyleLink::Matches
+    );
+
+    if let crate::ObjectKind::Text { paragraphs, .. } =
+        &mut course.scenes[0].slides[0].objects[0].kind
+    {
+        assert_eq!(paragraphs[0].bullet.as_deref(), Some("★"));
+        assert_eq!(paragraphs[0].bullet_color, Some(Color("#FF0000".into())));
+        assert_eq!(paragraphs[0].bullet_size, Some(22.0));
+        paragraphs[0].bullet_size = Some(24.0);
+    } else {
+        panic!("expected text object");
+    }
+    assert_eq!(
+        crate::style_link(&course, &course.scenes[0].slides[0].objects[0]),
+        crate::StyleLink::Modified
+    );
+
+    // Numbering scheme and start_at on a list=number style, plus Option fields when list=none.
+    let numbered: crate::NamedTextStyle = serde_json::from_value(serde_json::json!({
+        "id": "custom-num",
+        "name": "Custom Num",
+        "style": {},
+        "paragraphs": {
+            "list": "number",
+            "number_scheme": "roman_uc_period",
+            "start_at": 5
+        }
+    }))
+    .expect("named numbered style");
+    course.text_styles.push(numbered.clone());
+    assert!(crate::apply_named_style(
+        &mut course.scenes[0].slides[0].objects[0].kind,
+        &numbered,
+        false
+    ));
+    assert_eq!(
+        crate::style_link(&course, &course.scenes[0].slides[0].objects[0]),
+        crate::StyleLink::Matches
+    );
+    if let crate::ObjectKind::Text { paragraphs, .. } =
+        &mut course.scenes[0].slides[0].objects[0].kind
+    {
+        assert_eq!(paragraphs[0].bullet, None);
+        assert_eq!(
+            paragraphs[0].number_scheme,
+            Some(crate::NumberScheme::RomanUcPeriod)
+        );
+        assert_eq!(paragraphs[0].start_at, Some(5));
+        paragraphs[0].start_at = Some(6);
+    } else {
+        panic!("expected text object");
+    }
+    assert_eq!(
+        crate::style_link(&course, &course.scenes[0].slides[0].objects[0]),
+        crate::StyleLink::Modified
+    );
+
+    // When list == None, any Some(...) custom bullet/number field is still copied and checked.
+    let none_list_with_bullet: crate::NamedTextStyle = serde_json::from_value(serde_json::json!({
+        "id": "none-list-bullet",
+        "name": "None List Bullet",
+        "style": {},
+        "paragraphs": {
+            "list": "none",
+            "bullet": "–"
+        }
+    }))
+    .expect("named none-list style");
+    course.text_styles.push(none_list_with_bullet.clone());
+    assert!(crate::apply_named_style(
+        &mut course.scenes[0].slides[0].objects[0].kind,
+        &none_list_with_bullet,
+        false
+    ));
+    assert_eq!(
+        crate::style_link(&course, &course.scenes[0].slides[0].objects[0]),
+        crate::StyleLink::Matches
+    );
+    if let crate::ObjectKind::Text { paragraphs, .. } =
+        &mut course.scenes[0].slides[0].objects[0].kind
+    {
+        assert_eq!(paragraphs[0].bullet.as_deref(), Some("–"));
+        paragraphs[0].bullet = Some("•".into());
+    } else {
+        panic!("expected text object");
+    }
+    assert_eq!(
+        crate::style_link(&course, &course.scenes[0].slides[0].objects[0]),
+        crate::StyleLink::Modified
+    );
+}

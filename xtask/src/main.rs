@@ -11,7 +11,14 @@
 //! the ignored timing tests in release and write `target/perf/report.md`) and
 //! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline).
 
-#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unimplemented,
+    clippy::todo,
+    clippy::unreachable
+)]
 
 mod mock_ai;
 mod mock_lrs;

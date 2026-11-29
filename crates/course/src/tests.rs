@@ -8691,3 +8691,247 @@ fn m49_s1_group_frame_and_timing_handle_hostile_bounds() {
     slide.objects.push(o4);
     assert_eq!(slide.group_frame("g-span", None), None);
 }
+
+#[test]
+fn m53_b21_video_poster_rejects_traversal_empty_and_non_image() {
+    for bad in ["", "../evil.png", "/abs.png", "clip.mp4"] {
+        let mut c = Course::from_json(HELLO).unwrap();
+        let slide = &mut c.scenes[0].slides[0];
+        let mut v = slide.objects[0].clone();
+        v.id = "vid-1".into();
+        v.kind = serde_json::from_value(serde_json::json!({
+            "type": "video",
+            "src": "intro.mp4",
+            "poster": bad
+        }))
+        .unwrap();
+        slide.objects.push(v);
+        let issues = c.validate();
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.severity == Severity::Error && i.path.ends_with("/kind/poster")),
+            "expected kind/poster error for {bad:?}, got {issues:#?}"
+        );
+    }
+}
+
+#[test]
+fn m53_b21_video_poster_accepts_valid_image_paths() {
+    for good in ["media/poster.png", "poster.svg", "thumb.jpg", "frame.webp"] {
+        let mut c = Course::from_json(HELLO).unwrap();
+        let slide = &mut c.scenes[0].slides[0];
+        let mut v = slide.objects[0].clone();
+        v.id = "vid-1".into();
+        v.kind = serde_json::from_value(serde_json::json!({
+            "type": "video",
+            "src": "intro.mp4",
+            "poster": good
+        }))
+        .unwrap();
+        slide.objects.push(v);
+        let errs = errors(&c);
+        assert!(
+            errs.is_empty(),
+            "expected no errors for poster {good:?}, got {errs:#?}"
+        );
+    }
+}
+
+#[test]
+fn m53_b56_non_finite_opacity_and_shadow_repair_to_defaults() {
+    assert_eq!(crate::clamp_opacity(f32::INFINITY), 1.0);
+    assert_eq!(crate::clamp_opacity(f32::NEG_INFINITY), 1.0);
+    assert_eq!(crate::clamp_opacity(f32::NAN), 1.0);
+    assert_eq!(crate::clamp_opacity(0.5), 0.5);
+    assert_eq!(crate::clamp_opacity(2.0), 1.0);
+    assert_eq!(crate::clamp_opacity(-1.0), 0.0);
+
+    // Shadow offset_x, offset_y, and blur use finite_clamp(..., 0.0) when deserialized.
+    #[derive(Clone)]
+    enum Val {
+        Str(&'static str),
+        F32(f32),
+    }
+    impl<'de> serde::de::IntoDeserializer<'de, serde::de::value::Error> for Val {
+        type Deserializer = Self;
+        fn into_deserializer(self) -> Self {
+            self
+        }
+    }
+    impl<'de> serde::Deserializer<'de> for Val {
+        type Error = serde::de::value::Error;
+        fn deserialize_any<V: serde::de::Visitor<'de>>(
+            self,
+            visitor: V,
+        ) -> Result<V::Value, Self::Error> {
+            match self {
+                Self::Str(s) => visitor.visit_str(s),
+                Self::F32(f) => visitor.visit_f32(f),
+            }
+        }
+        serde::forward_to_deserialize_any! {
+            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+            bytes byte_buf option unit unit_struct newtype_struct seq tuple
+            tuple_struct map struct enum identifier ignored_any
+        }
+    }
+    let de = serde::de::value::MapDeserializer::<_, serde::de::value::Error>::new(
+        [
+            ("color", Val::Str("#000000")),
+            ("offset_x", Val::F32(f32::INFINITY)),
+            ("offset_y", Val::F32(f32::NEG_INFINITY)),
+            ("blur", Val::F32(f32::INFINITY)),
+        ]
+        .into_iter(),
+    );
+    let shadow: crate::Shadow = serde::Deserialize::deserialize(de).unwrap();
+    assert_eq!(shadow.offset_x, 0.0);
+    assert_eq!(shadow.offset_y, 0.0);
+    assert_eq!(shadow.blur, 0.0);
+}
+
+#[test]
+fn m53_b56_open_path_fill_style_and_no_duplicate_state_extra_error() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    let slide = &mut c.scenes[0].slides[0];
+    let mut path_obj = slide.objects[0].clone();
+    path_obj.id = "open-path".into();
+    path_obj.kind = serde_json::from_value(serde_json::json!({
+        "type": "path",
+        "points": [{ "x": 0.0, "y": 0.0 }, { "x": 1.0, "y": 1.0 }],
+        "closed": false,
+        "outline": { "color": "#000000", "width": 2.0 },
+        "fill_style": {
+            "type": "linear",
+            "angle": 0.0,
+            "stops": [
+                { "color": "#FF0000", "position": 0.0 },
+                { "color": "#0000FF", "position": 1.0 }
+            ]
+        }
+    }))
+    .unwrap();
+    slide.objects.push(path_obj);
+    let errs = errors(&c);
+    assert!(
+        errs.iter().any(|e| e.contains("fill_style")),
+        "expected open path fill_style error, got {errs:#?}"
+    );
+
+    // StateExtraKind::Path with invalid fill_style (1 stop) must report the fill_style error once, not twice.
+    let mut c2 = Course::from_json(HELLO).unwrap();
+    let obj = &mut c2.scenes[0].slides[0].objects[0];
+    let state_def: crate::StateDef = serde_json::from_value(serde_json::json!({
+        "name": "Hover",
+        "extras": [{
+            "id": "ex-1",
+            "frame": { "x": 0, "y": 0, "w": 100, "h": 100 },
+            "kind": {
+                "type": "path",
+                "points": [
+                    { "x": 0.0, "y": 0.0 },
+                    { "x": 1.0, "y": 0.0 },
+                    { "x": 1.0, "y": 1.0 }
+                ],
+                "closed": true,
+                "outline": { "color": "#000000", "width": 2.0 },
+                "fill_style": {
+                    "type": "linear",
+                    "angle": 0.0,
+                    "stops": [{ "color": "#FF0000", "position": 0.0 }]
+                }
+            }
+        }]
+    }))
+    .unwrap();
+    obj.states.push(state_def);
+    let stop_errs: Vec<_> = errors(&c2)
+        .into_iter()
+        .filter(|e| e.contains("stops"))
+        .collect();
+    assert_eq!(
+        stop_errs.len(),
+        1,
+        "expected exactly 1 stops error, got {stop_errs:#?}"
+    );
+}
+
+#[test]
+fn m53_b56_clock_transition_spokes_and_slide_layer_cue_points_validation() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    let slide = &mut c.scenes[0].slides[0];
+    slide.transition = Some(crate::Transition {
+        effect: crate::TransitionEffect::Clock { spokes: 5 },
+        duration_ms: 500,
+    });
+    slide.cue_points = vec![
+        crate::SlideCue {
+            id: "bad id!".into(),
+            name: "   ".into(),
+            at_ms: 100,
+        },
+        crate::SlideCue {
+            id: "dup".into(),
+            name: "First".into(),
+            at_ms: 200,
+        },
+        crate::SlideCue {
+            id: "dup".into(),
+            name: "Second".into(),
+            at_ms: 300,
+        },
+    ];
+    let layer_idx = slide.layers.len();
+    let layer: crate::Layer = serde_json::from_value(serde_json::json!({
+        "id": "layer-1",
+        "name": "Layer 1",
+        "cue_points": [{ "id": "", "name": "", "at_ms": 50 }]
+    }))
+    .unwrap();
+    slide.layers.push(layer);
+    let errs = errors(&c);
+    assert!(
+        errs.iter().any(|e| e.contains("transition/spokes")),
+        "expected transition/spokes error, got {errs:#?}"
+    );
+    assert!(
+        errs.iter()
+            .any(|e| e.contains("/cue_points/0/id") && e.contains("must be 1-128")),
+        "expected slide cue 0 id error, got {errs:#?}"
+    );
+    assert!(
+        errs.iter().any(|e| e.contains("/cue_points/0/name")),
+        "expected slide cue 0 name error, got {errs:#?}"
+    );
+    assert!(
+        errs.iter()
+            .any(|e| e.contains("/cue_points/2/id") && e.contains("duplicate")),
+        "expected slide cue 2 duplicate id error, got {errs:#?}"
+    );
+    assert!(
+        errs.iter()
+            .any(|e| e.contains(&format!("/layers/{layer_idx}/cue_points/0/id"))),
+        "expected layer cue 0 id error, got {errs:#?}"
+    );
+    assert!(
+        errs.iter()
+            .any(|e| e.contains(&format!("/layers/{layer_idx}/cue_points/0/name"))),
+        "expected layer cue 0 name error, got {errs:#?}"
+    );
+
+    // Valid spokes (1, 2, 3, 4, 8) and valid cue_points pass.
+    for spokes in [1, 2, 3, 4, 8] {
+        let mut valid = Course::from_json(HELLO).unwrap();
+        valid.scenes[0].slides[0].transition = Some(crate::Transition {
+            effect: crate::TransitionEffect::Clock { spokes },
+            duration_ms: 500,
+        });
+        valid.scenes[0].slides[0].cue_points = vec![crate::SlideCue {
+            id: "cue-1".into(),
+            name: "Intro".into(),
+            at_ms: 100,
+        }];
+        assert_eq!(errors(&valid), Vec::<String>::new(), "spokes={spokes}");
+    }
+}

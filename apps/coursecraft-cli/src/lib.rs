@@ -1,7 +1,14 @@
 //! `coursecraft-cli`: the headless front door. Everything here goes through the
 //! same crates the editor uses, so agents and CI see exactly what learners get.
 
-#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unimplemented,
+    clippy::todo,
+    clippy::unreachable
+)]
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
