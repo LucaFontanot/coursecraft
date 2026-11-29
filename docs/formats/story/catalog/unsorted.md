@@ -153,7 +153,7 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6 (1) |  |  | ❓ | unreviewed |
+| (element) | 6 (1) |  | Minus sign (`mathMinus`) → `shape` `math_minus` | ✅ | mapped |
 | `@acc` | 3 (1) | bool |  | ❓ | ignored |
 | `@autoFit` | 3 (1) | token |  | ❓ | unreviewed |
 | `@autoFit` = `none` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | unreviewed |

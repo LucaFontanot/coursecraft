@@ -1379,7 +1379,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@assetG` | 13 (5) | guid | Media library entry | ✅ | parsed |
 | `@rot` | 4 (1) | bool | Rotate the picture with the shape | 🟡 | ignored |
 | `@tile` | 13 (5) | bool | Tile instead of stretch → `mode` | ✅ | mapped |
-| `@trans` | 8 (2) | int [0.0 … 90.0] | Picture transparency | 🟡 | ignored |
+| `@trans` | 8 (2) | int [0.0 … 90.0] | Picture transparency in percent; a slide background's becomes the picture rectangle's opacity (1 - trans/100) | ✅ | mapped |
 
 ### `picFormat`
 
@@ -1469,7 +1469,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 28299 (29) |  |  | ❓ | ignored |
-| `@mode` | 28299 (29) | token |  | ❓ | ignored |
+| `@mode` | 28299 (29) | token | Shadow in effect: `off…` an outer shadow → `shadow`; `noShdw`, `cstm` (unset values) none; `in…` inner (not imported) | 🟡 | mapped |
 | `@mode` = `cstm` | 14889 (29) |  |  | ❓ | ignored |
 | `@mode` = `noShdw` | 12524 (29) |  |  | ❓ | ignored |
 | `@mode` = `offTr` | 504 (1) |  |  | ❓ | ignored |
@@ -1917,10 +1917,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28299 (29) |  |  | ❓ | ignored |
-| `@angle` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 270.0] |  | ❓ | ignored |
-| `@blur` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 25.0] |  | ❓ | ignored |
-| `@dist` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 10.0] |  | ❓ | ignored |
+| (element) | 28299 (29) |  | Shadow settings; the one in effect is `preset@mode` | ✅ | mapped |
+| `@angle` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 270.0] | Direction in degrees, clockwise from the right | ✅ | mapped |
+| `@blur` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 25.0] | Blur, slide pixels | ✅ | mapped |
+| `@dist` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 10.0] | Offset distance, slide pixels | ✅ | mapped |
 | `@sz` | 28299 (29) | float, int, unset [-3.4028234700000002e+38 … 102.0] |  | ❓ | ignored |
 
 ### `slider`
@@ -2011,9 +2011,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@initState` | 70 (1) | empty, token |  | ❓ | unreviewed |
 | `@initState` = `` | 58 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
 | `@initState` = `Normal` | 12 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
-| `@l` | 70 (1) | int [0.0 … 0.0] |  | ❓ | unreviewed |
+| `@l` | 70 (1) | int [0.0 … 0.0] | Top-left/bottom-right cut → `adjust[0]` | 🟡 | mapped |
 | `@name` | 70 (1) | text |  | ❓ | unreviewed |
-| `@r` | 70 (1) | float [0.074257426 … 0.16666667] |  | ❓ | unreviewed |
+| `@r` | 70 (1) | float [0.074257426 … 0.16666667] | Top-right/bottom-left cut → `adjust[1]` | 🟡 | mapped |
 | `@rot` | 70 (1) | int [-1.0 … -1.0] |  | ❓ | unreviewed |
 | `@rtl` | 70 (1) | bool |  | ❓ | ignored |
 | `@scrollOverflow` | 70 (1) | bool, token |  | ❓ | ignored |
@@ -2060,9 +2060,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@initState` | 46 (1) | empty, token |  | ❓ | unreviewed |
 | `@initState` = `` | 35 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
 | `@initState` = `Disabled` | 11 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
-| `@l` | 46 (1) | int [0.0 … 0.0] |  | ❓ | unreviewed |
+| `@l` | 46 (1) | int [0.0 … 0.0] | Cut of one pair; the larger of `@l`/`@r` → `adjust` | 🟡 | mapped |
 | `@name` | 46 (1) | text |  | ❓ | unreviewed |
-| `@r` | 46 (1) | float [0.16666667 … 0.16666667] |  | ❓ | unreviewed |
+| `@r` | 46 (1) | float [0.16666667 … 0.16666667] | Cut of one pair; the larger of `@l`/`@r` → `adjust` | 🟡 | mapped |
 | `@rot` | 46 (1) | int [-1.0 … -1.0] |  | ❓ | unreviewed |
 | `@rtl` | 46 (1) | bool |  | ❓ | ignored |
 | `@scrollOverflow` | 46 (1) | bool |  | ❓ | ignored |
@@ -2094,7 +2094,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@autoFit` | 217 (1) | token |  | ❓ | unreviewed |
 | `@autoFit` = `none` | 160 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
 | `@autoFit` = `def` | 57 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@corner` | 217 (1) | float [0.07730658 … 0.32142857] |  | ❓ | ignored |
+| `@corner` | 217 (1) | float [0.07730658 … 0.32142857] | Cut size, fraction of the shorter side → `adjust` | 🟡 | mapped |
 | `@defHorzAlign` | 217 (1) | token |  | ❓ | ignored |
 | `@defHorzAlign` = `c` | 155 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@defHorzAlign` = `l` | 62 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |

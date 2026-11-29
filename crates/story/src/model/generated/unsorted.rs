@@ -436,9 +436,9 @@ token_enum! {
 }
 
 element! {
-    /// `<minus>`: ❓ Not studied yet.
+    /// `<minus>`: Minus sign (`mathMinus`) → `shape` `math_minus`.
     ///
-    /// ❓ Import: unreviewed.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `prstGeom`, `shapeLst`.
     ///

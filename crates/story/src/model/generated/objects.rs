@@ -4384,9 +4384,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: bool.
         tile: Flag = "tile",
-        /// `@trans`: Picture transparency.
+        /// `@trans`: Picture transparency in percent; a slide background's becomes the picture rectangle's opacity (1 - trans/100)
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 90.0].
+        /// ✅ Import: mapped. Seen as: int [0.0 … 90.0].
         trans: Num = "trans",
     }
 }
@@ -4712,9 +4712,9 @@ element! {
     ///
     /// Inside: `shdw`.
     Preset = "preset" {
-        /// `@mode`: ❓ Not studied yet.
+        /// `@mode`: Shadow in effect: `off…` an outer shadow → `shadow`; `noShdw`, `cstm` (unset values) none; `in…` inner (not imported)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         mode: PresetMode = "mode",
         /// `@val`: ❓ Not studied yet.
         ///
@@ -6172,25 +6172,25 @@ element! {
 }
 
 element! {
-    /// `<shdw>`: ❓ Not studied yet.
+    /// `<shdw>`: Shadow settings; the one in effect is `preset@mode`.
     ///
-    /// ❓ Import: ignored.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `bG`, `bg`, `btnBg`, `defStyle`.
     ///
     /// Holds: `clr`, `preset`.
     Shdw = "shdw" {
-        /// `@angle`: ❓ Not studied yet.
+        /// `@angle`: Direction in degrees, clockwise from the right.
         ///
-        /// ❓ Import: ignored. Seen as: float, int, unset [-3.4028234700000002e+38 … 270.0].
+        /// ✅ Import: mapped. Seen as: float, int, unset [-3.4028234700000002e+38 … 270.0].
         angle: Num = "angle",
-        /// `@blur`: ❓ Not studied yet.
+        /// `@blur`: Blur, slide pixels.
         ///
-        /// ❓ Import: ignored. Seen as: float, int, unset [-3.4028234700000002e+38 … 25.0].
+        /// ✅ Import: mapped. Seen as: float, int, unset [-3.4028234700000002e+38 … 25.0].
         blur: Num = "blur",
-        /// `@dist`: ❓ Not studied yet.
+        /// `@dist`: Offset distance, slide pixels.
         ///
-        /// ❓ Import: ignored. Seen as: float, int, unset [-3.4028234700000002e+38 … 10.0].
+        /// ✅ Import: mapped. Seen as: float, int, unset [-3.4028234700000002e+38 … 10.0].
         dist: Num = "dist",
         /// `@sz`: ❓ Not studied yet.
         ///
@@ -6602,17 +6602,17 @@ element! {
         ///
         /// ❓ Import: unreviewed. Seen as: empty, token.
         init_state: SnipDiagCornerInitState = "initState",
-        /// `@l`: ❓ Not studied yet.
+        /// `@l`: Top-left/bottom-right cut → `adjust[0]`.
         ///
-        /// ❓ Import: unreviewed. Seen as: int [0.0 … 0.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 0.0].
         l: Num = "l",
         /// `@name`: ❓ Not studied yet.
         ///
         /// ❓ Import: unreviewed. Seen as: text.
         name: String = "name",
-        /// `@r`: ❓ Not studied yet.
+        /// `@r`: Top-right/bottom-left cut → `adjust[1]`.
         ///
-        /// ❓ Import: unreviewed. Seen as: float [0.074257426 … 0.16666667].
+        /// 🟡 Import: mapped. Seen as: float [0.074257426 … 0.16666667].
         r: Num = "r",
         /// `@rot`: ❓ Not studied yet.
         ///
@@ -6798,17 +6798,17 @@ element! {
         ///
         /// ❓ Import: unreviewed. Seen as: empty, token.
         init_state: SnipSameSideCornerInitState = "initState",
-        /// `@l`: ❓ Not studied yet.
+        /// `@l`: Cut of one pair; the larger of `@l`/`@r` → `adjust`.
         ///
-        /// ❓ Import: unreviewed. Seen as: int [0.0 … 0.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 0.0].
         l: Num = "l",
         /// `@name`: ❓ Not studied yet.
         ///
         /// ❓ Import: unreviewed. Seen as: text.
         name: String = "name",
-        /// `@r`: ❓ Not studied yet.
+        /// `@r`: Cut of one pair; the larger of `@l`/`@r` → `adjust`.
         ///
-        /// ❓ Import: unreviewed. Seen as: float [0.16666667 … 0.16666667].
+        /// 🟡 Import: mapped. Seen as: float [0.16666667 … 0.16666667].
         r: Num = "r",
         /// `@rot`: ❓ Not studied yet.
         ///
@@ -7016,9 +7016,9 @@ element! {
         ///
         /// ❓ Import: unreviewed. Seen as: token.
         auto_fit: SnipSingleCornerAutoFit = "autoFit",
-        /// `@corner`: ❓ Not studied yet.
+        /// `@corner`: Cut size, fraction of the shorter side → `adjust`.
         ///
-        /// ❓ Import: ignored. Seen as: float [0.07730658 … 0.32142857].
+        /// 🟡 Import: mapped. Seen as: float [0.07730658 … 0.32142857].
         corner: Num = "corner",
         /// `@defHorzAlign`: ❓ Not studied yet.
         ///
