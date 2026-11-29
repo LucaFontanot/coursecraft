@@ -67,6 +67,7 @@ pub(crate) fn run(
 
     let title = package::title(&pkg).unwrap_or_else(|| fallback_title.to_string());
     let size = project::slide_size(story);
+    cx.slide_size = size;
     let variables = project::variables(&mut cx, story);
     project::media_library(&mut cx, story);
     let masters = Masters::read(&pkg, &main);
@@ -127,7 +128,7 @@ pub(crate) fn run(
     let mut master_list: Vec<Value> = Vec::new();
     // Layout index → the CourseCraft master made from it (`None` when every object
     // plays) and the objects copied onto each slide.
-    let mut master_for: HashMap<usize, (Option<String>, Vec<Value>)> = HashMap::new();
+    let mut master_for: HashMap<usize, (Option<String>, (Vec<Value>, Vec<Value>))> = HashMap::new();
     // The master text styles each slide uses, for the course's built-in styles.
     let mut style_sets: Vec<(Vec<text::MasterTextStyle>, usize)> = Vec::new();
     for (n, (place, root)) in planned.iter().enumerate() {
@@ -177,8 +178,9 @@ pub(crate) fn run(
                     master_list.push(m);
                     mid
                 });
-                (mid, parts.per_slide)
+                (mid, (parts.per_slide, parts.per_slide_groups))
             });
+            let (per_slide, per_slide_groups) = (&per_slide.0, &per_slide.1);
             if let Value::Object(s) = &mut slide {
                 if let Some(mid) = mid {
                     s.insert("master".into(), json!(mid));
@@ -186,7 +188,15 @@ pub(crate) fn run(
                 if !per_slide.is_empty()
                     && let Some(Value::Array(objs)) = s.get_mut("objects")
                 {
-                    objs.splice(0..0, per_slide.iter().cloned());
+                    // Over the slide's picture background, under its own objects.
+                    let at = usize::from(objs.first().is_some_and(slides::is_background));
+                    objs.splice(at..at, per_slide.iter().cloned());
+                }
+                if !per_slide_groups.is_empty() {
+                    let groups = s.entry("groups").or_insert_with(|| json!([]));
+                    if let Value::Array(list) = groups {
+                        list.extend(per_slide_groups.iter().cloned());
+                    }
                 }
             }
         }

@@ -67,6 +67,52 @@ fn own_triggers(el: &Item) -> impl Iterator<Item = TrigEl<'_>> {
     objects::trigger_list(el)
 }
 
+/// A slide's own picture background (`bg › picFill`) as a slide-sized rectangle
+/// under every object, since the model's slide background is a colour only.
+/// `@trans` is the picture's transparency in percent; `@tile` repeats it.
+fn background_picture(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, root: &Item) -> Option<Value> {
+    let fill = root.child("bg")?.child("picFill")?;
+    let src = cx.media_for(guid(fill, "assetG"), scx.slide_no, "slide background")?;
+    let opacity = 1.0
+        - super::values::num_f32(fill, "trans")
+            .filter(|t| t.is_finite())
+            .unwrap_or(0.0)
+            .clamp(0.0, 100.0)
+            / 100.0;
+    let mode = if fill.attr("tile") == Some("true") {
+        "tile"
+    } else {
+        "stretch"
+    };
+    let (w, h) = cx.slide_size;
+    let mut obj = json!({
+        "id": scx.new_id("background", None),
+        "name": "Slide background",
+        "kind": {
+            "type": "shape",
+            "shape": "rectangle",
+            "fill": "#00000000",
+            "fill_style": { "type": "picture", "src": src, "mode": mode },
+        },
+        "frame": { "x": 0, "y": 0, "w": w, "h": h },
+        "timing": { "start_ms": 0 },
+        "locked": true,
+    });
+    if opacity < 1.0
+        && let Some(m) = obj.as_object_mut()
+    {
+        m.insert("opacity".into(), json!((opacity * 1000.0).round() / 1000.0));
+    }
+    Some(obj)
+}
+
+/// Whether an object is the slide's picture background from [`background_picture`].
+pub(crate) fn is_background(o: &Value) -> bool {
+    o.get("id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| id.starts_with("background"))
+}
+
 /// A layout's placeholders by GUID.
 fn placeholders_of(layout: &Item) -> HashMap<&str, &Item> {
     layout
@@ -111,6 +157,9 @@ pub(crate) fn convert<'a>(
         scx.placeholders = placeholders_of(layout);
     }
     let mut base = objects::surface(cx, &mut scx, root.child("shapeLst"), None);
+    if let Some(bg) = background_picture(cx, &mut scx, root) {
+        base.insert(0, bg);
+    }
     let layer_els: Vec<&Item> = root
         .child("sldLayerLst")
         .map(|l| l.elements().take(200).collect())

@@ -3011,9 +3011,11 @@ pub fn adjust_handles(kind: ShapeKind, w: f32, h: f32, adjust: &[f32]) -> Vec<Pt
         ShapeKind::SnipSameSide | ShapeKind::RoundSameSide => {
             vec![(w - d * value(&a, 0, 0.1), 0.0)]
         }
-        ShapeKind::SnipDiagonal | ShapeKind::RoundDiagonal => {
-            vec![(d * value(&a, 0, 0.1), 0.0)]
-        }
+        ShapeKind::SnipDiagonal => vec![
+            (d * value(&a, 0, 0.1), 0.0),
+            (w - d * value(&a, 1, 0.0), 0.0),
+        ],
+        ShapeKind::RoundDiagonal => vec![(d * value(&a, 0, 0.1), 0.0)],
         ShapeKind::SnipRound => vec![
             (d * value(&a, 0, 0.1), 0.0),
             (w - d * value(&a, 1, 0.1), 0.0),
@@ -3147,6 +3149,12 @@ pub fn adjust_from_point(
         ShapeKind::RoundedRectangle | ShapeKind::SnipDiagonal | ShapeKind::RoundDiagonal => {
             if index == 0 && d > 1e-6 {
                 values[0] = x / d;
+            } else if index == 1
+                && kind == ShapeKind::SnipDiagonal
+                && d > 1e-6
+                && let Some(v) = values.get_mut(1)
+            {
+                *v = (w - x) / d;
             }
         }
         ShapeKind::SnipSingleCorner
@@ -3381,8 +3389,20 @@ pub fn shape_contours_adjusted(kind: ShapeKind, w: f32, h: f32, adjust: &[f32]) 
             vec![snip_polygon(&rectangle_points(w, h), &[0, 1], cut)]
         }
         ShapeKind::SnipDiagonal => {
-            let cut = d * value(&a, 0, 0.1);
-            vec![snip_polygon(&rectangle_points(w, h), &[0, 2], cut)]
+            // `adjust[0]` cuts top-left and bottom-right, `adjust[1]` top-right and
+            // bottom-left (0 by default, so one-value files draw as before).
+            let first = d * value(&a, 0, 0.1);
+            let second = d * value(&a, 1, 0.0);
+            let mut points = rectangle_points(w, h);
+            let mut other = [1, 3];
+            if first > 0.0 {
+                points = snip_polygon(&points, &[0, 2], first);
+                other = [2, 5];
+            }
+            if second > 0.0 {
+                points = snip_polygon(&points, &other, second);
+            }
+            vec![points]
         }
         ShapeKind::SnipRound => {
             let snip = d * value(&a, 0, 0.1);
@@ -3767,6 +3787,20 @@ pub fn shape_contours_adjusted(kind: ShapeKind, w: f32, h: f32, adjust: &[f32]) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn diagonal_snip_cuts_each_pair_of_corners_on_its_own() {
+        // Only the second pair: top-left stays square, top-right is cut.
+        let c = shape_contours_adjusted(ShapeKind::SnipDiagonal, 100.0, 100.0, &[0.0, 0.25]);
+        let pts = &c[0];
+        assert_eq!(pts.len(), 6);
+        assert!(pts.contains(&(0.0, 0.0)));
+        assert!(pts.contains(&(75.0, 0.0)) && pts.contains(&(100.0, 25.0)));
+        assert!(pts.contains(&(100.0, 100.0)));
+        // One value draws as before: the first pair only.
+        let c = shape_contours_adjusted(ShapeKind::SnipDiagonal, 100.0, 100.0, &[0.25]);
+        assert!(!c[0].contains(&(0.0, 0.0)) && c[0].contains(&(100.0, 0.0)));
+    }
 
     #[test]
     fn invalid_sizes_return_nothing() {

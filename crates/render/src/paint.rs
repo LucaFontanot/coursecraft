@@ -3462,15 +3462,14 @@ fn paint_single_item(
                     scale,
                 );
             }
-            // A horizontally flipped text box mirrors its outline but not its glyphs, so
-            // the glyphs, their shadow and glow all go in the second group, which
-            // is turned to match the outline instead of being mirrored.
-            let text_marker = if item.flip_h
+            // A flipped text box mirrors its outline but not its glyphs, so the
+            // glyphs, their shadow and glow all go in the second group, which is
+            // turned to match the outline instead of being mirrored.
+            let text_marker = if (item.flip_h || item.flip_v)
                 && let Some(shape_marker) = marker.take()
             {
                 transform_painted_shapes(&item_painter, shape_marker, &post);
-                (rotation != 0.0 || item.flip_v || animated)
-                    .then(|| item_painter.add(egui::Shape::Noop))
+                (rotation != 0.0 || animated).then(|| item_painter.add(egui::Shape::Noop))
             } else {
                 None
             };
@@ -3803,12 +3802,12 @@ fn paint_single_item(
             if let Some(text) = text
                 && !text.runs.is_empty()
             {
-                if item.flip_h
+                if (item.flip_h || item.flip_v)
                     && let Some(shape_marker) = marker.take()
                 {
                     transform_painted_shapes(&item_painter, shape_marker, &post);
                 }
-                let text_marker = (item.flip_h && (rotation != 0.0 || item.flip_v || animated))
+                let text_marker = ((item.flip_h || item.flip_v) && (rotation != 0.0 || animated))
                     .then(|| item_painter.add(egui::Shape::Noop));
                 let (tx, ty, tw, th) = shape_text_rect(
                     *shape,
@@ -3917,12 +3916,12 @@ fn paint_single_item(
             if let Some(text) = &path.text
                 && !text.runs.is_empty()
             {
-                if item.flip_h
+                if (item.flip_h || item.flip_v)
                     && let Some(shape_marker) = marker.take()
                 {
                     transform_painted_shapes(&item_painter, shape_marker, &post);
                 }
-                let text_marker = (item.flip_h && (rotation != 0.0 || item.flip_v || animated))
+                let text_marker = ((item.flip_h || item.flip_v) && (rotation != 0.0 || animated))
                     .then(|| item_painter.add(egui::Shape::Noop));
                 paint_text_with_options(
                     &item_painter,

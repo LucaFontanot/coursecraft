@@ -1140,3 +1140,134 @@ fn a_question_times_its_rows_gives_feedback_by_choice_and_enables_submit_on_a_pi
         .expect("watching the choices become Selected is picking a choice");
     assert!(matches!(&pick.action, Action::ChangeState { state, .. } if state == "normal"));
 }
+
+/// The test project with one slide made of `bg` and `shapes`.
+fn one_slide(bg: &str, shapes: &str) -> Vec<u8> {
+    let hash = md5_hex(PNG_1X1);
+    let slide = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="One">{bg}<shapeLst>{shapes}</shapeLst></sld>"#
+    );
+    zip(&[
+        ("story/story.xml", story_xml(&hash, PNG_1X1.len()).into_bytes()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="RslideA" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="RslideB" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide.into_bytes()),
+        ("story/slides/slide2.xml", slide_b().into_bytes()),
+        ("story/media/R5abcdefghij.jpg", PNG_1X1.to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ])
+}
+
+#[test]
+fn picture_backgrounds_shadows_corner_cuts_and_flips_import() {
+    use coursecraft_course::{FillStyle, ShapeKind};
+    let shapes = r#"
+  <snipDiagCorner g="d1" name="Card"><loc l="100" t="100" r="500" b="300" />
+    <bG><solidFill><clr><srgbClr val="0070C0" /></clr></solidFill>
+      <shdw sz="100" blur="7" angle="45" dist="10"><preset val="none" mode="offBr" /><clr><srgbClr val="000000" /><alpha val="30000" /></clr></shdw></bG>
+    <prstGeom><snipDiagCorner vertexSet="true" l="0" r="0.075" /></prstGeom></snipDiagCorner>
+  <snipSingleCorner g="d2" name="Side"><loc l="90" t="300" r="10" b="100" />
+    <bG><shdw dist="-3.4028235E+38"><preset val="cstm" mode="cstm" /></shdw></bG>
+    <prstGeom><snipSingleCorner vertexSet="false" corner="0.2" /></prstGeom></snipSingleCorner>
+  <minus g="d3" name="Line"><loc l="10" t="10" r="60" b="20" /></minus>"#;
+    let bg = format!(r#"<bg><picFill tile="false" trans="90" assetG="{ASSET}" /></bg>"#);
+    let imported = import_story(&one_slide(&bg, shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let back = &s.objects[0];
+    assert!((back.opacity - 0.1).abs() < 1e-6, "trans is transparency");
+    assert_eq!((back.frame.w, back.frame.h), (1280.0, 720.0));
+    assert!(matches!(
+        &back.kind,
+        ObjectKind::Shape {
+            fill_style: Some(FillStyle::Picture { .. }),
+            ..
+        }
+    ));
+
+    let card = &s.objects[1];
+    let ObjectKind::Shape { shape, adjust, .. } = &card.kind else {
+        panic!("a shape")
+    };
+    assert_eq!(*shape, ShapeKind::SnipDiagonal);
+    assert_eq!(adjust, &[0.0, 0.075], "l cuts one diagonal, r the other");
+    let shadow = card.shadow.as_ref().expect("an off… mode casts a shadow");
+    assert!((shadow.offset_x - 7.07).abs() < 0.01 && (shadow.offset_y - 7.07).abs() < 0.01);
+    assert_eq!(shadow.blur, 7.0);
+    assert_eq!(shadow.color.0, "#0000004D");
+
+    let side = &s.objects[2];
+    assert!(side.flip_h && side.flip_v, "both sides swapped");
+    assert!(side.shadow.is_none(), "cstm with unset values casts none");
+    let ObjectKind::Shape { adjust, .. } = &side.kind else {
+        panic!("a shape")
+    };
+    assert_eq!(adjust, &[0.2]);
+
+    assert!(matches!(
+        &s.objects[3].kind,
+        ObjectKind::Shape {
+            shape: ShapeKind::MathMinus,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn state_icons_join_their_object_and_hover_text_changes_colour() {
+    let label = |colour: &str| {
+        esc(&format!(
+            r##"<Document><Content><Block><Span Text="Go"><Style ForegroundColor="{colour}" /></Span></Block></Content></Document>"##
+        ))
+    };
+    let copy = |fill: &str, colour: &str| {
+        format!(
+            r#"<snipSingleCorner><loc l="0" t="0" r="200" b="80" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG><text>{}</text></snipSingleCorner>"#,
+            label(colour)
+        )
+    };
+    let icon = |fill: &str| {
+        format!(
+            r#"<oval name="Icon"><loc l="150" t="20" r="190" b="60" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG></oval>"#
+        )
+    };
+    let shapes = format!(
+        r#"<snipSingleCorner g="b1" name="Go"><loc l="100" t="500" r="300" b="580" />
+    <bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill></bG><text>{base}</text>
+    <stateLst>
+      <state name="Normal"><shapeLst>{n}{ni}</shapeLst></state>
+      <state name="Hover"><shapeLst>{h}{hi}</shapeLst></state>
+    </stateLst></snipSingleCorner>"#,
+        base = label("#4D4D4D"),
+        n = copy("FFFFFF", "#4D4D4D"),
+        ni = icon("4D4D4D"),
+        h = copy("4D4D4D", "#FFFFFF"),
+        hi = icon("FFFFFF"),
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(s.objects.len(), 2, "the button and its icon");
+    let (button, icon) = (&s.objects[0], &s.objects[1]);
+    let group = button.group.as_deref().expect("grouped");
+    assert_eq!(icon.group.as_deref(), Some(group));
+    assert!(s.groups.iter().any(|g| g.id == group && g.interactive));
+    assert_eq!(
+        (icon.frame.x, icon.frame.y),
+        (250.0, 520.0),
+        "placed inside the object"
+    );
+    assert_eq!(icon.states.len(), 1);
+    assert_eq!(
+        icon.states[0].fill.as_ref().map(|c| c.0.as_str()),
+        Some("#FFFFFF")
+    );
+    let hover = &button.states[0];
+    assert_eq!(hover.name, "hover");
+    let style = hover.text_style.as_ref().expect("the label turns white");
+    assert_eq!(style.color.0, "#FFFFFF");
+}

@@ -190,10 +190,110 @@ pub(crate) fn surface<'a>(
             inherit_group_animation(cx, scx, el, &group_els, &mut obj);
             let owner = obj.get("id").and_then(Value::as_str).map(str::to_string);
             collect_triggers(scx, el, layer, owner);
+            let icons = state_icons(cx, scx, el, &mut obj);
             out.push(obj);
+            out.extend(icons);
         }
     }
     out
+}
+
+/// Shapes a state draws beside its copy of the object (an icon inside a button,
+/// say). The Normal state's become objects of their own on top of the object,
+/// joined to it by an interactive group so they hover, click, hide and change
+/// state as one; the same shape in each other state becomes that icon's state.
+/// An object already in a group keeps its icons out. On a master the object and its
+/// icons are copied onto each slide with their group (see `masters::convert`).
+fn state_icons(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, obj: &mut Value) -> Vec<Value> {
+    let Some(list) = el.child("stateLst") else {
+        return Vec::new();
+    };
+    let shapes_of = |name: &str| {
+        list.elements()
+            .take(32)
+            .find(|s| state_name(s.attr("name").unwrap_or_default()) == name)
+            .and_then(|s| s.child("shapeLst"))
+            .map(|l| l.elements().take(16).collect::<Vec<_>>())
+    };
+    let Some(normal) = shapes_of("normal").filter(|n| n.len() > 1) else {
+        return Vec::new();
+    };
+    if obj.get("group").is_some() {
+        cx.report.note(
+            Some(scx.slide_no),
+            NoteKind::Object,
+            "icon inside a grouped object's state".to_string(),
+        );
+        return Vec::new();
+    }
+    let origin = |o: &Value, key: &str| {
+        o.get("frame")
+            .and_then(|f| f.get(key))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0)
+    };
+    let (px, py) = (origin(obj, "x"), origin(obj, "y"));
+    let others: Vec<(String, Vec<&Item>)> = list
+        .elements()
+        .take(32)
+        .map(|s| state_name(s.attr("name").unwrap_or_default()))
+        .filter(|n| !matches!(n.as_str(), "" | "normal" | "hidden"))
+        .filter_map(|n| shapes_of(&n).map(|l| (n, l)))
+        .collect();
+    let mut icons = Vec::new();
+    for (i, child) in normal.iter().enumerate().skip(1) {
+        let Some(mut icon) = object(cx, scx, child) else {
+            continue;
+        };
+        if let Some(Value::Object(f)) = icon.get_mut("frame") {
+            for (key, by) in [("x", px), ("y", py)] {
+                let v = f.get(key).and_then(Value::as_f64).unwrap_or(0.0) + by;
+                f.insert(key.into(), json!(v));
+            }
+        }
+        let base_fill = icon
+            .get("kind")
+            .and_then(|k| k.get("fill"))
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let mut states = Vec::new();
+        for (name, shapes) in &others {
+            let Some(Some(c)) = shapes.get(i).and_then(|s| fill(s.child("bG"), scx.palette)) else {
+                continue;
+            };
+            let hex = to_hex(c);
+            if Some(hex.as_str()) != base_fill.as_deref() {
+                states.push(json!({ "name": name, "fill": hex }));
+            }
+        }
+        if let Value::Object(m) = &mut icon {
+            for key in ["timing", "initial_state", "entrance", "exit"] {
+                if let Some(v) = obj.get(key) {
+                    m.insert(key.into(), v.clone());
+                }
+            }
+            if !states.is_empty() {
+                m.insert("states".into(), Value::Array(states));
+            }
+        }
+        icons.push(icon);
+    }
+    if icons.is_empty() {
+        return icons;
+    }
+    let group = scx.new_id("group", None);
+    let mut record = json!({ "id": group, "name": "", "interactive": true });
+    // The group's shared state starts where the object did (hidden, say).
+    if let (Some(state), Value::Object(r)) = (obj.get("initial_state"), &mut record) {
+        r.insert("initial_state".into(), state.clone());
+    }
+    scx.groups.push(record);
+    for o in std::iter::once(obj).chain(icons.iter_mut()) {
+        if let Value::Object(m) = o {
+            m.insert("group".into(), json!(group));
+        }
+    }
+    icons
 }
 
 /// The outermost group holding group `g` (itself when no group holds it). Bounded: a
@@ -398,7 +498,7 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
         obj.get("kind")
             .and_then(|k| k.get("type"))
             .and_then(Value::as_str),
-        Some("shape" | "image")
+        Some("shape" | "image" | "path")
     );
     if mirrors {
         let (l, t, r, b) = ltrb(place);
@@ -408,6 +508,9 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
         if t > b {
             obj.insert("flip_v".into(), json!(true));
         }
+    }
+    if let Some(sh) = shadow(el.child("bG"), scx.palette) {
+        obj.insert("shadow".into(), sh);
     }
     // An object without an entrance or exit of its own plays its layout
     // placeholder's.
@@ -693,6 +796,30 @@ fn feedback_title(cx: &Ctx<'_>, mut kind: Value) -> Value {
     kind
 }
 
+/// An outer shadow from `bG › shdw`. `preset@mode` is the shadow in effect:
+/// `off…` modes cast one, offset by `@dist` slide pixels along `@angle` (degrees,
+/// clockwise from the right) and blurred by `@blur`; `noShdw`, `cstm` (with unset
+/// values) and the inner `in…` modes cast none here.
+fn shadow(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
+    let sh = bg?.child("shdw")?;
+    let mode = sh.child("preset")?.attr("mode")?;
+    if !mode.starts_with("off") {
+        return None;
+    }
+    let num = |name: &str| num_f32(sh, name).filter(|v| v.is_finite() && v.abs() < 1.0e6);
+    let dist = num("dist").unwrap_or(0.0).clamp(0.0, 200.0);
+    let angle = num("angle").unwrap_or(45.0).to_radians();
+    let blur = num("blur").unwrap_or(0.0).clamp(0.0, 100.0);
+    let color = resolve(sh.items(), palette).unwrap_or(Rgba::BLACK);
+    let round = |v: f32| (v * 100.0).round() / 100.0;
+    Some(json!({
+        "color": to_hex(color),
+        "offset_x": round(dist * angle.cos()),
+        "offset_y": round(dist * angle.sin()),
+        "blur": round(blur),
+    }))
+}
+
 /// The CourseCraft shape for an element, by its element name (and `prstGeom` child).
 fn shape_name(el: &Item) -> Option<String> {
     let tag = el.local();
@@ -704,6 +831,7 @@ fn shape_name(el: &Item) -> Option<String> {
         "rectCallout" => "wedgeRectCallout",
         "roundRectCallout" | "origRoundRectCallout" => "wedgeRoundRectCallout",
         "multiply" => "mathMultiply",
+        "minus" => "mathMinus",
         "snipSingleCorner" => "snip1Rect",
         "snipSameSideCorner" => "snip2SameRect",
         "snipDiagCorner" => "snip2DiagRect",
@@ -792,7 +920,33 @@ fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, shape: &str) -> Va
     {
         m.insert("adjust".into(), json!([r]));
     }
+    if let Some(cuts) = snip_cuts(el, shape) {
+        m.insert("adjust".into(), json!(cuts));
+    }
     Value::Object(m)
+}
+
+/// The corner cuts of a snipped rectangle, from the geometry child of `prstGeom`
+/// (same element name as the shape): `@corner` for one corner, `@l` and `@r` for
+/// two pairs. Values are fractions of the shorter side, like the model's.
+fn snip_cuts(el: &Item, shape: &str) -> Option<Vec<f32>> {
+    let geom = el.child("prstGeom")?.child(el.local())?;
+    let frac = |name: &str| {
+        num_f32(geom, name)
+            .filter(|v| v.is_finite())
+            .map(|v| v.clamp(0.0, 0.5))
+    };
+    match shape {
+        "snip_single_corner" => Some(vec![frac("corner")?]),
+        // Only the top pair is drawn: keep the larger cut.
+        "snip_same_side" => {
+            let (l, r) = (frac("l").unwrap_or(0.0), frac("r").unwrap_or(0.0));
+            Some(vec![l.max(r)])
+        }
+        // `@l` cuts top-left and bottom-right, `@r` top-right and bottom-left.
+        "snip_diagonal" => Some(vec![frac("l").unwrap_or(0.0), frac("r").unwrap_or(0.0)]),
+        _ => None,
+    }
 }
 
 /// A shape's text: the element's alignment when the paragraphs set none (buttons

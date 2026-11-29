@@ -94,7 +94,7 @@ pub(crate) fn states(scx: &SlideCx<'_>, el: &Item, base: &Map<String, Value>) ->
         let mut def = Map::new();
         def.insert("name".into(), json!(name));
         if let Some(copy) = state.child("shapeLst").and_then(first_child) {
-            state_overrides(scx, copy, base_kind, &mut def);
+            state_overrides(scx, el, copy, base_kind, &mut def);
         }
         out.push(Value::Object(def));
     }
@@ -103,6 +103,7 @@ pub(crate) fn states(scx: &SlideCx<'_>, el: &Item, base: &Map<String, Value>) ->
 
 fn state_overrides(
     scx: &SlideCx<'_>,
+    el: &Item,
     copy: &Item,
     base_kind: Option<&Value>,
     def: &mut Map<String, Value>,
@@ -133,6 +134,27 @@ fn state_overrides(
         };
         if base_text.and_then(Value::as_str) != Some(t.text.as_str()) {
             def.insert("text".into(), json!(t.text));
+        }
+        // The look of the text changes too (a hover turning the label white, say):
+        // carry the state's own style and runs when they differ from the base's.
+        let base_text_obj = match base_type {
+            Some("shape") => base_kind.and_then(|k| k.get("text")),
+            _ => base_kind,
+        };
+        let ph = placeholder(scx, el);
+        let state_text = if base_type == Some("shape") {
+            shape_text(t, el, ph)
+        } else {
+            Value::Object(styled(t, el, ph))
+        };
+        for (from, to) in [("style", "text_style"), ("runs", "runs")] {
+            let theirs = state_text.get(from);
+            let ours = base_text_obj.and_then(|b| b.get(from));
+            if let Some(v) = theirs
+                && Some(v) != ours
+            {
+                def.insert(to.into(), v.clone());
+            }
         }
     }
 }

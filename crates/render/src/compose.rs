@@ -1275,15 +1275,16 @@ pub fn item_link_at(item: &DrawItem, point: egui::Pos2) -> Option<&ResolvedLinkR
     {
         return None;
     }
-    // Text is not mirrored horizontally (the painter turns it by the opposite
-    // angle instead), so undo exactly that transform, not the object's own.
-    let point = if item.flip_h {
+    // Text is never mirrored (the painter only turns it, by the opposite angle
+    // under one flip), so undo exactly that transform, not the object's own.
+    let point = if item.flip_h || item.flip_v {
         let centre = item.rect.center();
-        rotate_point(
-            flip_point(point, centre, false, item.flip_v),
-            centre,
-            item.rotation,
-        )
+        let turn = if item.flip_h == item.flip_v {
+            -item.rotation
+        } else {
+            item.rotation
+        };
+        rotate_point(point, centre, turn)
     } else {
         item_local_point(item, point)
     };

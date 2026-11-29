@@ -144,10 +144,20 @@ pub(crate) struct MasterParts {
     /// instead, under the slide's own objects. Entrances, exits and timing stay on the
     /// master, which plays them on every slide from the slide's start.
     pub(crate) per_slide: Vec<Value>,
+    /// The interactive groups the copied objects belong to (an object and the icons
+    /// its states draw), added to each slide with them.
+    pub(crate) per_slide_groups: Vec<Value>,
 }
 
-/// Whether a converted object needs a slide to play.
-fn plays(o: &Value) -> bool {
+/// Whether a converted object needs a slide to play: media, objects that change
+/// state or move, and members of an interactive group (`interactive`).
+fn plays(o: &Value, interactive: &HashSet<String>) -> bool {
+    if o.get("group")
+        .and_then(Value::as_str)
+        .is_some_and(|g| interactive.contains(g))
+    {
+        return true;
+    }
     let media = o
         .get("kind")
         .and_then(|k| k.get("type"))
@@ -178,17 +188,38 @@ pub(crate) fn convert(
         None,
     ));
     timeline::attach_paths(cx, &mut scx, &mut [&mut objs]);
-    let (mut per_slide, objs): (Vec<Value>, Vec<Value>) = objs.into_iter().partition(plays);
-    // Groups stay with the master; a copied object draws on its own.
+    let interactive: HashSet<String> = scx
+        .groups
+        .iter()
+        .filter(|g| g.get("interactive").and_then(Value::as_bool) == Some(true))
+        .filter_map(|g| g.get("id").and_then(Value::as_str).map(str::to_string))
+        .collect();
+    let (mut per_slide, objs): (Vec<Value>, Vec<Value>) =
+        objs.into_iter().partition(|o| plays(o, &interactive));
+    // Groups stay with the master; a copied object draws on its own, except in an
+    // interactive group, which goes to the slide with its members.
     for o in &mut per_slide {
-        if let Value::Object(m) = o {
+        if let Value::Object(m) = o
+            && !m
+                .get("group")
+                .and_then(Value::as_str)
+                .is_some_and(|g| interactive.contains(g))
+        {
             m.remove("group");
         }
     }
+    let (per_slide_groups, rest): (Vec<Value>, Vec<Value>) =
+        std::mem::take(&mut scx.groups).into_iter().partition(|g| {
+            g.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| interactive.contains(id))
+        });
+    scx.groups = rest;
     if objs.is_empty() {
         return MasterParts {
             master: None,
             per_slide,
+            per_slide_groups,
         };
     }
     let used_groups: HashSet<&str> = objs
@@ -225,5 +256,6 @@ pub(crate) fn convert(
     MasterParts {
         master: Some(Value::Object(s)),
         per_slide,
+        per_slide_groups,
     }
 }

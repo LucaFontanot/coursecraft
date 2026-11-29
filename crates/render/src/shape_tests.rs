@@ -1376,6 +1376,8 @@ fn adjust_from_point_puts_the_handle_back_where_it_was_dragged() {
                 ShapeKind::ArrowUp | ShapeKind::ArrowDown | ShapeKind::ArrowUpDown => {
                     (handle.0 + 4.0, handle.1)
                 }
+                // The second cut starts at 0, its handle on the right edge: drag inwards.
+                ShapeKind::SnipDiagonal if index == 1 => (handle.0 - 4.0, handle.1),
                 _ => (handle.0 + 4.0, handle.1),
             };
             let values = crate::adjust_from_point(info.kind, w, h, &defaults, index, target);

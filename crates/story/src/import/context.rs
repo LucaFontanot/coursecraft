@@ -48,6 +48,8 @@ pub(crate) struct Ctx<'p> {
     pub(crate) media: Vec<(String, Vec<u8>)>,
     /// The player's own strings (`playerProps.xml` › `string@id`), by id.
     pub(crate) player_strings: HashMap<String, String>,
+    /// Slide size in pixels.
+    pub(crate) slide_size: (u32, u32),
 }
 
 impl<'p> Ctx<'p> {
@@ -67,6 +69,7 @@ impl<'p> Ctx<'p> {
             used_names: HashSet::new(),
             media: Vec::new(),
             player_strings: player_strings(pkg),
+            slide_size: (720, 540),
         }
     }
 
