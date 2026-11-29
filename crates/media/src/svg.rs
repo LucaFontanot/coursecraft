@@ -7,6 +7,7 @@
 //! names: no system font is ever loaded, so the result is the same everywhere.
 
 use resvg::tiny_skia::Pixmap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 
 use resvg::usvg::{self, ImageHrefResolver, ImageKind, Options, Tree, fontdb};
@@ -132,7 +133,9 @@ fn map_parse_error(error: usvg::Error) -> MediaError {
     }
 }
 
-/// The characters of text under `<text>` elements, read without shaping them.
+/// The characters of text under `<text>` elements, read without shaping them,
+/// counted as drawn: a `<use>` adds its target's text once per reference, so
+/// nested references cannot multiply text past the cap unseen.
 fn text_chars(bytes: &[u8]) -> Result<usize, MediaError> {
     let source = std::str::from_utf8(bytes)
         .map_err(|_| MediaError::Corrupt("SVG is not UTF-8".to_string()))?;
@@ -148,13 +151,66 @@ fn text_chars(bytes: &[u8]) -> Result<usize, MediaError> {
         },
         other => MediaError::Corrupt(format!("invalid SVG: {other}")),
     })?;
-    Ok(doc
+    let ids: HashMap<&str, roxmltree::Node<'_, '_>> = doc
         .descendants()
-        .filter(|n| n.is_text())
-        .filter(|n| n.ancestors().any(|a| a.has_tag_name("text")))
-        .filter_map(|n| n.text())
-        .map(|t| t.chars().count())
-        .fold(0usize, usize::saturating_add))
+        .filter_map(|n| n.attribute("id").map(|id| (id, n)))
+        .collect();
+    let mut counter = TextCounter {
+        ids,
+        done: HashMap::new(),
+        busy: HashSet::new(),
+    };
+    Ok(counter.count(doc.root(), false))
+}
+
+/// [`text_chars`]'s walk: per element (and whether it sits in a `<text>`), the
+/// text it draws, cached; an element already being counted (a reference
+/// cycle, which usvg drops) counts nothing.
+struct TextCounter<'a, 'input> {
+    ids: HashMap<&'a str, roxmltree::Node<'a, 'input>>,
+    done: HashMap<(roxmltree::NodeId, bool), usize>,
+    busy: HashSet<(roxmltree::NodeId, bool)>,
+}
+
+impl<'a, 'input> TextCounter<'a, 'input> {
+    fn count(&mut self, node: roxmltree::Node<'a, 'input>, in_text: bool) -> usize {
+        if node.is_text() {
+            return if in_text {
+                node.text().map_or(0, |t| t.chars().count())
+            } else {
+                0
+            };
+        }
+        let key = (node.id(), in_text);
+        if let Some(n) = self.done.get(&key) {
+            return *n;
+        }
+        if !self.busy.insert(key) {
+            return 0;
+        }
+        let in_text = in_text || node.has_tag_name("text");
+        let mut total = 0usize;
+        if node.has_tag_name("use") {
+            let href = node
+                .attribute("href")
+                .or_else(|| node.attribute(("http://www.w3.org/1999/xlink", "href")));
+            if let Some(target) = href
+                .and_then(|h| h.strip_prefix('#'))
+                .and_then(|id| self.ids.get(id).copied())
+            {
+                total = total.saturating_add(self.count(target, false));
+            }
+        }
+        for child in node.children() {
+            if total > MAX_SVG_TEXT_CHARS {
+                break;
+            }
+            total = total.saturating_add(self.count(child, in_text));
+        }
+        self.busy.remove(&key);
+        self.done.insert(key, total);
+        total
+    }
 }
 
 /// Count every group, shape, image and text node, stopping at the cap.
@@ -355,5 +411,27 @@ mod tests {
             decode_svg(long.as_bytes(), (4, 4), &Limits::default()),
             Err(MediaError::SvgTooComplex { .. })
         ));
+        // References multiply the text they draw: 4^8 uses of 1 character.
+        let mut nested = String::from("<defs><text id=\"l0\">x</text>");
+        for level in 1..=8 {
+            let prev = level - 1;
+            nested.push_str(&format!("<g id=\"l{level}\">"));
+            for _ in 0..4 {
+                nested.push_str(&format!("<use href=\"#l{prev}\"/>"));
+            }
+            nested.push_str("</g>");
+        }
+        nested.push_str("</defs><use href=\"#l8\"/>");
+        let svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\">{nested}</svg>"
+        );
+        assert!(text_chars(svg.as_bytes()).unwrap() > MAX_SVG_TEXT_CHARS);
+        assert!(matches!(
+            decode_svg(svg.as_bytes(), (4, 4), &Limits::default()),
+            Err(MediaError::SvgTooComplex { .. })
+        ));
+        // A reference cycle counts once and ends.
+        let cycle = r##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><g id="a"><text>hi</text><use href="#a"/></g></svg>"##;
+        assert_eq!(text_chars(cycle.as_bytes()).unwrap(), 2);
     }
 }
