@@ -272,7 +272,10 @@ fn m51_s5_interactions_and_raw_calls_recorded_with_zero_violations() {
             "standard={standard:?}: expected 1 recorded interaction"
         );
         assert_eq!(snap.interactions[0].kind, "choice", "standard={standard:?}");
-        assert_eq!(snap.interactions[0].response, "b", "standard={standard:?}");
+        assert_eq!(
+            snap.interactions[0].response, "Clean_it_or_mark_it_then_report_it",
+            "standard={standard:?}"
+        );
         assert_eq!(
             snap.interactions[0].result, "correct",
             "standard={standard:?}"

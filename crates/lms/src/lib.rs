@@ -45,4 +45,4 @@ pub use lrs::{
 };
 pub use lti::{LtiReporter, ScoreReport};
 pub use marker::{ReportingStandard, reporting_from_marker};
-pub use time::{format_scaled_score, format_session_time, format_session_time_iso};
+pub use time::{WallClock, format_scaled_score, format_session_time, format_session_time_iso};

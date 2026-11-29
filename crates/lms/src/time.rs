@@ -74,3 +74,51 @@ pub fn format_scaled_score(percent: u8) -> String {
     }
     out
 }
+
+/// The learner's wall clock: Unix milliseconds and the local offset from UTC.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WallClock {
+    pub unix_ms: u64,
+    /// Local time minus UTC, in minutes (`+60` for UTC+1).
+    pub utc_offset_minutes: i32,
+}
+
+impl WallClock {
+    /// Local seconds since the Unix epoch, or `None` when out of range.
+    fn local_secs(self) -> Option<i64> {
+        let secs = i64::try_from(self.unix_ms / 1000).ok()?;
+        secs.checked_add(i64::from(self.utc_offset_minutes.clamp(-14 * 60, 14 * 60)) * 60)
+    }
+
+    /// SCORM 1.2 `CMITime`: local time of day, `HH:MM:SS`.
+    #[must_use]
+    pub fn scorm12_time(self) -> Option<String> {
+        let day = self.local_secs()?.rem_euclid(86_400);
+        Some(format!(
+            "{:02}:{:02}:{:02}",
+            day / 3600,
+            (day % 3600) / 60,
+            day % 60
+        ))
+    }
+
+    /// SCORM 2004 `timestamp`: local date and time with its UTC offset,
+    /// `YYYY-MM-DDThh:mm:ss+hh:mm`.
+    #[must_use]
+    pub fn iso_timestamp(self) -> Option<String> {
+        let local = self.local_secs()?;
+        let date = coursecraft_logic::civil_date(local);
+        if date.is_empty() {
+            return None;
+        }
+        let time = self.scorm12_time()?;
+        let offset = self.utc_offset_minutes.clamp(-14 * 60, 14 * 60);
+        let sign = if offset < 0 { '-' } else { '+' };
+        let abs = offset.unsigned_abs();
+        Some(format!(
+            "{date}T{time}{sign}{:02}:{:02}",
+            abs / 60,
+            abs % 60
+        ))
+    }
+}

@@ -1353,8 +1353,16 @@ fn interaction_record_covers_every_question_kind_on_the_showcase() {
     let record = interaction_record(&course, "s-q-mc", &state).expect("mc record");
     assert_eq!(record.id, "s-q-mc_a1");
     assert_eq!(record.kind, InteractionKind::Choice);
-    assert_eq!(record.learner, Response::Ids(vec!["mc-b".into()]));
-    assert_eq!(record.correct, vec![Response::Ids(vec!["mc-b".into()])]);
+    assert_eq!(
+        record.learner,
+        Response::Ids(vec!["Never_crash_no_unwrap_panic_in_non_test_code".into()])
+    );
+    assert_eq!(
+        record.correct,
+        vec![Response::Ids(vec![
+            "Never_crash_no_unwrap_panic_in_non_test_code".into()
+        ])]
+    );
     assert!(!record.case_sensitive);
     assert!(record.is_correct);
     assert_eq!(record.weighting, 10);
@@ -1370,9 +1378,9 @@ fn interaction_record_covers_every_question_kind_on_the_showcase() {
     assert_eq!(
         record.correct,
         vec![Response::Ids(vec![
-            "mr-png".into(),
-            "mr-mp4".into(),
-            "mr-wav".into()
+            "PNG_images".into(),
+            "MP4_video".into(),
+            "WAV_audio".into()
         ])]
     );
 
@@ -1412,9 +1420,9 @@ fn interaction_record_covers_every_question_kind_on_the_showcase() {
     assert_eq!(
         record.correct,
         vec![Response::Ids(vec![
-            "seq-spec".into(),
-            "seq-logic".into(),
-            "seq-verify".into()
+            "Update_spec_in_triggers_md".into(),
+            "Implement_in_pure_logic_runtime".into(),
+            "Verify_with_cargo_xtask_ci".into()
         ])]
     );
 
@@ -1426,7 +1434,16 @@ fn interaction_record_covers_every_question_kind_on_the_showcase() {
     let state = answered_state("s-q-mat", LearnerResponse::Pairs(pairs.clone()), 1, true);
     let record = interaction_record(&course, "s-q-mat", &state).expect("matching record");
     assert_eq!(record.kind, InteractionKind::Matching);
-    assert_eq!(record.correct, vec![Response::Pairs(pairs)]);
+    let labelled: Vec<(String, String)> = [
+        ("coursecraft_scorm_L0", "SCORM_1_2_data_model_and_manifest"),
+        ("coursecraft_logic_L2", "Pure_runtime_state_machine"),
+        ("coursecraft_publish_L4", "Packages_player_and_media"),
+    ]
+    .iter()
+    .map(|(l, r)| ((*l).to_owned(), (*r).to_owned()))
+    .collect();
+    assert_eq!(pairs.len(), labelled.len());
+    assert_eq!(record.correct, vec![Response::Pairs(labelled)]);
 
     let state = answered_state(
         "s-q-hs",
@@ -1528,13 +1545,13 @@ fn scorm12_writes_exact_choice_interaction_elements() {
         api.store
             .get("cmi.interactions.0.correct_responses.0.pattern")
             .map(String::as_str),
-        Some("mc-b")
+        Some("Never_crash_no_unwrap_panic_in_non_test_code")
     );
     assert_eq!(
         api.store
             .get("cmi.interactions.0.student_response")
             .map(String::as_str),
-        Some("mc-b")
+        Some("Never_crash_no_unwrap_panic_in_non_test_code")
     );
     assert_eq!(
         api.store
@@ -1564,13 +1581,17 @@ fn scorm12_writes_exact_matching_and_fill_in_interactions() {
         api.store
             .get("cmi.interactions.0.correct_responses.0.pattern")
             .map(String::as_str),
-        Some("p-scorm.p-scorm,p-logic.p-logic,p-publish.p-publish")
+        Some(
+            "coursecraft_scorm_L0.SCORM_1_2_data_model_and_manifest,coursecraft_logic_L2.Pure_runtime_state_machine,coursecraft_publish_L4.Packages_player_and_media"
+        )
     );
     assert_eq!(
         api.store
             .get("cmi.interactions.0.student_response")
             .map(String::as_str),
-        Some("p-scorm.p-logic,p-logic.p-scorm,p-publish.p-publish")
+        Some(
+            "coursecraft_scorm_L0.Pure_runtime_state_machine,coursecraft_logic_L2.SCORM_1_2_data_model_and_manifest,coursecraft_publish_L4.Packages_player_and_media"
+        )
     );
     assert_eq!(
         api.store
@@ -1644,13 +1665,13 @@ fn scorm2004_writes_exact_choice_interaction_elements() {
         api.store
             .get("cmi.interactions.0.correct_responses.0.pattern")
             .map(String::as_str),
-        Some("mc-b")
+        Some("Never_crash_no_unwrap_panic_in_non_test_code")
     );
     assert_eq!(
         api.store
             .get("cmi.interactions.0.learner_response")
             .map(String::as_str),
-        Some("mc-a")
+        Some("Allow_panics_in_production_builds")
     );
     assert_eq!(
         api.store
@@ -1679,13 +1700,17 @@ fn scorm2004_writes_exact_matching_and_fill_in_interactions() {
         api.store
             .get("cmi.interactions.0.correct_responses.0.pattern")
             .map(String::as_str),
-        Some("p-scorm[.]p-scorm[,]p-logic[.]p-logic[,]p-publish[.]p-publish")
+        Some(
+            "coursecraft_scorm_L0[.]SCORM_1_2_data_model_and_manifest[,]coursecraft_logic_L2[.]Pure_runtime_state_machine[,]coursecraft_publish_L4[.]Packages_player_and_media"
+        )
     );
     assert_eq!(
         api.store
             .get("cmi.interactions.0.learner_response")
             .map(String::as_str),
-        Some("p-scorm[.]p-logic[,]p-logic[.]p-scorm[,]p-publish[.]p-publish")
+        Some(
+            "coursecraft_scorm_L0[.]Pure_runtime_state_machine[,]coursecraft_logic_L2[.]SCORM_1_2_data_model_and_manifest[,]coursecraft_publish_L4[.]Packages_player_and_media"
+        )
     );
     assert_eq!(
         api.store
@@ -1884,7 +1909,9 @@ fn hostile_interaction_values_are_sanitized_and_cut() {
     {
         for choice in &mut question.choices {
             if choice.correct {
+                // No text to name it by: the id itself is reported, sanitized.
                 choice.id = "bad id\"two".into();
+                choice.text.clear();
             }
         }
     }
@@ -2087,7 +2114,7 @@ fn likert_survey_writes_likert_neutral_without_correct_responses() {
         api.store
             .get("cmi.interactions.0.student_response")
             .map(String::as_str),
-        Some("mc-b")
+        Some("Never_crash_no_unwrap_panic_in_non_test_code")
     );
     assert!(
         !api.store
@@ -2116,7 +2143,7 @@ fn likert_survey_writes_likert_neutral_without_correct_responses() {
         api.store
             .get("cmi.interactions.0.learner_response")
             .map(String::as_str),
-        Some("mc-b")
+        Some("Never_crash_no_unwrap_panic_in_non_test_code")
     );
     assert!(
         !api.store
@@ -2900,4 +2927,87 @@ fn tr_09_scorm2004_ever_completed_blocks_incomplete_and_resumes() {
         "{:?}",
         relaunch.inner.violations()
     );
+}
+
+fn timed_answer<A: CmiApi>(api: &mut A, standard: Standard, course: &Course) {
+    let mut bridge = LmsBridge::for_standard(standard);
+    let _ = bridge.start(api, course);
+    let state = answered_state(
+        "s-q-mc",
+        LearnerResponse::Choices(vec!["mc-b".into()]),
+        1,
+        true,
+    );
+    let entered = Effect::SlideEntered {
+        slide: "s-q-mc".into(),
+    };
+    let _ = bridge.after_input(api, course, &state, &[entered], 1_000);
+    // 2026-11-30 00:20:35 UTC, read on a clock one hour ahead of UTC.
+    bridge.set_clock(crate::WallClock {
+        unix_ms: 1_795_998_035_000,
+        utc_offset_minutes: 60,
+    });
+    let _ = bridge.after_input(api, course, &state, &[answered_effect("s-q-mc")], 8_250);
+}
+
+#[test]
+fn scorm12_interactions_report_latency_time_of_day_and_objective() {
+    let course = showcase_course();
+    let mut api = FakeApi::new();
+    timed_answer(&mut api, Standard::Scorm12, &course);
+    let get = |k: &str| api.store.get(k).cloned();
+    assert_eq!(
+        get("cmi.interactions.0.latency").as_deref(),
+        Some("0000:00:07.25")
+    );
+    assert_eq!(get("cmi.interactions.0.time").as_deref(), Some("01:20:35"));
+    assert_eq!(
+        get("cmi.interactions.0.objectives.0.id"),
+        Some(crate::interaction::label_of(&course.title))
+    );
+}
+
+#[test]
+fn scorm2004_interactions_report_latency_timestamp_and_objective() {
+    let course = showcase_course();
+    let mut api = Fake2004Api::new();
+    timed_answer(&mut api, Standard::Scorm2004, &course);
+    let get = |k: &str| api.store.get(k).cloned();
+    assert_eq!(
+        get("cmi.interactions.0.latency").as_deref(),
+        Some("PT7.25S")
+    );
+    assert_eq!(
+        get("cmi.interactions.0.timestamp").as_deref(),
+        Some("2026-11-30T01:20:35+01:00")
+    );
+    assert!(get("cmi.interactions.0.objectives.0.id").is_some());
+}
+
+#[test]
+fn labels_drop_accents_and_punctuation_and_fall_back_to_ids() {
+    use crate::interaction::label_of;
+    assert_eq!(
+        label_of("Saldo positivo, ma in calo lavori d'ufficio"),
+        "Saldo_positivo_ma_in_calo_lavori_d_ufficio"
+    );
+    assert_eq!(label_of("È già così"), "E_gia_cosi");
+    assert_eq!(label_of("«»"), "");
+    assert!(label_of(&"x".repeat(200)).chars().count() <= 64);
+
+    // Two choices with the same text keep their ids.
+    let mut course = showcase_course();
+    if let Some(q) = course.slide_mut("s-q-mc").and_then(|s| s.question.as_mut()) {
+        for c in &mut q.choices {
+            c.text = "Same".into();
+        }
+    }
+    let state = answered_state(
+        "s-q-mc",
+        LearnerResponse::Choices(vec!["mc-b".into()]),
+        1,
+        true,
+    );
+    let record = interaction_record(&course, "s-q-mc", &state).expect("record");
+    assert_eq!(record.learner, Response::Ids(vec!["mc-b".into()]));
 }

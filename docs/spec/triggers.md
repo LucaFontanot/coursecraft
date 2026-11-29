@@ -956,6 +956,8 @@ Every graded question answer is also reported as one `cmi.interactions.n` record
 
 The record's id is the sanitized slide id plus `_a` and the attempt number (`s-q-mc_a1`, then `s-q-mc_a2`). The description is the question prompt. Weighting is the question's `points`.
 
+**Readable answers.** In learner and correct responses, the choices of multiple choice, multiple response, sequence and Likert questions, and the two sides of matching pairs, are named by their text instead of their id: accented Latin letters lose their accent, every run of other characters outside `[A-Za-z0-9]` becomes one `_`, leading and trailing `_` are dropped, and at most 64 characters are kept (`Saldo positivo, ma in calo…` → `Saldo_positivo_ma_in_calo…`). A choice whose text gives an empty name, or the same name as another choice of the question, keeps its id. A whole response whose names would take more than 250 characters (counting `[,]` / `[.]` separators) keeps its ids. True/false, fill-in, hotspot and drag-and-drop responses are unchanged. xAPI `answered` statements use the same names. The record's objective is the course title named the same way.
+
 | Element | SCORM 1.2 | SCORM 2004 |
 |---|---|---|
 | Count | `cmi.interactions._count` | `cmi.interactions._count` |
@@ -966,6 +968,9 @@ The record's id is the sanitized slide id plus `_a` and the attempt number (`s-q
 | Correct | `.correct_responses.m.pattern` | `.correct_responses.m.pattern` |
 | Learner | `.student_response` | `.learner_response` |
 | Result | `.result` = `correct` or `wrong` | `.result` = `correct` or `incorrect` |
+| Objective | `.objectives.0.id` (the course title, named as above; not written when empty) | `.objectives.0.id` |
+| Latency | `.latency`, `HHHH:MM:SS.SS` from entering the slide to the answer | `.latency`, ISO 8601 duration (`PT7.25S`) |
+| Time | `.time`, local time of day `HH:MM:SS` | `.timestamp`, local `YYYY-MM-DDThh:mm:ss+hh:mm` |
 
 Interaction types are `true-false`, `choice`, `fill-in`, `matching`, `sequencing`, `likert` and `other` (SCORM 2004 / xAPI) or `performance` (SCORM 1.2). A survey question (Likert, short answer or essay) has no correct answer and no correct responses are written for it; its result is `neutral` in both standards. Free-text answers are reported up to 250 characters. In xAPI, an `answered` statement for a survey omits `success` from its result; graded questions keep it.
 
@@ -977,6 +982,7 @@ Interaction types are `true-false`, `choice`, `fill-in`, `matching`, `sequencing
 | Text | the text | the text; a correct pattern adds `{case_matters=true}` only when the question is case-sensitive |
 
 - **Indexing.** The bridge reads `cmi.interactions._count` once at start. A non-negative integer is the next index, and each record increments it, so a resumed session appends. If the value does not parse, the bridge emits one warning and writes no interactions for the session; scoring continues normally.
+- **Timing.** The bridge notes the session time of each `slide_entered`; latency is the session time of `question_answered` minus that, and is not written before a slide has been entered in this session (a resumed slide). The host sets the learner's wall clock and UTC offset (`set_clock`, the browser clock in the published player) before handing over an input's effects; without it the time element is not written.
 - **Writing.** A record is written on `question_answered` inside the existing effect loop and persisted by the session's usual commit or finish. A refused write becomes a warning, never a crash.
 - **Sanitizing.** Ids in ids and pairs keep only `[A-Za-z0-9_:-]`; anything else becomes `_`. Text drops control characters and, under SCORM 2004, replaces literal `[,]` and `[.]` with `,` and `.`. The cut always lands on a character boundary.
 - **Limits.** SCORM 1.2 values are cut to 255 characters; SCORM 2004 text is cut to 250. Correct patterns are capped at 5 for fill-in, matching and sequencing, and at 10 for choice and true-false. An empty id list writes an empty string.
