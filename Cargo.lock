@@ -945,7 +945,12 @@ version = "0.6.7"
 dependencies = [
  "coursecraft-course",
  "coursecraft-format",
+ "coursecraft-lms",
+ "coursecraft-logic",
  "coursecraft-media",
+ "coursecraft-scorm",
+ "coursecraft-strict-lms",
+ "coursecraft-xapi",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
