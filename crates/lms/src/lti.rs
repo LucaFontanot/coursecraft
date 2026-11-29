@@ -198,6 +198,16 @@ impl LtiReporter {
         Some(report)
     }
 
+    /// Return the latest unconfirmed report (preferring queued `pending` over
+    /// `in_flight`) for a page-close `keepalive` send, unless reporting is lost.
+    #[must_use]
+    pub fn report_for_keepalive(&self) -> Option<ScoreReport> {
+        if self.lost {
+            return None;
+        }
+        self.pending.back().copied().or(self.in_flight)
+    }
+
     /// The endpoint accepted the report (`204`).
     pub fn mark_sent(&mut self) {
         let Some(report) = self.in_flight.take() else {
@@ -234,7 +244,9 @@ impl LtiReporter {
         };
         if self.has_pending() {
             // A newer report arrived while this one was in flight. It replaces the
-            // failed one, so the stale report is dropped and is not retried.
+            // failed one, so the stale report is dropped and the new report gets
+            // a fresh retry budget.
+            self.retried = false;
             return;
         }
         if self.retried {

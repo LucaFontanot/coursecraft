@@ -124,10 +124,10 @@ pub fn register_page_close(handle: &LtiHandle) {
 }
 
 fn flush_keepalive(handle: &LtiHandle) {
-    let Ok(mut guard) = handle.try_borrow_mut() else {
+    let Ok(guard) = handle.try_borrow() else {
         return;
     };
-    let Some(report) = guard.reporter.take_pending() else {
+    let Some(report) = guard.reporter.report_for_keepalive() else {
         return;
     };
     send_keepalive(&report.json_body());

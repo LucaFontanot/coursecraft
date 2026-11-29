@@ -307,3 +307,61 @@ fn tr_11_lti_reporter_monotonic_and_batch_combination() {
         })
     );
 }
+
+#[test]
+fn m52_b08_keepalive_returns_in_flight_report_and_prefers_newer_pending() {
+    let mut reporter = LtiReporter::new();
+    reporter.record(&[score(60, CompletionStatus::Failed)]);
+    let a = reporter.take_pending().expect("report A");
+    assert_eq!(a.percent, Some(60));
+    assert_eq!(reporter.take_pending(), None);
+    assert_eq!(reporter.report_for_keepalive(), Some(a));
+
+    reporter.record(&[score(85, CompletionStatus::Passed)]);
+    let expected_b = ScoreReport {
+        percent: Some(85),
+        status: "passed",
+    };
+    assert_eq!(reporter.report_for_keepalive(), Some(expected_b));
+
+    // Confirm A, then take and confirm B.
+    reporter.mark_sent();
+    let b = reporter.take_pending().expect("report B");
+    assert_eq!(b, expected_b);
+    assert_eq!(reporter.report_for_keepalive(), Some(b));
+    reporter.mark_sent();
+    assert_eq!(reporter.report_for_keepalive(), None);
+}
+
+#[test]
+fn m52_b08_superseded_failed_retry_resets_retried_for_newer_report() {
+    let mut reporter = LtiReporter::new();
+    reporter.record(&[score(50, CompletionStatus::Failed)]);
+    let a = reporter.take_pending().expect("report A");
+    assert_eq!(a.percent, Some(50));
+
+    // First failure re-queues A with retried = true.
+    reporter.mark_failed();
+    assert!(!reporter.lost());
+    assert_eq!(reporter.take_pending(), Some(a));
+
+    // While A's retry is in flight, a newer report B arrives.
+    reporter.record(&[score(90, CompletionStatus::Passed)]);
+    // A's retry fails and is dropped because B is pending; retried must reset.
+    reporter.mark_failed();
+    assert!(!reporter.lost());
+
+    let b = reporter.take_pending().expect("report B");
+    assert_eq!(
+        b,
+        ScoreReport {
+            percent: Some(90),
+            status: "passed",
+        }
+    );
+
+    // B's first failure should re-queue B rather than marking lost.
+    reporter.mark_failed();
+    assert!(!reporter.lost());
+    assert_eq!(reporter.take_pending(), Some(b));
+}

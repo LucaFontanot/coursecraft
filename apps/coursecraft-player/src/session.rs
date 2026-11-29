@@ -152,7 +152,9 @@ impl ReportingHost {
                 reporter,
                 transport,
             } => {
-                pump_lti(reporter, &mut **transport);
+                if let Some(report) = reporter.report_for_keepalive() {
+                    transport.send(&report.json_body());
+                }
                 Vec::new()
             }
             Self::Standalone => Vec::new(),
@@ -1658,5 +1660,44 @@ mod tests {
             quota_session.warnings
         );
         assert!(quota_session.ended);
+    }
+
+    #[test]
+    fn m52_b08_session_page_close_flushes_in_flight_lti_score() {
+        let course = js_jump_course();
+        let transport = MockLtiTransport::default();
+        let mut session = PlayerSession::start_lti(
+            &course,
+            Box::new(transport.clone()),
+            HostInfo {
+                learner_name: None,
+                date: Some("2026-11-29".to_owned()),
+            },
+            1,
+        )
+        .expect("start_lti");
+
+        let mut no_js = |_: &Player<'_>, _: &str| Vec::new();
+        let mut no_media = |_: &Player<'_>, _: &[Effect]| Vec::new();
+        session.handle_input(&Input::Start, 10, 10, &mut no_js, &mut no_media);
+        session.handle_input(
+            &Input::Click {
+                object: "btn".to_owned(),
+            },
+            20,
+            20,
+            &mut no_js,
+            &mut no_media,
+        );
+
+        let sent_before = transport.sent.borrow().len();
+        assert!(sent_before >= 1, "expected in-flight LTI score send");
+        // No poll() response arrived, so the score is still in flight.
+        session.on_page_close(30);
+        assert_eq!(
+            transport.sent.borrow().len(),
+            sent_before + 1,
+            "on_page_close should flush the unconfirmed in-flight LTI score"
+        );
     }
 }
