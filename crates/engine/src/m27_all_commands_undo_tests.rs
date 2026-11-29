@@ -505,6 +505,25 @@ fn fixture_session() -> Session {
         },
     );
 
+    let obj_icon = base_object(
+        "obj_icon",
+        ObjectKind::Icon {
+            name: "home".into(),
+            style: coursecraft_course::IconStyle::Filled,
+            path: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z".into(),
+            even_odd: false,
+            fill: coursecraft_course::icon_fill(),
+            outline: None,
+            background: None,
+        },
+        Rect {
+            x: 1000.0,
+            y: 500.0,
+            w: 96.0,
+            h: 96.0,
+        },
+    );
+
     let obj_web = base_object(
         "obj_web",
         ObjectKind::Web {
@@ -641,7 +660,7 @@ fn fixture_session() -> Session {
     s1.objects = vec![
         obj_shape, obj_shape2, obj_shape3, obj_g1, obj_g2, obj_text, obj_pic, obj_video,
         obj_lottie, obj_web, obj_input, obj_marker, obj_scroll, obj_timer, obj_meter, obj_path,
-        obj_table, obj_ig1, obj_ig2,
+        obj_table, obj_ig1, obj_ig2, obj_icon,
     ];
     s1.groups = vec![Group {
         id: "grp_btn".into(),
@@ -1208,6 +1227,15 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "object.set_lottie",
             json!({ "slide": "slide1", "object": "obj_lottie", "loop": false, "speed": 1.5 }),
+        ),
+        (
+            "icon.insert",
+            json!({ "slide": "slide1", "name": "arrow_forward", "style": "round", "fill": "#FFFFFF" }),
+        ),
+        (
+            "icon.set",
+            json!({ "slide": "slide1", "object": "obj_icon", "style": "outlined", "fill": "#0070C0",
+                    "background": { "shape": "circle", "fill": "#FFFFFF" } }),
         ),
         (
             "object.set_web_source",

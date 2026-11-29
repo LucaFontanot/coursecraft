@@ -1720,7 +1720,7 @@ pub(super) fn object_set_frame(s: &mut Session, p: &Json) -> Result<Json> {
 
 /// Read `objects` when present, else the single `object` id. Deduplicated and
 /// bounded, so one command can act on a multi-selection.
-fn object_or_objects_param(c: &str, p: &Json) -> Result<Vec<String>> {
+pub(super) fn object_or_objects_param(c: &str, p: &Json) -> Result<Vec<String>> {
     if let Some(objects) = opt::<Vec<String>>(c, p, "objects")? {
         let mut unique: Vec<String> = Vec::new();
         for id in objects {

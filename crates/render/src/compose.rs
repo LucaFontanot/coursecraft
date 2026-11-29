@@ -1711,6 +1711,58 @@ fn resolve_timer_visual(
     }
 }
 
+/// An icon's colours with the current state's fill and outline applied.
+fn resolve_icon(kind: &ObjectKind, state_overrides: &ResolvedStateOverrides<'_>) -> Visual {
+    let ObjectKind::Icon {
+        path,
+        even_odd,
+        fill,
+        outline,
+        background,
+        ..
+    } = kind
+    else {
+        // Only called for icons; anything else draws nothing.
+        return Visual::Icon(ResolvedIcon {
+            path: String::new(),
+            even_odd: false,
+            fill: egui::Color32::TRANSPARENT,
+            outline: None,
+            background: None,
+        });
+    };
+    Visual::Icon(ResolvedIcon {
+        path: path.clone(),
+        even_odd: *even_odd,
+        fill: state_overrides
+            .fill
+            .and_then(parse_color)
+            .or_else(|| parse_color(fill))
+            .unwrap_or(FALLBACK_GREY),
+        outline: match state_overrides.outline {
+            NullableOverride::Set(o) => resolve_outline(o),
+            NullableOverride::Clear => None,
+            NullableOverride::Inherit => outline.as_ref().and_then(resolve_outline),
+        },
+        background: background.as_ref().and_then(|background| {
+            let fill = parse_color(&background.fill)?;
+            let padding = if background.padding.is_finite() {
+                background
+                    .padding
+                    .clamp(0.0, coursecraft_course::ICON_MAX_PADDING)
+            } else {
+                coursecraft_course::icon_padding()
+            };
+            Some(ResolvedIconBackground {
+                shape: background.shape,
+                fill,
+                outline: background.outline.as_ref().and_then(resolve_outline),
+                padding,
+            })
+        }),
+    })
+}
+
 fn compose_object_opts(
     object: &Object,
     current_state: &str,
@@ -1883,43 +1935,7 @@ fn compose_object_opts(
             default_btn_color,
             theme,
         )),
-        ObjectKind::Icon {
-            path,
-            even_odd,
-            fill,
-            outline,
-            background,
-            ..
-        } => Visual::Icon(ResolvedIcon {
-            path: path.clone(),
-            even_odd: *even_odd,
-            fill: state_overrides
-                .fill
-                .and_then(parse_color)
-                .or_else(|| parse_color(fill))
-                .unwrap_or(FALLBACK_GREY),
-            outline: match state_overrides.outline {
-                NullableOverride::Set(o) => resolve_outline(o),
-                NullableOverride::Clear => None,
-                NullableOverride::Inherit => outline.as_ref().and_then(resolve_outline),
-            },
-            background: background.as_ref().and_then(|background| {
-                let fill = parse_color(&background.fill)?;
-                let padding = if background.padding.is_finite() {
-                    background
-                        .padding
-                        .clamp(0.0, coursecraft_course::ICON_MAX_PADDING)
-                } else {
-                    coursecraft_course::icon_padding()
-                };
-                Some(ResolvedIconBackground {
-                    shape: background.shape,
-                    fill,
-                    outline: background.outline.as_ref().and_then(resolve_outline),
-                    padding,
-                })
-            }),
-        }),
+        ObjectKind::Icon { .. } => resolve_icon(&object.kind, &state_overrides),
         ObjectKind::Image {
             src,
             alt,

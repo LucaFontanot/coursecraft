@@ -945,6 +945,7 @@ version = "0.7.0"
 dependencies = [
  "coursecraft-course",
  "coursecraft-format",
+ "coursecraft-icons",
  "coursecraft-lms",
  "coursecraft-logic",
  "coursecraft-media",

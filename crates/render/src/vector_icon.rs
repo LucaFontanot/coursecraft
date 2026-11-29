@@ -237,11 +237,3 @@ pub fn outline_width(icon: &ResolvedIcon) -> f32 {
     let width = glyph.max(background);
     if width.is_finite() { width } else { 0.0 }
 }
-
-/// Screen point of a glyph-box coordinate, for tests.
-#[cfg(test)]
-pub(crate) fn glyph_point(icon: &ResolvedIcon, rect: Rect, x: f32, y: f32) -> egui::Pos2 {
-    let target = glyph_rect(icon, rect);
-    let s = target.width() / coursecraft_course::ICON_VIEW_BOX;
-    egui::pos2(target.min.x + x * s, target.min.y + y * s)
-}
