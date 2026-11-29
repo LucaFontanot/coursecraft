@@ -1624,6 +1624,31 @@ fn a_bare_or_doubled_break_alone_in_the_last_span_only_ends_its_paragraph() {
 }
 
 #[test]
+fn a_group_with_a_click_trigger_is_one_button() {
+    use coursecraft_course::Action;
+    let shapes = r#"<group g="grp" name="Tile"><loc l="0" t="0" r="300" b="300" /><childLst><g>lbl</g><g>pic</g></childLst>
+<trigLst><trig type="user"><data event="OnClick" action="showSubSlide" actSubType="spec"><sldLayer showG="la" /></data></trig></trigLst></group>
+<textBox g="lbl" name="Label" parentG="grp"><loc l="0" t="200" r="300" b="260" /><plain>Tile</plain></textBox>
+<roundRect g="pic" name="Icon" parentG="grp"><loc l="50" t="0" r="250" b="200" /><stateLst><state name="Visited"><shapeLst><roundRect><loc l="0" t="0" r="200" b="200" /><bG><solidFill><clr><srgbClr val="BFBFBF" /></clr></solidFill></bG></roundRect></shapeLst></state></stateLst></roundRect>"#;
+    let layers =
+        r#"<sldLayerLst><sldLayer g="la" name="Callout"><shapeLst /></sldLayer></sldLayerLst>"#;
+    let imported = import_story(&one_slide(layers, shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let group = s.groups.first().expect("a group record");
+    assert!(group.interactive, "a clicked group is a button");
+    assert!(
+        s.objects
+            .iter()
+            .all(|o| o.group.as_deref() == Some(group.id.as_str()))
+    );
+    assert!(s.triggers.iter().any(|t| matches!(
+        (&t.when, &t.action),
+        (Event::Click { object }, Action::ShowLayer { layer, .. })
+            if *object == group.id && *layer == s.layers[0].id
+    )));
+}
+
+#[test]
 fn a_freeform_pick_one_grades_its_radio_buttons_and_finds_its_feedback_layers() {
     use coursecraft_course::{Action, QuestionKind, ShapeKind};
     let radio = |g: &str, top: u32| {

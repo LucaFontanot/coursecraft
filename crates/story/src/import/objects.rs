@@ -185,9 +185,50 @@ pub(crate) fn surface<'a>(
             scx.ids.insert(g.to_string(), id);
         }
     }
+    // A group with click or hover triggers is one button: it takes the clicks,
+    // and its members hover and become visited together. Masters carry no play-time behaviour.
+    let mut buttons: Vec<String> = Vec::new();
+    if !scx.in_master {
+        for el in children.iter().filter(|e| e.local() == "group") {
+            let pointer = trigger_list(el).any(|t| {
+                t.first::<crate::model::Data>().is_some_and(|d| {
+                    matches!(
+                        d.event,
+                        Some(
+                            crate::model::DataEvent::OnClick
+                                | crate::model::DataEvent::OnMouseHover
+                                | crate::model::DataEvent::OnHover
+                        )
+                    )
+                })
+            });
+            if !pointer {
+                continue;
+            }
+            if let Some(id) = guid(el, "g").and_then(|g| scx.ids.get(g)).cloned()
+                && !buttons.contains(&id)
+            {
+                buttons.push(id);
+            }
+        }
+    }
+    for record in &mut scx.groups {
+        let is_button = record
+            .get("id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| buttons.iter().any(|b| b == id));
+        if let (true, Value::Object(r)) = (is_button, record) {
+            r.insert("interactive".into(), json!(true));
+        }
+    }
+    let first_trigger = scx.triggers.len();
     for el in children {
         if el.local() == "group" {
-            collect_triggers(scx, el, layer, None);
+            let owner = guid(el, "g")
+                .and_then(|g| scx.ids.get(g))
+                .filter(|id| buttons.contains(id))
+                .cloned();
+            collect_triggers(scx, el, layer, owner);
             continue;
         }
         // A layout's placeholders shape the slides made from it; they are not drawn.
@@ -215,7 +256,52 @@ pub(crate) fn surface<'a>(
             out.extend(parts);
         }
     }
+    demote_buttons(scx, &buttons, &out, first_trigger);
     out
+}
+
+/// Object kinds an interactive group may hold.
+const BUTTON_MEMBERS: [&str; 8] = [
+    "shape",
+    "text",
+    "image",
+    "path",
+    "button",
+    "lottie",
+    "timer",
+    "progress_meter",
+];
+
+/// A group made a button that holds anything but drawn objects (a sound, an
+/// input) cannot be one: it goes back to a plain group and its triggers, which
+/// have no object to hang on, are reported and left out.
+fn demote_buttons(scx: &mut SlideCx<'_>, buttons: &[String], objs: &[Value], first_trigger: usize) {
+    for id in buttons {
+        let fits = objs
+            .iter()
+            .filter(|o| o.get("group").and_then(Value::as_str) == Some(id.as_str()))
+            .all(|o| {
+                o.get("kind")
+                    .and_then(|k| k.get("type"))
+                    .and_then(Value::as_str)
+                    .is_some_and(|t| BUTTON_MEMBERS.contains(&t))
+            });
+        if fits {
+            continue;
+        }
+        for record in &mut scx.groups {
+            if record.get("id").and_then(Value::as_str) == Some(id.as_str())
+                && let Value::Object(r) = record
+            {
+                r.remove("interactive");
+            }
+        }
+        for t in scx.triggers.iter_mut().skip(first_trigger) {
+            if t.owner.as_deref() == Some(id.as_str()) {
+                t.owner = None;
+            }
+        }
+    }
 }
 
 /// Shapes a state draws beside its copy of the object (an icon inside a button,
@@ -578,7 +664,8 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
     {
         obj.insert("group".into(), json!(group));
     }
-    let states = states(scx, el, &obj);
+    let mut states = states(scx, el, &obj);
+    state_pictures(cx, scx, el, &obj, &mut states);
     if !states.is_empty() {
         let names: Vec<String> = states
             .iter()
@@ -1128,6 +1215,55 @@ fn line_kind(scx: &SlideCx<'_>, el: &Item) -> Value {
         .and_then(|l| resolve(l.items(), scx.palette))
         .unwrap_or_else(|| scx.palette.text());
     json!({ "type": "shape", "shape": shape, "fill": to_hex(color) })
+}
+
+/// A picture whose state copy shows another picture (a hover in another colour,
+/// a greyed visited icon) swaps its `src` in that state.
+fn state_pictures(
+    cx: &mut Ctx<'_>,
+    scx: &SlideCx<'_>,
+    el: &Item,
+    obj: &Map<String, Value>,
+    states: &mut [Value],
+) {
+    let Some(base_src) = obj
+        .get("kind")
+        .filter(|k| k.get("type").and_then(Value::as_str) == Some("image"))
+        .and_then(|k| k.get("src"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+    else {
+        return;
+    };
+    let Some(list) = el.child("stateLst") else {
+        return;
+    };
+    let base_asset = guid(el, "assetG");
+    for def in states.iter_mut() {
+        let Some(name) = def.get("name").and_then(Value::as_str).map(str::to_string) else {
+            continue;
+        };
+        let Some(copy) = list
+            .elements()
+            .take(32)
+            .find(|s| state_name(s.attr("name").unwrap_or_default()) == name)
+            .and_then(|s| s.child("shapeLst"))
+            .and_then(|l| l.elements().next())
+            .filter(|c| matches!(c.local(), "pic" | "svgimage" | "char"))
+        else {
+            continue;
+        };
+        let asset = guid(copy, "assetG");
+        if asset.is_none() || asset == base_asset {
+            continue;
+        }
+        if let Some(src) = cx.media_for(asset, scx.slide_no, "picture")
+            && src != base_src
+            && let Value::Object(m) = def
+        {
+            m.insert("src".into(), json!(src));
+        }
+    }
 }
 
 fn image_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
