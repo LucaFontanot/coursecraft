@@ -185,3 +185,119 @@ fn m52_b03_flush_pending_edits_commits_inspector_before_save() {
     let (img, _) = slide1.object("img1").expect("img1");
     assert_eq!(img.name, "Name before save");
 }
+
+#[test]
+fn m52_b03_state_extra_and_slide_notes_both_flush_and_deselect_flushes() {
+    let raw = json!({
+        "schema_version": 1,
+        "id": "m52-b03-extra",
+        "title": "M52 B-03 Extra",
+        "slide_size": { "w": 1280, "h": 720 },
+        "masters": [{ "id": "m1", "title": "Default", "objects": [] }],
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "notes": "Initial notes",
+                "objects": [{
+                    "id": "btn1",
+                    "name": "Button",
+                    "frame": { "x": 40, "y": 40, "w": 200, "h": 60 },
+                    "kind": { "type": "button", "label": "Click", "fill": "#2F6FEB" },
+                    "states": [{
+                        "name": "Hover",
+                        "extras": [{
+                            "id": "extra_1",
+                            "name": "Badge",
+                            "frame": { "x": 10, "y": 10, "w": 80, "h": 30 },
+                            "kind": { "type": "text", "text": "Old extra text" }
+                        }]
+                    }]
+                }]
+            }]
+        }]
+    });
+    let course: Course = serde_json::from_value(raw).expect("valid course");
+    let mut h = TestHarness::new(course);
+    h.editor.enter_edit_state("s1", "btn1", "Hover");
+    if let Some(session) = h.editor.ui.editing_state.as_mut() {
+        session.selected_extra = Some("extra_1".to_owned());
+    }
+    h.editor.ui.inspector_tab = InspectorTab::Format;
+    h.frame(vec![]);
+
+    // Edit both a StateExtra buffer and slide_notes, then flush: BOTH must commit.
+    h.editor.ui.properties.extra_name = "Updated Badge".to_owned();
+    h.editor.ui.properties.slide_notes = "Notes with extra edit".to_owned();
+    h.editor.flush_pending_edits();
+
+    let slide1 = h.editor.session.course.slide("s1").expect("slide 1");
+    assert_eq!(slide1.notes, "Notes with extra edit");
+    let (btn, _) = slide1.object("btn1").expect("btn1");
+    assert_eq!(btn.states[0].extras[0].name, "Updated Badge");
+
+    // Edit extra_text and deselect the extra back to the parent object:
+    // the Format tab must flush the deselected extra immediately.
+    h.frame(vec![]);
+    h.editor.ui.properties.extra_text = "New extra body".to_owned();
+    if let Some(session) = h.editor.ui.editing_state.as_mut() {
+        session.selected_extra = None;
+    }
+    h.frame(vec![]);
+
+    let slide1 = h.editor.session.course.slide("s1").expect("slide 1");
+    let (btn, _) = slide1.object("btn1").expect("btn1");
+    match &btn.states[0].extras[0].kind {
+        coursecraft_course::StateExtraKind::Text { text, .. } => {
+            assert_eq!(text, "New extra body");
+        }
+        other => panic!("expected text extra, got {other:?}"),
+    }
+}
+
+#[test]
+fn m52_b03_unmodified_whitespace_notes_do_not_create_phantom_edit() {
+    let mut course = two_slide_course();
+    course.scenes[0].slides[0].notes = "Loaded notes with trailing newline\n".to_owned();
+    let mut h = TestHarness::new(course);
+    h.editor.ui.inspector_tab = InspectorTab::Slide;
+    h.frame(vec![]);
+    let rev_before = h.editor.session.revision;
+
+    // Switching slides or flushing without editing must NOT emit a phantom slide.update.
+    h.editor.flush_pending_edits();
+    h.editor.selection.slide = "s2".to_owned();
+    h.frame(vec![]);
+
+    assert_eq!(h.editor.session.revision, rev_before);
+    assert_eq!(
+        h.editor.session.course.slide("s1").expect("s1").notes,
+        "Loaded notes with trailing newline\n"
+    );
+}
+
+#[test]
+fn m52_b03_empty_course_title_does_not_abort_other_flushed_edits() {
+    let mut h = TestHarness::new(two_slide_course());
+    h.editor.ui.inspector_tab = InspectorTab::Course;
+    h.frame(vec![]);
+
+    // Clearing course_title to empty is invalid for course.update; it must be skipped
+    // instead of failing the batch and rolling back valid slide_notes edits.
+    h.editor.ui.properties.course_title = "   ".to_owned();
+    h.editor.ui.properties.slide_notes = "Valid notes edit".to_owned();
+    h.editor.flush_pending_edits();
+
+    assert!(
+        h.editor.ui.last_error.is_none(),
+        "invalid empty course_title must not error: {:?}",
+        h.editor.ui.last_error
+    );
+    assert_eq!(h.editor.session.course.title, "M52 B-03");
+    assert_eq!(
+        h.editor.session.course.slide("s1").expect("s1").notes,
+        "Valid notes edit"
+    );
+}

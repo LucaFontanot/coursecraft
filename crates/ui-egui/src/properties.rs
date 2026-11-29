@@ -82,7 +82,8 @@ fn inspector_tabs(editor: &mut crate::Editor, ui: &mut Ui) {
             let resp = ui
                 .add_sized([width, 24.0], egui::Button::selectable(active, text))
                 .on_hover_text(craft_i18n::fmt(tl!("{tab} inspector"), &[("tab", name)]));
-            if resp.clicked() {
+            if resp.clicked() && !active {
+                flush_pending_edits(editor);
                 editor.ui.inspector_tab = tab;
             }
         }
@@ -2669,6 +2670,9 @@ fn flush_state_extra_pending_edits(editor: &mut Editor) {
         dispatch_flush_actions(editor, actions);
         if editor.session.revision != rev_before {
             editor.ui.properties.extra_cache_key.0 = editor.session.revision;
+            if editor.ui.properties.last_synced_revision == rev_before {
+                editor.ui.properties.last_synced_revision = editor.session.revision;
+            }
         }
     }
 }
@@ -2684,7 +2688,8 @@ fn collect_object_pending_edits(
     let state_name = edit_state.and(prev_editing_state);
 
     if state_name.is_none() {
-        if !props.name.trim().is_empty() && props.name.trim() != obj.name {
+        if props.name != obj.name && !props.name.trim().is_empty() && props.name.trim() != obj.name
+        {
             actions.push((
                 "object.update",
                 serde_json::json!({
@@ -2695,7 +2700,7 @@ fn collect_object_pending_edits(
             ));
         }
         let cur_desc = obj.description.as_deref().unwrap_or("");
-        if props.description.trim() != cur_desc {
+        if props.description != cur_desc && props.description.trim() != cur_desc {
             let value = if props.description.trim().is_empty() {
                 Json::Null
             } else {
@@ -2828,8 +2833,7 @@ fn collect_visual_kind_edits(
             let outline_changed = outline_color_trimmed != eff_outline.color.0.as_str()
                 && parse_color(&Color(outline_color_trimmed.to_owned())).is_some();
 
-            let has_path_fill = path.closed
-                && (edit_state.and_then(|s| s.fill.as_ref()).is_some() || path.fill.is_some());
+            let has_path_fill = path.closed;
             let eff_fill_color = edit_state
                 .and_then(|s| s.fill.as_ref())
                 .or(path.fill.as_ref())
@@ -2878,7 +2882,9 @@ fn collect_visual_kind_edits(
             }
         }
         ObjectKind::Image { alt, .. }
-            if state_name.is_none() && props.image_alt.trim() != alt.as_str() =>
+            if state_name.is_none()
+                && props.image_alt != alt.as_str()
+                && props.image_alt.trim() != alt.as_str() =>
         {
             let kind = patch_object_kind(&obj.kind, |map| {
                 map.insert("alt".into(), serde_json::json!(props.image_alt.trim()));
@@ -3014,7 +3020,10 @@ fn collect_media_kind_edits(
     match &obj.kind {
         ObjectKind::Audio { src, trim, .. } => {
             if state_name.is_none() {
-                if !props.media_src.trim().is_empty() && props.media_src.trim() != src.as_str() {
+                if props.media_src != src.as_str()
+                    && !props.media_src.trim().is_empty()
+                    && props.media_src.trim() != src.as_str()
+                {
                     let kind = patch_object_kind(&obj.kind, |map| {
                         map.insert("src".into(), serde_json::json!(props.media_src.trim()));
                     });
@@ -3034,7 +3043,10 @@ fn collect_media_kind_edits(
             src, trim, cues, ..
         } => {
             if state_name.is_none() {
-                if !props.media_src.trim().is_empty() && props.media_src.trim() != src.as_str() {
+                if props.media_src != src.as_str()
+                    && !props.media_src.trim().is_empty()
+                    && props.media_src.trim() != src.as_str()
+                {
                     let kind = patch_object_kind(&obj.kind, |map| {
                         map.insert("src".into(), serde_json::json!(props.media_src.trim()));
                     });
@@ -3073,6 +3085,7 @@ fn collect_media_kind_edits(
         }
         ObjectKind::Lottie { src, .. }
             if state_name.is_none()
+                && props.media_src != src.as_str()
                 && !props.media_src.trim().is_empty()
                 && props.media_src.trim() != src.as_str() =>
         {
@@ -3278,7 +3291,10 @@ fn flush_media_trim(
     } else {
         parse_clip_time(&props.media_trim_end).map(Some)
     };
-    if let (Some(start_ms), Some(end_ms)) = (parsed_start, parsed_end) {
+    if let (Some(start_ms), Some(end_ms)) = (parsed_start, parsed_end)
+        && start_ms <= coursecraft_course::MAX_TRIM_MS
+        && end_ms.is_none_or(|end| end <= coursecraft_course::MAX_TRIM_MS && end > start_ms)
+    {
         actions.push((
             "object.set_media",
             serde_json::json!({
@@ -3310,7 +3326,10 @@ pub(crate) fn flush_pending_edits(editor: &mut Editor) {
     let mut actions: Vec<(&'static str, Json)> = Vec::new();
     let course = &editor.session.course;
 
-    if props.course_title.trim() != course.title.as_str() {
+    if props.course_title != course.title.as_str()
+        && !props.course_title.trim().is_empty()
+        && props.course_title.trim() != course.title.as_str()
+    {
         actions.push((
             "course.update",
             serde_json::json!({ "title": props.course_title.trim() }),
@@ -3318,7 +3337,10 @@ pub(crate) fn flush_pending_edits(editor: &mut Editor) {
     }
 
     if let Some(slide) = course.slide(&prev_slide_id) {
-        if !props.slide_title.trim().is_empty() && props.slide_title.trim() != slide.title {
+        if props.slide_title != slide.title
+            && !props.slide_title.trim().is_empty()
+            && props.slide_title.trim() != slide.title
+        {
             actions.push((
                 "slide.update",
                 serde_json::json!({
@@ -3327,7 +3349,7 @@ pub(crate) fn flush_pending_edits(editor: &mut Editor) {
                 }),
             ));
         }
-        if props.slide_notes.trim() != slide.notes {
+        if props.slide_notes != slide.notes && props.slide_notes.trim() != slide.notes {
             actions.push((
                 "slide.update",
                 serde_json::json!({
@@ -3372,7 +3394,8 @@ pub(crate) fn flush_pending_edits(editor: &mut Editor) {
                     ));
                 }
                 let cur_desc = group.description.as_deref().unwrap_or("");
-                if props.group_description.trim() != cur_desc {
+                if props.group_description != cur_desc && props.group_description.trim() != cur_desc
+                {
                     let value = if props.group_description.trim().is_empty() {
                         Json::Null
                     } else {
@@ -3406,6 +3429,9 @@ pub(crate) fn flush_pending_edits(editor: &mut Editor) {
         dispatch_flush_actions(editor, actions);
         if editor.session.revision != rev_before {
             editor.ui.properties.last_synced_revision = editor.session.revision;
+            if editor.ui.properties.extra_cache_key.0 == rev_before {
+                editor.ui.properties.extra_cache_key.0 = editor.session.revision;
+            }
         }
     }
 }
@@ -4615,6 +4641,12 @@ fn show_format_tab(
             actions_to_run,
         );
     } else {
+        if editor.ui.properties.extra_cache_key.0 == editor.session.revision
+            && !editor.ui.properties.extra_cache_key.1.is_empty()
+        {
+            flush_state_extra_pending_edits(editor);
+            editor.ui.properties.extra_cache_key.1.clear();
+        }
         show_object_properties(editor, ui, actions_to_run);
     }
 
