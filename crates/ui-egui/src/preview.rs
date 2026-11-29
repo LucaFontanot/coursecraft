@@ -11,8 +11,10 @@
 //! costs negligible validation overhead for courses of standard authoring size.
 
 use crate::EditorRequest;
+use crate::preview_lms::{LmsPanelOutput, show_lms_panel};
 use crate::preview_why::{TriggerLink, WhyEntry, record_trace, show_why_panel};
 use coursecraft_course::{Course, Issue, Object, ObjectKind, Severity, Value};
+use coursecraft_engine::pretend_lms::{LmsTestStandard, PretendLmsSession, ResumeCheckResult};
 use coursecraft_logic::{Effect, HostInfo, Input, PlayPlan, Player, PlayerState, Trace};
 use coursecraft_playback::MediaBackend;
 use coursecraft_render::{
@@ -154,6 +156,31 @@ const VAR_HIGHLIGHT_SECS: f64 = 1.0;
 /// Maximum number of log lines retained before dropping the oldest entries.
 pub const MAX_PREVIEW_LOG_ENTRIES: usize = 1000;
 
+fn start_lms_session(
+    standard: LmsTestStandard,
+    course: &Course,
+    player: &Player<'_>,
+    elapsed_ms: u64,
+) -> PretendLmsSession {
+    let mut session = PretendLmsSession::new(standard, course);
+    if let Some(slide) = player.current_slide() {
+        let effects = [Effect::SlideEntered {
+            slide: slide.id.clone(),
+        }];
+        session.on_effects(course, player, &effects, elapsed_ms);
+    }
+    session
+}
+
+fn default_lms_standard(course: &Course) -> LmsTestStandard {
+    course
+        .editor
+        .last_publish
+        .as_ref()
+        .map(|lp| LmsTestStandard::from_publish_stem(lp.standard.as_str()))
+        .unwrap_or_default()
+}
+
 /// State for the in-editor course preview window.
 pub struct Preview {
     /// Owned copy of the course being previewed.
@@ -189,6 +216,18 @@ pub struct Preview {
     pub why_entries: Vec<WhyEntry>,
     /// Trigger link clicked in the "Why?" panel, to be handled by the editor.
     pub pending_trigger_link: Option<TriggerLink>,
+    /// Whether the collapsible "LMS" test panel is visible (`F6`).
+    pub show_lms: bool,
+    /// Selected LMS/LRS standard for the Preview LMS test panel.
+    pub lms_standard: LmsTestStandard,
+    /// Active simulated LMS/LRS session, created lazily only while `show_lms` is true.
+    lms_session: Option<PretendLmsSession>,
+    /// Elapsed preview time in milliseconds forwarded to the simulated LMS session.
+    lms_elapsed_ms: u64,
+    /// Whether the "Raw calls" section in the LMS panel is expanded.
+    lms_show_raw: bool,
+    /// Latest result from **Close and reopen** resume verification in the LMS panel.
+    pub lms_last_resume: Option<ResumeCheckResult>,
     /// Variable names referenced via `%var%` in course text objects.
     referenced_vars: HashSet<String>,
     /// Last observed variable values, used to detect changes for the highlight fade.
@@ -610,6 +649,7 @@ impl Preview {
         });
         let referenced_vars =
             referenced_variables_in_course_subset(&course_clone, subset_owned.as_deref());
+        let lms_standard = default_lms_standard(&course_clone);
 
         let errors: Vec<Issue> = course_clone
             .validate()
@@ -635,6 +675,12 @@ impl Preview {
                 show_why: false,
                 why_entries: Vec::new(),
                 pending_trigger_link: None,
+                show_lms: false,
+                lms_standard,
+                lms_session: None,
+                lms_elapsed_ms: 0,
+                lms_show_raw: false,
+                lms_last_resume: None,
                 referenced_vars,
                 last_var_values: BTreeMap::new(),
                 var_changed_at: HashMap::new(),
@@ -710,6 +756,12 @@ impl Preview {
                     show_why: false,
                     why_entries: Vec::new(),
                     pending_trigger_link: None,
+                    show_lms: false,
+                    lms_standard,
+                    lms_session: None,
+                    lms_elapsed_ms: 0,
+                    lms_show_raw: false,
+                    lms_last_resume: None,
                     referenced_vars,
                     last_var_values,
                     var_changed_at: HashMap::new(),
@@ -742,6 +794,12 @@ impl Preview {
                 show_why: false,
                 why_entries: Vec::new(),
                 pending_trigger_link: None,
+                show_lms: false,
+                lms_standard,
+                lms_session: None,
+                lms_elapsed_ms: 0,
+                lms_show_raw: false,
+                lms_last_resume: None,
                 referenced_vars,
                 last_var_values: BTreeMap::new(),
                 var_changed_at: HashMap::new(),
@@ -763,6 +821,12 @@ impl Preview {
     #[must_use]
     pub fn is_partial_preview(&self) -> bool {
         self.preview_subset.is_some()
+    }
+
+    /// Whether a simulated LMS/LRS bridge is currently active.
+    #[must_use]
+    pub fn has_lms_bridge(&self) -> bool {
+        self.lms_session.is_some()
     }
 
     /// Replace the media playback backend (useful for injecting [`NullBackend`] in tests).
@@ -833,6 +897,18 @@ impl Preview {
                 self.end_of_preview_popup = true;
             }
             self.play_plan = Some(player.play_plan());
+            self.lms_elapsed_ms = 0;
+            self.lms_last_resume = None;
+            if self.show_lms {
+                self.lms_session = Some(start_lms_session(
+                    self.lms_standard,
+                    &self.course,
+                    &player,
+                    0,
+                ));
+            } else {
+                self.lms_session = None;
+            }
             let state = player.into_state();
             self.last_var_values = state.variables.clone();
             self.var_changed_at.clear();
@@ -877,6 +953,25 @@ impl Preview {
         );
         if player.take_preview_boundary() {
             self.end_of_preview_popup = true;
+        }
+        if self.show_lms {
+            if let Input::Tick { ms } = input {
+                self.lms_elapsed_ms = self.lms_elapsed_ms.saturating_add(u64::from(*ms));
+            }
+            if self.lms_session.is_none() {
+                self.lms_session = Some(start_lms_session(
+                    self.lms_standard,
+                    &self.course,
+                    &player,
+                    self.lms_elapsed_ms,
+                ));
+            }
+            if let Some(session) = self.lms_session.as_mut() {
+                session.on_effects(&self.course, &player, &effects, self.lms_elapsed_ms);
+            }
+        } else {
+            self.lms_session = None;
+            self.lms_last_resume = None;
         }
         self.play_plan = Some(player.play_plan());
         self.state = Some(player.into_state());
@@ -1081,6 +1176,12 @@ impl Preview {
                                 let show_why = &mut self.show_why;
                                 let why_entries = &mut self.why_entries;
                                 let pending_trigger_link = &mut self.pending_trigger_link;
+                                let show_lms = &mut self.show_lms;
+                                let lms_standard = &mut self.lms_standard;
+                                let lms_session = &mut self.lms_session;
+                                let lms_elapsed_ms = &mut self.lms_elapsed_ms;
+                                let lms_show_raw = &mut self.lms_show_raw;
+                                let lms_last_resume = &mut self.lms_last_resume;
                                 let fullscreen = &mut self.fullscreen;
                                 let referenced_vars = &self.referenced_vars;
                                 let last_var_values = &mut self.last_var_values;
@@ -1103,6 +1204,10 @@ impl Preview {
 
                                 // Advance clock ticker
                                 if let Some(tick) = ticker.advance(dt) {
+                                    if *show_lms && let Input::Tick { ms } = &tick {
+                                        *lms_elapsed_ms =
+                                            lms_elapsed_ms.saturating_add(u64::from(*ms));
+                                    }
                                     let effects = handle_player_input(
                                         &mut player,
                                         &tick,
@@ -1128,6 +1233,12 @@ impl Preview {
                                     i.modifiers.is_none() && i.key_pressed(egui::Key::F4)
                                 }) {
                                     *show_why = !*show_why;
+                                }
+                                // Keyboard shortcut: F6 toggles "LMS" test panel
+                                if ctx.input(|i| {
+                                    i.modifiers.is_none() && i.key_pressed(egui::Key::F6)
+                                }) {
+                                    *show_lms = !*show_lms;
                                 }
 
                                 // Top controls bar
@@ -1171,6 +1282,16 @@ impl Preview {
                                     .clicked()
                                     {
                                         *show_why = !*show_why;
+                                    }
+                                    if crate::widgets::icon_toggle(
+                                        ui,
+                                        coursecraft_render::Icon::GraduationCap,
+                                        *show_lms,
+                                        crate::tl!("LMS (F6)"),
+                                    )
+                                    .clicked()
+                                    {
+                                        *show_lms = !*show_lms;
                                     }
                                     if let Some(count) = partial_count {
                                         let label = if count == 1 {
@@ -1224,28 +1345,45 @@ impl Preview {
                                     return;
                                 }
 
+                                if !*show_lms {
+                                    *lms_session = None;
+                                    *lms_last_resume = None;
+                                } else if lms_session.is_none() {
+                                    *lms_session = Some(start_lms_session(
+                                        *lms_standard,
+                                        course,
+                                        &player,
+                                        *lms_elapsed_ms,
+                                    ));
+                                }
+
                                 let is_log_visible = *show_log;
                                 let is_vars_visible = *show_variables;
                                 let is_why_visible = *show_why;
+                                let is_lms_visible = *show_lms;
                                 let avail = ui.available_size();
-                                let (slide_width, side_width) =
-                                    if is_log_visible || is_vars_visible || is_why_visible {
-                                        let max_side = (avail.x - LOG_GAP - 80.0).max(0.0);
-                                        let min_side = 240.0_f32.min(max_side);
-                                        let sw = coursecraft_course::safe_clamp(
-                                            avail.x * 0.35,
-                                            min_side,
-                                            400.0_f32.min(max_side),
-                                        );
-                                        ((avail.x - sw - LOG_GAP).max(1.0), Some(sw))
-                                    } else {
-                                        (avail.x.max(1.0), None)
-                                    };
+                                let (slide_width, side_width) = if is_log_visible
+                                    || is_vars_visible
+                                    || is_why_visible
+                                    || is_lms_visible
+                                {
+                                    let max_side = (avail.x - LOG_GAP - 80.0).max(0.0);
+                                    let min_side = 240.0_f32.min(max_side);
+                                    let sw = coursecraft_course::safe_clamp(
+                                        avail.x * 0.35,
+                                        min_side,
+                                        400.0_f32.min(max_side),
+                                    );
+                                    ((avail.x - sw - LOG_GAP).max(1.0), Some(sw))
+                                } else {
+                                    (avail.x.max(1.0), None)
+                                };
 
                                 // The content must take exactly `avail`: any extra pixel (item spacing between
                                 // the slide and the log, the separator, row padding) makes the window
                                 // auto-grow a little on every frame. Zero the spacing and lay the gaps out
                                 // explicitly so the sums are exact.
+                                let mut resumed_override = None;
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
                                     // Left area: the shared player frame (slide, strip, rule, drawer)
@@ -1348,7 +1486,19 @@ impl Preview {
                                         }
                                     }
 
-                                    // Right area: Why?, Live variables, and/or Effect log
+                                    if *show_lms
+                                        && !frame_effects.is_empty()
+                                        && let Some(session) = lms_session.as_mut()
+                                    {
+                                        session.on_effects(
+                                            course,
+                                            &player,
+                                            &frame_effects,
+                                            *lms_elapsed_ms,
+                                        );
+                                    }
+
+                                    // Right area: Why?, LMS, Live variables, and/or Effect log
                                     if let Some(sw) = side_width {
                                         let gap = ui.allocate_space(egui::vec2(LOG_GAP, avail.y)).1;
                                         ui.painter().vline(
@@ -1363,12 +1513,16 @@ impl Preview {
                                                 #[derive(Clone, Copy)]
                                                 enum SidePanelKind {
                                                     Why,
+                                                    Lms,
                                                     Variables,
                                                     Log,
                                                 }
                                                 let mut open_panels = Vec::new();
                                                 if is_why_visible {
                                                     open_panels.push(SidePanelKind::Why);
+                                                }
+                                                if is_lms_visible {
+                                                    open_panels.push(SidePanelKind::Lms);
                                                 }
                                                 if is_vars_visible {
                                                     open_panels.push(SidePanelKind::Variables);
@@ -1386,6 +1540,7 @@ impl Preview {
                                                 };
                                                 let mut clear_why = false;
                                                 let mut clicked_link = None;
+                                                let mut lms_output = LmsPanelOutput::default();
                                                 for (idx, kind) in open_panels.iter().enumerate() {
                                                     if idx > 0 {
                                                         let hgap = ui
@@ -1419,6 +1574,22 @@ impl Preview {
                                                                         &mut clear_why,
                                                                         &mut clicked_link,
                                                                     );
+                                                                }
+                                                                SidePanelKind::Lms => {
+                                                                    if let Some(session) =
+                                                                        lms_session.as_ref()
+                                                                    {
+                                                                        let snapshot = session
+                                                                            .snapshot(course);
+                                                                        lms_output = show_lms_panel(
+                                                                            ui,
+                                                                            course,
+                                                                            &snapshot,
+                                                                            lms_show_raw,
+                                                                            lms_last_resume
+                                                                                .as_ref(),
+                                                                        );
+                                                                    }
                                                                 }
                                                                 SidePanelKind::Variables => {
                                                                     show_variables_panel(
@@ -1464,12 +1635,37 @@ impl Preview {
                                                 if let Some(link) = clicked_link {
                                                     *pending_trigger_link = Some(link);
                                                 }
+                                                if let Some(next_std) = lms_output.change_standard {
+                                                    *lms_standard = next_std;
+                                                    *lms_last_resume = None;
+                                                    *lms_session = Some(start_lms_session(
+                                                        next_std,
+                                                        course,
+                                                        &player,
+                                                        *lms_elapsed_ms,
+                                                    ));
+                                                }
+                                                if lms_output.close_and_reopen
+                                                    && let Some(session) = lms_session.as_mut()
+                                                    && let Ok((resumed_state, check)) = session
+                                                        .close_and_reopen(
+                                                            course,
+                                                            &player,
+                                                            *lms_elapsed_ms,
+                                                        )
+                                                {
+                                                    *lms_last_resume = Some(check);
+                                                    *view = SlideView::new();
+                                                    frame.restart();
+                                                    resumed_override = Some(resumed_state);
+                                                }
                                             },
                                         );
                                     }
                                 });
 
-                                self.state = Some(player.into_state());
+                                self.state =
+                                    Some(resumed_override.unwrap_or_else(|| player.into_state()));
                             },
                         );
                     })

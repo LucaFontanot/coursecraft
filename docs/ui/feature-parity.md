@@ -21,11 +21,11 @@
 | Interactivity | 12 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 19 | 1 | 5 | 0 |
 | Questions and quizzes | 8 | 4 | 3 | 0 |
-| Player, preview, publish | 12 | 4 | 6 | 2 |
+| Player, preview, publish | 13 | 4 | 6 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **133** | **35** | **46** | **12** |
+| **Total** | **134** | **35** | **46** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -251,6 +251,7 @@ Counted from the tables below; recount when a row changes.
 | Preview device sizes (desktop, tablet, phone; both orientations) | — | ⛔ | M43 |
 | Preview: Edit Slide | — | ⛔ | M43 |
 | Preview: Inspect (variables, trigger log) | `preview.rs`, `preview_why.rs` (Variables `F3`, Effect log `F2`, "Why?" `F4`) | ✅ | M51 |
+| Preview: LMS test panel (SCORM 1.2, SCORM 2004, cmi5, xAPI, Close and reopen) | `preview_lms.rs` (`F6`) | ✅ | M51 |
 | Swipe in player | — | ⛔ | M41 |
 | Publish quality setting | — | ⛔ | M43 |
 | Report to external LRS alongside LMS | | ⛔ verify | M43 |

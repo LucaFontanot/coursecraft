@@ -72,6 +72,7 @@ pub mod menu;
 pub mod outline;
 pub mod preferences;
 pub mod preview;
+pub mod preview_lms;
 pub mod preview_why;
 pub mod project_links;
 pub mod properties;
@@ -275,6 +276,8 @@ mod m50_hover_preview_tests;
 mod m50_quiz_publish_tests;
 #[cfg(test)]
 mod m50_triggers_states_tests;
+#[cfg(test)]
+mod m51_lms_panel_tests;
 #[cfg(test)]
 mod m51_logic_guard_ui_tests;
 #[cfg(test)]

@@ -784,3 +784,33 @@ fn m50_s9_hover_preview_300_slides_fast_and_zero_course_clones() {
         "Hover preview p95 ({p95:.2} ms) must be strictly under 16.0 ms"
     );
 }
+
+#[test]
+#[ignore = "timing test: run in release with --ignored --nocapture"]
+fn m51_preview_closed_panels_frame_time() {
+    let mut h = TestHarness::new_with_size(big_course(), (1280.0, 800.0));
+    h.editor.open_preview();
+    for _ in 0..5 {
+        h.advance_time(0.016);
+        h.idle_frame();
+    }
+
+    let preview = h.editor.preview.as_ref().expect("preview open");
+    assert!(!preview.show_log);
+    assert!(!preview.show_variables);
+    assert!(!preview.show_why);
+    assert!(!preview.show_lms);
+    assert!(!preview.has_lms_bridge());
+
+    let mut samples = Vec::with_capacity(30);
+    for _ in 0..30 {
+        h.advance_time(0.016);
+        samples.push(timed(&mut h, Vec::new()));
+    }
+
+    let p95 = report("preview_closed_panels", 16.0, &samples);
+    assert!(
+        p95 < 16.0,
+        "Preview closed panels p95 ({p95:.2} ms) must be strictly under 16.0 ms"
+    );
+}

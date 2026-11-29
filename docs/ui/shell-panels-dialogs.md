@@ -142,7 +142,7 @@ New Slide ▸, New Scene, Apply Layout ▸, Duplicate, Delete, Rename, Move to S
 | Spelling | Home › Spelling | `spell_check.rs` | ✅ |
 | Accessibility (Alt text) | context menu | `alt_text.rs` | ✅ |
 | Command Search | `Ctrl+K` / `Cmd+K`, ribbon strip Search button | `command_search.rs` | ✅ |
-| Preview | Preview this slide (`F12`), Preview whole course (`Shift+F12`) | `preview.rs`, `preview_why.rs`: hidden-by-default side panels Effect log (`F2`), Variables (`F3`), and "Why?" (`F4`) with trigger links | ✅ |
+| Preview | Preview this slide (`F12`), Preview whole course (`Shift+F12`) | `preview.rs`, `preview_why.rs`, `preview_lms.rs`: hidden-by-default side panels Effect log (`F2`), Variables (`F3`), "Why?" (`F4`) with trigger links, and LMS test panel (`F6`) with Close and reopen resume check | ✅ |
 
 ## Keyboard
 
