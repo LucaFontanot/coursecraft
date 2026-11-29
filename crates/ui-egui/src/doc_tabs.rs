@@ -136,6 +136,7 @@ pub fn pin(editor: &mut Editor, slide_id: &str) {
 
 /// Show the Course Map in the centre.
 pub fn open_map(editor: &mut Editor) {
+    editor.flush_pending_edits();
     if editor.ui.master_view {
         editor.toggle_master_view();
     }
@@ -144,6 +145,7 @@ pub fn open_map(editor: &mut Editor) {
 
 /// Edit `slide_id` in the centre (shown in the preview tab unless already pinned).
 pub fn open_slide(editor: &mut Editor, slide_id: &str) {
+    editor.flush_pending_edits();
     if editor.ui.master_view {
         editor.toggle_master_view();
     }

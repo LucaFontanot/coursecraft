@@ -7173,7 +7173,7 @@ fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransform) {
         return;
     };
     if edit.slide != editor.selection.slide {
-        cancel_inline_edit(editor);
+        commit_inline_edit(editor);
         return;
     }
     let Some(slide) = editor.session.course.slide(&edit.slide) else {

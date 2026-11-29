@@ -350,6 +350,7 @@ pub fn insert_trigger(editor: &mut Editor) {
 
 /// Open preview of the currently selected slide.
 pub fn preview_slide(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
+    editor.flush_pending_edits();
     let slide_id = editor.selection.slide.clone();
     editor.open_preview_at(Some(&slide_id));
     requests.push(EditorRequest::Preview { slide: slide_id });

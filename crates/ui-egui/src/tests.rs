@@ -9338,6 +9338,224 @@ fn inline_edit_cancels_with_escape() {
 }
 
 #[test]
+fn m52_b02_switching_slides_during_inline_edit_commits_text() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.editor.selection.slide = "s-intro".into();
+    harness.editor.selection.object = Some("title".into());
+    harness.idle_frame();
+    let center = object_screen_rect(
+        &harness.editor.session.course,
+        "s-intro",
+        "title",
+        harness.central_panel_rect(),
+    )
+    .expect("title rect")
+    .center();
+    harness.click_at(center);
+    harness.click_at(center);
+    harness.idle_frame();
+    assert!(harness.editor.ui.inline_edit.is_some());
+
+    harness.press(Key::A, Modifiers::COMMAND);
+    harness.type_text("Committed on slide switch");
+    let other_slide = harness
+        .editor
+        .session
+        .course
+        .slides()
+        .find(|s| s.id != "s-intro")
+        .expect("second slide")
+        .id
+        .clone();
+    harness.editor.selection.slide = other_slide;
+    harness.idle_frame();
+
+    assert!(harness.editor.ui.inline_edit.is_none());
+    let committed = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object("title"))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .unwrap_or("");
+    assert_eq!(committed, "Committed on slide switch");
+}
+
+#[test]
+fn m52_b02_ctrl_s_during_inline_edit_commits_and_requests_save() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.editor.set_file_ops_available(true);
+    harness.editor.selection.slide = "s-intro".into();
+    harness.editor.selection.object = Some("title".into());
+    harness.idle_frame();
+    let center = object_screen_rect(
+        &harness.editor.session.course,
+        "s-intro",
+        "title",
+        harness.central_panel_rect(),
+    )
+    .expect("title rect")
+    .center();
+    harness.click_at(center);
+    harness.click_at(center);
+    harness.idle_frame();
+    assert!(harness.editor.ui.inline_edit.is_some());
+
+    harness.press(Key::A, Modifiers::COMMAND);
+    harness.type_text("Saved mid-edit");
+    harness.frame(vec![Event::ModifiersChanged(Modifiers::COMMAND)]);
+    let requests = harness.frame(vec![Event::Key {
+        key: Key::S,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND,
+    }]);
+
+    assert!(
+        requests
+            .iter()
+            .any(|req| matches!(req, EditorRequest::Save)),
+        "expected EditorRequest::Save, got {requests:?}"
+    );
+    assert!(harness.editor.ui.inline_edit.is_none());
+    let committed = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object("title"))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .unwrap_or("");
+    assert_eq!(committed, "Saved mid-edit");
+}
+
+#[test]
+fn m52_b02_file_page_preview_publish_and_course_map_commit_inline_edit() {
+    fn start_inline_edit(harness: &mut TestHarness, text: &str) {
+        harness.advance_time(1.0);
+        harness.editor.selection.slide = "s-intro".into();
+        harness.editor.selection.object = Some("title".into());
+        harness.idle_frame();
+        let center = object_screen_rect(
+            &harness.editor.session.course,
+            "s-intro",
+            "title",
+            harness.central_panel_rect(),
+        )
+        .expect("title rect")
+        .center();
+        harness.click_at(center);
+        harness.click_at(center);
+        harness.idle_frame();
+        assert!(harness.editor.ui.inline_edit.is_some());
+        harness.press(Key::A, Modifiers::COMMAND);
+        harness.type_text(text);
+    }
+
+    fn title_text(harness: &TestHarness) -> String {
+        harness
+            .editor
+            .session
+            .course
+            .slide("s-intro")
+            .and_then(|slide| slide.object("title"))
+            .and_then(|(object, _)| match &object.kind {
+                ObjectKind::Text { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
+
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.editor.set_file_ops_available(true);
+
+    start_inline_edit(&mut harness, "Before File Page");
+    crate::file_page::open(&mut harness.editor);
+    assert!(harness.editor.ui.inline_edit.is_none());
+    assert_eq!(title_text(&harness), "Before File Page");
+    harness.editor.ui.file_page.open = false;
+
+    start_inline_edit(&mut harness, "Before Preview");
+    harness.editor.open_preview_at(Some("s-intro"));
+    assert!(harness.editor.ui.inline_edit.is_none());
+    assert_eq!(title_text(&harness), "Before Preview");
+    harness.editor.preview = None;
+
+    start_inline_edit(&mut harness, "Before Publish");
+    harness.editor.open_publish_dialog();
+    assert!(harness.editor.ui.inline_edit.is_none());
+    assert_eq!(title_text(&harness), "Before Publish");
+    harness.editor.ui.publish.open = false;
+
+    start_inline_edit(&mut harness, "Before Course Map");
+    crate::doc_tabs::open_map(&mut harness.editor);
+    assert!(harness.editor.ui.inline_edit.is_none());
+    assert_eq!(title_text(&harness), "Before Course Map");
+}
+
+#[test]
+fn m52_b02_escape_during_inline_edit_still_cancels() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.editor.selection.slide = "s-intro".into();
+    harness.editor.selection.object = Some("title".into());
+    harness.idle_frame();
+    let original = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object("title"))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .unwrap_or("")
+        .to_owned();
+    let center = object_screen_rect(
+        &harness.editor.session.course,
+        "s-intro",
+        "title",
+        harness.central_panel_rect(),
+    )
+    .expect("title rect")
+    .center();
+    harness.click_at(center);
+    harness.click_at(center);
+    harness.idle_frame();
+    assert!(harness.editor.ui.inline_edit.is_some());
+    harness.press(Key::A, Modifiers::COMMAND);
+    harness.type_text("Discarded by Escape");
+    harness.press(Key::Escape, Modifiers::NONE);
+    harness.idle_frame();
+    assert!(harness.editor.ui.inline_edit.is_none());
+    let after_cancel = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object("title"))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .unwrap_or("")
+        .to_owned();
+    assert_eq!(after_cancel, original);
+}
+
+#[test]
 fn question_panel_add_submit_button_replaces_the_dead_trigger() {
     use coursecraft_course::{Action, Event};
 
@@ -19529,12 +19747,9 @@ fn m31_02_file_shortcuts_suppressed_in_text_edit_inline_preview_and_welcome() {
         state_name: None,
         extra_id: None,
     });
-    for (key, mods) in [
-        (Key::S, Modifiers::COMMAND),
-        (Key::S, Modifiers::COMMAND | Modifiers::SHIFT),
-        (Key::O, Modifiers::COMMAND),
-        (Key::N, Modifiers::COMMAND),
-    ] {
+    // M52 B-02 allows Ctrl+S / Ctrl+Shift+S during inline edit (flushing first),
+    // while Ctrl+O / Ctrl+N remain suppressed during inline edit.
+    for (key, mods) in [(Key::O, Modifiers::COMMAND), (Key::N, Modifiers::COMMAND)] {
         let reqs = h.frame(key_event(key, mods));
         assert!(
             !reqs.iter().any(is_file_req),

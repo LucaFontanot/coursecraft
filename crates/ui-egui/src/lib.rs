@@ -3983,8 +3983,14 @@ impl Editor {
         self.ui.states.card_strip_focused = false;
     }
 
+    /// Flush any in-progress inline or panel edits into the course session.
+    pub fn flush_pending_edits(&mut self) {
+        canvas::commit_inline_edit(self);
+    }
+
     /// Exit Canvas Edit-State Mode without clearing the selected object.
     pub fn exit_edit_state(&mut self) {
+        self.flush_pending_edits();
         if self.ui.editing_state.take().is_some() {
             self.ui.canvas_drag = None;
             self.ui.inline_edit = None;
@@ -3998,6 +4004,7 @@ impl Editor {
         if self.ui.master_view {
             return;
         }
+        self.flush_pending_edits();
         self.exit_edit_state();
         self.ui.master_view = true;
         // The Course map shows play slides: it cannot stay open here.
@@ -4038,6 +4045,7 @@ impl Editor {
         if !self.ui.master_view {
             return;
         }
+        self.flush_pending_edits();
         self.ui.master_view = false;
         let remembered = self.ui.master_view_return_slide.take();
         let target = remembered
@@ -5317,7 +5325,6 @@ impl Editor {
 
         // File shortcuts (Save As before Save because egui's COMMAND match ignores extra Shift).
         let file_shortcuts_base = !preview_has_focus
-            && self.ui.inline_edit.is_none()
             && !self.is_cropping()
             && !self.ui.ai.open
             && !self.ui.document.open
@@ -5326,13 +5333,29 @@ impl Editor {
             && !self.ui.show_shortcuts_dialog
             && !self.ui.command_search.open
             && !matches!(self.ui.publish.phase, PublishPhase::Busy);
-        let file_shortcuts_allowed = file_shortcuts_base && !ui.ctx().egui_wants_keyboard_input();
+        let file_shortcuts_allowed = file_shortcuts_base
+            && self.ui.inline_edit.is_none()
+            && !ui.ctx().egui_wants_keyboard_input();
         // Ctrl+S in a text field commits the field first (it loses focus), then
         // saves one frame later, so the save holds what was just typed.
         if self.ui.save_after_commit {
             self.ui.save_after_commit = false;
             if self.file_ops_available && !self.ui.show_welcome {
                 requests.push(EditorRequest::Save);
+            }
+        } else if file_shortcuts_base && self.ui.inline_edit.is_some() {
+            if self.file_ops_available
+                && !self.ui.show_welcome
+                && let Some(save_as) = menu::parse_shortcut("Ctrl+Shift+S")
+                && let Some(sc) = menu::parse_shortcut("Ctrl+S")
+            {
+                if ui.input_mut(|i| i.consume_shortcut(&save_as)) {
+                    self.flush_pending_edits();
+                    requests.push(EditorRequest::SaveAs);
+                } else if ui.input_mut(|i| i.consume_shortcut(&sc)) {
+                    self.flush_pending_edits();
+                    requests.push(EditorRequest::Save);
+                }
             }
         } else if file_shortcuts_base
             && !self.modal_dialog_open()
@@ -5354,10 +5377,12 @@ impl Editor {
                 if let Some(sc) = menu::parse_shortcut("Ctrl+Shift+S")
                     && ui.input_mut(|i| i.consume_shortcut(&sc))
                 {
+                    self.flush_pending_edits();
                     requests.push(EditorRequest::SaveAs);
                 } else if let Some(sc) = menu::parse_shortcut("Ctrl+S")
                     && ui.input_mut(|i| i.consume_shortcut(&sc))
                 {
+                    self.flush_pending_edits();
                     requests.push(EditorRequest::Save);
                 }
             }
@@ -5451,6 +5476,7 @@ impl Editor {
             && !ui.ctx().egui_wants_keyboard_input()
             && ui.input_mut(|i| i.consume_shortcut(&sc))
         {
+            self.flush_pending_edits();
             self.ui.story_view = !self.ui.story_view;
         }
 
@@ -5748,15 +5774,18 @@ impl Editor {
             && !ui.ctx().egui_wants_keyboard_input()
         {
             if ui.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F12)) {
+                self.flush_pending_edits();
                 self.open_preview_at(None);
                 requests.push(EditorRequest::Preview {
                     slide: String::new(),
                 });
             } else if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F12)) {
+                self.flush_pending_edits();
                 let slide_id = self.selection.slide.clone();
                 self.open_preview_from(&slide_id);
                 requests.push(EditorRequest::Preview { slide: slide_id });
             } else if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F12)) {
+                self.flush_pending_edits();
                 toolbar::preview_slide(self, &mut requests);
             }
         }

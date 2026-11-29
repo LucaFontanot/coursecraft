@@ -734,6 +734,7 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
             )
             .clicked()
             {
+                editor.flush_pending_edits();
                 requests.push(EditorRequest::Save);
                 ui.close();
             }
@@ -747,10 +748,12 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
             )
             .clicked()
             {
+                editor.flush_pending_edits();
                 requests.push(EditorRequest::SaveAs);
                 ui.close();
             }
 
+            let prev_requests = requests.len();
             file_op_item(
                 ui,
                 desktop_file_ops,
@@ -759,6 +762,9 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
                 EditorRequest::SaveAsFolder,
                 requests,
             );
+            if requests.len() > prev_requests {
+                editor.flush_pending_edits();
+            }
 
             let history_ready = desktop_file_ops && editor.ui.versions.has_file;
             let history = ui.add_enabled(history_ready, Button::new("Version history…"));
@@ -879,6 +885,7 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
             )
             .clicked()
             {
+                editor.flush_pending_edits();
                 editor.open_publish_dialog();
                 ui.close();
             }
@@ -1177,6 +1184,7 @@ pub(crate) fn show_preview_menu_items(
     )
     .clicked()
     {
+        editor.flush_pending_edits();
         crate::toolbar::preview_slide(editor, requests);
         ui.close();
     }
@@ -1190,6 +1198,7 @@ pub(crate) fn show_preview_menu_items(
     )
     .clicked()
     {
+        editor.flush_pending_edits();
         editor.open_preview_from(&slide_id);
         requests.push(EditorRequest::Preview { slide: slide_id });
         ui.close();
@@ -1216,6 +1225,7 @@ pub(crate) fn show_preview_menu_items(
     )
     .clicked()
     {
+        editor.flush_pending_edits();
         let slide = editor.selection.slide.clone();
         editor.open_preview_selected();
         requests.push(EditorRequest::Preview { slide });
@@ -1231,6 +1241,7 @@ pub(crate) fn show_preview_menu_items(
     )
     .clicked()
     {
+        editor.flush_pending_edits();
         editor.open_preview_at(None);
         requests.push(EditorRequest::Preview {
             slide: String::new(),

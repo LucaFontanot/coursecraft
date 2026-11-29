@@ -270,6 +270,7 @@ pub struct PublishState {
 impl Editor {
     /// Open the Publish dialog and refresh its pre-flight checks.
     pub fn open_publish_dialog(&mut self) {
+        self.flush_pending_edits();
         if !self.file_ops_available {
             return;
         }

@@ -597,8 +597,14 @@ fn run_ui(
         UiAction::ImportQuestions => requests.push(EditorRequest::ImportQuestionsCsv),
         UiAction::ImportDocument => editor.open_document_dialog(),
         UiAction::ImportOutline => editor.open_outline_dialog(),
-        UiAction::SlideMaster => editor.toggle_master_view(),
-        UiAction::CourseMap => editor.ui.story_view = true,
+        UiAction::SlideMaster => {
+            editor.flush_pending_edits();
+            editor.toggle_master_view();
+        }
+        UiAction::CourseMap => {
+            editor.flush_pending_edits();
+            editor.ui.story_view = true;
+        }
         UiAction::SlideView => {
             editor.ui.story_view = false;
             if editor.ui.master_view {
@@ -860,6 +866,7 @@ fn quick_access(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorReque
     )
     .clicked()
     {
+        editor.flush_pending_edits();
         requests.push(EditorRequest::Save);
     }
     let undo_step = editor.session.undo_names().first().map(|s| (*s).to_owned());

@@ -70,6 +70,7 @@ enum Pick {
 
 /// Open the page (the File tab).
 pub fn open(editor: &mut Editor) {
+    editor.flush_pending_edits();
     editor.ui.file_page.open = true;
 }
 
