@@ -551,6 +551,83 @@ pub fn config_dir_from_env() -> Option<PathBuf> {
     }
 }
 
+/// File that, placed beside the executable, turns on portable mode.
+pub const PORTABLE_MARKER: &str = "portable.txt";
+
+/// Folder beside the executable that holds settings and autosaves in portable mode.
+pub const PORTABLE_DATA_DIR: &str = "CourseCraftData";
+
+/// Where this run keeps its settings, recent files, templates and crash-recovery autosaves.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfigLocation {
+    /// The folder to use, or `None` when no folder could be found.
+    pub dir: Option<PathBuf>,
+    /// Plain-language notice for the status bar (portable folder not writable).
+    pub notice: Option<String>,
+}
+
+/// Whether `exe` has the portable marker beside it.
+#[must_use]
+pub fn is_portable_exe(exe: &Path) -> bool {
+    exe.parent()
+        .is_some_and(|dir| dir.join(PORTABLE_MARKER).is_file())
+}
+
+/// Whether `dir` exists (or can be created) and accepts a new file.
+fn dir_is_writable(dir: &Path) -> bool {
+    if std::fs::create_dir_all(dir).is_err() {
+        return false;
+    }
+    let probe = dir.join(".coursecraft-write-check");
+    let ok = std::fs::write(&probe, b"ok").is_ok();
+    let _ = std::fs::remove_file(&probe);
+    ok
+}
+
+/// Choose the settings folder for a run of `exe`.
+///
+/// With `portable.txt` beside the executable, settings live in `CourseCraftData` beside it,
+/// so the whole folder can be moved with its settings. When that folder can't be written
+/// (for example on a read-only drive), the normal per-user folder is used and a notice says so.
+/// Without the marker, the normal per-user folder (`normal`) is used.
+#[must_use]
+pub fn resolve_config_location(exe: Option<&Path>, normal: Option<PathBuf>) -> ConfigLocation {
+    let Some(exe) = exe.filter(|exe| is_portable_exe(exe)) else {
+        return ConfigLocation {
+            dir: normal,
+            notice: None,
+        };
+    };
+    let Some(portable) = exe.parent().map(|dir| dir.join(PORTABLE_DATA_DIR)) else {
+        return ConfigLocation {
+            dir: normal,
+            notice: None,
+        };
+    };
+    if dir_is_writable(&portable) {
+        ConfigLocation {
+            dir: Some(portable),
+            notice: None,
+        }
+    } else {
+        ConfigLocation {
+            dir: normal,
+            notice: Some(format!(
+                "Portable mode: couldn't write to {}, so settings are kept in your user folder instead.",
+                portable.display()
+            )),
+        }
+    }
+}
+
+/// The settings folder for this run: portable when `portable.txt` sits beside the program,
+/// otherwise the normal per-user folder from [`config_dir_from_env`].
+#[must_use]
+pub fn config_location() -> ConfigLocation {
+    let exe = std::env::current_exe().ok();
+    resolve_config_location(exe.as_deref(), config_dir_from_env())
+}
+
 /// Load preferences from `prefs.json` inside the specified directory.
 ///
 /// Missing or corrupt files safely return default preferences without crashing.
@@ -594,6 +671,64 @@ pub fn save_prefs(config_dir: &Path, prefs: &Prefs) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::{PerformanceModePref, Prefs, load_prefs, save_prefs};
+
+    fn portable_test_dir(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "coursecraft-portable-{tag}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        dir
+    }
+
+    #[test]
+    fn portable_marker_puts_settings_beside_the_program() {
+        let dir = portable_test_dir("on");
+        let exe = dir.join("coursecraft.exe");
+        std::fs::write(dir.join(super::PORTABLE_MARKER), "portable").expect("marker");
+        let normal = Some(dir.join("appdata"));
+        let loc = super::resolve_config_location(Some(&exe), normal);
+        let data = dir.join(super::PORTABLE_DATA_DIR);
+        assert_eq!(loc.dir.as_deref(), Some(data.as_path()));
+        assert_eq!(loc.notice, None);
+        assert!(data.is_dir(), "portable data folder is created");
+        // Settings saved there load back from the same folder.
+        let mut prefs = Prefs::default();
+        prefs.recent.push("course.ccproj".to_owned());
+        save_prefs(&data, &prefs).expect("save");
+        assert_eq!(load_prefs(&data).recent, prefs.recent);
+        assert!(!dir.join("appdata").exists(), "nothing written to the user folder");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn without_marker_the_user_folder_is_used() {
+        let dir = portable_test_dir("off");
+        let exe = dir.join("coursecraft.exe");
+        let normal = Some(dir.join("appdata"));
+        let loc = super::resolve_config_location(Some(&exe), normal.clone());
+        assert_eq!(loc.dir, normal);
+        assert_eq!(loc.notice, None);
+        assert!(!dir.join(super::PORTABLE_DATA_DIR).exists());
+        assert_eq!(super::resolve_config_location(None, normal.clone()).dir, normal);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unwritable_portable_folder_falls_back_with_a_notice() {
+        let dir = portable_test_dir("blocked");
+        let exe = dir.join("coursecraft.exe");
+        std::fs::write(dir.join(super::PORTABLE_MARKER), "portable").expect("marker");
+        // A file where the data folder should be makes the folder impossible to create.
+        std::fs::write(dir.join(super::PORTABLE_DATA_DIR), "not a folder").expect("blocker");
+        let normal = Some(dir.join("appdata"));
+        let loc = super::resolve_config_location(Some(&exe), normal.clone());
+        assert_eq!(loc.dir, normal);
+        let notice = loc.notice.expect("notice");
+        assert!(notice.contains("Portable mode"), "{notice}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn performance_mode_defaults_to_auto_on_older_json_and_round_trips() {
