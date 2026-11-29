@@ -734,6 +734,7 @@ impl EditorApp {
     }
 
     fn perform_save(&mut self) -> bool {
+        self.editor.flush_pending_edits();
         self.save_project_file(false)
     }
 
@@ -955,6 +956,7 @@ impl EditorApp {
     /// It must be new, empty, or an earlier project folder the dialog already
     /// confirmed replacing, so nothing else is ever written over.
     fn perform_save_as_folder(&mut self) -> bool {
+        self.editor.flush_pending_edits();
         let title = self.editor.session.course.title.clone();
         let Some(path) = self.pick_save_folder_path(&title) else {
             return false;
@@ -987,6 +989,7 @@ impl EditorApp {
     }
 
     fn perform_save_as(&mut self) -> bool {
+        self.editor.flush_pending_edits();
         let title = self.editor.session.course.title.clone();
         let Some(path) = self.pick_save_file_path(&title) else {
             return false;
@@ -1255,6 +1258,7 @@ impl EditorApp {
     /// Run `action` now, or ask about unsaved changes first.
     #[cfg(not(target_arch = "wasm32"))]
     fn guard_unsaved(&mut self, action: PendingAction, ctx: &egui::Context) {
+        self.editor.flush_pending_edits();
         if self.project.is_dirty(&self.editor.session) {
             self.pending_action = Some(action);
         } else {
@@ -3050,6 +3054,9 @@ impl EditorApp {
         {
             // 1. Intercept window close requested
             let close_requested = ui.ctx().input(|i| i.viewport().close_requested());
+            if close_requested {
+                self.editor.flush_pending_edits();
+            }
             if should_intercept_close(
                 close_requested,
                 self.project.is_dirty(&self.editor.session),

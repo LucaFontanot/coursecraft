@@ -277,12 +277,150 @@ pub(crate) fn state_delete_blocker(
     None
 }
 
+/// Flush any buffered States panel edits (fill color, text override, or active rename)
+/// before a selection change, dock switch, or save/close, provided no external
+/// command has already advanced `session.revision`.
+pub(crate) fn flush_pending_edits(editor: &mut Editor) {
+    flush_pending_edits_with_rev(editor, editor.session.revision);
+}
+
+pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u64) {
+    if !editor.ui.states.last_synced_revision.is(expected_rev)
+        || editor.ui.states.last_synced_selection.slide.is_empty()
+    {
+        return;
+    }
+    let prev_slide_id = editor.ui.states.last_synced_selection.slide.clone();
+    let Some(prev_obj_id) = editor.ui.states.last_synced_selection.object.clone() else {
+        return;
+    };
+    let Some(slide) = editor.session.course.slide(&prev_slide_id) else {
+        return;
+    };
+    let Some((obj, _)) = slide.object(&prev_obj_id) else {
+        return;
+    };
+
+    let allows_state_text = match &obj.kind {
+        ObjectKind::Text { .. } | ObjectKind::Button { .. } => true,
+        ObjectKind::Shape { shape, .. } => coursecraft_course::shape_allows_text(*shape),
+        _ => false,
+    };
+
+    let mut actions: Vec<(&'static str, Json)> = Vec::new();
+    for state in &obj.states {
+        let Some(buf) = editor.ui.states.edit_buffers.get(&state.name) else {
+            continue;
+        };
+        let mut updated = state.clone();
+        let mut changed = false;
+
+        let fill_trimmed = buf.fill_hex.trim();
+        let fill_valid =
+            fill_trimmed.is_empty() || parse_color(&Color(fill_trimmed.to_owned())).is_some();
+        if fill_valid {
+            let new_fill = if fill_trimmed.is_empty() {
+                None
+            } else {
+                Some(Color(fill_trimmed.to_owned()))
+            };
+            if new_fill != updated.fill {
+                updated.fill = new_fill;
+                changed = true;
+            }
+        }
+
+        if allows_state_text {
+            let new_text = if buf.text_override.trim().is_empty() {
+                None
+            } else {
+                Some(buf.text_override.clone())
+            };
+            if new_text != updated.text {
+                updated.text = new_text;
+                changed = true;
+            }
+        }
+
+        if changed && let Ok(state_val) = serde_json::to_value(&updated) {
+            actions.push((
+                "object.update_state",
+                serde_json::json!({
+                    "slide": prev_slide_id,
+                    "object": prev_obj_id,
+                    "state": state_val,
+                }),
+            ));
+        }
+    }
+
+    if let Some(old_name) = editor.ui.states.renaming_state.take() {
+        let trimmed = editor.ui.states.rename_buffer.trim().to_owned();
+        if !trimmed.is_empty() && trimmed != old_name {
+            let other_states: Vec<StateDef> = obj
+                .states
+                .iter()
+                .filter(|s| s.name != old_name)
+                .cloned()
+                .collect();
+            if validate_new_state_name(&trimmed, &other_states).is_ok() {
+                actions.push((
+                    "object.rename_state",
+                    serde_json::json!({
+                        "slide": prev_slide_id,
+                        "object": prev_obj_id,
+                        "from": old_name,
+                        "to": trimmed,
+                    }),
+                ));
+                if editor.ui.preview_state.as_deref() == Some(old_name.as_str()) {
+                    editor.ui.preview_state = Some(trimmed.clone());
+                }
+                if let Some(session) = editor.ui.editing_state.as_mut()
+                    && session.state_name == old_name
+                {
+                    session.state_name = trimmed;
+                }
+            }
+        }
+    }
+
+    if !actions.is_empty() {
+        let rev_before = editor.session.revision;
+        if actions.len() > 1 {
+            let steps: Vec<(String, Json)> = actions
+                .into_iter()
+                .map(|(cmd, params)| (cmd.to_owned(), params))
+                .collect();
+            editor.run_batch(&steps);
+        } else if let Some((cmd, params)) = actions.pop() {
+            editor.run(cmd, params);
+        }
+        if editor.session.revision != rev_before {
+            editor
+                .ui
+                .states
+                .last_synced_revision
+                .set(editor.session.revision);
+        }
+    }
+}
+
 /// Render the States panel section in the right column.
 pub fn show_states_section(
     editor: &mut Editor,
     ui: &mut Ui,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
+    if editor.ui.states.last_synced_selection != editor.selection
+        && editor
+            .ui
+            .states
+            .last_synced_revision
+            .is(editor.session.revision)
+    {
+        flush_pending_edits(editor);
+    }
     editor.ui.states.sync(
         &editor.session.course,
         &editor.selection,
@@ -1373,6 +1511,14 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
     if editor.ui.states.last_synced_selection.object.is_some()
         && editor.ui.states.last_synced_selection != editor.selection
     {
+        if editor
+            .ui
+            .states
+            .last_synced_revision
+            .is(editor.session.revision)
+        {
+            flush_pending_edits(editor);
+        }
         editor.ui.preview_state = None;
         editor.ui.states.show_new_state_input = false;
         editor.ui.states.renaming_state = None;

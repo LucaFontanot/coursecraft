@@ -687,6 +687,13 @@ pub fn show(editor: &mut Editor, ui: &mut Ui) {
     let Content { editor, rects } = content;
     editor.ui.dock.rects = rects;
     editor.ui.dock.forwarded.extend(output.forwarded_events);
+    if output
+        .actions
+        .iter()
+        .any(|a| matches!(a, Action::Activate { .. } | Action::Close { .. }))
+    {
+        editor.flush_pending_edits();
+    }
     follow_activated_inspector(editor, &output.actions);
     follow_activated_bottom_tab(editor, &output.actions);
     apply(editor, output.actions);
@@ -710,6 +717,12 @@ pub fn replay_forwarded(editor: &mut Editor, ctx: &egui::Context) {
 pub fn apply(editor: &mut Editor, actions: Vec<Action<Panel>>) {
     if actions.is_empty() {
         return;
+    }
+    if actions
+        .iter()
+        .any(|a| matches!(a, Action::Activate { .. } | Action::Close { .. }))
+    {
+        editor.flush_panel_edits();
     }
     if let Err(err) = editor
         .ui

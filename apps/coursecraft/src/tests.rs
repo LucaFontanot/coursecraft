@@ -715,6 +715,37 @@ fn close_interception_and_title_dedupe() {
     assert!(title_changed(&mut last, &window_title("a.ccraft", false)));
 }
 
+#[test]
+fn m52_b03_flush_marks_clean_project_dirty_for_close_intercept() {
+    use crate::should_intercept_close;
+
+    let mut app = test_app(None);
+    assert!(!app.project.is_dirty(&app.editor.session));
+
+    // Simulate syncing PropertiesState on slide 1 at the clean revision, then
+    // buffering an edit in slide_notes without losing focus.
+    let slide_id = app.editor.selection.slide.clone();
+    app.editor.ui.properties.sync(
+        &app.editor.session.course,
+        &app.editor.selection,
+        app.editor.session.revision,
+        None,
+    );
+    app.editor.ui.properties.slide_notes = "Uncommitted notes before close".to_owned();
+    assert!(!app.project.is_dirty(&app.editor.session));
+
+    app.editor.flush_pending_edits();
+
+    assert!(app.project.is_dirty(&app.editor.session));
+    assert!(should_intercept_close(
+        true,
+        app.project.is_dirty(&app.editor.session),
+        false
+    ));
+    let slide = app.editor.session.course.slide(&slide_id).expect("slide");
+    assert_eq!(slide.notes, "Uncommitted notes before close");
+}
+
 fn test_app(config: Option<PathBuf>) -> crate::EditorApp {
     let course = Course::from_json(HELLO_JSON).expect("valid course");
     crate::EditorApp::new_desktop(course, config)

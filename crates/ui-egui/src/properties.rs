@@ -2576,9 +2576,13 @@ fn dispatch_flush_actions(editor: &mut Editor, mut actions: Vec<(&'static str, J
 }
 
 fn flush_state_extra_pending_edits(editor: &mut Editor) {
+    flush_state_extra_pending_edits_with_rev(editor, editor.session.revision);
+}
+
+fn flush_state_extra_pending_edits_with_rev(editor: &mut Editor, expected_rev: u64) {
     let (cached_rev, prev_slide_id, prev_object_id, prev_state_name, prev_extra_id) =
         editor.ui.properties.extra_cache_key.clone();
-    if cached_rev != editor.session.revision || prev_slide_id.is_empty() {
+    if cached_rev != expected_rev || prev_slide_id.is_empty() {
         return;
     }
 
@@ -3310,14 +3314,20 @@ fn flush_media_trim(
 /// before a selection/state change or save/undo, provided no external command
 /// has already advanced `session.revision`.
 pub(crate) fn flush_pending_edits(editor: &mut Editor) {
-    flush_state_extra_pending_edits(editor);
+    flush_pending_edits_with_rev(editor, editor.session.revision);
+}
 
-    let props = &editor.ui.properties;
-    if props.last_synced_revision != editor.session.revision
-        || (props.last_synced_revision == 0 && props.last_synced_selection.slide.is_empty())
-    {
+pub(crate) fn flush_pending_edits_with_rev(editor: &mut Editor, expected_rev: u64) {
+    let props_synced = editor.ui.properties.last_synced_revision == expected_rev
+        && !(editor.ui.properties.last_synced_revision == 0
+            && editor.ui.properties.last_synced_selection.slide.is_empty());
+
+    flush_state_extra_pending_edits_with_rev(editor, expected_rev);
+
+    if !props_synced {
         return;
     }
+    let props = &editor.ui.properties;
 
     let prev_sel = props.last_synced_selection.clone();
     let prev_editing_state = props.last_synced_editing_state.clone();
@@ -3451,10 +3461,8 @@ fn prepare(editor: &mut Editor, ui: &Ui) -> bool {
         .map(|s| s.state_name.clone());
     let selection_changed = editor.ui.properties.last_synced_selection != editor.selection;
     let state_changed = editor.ui.properties.last_synced_editing_state != active_state_name;
-    if (selection_changed || state_changed)
-        && editor.ui.properties.last_synced_revision == editor.session.revision
-    {
-        flush_pending_edits(editor);
+    if selection_changed || state_changed {
+        editor.flush_panel_edits();
     }
     editor.ui.properties.sync(
         &editor.session.course,

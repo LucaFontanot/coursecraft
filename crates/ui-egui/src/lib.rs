@@ -287,6 +287,8 @@ mod m51_why_panel_tests;
 #[cfg(test)]
 mod m52_b01_tests;
 #[cfg(test)]
+mod m52_b03_panels_tests;
+#[cfg(test)]
 mod m52_b03_properties_tests;
 #[cfg(test)]
 mod metafile_import_tests;
@@ -3985,10 +3987,19 @@ impl Editor {
         self.ui.states.card_strip_focused = false;
     }
 
+    /// Flush any in-progress panel edits (Inspector/Notes, Question, States)
+    /// without committing canvas inline text editing.
+    pub(crate) fn flush_panel_edits(&mut self) {
+        let expected_rev = self.session.revision;
+        properties::flush_pending_edits_with_rev(self, expected_rev);
+        question::flush_pending_edits_with_rev(self, expected_rev);
+        states::flush_pending_edits_with_rev(self, expected_rev);
+    }
+
     /// Flush any in-progress inline or panel edits into the course session.
     pub fn flush_pending_edits(&mut self) {
+        self.flush_panel_edits();
         canvas::commit_inline_edit(self);
-        properties::flush_pending_edits(self);
     }
 
     /// Exit Canvas Edit-State Mode without clearing the selected object.
