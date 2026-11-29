@@ -673,10 +673,8 @@ mod tests {
     use super::{PerformanceModePref, Prefs, load_prefs, save_prefs};
 
     fn portable_test_dir(tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "coursecraft-portable-{tag}-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("coursecraft-portable-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("create temp dir");
         dir
@@ -698,7 +696,10 @@ mod tests {
         prefs.recent.push("course.ccproj".to_owned());
         save_prefs(&data, &prefs).expect("save");
         assert_eq!(load_prefs(&data).recent, prefs.recent);
-        assert!(!dir.join("appdata").exists(), "nothing written to the user folder");
+        assert!(
+            !dir.join("appdata").exists(),
+            "nothing written to the user folder"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -711,7 +712,10 @@ mod tests {
         assert_eq!(loc.dir, normal);
         assert_eq!(loc.notice, None);
         assert!(!dir.join(super::PORTABLE_DATA_DIR).exists());
-        assert_eq!(super::resolve_config_location(None, normal.clone()).dir, normal);
+        assert_eq!(
+            super::resolve_config_location(None, normal.clone()).dir,
+            normal
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
