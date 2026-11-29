@@ -719,7 +719,8 @@ fn video_cache_dir() -> Option<std::path::PathBuf> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn is_matching_cached_file(path: &std::path::Path, expected_len: u64) -> bool {
-    path.is_file() && std::fs::metadata(path).is_ok_and(|metadata| metadata.len() == expected_len)
+    std::fs::symlink_metadata(path)
+        .is_ok_and(|metadata| metadata.is_file() && metadata.len() == expected_len)
 }
 
 /// Write video bytes atomically to a private temp directory named by content hash.
@@ -1283,8 +1284,10 @@ impl MediaClock {
     }
 
     fn resume(&mut self, now: std::time::Instant, rate: f32) {
-        self.rate = rate;
-        if self.started_at.is_none() {
+        if self.started_at.is_some() {
+            self.set_rate(now, rate);
+        } else {
+            self.rate = rate;
             self.started_at = Some(now);
         }
     }
@@ -1307,11 +1310,7 @@ impl MediaClock {
 #[cfg(not(target_arch = "wasm32"))]
 fn rodio_seek_duration(ms: u64, rate: f32) -> std::time::Duration {
     let secs = (ms as f64 / 1000.0) / f64::from(rate.max(0.01));
-    if secs.is_finite() && secs >= 0.0 {
-        std::time::Duration::from_secs_f64(secs)
-    } else {
-        std::time::Duration::ZERO
-    }
+    std::time::Duration::try_from_secs_f64(secs).unwrap_or(std::time::Duration::ZERO)
 }
 
 #[cfg(not(target_arch = "wasm32"))]

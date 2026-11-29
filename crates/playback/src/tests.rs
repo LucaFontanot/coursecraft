@@ -996,13 +996,18 @@ fn m53_b23_media_clock_tracks_rate_changes_pauses_and_seeks() {
 
     // Seek while playing to 5000ms at t4, advance 200ms at 1.5x -> 5300ms.
     clock.seek(t4, 5000, true);
-    assert_eq!(clock.position_ms(t4 + Duration::from_millis(200)), 5300);
+    let t5 = t4 + Duration::from_millis(200);
+    assert_eq!(clock.position_ms(t5), 5300);
+
+    // Calling resume while already playing folds elapsed time instead of rescaling retroactively.
+    clock.resume(t5, 0.5);
+    assert_eq!(clock.position_ms(t5 + Duration::from_millis(400)), 5500);
 
     // Seek while paused holds exact target.
     clock.seek(t4, 3000, false);
     assert_eq!(clock.position_ms(t4 + Duration::from_millis(1000)), 3000);
 
-    // Rate-adjusted rodio seek durations.
+    // Rate-adjusted rodio seek durations (including hostile values).
     assert_eq!(
         crate::rodio_seek_duration(2000, 2.0),
         Duration::from_secs(1)
@@ -1010,6 +1015,12 @@ fn m53_b23_media_clock_tracks_rate_changes_pauses_and_seeks() {
     assert_eq!(
         crate::rodio_seek_duration(2000, 0.5),
         Duration::from_secs(4)
+    );
+    assert!(crate::rodio_seek_duration(u64::MAX, 0.5) > Duration::ZERO);
+    assert!(crate::rodio_seek_duration(1000, f32::NAN) > Duration::ZERO);
+    assert_eq!(
+        crate::rodio_seek_duration(1000, f32::INFINITY),
+        Duration::ZERO
     );
 }
 
@@ -1040,14 +1051,46 @@ fn m53_b53_write_video_bytes_is_atomic_and_reuses_cached_file() {
     }
     assert_eq!(std::fs::read(first).expect("read cached"), payload);
 
-    // Calling again reuses the existing cached file.
-    assert_eq!(crate::write_video_bytes(&payload).as_ref(), Some(first));
+    #[cfg(unix)]
+    let inode_before = {
+        use std::os::unix::fs::MetadataExt as _;
+        let dir_mode = std::fs::metadata(&expected_dir)
+            .expect("dir metadata")
+            .mode();
+        assert_eq!(dir_mode & 0o077, 0, "cache dir should be owner-only");
+        let file_meta = std::fs::metadata(first).expect("file metadata");
+        assert_eq!(
+            file_meta.mode() & 0o077,
+            0,
+            "cached file should be owner-only"
+        );
+        file_meta.ino()
+    };
 
-    // No leftover .tmp files in the cache directory.
+    // Calling again reuses the existing cached file without replacing it.
+    assert_eq!(crate::write_video_bytes(&payload).as_ref(), Some(first));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        let inode_after = std::fs::metadata(first).expect("file metadata").ino();
+        assert_eq!(inode_after, inode_before, "cached file should be reused");
+    }
+
+    // No leftover .tmp files for this payload in the cache directory.
+    let stem = first
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .expect("cached file stem");
+    let tmp_prefix = format!("{stem}.");
     let leftover_tmp = std::fs::read_dir(&expected_dir)
         .expect("read cache dir")
         .filter_map(Result::ok)
-        .any(|entry| entry.path().extension().is_some_and(|ext| ext == "tmp"));
+        .any(|entry| {
+            entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| name.starts_with(&tmp_prefix) && name.ends_with(".tmp"))
+        });
     assert!(!leftover_tmp, "leftover .tmp file in cache directory");
 
     let _ = std::fs::remove_file(first);
