@@ -448,3 +448,88 @@ fn m51_s1_tracing_off_and_on_produce_identical_effects() {
     assert_eq!(untraced.state(), traced.state());
     assert!(!trace.is_empty());
 }
+
+#[test]
+fn m51_s1_group_click_with_only_hidden_layer_member_trigger_records_no_triggers() {
+    let course = parse_course(serde_json::json!({
+        "schema_version": 1,
+        "id": "m51-group-notrig",
+        "title": "Group NoTriggers",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [
+                    {
+                        "id": "card_bg",
+                        "group": "card",
+                        "kind": { "type": "button", "label": "Card" },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 120.0, "h": 60.0 },
+                        "timing": { "start_ms": 0 }
+                    },
+                    {
+                        "id": "plain_btn",
+                        "kind": { "type": "button", "label": "NoOp" },
+                        "frame": { "x": 150.0, "y": 10.0, "w": 100.0, "h": 40.0 },
+                        "timing": { "start_ms": 0 }
+                    }
+                ],
+                "groups": [{
+                    "id": "card",
+                    "name": "Card",
+                    "interactive": true
+                }],
+                "layers": [{
+                    "id": "hidden_layer",
+                    "name": "Hidden",
+                    "duration_ms": 5000,
+                    "objects": [],
+                    "triggers": [{
+                        "when": { "event": "click", "object": "card_bg" },
+                        "action": { "action": "hide_layer" }
+                    }]
+                }]
+            }]
+        }]
+    }));
+
+    let mut player = Player::new(&course).expect("valid player");
+    let mut trace = Trace::new();
+    let _ = player.handle_traced(&Input::Start, &mut trace);
+    trace.clear();
+
+    let _ = player.handle_traced(
+        &Input::Click {
+            object: "card".to_owned(),
+        },
+        &mut trace,
+    );
+    let _ = player.handle_traced(
+        &Input::Click {
+            object: "plain_btn".to_owned(),
+        },
+        &mut trace,
+    );
+    assert_eq!(trace.entries.len(), 2);
+    assert_eq!(
+        trace.entries[0].outcome,
+        TraceOutcome::InputBlocked {
+            target: Some("card".to_owned()),
+            reason: BlockReason::NoTriggers {
+                object: "card".to_owned(),
+            },
+        }
+    );
+    assert_eq!(
+        trace.entries[1].outcome,
+        TraceOutcome::InputBlocked {
+            target: Some("plain_btn".to_owned()),
+            reason: BlockReason::NoTriggers {
+                object: "plain_btn".to_owned(),
+            },
+        }
+    );
+}

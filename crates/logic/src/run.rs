@@ -422,7 +422,7 @@ impl<'c> Player<'c> {
                     let group_id = group.id.clone();
                     if !self.object_is_live(&group_id) {
                         if trace.is_some() {
-                            let reason = self.diagnose_not_live(&group_id);
+                            let reason = self.diagnose_not_live(object);
                             self.trace_block(&mut trace, Some(object.clone()), reason);
                         }
                         warn(out, format!("object {object:?} is not on screen"));
@@ -562,20 +562,24 @@ impl<'c> Player<'c> {
             }
             Input::GoTo { slide } => {
                 if !self.effective_player().menu_available() {
-                    self.trace_block(
-                        &mut trace,
-                        Some(slide.clone()),
-                        crate::BlockReason::MenuDisabled,
-                    );
+                    if trace.is_some() {
+                        self.trace_block(
+                            &mut trace,
+                            Some(slide.clone()),
+                            crate::BlockReason::MenuDisabled,
+                        );
+                    }
                     warn(out, "the slide menu is turned off on this slide");
                     return;
                 }
                 if !self.can_go_to(slide) {
-                    self.trace_block(
-                        &mut trace,
-                        Some(slide.clone()),
-                        crate::BlockReason::NavDisabled,
-                    );
+                    if trace.is_some() {
+                        self.trace_block(
+                            &mut trace,
+                            Some(slide.clone()),
+                            crate::BlockReason::NavDisabled,
+                        );
+                    }
                     warn(out, "that slide is locked in the slide menu");
                     return;
                 }
@@ -924,7 +928,7 @@ impl<'c> Player<'c> {
         trace: Option<&mut TraceSink<'_>>,
     ) {
         let Some(slide) = self.slide() else { return };
-        let slide_id = slide.id.clone();
+        let slide_id: &'c str = slide.id.as_str();
         let mut owners: Vec<(Option<&'c str>, &'c [Trigger])> =
             vec![(None, slide.triggers.as_slice())];
         for id in &self.st.visible_layers {
@@ -952,7 +956,7 @@ impl<'c> Player<'c> {
                             }
                         };
                         traces.push(crate::TriggerTrace {
-                            slide_id: slide_id.clone(),
+                            slide_id: slide_id.to_owned(),
                             layer_id: owner.map(str::to_owned),
                             trigger_index: idx,
                             status: crate::TriggerStatus::Skipped(skip),
@@ -966,7 +970,7 @@ impl<'c> Player<'c> {
                 if t.disabled {
                     if let Some(traces) = trigger_traces.as_mut() {
                         traces.push(crate::TriggerTrace {
-                            slide_id: slide_id.clone(),
+                            slide_id: slide_id.to_owned(),
                             layer_id: owner.map(str::to_owned),
                             trigger_index: idx,
                             status: crate::TriggerStatus::Skipped(crate::SkipReason::Disabled),
@@ -980,7 +984,7 @@ impl<'c> Player<'c> {
                     if let Some(traces) = trigger_traces.as_mut() {
                         let detail = self.explain_false_condition(c, 0);
                         traces.push(crate::TriggerTrace {
-                            slide_id: slide_id.clone(),
+                            slide_id: slide_id.to_owned(),
                             layer_id: owner.map(str::to_owned),
                             trigger_index: idx,
                             status: crate::TriggerStatus::Skipped(
@@ -994,7 +998,7 @@ impl<'c> Player<'c> {
                 self.act(&t.action, &fired.event, owner, q, out);
                 if let Some(traces) = trigger_traces.as_mut() {
                     traces.push(crate::TriggerTrace {
-                        slide_id: slide_id.clone(),
+                        slide_id: slide_id.to_owned(),
                         layer_id: owner.map(str::to_owned),
                         trigger_index: idx,
                         status: crate::TriggerStatus::Ran {
@@ -1011,7 +1015,7 @@ impl<'c> Player<'c> {
         if let (Some(sink), Some(traces)) = (trace, trigger_traces)
             && !traces.is_empty()
         {
-            sink.push_event(&slide_id, fired.event.clone(), traces);
+            sink.push_event(slide_id, fired.event.clone(), traces);
         }
     }
 
@@ -3269,6 +3273,17 @@ impl<'c> Player<'c> {
                     object: id.to_owned(),
                 };
             }
+            if group_finished_exit(slide, group, layer, t, duration_ms) {
+                let end_ms = slide
+                    .group_timing(&group.id, layer)
+                    .and_then(|timing| timing.end_ms)
+                    .unwrap_or(duration_ms);
+                return crate::BlockReason::TimingWindowPassed {
+                    object: id.to_owned(),
+                    clock_ms: t,
+                    end_ms,
+                };
+            }
             let members = slide.group_members(&group.id);
             if let Some(min_start) = members.iter().map(|m| m.timing.start_ms).min()
                 && t < min_start
@@ -3315,6 +3330,19 @@ impl<'c> Player<'c> {
         if self.object_state(id) == Some("hidden") {
             return crate::BlockReason::ObjectHidden {
                 object: id.to_owned(),
+            };
+        }
+        if let Some((group, group_layer)) = slide.group_of_object(&obj.id)
+            && group_finished_exit(slide, group, group_layer, t, duration_ms)
+        {
+            let end_ms = slide
+                .group_timing(&group.id, group_layer)
+                .and_then(|timing| timing.end_ms)
+                .unwrap_or(duration_ms);
+            return crate::BlockReason::TimingWindowPassed {
+                object: id.to_owned(),
+                clock_ms: t,
+                end_ms,
             };
         }
         if t < obj.timing.start_ms {
@@ -3387,6 +3415,24 @@ impl<'c> Player<'c> {
         })
     }
 
+    fn has_enabled_visible_click_trigger(&self, target_id: &str) -> bool {
+        self.slide().is_some_and(|slide| {
+            slide
+                .triggers
+                .iter()
+                .chain(
+                    self.st
+                        .visible_layers
+                        .iter()
+                        .filter_map(|lid| slide.layer(lid))
+                        .flat_map(|l| l.triggers.iter()),
+                )
+                .any(|t| {
+                    !t.disabled && matches!(&t.when, Event::Click { object } if object == target_id)
+                })
+        })
+    }
+
     fn click(&mut self, id: &str, out: &mut Vec<Effect>, mut trace: Option<&mut TraceSink<'_>>) {
         if let Some(open) = self.st.marker_open.clone()
             && open != id
@@ -3407,7 +3453,7 @@ impl<'c> Player<'c> {
                         object: group_id.clone(),
                     },
                 );
-                let mut has_matching = self.has_any_click_trigger(&group_id);
+                let mut has_matching = trace.is_some() && self.has_any_click_trigger(&group_id);
                 if let Some(slide) = self.slide() {
                     let has_click_trigger = |target_id: &str| {
                         slide
@@ -3422,7 +3468,11 @@ impl<'c> Player<'c> {
                     if id == group_id {
                         for member in slide.group_members(&group_id) {
                             if has_click_trigger(&member.id) {
-                                has_matching = true;
+                                if trace.is_some()
+                                    && self.has_enabled_visible_click_trigger(&member.id)
+                                {
+                                    has_matching = true;
+                                }
                                 self.push(
                                     &mut q,
                                     Event::Click {
@@ -3432,7 +3482,9 @@ impl<'c> Player<'c> {
                             }
                         }
                     } else if has_click_trigger(id) {
-                        has_matching = true;
+                        if trace.is_some() && self.has_enabled_visible_click_trigger(id) {
+                            has_matching = true;
+                        }
                         self.push(
                             &mut q,
                             Event::Click {
