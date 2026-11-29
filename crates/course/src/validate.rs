@@ -1544,7 +1544,8 @@ fn slide_has_unsupported_script(slide: &Slide) -> bool {
             | ObjectKind::ScrollPanel { .. }
             | ObjectKind::Timer { .. }
             | ObjectKind::ProgressMeter { .. }
-            | ObjectKind::Path { .. } => false,
+            | ObjectKind::Path { .. }
+            | ObjectKind::Icon { .. } => false,
         }) || o.states.iter().any(|state| {
             state.text.as_deref().is_some_and(bad)
                 || state
@@ -2080,6 +2081,81 @@ fn check_gradient_stops(cx: &mut Ctx<'_>, stops: &[crate::GradientStop]) {
             }
         }
     });
+}
+
+/// An icon's name, path data, colours and background (see course-model.md › Icons).
+fn check_icon(
+    cx: &mut Ctx<'_>,
+    name: &str,
+    path: &str,
+    fill: &crate::Color,
+    outline: Option<&crate::Outline>,
+    background: Option<&crate::IconBackground>,
+) {
+    if name.is_empty()
+        || name.len() > crate::ICON_MAX_NAME
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    {
+        cx.err_at(
+            "name",
+            format!(
+                "icon name must be 1..={} characters of a-z, 0-9 and _",
+                crate::ICON_MAX_NAME
+            ),
+        );
+    }
+    if path.trim().is_empty() || path.len() > crate::ICON_MAX_PATH {
+        cx.err_at(
+            "path",
+            format!(
+                "icon path must be non-empty and at most {} bytes",
+                crate::ICON_MAX_PATH
+            ),
+        );
+    } else if !path
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b" \t\r\n,.-+".contains(&b))
+    {
+        cx.err_at(
+            "path",
+            "icon path may only hold SVG path commands and numbers",
+        );
+    }
+    if !fill.is_valid() {
+        cx.err_at(
+            "fill",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
+        );
+    }
+    if let Some(outline) = outline {
+        cx.with_field("outline", |cx| check_outline(cx, outline));
+    }
+    if let Some(background) = background {
+        cx.with_field("background", |cx| {
+            if !background.fill.is_valid() {
+                cx.err_at(
+                    "fill",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", background.fill.0),
+                );
+            }
+            if !background.padding.is_finite()
+                || !(0.0..=crate::ICON_MAX_PADDING).contains(&background.padding)
+            {
+                cx.err_at(
+                    "padding",
+                    format!(
+                        "icon background padding must be finite and within 0..={}",
+                        crate::ICON_MAX_PADDING
+                    ),
+                );
+            }
+            if let Some(outline) = &background.outline {
+                cx.with_field("outline", |cx| check_outline(cx, outline));
+            }
+        });
+    }
 }
 
 fn check_outline(cx: &mut Ctx<'_>, outline: &crate::Outline) {
@@ -3204,6 +3280,18 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
         } => check_marker_object(course, cx, body, runs, paragraphs, color.as_ref()),
         ObjectKind::ScrollPanel { content_height, .. } => {
             check_scroll_panel_object(cx, *content_height, o.frame.h)
+        }
+        ObjectKind::Icon {
+            name,
+            path,
+            fill,
+            outline,
+            background,
+            ..
+        } => {
+            cx.with_field("kind", |cx| {
+                check_icon(cx, name, path, fill, outline.as_ref(), background.as_ref());
+            });
         }
         ObjectKind::Path { path } => {
             check_path(course, cx, path);

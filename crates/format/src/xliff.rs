@@ -783,6 +783,7 @@ fn collect_object_units<'a>(
         } => push_marker_units(units, &prefix, title, body, runs),
         ObjectKind::Shape { text: None, .. }
         | ObjectKind::Path { .. }
+        | ObjectKind::Icon { .. }
         | ObjectKind::Audio { .. }
         | ObjectKind::Video { .. }
         | ObjectKind::Slider { .. }

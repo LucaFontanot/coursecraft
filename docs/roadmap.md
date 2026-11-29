@@ -457,7 +457,7 @@ Brightness and contrast, picture styles, crop to shape, zoom picture, recolor ph
 picture, reflection and soft edges, change shape, button icons (gallery, align, colour, remove),
 selection groups, On Click pre-filled, callout shapes, export picture/audio/video, audio and
 video editor beyond trim, captions add/export/delete, compression, video in a new window, webcam
-recording, a bundled open-licence icon set.
+recording, a bundled open-licence icon set (done: Insert › Icons, Material Design icons).
 
 ## M41 Structure, masters and questions (planned)
 

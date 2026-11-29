@@ -24,8 +24,8 @@
 | Player, preview, publish | 15 | 4 | 6 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
-| Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **141** | **35** | **46** | **12** |
+| Assets and services | 1 | 0 | 0 | 7 |
+| **Total** | **142** | **35** | **45** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -285,7 +285,7 @@ Counted from the tables below; recount when a row changes.
 | Right-click menus complete (canvas, timeline, scenes) | | 🟡 | M38 |
 | Collapse panels | | 🟡 | M38 |
 | Slide Properties in the Course Map | | 🟡 | M38 |
-| **Tabbed ribbon** with contextual tabs | on by default (`ribbon/`): every main tab and the File page, replacing the menu bar, and the contextual tabs (Drawing, Button, Picture, Video, Audio, Table, Question Tools; `ribbon/contextual.rs`) and the theme, transition and animation galleries (`ribbon/gallery.rs`), and the Slide Master tab in Master View; the other modes' tab strips to come | 🟡 | M38 |
+| **Tabbed ribbon** with contextual tabs | on by default (`ribbon/`): every main tab and the File page, replacing the menu bar, and the contextual tabs (Drawing, Button, Picture, Video, Audio, Table, Icon, Question Tools; `ribbon/contextual.rs`) and the theme, transition and animation galleries (`ribbon/gallery.rs`), and the Slide Master tab in Master View; the other modes' tab strips to come | 🟡 | M38 |
 | Settings panels from the ↘ launchers, opening by themselves for the work in hand | `panels.rs` (`docs/ui/panels.md`): Text; the other categories to come | 🟡 | M38–M43 |
 | Quick access toolbar | Save, Undo, Redo, Undo History left of the tab strip; Customize to come | 🟡 | M38 |
 | Collapse ribbon | double-click the open tab, Ctrl+F1 (not while a dialog or text field has focus); a click opens a tab and never collapses | ✅ | — |
@@ -314,7 +314,7 @@ Counted from the tables below; recount when a row changes.
 
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
-| Icon set | — | ⛔ an open-licence bundled set | M40 |
+| Icon set | Insert › Icons: Material Design icons by Google (Apache-2.0, `coursecraft-icons`, 2,171 icons, filled, outlined, round and sharp), searchable by name and category (`icon_ui.rs`); `icon.insert`, `icon.set`, `icon.search`; Icon Tools › Format tab and Format inspector section (style, fill, outline, background shape, padding); drawn as vectors by the shared renderer | ✅ | M40 |
 | Characters | — | 🚫 | — |
 | Stock photos, illustrations, videos | — | 🚫 | — |
 | Stock slide template library | — | 🚫 | — |

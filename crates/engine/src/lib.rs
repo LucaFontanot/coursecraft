@@ -934,6 +934,8 @@ mod find_tests;
 #[cfg(test)]
 mod font_weight_tests;
 #[cfg(test)]
+mod icon_tests;
+#[cfg(test)]
 mod m27_all_commands_undo_tests;
 #[cfg(test)]
 mod m29_state_commands_tests;

@@ -2995,6 +2995,7 @@ fn outline_margin(item: &DrawItem, scale: f32) -> f32 {
             outline: Some(o), ..
         } => o.width,
         Visual::Path(path) => path.outline.as_ref().map_or(0.0, |o| o.width),
+        Visual::Icon(icon) => crate::vector_icon::outline_width(icon),
         _ => 0.0,
     };
     if width.is_finite() && width > 0.0 {
@@ -3943,6 +3944,47 @@ fn paint_single_item(
                     transform_painted_shapes(&item_painter, tm, &post.unmirrored_text());
                 }
             }
+        }
+        Visual::Icon(icon) => {
+            let max_layers = active_max_effect_layers(item_painter.ctx());
+            if let Some(shadow) = &item.shadow {
+                for (dx, dy, expansion, alpha) in effect_copies(
+                    (shadow.offset_x * scale, shadow.offset_y * scale),
+                    shadow.blur * scale,
+                    false,
+                    max_layers,
+                ) {
+                    let color = apply_dim(shadow.color, item.dimmed, op)
+                        .gamma_multiply(alpha.clamp(0.0, 1.0));
+                    crate::vector_icon::paint_icon_silhouette(
+                        &item_painter,
+                        screen_rect.translate(vec2(dx, dy)),
+                        scale,
+                        icon,
+                        color,
+                        expansion,
+                    );
+                }
+            }
+            if let Some(glow) = &item.glow {
+                for (_, _, expansion, alpha) in
+                    effect_copies((0.0, 0.0), glow.size * scale, true, max_layers)
+                {
+                    let color = apply_dim(glow.color, item.dimmed, op)
+                        .gamma_multiply(alpha.clamp(0.0, 1.0));
+                    crate::vector_icon::paint_icon_silhouette(
+                        &item_painter,
+                        screen_rect,
+                        scale,
+                        icon,
+                        color,
+                        expansion,
+                    );
+                }
+            }
+            crate::vector_icon::paint_icon(&item_painter, screen_rect, scale, icon, |color| {
+                apply_dim(color, item.dimmed, op)
+            });
         }
         Visual::Table(table) => {
             if let Some(shadow) = &item.shadow {

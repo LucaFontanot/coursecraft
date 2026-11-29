@@ -2797,6 +2797,7 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             .capacity()
             .saturating_add(estimate_vec_plain(options)),
         ObjectKind::Lottie { src, .. } => src.capacity(),
+        ObjectKind::Icon { name, path, .. } => name.capacity().saturating_add(path.capacity()),
         ObjectKind::TextEntry {
             variable,
             placeholder,

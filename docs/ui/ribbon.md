@@ -196,7 +196,7 @@ Shown when the Course Map view tab is active.
 | Library | Characters | L | — | 🚫 | Not planned: characters |
 | | Photos | L | — | 🚫 | Not planned: stock asset library |
 | | Illustrations | L | — | 🚫 | |
-| | Icons | L | `ui:insert.icon` | ⛔ | CourseCraft ships no icon set yet; a bundled open icon set would make this ✅ |
+| | Icons | S | `ui:insert.icon`, then `icon.insert` | ✅ | Icons window (`icon_ui.rs`): Material Design icons by Google (Apache-2.0), search by name, category chips, Filled / Outlined / Round / Sharp; a pick inserts a 96×96 vector icon at the slide centre in the theme text colour, selected, and opens Icon Tools › Format |
 | | Videos | L | — | 🚫 | |
 | Media | Picture | LS | `object.add` `{image}` | ✅ | ▾ Picture from File… ✅ (PNG, JPEG, WebP, GIF, SVG; EMF and WMF converted to SVG, `coursecraft_media::metafile`), Media Library… ✅ (`media_library.rs`), Screenshot ⛔ |
 | | 360° Image | LS | — | 🚫 | Not planned: 360° images |

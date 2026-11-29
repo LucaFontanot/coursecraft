@@ -73,30 +73,7 @@ pub(super) fn object_add(s: &mut Session, p: &Json) -> Result<Json> {
             }
             custom
         }
-        None => {
-            let prefix = match kind {
-                ObjectKind::Text { .. } => "text",
-                ObjectKind::Shape { .. } => "shape",
-                ObjectKind::Image { .. } => "image",
-                ObjectKind::Audio { .. } => "audio",
-                ObjectKind::Video { .. } => "video",
-                ObjectKind::Web { .. } => "web",
-                ObjectKind::TextEntry { .. } => "text_entry",
-                ObjectKind::Slider { .. } => "slider",
-                ObjectKind::Dial { .. } => "dial",
-                ObjectKind::Checkbox { .. } => "checkbox",
-                ObjectKind::RadioGroup { .. } => "radio",
-                ObjectKind::Marker { .. } => "marker",
-                ObjectKind::ScrollPanel { .. } => "panel",
-                ObjectKind::Timer { .. } => "timer",
-                ObjectKind::ProgressMeter { .. } => "meter",
-                ObjectKind::Lottie { .. } => "lottie",
-                ObjectKind::Button { .. } => "button",
-                ObjectKind::Path { .. } => "path",
-                ObjectKind::Table { .. } => "table",
-            };
-            fresh_id(prefix, slide.local_ids())
-        }
+        None => fresh_id(super::kind_prefix(&kind), slide.local_ids()),
     };
     let o = Object {
         id: id.clone(),
@@ -1744,7 +1721,7 @@ pub(super) fn object_set_frame(s: &mut Session, p: &Json) -> Result<Json> {
 
 /// Read `objects` when present, else the single `object` id. Deduplicated and
 /// bounded, so one command can act on a multi-selection.
-fn object_or_objects_param(c: &str, p: &Json) -> Result<Vec<String>> {
+pub(super) fn object_or_objects_param(c: &str, p: &Json) -> Result<Vec<String>> {
     if let Some(objects) = opt::<Vec<String>>(c, p, "objects")? {
         let mut unique: Vec<String> = Vec::new();
         for id in objects {

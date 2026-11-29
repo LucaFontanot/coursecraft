@@ -947,6 +947,7 @@ version = "0.7.0"
 dependencies = [
  "coursecraft-course",
  "coursecraft-format",
+ "coursecraft-icons",
  "coursecraft-lms",
  "coursecraft-logic",
  "coursecraft-media",
@@ -986,6 +987,10 @@ dependencies = [
  "thiserror 2.0.21",
  "zip",
 ]
+
+[[package]]
+name = "coursecraft-icons"
+version = "0.7.0"
 
 [[package]]
 name = "coursecraft-lms"
@@ -1129,6 +1134,7 @@ name = "coursecraft-render"
 version = "0.7.0"
 dependencies = [
  "coursecraft-course",
+ "coursecraft-icons",
  "coursecraft-logic",
  "coursecraft-media",
  "coursecraft-playback",
@@ -1200,6 +1206,7 @@ dependencies = [
  "coursecraft-course",
  "coursecraft-engine",
  "coursecraft-format",
+ "coursecraft-icons",
  "coursecraft-logic",
  "coursecraft-media",
  "coursecraft-playback",
@@ -5996,6 +6003,8 @@ dependencies = [
  "coursecraft-course",
  "coursecraft-story",
  "coursecraft-strict-lms",
+ "kurbo",
+ "roxmltree",
  "serde_json",
 ]
 

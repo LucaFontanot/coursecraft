@@ -9,6 +9,7 @@ build = "build.rs"
 
 [dependencies]
 coursecraft-course.workspace = true
+coursecraft-icons.workspace = true
 coursecraft-logic.workspace = true
 coursecraft-media.workspace = true
 coursecraft-engine.workspace = true

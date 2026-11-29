@@ -1663,6 +1663,7 @@ pub(super) fn kind_prefix(kind: &ObjectKind) -> &'static str {
         ObjectKind::Lottie { .. } => "lottie",
         ObjectKind::Button { .. } => "button",
         ObjectKind::Path { .. } => "path",
+        ObjectKind::Icon { .. } => "icon",
         ObjectKind::Table { .. } => "table",
     }
 }

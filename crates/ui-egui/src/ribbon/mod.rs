@@ -333,6 +333,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::Audio
         | UiAction::Video
         | UiAction::Lottie
+        | UiAction::Icon
         | UiAction::WebObject
         | UiAction::InputText
         | UiAction::InputCheckbox
@@ -569,6 +570,7 @@ fn run_ui(
             editor.ui.show_web_window = true;
         }
         UiAction::Lottie => crate::toolbar::insert_lottie(editor, requests),
+        UiAction::Icon => crate::icon_ui::open_picker(editor),
         UiAction::TextBox => crate::toolbar::insert_text_box(editor),
         UiAction::InsertSlideNumber => {
             let _ = crate::insert_text::insert_slide_number(editor, false);

@@ -11,6 +11,7 @@ use crate::{Command, EngineError, Result, Session};
 
 mod course;
 mod csv_import;
+mod icon;
 #[cfg(test)]
 pub(crate) use csv_import::{MAX_CSV_BYTES, MAX_CSV_ROWS, parse_csv};
 mod interaction;
@@ -1079,6 +1080,39 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::SingleSlide,
         slide_validation: true,
         run: object::object_set_lottie,
+    },
+    Command {
+        id: "icon.insert",
+        label: "Insert icon",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "layer"?: id, "name": string, "style"?: "filled"|"outlined"|"round"|"sharp", "fill"?: color, "frame"?: Rect, "id"?: id}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: icon::icon_insert,
+    },
+    Command {
+        id: "icon.set",
+        label: "Format icon",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object"?: id, "objects"?: id[], "name"?: string, "style"?: "filled"|"outlined"|"round"|"sharp", "fill"?: color, "outline"?: Outline|null, "background"?: IconBackground|null}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: icon::icon_set,
+    },
+    Command {
+        id: "icon.search",
+        label: "Search icons",
+        menu: "",
+        shortcut: None,
+        params: r#"{"query"?: string, "category"?: string, "limit"?: number}"#,
+        mutates: false,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: icon::icon_search,
     },
     Command {
         id: "object.set_web_source",

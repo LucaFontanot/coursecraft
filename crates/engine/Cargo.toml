@@ -8,6 +8,7 @@ rust-version.workspace = true
 
 [dependencies]
 coursecraft-course.workspace = true
+coursecraft-icons.workspace = true
 coursecraft-format.workspace = true
 coursecraft-lms.workspace = true
 coursecraft-logic.workspace = true

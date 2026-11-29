@@ -1,0 +1,11 @@
+CourseCraft icon library (coursecraft-icons)
+
+data/material.tsv is derived from Material Design icons
+Copyright Google LLC
+https://github.com/google/material-design-icons
+
+Licensed under the Apache License, Version 2.0 (see LICENSE in this folder).
+The SVG files of the upstream `src/` folder (24 px, filled, outlined, round and
+sharp styles) were converted to SVG path data by `cargo xtask icons`: shapes
+became paths, transforms were applied and invisible parts were removed. The
+icon designs themselves are unchanged.
