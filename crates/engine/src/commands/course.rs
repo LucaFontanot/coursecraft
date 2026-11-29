@@ -742,13 +742,19 @@ fn post_replace_state_update(object: &mut Object, rest: &str, old_plain: &str) {
     let Some(before_text) = rest.strip_suffix("/text") else {
         return;
     };
-    if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/") {
-        let Some(state) = object.states.iter_mut().find(|s| s.name == state_name) else {
-            return;
-        };
-        let Some(extra) = state.extras.iter_mut().find(|e| e.id == extra_id) else {
-            return;
-        };
+    if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/")
+        && let Some((si, ei)) = object.states.iter().enumerate().find_map(|(si, s)| {
+            (s.name == state_name)
+                .then(|| {
+                    s.extras
+                        .iter()
+                        .position(|e| e.id == extra_id)
+                        .map(|ei| (si, ei))
+                })
+                .flatten()
+        })
+        && let Some(extra) = object.states.get_mut(si).and_then(|s| s.extras.get_mut(ei))
+    {
         match &mut extra.kind {
             StateExtraKind::Text {
                 text,
@@ -1242,4 +1248,56 @@ pub(super) fn variable_delete(s: &mut Session, p: &Json) -> Result<Json> {
     s.course.variables.remove(pos);
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
+}
+
+#[cfg(test)]
+mod tests {
+    use coursecraft_course::ListKind;
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn m53_b40_post_replace_state_update_falls_through_slash_extra_state_name() {
+        let mut s = Session::blank("Slash Extra State");
+        s.execute(
+            "object.add",
+            &json!({
+                "slide": "slide1",
+                "id": "box1",
+                "kind": { "type": "text", "text": "base" },
+                "frame": { "x": 10.0, "y": 10.0, "w": 120.0, "h": 40.0 }
+            }),
+        )
+        .expect("object.add");
+        s.execute(
+            "object.add_state",
+            &json!({
+                "slide": "slide1",
+                "object": "box1",
+                "state": {
+                    "name": "Hover/extra/v2",
+                    "text": "hello\nsecond\nthird",
+                    "paragraphs": [{ "list": "bullet" }]
+                }
+            }),
+        )
+        .expect("object.add_state");
+
+        let obj = s
+            .course
+            .slide_mut("slide1")
+            .and_then(|sl| sl.objects.iter_mut().find(|o| o.id == "box1"))
+            .expect("box1");
+        post_replace_state_update(obj, "Hover/extra/v2/text", "hello");
+
+        let state = obj
+            .states
+            .iter()
+            .find(|st| st.name == "Hover/extra/v2")
+            .expect("state");
+        let paragraphs = state.paragraphs.as_ref().expect("paragraphs");
+        assert_eq!(paragraphs.len(), 3);
+        assert!(paragraphs.iter().all(|p| p.list == ListKind::Bullet));
+    }
 }

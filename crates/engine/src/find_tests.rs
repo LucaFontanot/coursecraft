@@ -611,3 +611,108 @@ fn m53_b40_course_replace_aligns_paragraphs_and_refits_point_and_grow_frames() {
         grow.frame.h
     );
 }
+
+#[test]
+fn m53_b40_course_replace_updates_state_paragraphs_and_extra_text_frame() {
+    let mut s = fixture();
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "id": "box1",
+            "kind": { "type": "text", "text": "base" },
+            "frame": { "x": 10.0, "y": 10.0, "w": 120.0, "h": 40.0 }
+        }),
+    );
+    ok(
+        &mut s,
+        "object.add_state",
+        json!({
+            "slide": "slide1",
+            "object": "box1",
+            "state": {
+                "name": "Hover",
+                "text": "hello",
+                "paragraphs": [{ "list": "bullet" }]
+            }
+        }),
+    );
+    ok(
+        &mut s,
+        "object.state_add_extra",
+        json!({
+            "slide": "slide1",
+            "object": "box1",
+            "state": "Hover",
+            "extra": {
+                "id": "e1",
+                "frame": { "x": 0.0, "y": 0.0, "w": 120.0, "h": 20.0 },
+                "kind": {
+                    "type": "text",
+                    "text": "hello",
+                    "autofit": "grow",
+                    "paragraphs": [{ "list": "bullet" }]
+                }
+            }
+        }),
+    );
+    let extra_before_h = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.object("box1"))
+        .expect("box1")
+        .0
+        .states
+        .iter()
+        .find(|st| st.name == "Hover")
+        .and_then(|st| st.extras.first())
+        .expect("extra")
+        .frame
+        .h;
+
+    let res = ok(
+        &mut s,
+        "course.replace",
+        json!({
+            "query": "hello",
+            "replacement": "hello\nline two\nline three",
+            "only": [
+                { "slide": "slide1", "object": "box1", "field": "state/Hover/text" },
+                { "slide": "slide1", "object": "box1", "field": "state/Hover/extra/e1/text" }
+            ]
+        }),
+    );
+    assert_eq!(res["replaced"], json!(2));
+
+    let (box1, _) = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.object("box1"))
+        .expect("box1");
+    let state = box1
+        .states
+        .iter()
+        .find(|st| st.name == "Hover")
+        .expect("state");
+    let state_paras = state.paragraphs.as_ref().expect("state paragraphs");
+    assert_eq!(
+        state_paras.len(),
+        3,
+        "expected state paragraphs aligned after adding newlines, got {state_paras:?}"
+    );
+    let extra = state.extras.first().expect("extra");
+    let coursecraft_course::StateExtraKind::Text { paragraphs, .. } = &extra.kind else {
+        panic!("expected text extra");
+    };
+    assert_eq!(
+        paragraphs.len(),
+        3,
+        "expected extra text paragraphs aligned, got {paragraphs:?}"
+    );
+    assert!(
+        extra.frame.h > extra_before_h,
+        "expected Autofit::Grow extra frame height to grow: before={extra_before_h}, after={}",
+        extra.frame.h
+    );
+}
