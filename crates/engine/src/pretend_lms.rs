@@ -327,7 +327,8 @@ impl PretendLmsSession {
         let backend = match standard {
             LmsTestStandard::Scorm12 => {
                 let config = Scorm12Config {
-                    mastery_score: course.quiz.map(|q| f64::from(q.passing_percent)),
+                    mastery_score: course.quiz.map(|q| f64::from(q.passing_percent.min(100))),
+                    clear_on_normal_exit: false,
                     ..Scorm12Config::default()
                 };
                 let store = Rc::new(RefCell::new(StrictScorm12::with_config(config)));
@@ -339,7 +340,10 @@ impl PretendLmsSession {
             }
             LmsTestStandard::Scorm2004 => {
                 let config = Scorm2004Config {
-                    scaled_passing_score: course.quiz.map(|q| f64::from(q.passing_percent) / 100.0),
+                    scaled_passing_score: course
+                        .quiz
+                        .map(|q| f64::from(q.passing_percent.min(100)) / 100.0),
+                    clear_on_normal_exit: false,
                     ..Scorm2004Config::default()
                 };
                 let store = Rc::new(RefCell::new(StrictScorm2004::with_config(config)));
@@ -469,8 +473,14 @@ impl PretendLmsSession {
             }
         };
 
+        self.record_bridge_warnings(warnings);
+    }
+
+    fn record_bridge_warnings(&mut self, warnings: Vec<String>) {
         for warning in warnings {
-            if warning.contains("exceeds limit") {
+            if (warning.contains("suspend_data") || warning.contains("progress body"))
+                && warning.contains("exceeds limit")
+            {
                 self.suspend_overflow = true;
             }
             self.bridge_warnings.push(warning);
@@ -512,6 +522,7 @@ impl PretendLmsSession {
             .current_slide()
             .map(|s| s.id.clone())
             .unwrap_or_default();
+        self.last_location = restored_slide.clone();
         let variables_match = resumed_player.state().variables == expected_vars;
         let answers_match = resumed_player.state().answers == expected_answers;
         let ok = restored_slide == expected_slide && variables_match && answers_match;
@@ -519,7 +530,7 @@ impl PretendLmsSession {
             format!("Resumed on slide {restored_slide} with matching variables and answers.")
         } else {
             format!(
-                "expected slide '{expected_slide}', got '{restored_slide}'; variables_match={variables_match}; answers_match={answers_match}"
+                "Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match})."
             )
         };
 
@@ -542,26 +553,24 @@ impl PretendLmsSession {
         state: &PlayerState,
         elapsed_ms: u64,
     ) -> StartPlan {
-        match &mut self.backend {
+        let (plan, warnings) = match &mut self.backend {
             Backend::Scorm12 { store, api, bridge } => {
-                let finish_warnings = bridge.finish_session(api, elapsed_ms);
-                self.bridge_warnings.extend(finish_warnings);
+                let mut warnings = bridge.finish_session(api, elapsed_ms);
                 store.borrow_mut().relaunch();
                 let mut next_bridge = LmsBridge::for_standard(Standard::Scorm12);
                 let (plan, start_warnings) = next_bridge.start(api, course);
-                self.bridge_warnings.extend(start_warnings);
+                warnings.extend(start_warnings);
                 *bridge = next_bridge;
-                plan
+                (plan, warnings)
             }
             Backend::Scorm2004 { store, api, bridge } => {
-                let finish_warnings = bridge.finish_session(api, elapsed_ms);
-                self.bridge_warnings.extend(finish_warnings);
+                let mut warnings = bridge.finish_session(api, elapsed_ms);
                 store.borrow_mut().relaunch();
                 let mut next_bridge = LmsBridge::for_standard(Standard::Scorm2004);
                 let (plan, start_warnings) = next_bridge.start(api, course);
-                self.bridge_warnings.extend(start_warnings);
+                warnings.extend(start_warnings);
                 *bridge = next_bridge;
-                plan
+                (plan, warnings)
             }
             Backend::Lrs {
                 store,
@@ -572,8 +581,7 @@ impl PretendLmsSession {
                 actor,
                 calls,
             } => {
-                let finish_warnings = bridge.finish_session(api, course, Some(state), elapsed_ms);
-                self.bridge_warnings.extend(finish_warnings);
+                let mut warnings = bridge.finish_session(api, course, Some(state), elapsed_ms);
                 self.launch_seq = self.launch_seq.saturating_add(1);
                 let mut next_api = StrictLrsApi::new(
                     Rc::clone(store),
@@ -589,21 +597,21 @@ impl PretendLmsSession {
                     actor,
                     self.launch_seq,
                 );
-                self.bridge_warnings.extend(start_warnings);
-                let plan = drain_handshake(
-                    &mut next_bridge,
-                    &mut next_api,
-                    course,
-                    &mut self.bridge_warnings,
-                );
+                warnings.extend(start_warnings);
+                let plan = drain_handshake(&mut next_bridge, &mut next_api, course, &mut warnings);
                 *api = next_api;
                 **bridge = next_bridge;
-                plan.unwrap_or(StartPlan {
-                    resume: None,
-                    learner_name: None,
-                })
+                (
+                    plan.unwrap_or(StartPlan {
+                        resume: None,
+                        learner_name: None,
+                    }),
+                    warnings,
+                )
             }
-        }
+        };
+        self.record_bridge_warnings(warnings);
+        plan
     }
 
     /// Read a non-mutating status snapshot directly from the strict LMS/LRS store.
@@ -746,15 +754,21 @@ impl PretendLmsSession {
                 .unwrap_or("");
             if verb == "http://adlnet.gov/expapi/verbs/completed" {
                 completed = true;
+                if let Some(pct) = extract_xapi_score(stmt) {
+                    score_percent = Some(pct);
+                }
             } else if verb == "http://adlnet.gov/expapi/verbs/passed" {
                 outcome = "passed".to_owned();
+                if let Some(pct) = extract_xapi_score(stmt) {
+                    score_percent = Some(pct);
+                }
             } else if verb == "http://adlnet.gov/expapi/verbs/failed" {
                 outcome = "failed".to_owned();
+                if let Some(pct) = extract_xapi_score(stmt) {
+                    score_percent = Some(pct);
+                }
             } else if verb == "http://adlnet.gov/expapi/verbs/answered" {
                 interactions.push(extract_xapi_interaction(stmt));
-            }
-            if let Some(pct) = extract_xapi_score(stmt) {
-                score_percent = Some(pct);
             }
         }
 
@@ -773,18 +787,16 @@ impl PretendLmsSession {
             .and_then(Value::as_str)
             .unwrap_or("");
         let suspend_len = suspend_str.len();
-        let location = if !suspend_str.is_empty()
-            && let Ok(decoded) = decode_suspend(course, suspend_str)
-        {
-            decoded
-                .visited
-                .iter()
-                .last()
-                .cloned()
-                .filter(|_| self.last_location.is_empty())
-                .unwrap_or_else(|| self.last_location.clone())
-        } else {
+        let location = if !self.last_location.is_empty() {
             self.last_location.clone()
+        } else if !suspend_str.is_empty()
+            && let Ok(decoded) = decode_suspend(course, suspend_str)
+            && let Ok(resumed) = Player::resume(course, decoded)
+            && let Some(slide) = resumed.current_slide()
+        {
+            slide.id.clone()
+        } else {
+            String::new()
         };
 
         let violations =
@@ -820,6 +832,40 @@ fn default_actor() -> Value {
     })
 }
 
+fn cmi5_move_on_and_mastery(course: &Course) -> (&'static str, Option<f64>) {
+    let quiz_mastery = || {
+        course
+            .quiz
+            .map(|q| f64::from(q.passing_percent.min(100)) / 100.0)
+    };
+    if course.tracking.is_default() {
+        let mastery = quiz_mastery();
+        let move_on = if mastery.is_some() {
+            "Passed"
+        } else {
+            "Completed"
+        };
+        return (move_on, mastery);
+    }
+    match (&course.tracking.slides_viewed, &course.tracking.quiz) {
+        (Some(_), None) => ("Completed", None),
+        (None, Some(_)) => match quiz_mastery() {
+            Some(score) => ("Passed", Some(score)),
+            None => ("Completed", None),
+        },
+        (Some(_), Some(_)) => ("CompletedOrPassed", quiz_mastery()),
+        (None, None) => {
+            let mastery = quiz_mastery();
+            let move_on = if mastery.is_some() {
+                "Passed"
+            } else {
+                "Completed"
+            };
+            (move_on, mastery)
+        }
+    }
+}
+
 fn start_lrs_bridge(
     store: &Rc<RefCell<StrictLrs>>,
     api: &mut StrictLrsApi,
@@ -830,12 +876,15 @@ fn start_lrs_bridge(
     launch_seq: u32,
 ) -> (XapiBridge, Vec<String>) {
     let session_id = format!("sess-{launch_seq}");
-    let mastery_score = course.quiz.map(|q| f64::from(q.passing_percent) / 100.0);
+    let (move_on, mastery_score) = cmi5_move_on_and_mastery(course);
     let (strict_flavor, fetch_id, auth_token, launch_doc) = match flavor {
         Flavor::Cmi5 => {
             let fid = format!("f-{launch_seq}");
-            let doc =
+            let mut doc =
                 build_cmi5_launch_data(activity_id, &session_id, "Normal", mastery_score, None);
+            if let Some(obj) = doc.as_object_mut() {
+                obj.insert("moveOn".to_owned(), json!(move_on));
+            }
             (StrictFlavor::Cmi5, Some(fid), None, Some(doc))
         }
         Flavor::Xapi => (
@@ -882,14 +931,18 @@ fn drain_handshake(
     course: &Course,
     warnings: &mut Vec<String>,
 ) -> Option<StartPlan> {
+    let mut plan = None;
     for step in 0..8u64 {
         let tick = bridge.tick(api, course, step.saturating_mul(10));
         warnings.extend(tick.warnings);
-        if let Some(plan) = tick.plan {
-            return Some(plan);
+        if tick.plan.is_some() {
+            plan = tick.plan;
+        }
+        if plan.is_some() && !bridge.is_busy() {
+            break;
         }
     }
-    None
+    plan
 }
 
 fn parse_percent_str(s: &str) -> Option<u8> {
