@@ -157,8 +157,9 @@ Master text style sizes are drawn as written, not scaled ✅ (same sample).
 
 Colours in text are `#RRGGBB`, `#RRGGBB,AA` or a scheme name with a suffix (`dk1,00`, `lt1,00`).
 On a hex colour the suffix is an alpha byte: `#000000,00` is the "no colour" default of
-backgrounds, list markers and shadows. On a scheme name it selects a gallery variant (🟡, not
-decoded). Slide coordinates are pixels, but font sizes, `Spacing` (letter spacing) and paragraph
+backgrounds, list markers and shadows. On a scheme name it selects a gallery variant, as `grad@val` does on a scheme colour in a fill:
+06 to 10 are the colour picker's five shades from top to bottom (🟡: white 08 = darker 25 % and
+black 07 = lighter 35 % match the published player; the rest follows the Office picker rules). Slide coordinates are pixels, but font sizes, `Spacing` (letter spacing) and paragraph
 spacing are points drawn at 96 per inch: one point is 4/3 px ✅ (the published player's measured
 ascent of a 20 pt line is 25.8 px, an em of 26.7 px). How fractional sizes relate to autofit is ❓.
 When a Block has no `Justification` and its text style has no `just`, the object's `horzAlign`

@@ -1622,3 +1622,89 @@ fn a_bare_or_doubled_break_alone_in_the_last_span_only_ends_its_paragraph() {
     let text = &c["scenes"][0]["slides"][0]["objects"][0]["kind"]["text"];
     assert_eq!(text, "Title\nLine\n\nEnd");
 }
+
+#[test]
+fn a_freeform_pick_one_grades_its_radio_buttons_and_finds_its_feedback_layers() {
+    use coursecraft_course::{Action, QuestionKind, ShapeKind};
+    let radio = |g: &str, top: u32| {
+        format!(
+            r#"<radio g="{g}" name="Radio Button" grpId="Pick One"><loc l="100" t="{top}" r="700" b="{}" /><textMargin l="39" t="10" r="19" b="10" /><bounds l="72" t="17" r="580" b="53" /><plain>Choice {g}</plain><stateLst><radioShapeState name="Selected"><shapeLst><radio><loc l="0" t="0" r="600" b="70" /></radio></shapeLst></radioShapeState></stateLst></radio>"#,
+            top + 70
+        )
+    };
+    // `corFbG` names no layer any more: the layer made as Correct stands for it.
+    let shapes = format!(
+        r#"<freePickOneIntr g="q"><loc l="30" t="30" r="1890" b="1050" /><intrProps attempts="unlimited" corPts="10" corFbG="gone" /><choices><intrFreeChoice shpG="r1"><scoringData correct="false" /></intrFreeChoice><intrFreeChoice shpG="r2"><scoringData correct="true" /></intrFreeChoice></choices></freePickOneIntr>{}{}<roundRect g="submit" name="Submit"><loc l="800" t="900" r="1000" b="960" /><trigLst><trig><data enabled="true" event="OnClick" action="submitInteraction" /></trig></trigLst></roundRect><textBox g="t" name="Prompt"><loc l="0" t="0" r="500" b="55" /><bounds l="51" t="1" r="450" b="56" /><plain>Pick</plain></textBox>"#,
+        radio("r1", 300),
+        radio("r2", 400)
+    );
+    let layers = r#"<sldLayerLst><feedBackLayer g="fb" name="" defaultName="Correct"><shapeLst /></feedBackLayer></sldLayerLst>"#;
+    let imported = import_story(&one_slide(layers, &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(
+        s.objects.len(),
+        6,
+        "two labels, two boxes, the button, the text"
+    );
+    let b = &s.objects[1];
+    assert!(matches!(
+        &b.kind,
+        ObjectKind::Shape {
+            shape: ShapeKind::Ellipse,
+            ..
+        }
+    ));
+    let (g1, g2) = (
+        s.objects[0].group.clone().expect("grouped"),
+        s.objects[2].group.clone().expect("grouped"),
+    );
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(q.kind, QuestionKind::Freeform);
+    assert_eq!(q.attempts, 0, "unlimited");
+    assert_eq!(q.correct_layer, Some(s.layers[0].id.clone()));
+    assert!(matches!(
+        &q.correct_when,
+        Some(Condition::ObjectState { object, state, is: true }) if *object == g2 && state == "selected"
+    ));
+    // Selecting one radio button clears the other; the button submits.
+    let clears: Vec<_> = s
+        .triggers
+        .iter()
+        .filter_map(|t| match (&t.when, &t.action) {
+            (
+                Event::Click { object },
+                Action::ChangeState {
+                    object: other,
+                    state,
+                },
+            ) => {
+                assert_eq!(state, "normal");
+                Some((object.clone(), other.clone()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(clears, vec![(g1.clone(), g2.clone()), (g2, g1)]);
+    assert!(
+        s.triggers
+            .iter()
+            .any(|t| matches!(t.action, Action::SubmitQuestion))
+    );
+    // Text measured a pixel past its box keeps its margins.
+    let ObjectKind::Text { style, .. } = &s.objects[5].kind else {
+        panic!("text")
+    };
+    let insets = style.insets.expect("insets");
+    assert_eq!((insets.left, insets.top, insets.bottom), (51.0, 1.0, 0.0));
+}
+
+#[test]
+fn gallery_variants_of_scheme_colours_are_decoded() {
+    let shapes = r#"<roundRect g="b" name="Button"><loc l="0" t="0" r="200" b="60" /><bG><solidFill><clr><schemeClr val="lt1" /><grad val="8" /></clr></solidFill></bG></roundRect>"#;
+    let imported = import_story(&one_slide("", shapes), "T").unwrap();
+    let ObjectKind::Shape { fill, .. } = &imported.course.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("a shape")
+    };
+    assert_eq!(fill.0, "#BFBFBF", "white, darker 25%");
+}

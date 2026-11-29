@@ -168,6 +168,7 @@ pub(crate) fn convert<'a>(
     for l in &layer_els {
         layer_ids.push(scx.new_id("layer", guid(l, "g")));
     }
+    alias_feedback_layers(&mut scx, root, &layer_els, &layer_ids);
     let mut layer_objects: Vec<Vec<Value>> = Vec::new();
     let slide_layout = guid(root, "layoutG");
     for (i, l) in layer_els.iter().enumerate() {
@@ -237,6 +238,12 @@ pub(crate) fn convert<'a>(
     let pending = std::mem::take(&mut scx.triggers);
     let mut base_triggers = Vec::new();
     let mut layer_triggers: Vec<Vec<Value>> = vec![Vec::new(); layer_els.len()];
+    for (layer, t) in radio_set_triggers(&scx.radio_sets) {
+        match layer.and_then(|i| layer_triggers.get_mut(i)) {
+            Some(list) => list.push(t),
+            None => base_triggers.push(t),
+        }
+    }
     for p in &pending {
         let made = triggers::convert(cx, &scx, &info, p);
         match p.layer.and_then(|i| layer_triggers.get_mut(i)) {
@@ -363,4 +370,60 @@ fn layer_json(
         m.insert("hide_when_timeline_ends".into(), json!(true));
     }
     Value::Object(m)
+}
+
+/// A button set's behaviour as triggers: clicking a radio button returns every
+/// other button of its set (same layer, same `grpId`) to Normal. The click then
+/// selects the clicked one by the built-in Selected toggle.
+fn radio_set_triggers(sets: &[(Option<usize>, String, String)]) -> Vec<(Option<usize>, Value)> {
+    let mut out = Vec::new();
+    for (layer, set, clicked) in sets {
+        for (other_layer, other_set, other) in sets {
+            if other_layer == layer && other_set == set && other != clicked {
+                out.push((
+                    *layer,
+                    json!({
+                        "action": { "action": "change_state", "object": other, "state": "normal" },
+                        "when": { "event": "click", "object": clicked },
+                    }),
+                ));
+            }
+        }
+    }
+    out
+}
+
+/// A question names its Correct, Incorrect and Try Again layers in `intrProps`
+/// (`corFbG`, `incFbG`, `tryFbG`), but those GUIDs can outlive the layers they named
+/// (a slide copied or rebuilt keeps the old ones). A GUID that names no layer then
+/// stands for the one layer made as that kind of feedback (`feedBackLayer@defaultName`)
+/// or named after it, so the question and triggers that show or hide it still work.
+fn alias_feedback_layers(scx: &mut SlideCx<'_>, root: &Item, layers: &[&Item], ids: &[String]) {
+    let Some(props) = root
+        .child("shapeLst")
+        .and_then(|l| l.elements().find(|e| e.local().ends_with("Intr")))
+        .and_then(|i| i.child("intrProps"))
+    else {
+        return;
+    };
+    for (attr, kind) in [
+        ("corFbG", "correct"),
+        ("incFbG", "incorrect"),
+        ("tryFbG", "try again"),
+    ] {
+        let Some(g) = guid(props, attr) else { continue };
+        if scx.ids.contains_key(g) {
+            continue;
+        }
+        let is_kind = |l: &&Item| {
+            [l.attr("defaultName"), l.attr("name")]
+                .into_iter()
+                .flatten()
+                .any(|n| n.trim().eq_ignore_ascii_case(kind))
+        };
+        let mut found = layers.iter().zip(ids).filter(|(l, _)| is_kind(l));
+        if let (Some((_, id)), None) = (found.next(), found.next()) {
+            scx.ids.insert(g.to_string(), id.clone());
+        }
+    }
 }

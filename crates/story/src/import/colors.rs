@@ -86,8 +86,53 @@ fn base_color(el: &Item, palette: &Palette) -> Option<Rgba> {
         },
         _ => return None,
     };
+    let base = el
+        .elements()
+        .find(|t| t.local() == "grad")
+        .map_or(base, |t| gallery_variant(base, t.attr("val")));
     let transforms: Vec<ColorTransform> = el.elements().filter_map(transform).collect();
     Some(apply(base, &transforms))
+}
+
+/// A colour gallery variant: the shades the colour picker lists under a theme
+/// colour, picked by `grad@val` on a scheme colour or by the suffix of a rich-text
+/// scheme name (`dk1,07`). Values 6 to 10 are the five shades from top to bottom,
+/// by the Office rules (pure black and white, very dark, very light, the rest);
+/// other values keep the colour.
+fn gallery_variant(c: Rgba, val: Option<&str>) -> Rgba {
+    let Some(row) = val
+        .and_then(|v| v.trim().parse::<u8>().ok())
+        .filter(|v| (6..=10).contains(v))
+        .map(|v| usize::from(v - 6))
+    else {
+        return c;
+    };
+    let (_, _, l) = c.to_hsl();
+    // Positive: lighter by that share; negative: darker by it.
+    let shades: [f64; 5] = if c.r == 0 && c.g == 0 && c.b == 0 {
+        [0.50, 0.35, 0.25, 0.15, 0.05]
+    } else if c.r == 255 && c.g == 255 && c.b == 255 {
+        [-0.05, -0.15, -0.25, -0.35, -0.50]
+    } else if l < 0.2 {
+        [0.90, 0.75, 0.50, 0.25, 0.10]
+    } else if l > 0.8 {
+        [-0.10, -0.25, -0.50, -0.75, -0.90]
+    } else {
+        [0.80, 0.60, 0.40, -0.25, -0.50]
+    };
+    let Some(&s) = shades.get(row) else {
+        return c;
+    };
+    let pct = |v: f64| (v * 100_000.0).round() as i32;
+    let t = if s > 0.0 {
+        vec![
+            ColorTransform::LumMod(pct(1.0 - s)),
+            ColorTransform::LumOff(pct(s)),
+        ]
+    } else {
+        vec![ColorTransform::LumMod(pct(1.0 + s))]
+    };
+    apply(c, &t)
 }
 
 fn transform(t: &Item) -> Option<ColorTransform> {
@@ -102,6 +147,11 @@ pub(crate) fn resolve(holder: &[Item], palette: &Palette) -> Option<Rgba> {
             if let Some(c) = first_child(child).and_then(|c| base_color(c, palette)) {
                 // Transforms may also sit beside the colour, inside `clr`
                 // (`<clr><srgbClr/><alpha val="15000"/></clr>`).
+                let c = child
+                    .elements()
+                    .skip(1)
+                    .find(|t| t.local() == "grad")
+                    .map_or(c, |t| gallery_variant(c, t.attr("val")));
                 let beside: Vec<ColorTransform> =
                     child.elements().skip(1).filter_map(transform).collect();
                 return Some(if beside.is_empty() {
@@ -129,7 +179,7 @@ pub(crate) fn to_hex(c: Rgba) -> String {
 /// A rich-text colour string. `#RRGGBB` is opaque; `#RRGGBB,AA` carries an alpha byte
 /// in hex, and `#000000,00` is the format's "no colour" default, so a zero alpha reads as
 /// `None`. A scheme name may carry a two-digit suffix (`dk1,07`) that selects a gallery
-/// variant; the variant is not decoded yet and the base slot colour is used.
+/// variant (see `gallery_variant`).
 pub(crate) fn text_color(spec: &str, palette: &Palette) -> Option<Rgba> {
     let (base, suffix) = match spec.split_once(',') {
         Some((b, s)) => (b.trim(), Some(s.trim())),
@@ -143,7 +193,7 @@ pub(crate) fn text_color(spec: &str, palette: &Palette) -> Option<Rgba> {
         };
         return (alpha > 0).then_some(rgba.with_alpha(alpha));
     }
-    palette.get(base)
+    palette.get(base).map(|c| gallery_variant(c, suffix))
 }
 
 #[cfg(test)]
@@ -163,6 +213,14 @@ mod tests {
         );
         assert_eq!(
             text_color("dk1,07", &p).map(to_hex).as_deref(),
+            Some("#595959")
+        );
+        assert_eq!(
+            text_color("lt1,08", &p).map(to_hex).as_deref(),
+            Some("#BFBFBF")
+        );
+        assert_eq!(
+            text_color("dk1,03", &p).map(to_hex).as_deref(),
             Some("#000000")
         );
         assert_eq!(text_color("#000000,00", &p), None);

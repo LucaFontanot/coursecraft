@@ -35,9 +35,9 @@ pub(crate) fn convert(
         "rsltsIntr" => return None,
         "multiChoiceIntr" => "multiple_choice",
         "multiRespIntr" => "multiple_response",
+        "freePickOneIntr" | "freePickManyIntr" => return freeform_pick(cx, scx, intr),
         other => {
             let what = match other {
-                "freePickOneIntr" | "freePickManyIntr" => "freeform pick question",
                 "dragDropIntr" => "freeform drag-and-drop question",
                 _ => "question",
             };
@@ -167,6 +167,15 @@ pub(crate) fn convert(
         json!(prompt.chars().take(2_000).collect::<String>()),
     );
     q.insert("choices".into(), Value::Array(choices));
+    if props.and_then(|p| raw(&p.shuffle)) == Some("true") {
+        q.insert("shuffle".into(), json!(true));
+    }
+    scoring(scx, props, &mut q);
+    Some(Value::Object(q))
+}
+
+/// Points, attempts and the feedback layers, as the question's properties give them.
+fn scoring(scx: &SlideCx<'_>, props: Option<&IntrProps>, q: &mut Map<String, Value>) {
     if let Some(points) = props
         .and_then(|p| raw(&p.cor_pts))
         .and_then(craft_xml::value::to_u32)
@@ -176,13 +185,11 @@ pub(crate) fn convert(
     let attempts = match props.and_then(|p| raw(&p.attempts)) {
         Some("two") => 2,
         Some("three") => 3,
+        Some("unlimited") => 0,
         Some(n) => n.parse().unwrap_or(1).clamp(1, 10),
         None => 1,
     };
     q.insert("attempts".into(), json!(attempts));
-    if props.and_then(|p| raw(&p.shuffle)) == Some("true") {
-        q.insert("shuffle".into(), json!(true));
-    }
     for (layer, key) in [
         (props.and_then(|p| g(&p.cor_fb_g)), "correct_layer"),
         (props.and_then(|p| g(&p.inc_fb_g)), "incorrect_layer"),
@@ -195,6 +202,59 @@ pub(crate) fn convert(
             q.insert(key.into(), json!(layer));
         }
     }
+}
+
+/// A freeform pick question (`freePickOneIntr`, `freePickManyIntr`): its choices are
+/// objects on the slide (radio buttons, check boxes) listed in `choices/intrFreeChoice`
+/// by `shpG`, each marked correct or not. It becomes a `freeform` question graded by
+/// the objects' Selected state: every correct choice selected and, for pick many,
+/// no other. The objects draw themselves, so the question has no prompt of its own.
+fn freeform_pick(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, intr: &Item) -> Option<Value> {
+    let pick_many = intr.local() == "freePickManyIntr";
+    let mut terms = Vec::new();
+    let mut any_correct = false;
+    let mut missing = false;
+    let listed = intr
+        .child("choices")
+        .into_iter()
+        .flat_map(|c| c.elements().filter(|e| e.local() == "intrFreeChoice"))
+        .take(64);
+    for choice in listed {
+        let correct = choice.child("scoringData").and_then(|d| d.attr("correct")) == Some("true");
+        let Some(id) = choice
+            .attr("shpG")
+            .and_then(|g| scx.ids.get(g))
+            .map(|id| scx.group_of.get(id).unwrap_or(id))
+        else {
+            missing |= correct;
+            continue;
+        };
+        any_correct |= correct;
+        if correct || pick_many {
+            terms.push(
+                json!({ "object_state": { "object": id, "state": "selected", "is": correct } }),
+            );
+        }
+    }
+    if missing || !any_correct || terms.is_empty() {
+        cx.report.note(
+            Some(scx.slide_no),
+            NoteKind::Question,
+            "freeform pick question without its correct choices",
+        );
+        return None;
+    }
+    let correct_when = if terms.len() == 1 {
+        terms.swap_remove(0)
+    } else {
+        json!({ "all": terms })
+    };
+    let mut q = Map::new();
+    q.insert("kind".into(), json!("freeform"));
+    q.insert("prompt".into(), json!(""));
+    q.insert("choices".into(), json!([]));
+    q.insert("correct_when".into(), correct_when);
+    scoring(scx, intr.first::<IntrProps>(), &mut q);
     Some(Value::Object(q))
 }
 

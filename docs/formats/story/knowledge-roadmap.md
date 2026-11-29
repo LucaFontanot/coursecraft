@@ -85,7 +85,7 @@ a complete map, and they come before new import features:
 | Rich text: paragraphs, spans, size, alignment | ✅ | K2 | — |
 | Rich text: attribute vocabulary (font, size, bold/italic/underline/strike, colour, links, lists, spacing, alignment) | ✅ | K2 | — |
 | Font size unit: points, and the slide unit is the point too (a 720×540 slide is 10×7.5 in), so sizes carry over 1:1 | ✅ | K2 | — (checked by rendering imported slides) |
-| Rich-text colour suffix: `#RRGGBB,AA` is an alpha byte (`00` = none); on scheme names (`dk1,07`) it picks a gallery variant, not decoded yet | 🟡 | K2 | sample: the same text in each variant of one scheme colour |
+| Rich-text colour suffix: `#RRGGBB,AA` is an alpha byte (`00` = none); on scheme names (`dk1,07`), as `grad@val` on a scheme fill, it picks a gallery variant: 06–10 are the picker's five shades top to bottom (white 08 = darker 25 %, black 07 = lighter 35 %, checked against the published player; other colours follow the Office picker rules); 01–05 seen, not decoded | 🟡 | K2 | sample: the same text in each variant of one mid-tone scheme colour, and 01–05 |
 | Rich text: units of spacing and margins, `%var%` references | 🟡 | K2 | compare against rendered output; sample with a variable reference |
 | Line spacing: `LineSpacing` counts twentieths of a line for `Multiple` (`Single` rows carry 20) and points for `Exactly`; the published player skips the space before a text's first paragraph; a drawn shape's Normal Text keeps single spacing but takes its paragraph spaces, and a break ending a shape paragraph draws an empty line where a text box's does not, unless the paragraph names a text style or a line rule (one sample, by pixel measure at the player's size). Not understood: in that sample an empty line inside a `Multiple` paragraph of a shape draws about three lines tall | 🟡 | K2 | sample: one paragraph at 1.0, 1.5 and 2.0 lines and at exactly 20 pt, and empty lines in shapes and text boxes at each, to confirm |
 | Shadows are cast in slide space: a rotated object's shadow keeps its direction | 🟡 | K2 | sample: the same shadowed shape at 0°, 90° and 180° |
@@ -116,6 +116,7 @@ a complete map, and they come before new import features:
 | Accessibility: alt text, tab order, `acc`, dialog labels | 🟡 | K2 | sample: alt text, custom focus order, hidden from screen readers |
 | Multiple-choice question | 🟡 | K3 | — |
 | Multiple response, freeform pick one/many, drag and drop, results slide | 🟡 | K3 | — |
+| Freeform pick: `choices/intrFreeChoice@shpG` names each choice object (free `radio` with a `grpId` button set, `checkBox`), `scoringData@correct` marks it; `intrProps` feedback GUIDs can name layers that no longer exist (the layers keep `defaultName`) | 🟡 | K3 | sample: a pick one built from plain shapes |
 | True/false, fill-in, matching, sequence, hotspot, numeric, survey kinds | ❓ | K3 | sample: one slide per kind |
 | Masters, layouts, theme fonts and colours | 🟡 | K2 | sample: custom theme colours and fonts, two layouts |
 | Player settings (`playerProps.xml`) | 🟡 | K4 | sample: one per player option |

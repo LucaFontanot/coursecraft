@@ -580,7 +580,7 @@ Map what CourseCraft already has; each row comes out of the import report.
 
 - Objects: `@opac` → `opacity`; every gradient stop and angle (linear and radial) instead of the
   first stop; glow (`bG/glow`) → `glow`; picture crop → `crop`; line arrow ends; standalone radio
-  buttons → `radio_group`; web objects → `web`; scrolling panels, markers, timers and progress
+  buttons (✅ as label, circle and button-set triggers, like check boxes); web objects → `web`; scrolling panels, markers, timers and progress
   meters once a sample shows them; gradient and picture slide backgrounds.
 - Triggers: `OnDrop` → `dropped_on` (with the drag item's targets, snap and return on miss),
   `OnIntersect` → `objects_intersect` (and its "stop intersecting" form), `keyPress` →
@@ -595,7 +595,7 @@ Map what CourseCraft already has; each row comes out of the import report.
 - Text: hyperlinks (`hLinkLst`, `txtHlink`) → text links; `@autoFit` → `autofit`; `@textDir` →
   text direction; scheme-colour variants (`dk1,07`) decoded through the palette.
 - Questions: drag-and-drop (`dragDropIntr`) → `drag_drop`; freeform pick one / pick many →
-  `freeform` with `correct_when` built from the selected objects; true/false, fill-in, matching,
+  `freeform` with `correct_when` built from the selected objects (✅); true/false, fill-in, matching,
   sequence, hotspot and survey kinds as soon as a sample shows their structure.
 - Project and player: publish and LMS settings (prop 3, never the credentials) → `tracking`,
   SCORM 1.2 status choice, mastery score; background audio; the player options CourseCraft

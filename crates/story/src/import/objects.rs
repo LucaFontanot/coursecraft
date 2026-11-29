@@ -83,6 +83,9 @@ pub(crate) struct SlideCx<'a> {
     pub(crate) group_of: HashMap<String, String>,
     pub(crate) pending_paths: Vec<PendingPath>,
     pub(crate) triggers: Vec<PendingTrigger<'a>>,
+    /// Radio buttons by layer and button set (`radio@grpId`), as the interactive
+    /// group that holds each one's state: selecting one clears the others.
+    pub(crate) radio_sets: Vec<(Option<usize>, String, String)>,
     /// Converting a master's and layout's own objects: layout placeholders are
     /// left out and ids start with `m`, so they never meet a slide's ids.
     pub(crate) in_master: bool,
@@ -113,6 +116,7 @@ impl<'a> SlideCx<'a> {
             group_of: HashMap::new(),
             pending_paths: Vec::new(),
             triggers: Vec::new(),
+            radio_sets: Vec::new(),
             in_master: false,
             skip_placeholders: false,
             placeholders: HashMap::new(),
@@ -195,8 +199,17 @@ pub(crate) fn surface<'a>(
             let owner = obj.get("id").and_then(Value::as_str).map(str::to_string);
             collect_triggers(scx, el, layer, owner);
             let mut parts = state_icons(cx, scx, el, &mut obj);
-            if el.local() == "checkBox" {
+            if matches!(el.local(), "checkBox" | "radio") {
                 parts.extend(super::checkbox::checkbox_box(cx, scx, el, &mut obj));
+                if el.local() == "radio"
+                    && let Some(set) = el.attr("grpId").filter(|s| !s.trim().is_empty())
+                    && let Some(group) = obj
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .and_then(|id| scx.group_of.get(id))
+                {
+                    scx.radio_sets.push((layer, set.to_string(), group.clone()));
+                }
             }
             out.push(obj);
             out.extend(parts);
@@ -406,14 +419,17 @@ fn collect_triggers<'a>(
     }
 }
 
-/// Elements that belong to a question and are converted with it (or dropped with it).
-pub(crate) fn is_question_part(name: &str) -> bool {
-    name.ends_with("Intr") || name == "radio"
+/// Elements that belong to a question and are converted with it (or dropped with it):
+/// the interaction and the radio buttons of its choice list, which name it as parent.
+/// A radio button placed freely on the slide (a freeform question's) is an object.
+fn is_question_part(el: &Item) -> bool {
+    let name = el.local();
+    name.ends_with("Intr") || (name == "radio" && el.attr("parentG").is_some())
 }
 
 fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
     let name = el.local();
-    if is_question_part(name) {
+    if is_question_part(el) {
         // Questions are read by the slide (convert.rs); their parts never become objects.
         return None;
     }
@@ -431,7 +447,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
         "textEntry" => text_entry_kind(cx, scx, el)?,
         "slider" => slider_kind(cx, scx, el)?,
         "dial" => dial_kind(cx, scx, el)?,
-        "checkBox" => super::checkbox::label_kind(cx, scx, el),
+        "checkBox" | "radio" => super::checkbox::label_kind(cx, scx, el),
         "line" => line_kind(scx, el),
         "table" => super::tables::table_kind(cx, scx, el)?,
         "importedVector" | "freeForm" => match vector_kind(scx, el) {
@@ -620,6 +636,13 @@ pub(crate) fn text_insets(el: &Item) -> Option<Value> {
     }
     let mut ins = [l, t, w - r, h - bt];
     stale_far_sides(el, &mut ins);
+    // Text measured a pixel or two past its box (a line taller than the box) still
+    // keeps its other margins.
+    for v in &mut ins {
+        if (-4.0..0.0).contains(v) {
+            *v = 0.0;
+        }
+    }
     let ok = ins
         .iter()
         .all(|v| v.is_finite() && (0.0..=2_000.0).contains(v))

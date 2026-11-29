@@ -198,6 +198,16 @@ fn state_overrides(
             Value::Object(styled(t, el, ph))
         };
         copy_insets(el, copy, &mut state_text);
+        // A copy of another size (stale) gives no text area: the object's holds.
+        if let (Some(Value::Object(style)), Some(insets)) = (
+            state_text.get_mut("style"),
+            base_text_obj
+                .and_then(|b| b.get("style"))
+                .and_then(|st| st.get("insets")),
+        ) && !style.contains_key("insets")
+        {
+            style.insert("insets".into(), insets.clone());
+        }
         for (from, to) in [("style", "text_style"), ("runs", "runs")] {
             let theirs = state_text.get(from);
             let ours = base_text_obj.and_then(|b| b.get(from));

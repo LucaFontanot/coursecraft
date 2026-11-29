@@ -5,6 +5,11 @@
 //! a shape of its own beside it, whose Selected state draws a check mark. An
 //! interactive group joins the two, so a click anywhere toggles Normal and
 //! Selected for both, as the player does.
+//!
+//! A radio button placed freely on the slide (`radio` without `parentG`, the
+//! choices of a freeform pick-one question) converts the same way with a round
+//! box and a dot. Selecting one clears the others of its button set (`grpId`):
+//! the slide gets a click trigger per pair (see `slides::radio_set_triggers`).
 
 use serde_json::{Value, json};
 
@@ -21,6 +26,8 @@ const BOX_SIDE: f64 = 15.0;
 const BOX_GAP: f64 = 3.0;
 /// The check mark's share of the box's side.
 const MARK: f64 = 0.6;
+/// A radio button's dot, as a share of its circle's diameter.
+const DOT: f64 = 0.5;
 
 /// The label: a clear rectangle with the check box's text (`label_kind` for
 /// `object`'s dispatch).
@@ -45,7 +52,14 @@ pub(crate) fn checkbox_box(
         cx.report.note(
             Some(scx.slide_no),
             NoteKind::Object,
-            "check box inside a group".to_string(),
+            format!(
+                "{} inside a group",
+                if el.local() == "radio" {
+                    "radio button"
+                } else {
+                    "check box"
+                }
+            ),
         );
         return None;
     }
@@ -58,10 +72,18 @@ pub(crate) fn checkbox_box(
             .and_then(first_child)
     });
     // The element's own text bounds can overrun it; its Normal copy's fit.
-    if let Some(insets) = normal.and_then(text_insets)
-        && let Some(Value::Object(style)) = obj.pointer_mut("/kind/text/style")
-    {
-        style.insert("insets".into(), insets);
+    // Every state lays its text out like Normal: the states' copies can be stale too.
+    if let Some(insets) = normal.and_then(text_insets) {
+        if let Some(Value::Object(style)) = obj.pointer_mut("/kind/text/style") {
+            style.insert("insets".into(), insets.clone());
+        }
+        if let Some(Value::Array(states)) = obj.get_mut("states") {
+            for st in states {
+                if let Some(Value::Object(style)) = st.get_mut("text_style") {
+                    style.insert("insets".into(), insets.clone());
+                }
+            }
+        }
     }
     let look = [normal, Some(el)]
         .into_iter()
@@ -88,21 +110,33 @@ pub(crate) fn checkbox_box(
     };
     let (x, y, h) = (at("x"), at("y"), at("h"));
     let round = |v: f64| (v * 100.0).round() / 100.0;
-    let mut kind = json!({ "type": "shape", "shape": "rectangle", "fill": box_fill });
+    // A radio button draws a round box with a dot; a check box a square with a check.
+    let radio = el.local() == "radio";
+    let (box_shape, mark_shape, mark_share) = if radio {
+        ("ellipse", "ellipse", DOT)
+    } else {
+        ("rectangle", "check_mark", MARK)
+    };
+    let mut kind = json!({ "type": "shape", "shape": box_shape, "fill": box_fill });
     if let (Some(o), Value::Object(k)) = (outline(look, scx.palette), &mut kind) {
         k.insert("outline".into(), o);
     }
-    let inset = round(side * (1.0 - MARK) / 2.0);
+    let inset = round(side * (1.0 - mark_share) / 2.0);
     let check = json!({
         "id": "check",
-        "kind": { "type": "shape", "shape": "check_mark", "fill": to_hex(mark) },
-        "frame": { "x": inset, "y": inset, "w": round(side * MARK), "h": round(side * MARK) },
+        "kind": { "type": "shape", "shape": mark_shape, "fill": to_hex(mark) },
+        "frame": {
+            "x": inset,
+            "y": inset,
+            "w": round(side * mark_share),
+            "h": round(side * mark_share),
+        },
     });
     let id = scx.new_id("obj", None);
-    let name = obj
-        .get("name")
-        .and_then(Value::as_str)
-        .map_or_else(|| "Check box".to_string(), |n| format!("{n} box"));
+    let name = obj.get("name").and_then(Value::as_str).map_or_else(
+        || if radio { "Radio button" } else { "Check box" }.to_string(),
+        |n| format!("{n} box"),
+    );
     let mut part = json!({
         "id": id,
         "name": name,
