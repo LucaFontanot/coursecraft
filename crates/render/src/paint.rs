@@ -1341,16 +1341,32 @@ fn effect_copies(
     radius: f32,
     glow: bool,
     max_effect_layers: usize,
+    opacity: f32,
 ) -> Vec<(f32, f32, f32, f32)> {
+    // An object fading in draws as one picture in the player, so its own fill hides
+    // the shadow under it. Drawn apart here, the shadow would show through the
+    // half-faded fill and darken it: the effect fades in with the square of the
+    // object's opacity, which keeps that show-through faint.
+    let strength = {
+        let o = if opacity.is_finite() {
+            opacity.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        o * o
+    };
     if !radius.is_finite() || radius <= 0.1 {
         return if glow {
             Vec::new()
         } else {
-            vec![(offset.0, offset.1, 0.0, 1.0)]
+            vec![(offset.0, offset.1, 0.0, strength)]
         };
     }
     let layers = max_effect_layers.max(1).saturating_add(1);
-    let alpha = 1.0 - 0.1_f32.powf(1.0 / layers as f32);
+    // The stacked copies cover 90 % at full strength; each copy's alpha is chosen
+    // so the stack's coverage scales with `strength`, not each copy's.
+    let coverage = 0.9 * strength;
+    let alpha = 1.0 - (1.0 - coverage).powf(1.0 / layers as f32);
     let (from, to) = if glow {
         (0.0, radius)
     } else {
@@ -1385,9 +1401,9 @@ fn paint_shape_effect(
     dimmed: bool,
     opacity: f32,
 ) {
-    let base = apply_dim(color, dimmed, opacity);
+    let base = apply_dim(color, dimmed, 1.0);
     let max_layers = active_max_effect_layers(painter.ctx());
-    for (dx, dy, expansion, alpha) in effect_copies(offset, radius, glow, max_layers) {
+    for (dx, dy, expansion, alpha) in effect_copies(offset, radius, glow, max_layers, opacity) {
         if alpha <= 0.0 {
             continue;
         }
@@ -1416,12 +1432,12 @@ fn paint_shape_outline_effect(
     if !scale.is_finite() || scale <= 0.0 || !outline.width.is_finite() || outline.width <= 0.0 {
         return;
     }
-    let base = apply_dim(color, dimmed, opacity);
+    let base = apply_dim(color, dimmed, 1.0);
     if base.a() == 0 {
         return;
     }
     let max_layers = active_max_effect_layers(painter.ctx());
-    for (dx, dy, expansion, alpha) in effect_copies(offset, radius, glow, max_layers) {
+    for (dx, dy, expansion, alpha) in effect_copies(offset, radius, glow, max_layers, opacity) {
         if alpha <= 0.0 {
             continue;
         }
@@ -2264,7 +2280,7 @@ fn paint_text_effect(
     else {
         return;
     };
-    let base = apply_dim(color, dimmed, opacity);
+    let base = apply_dim(color, dimmed, 1.0);
     let flat: Vec<ResolvedTextRun> = runs
         .iter()
         .map(|run| ResolvedTextRun {
@@ -2289,7 +2305,7 @@ fn paint_text_effect(
     );
     let dir_marker = (rot_deg != 0.0).then(|| painter.add(egui::Shape::Noop));
     let max_layers = active_max_effect_layers(painter.ctx());
-    for (dx, dy, _expansion, alpha) in effect_copies(offset, radius, glow, max_layers) {
+    for (dx, dy, _expansion, alpha) in effect_copies(offset, radius, glow, max_layers, opacity) {
         if alpha <= 0.0 {
             continue;
         }
@@ -3862,8 +3878,9 @@ fn paint_single_item(
                         shadow.blur * scale,
                         false,
                         max_layers,
+                        op,
                     ) {
-                        let color = apply_dim(shadow.color, item.dimmed, op)
+                        let color = apply_dim(shadow.color, item.dimmed, 1.0)
                             .gamma_multiply(alpha.clamp(0.0, 1.0));
                         let translated = screen_rect.translate(vec2(dx, dy));
                         let (rect, extra_width) = if has_fill {
@@ -3884,9 +3901,9 @@ fn paint_single_item(
                 }
                 if let Some(glow) = &item.glow {
                     for (_, _, expansion, alpha) in
-                        effect_copies((0.0, 0.0), glow.size * scale, true, max_layers)
+                        effect_copies((0.0, 0.0), glow.size * scale, true, max_layers, op)
                     {
-                        let color = apply_dim(glow.color, item.dimmed, op)
+                        let color = apply_dim(glow.color, item.dimmed, 1.0)
                             .gamma_multiply(alpha.clamp(0.0, 1.0));
                         let rect = if has_fill {
                             screen_rect.expand(expansion)
@@ -3953,8 +3970,9 @@ fn paint_single_item(
                     shadow.blur * scale,
                     false,
                     max_layers,
+                    op,
                 ) {
-                    let color = apply_dim(shadow.color, item.dimmed, op)
+                    let color = apply_dim(shadow.color, item.dimmed, 1.0)
                         .gamma_multiply(alpha.clamp(0.0, 1.0));
                     crate::vector_icon::paint_icon_silhouette(
                         &item_painter,
@@ -3968,9 +3986,9 @@ fn paint_single_item(
             }
             if let Some(glow) = &item.glow {
                 for (_, _, expansion, alpha) in
-                    effect_copies((0.0, 0.0), glow.size * scale, true, max_layers)
+                    effect_copies((0.0, 0.0), glow.size * scale, true, max_layers, op)
                 {
-                    let color = apply_dim(glow.color, item.dimmed, op)
+                    let color = apply_dim(glow.color, item.dimmed, 1.0)
                         .gamma_multiply(alpha.clamp(0.0, 1.0));
                     crate::vector_icon::paint_icon_silhouette(
                         &item_painter,
@@ -5802,6 +5820,25 @@ pub fn paint(
 #[cfg(test)]
 mod marker_card_tests {
     use super::*;
+
+    #[test]
+    fn a_fading_shadow_covers_the_square_of_its_object_opacity() {
+        let coverage = |opacity: f32| {
+            1.0 - effect_copies((4.0, 4.0), 8.0, false, 8, opacity)
+                .iter()
+                .fold(1.0, |rest, c| rest * (1.0 - c.3))
+        };
+        assert!((coverage(1.0) - 0.9).abs() < 1e-3);
+        assert!(
+            (coverage(0.5) - 0.9 * 0.25).abs() < 1e-3,
+            "{}",
+            coverage(0.5)
+        );
+        assert!(coverage(0.0).abs() < 1e-6);
+        let sharp = effect_copies((4.0, 4.0), 0.0, false, 8, 0.5);
+        assert_eq!(sharp.len(), 1);
+        assert!((sharp[0].3 - 0.25).abs() < 1e-6);
+    }
 
     #[test]
     fn marker_card_contrasts_with_the_course_text_colour() {
