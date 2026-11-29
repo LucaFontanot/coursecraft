@@ -522,13 +522,16 @@ pub fn save_project_folder_with<B: AsRef<[u8]> + Sync>(
     course_json.push('\n');
 
     let mut wanted = HashSet::new();
+    let mut wanted_rels = Vec::with_capacity(media.len());
     for (path, _) in media {
         if !is_safe_relative_path(path) || path.ends_with(TEMP_SUFFIX) {
             return Err(FormatError::UnsafePath(path.clone()));
         }
-        if !wanted.insert(format!("{MEDIA_DIR}/{path}").to_ascii_lowercase()) {
+        let rel = format!("{MEDIA_DIR}/{path}");
+        if !wanted.insert(rel.to_lowercase()) {
             return Err(FormatError::DuplicateEntry(path.clone()));
         }
+        wanted_rels.push(rel);
     }
 
     check_fits(&course_json, media, hooks.limits)?;
@@ -545,7 +548,7 @@ pub fn save_project_folder_with<B: AsRef<[u8]> + Sync>(
     (hooks.before_course_json)().map_err(|e| io_error(COURSE_FILE, &e))?;
     writer.put(COURSE_FILE, course_json.as_bytes())?;
     (hooks.before_delete)().map_err(|e| io_error(MEDIA_DIR, &e))?;
-    writer.delete_unused(&wanted);
+    writer.delete_unused(&wanted, &wanted_rels);
     Ok(writer.report)
 }
 
@@ -674,11 +677,12 @@ impl Writer<'_, '_> {
     /// Drop the record of files that differ from `rel` only by letter case, and
     /// remember the media ones so [`Self::delete_unused`] can remove them.
     fn forget_case_variants(&mut self, rel: &str) {
+        let rel_lower = rel.to_lowercase();
         let variants: Vec<String> = self
             .record
             .files
             .keys()
-            .filter(|k| k.as_str() != rel && k.eq_ignore_ascii_case(rel))
+            .filter(|k| k.as_str() != rel && k.to_lowercase() == rel_lower)
             .cloned()
             .collect();
         for old in variants {
@@ -692,9 +696,19 @@ impl Writer<'_, '_> {
     /// Delete the old-case twin of a renamed file, when the disk keeps both.
     fn delete_case_twins(&mut self) {
         for (old, new) in std::mem::take(&mut self.case_stale) {
-            if exists_exact(self.dir, &old)
+            let old_path = self.dir.join(&old);
+            let new_path = self.dir.join(&new);
+            let same_file = match (
+                std::fs::canonicalize(&old_path),
+                std::fs::canonicalize(&new_path),
+            ) {
+                (Ok(a), Ok(b)) => a == b,
+                _ => false,
+            };
+            if !same_file
+                && exists_exact(self.dir, &old)
                 && exists_exact(self.dir, &new)
-                && std::fs::remove_file(self.dir.join(&old)).is_ok()
+                && std::fs::remove_file(&old_path).is_ok()
             {
                 self.report.deleted.push(old);
             }
@@ -733,20 +747,36 @@ impl Writer<'_, '_> {
     /// Delete recorded files under `media/` that the course no longer uses, and
     /// the folders that leaves empty. Nothing outside `media/` is ever deleted,
     /// and neither is a file the record does not know.
-    fn delete_unused(&mut self, wanted: &HashSet<String>) {
+    fn delete_unused(&mut self, wanted: &HashSet<String>, wanted_rels: &[String]) {
         self.delete_case_twins();
         let unused: Vec<String> = self
             .record
             .files
             .keys()
-            .filter(|rel| rel.starts_with("media/") && !wanted.contains(&rel.to_ascii_lowercase()))
+            .filter(|rel| rel.starts_with("media/") && !wanted.contains(&rel.to_lowercase()))
             .cloned()
             .collect();
+        let wanted_canonical: HashSet<PathBuf> = if unused.is_empty() {
+            HashSet::new()
+        } else {
+            wanted_rels
+                .iter()
+                .filter_map(|rel| std::fs::canonicalize(self.dir.join(rel)).ok())
+                .collect()
+        };
         let mut emptied = BTreeSet::new();
         for rel in unused {
             let path = self.dir.join(&rel);
-            let gone = match std::fs::symlink_metadata(&path) {
-                Ok(meta) if meta.is_file() || meta.file_type().is_symlink() => {
+            let meta = std::fs::symlink_metadata(&path);
+            if let Ok(ref m) = meta
+                && m.is_file()
+                && std::fs::canonicalize(&path).is_ok_and(|canon| wanted_canonical.contains(&canon))
+            {
+                self.record.files.remove(&rel);
+                continue;
+            }
+            let gone = match meta {
+                Ok(m) if m.is_file() || m.file_type().is_symlink() => {
                     std::fs::remove_file(&path).is_ok()
                 }
                 Ok(_) => false,

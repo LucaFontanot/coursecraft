@@ -553,6 +553,88 @@ fn save_rejects_case_only_duplicate_media_names() {
 }
 
 #[test]
+fn m52_b05_save_keeps_media_file_when_only_non_ascii_case_changes() {
+    let dir = scratch("non-ascii-case-rename").join("p.ccraft-folder");
+    let mut record = FolderRecord::new();
+    save(
+        &dir,
+        &hello(),
+        &[("Über.png".to_owned(), vec![1, 2, 3])],
+        &mut record,
+    );
+    assert!(dir.join("media/Über.png").exists());
+
+    let report = save(
+        &dir,
+        &hello(),
+        &[("über.png".to_owned(), vec![4, 5, 6])],
+        &mut record,
+    );
+    assert!(
+        report.deleted.is_empty(),
+        "non-ASCII case-only rename must not report deletion: {:?}",
+        report.deleted
+    );
+    assert!(
+        dir.join("media/über.png").exists(),
+        "über.png should not be deleted by delete_unused"
+    );
+    assert_eq!(
+        std::fs::read(dir.join("media/über.png")).expect("read"),
+        vec![4, 5, 6]
+    );
+    let opened = open_project_folder(&dir).expect("open folder");
+    assert_eq!(opened.project.media.len(), 1);
+    assert_eq!(opened.project.media[0].0.to_lowercase(), "über.png");
+    assert_eq!(opened.project.media[0].1, vec![4, 5, 6]);
+}
+
+#[test]
+fn m52_b05_save_rejects_non_ascii_case_only_duplicate_media_names() {
+    let dir = scratch("non-ascii-case-dup").join("p.ccraft-folder");
+    let mut record = FolderRecord::new();
+    let items = vec![
+        ("Über.png".to_owned(), vec![1, 2, 3]),
+        ("über.png".to_owned(), vec![4, 5, 6]),
+    ];
+    let err = save_project_folder_with(&dir, &hello(), &items, &mut record, &SaveHooks::default())
+        .expect_err("non-ASCII case-only duplicate should be rejected");
+    assert_eq!(err, FormatError::DuplicateEntry("über.png".to_owned()));
+}
+
+#[test]
+fn m52_b05_save_keeps_media_on_nfc_nfd_alias() {
+    let dir = scratch("nfc-nfd-alias").join("p.ccraft-folder");
+    let mut record = FolderRecord::new();
+    let bytes = vec![1, 2, 3, 4];
+    save(
+        &dir,
+        &hello(),
+        &[("\u{00DC}ber.png".to_owned(), bytes.clone())],
+        &mut record,
+    );
+
+    let report = save(
+        &dir,
+        &hello(),
+        &[("u\u{0308}ber.png".to_owned(), bytes.clone())],
+        &mut record,
+    );
+    assert!(
+        report.deleted.is_empty(),
+        "NFC/NFD alias must not be deleted: {:?}",
+        report.deleted
+    );
+    assert!(
+        dir.join("media/u\u{0308}ber.png").exists(),
+        "NFD media file must survive on disk"
+    );
+    let opened = open_project_folder(&dir).expect("open folder");
+    assert_eq!(opened.project.media.len(), 1);
+    assert_eq!(opened.project.media[0].1, bytes);
+}
+
+#[test]
 fn old_fnv_folder_record_saves_without_rewriting_unchanged_media() {
     let dir = scratch("old-fnv-record").join("p.ccraft-folder");
     let items = media();
