@@ -372,13 +372,30 @@ fn layer_json(
     Value::Object(m)
 }
 
+/// The most radio buttons of one set that are kept mutually exclusive.
+const MAX_RADIOS_PER_SET: usize = 64;
+
 /// A button set's behaviour as triggers: clicking a radio button returns every
 /// other button of its set (same layer, same `grpId`) to Normal. The click then
 /// selects the clicked one by the built-in Selected toggle.
 fn radio_set_triggers(sets: &[(Option<usize>, String, String)]) -> Vec<(Option<usize>, Value)> {
+    // Exclusivity costs one trigger per ordered pair, so only the first
+    // `MAX_RADIOS_PER_SET` buttons of a set take part: a hostile file cannot
+    // turn a long button set into a quadratic pile of triggers.
+    let mut kept: Vec<&(Option<usize>, String, String)> = Vec::new();
+    for entry in sets {
+        let (layer, set, _) = entry;
+        let members = kept
+            .iter()
+            .filter(|(l, s, _)| l == layer && s == set)
+            .count();
+        if members < MAX_RADIOS_PER_SET {
+            kept.push(entry);
+        }
+    }
     let mut out = Vec::new();
-    for (layer, set, clicked) in sets {
-        for (other_layer, other_set, other) in sets {
+    for (layer, set, clicked) in &kept {
+        for (other_layer, other_set, other) in &kept {
             if other_layer == layer && other_set == set && other != clicked {
                 out.push((
                     *layer,
