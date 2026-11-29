@@ -2034,6 +2034,8 @@ impl Editor {
         provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
     ) {
         self.system_font_provider = provider;
+        // The installed fonts decide which font warnings stand.
+        self.refresh_validate_only();
     }
 
     /// Set the user's active theme preference.
@@ -5061,11 +5063,28 @@ impl Editor {
     pub(crate) fn refresh_validate_only(&mut self) {
         #[cfg(test)]
         crate::guard_counters::note_validation_run();
+        // An installed font that allows embedding is copied into the package at
+        // publish, so text in it does not fall back to Inter: no warning.
+        let embeddable: std::collections::HashSet<String> = self
+            .ui
+            .system_fonts
+            .iter()
+            .flatten()
+            .filter(|f| !f.embedding_restricted)
+            .map(|f| f.name.trim().to_lowercase())
+            .collect();
         let engine_issues = self.session.validation_issues();
         let mut errs = 0usize;
         let mut warns = 0usize;
         let mut issues = Vec::with_capacity(engine_issues.len());
         for issue in engine_issues {
+            if issue
+                .font
+                .as_deref()
+                .is_some_and(|family| embeddable.contains(&family.trim().to_lowercase()))
+            {
+                continue;
+            }
             let severity = match issue.severity {
                 coursecraft_course::Severity::Error => {
                     errs += 1;

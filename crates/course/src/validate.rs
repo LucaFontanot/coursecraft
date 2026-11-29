@@ -27,6 +27,10 @@ pub struct Issue {
     pub severity: Severity,
     pub path: String,
     pub message: String,
+    /// The family an unknown-font warning is about, so a host that knows the
+    /// installed fonts (and embeds them at publish) can drop the warning.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -140,6 +144,7 @@ impl<'a> Ctx<'a> {
             severity: Severity::Error,
             path,
             message: message.into(),
+            font: None,
         });
     }
 
@@ -153,6 +158,7 @@ impl<'a> Ctx<'a> {
             severity: Severity::Error,
             path,
             message: message.into(),
+            font: None,
         });
     }
 
@@ -165,6 +171,20 @@ impl<'a> Ctx<'a> {
             severity: Severity::Warning,
             path,
             message: message.into(),
+            font: None,
+        });
+    }
+
+    fn warn_font_at(&mut self, suffix: &str, family: &str, message: String) {
+        if self.skip_warnings || self.should_stop() {
+            return;
+        }
+        let path = self.materialize_path(Some(suffix));
+        self.issues.push(Issue {
+            severity: Severity::Warning,
+            path,
+            message,
+            font: Some(family.to_owned()),
         });
     }
 
@@ -177,6 +197,7 @@ impl<'a> Ctx<'a> {
             severity: Severity::Warning,
             path,
             message: message.into(),
+            font: None,
         });
     }
 }
@@ -652,8 +673,9 @@ fn check_font_name(course: &Course, cx: &mut Ctx<'_>, name: &str, suffix: &str) 
     if name.is_empty() {
         cx.warn_at(suffix, "font name is empty; Inter is used instead");
     } else if !course.has_font_family(name) {
-        cx.warn_at(
+        cx.warn_font_at(
             suffix,
+            name,
             format!("font {name:?} is not Inter or a course font; Inter is used instead"),
         );
     }
@@ -1004,6 +1026,7 @@ fn check_single_slide_draw_total(
                 "draw counts from bank {:?} add up to {total}, more than the bank size {size}",
                 bank.id
             ),
+            font: None,
         })
     } else {
         None

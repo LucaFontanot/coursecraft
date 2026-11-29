@@ -1307,6 +1307,7 @@ impl<'c> Player<'c> {
                 severity: Severity::Error,
                 path: "/slide".into(),
                 message: "saved slide index is outside this course".into(),
+                font: None,
             }]);
         }
         // Hosts rebuild a `Player` from its state every frame, so the learner's pause must
