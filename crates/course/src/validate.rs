@@ -1945,6 +1945,15 @@ fn check_paragraphs(cx: &mut Ctx<'_>, paragraphs: &[crate::Paragraph]) {
                         "line_spacing must be finite and within 0.8..=3",
                     );
                 }
+                if let Some(height) = paragraph.line_height
+                    && (!height.px().is_finite()
+                        || !(1.0..=crate::LineHeight::MAX).contains(&height.px()))
+                {
+                    cx.err_at(
+                        "line_height",
+                        "line_height must be finite and within 1..=400",
+                    );
+                }
                 for (name, value) in [
                     ("space_before", paragraph.space_before),
                     ("space_after", paragraph.space_after),

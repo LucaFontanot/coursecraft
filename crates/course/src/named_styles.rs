@@ -77,6 +77,7 @@ pub fn apply_named_style(
         let mut list = crate::text::paragraphs_for(text, paragraphs);
         for paragraph in &mut list {
             paragraph.line_spacing = wanted.line_spacing;
+            paragraph.line_height = wanted.line_height;
             paragraph.space_before = wanted.space_before;
             paragraph.space_after = wanted.space_after;
             if wanted.list != ListKind::None {
@@ -148,6 +149,7 @@ pub fn style_link(course: &Course, object: &Object) -> StyleLink {
     let has = crate::text::paragraphs_for(text, paragraphs);
     let same = has.iter().all(|p| {
         p.line_spacing == wanted.line_spacing
+            && p.line_height == wanted.line_height
             && p.space_before == wanted.space_before
             && p.space_after == wanted.space_after
             && (wanted.list == ListKind::None || p.list == wanted.list)

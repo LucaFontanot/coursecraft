@@ -3413,9 +3413,14 @@ pub struct Paragraph {
     /// Indent level, `0..=4`. Omitted when 0.
     #[serde(default, skip_serializing_if = "is_zero_u8")]
     pub level: u8,
-    /// Line height multiple, `0.8..=3`. Omitted when 1.
+    /// Line height multiple, `0.8..=3`. Omitted when 1. Ignored when
+    /// [`Paragraph::line_height`] is set.
     #[serde(default = "one_f32", skip_serializing_if = "is_one_f32")]
     pub line_spacing: f32,
+    /// A line height in slide pixels, exact or minimum, in place of the
+    /// multiple. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_height: Option<LineHeight>,
     /// Space above the paragraph in slide pixels, `0..=200`. Omitted when 0.
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub space_before: f32,
@@ -3445,6 +3450,7 @@ impl Default for Paragraph {
             list: ListKind::None,
             level: 0,
             line_spacing: 1.0,
+            line_height: None,
             space_before: 0.0,
             space_after: 0.0,
             bullet: None,
@@ -3452,6 +3458,45 @@ impl Default for Paragraph {
             bullet_size: None,
             number_scheme: None,
             start_at: None,
+        }
+    }
+}
+
+/// A paragraph's line height in slide pixels, `1..=400`:
+/// `{"exactly": px}` or `{"at_least": px}`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum LineHeight {
+    /// Every line is this tall, whatever its font size.
+    Exactly(f32),
+    /// Every line is at least this tall; a larger font makes it taller.
+    AtLeast(f32),
+}
+
+impl LineHeight {
+    /// Largest line height a file may hold, in slide pixels.
+    pub const MAX: f32 = 400.0;
+
+    /// The height in slide pixels.
+    #[must_use]
+    pub fn px(self) -> f32 {
+        match self {
+            Self::Exactly(v) | Self::AtLeast(v) => v,
+        }
+    }
+
+    /// The height of a line whose natural (single) height is `natural`, both
+    /// in the same units; `scale` turns slide pixels into those units.
+    #[must_use]
+    pub fn line(self, natural: f32, scale: f32) -> f32 {
+        let px = if self.px().is_finite() {
+            self.px().clamp(1.0, Self::MAX) * scale
+        } else {
+            natural
+        };
+        match self {
+            Self::Exactly(_) => px,
+            Self::AtLeast(_) => px.max(natural),
         }
     }
 }

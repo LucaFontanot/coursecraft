@@ -1603,7 +1603,7 @@ static REGISTRY: &[Command] = &[
         label: "Set paragraph formatting",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "start"?: usize, "end"?: usize, "list"?: "none"|"bullet"|"number", "level"?: 0..4, "line_spacing"?: 0.8..3, "space_before"?: 0..200, "space_after"?: 0..200, "number_scheme"?: NumberScheme|null, "start_at"?: 1..99999|null}"#,
+        params: r#"{"slide": id, "object": id, "start"?: usize, "end"?: usize, "list"?: "none"|"bullet"|"number", "level"?: 0..4, "line_spacing"?: 0.8..3, "line_height"?: {"exactly": 1..400}|{"at_least": 1..400}|null, "space_before"?: 0..200, "space_after"?: 0..200, "number_scheme"?: NumberScheme|null, "start_at"?: 1..99999|null}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,

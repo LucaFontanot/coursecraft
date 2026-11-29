@@ -581,10 +581,11 @@ Run formatting commands. `text.style_range` takes `highlight` (a colour, or `nul
 
 ```json
 { "list": "bullet" | "number" | "none", "level": 0..4, "line_spacing": 0.8..=3,
+  "line_height": { "exactly": 1..=400 } | { "at_least": 1..=400 },
   "space_before": 0..=200, "space_after": 0..=200 }
 ```
 
-`list` defaults to `none`, `level` to 0, `line_spacing` to 1, and both spaces to 0; every default is omitted. `line_spacing` multiplies the row height, and the spaces are slide pixels above and below the paragraph. Bullets use `•`, `◦`, `▪` by level; numbers use `1.`, `a.`, `i.` by level and restart after a non-numbered paragraph or a level change. Editing text keeps the list aligned: a paragraph created by splitting copies the style it split from, and joining paragraphs keeps the first one's style. `text.set` and the editor do this automatically.
+`list` defaults to `none`, `level` to 0, `line_spacing` to 1, and both spaces to 0; every default is omitted. `line_spacing` multiplies the row height, and the spaces are slide pixels above and below the paragraph. `line_height` (omitted when unset) replaces the multiple with a height in slide pixels: `exactly` makes every line of the paragraph that tall whatever its font size (a larger font overlaps the line above), and `at_least` makes every line at least that tall, taller when its font needs it. Empty lines take it too. `text.set_paragraphs` sets it with `line_height` (`null` removes it); setting `line_spacing` removes it. Bullets use `•`, `◦`, `▪` by level; numbers use `1.`, `a.`, `i.` by level and restart after a non-numbered paragraph or a level change. Editing text keeps the list aligned: a paragraph created by splitting copies the style it split from, and joining paragraphs keeps the first one's style. `text.set` and the editor do this automatically.
 
 A run may carry `link`, either `{ "type": "url", "url": "https://…" }` or `{ "type": "slide", "slide": "slide-id" }`. A URL must start with `http://`, `https://` or `mailto:`; a slide must exist. An invalid link is a validation error and is dropped by the renderer. Clicking a link in preview or the player runs the same effect as the `open_url` / `jump_to_slide` actions (see `triggers.md`), and does not fire the object's own click triggers. Links are underlined in the theme accent unless the run sets its own colour, are in the keyboard focus order after their object, and are announced as links on the web.
 

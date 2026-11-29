@@ -3358,6 +3358,61 @@ fn text_layout_line_spacing_changes_height() {
 }
 
 #[test]
+fn text_layout_exact_and_minimum_line_heights() {
+    use coursecraft_course::{Autofit, LineHeight, Paragraph, VAlign};
+
+    let ctx = text_layout_context();
+    let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 800.0));
+    let run = |size: f32| crate::compose::ResolvedTextRun {
+        weight: None,
+        highlight: None,
+        shadow: false,
+        text: "one\ntwo\nthree".into(),
+        size,
+        color: Color32::BLACK,
+        bold: false,
+        italic: false,
+        underline: false,
+        link: None,
+        font: None,
+        strikethrough: false,
+        baseline: coursecraft_course::Baseline::Normal,
+        letter_spacing: 0.0,
+    };
+    let height = |size: f32, line: LineHeight, scale: f32| {
+        let paragraphs: Vec<Paragraph> = (0..3)
+            .map(|_| Paragraph {
+                line_height: Some(line),
+                ..Paragraph::default()
+            })
+            .collect();
+        crate::text_layout::layout_text(
+            &ctx,
+            rect,
+            scale,
+            &[run(size)],
+            &paragraphs,
+            coursecraft_course::Align::Left,
+            VAlign::Top,
+            Autofit::None,
+        )
+        .height
+    };
+    // Exactly: three lines of 50 px whatever the font size, scaled with the slide.
+    for size in [10.0, 20.0, 40.0] {
+        let h = height(size, LineHeight::Exactly(50.0), 1.0);
+        assert!((h - 150.0).abs() < 1.0, "size {size}: {h}");
+    }
+    let half = height(20.0, LineHeight::Exactly(50.0), 0.5);
+    assert!((half - 75.0).abs() < 1.0, "half scale: {half}");
+    // At least: the minimum for small text, the font's own row for large text.
+    let small = height(10.0, LineHeight::AtLeast(50.0), 1.0);
+    assert!((small - 150.0).abs() < 1.0, "small: {small}");
+    let large = height(80.0, LineHeight::AtLeast(50.0), 1.0);
+    assert!(large > 200.0, "large text grows its lines: {large}");
+}
+
+#[test]
 fn text_layout_paragraph_spaces_scale_with_the_slide() {
     use coursecraft_course::{Autofit, Paragraph, VAlign};
 

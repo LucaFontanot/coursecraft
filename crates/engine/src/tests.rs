@@ -16494,3 +16494,64 @@ fn m50_s4_results_slide_uses_quiz_passing_percent_variable() {
         "expected %Quiz.PassingPercent%% on Results slide"
     );
 }
+
+#[test]
+fn set_paragraphs_line_height_exact_minimum_and_back_to_multiple() {
+    let mut s = Session::blank("Line height");
+    let sid = s.course.scenes[0].slides[0].id.clone();
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": sid,
+            "id": "t1",
+            "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 },
+            "kind": { "type": "text", "text": "one\ntwo" }
+        }),
+    );
+    let first = |s: &Session| {
+        let (o, _) = s.course.slide(&sid).unwrap().object("t1").unwrap();
+        let ObjectKind::Text { paragraphs, .. } = &o.kind else {
+            panic!("not text");
+        };
+        paragraphs.first().cloned().unwrap_or_default()
+    };
+    ok(
+        &mut s,
+        "text.set_paragraphs",
+        json!({ "slide": sid, "object": "t1", "line_height": { "exactly": 40.0 } }),
+    );
+    assert_eq!(
+        first(&s).line_height,
+        Some(coursecraft_course::LineHeight::Exactly(40.0))
+    );
+    ok(
+        &mut s,
+        "text.set_paragraphs",
+        json!({ "slide": sid, "object": "t1", "line_height": { "at_least": 30.0 } }),
+    );
+    assert_eq!(
+        first(&s).line_height,
+        Some(coursecraft_course::LineHeight::AtLeast(30.0))
+    );
+    ok(
+        &mut s,
+        "text.set_paragraphs",
+        json!({ "slide": sid, "object": "t1", "line_spacing": 1.5 }),
+    );
+    assert_eq!(first(&s).line_height, None, "a multiple drops the height");
+    assert!((first(&s).line_spacing - 1.5).abs() < f32::EPSILON);
+    for bad in [
+        json!({ "exactly": 0.0 }),
+        json!({ "exactly": 500.0 }),
+        json!({ "twice": 2 }),
+    ] {
+        assert!(
+            s.execute(
+                "text.set_paragraphs",
+                &json!({ "slide": sid, "object": "t1", "line_height": bad }),
+            )
+            .is_err()
+        );
+    }
+}

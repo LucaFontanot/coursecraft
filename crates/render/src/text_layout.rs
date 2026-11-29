@@ -222,11 +222,19 @@ impl RunKey {
     }
 }
 
+fn line_height_key(p: &Paragraph) -> Option<(u8, u32)> {
+    p.line_height.map(|h| match h {
+        coursecraft_course::LineHeight::Exactly(v) => (1, f32_bits(v)),
+        coursecraft_course::LineHeight::AtLeast(v) => (2, f32_bits(v)),
+    })
+}
+
 #[derive(Clone, PartialEq, Eq)]
 struct ParagraphKey {
     list: u8,
     level: u8,
     line_spacing_bits: u32,
+    line_height: Option<(u8, u32)>,
     space_before_bits: u32,
     space_after_bits: u32,
     bullet: Option<String>,
@@ -242,6 +250,7 @@ impl ParagraphKey {
             list: list_kind_tag(p.list),
             level: p.level,
             line_spacing_bits: f32_bits(p.line_spacing),
+            line_height: line_height_key(p),
             space_before_bits: f32_bits(p.space_before),
             space_after_bits: f32_bits(p.space_after),
             bullet: p.bullet.clone(),
@@ -256,6 +265,7 @@ impl ParagraphKey {
         self.list == list_kind_tag(p.list)
             && self.level == p.level
             && self.line_spacing_bits == f32_bits(p.line_spacing)
+            && self.line_height == line_height_key(p)
             && self.space_before_bits == f32_bits(p.space_before)
             && self.space_after_bits == f32_bits(p.space_after)
             && self.bullet.as_deref() == p.bullet.as_deref()
@@ -355,6 +365,13 @@ impl BorrowedTextKey<'_> {
             h.write_u8(list_kind_tag(p.list));
             h.write_u8(p.level);
             h.write_u32(f32_bits(p.line_spacing));
+            match line_height_key(p) {
+                Some((kind, bits)) => {
+                    h.write_u8(kind);
+                    h.write_u32(bits);
+                }
+                None => h.write_u8(0),
+            }
             h.write_u32(f32_bits(p.space_before));
             h.write_u32(f32_bits(p.space_after));
             if let Some(b) = &p.bullet {
@@ -1433,6 +1450,20 @@ fn marker_text(
 }
 
 #[allow(clippy::too_many_arguments)]
+/// A line's height for paragraph `style`: its exact or minimum height in slide
+/// pixels times `px_scale`, else its multiple of the font's `row_height`.
+fn paragraph_line_height(style: &Paragraph, row_height: f32, size: f32, px_scale: f32) -> f32 {
+    if let Some(height) = style.line_height {
+        return height.line(row_height, px_scale).max(1.0);
+    }
+    let spacing = if style.line_spacing.is_finite() {
+        style.line_spacing.clamp(0.8, 3.0)
+    } else {
+        1.0
+    };
+    (row_height * spacing).max(size * 0.5)
+}
+
 fn layout_at(
     ctx: &Context,
     rect: Rect,
@@ -1461,11 +1492,6 @@ fn layout_at(
     for (index, paragraph_runs) in split.iter().enumerate() {
         let style = paragraphs.get(index).cloned().unwrap_or_default();
         let level = style.level.min(4);
-        let spacing = if style.line_spacing.is_finite() {
-            style.line_spacing.clamp(0.8, 3.0)
-        } else {
-            1.0
-        };
         // Spaces are slide pixels, so they scale with the slide like the font sizes.
         let space_before = if style.space_before.is_finite() {
             style.space_before.clamp(0.0, 200.0) * scale * shrink
@@ -1537,7 +1563,7 @@ fn layout_at(
                 size,
             );
             let row_height = ctx.fonts_mut(|fonts| fonts.row_height(&font_id));
-            let line_height = (row_height * spacing).max(size * 0.5);
+            let line_height = paragraph_line_height(&style, row_height, size, scale * shrink);
             let underline = if run.underline || run.link.is_some() {
                 Stroke::new((scale * shrink).max(1.0), run.color)
             } else {
@@ -2197,12 +2223,7 @@ pub fn inline_edit_layout_job_with_wrap(
 
         if run.text.is_empty() {
             let style = paragraphs.get(paragraph_index).cloned().unwrap_or_default();
-            let spacing = if style.line_spacing.is_finite() {
-                style.line_spacing.clamp(0.8, 3.0)
-            } else {
-                1.0
-            };
-            let line_height = (row_height * spacing).max(size * 0.5);
+            let line_height = paragraph_line_height(&style, row_height, size, scale * shrink);
             job.append(
                 "",
                 0.0,
@@ -2224,12 +2245,7 @@ pub fn inline_edit_layout_job_with_wrap(
 
         for piece in run.text.split_inclusive('\n') {
             let style = paragraphs.get(paragraph_index).cloned().unwrap_or_default();
-            let spacing = if style.line_spacing.is_finite() {
-                style.line_spacing.clamp(0.8, 3.0)
-            } else {
-                1.0
-            };
-            let line_height = (row_height * spacing).max(size * 0.5);
+            let line_height = paragraph_line_height(&style, row_height, size, scale * shrink);
             job.append(
                 piece,
                 0.0,

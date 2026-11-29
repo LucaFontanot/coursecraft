@@ -98,6 +98,10 @@ impl Default for MeasuredRun<'_> {
 pub struct ParagraphMetrics {
     /// Line-height multiplier (`1.0` by default).
     pub line_spacing: f32,
+    /// Exact line height in slide pixels, in place of the multiplier.
+    pub exact_line: Option<f32>,
+    /// Minimum line height in slide pixels, in place of the multiplier.
+    pub min_line: Option<f32>,
     /// Vertical space added before this paragraph in slide pixels.
     pub space_before: f32,
     /// Vertical space added after this paragraph in slide pixels.
@@ -110,12 +114,32 @@ impl Default for ParagraphMetrics {
     fn default() -> Self {
         Self {
             line_spacing: 1.0,
+            exact_line: None,
+            min_line: None,
             space_before: 0.0,
             space_after: 0.0,
             list_indent: 0.0,
         }
     }
 }
+
+impl ParagraphMetrics {
+    /// The height of a line whose single height is `row_h`.
+    fn line(&self, row_h: f32) -> f32 {
+        let fixed = |v: Option<f32>| {
+            v.filter(|v| v.is_finite())
+                .map(|v| v.clamp(1.0, MAX_LINE_HEIGHT))
+        };
+        if let Some(exact) = fixed(self.exact_line) {
+            return exact;
+        }
+        let multiple = row_h * sanitize(self.line_spacing, 1.0, MIN_LINE_SPACING, MAX_LINE_SPACING);
+        fixed(self.min_line).map_or(multiple, |min| min.max(row_h))
+    }
+}
+
+/// Largest exact or minimum line height, in slide pixels.
+const MAX_LINE_HEIGHT: f32 = 400.0;
 
 /// Optional inner text box insets in slide pixels (`left`, `top`, `right`, `bottom`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -267,7 +291,6 @@ impl ParagraphAccum {
         total_h: &mut f32,
     ) {
         let pm = paragraphs.get(para_idx).copied().unwrap_or_default();
-        let line_spacing = sanitize(pm.line_spacing, 1.0, MIN_LINE_SPACING, MAX_LINE_SPACING);
         let space_before = sanitize(pm.space_before, 0.0, 0.0, MAX_PARAGRAPH_SPACE);
         let space_after = sanitize(pm.space_after, 0.0, 0.0, MAX_PARAGRAPH_SPACE);
         let list_indent = sanitize(pm.list_indent, 0.0, 0.0, MAX_LIST_INDENT);
@@ -278,7 +301,7 @@ impl ParagraphAccum {
             default_row_h
         };
         let para_w = (list_indent + self.width).min(POINT_TEXT_MAX_DIM);
-        let para_h = space_before + (base_row_h * line_spacing) + space_after;
+        let para_h = space_before + pm.line(base_row_h) + space_after;
 
         *max_w = max_w.max(para_w);
         *total_h = (*total_h + para_h).min(POINT_TEXT_MAX_DIM);
@@ -433,14 +456,13 @@ fn wrap_paragraph_height(
     default_row_h: f32,
     wrap_width: f32,
 ) -> f32 {
-    let line_spacing = sanitize(pm.line_spacing, 1.0, MIN_LINE_SPACING, MAX_LINE_SPACING);
     let space_before = sanitize(pm.space_before, 0.0, 0.0, MAX_PARAGRAPH_SPACE);
     let space_after = sanitize(pm.space_after, 0.0, 0.0, MAX_PARAGRAPH_SPACE);
     let list_indent = sanitize(pm.list_indent, 0.0, 0.0, MAX_LIST_INDENT);
     let avail_w = (wrap_width - list_indent).max(1.0);
 
     if chars.is_empty() {
-        return (space_before + default_row_h * line_spacing + space_after)
+        return (space_before + pm.line(default_row_h) + space_after)
             .clamp(1.0, POINT_TEXT_MAX_DIM);
     }
 
@@ -473,7 +495,7 @@ fn wrap_paragraph_height(
 
         if line_has_content && line_w + token_w > avail_w {
             let h = if line_h > 0.0 { line_h } else { default_row_h };
-            total_lines_h = (total_lines_h + h * line_spacing).min(POINT_TEXT_MAX_DIM);
+            total_lines_h = (total_lines_h + pm.line(h)).min(POINT_TEXT_MAX_DIM);
             line_w = 0.0;
             line_h = 0.0;
             line_has_content = false;
@@ -488,7 +510,7 @@ fn wrap_paragraph_height(
             for wc in &chars[start..idx] {
                 if line_has_content && line_w + wc.advance > avail_w {
                     let h = if line_h > 0.0 { line_h } else { default_row_h };
-                    total_lines_h = (total_lines_h + h * line_spacing).min(POINT_TEXT_MAX_DIM);
+                    total_lines_h = (total_lines_h + pm.line(h)).min(POINT_TEXT_MAX_DIM);
                     line_w = 0.0;
                     line_h = 0.0;
                 }
@@ -504,7 +526,7 @@ fn wrap_paragraph_height(
     } else {
         default_row_h
     };
-    total_lines_h = (total_lines_h + final_h * line_spacing).min(POINT_TEXT_MAX_DIM);
+    total_lines_h = (total_lines_h + pm.line(final_h)).min(POINT_TEXT_MAX_DIM);
     (space_before + total_lines_h + space_after).clamp(1.0, POINT_TEXT_MAX_DIM)
 }
 
@@ -752,12 +774,16 @@ mod tests {
                 space_before: f32::INFINITY,
                 space_after: -50.0,
                 list_indent: f32::INFINITY,
+                exact_line: Some(f32::NAN),
+                min_line: None,
             },
             ParagraphMetrics {
                 line_spacing: 999.0,
                 space_before: f32::NEG_INFINITY,
                 space_after: f32::NAN,
                 list_indent: -10.0,
+                exact_line: None,
+                min_line: Some(f32::INFINITY),
             },
         ];
         let (w, h) = measure_unwrapped_text(&hostile_runs, &hostile_paras, f32::NAN);
@@ -791,10 +817,32 @@ mod tests {
             space_before: 6.0,
             space_after: 4.0,
             list_indent: 24.0,
+            ..ParagraphMetrics::default()
         };
         let (w, h) = measure_unwrapped_text(&[run], &[pm], 20.0);
         assert!((w - (base_w + 24.0)).abs() < 0.01);
         assert!((h - (base_h * 1.5 + 10.0)).abs() < 0.01);
+    }
+
+    #[test]
+    fn exact_and_minimum_line_heights_replace_the_multiple() {
+        let run = plain_run("Item", 20.0);
+        let (_, base_h) = measure_unwrapped_text(&[run], &[], 20.0);
+        let exact = ParagraphMetrics {
+            line_spacing: 2.0,
+            exact_line: Some(50.0),
+            ..ParagraphMetrics::default()
+        };
+        let (_, h) = measure_unwrapped_text(&[run], &[exact], 20.0);
+        assert!((h - 50.0).abs() < 0.01, "{h}");
+        let floor = |min: f32| ParagraphMetrics {
+            min_line: Some(min),
+            ..ParagraphMetrics::default()
+        };
+        let (_, h) = measure_unwrapped_text(&[run], &[floor(80.0)], 20.0);
+        assert!((h - 80.0).abs() < 0.01, "{h}");
+        let (_, h) = measure_unwrapped_text(&[run], &[floor(1.0)], 20.0);
+        assert!((h - base_h).abs() < 0.01, "a taller font wins: {h}");
     }
 
     #[test]
