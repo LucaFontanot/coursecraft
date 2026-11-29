@@ -554,7 +554,11 @@ fn save_rejects_case_only_duplicate_media_names() {
 
 #[test]
 fn m52_b05_save_keeps_media_file_when_only_non_ascii_case_changes() {
-    let dir = scratch("non-ascii-case-rename").join("p.ccraft-folder");
+    let base = scratch("non-ascii-case-rename");
+    let dir = base.join("p.ccraft-folder");
+    std::fs::write(base.join("Üprobe"), b"x").expect("probe");
+    let non_ascii_case_insensitive = base.join("üprobe").exists();
+
     let mut record = FolderRecord::new();
     save(
         &dir,
@@ -570,11 +574,15 @@ fn m52_b05_save_keeps_media_file_when_only_non_ascii_case_changes() {
         &[("über.png".to_owned(), vec![4, 5, 6])],
         &mut record,
     );
-    assert!(
-        report.deleted.is_empty(),
-        "non-ASCII case-only rename must not report deletion: {:?}",
-        report.deleted
-    );
+    if non_ascii_case_insensitive {
+        assert!(
+            report.deleted.is_empty(),
+            "non-ASCII case-only rename must not report deletion on case-insensitive disk: {:?}",
+            report.deleted
+        );
+    } else {
+        assert_eq!(report.deleted, vec!["media/Über.png".to_owned()]);
+    }
     assert!(
         dir.join("media/über.png").exists(),
         "über.png should not be deleted by delete_unused"
@@ -583,6 +591,8 @@ fn m52_b05_save_keeps_media_file_when_only_non_ascii_case_changes() {
         std::fs::read(dir.join("media/über.png")).expect("read"),
         vec![4, 5, 6]
     );
+    assert!(!record.files().contains_key("media/Über.png"));
+    assert!(record.files().contains_key("media/über.png"));
     let opened = open_project_folder(&dir).expect("open folder");
     assert_eq!(opened.project.media.len(), 1);
     assert_eq!(opened.project.media[0].0.to_lowercase(), "über.png");
@@ -604,7 +614,11 @@ fn m52_b05_save_rejects_non_ascii_case_only_duplicate_media_names() {
 
 #[test]
 fn m52_b05_save_keeps_media_on_nfc_nfd_alias() {
-    let dir = scratch("nfc-nfd-alias").join("p.ccraft-folder");
+    let base = scratch("nfc-nfd-alias");
+    let dir = base.join("p.ccraft-folder");
+    std::fs::write(base.join("\u{00DC}probe"), b"x").expect("probe");
+    let aliases_nfc_nfd = base.join("u\u{0308}probe").exists();
+
     let mut record = FolderRecord::new();
     let bytes = vec![1, 2, 3, 4];
     save(
@@ -620,18 +634,57 @@ fn m52_b05_save_keeps_media_on_nfc_nfd_alias() {
         &[("u\u{0308}ber.png".to_owned(), bytes.clone())],
         &mut record,
     );
-    assert!(
-        report.deleted.is_empty(),
-        "NFC/NFD alias must not be deleted: {:?}",
-        report.deleted
-    );
+    if aliases_nfc_nfd {
+        assert!(
+            report.deleted.is_empty(),
+            "NFC/NFD alias must not be deleted on aliasing disk: {:?}",
+            report.deleted
+        );
+    } else {
+        assert_eq!(report.deleted, vec!["media/\u{00DC}ber.png".to_owned()]);
+    }
     assert!(
         dir.join("media/u\u{0308}ber.png").exists(),
         "NFD media file must survive on disk"
     );
+    assert!(!record.files().contains_key("media/\u{00DC}ber.png"));
+    assert!(record.files().contains_key("media/u\u{0308}ber.png"));
     let opened = open_project_folder(&dir).expect("open folder");
     assert_eq!(opened.project.media.len(), 1);
     assert_eq!(opened.project.media[0].1, bytes);
+}
+
+#[test]
+fn m52_b05_unused_internal_symlink_to_wanted_file_is_still_deleted() {
+    let dir = scratch("unused-internal-symlink").join("p.ccraft-folder");
+    let mut record = FolderRecord::new();
+    let bytes = vec![7, 8, 9];
+    save(
+        &dir,
+        &hello(),
+        &[("kept.png".to_owned(), bytes.clone())],
+        &mut record,
+    );
+    let link = dir.join("media/alias.png");
+    if !try_symlink(&dir.join("media/kept.png"), &link, false) {
+        eprintln!("skipped: this OS refused to create a file symlink");
+        return;
+    }
+    let mut opened = open_project_folder(&dir).expect("open folder with internal symlink");
+    assert_eq!(opened.project.media.len(), 2);
+
+    let report = save(
+        &dir,
+        &hello(),
+        &[("kept.png".to_owned(), bytes.clone())],
+        &mut opened.record,
+    );
+    assert_eq!(report.deleted, vec!["media/alias.png".to_owned()]);
+    assert!(std::fs::symlink_metadata(&link).is_err());
+    assert_eq!(
+        std::fs::read(dir.join("media/kept.png")).expect("read"),
+        bytes
+    );
 }
 
 #[test]

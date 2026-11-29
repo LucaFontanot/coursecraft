@@ -698,13 +698,14 @@ impl Writer<'_, '_> {
         for (old, new) in std::mem::take(&mut self.case_stale) {
             let old_path = self.dir.join(&old);
             let new_path = self.dir.join(&new);
-            let same_file = match (
-                std::fs::canonicalize(&old_path),
-                std::fs::canonicalize(&new_path),
-            ) {
-                (Ok(a), Ok(b)) => a == b,
-                _ => false,
-            };
+            let same_file = std::fs::symlink_metadata(&old_path).is_ok_and(|m| m.is_file())
+                && match (
+                    std::fs::canonicalize(&old_path),
+                    std::fs::canonicalize(&new_path),
+                ) {
+                    (Ok(a), Ok(b)) => a == b,
+                    _ => false,
+                };
             if !same_file
                 && exists_exact(self.dir, &old)
                 && exists_exact(self.dir, &new)
