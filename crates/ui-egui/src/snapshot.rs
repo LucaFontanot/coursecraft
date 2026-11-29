@@ -129,6 +129,79 @@ fn open_layer_settings_first(editor: &mut Editor) {
     }
 }
 
+/// Clickable objects on the selected slide: those with a click trigger first, then one
+/// without, so the Why? and LMS panels have something to show.
+fn demo_clicks(editor: &Editor) -> Vec<String> {
+    let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
+        return Vec::new();
+    };
+    let mut clicked: Vec<String> = Vec::new();
+    for trigger in &slide.triggers {
+        if let coursecraft_course::Event::Click { object } = &trigger.when {
+            if !clicked.contains(object) {
+                clicked.push(object.clone());
+            }
+        }
+    }
+    let all_clickable = clicked.clone();
+    clicked.truncate(1);
+    if let Some(quiet) = slide
+        .objects
+        .iter()
+        .rev()
+        .find(|o| !all_clickable.contains(&o.id))
+    {
+        clicked.insert(0, quiet.id.clone());
+    }
+    clicked
+}
+
+fn open_why_panel(editor: &mut Editor) {
+    let clicks = demo_clicks(editor);
+    editor.open_preview_at(None);
+    if let Some(preview) = editor.preview.as_mut() {
+        preview.show_why = true;
+        // Let the slide's entrances and timing windows play before clicking.
+        let _ = preview.handle(&coursecraft_logic::Input::Tick { ms: 15_000 }, None);
+        for object in clicks {
+            let _ = preview.handle(&coursecraft_logic::Input::Click { object }, None);
+        }
+        let _ = preview.handle(&coursecraft_logic::Input::Tick { ms: 5_000 }, None);
+    }
+}
+
+fn open_lms_panel(editor: &mut Editor) {
+    let clicks = demo_clicks(editor);
+    editor.open_preview_at(None);
+    if let Some(preview) = editor.preview.as_mut() {
+        preview.show_lms = true;
+        // Let the slide's entrances and timing windows play before clicking.
+        let _ = preview.handle(&coursecraft_logic::Input::Tick { ms: 15_000 }, None);
+        for object in clicks {
+            let _ = preview.handle(&coursecraft_logic::Input::Click { object }, None);
+        }
+        let _ = preview.handle(&coursecraft_logic::Input::Tick { ms: 5_000 }, None);
+    }
+}
+
+fn open_test_course(editor: &mut Editor) {
+    editor.file_ops_available = true;
+    editor.open_publish_dialog();
+    let standard = editor.ui.publish.standard;
+    let opts = coursecraft_engine::autopilot::AutopilotOptions {
+        standard: coursecraft_engine::pretend_lms::LmsTestStandard::from_publish_stem(
+            standard.file_stem(),
+        ),
+        ..Default::default()
+    };
+    match coursecraft_engine::autopilot::prove_course(&editor.session.course, opts) {
+        Ok(report) => editor.ui.publish.autopilot_report = Some(report),
+        Err(err) => editor.ui.publish.autopilot_error = Some(err),
+    }
+    editor.ui.publish.autopilot_revision = Some(editor.session.revision);
+    editor.ui.publish.autopilot_standard = Some(standard);
+}
+
 /// Every window and dialog the editor can open, by `--window` name.
 pub const WINDOWS: &[WindowSpec] = &[
     window!("course-settings", "Course settings", |e| {
@@ -229,6 +302,13 @@ pub const WINDOWS: &[WindowSpec] = &[
     }),
     window!("trigger-editor", "Trigger", open_trigger_editor),
     window!("layer-settings", "Layer", open_layer_settings_first),
+    window!("why", "Why?", open_why_panel),
+    window!("lms", "LMS", open_lms_panel),
+    window!("test-course", "Test course", open_test_course),
+    window!("command-search", "Search", |e| {
+        e.ui.command_search.open_fresh();
+        e.ui.command_search.query = "layer".to_owned();
+    }),
     window!("delete-scene", "Delete scene", |e| {
         let id = e.session.course.scenes.first().map(|s| s.id.clone());
         e.ui.pending_delete_scene = id;
