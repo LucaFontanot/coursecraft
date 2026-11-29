@@ -136,6 +136,7 @@ pub const WINDOWS: &[WindowSpec] = &[
     }),
     window!("theme", "Theme", |e| e.ui.show_theme_window = true),
     window!("palette", "Palette", |e| e.ui.show_theme_window = true),
+    window!("icons", "Icons", crate::icon_ui::open_picker),
     window!("text-styles", "Text styles", |e| {
         e.ui.open_text_styles_window = true;
     }),

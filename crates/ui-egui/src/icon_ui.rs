@@ -83,6 +83,9 @@ pub fn background_label(shape: Option<IconBackgroundShape>) -> &'static str {
 
 /// English label of a library category (`social` → `Social`).
 fn category_label(category: &str) -> String {
+    if category == "av" {
+        return "Audio and Video".to_owned();
+    }
     let mut chars = category.chars();
     match chars.next() {
         Some(first) => first.to_uppercase().chain(chars).collect(),
