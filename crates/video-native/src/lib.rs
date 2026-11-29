@@ -457,14 +457,21 @@ mod macos {
                 // Wait briefly for the track's format to load (async file parsing):
                 // reader creation throws if no format is available yet. This runs
                 // on the worker thread / test thread, never the UI thread.
+                let mut has_format = false;
                 for _ in 0..200 {
                     // SAFETY: track is live; formatDescriptions blocks until loaded.
                     let formats = unsafe { track.formatDescriptions() };
                     let count = formats.count();
                     if count > 0 {
+                        has_format = true;
                         break;
                     }
                     std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                if !has_format {
+                    return Err(VideoError(
+                        "video track has no format descriptions".to_string(),
+                    ));
                 }
                 // SAFETY: creating a reader from a valid asset/track cannot crash
                 // on a hostile file; it returns an error which we propagate.
@@ -498,6 +505,10 @@ mod macos {
                         Some(&settings),
                     )
                 };
+                // SAFETY: reader and output are live.
+                if !unsafe { reader.canAddOutput(&output) } {
+                    return Err(VideoError("cannot add video output to reader".to_string()));
+                }
                 // SAFETY: reader/output are live and compatible.
                 unsafe { reader.addOutput(&output) };
                 // SAFETY: CMTimeMakeWithSeconds only reads its value arguments.
@@ -514,7 +525,9 @@ mod macos {
                 // SAFETY: setting the range before reading has started.
                 unsafe { reader.setTimeRange(range) };
                 // SAFETY: startReading validates settings and returns false instead of crashing.
-                let _ = unsafe { reader.startReading() };
+                if !unsafe { reader.startReading() } {
+                    return Err(VideoError("video startReading failed".to_string()));
+                }
                 file.mac = Some(MacReader {
                     reader,
                     output,
@@ -597,9 +610,8 @@ mod macos {
         let locked = unsafe {
             CVPixelBufferLockBaseAddress(image, objc2_core_video::CVPixelBufferLockFlags::ReadOnly)
         };
-        if locked != objc2_core_video::kCVReturnSuccess as _ && locked != 0 {
-            // CVReturn 0 == success; compare loosely. A failed lock yields a
-            // null base address, handled next.
+        if locked != objc2_core_video::kCVReturnSuccess {
+            return Err(VideoError(format!("lock pixel buffer failed: {locked}")));
         }
         let result = (|| -> Result<Vec<u8>, VideoError> {
             if format == kCVPixelFormatType_32BGRA || format == kCVPixelFormatType_32RGBA {
@@ -653,13 +665,16 @@ mod macos {
                 Ok(rgba)
             } else if format == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
                 || format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
-                || format == kCVPixelFormatType_420YpCbCr8Planar
-                || format == kCVPixelFormatType_420YpCbCr8PlanarFullRange
             {
-                let full_range = format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
-                    || format == kCVPixelFormatType_420YpCbCr8PlanarFullRange;
+                let full_range = format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange;
                 let bt709 = ycbcr_is_bt709(image, width, height);
                 convert_yuv_biplanar(image, width, height, full_range, bt709)
+            } else if format == kCVPixelFormatType_420YpCbCr8Planar
+                || format == kCVPixelFormatType_420YpCbCr8PlanarFullRange
+            {
+                let full_range = format == kCVPixelFormatType_420YpCbCr8PlanarFullRange;
+                let bt709 = ycbcr_is_bt709(image, width, height);
+                convert_yuv_triplanar(image, width, height, full_range, bt709)
             } else {
                 Err(VideoError(format!("pixel format {format:#x} unsupported")))
             }
@@ -772,7 +787,7 @@ mod macos {
         if y_base.is_null() || cb_base.is_null() || y_row < width || cb_row < chroma_row_bytes {
             return Err(VideoError("yuv plane pointer/stride invalid".to_string()));
         }
-        if y_plane_h < height || cb_plane_h < height / 2 {
+        if y_plane_h < height || cb_plane_h < height.div_ceil(2) {
             return Err(VideoError("yuv plane height invalid".to_string()));
         }
         let total = width.saturating_mul(height).saturating_mul(4);
@@ -814,6 +829,78 @@ mod macos {
         Ok(rgba)
     }
 
+    fn convert_yuv_triplanar(
+        image: &CVPixelBuffer,
+        width: usize,
+        height: usize,
+        full_range: bool,
+        bt709: bool,
+    ) -> Result<Vec<u8>, VideoError> {
+        if CVPixelBufferGetPlaneCount(image) < 3 {
+            return Err(VideoError("yuv planes < 3".to_string()));
+        }
+        let y_base = CVPixelBufferGetBaseAddressOfPlane(image, 0);
+        let y_row = CVPixelBufferGetBytesPerRowOfPlane(image, 0);
+        let y_plane_h = CVPixelBufferGetHeightOfPlane(image, 0);
+        let cb_base = CVPixelBufferGetBaseAddressOfPlane(image, 1);
+        let cb_row = CVPixelBufferGetBytesPerRowOfPlane(image, 1);
+        let cb_plane_h = CVPixelBufferGetHeightOfPlane(image, 1);
+        let cr_base = CVPixelBufferGetBaseAddressOfPlane(image, 2);
+        let cr_row = CVPixelBufferGetBytesPerRowOfPlane(image, 2);
+        let cr_plane_h = CVPixelBufferGetHeightOfPlane(image, 2);
+        let chroma_w = width.div_ceil(2);
+        let chroma_h = height.div_ceil(2);
+        if y_base.is_null()
+            || cb_base.is_null()
+            || cr_base.is_null()
+            || y_row < width
+            || cb_row < chroma_w
+            || cr_row < chroma_w
+        {
+            return Err(VideoError("yuv plane pointer/stride invalid".to_string()));
+        }
+        if y_plane_h < height || cb_plane_h < chroma_h || cr_plane_h < chroma_h {
+            return Err(VideoError("yuv plane height invalid".to_string()));
+        }
+        let mut rgba = Vec::with_capacity(width.saturating_mul(height).saturating_mul(4));
+        // SAFETY: plane bases are non-null and point to readable plane data while locked.
+        let y_data: &[u8] = unsafe {
+            std::slice::from_raw_parts(y_base as *const u8, y_row.saturating_mul(y_plane_h))
+        };
+        // SAFETY: plane base is non-null and points to readable plane data while locked.
+        let cb_data: &[u8] = unsafe {
+            std::slice::from_raw_parts(cb_base as *const u8, cb_row.saturating_mul(cb_plane_h))
+        };
+        // SAFETY: plane base is non-null and points to readable plane data while locked.
+        let cr_data: &[u8] = unsafe {
+            std::slice::from_raw_parts(cr_base as *const u8, cr_row.saturating_mul(cr_plane_h))
+        };
+        for y in 0..height {
+            let y_start = y.saturating_mul(y_row);
+            let y_line = y_data
+                .get(y_start..y_start.saturating_add(width))
+                .ok_or_else(|| VideoError("short y row".to_string()))?;
+            let c_y = y / 2;
+            let cb_start = c_y.saturating_mul(cb_row);
+            let cb_line = cb_data
+                .get(cb_start..cb_start.saturating_add(chroma_w))
+                .ok_or_else(|| VideoError("short cb row".to_string()))?;
+            let cr_start = c_y.saturating_mul(cr_row);
+            let cr_line = cr_data
+                .get(cr_start..cr_start.saturating_add(chroma_w))
+                .ok_or_else(|| VideoError("short cr row".to_string()))?;
+            for x in 0..width {
+                let yv = *y_line.get(x).unwrap_or(&0);
+                let cx = x / 2;
+                let cb = *cb_line.get(cx).unwrap_or(&128);
+                let cr = *cr_line.get(cx).unwrap_or(&128);
+                let (r, g, b) = yuv_to_rgb(yv, cb, cr, full_range, bt709);
+                rgba.extend_from_slice(&[r, g, b, 255]);
+            }
+        }
+        Ok(rgba)
+    }
+
     pub fn decode_audio(path: &Path) -> Result<Option<Pcm>, VideoError> {
         run(|| {
             autoreleasepool(|_pool| {
@@ -829,13 +916,20 @@ mod macos {
                 // Wait briefly for the track's format to load (async file parsing):
                 // output-settings creation throws if no format is available yet. This runs
                 // on the worker thread / test thread, never the UI thread.
+                let mut has_format = false;
                 for _ in 0..200 {
                     // SAFETY: track is live; formatDescriptions blocks until loaded.
                     let formats = unsafe { track.formatDescriptions() };
                     if formats.count() > 0 {
+                        has_format = true;
                         break;
                     }
                     std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                if !has_format {
+                    return Err(VideoError(
+                        "audio track has no format descriptions".to_string(),
+                    ));
                 }
                 // SAFETY: asset/track are live.
                 let reader = unsafe { AVAssetReader::assetReaderWithAsset_error(&asset) }
@@ -889,6 +983,10 @@ mod macos {
                         Some(&settings),
                     )
                 };
+                // SAFETY: reader and output are live.
+                if !unsafe { reader.canAddOutput(&output) } {
+                    return Err(VideoError("cannot add audio output to reader".to_string()));
+                }
                 // SAFETY: output is compatible.
                 unsafe { reader.addOutput(&output) };
                 // SAFETY: starts reading or returns false with an error status.
@@ -914,8 +1012,8 @@ mod macos {
                     }
                     // Raw audio-buffer extraction without naming
                     // AudioBufferList (objc2-core-audio-types is not a direct dep).
-                    let (mut block_buffer, mut buffer_list) = raw_audio_bytes(&sample)?;
-                    if buffer_list.is_empty() {
+                    let (block_buffer, buffer_list, needed) = raw_audio_bytes(&sample)?;
+                    if needed == 0 || buffer_list.is_empty() {
                         // Release retained block buffer before continuing.
                         if !block_buffer.is_null() {
                             // SAFETY: block_buffer is a valid reference.
@@ -923,7 +1021,7 @@ mod macos {
                         }
                         continue;
                     }
-                    if append_audio_bytes(&buffer_list, &mut collected).is_err() {
+                    if append_audio_bytes(&buffer_list, needed, &mut collected).is_err() {
                         // Unexpected format; skip this sample.
                         if !block_buffer.is_null() {
                             // SAFETY: block_buffer is a valid reference.
@@ -949,8 +1047,6 @@ mod macos {
                     if collected.len() >= cap {
                         break;
                     }
-                    let _ = &mut block_buffer;
-                    let _ = &mut buffer_list;
                 }
                 if collected.is_empty() {
                     return Ok(None);
@@ -971,10 +1067,10 @@ mod macos {
     }
 
     // Copy the sample's audio bytes, returning the retained block buffer (or
-    // null) and the raw AudioBufferList bytes.
+    // null), 8-byte aligned AudioBufferList storage, and its byte length.
     fn raw_audio_bytes(
         sample: &CMSampleBuffer,
-    ) -> Result<(*mut core::ffi::c_void, Vec<u8>), VideoError> {
+    ) -> Result<(*mut core::ffi::c_void, Vec<u64>, usize), VideoError> {
         unsafe extern "C-unwind" {
             fn CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
                 sbuf: *const core::ffi::c_void,
@@ -989,8 +1085,8 @@ mod macos {
         }
         let sbuf = sample as *const CMSampleBuffer as *const core::ffi::c_void;
         let mut needed: usize = 0;
-        let mut block: *mut core::ffi::c_void = std::ptr::null_mut();
-        // SAFETY: `sbuf` points to a live sample; out params are valid slots.
+        // SAFETY: `sbuf` points to a live sample; `needed` is a valid out-slot.
+        // Passing null for `block_buffer_out` avoids retaining a block on the size query.
         let status = unsafe {
             CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
                 sbuf,
@@ -1000,24 +1096,21 @@ mod macos {
                 std::ptr::null(),
                 std::ptr::null(),
                 0,
-                &mut block,
+                std::ptr::null_mut(),
             )
         };
         if status != 0 || needed == 0 || needed > 16 * 1024 * 1024 {
-            if !block.is_null() {
-                // SAFETY: block is a valid retained reference.
-                unsafe { cf_release(block) };
-            }
-            return Ok((std::ptr::null_mut(), Vec::new()));
+            return Ok((std::ptr::null_mut(), Vec::new(), 0));
         }
-        let mut bytes = vec![0u8; needed];
+        let mut aligned = vec![0u64; needed.div_ceil(8)];
         let mut block2: *mut core::ffi::c_void = std::ptr::null_mut();
-        // SAFETY: bytes has `needed` writable bytes; block2 is a valid slot.
+        // SAFETY: `aligned` has `needed` writable bytes and 8-byte alignment for
+        // `AudioBufferList`; `block2` is a valid out-slot.
         let status = unsafe {
             CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
                 sbuf,
                 std::ptr::null_mut(),
-                bytes.as_mut_ptr() as *mut core::ffi::c_void,
+                aligned.as_mut_ptr().cast::<core::ffi::c_void>(),
                 needed,
                 std::ptr::null(),
                 std::ptr::null(),
@@ -1030,19 +1123,9 @@ mod macos {
                 // SAFETY: valid reference.
                 unsafe { cf_release(block2) };
             }
-            if !block.is_null() {
-                // SAFETY: valid reference.
-                unsafe { cf_release(block) };
-            }
-            return Ok((std::ptr::null_mut(), Vec::new()));
+            return Ok((std::ptr::null_mut(), Vec::new(), 0));
         }
-        // Return the second retained block (first one was a size query with a
-        // null buffer, which does not retain), prefer block2.
-        if !block2.is_null() {
-            Ok((block2, bytes))
-        } else {
-            Ok((block, bytes))
-        }
+        Ok((block2, aligned, needed))
     }
 
     // SAFETY: `ptr` is null or a valid CF reference to release.
@@ -1054,7 +1137,17 @@ mod macos {
         unsafe { CFRelease(ptr) }
     }
 
-    fn append_audio_bytes(bytes: &[u8], out: &mut Vec<i16>) -> Result<(), VideoError> {
+    fn append_audio_bytes(
+        words: &[u64],
+        byte_len: usize,
+        out: &mut Vec<i16>,
+    ) -> Result<(), VideoError> {
+        if byte_len > words.len().saturating_mul(8) {
+            return Err(VideoError("audio list length mismatch".to_string()));
+        }
+        // SAFETY: `words` contains at least `byte_len` readable bytes.
+        let bytes: &[u8] =
+            unsafe { std::slice::from_raw_parts(words.as_ptr().cast::<u8>(), byte_len) };
         // AudioBufferList: u32 mNumberBuffers at 0, buffers start at offset 8
         // (4-byte count + 4-byte padding for 8-byte alignment on 64-bit).
         // Each AudioBuffer: {u32 channels, u32 byte_size, *data} = 16 bytes.
@@ -1118,15 +1211,11 @@ mod macos {
         if asbdesc.is_null() {
             return (0, 0);
         }
-        // SAFETY: asbdesc is a valid AudioStreamBasicDescription; sample rate at
-        // offset 0, channels-per-frame at 28.
-        let bytes: &[u8] = unsafe { std::slice::from_raw_parts(asbdesc as *const u8, 44) };
-        let mut rate_bytes = [0u8; 8];
-        rate_bytes.copy_from_slice(&bytes[0..8]);
-        let rate_f = f64::from_le_bytes(rate_bytes);
-        let mut ch_bytes = [0u8; 4];
-        ch_bytes.copy_from_slice(&bytes[28..32]);
-        let channels = u32::from_le_bytes(ch_bytes);
+        // SAFETY: `asbdesc` is non-null and points to a valid
+        // `AudioStreamBasicDescription` owned by `desc` for this call.
+        let asbd = unsafe { &*asbdesc };
+        let rate_f = asbd.mSampleRate;
+        let channels = asbd.mChannelsPerFrame;
         let rate = if rate_f.is_finite() && rate_f > 0.0 && rate_f < 1_000_000.0 {
             rate_f as u32
         } else {
@@ -2405,6 +2494,10 @@ pub mod mp4 {
                             Some(&attributes),
                         )
                     };
+                    // SAFETY: the writer and video input are live.
+                    if !unsafe { writer.canAddInput(&video_input) } {
+                        return Err(VideoError("cannot add video input to writer".to_string()));
+                    }
                     // SAFETY: the writer is live and accepts an H.264 video input.
                     unsafe { writer.addInput(&video_input) };
 
@@ -2429,6 +2522,12 @@ pub mod mp4 {
                             // non-realtime as the plan requires.
                             // SAFETY: a pure setter on a live input.
                             unsafe { input.setExpectsMediaDataInRealTime(true) };
+                            // SAFETY: the writer and audio input are live.
+                            if !unsafe { writer.canAddInput(&input) } {
+                                return Err(VideoError(
+                                    "cannot add audio input to writer".to_string(),
+                                ));
+                            }
                             // SAFETY: the writer is live and accepts an AAC audio input.
                             unsafe { writer.addInput(&input) };
                             let format = audio_format_description(audio)?;
@@ -3247,6 +3346,84 @@ mod macos_tests {
                 .expect("write frame");
         }
         assert!(!path.exists(), "cancelled output must not leave a file");
+    }
+
+    #[test]
+    fn m52_b11_audio_format_and_aligned_buffer_decode_succeeds() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("audio-aligned.mp4");
+        let width = 64;
+        let height = 64;
+        let fps = 30;
+        let rate = 48_000;
+        let mut writer = Mp4Writer::create(
+            &path,
+            Mp4Settings {
+                width,
+                height,
+                fps,
+                audio: Some(AudioSettings {
+                    sample_rate: rate,
+                    channels: 2,
+                }),
+                video_bitrate_bps: 0,
+            },
+        )
+        .expect("create writer");
+        let audio = sine_samples(rate as usize / 2, rate);
+        let audio_block = rate as usize / 10 * 2;
+        let frame = solid_rgba(width, height, [40, 120, 200]);
+        for i in 0..(fps / 2) {
+            if i % 3 == 0 {
+                let block = usize::try_from(i / 3).expect("block index");
+                let start = block * audio_block;
+                writer
+                    .write_audio(&audio[start..start + audio_block], block as u64 * 100)
+                    .expect("write audio");
+            }
+            let pts_ms = u64::from(i) * 1000 / u64::from(fps);
+            writer.write_frame(&frame, pts_ms).expect("write frame");
+        }
+        writer.finish().expect("finish");
+
+        let pcm = VideoFile::decode_audio(&path)
+            .expect("decode audio")
+            .expect("clip has audio");
+        assert_eq!(pcm.sample_rate, rate);
+        assert_eq!(pcm.channels, 2);
+        assert!(!pcm.samples.is_empty(), "decoded PCM should be non-empty");
+    }
+
+    #[test]
+    fn m52_b11_truncated_and_corrupt_mp4_returns_err_without_abort() {
+        let dir = tempfile::tempdir().expect("tempdir");
+
+        // Valid ftyp header followed by a corrupted/empty moov box.
+        let corrupt_moov = dir.path().join("corrupt-moov.mp4");
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(&20u32.to_be_bytes());
+        bytes.extend_from_slice(b"ftypisom");
+        bytes.extend_from_slice(&0u32.to_be_bytes());
+        bytes.extend_from_slice(b"isom");
+        bytes.extend_from_slice(&8u32.to_be_bytes());
+        bytes.extend_from_slice(b"moov");
+        std::fs::write(&corrupt_moov, &bytes).expect("write corrupt moov");
+        assert!(VideoFile::open(&corrupt_moov).is_err());
+        assert!(matches!(
+            VideoFile::decode_audio(&corrupt_moov),
+            Ok(None) | Err(_)
+        ));
+
+        // Truncated real MP4 (just past ftyp, mid-moov/mdat).
+        let real = std::fs::read(intro_path()).expect("read intro.mp4");
+        let trunc = dir.path().join("truncated.mp4");
+        let cut = (real.len() / 8).clamp(32, 256);
+        std::fs::write(&trunc, &real[..cut]).expect("write truncated");
+        if let Ok(mut vf) = VideoFile::open(&trunc) {
+            let _ = vf.seek(0);
+            let _ = vf.next_frame();
+        }
+        let _ = VideoFile::decode_audio(&trunc);
     }
 }
 
