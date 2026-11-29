@@ -269,6 +269,11 @@ struct EditorApp {
     project_open_tx: std::sync::mpsc::Sender<(String, Vec<u8>)>,
     #[cfg(target_arch = "wasm32")]
     project_open_rx: std::sync::mpsc::Receiver<(String, Vec<u8>)>,
+    /// Chosen `.pptx` bytes from File -> Import PowerPoint (already guarded for unsaved work).
+    #[cfg(target_arch = "wasm32")]
+    pptx_import_tx: std::sync::mpsc::Sender<(String, Vec<u8>)>,
+    #[cfg(target_arch = "wasm32")]
+    pptx_import_rx: std::sync::mpsc::Receiver<(String, Vec<u8>)>,
     /// Unsaved-changes guard and pending action for the web editor.
     #[cfg(target_arch = "wasm32")]
     web_unsaved: web_state::WebUnsavedState,
@@ -3480,6 +3485,14 @@ impl EditorApp {
                 self.open_web_project_bytes(&name, &bytes);
             }
 
+            while let Ok((name, bytes)) = self.pptx_import_rx.try_recv() {
+                let title = std::path::Path::new(&name)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("Imported course");
+                self.finish_import_pptx(&bytes, title);
+            }
+
             while let Ok((name, bytes)) = self.document_rx.try_recv() {
                 self.apply_document_file(&name, &bytes);
             }
@@ -4087,6 +4100,7 @@ fn main() {
         let (background_audio_tx, background_audio_rx) = std::sync::mpsc::channel();
         let (document_tx, document_rx) = std::sync::mpsc::channel();
         let (project_open_tx, project_open_rx) = std::sync::mpsc::channel();
+        let (pptx_import_tx, pptx_import_rx) = std::sync::mpsc::channel();
         let web_unsaved = web_state::WebUnsavedState::new(editor.session.revision);
         if let Err(e) = eframe::WebRunner::new()
             .start(
@@ -4110,6 +4124,8 @@ fn main() {
                         document_rx,
                         project_open_tx,
                         project_open_rx,
+                        pptx_import_tx,
+                        pptx_import_rx,
                         web_unsaved,
                         web_publish: None,
                     }))
@@ -4235,7 +4251,7 @@ impl EditorApp {
                 self.web_unsaved.reset_for_new(self.editor.session.revision);
             }
             web_state::WebPendingAction::ImportPptx => {
-                let tx = self.import_tx.clone();
+                let tx = self.pptx_import_tx.clone();
                 let ctx = ctx.clone();
                 wasm_bindgen_futures::spawn_local(async move {
                     let file = rfd::AsyncFileDialog::new()

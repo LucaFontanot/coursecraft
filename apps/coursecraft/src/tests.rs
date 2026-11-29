@@ -2119,8 +2119,20 @@ fn m53_b29_web_unsaved_drop_ccraft_and_pptx() {
             None
         );
         assert_eq!(state.take_pending(), Some(action));
-        assert_eq!(state.take_pending_drop(), Some((name.to_owned(), payload)));
+        assert_eq!(
+            state.take_pending_drop(),
+            Some((name.to_owned(), payload.clone()))
+        );
         assert_eq!(state.pending, None);
+        assert_eq!(state.pending_drop, None);
+
+        // Replacing a buffered drop with a non-drop action drops the buffered bytes.
+        assert_eq!(
+            state.request_dropped_or_run(action, name.to_owned(), payload, 2),
+            None
+        );
+        assert_eq!(state.request_or_run(WebPendingAction::New, 2), None);
+        assert_eq!(state.pending, Some(WebPendingAction::New));
         assert_eq!(state.pending_drop, None);
     }
 }

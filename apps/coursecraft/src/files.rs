@@ -361,9 +361,14 @@ fn create_unique_temp(path: &Path) -> std::io::Result<(PathBuf, std::fs::File)> 
         {
             Ok(file) => return Ok((tmp, file)),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
-            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem
+                ) =>
+            {
                 return Err(std::io::Error::new(
-                    std::io::ErrorKind::PermissionDenied,
+                    e.kind(),
                     "This folder is read-only or doesn't allow saving here.",
                 ));
             }
@@ -382,8 +387,8 @@ pub(crate) fn write_atomic_stream_with(
     verify: Option<&Verify<'_>>,
     hooks: &Hooks<'_>,
 ) -> std::io::Result<()> {
-    let (tmp, mut file) = create_unique_temp(path)?;
-    let result = write_and_swap(path, &tmp, &mut file, write_file, verify, hooks);
+    let (tmp, file) = create_unique_temp(path)?;
+    let result = write_and_swap(path, &tmp, file, write_file, verify, hooks);
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
@@ -393,13 +398,14 @@ pub(crate) fn write_atomic_stream_with(
 fn write_and_swap(
     path: &Path,
     tmp: &Path,
-    file: &mut std::fs::File,
+    mut file: std::fs::File,
     write_file: &mut dyn FnMut(&mut std::fs::File) -> std::io::Result<()>,
     verify: Option<&Verify<'_>>,
     hooks: &Hooks<'_>,
 ) -> std::io::Result<()> {
-    write_file(file)?;
+    write_file(&mut file)?;
     file.sync_all()?;
+    drop(file);
     (hooks.after_write)(tmp)?;
     if let Some(check) = verify {
         check(tmp).map_err(|msg| {
@@ -488,9 +494,16 @@ pub fn remove_stale_temps(path: &Path) {
         let Some(file_name) = file_name.to_str() else {
             continue;
         };
-        let Some(pid) = file_name
-            .strip_prefix(&prefix)
-            .and_then(|rest| rest.parse::<u32>().ok())
+        let Some(pid) =
+            file_name
+                .strip_prefix(&prefix)
+                .and_then(|rest| match rest.split_once('-') {
+                    Some((pid_part, seq_part)) if seq_part.parse::<u64>().is_ok() => {
+                        pid_part.parse::<u32>().ok()
+                    }
+                    Some(_) => None,
+                    None => rest.parse::<u32>().ok(),
+                })
         else {
             continue;
         };

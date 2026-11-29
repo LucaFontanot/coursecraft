@@ -89,6 +89,7 @@ impl WebUnsavedState {
         revision: u64,
     ) -> Option<WebPendingAction> {
         if self.is_dirty(revision) {
+            self.pending_drop = None;
             self.pending = Some(action);
             None
         } else {

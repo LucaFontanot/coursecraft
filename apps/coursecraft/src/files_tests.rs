@@ -1173,3 +1173,25 @@ fn m53_b49_save_does_not_follow_temp_symlink() {
     assert_eq!(std::fs::read(&victim).unwrap(), b"untouched");
     assert_eq!(std::fs::read(&target).unwrap(), b"saved");
 }
+
+#[test]
+fn m53_b49_remove_stale_temps_cleans_sequenced_temp_files() {
+    let dir = scratch_dir("m53-b49-stale-seq");
+    let target = dir.join("p.ccraft");
+    std::fs::write(&target, b"ok").unwrap();
+
+    let dead_seq = dir.join("p.ccraft.tmp-999999999-42");
+    let non_numeric = dir.join("p.ccraft.tmp-999999999-notes");
+    let live_seq = dir.join(format!("p.ccraft.tmp-{}-7", std::process::id()));
+    std::fs::write(&dead_seq, b"half").unwrap();
+    std::fs::write(&non_numeric, b"keep").unwrap();
+    std::fs::write(&live_seq, b"live").unwrap();
+
+    remove_stale_temps(&target);
+    assert!(!dead_seq.exists(), "dead sequenced temp must be removed");
+    assert!(
+        non_numeric.exists(),
+        "non-numeric suffix must be left alone"
+    );
+    assert!(live_seq.exists(), "live sequenced temp must stay");
+}
