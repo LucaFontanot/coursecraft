@@ -2,30 +2,41 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.7.0
+
+Find out why a trigger didn't run, catch broken course logic before learners do, and test how a course talks to an LMS without uploading it anywhere. Also Command Search, live previews when you point at a theme or layout, and a true portable mode for the Windows zip.
+
+**See why things happen**
+- Preview has a new "Why?" panel (F4). Click something and it tells you in plain words which triggers ran and which didn't, and why: a condition was false, the object was hidden, a layer was blocking clicks, and so on. Each line links straight to the trigger in the editor, and Preview stays open.
+- Check Course now catches common trigger mistakes (Logic Guard): a trigger placed after a jump so it never runs, a layer nothing ever shows, a layer you can't close, a variable nothing changes, a slide no one can reach, and a key a button already uses. Some come with a one-click fix that you can undo. The Publish dialog lists these warnings too.
+
+**Test the LMS side before you upload**
+- Preview has a new "LMS" panel (F6). It shows what an LMS would see as you click through: completion, pass or fail, score, where the learner is, how full the resume data is, and the answers sent. It works for SCORM 1.2, SCORM 2004, cmi5 and xAPI. **Close and reopen** checks that the learner comes back where they left off.
+- **Test course** in the Publish dialog plays the course for you (Course Autopilot). It tries passing, failing and coming back later, and draws from question banks, then reports anything that would break in an LMS and links to any slide where it got stuck. The same check runs from the command line (`coursecraft-cli prove`) and for AI agents (the MCP `prove` tool).
 
 **Editor**
-- Added Course Autopilot (**Test course** in the Publish dialog, `coursecraft-cli prove`, and MCP `prove`) to automatically verify pass, fail, resume, and question-bank draws against the selected LMS standard, showing peak resume-data size, LMS rule issues, manual-test notes, and clickable links to any stuck slide.
-- Added a hidden-by-default "LMS" test panel (`F6`) in Preview to watch live completion, result, score, location, resume-data size, reported answers, LMS rule problems, and raw calls across SCORM 1.2, SCORM 2004, cmi5, and xAPI, with a **Close and reopen** resume check.
-- Added Logic Guard warnings in Check Course and Publish pre-flight, with safe one-click undoable fixes for trigger order, hidden layers, and blocked base-slide clicks.
-- Added a hidden-by-default "Why?" panel (`F4`) in Preview that explains in plain words why each click or input ran or skipped triggers, with clickable links back to the trigger in the editor while keeping Preview open.
-- Added live hover previews on the slide for Themes, Theme fonts, Text styles, Slide layouts, and Transitions (with a 150 ms settle delay, reduced-motion / Lite profile support, and a "Preview choices on hover" setting in Preferences).
-- Added Command Search (`Ctrl+K` / `Cmd+K` and a Search button on the ribbon tab strip) to quickly find and run actions, jump to slides, select objects on the current slide, open panels, or toggle view settings, with recently used actions persisted in preferences and listed in Keyboard Shortcuts.
-- Single-object resize dragging now snaps only the moving edge(s) without drifting the fixed anchor edge, and locked objects show a high-contrast white lock icon on their selection badge.
-- Quick Access Toolbar Undo and Redo tooltips now name the step and explain when nothing is available to undo or redo; first-run coach marks are localized with updated ribbon copy and handle closed panels safely.
-- Polished editor copy and dialogs: renamed timer "Valign" to "Vertical align", removed the trailing colon from "Base slide", kept "Custom" slide size in Preferences from altering dimensions by 1 px, updated the Start page file-open tooltip, and localized the Keyboard Shortcuts dialog with all canvas and timeline shortcuts.
-- Fixed trigger, state, variable, and Course Map issues: Course Map now ignores disabled triggers and detects isolated slide loops as unreachable; the Triggers panel preserves execution order with working Up/Down reordering, truncated-row tooltips, slide/scene titles, cue names, layer empty-state copy, dynamic True/False labels, filtered media/marker pickers, and `Timer.<id>.Remaining` in variable pickers; renaming or deleting an interactive group member's state updates and protects group-level references; variable creation validates names without wiping invalid input; and Check Course trigger links open the Triggers tab.
-- Polished content and media authoring: right-clicking a timeline cue now opens a Jump/Rename/Delete context menu with confirmation when triggers depend on it; Record Narration stops preview playback on Re-record and reuses the encoded WAV; "Reset to style" clears inline text overrides while keeping links; AI Captions no longer mentions ElevenLabs, AI Speech offers Regenerate when audio is ready, and variable warnings ignore percentages like `50%/50%`; Markdown outline imports use real bullet paragraphs; and the Media Library keeps thumbnail aspect ratios, recognizes `.ttc`/`.otc` fonts, and lengthens base slides to fit inserted audio or video in one undo step.
+- Command Search (Ctrl+K, or Cmd+K on a Mac, or the Search button next to the ribbon tabs) finds any action, slide, object or panel by name.
+- Point at a theme, theme font, text style, slide layout or transition and the slide shows it straight away. Turn this off in Preferences ("Preview choices on hover").
+- Resizing one object no longer nudges the side you aren't dragging, and locked objects show a clearer lock.
+- Undo and Redo tooltips say what they will undo or redo.
+- The Triggers panel keeps triggers in the order they run, and Up and Down move them. Course Map ignores turned-off triggers and spots slides only reachable from each other.
+- Renaming or deleting a state used by a group updates the group's triggers.
+- Right-click a cue on the timeline to jump to it, rename it or delete it.
+- Many smaller fixes to wording, Record Narration, text styles, AI Speech, outline import and the Media Library.
 
 **Player**
-- `Space` now toggles Play/Pause when no control has visible keyboard focus (while still deferring to focused controls, text fields, drawers, lightboxes, and `space` key triggers), and active captions remain visible while media is paused.
-- Screen readers no longer hear "not pressed" on Play/Pause, glossary definitions and answer-review marks are preserved in `aria-description`, and selectable buttons expose `aria-pressed`.
-- When restart is enabled, the course-complete card now shows a reachable "Start over" button (also activatable via `Enter`, `Space`, and screen readers), light and dark brand accents maintain legible contrast across player chrome, and the web player boot ground matches `#0E0E10` with no `#202124` flash.
+- Space plays and pauses when nothing else has keyboard focus, and captions stay on screen while paused.
+- The end-of-course card shows a "Start over" button when restart is turned on.
+- Screen reader fixes for Play/Pause, glossary terms and answer review.
+- No grey flash while the web player loads.
 
 **Quizzes and publishing**
-- Results slides can now be inserted in courses whose questions live only in a drawn question bank, and new Results slides use the read-only `%Quiz.PassingPercent%` built-in variable instead of a hardcoded percentage so changes in Course Settings stay in sync.
-- Published xAPI statements, `cmi5.xml`, and `tincan.xml` manifests now carry the course language (`course.language`) instead of hardcoding `en-US` (falling back to `en-US` when unset).
-- Disabled Submit triggers no longer hide the Question panel's missing-Submit warning, Check Course shows readable slide/object titles instead of raw JSON pointers and internal command IDs, contrast checks now cover all question types, and the AI Translate dialog reflects bundled Latin, Greek, and Cyrillic font coverage.
+- Results slides now work in courses whose questions all come from a question bank, and they follow the passing score set in Course Settings.
+- xAPI and cmi5 courses report the course's language instead of always English (US).
+- Check Course shows slide and object names instead of internal codes.
+
+**Downloads**
+- Windows: the portable zip now runs in true portable mode. Unzip it and run CourseCraft: your settings, recent files and autosaves stay in a `CourseCraftData` folder next to it, so you can carry it on a USB stick. To update, unzip the new version over the old folder. The installer is unchanged.
 
 ## 0.6.7
 
