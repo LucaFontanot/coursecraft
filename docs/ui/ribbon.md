@@ -26,6 +26,7 @@
 | 8 | **AI** | always; CourseCraft's own tab |
 | 9 | **Help** | always |
 | 10+ | contextual | see [contextual-tabs.md](contextual-tabs.md) |
+| right | **Search** button (`Ctrl+K`) | always; right-aligned pill at the end of the tab strip (`tab_strip_search_button`), shrinking to icon-only or hiding when the strip is narrow so it never overlaps tabs |
 
 In the Course Map, Insert, Transitions and Animations stay in the strip but every control in them is
 disabled with the tooltip `Open a slide first`. (This keeps the strip from jumping.)
@@ -117,7 +118,7 @@ Shown when the Course Map view tab is active.
 | | Start Section | T | `course.update` `{start_scene}` (new field) | ⛔ | the course model has no start-section field yet; the course starts at the first slide. Needs the field, a flag in the map and a runtime rule in `triggers.md` |
 | | Question Banks | LS | `bank.create`, `ui:banks.manage` | ✅ | ▾ New Question Bank, Manage Banks…, Import Questions from CSV… |
 | Slide | New Slide | LS | `slide.add`, `slide.add_from_layout`, `template.add_slide` | 🟡 | ▾ menu below |
-| | Apply Layout | SS | `slide.set_master` | ✅ | |
+| | Apply Layout | SS | `slide.set_master` | ✅ | hovering a layout previews it live on the slide |
 | | Reset | S | `slide.set_master` (reapply) | ⛔ | reset placeholders to the layout |
 | | Duplicate | S | `slide.duplicate` | ✅ | |
 | | Record Screen | LS | — | 🚫 | Not planned (patent watch list: Assima) |
@@ -149,10 +150,10 @@ Shown when the Course Map view tab is active.
 | | Format Painter | S | `ui:formatPainter` | ✅ | double-click keeps it on |
 | | Select All | S | `ui:edit.selectAll` | ✅ | from Edit › Select All |
 | Slide | New Slide | LS | as Course Map | ✅ | |
-| | Apply Layout | SS | `slide.set_master` | ✅ | |
+| | Apply Layout | SS | `slide.set_master` | ✅ | hovering a layout previews it live on the slide |
 | | Focus Order | S | `ui:focusOrder` | ✅ | Focus Order window (`focus_order.rs`): grouped by layer (base first, each layer a section; reorder inside a section only), drag, reset; OK sets `focus_order` 1..n in one undo step; closes when the slide or course changes under it. Lists only keyboard-focusable objects: the player reads text and pictures to a screen reader in drawing order, so a reading-order list for them is a feature gap |
 | | Duplicate | S | `slide.duplicate` | ✅ | |
-| Font ↘ | Text Styles | LS | `text_style.apply`, `text_style.create` | ✅ | ▾ course styles, New Style from Selection, Manage Styles… |
+| Font ↘ | Text Styles | LS | `text_style.apply`, `text_style.create` | ✅ | ▾ course styles (hovering previews on selected text objects), New Style from Selection, Manage Styles… |
 | | Font family | C | `text.style_range` `{font}` | ✅ | ▾ the inspector's font picker (`font_picker::show_font_list`): search, the course's fonts, recent and installed fonts, Add font… |
 | | Font size | C | `text.style_range` `{size}` | ✅ | ▾ 8–96 |
 | | Grow Font / Shrink Font | S | `text.style_range` `{size}` | ✅ | next size in the list |
@@ -244,9 +245,9 @@ Shown when the Course Map view tab is active.
 | Group | Control | Kind | Action | Status | Notes |
 |---|---|---|---|---|---|
 | Setup | Slide Size | L | `course.set_slide_size` | ✅ | `slide_size_dialog.rs`. In the code: Colors and Fonts open the theme window; Background Styles waits for ribbon wiring (↘ opens the Slide inspector) |
-| Themes | theme gallery | G | `course.set_theme` | ✅ | `ribbon/gallery.rs`: eight built-in themes of our own (accent, background, text), ▾ shows them all, the current one is marked; Colors and Fonts open the theme window (`theme_dialog.rs`) |
+| Themes | theme gallery | G | `course.set_theme` | ✅ | `ribbon/gallery.rs`: eight built-in themes of our own (accent, background, text), ▾ shows them all, the current one is marked, and hovering a tile previews it live on the slide; Colors and Fonts open the theme window (`theme_dialog.rs`) |
 | Theme options | Colors | SS | `theme.set_palette` | ✅ | ▾ palettes, Create New Theme Colors… (`theme.set_palette_color`) |
-| | Fonts | SS | `UiAction::ThemeFonts` → `course.set_theme` `{font, heading_font}` | ✅ | the main button opens the Create New Theme Fonts window (heading and body fonts) directly; ▾ lists font pairs (heading / body) and Create New Theme Fonts… |
+| | Fonts | SS | `UiAction::ThemeFonts` → `course.set_theme` `{font, heading_font}` | ✅ | the main button opens the Create New Theme Fonts window (heading and body fonts) directly; ▾ lists font pairs (heading / body, with live hover preview on the slide) and Create New Theme Fonts… |
 | Background ↘ | Background Styles | SS | `slide.set_background` | ✅ | |
 | | Hide Background Graphics | K | `slide.update` `{hide_master_graphics}` | ⛔ | |
 | Publish | Preview | LS | | ✅ | |
@@ -255,7 +256,7 @@ Shown when the Course Map view tab is active.
 
 | Group | Control | Kind | Action | Status |
 |---|---|---|---|---|
-| Transition to This Slide ↘ | transition gallery | G | `slide.set_transition` | ✅ (`ribbon/gallery.rs`: None plus the 15 transitions of the registry: Fade, Fade through black, Push, Cover, Uncover, Reveal, Wipe, Split, Zoom, Shape, Clock, Dissolve, Random bars, Blinds, Checkerboard; each tile draws its own sample (old slide grey, new slide accent) and plays on hover; a pick keeps the options the new transition also takes; ↘ opens the Slide inspector) |
+| Transition to This Slide ↘ | transition gallery | G | `slide.set_transition` | ✅ (`ribbon/gallery.rs`: None plus the 15 transitions of the registry: Fade, Fade through black, Push, Cover, Uncover, Reveal, Wipe, Split, Zoom, Shape, Clock, Dissolve, Random bars, Blinds, Checkerboard; each tile draws its own sample (old slide grey, new slide accent) and plays on hover, and hovering a tile previews the full-size transition on the slide; a pick keeps the options the new transition also takes; ↘ opens the Slide inspector) |
 | | Effect Options | LS | `slide.set_transition` `{from, orientation, inout, shape, spokes}` | ✅ ▾ built from the registry like the animation menus: a compass of eight arrows for the moving and wiping transitions, rows with icons for orientation, in/out, shape and spokes; off for a transition without options |
 | Timing | Duration | N | `slide.set_transition` `{duration_ms}` | ✅ seconds, one undo step |
 | | Apply To All | S | `slide.set_transition_all` | ✅ every slide of every scene, one undo step |

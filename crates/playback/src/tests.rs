@@ -902,3 +902,18 @@ fn mime_type_ignores_the_case_of_the_extension() {
     assert_eq!(mime_for_src("a.Wav"), "audio/wav");
     assert_eq!(mime_for_src("a.txt"), "application/octet-stream");
 }
+
+#[test]
+fn m50_s3_null_backend_preserves_position_while_paused() {
+    let mut backend = NullBackend::new();
+    let bytes: std::sync::Arc<[u8]> = std::sync::Arc::from([]);
+    backend.play("aud1", "media/a.mp3", MediaKind::Audio, bytes.clone());
+    backend.set_position_ms("aud1", 1250);
+    assert_eq!(backend.position_ms("aud1"), Some(1250));
+    backend.pause("aud1");
+    assert_eq!(backend.position_ms("aud1"), Some(1250));
+    backend.play("aud1", "media/a.mp3", MediaKind::Audio, bytes);
+    assert_eq!(backend.position_ms("aud1"), Some(1250));
+    backend.stop("aud1");
+    assert_eq!(backend.position_ms("aud1"), None);
+}

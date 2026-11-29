@@ -90,6 +90,37 @@ pub struct CourseMap {
 /// Every way a slide can lead to another, in course order.
 #[must_use]
 pub fn course_map(course: &Course) -> CourseMap {
+    let (play_ids, edges) = build_map_edges(course);
+    let unreachable = unreachable_from_edges(course, &play_ids, &edges);
+
+    let scenes = course
+        .scenes
+        .iter()
+        .map(|scene| MapScene {
+            id: scene.id.clone(),
+            title: scene.title.clone(),
+            slides: scene
+                .slides
+                .iter()
+                .map(|slide| MapSlide {
+                    id: slide.id.clone(),
+                    title: slide.title.clone(),
+                    unreachable: unreachable.contains(&slide.id),
+                })
+                .collect(),
+        })
+        .collect();
+
+    CourseMap { scenes, edges }
+}
+
+/// Slide ids in `course.scenes` that cannot be reached from the start slide.
+pub(crate) fn unreachable_slide_ids(course: &Course) -> std::collections::HashSet<String> {
+    let (play_ids, edges) = build_map_edges(course);
+    unreachable_from_edges(course, &play_ids, &edges)
+}
+
+fn build_map_edges(course: &Course) -> (Vec<String>, Vec<MapEdge>) {
     let play_ids: Vec<String> = course.slides().map(|slide| slide.id.clone()).collect();
     let mut edges: Vec<MapEdge> = Vec::new();
 
@@ -115,6 +146,9 @@ pub fn course_map(course: &Course) -> CourseMap {
             .collect();
         for (layer_id, triggers) in owners {
             for trigger in triggers {
+                if trigger.disabled {
+                    continue;
+                }
                 let via = edge_via(
                     layer_id,
                     correct_layer.as_deref(),
@@ -201,40 +235,51 @@ pub fn course_map(course: &Course) -> CourseMap {
         }
     }
 
-    // Reachability: an entry slide (first, or `start_slide`) is reachable
-    // even with no incoming edge.
-    let incoming: std::collections::HashSet<&str> =
-        edges.iter().map(|edge| edge.to.as_str()).collect();
-    let mut entry: std::collections::HashSet<&str> = std::collections::HashSet::new();
-    if let Some(first) = play_ids.first() {
-        entry.insert(first.as_str());
+    (play_ids, edges)
+}
+
+/// Reachability: BFS from entry slides (first, or `start_slide`) over
+/// outgoing edges so isolated loops are still marked unreachable.
+fn unreachable_from_edges(
+    course: &Course,
+    play_ids: &[String],
+    edges: &[MapEdge],
+) -> std::collections::HashSet<String> {
+    let mut adjacency: std::collections::HashMap<&str, Vec<&str>> =
+        std::collections::HashMap::new();
+    for edge in edges {
+        adjacency
+            .entry(edge.from.as_str())
+            .or_default()
+            .push(edge.to.as_str());
+    }
+    let mut reachable: std::collections::HashSet<&str> = std::collections::HashSet::new();
+    let mut queue: std::collections::VecDeque<&str> = std::collections::VecDeque::new();
+    if let Some(first) = play_ids.first()
+        && reachable.insert(first.as_str())
+    {
+        queue.push_back(first.as_str());
     }
     if let Some(start) = course.start_slide.as_deref()
         && course.play_slide(start).is_some()
+        && reachable.insert(start)
     {
-        entry.insert(start);
+        queue.push_back(start);
     }
-    let unreachable = |id: &str| !incoming.contains(id) && !entry.contains(id);
-
-    let scenes = course
-        .scenes
+    while let Some(id) = queue.pop_front() {
+        if let Some(neighbors) = adjacency.get(id) {
+            for &next in neighbors {
+                if reachable.insert(next) {
+                    queue.push_back(next);
+                }
+            }
+        }
+    }
+    play_ids
         .iter()
-        .map(|scene| MapScene {
-            id: scene.id.clone(),
-            title: scene.title.clone(),
-            slides: scene
-                .slides
-                .iter()
-                .map(|slide| MapSlide {
-                    id: slide.id.clone(),
-                    title: slide.title.clone(),
-                    unreachable: unreachable(&slide.id),
-                })
-                .collect(),
-        })
-        .collect();
-
-    CourseMap { scenes, edges }
+        .filter(|id| !reachable.contains(id.as_str()))
+        .cloned()
+        .collect()
 }
 
 /// Resolve a `jump_to_slide` target to a play slide id, in course order.
@@ -659,7 +704,7 @@ mod tests {
         let map = course_map(&c);
         let flags: Vec<bool> = map.scenes[0].slides.iter().map(|s| s.unreachable).collect();
         assert_eq!(flags, vec![false, false, true]);
-        // A self jump reaches its slide.
+        // A self jump does not reach an isolated slide from entry.
         if let Some(slide) = c.scenes[0].slides.get_mut(2) {
             slide.triggers.push(Trigger {
                 when: Event::TimelineStarts { layer: None },
@@ -672,7 +717,93 @@ mod tests {
         }
         let map = course_map(&c);
         let flags: Vec<bool> = map.scenes[0].slides.iter().map(|s| s.unreachable).collect();
+        assert_eq!(flags, vec![false, false, true]);
+        // A jump from reachable s2 reaches s3.
+        if let Some(slide) = c.scenes[0].slides.get_mut(1) {
+            slide.triggers.push(Trigger {
+                when: Event::TimelineStarts { layer: None },
+                condition: None,
+                action: Action::JumpToSlide {
+                    target: SlideTarget::Id("s3".to_owned()),
+                },
+                disabled: false,
+            });
+        }
+        let map = course_map(&c);
+        let flags: Vec<bool> = map.scenes[0].slides.iter().map(|s| s.unreachable).collect();
         assert_eq!(flags, vec![false, false, false]);
+    }
+
+    #[test]
+    fn m50_s2_disabled_trigger_draws_no_edge_and_leaves_target_unreachable() {
+        let mut c = course(
+            r##"{
+            "schema_version": 1, "id": "map_disabled", "title": "Map",
+            "slide_size": { "w": 1280, "h": 720 },
+            "player": { "show_nav": false, "show_menu": true, "show_seekbar": true },
+            "scenes": [{ "id": "sc1", "title": "Scene 1", "slides": [
+              { "id": "s1", "title": "One", "duration_ms": 5000 },
+              { "id": "s2", "title": "Two", "duration_ms": 5000 }
+            ] }]
+        }"##,
+        );
+        if let Some(slide) = c.scenes[0].slides.get_mut(0) {
+            slide.triggers.push(Trigger {
+                when: Event::TimelineStarts { layer: None },
+                condition: None,
+                action: Action::JumpToSlide {
+                    target: SlideTarget::Id("s2".to_owned()),
+                },
+                disabled: true,
+            });
+        }
+        let map = course_map(&c);
+        assert!(map.edges.is_empty(), "disabled trigger must draw no edge");
+        let flags: Vec<bool> = map.scenes[0].slides.iter().map(|s| s.unreachable).collect();
+        assert_eq!(flags, vec![false, true]);
+    }
+
+    #[test]
+    fn m50_s2_isolated_two_slide_loop_is_unreachable() {
+        let mut c = course(
+            r##"{
+            "schema_version": 1, "id": "map_loop", "title": "Map",
+            "slide_size": { "w": 1280, "h": 720 },
+            "player": { "show_nav": false, "show_menu": true, "show_seekbar": true },
+            "scenes": [{ "id": "sc1", "title": "Scene 1", "slides": [
+              { "id": "s1", "title": "One", "duration_ms": 5000 },
+              { "id": "s2", "title": "Two", "duration_ms": 5000 },
+              { "id": "s3", "title": "Three", "duration_ms": 5000 }
+            ] }]
+        }"##,
+        );
+        if let Some(slide) = c.scenes[0].slides.get_mut(1) {
+            slide.triggers.push(Trigger {
+                when: Event::TimelineStarts { layer: None },
+                condition: None,
+                action: Action::JumpToSlide {
+                    target: SlideTarget::Id("s3".to_owned()),
+                },
+                disabled: false,
+            });
+        }
+        if let Some(slide) = c.scenes[0].slides.get_mut(2) {
+            slide.triggers.push(Trigger {
+                when: Event::TimelineStarts { layer: None },
+                condition: None,
+                action: Action::JumpToSlide {
+                    target: SlideTarget::Id("s2".to_owned()),
+                },
+                disabled: false,
+            });
+        }
+        let map = course_map(&c);
+        let flags: Vec<bool> = map.scenes[0].slides.iter().map(|s| s.unreachable).collect();
+        assert_eq!(
+            flags,
+            vec![false, true, true],
+            "isolated s2 <-> s3 loop must be marked unreachable"
+        );
     }
 
     #[test]

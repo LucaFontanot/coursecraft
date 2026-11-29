@@ -395,6 +395,7 @@ fn build_package_entries(
                 title: course.title.clone(),
                 mastery_score,
                 move_on,
+                language: course.language.clone(),
             };
             let (path, xml) = match flavor {
                 Flavor::Cmi5 => ("cmi5.xml", cmi5_xml(&spec)),

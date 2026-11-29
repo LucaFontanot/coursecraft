@@ -925,8 +925,9 @@ pub trait MediaBackend {
     }
     /// Objects whose media finished since the last call (the app turns them into Input::MediaEnded).
     fn take_ended(&mut self) -> Vec<String>;
-    /// Current playback position of the given media object in milliseconds, or
-    /// `None` when it is not playing.
+    /// Current playback position of the given media object in milliseconds,
+    /// `Some(ms)` while playing or paused, and `None` when stopped, ended, or
+    /// unstarted.
     fn position_ms(&self, object: &str) -> Option<u64>;
     /// Wasm video only: position/size/visibility of each video's element in CSS px; desktop no-op.
     fn layout_video(&mut self, object: &str, rect: Option<[f32; 4]>);
@@ -1165,7 +1166,7 @@ impl MediaBackend for NullBackend {
 
     fn position_ms(&self, object: &str) -> Option<u64> {
         let inner = self.inner.lock().ok()?;
-        if inner.playing.contains(object) {
+        if inner.playing.contains(object) || inner.paused.contains(object) {
             Some(inner.positions.get(object).copied().unwrap_or(0))
         } else {
             None
@@ -1736,9 +1737,6 @@ impl MediaBackend for RodioBackend {
             return state.position_ms;
         }
         let track = self.tracks.get(object)?;
-        if track.is_paused {
-            return None;
-        }
         u64::try_from(track.sink.get_pos().as_millis()).ok()
     }
 
@@ -2231,7 +2229,7 @@ impl MediaBackend for WebBackend {
 
     fn position_ms(&self, object: &str) -> Option<u64> {
         let track = self.tracks.get(object)?;
-        if track.element.paused() {
+        if track.element.ended() {
             return None;
         }
         let seconds = track.element.current_time();

@@ -1486,15 +1486,11 @@ fn outline_slide(
     // role (the title and, when there is body text, the content box).
     let placeholders = layout_placeholders(layout, size);
     let mut body_text = String::new();
+    let mut bullet_count = 0usize;
     if os.question.is_none() {
         if os.body.len() >= 2 {
-            for (i, line) in os.body.iter().enumerate() {
-                if i > 0 {
-                    body_text.push('\n');
-                }
-                body_text.push_str("• ");
-                body_text.push_str(line);
-            }
+            body_text = os.body.join("\n");
+            bullet_count = os.body.len();
         } else if let Some(line) = os.body.first() {
             body_text.push_str(line);
         }
@@ -1506,9 +1502,27 @@ fn outline_slide(
             LayoutRole::Content => &body_text,
             LayoutRole::Media => continue,
         };
-        if let ObjectKind::Text { text, runs, .. } = &mut object.kind {
+        if let ObjectKind::Text {
+            text,
+            runs,
+            paragraphs,
+            ..
+        } = &mut object.kind
+        {
             text.clone_from(fill);
             runs.clear();
+            if placeholder.role == LayoutRole::Content {
+                if bullet_count >= 2 {
+                    *paragraphs = (0..bullet_count)
+                        .map(|_| coursecraft_course::Paragraph {
+                            list: coursecraft_course::ListKind::Bullet,
+                            ..coursecraft_course::Paragraph::default()
+                        })
+                        .collect();
+                } else {
+                    paragraphs.clear();
+                }
+            }
         }
     }
     if let Some(q) = &os.question {
@@ -2391,7 +2405,7 @@ fn results_layer(
 }
 
 /// A slide with the score, a Passed layer and a Failed layer.
-fn build_results_slide(id: &str, theme: &Theme, size: Size, passing_percent: u8) -> Slide {
+fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     let w = size.w.max(1) as f32;
     let h = size.h.max(1) as f32;
     let frame = |x: f32, y: f32, fw: f32, fh: f32| Rect {
@@ -2471,7 +2485,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size, passing_percent: u8)
     push(
         "passing",
         "Passing score",
-        format!("Passing score: {passing_percent}%"),
+        "Passing score: %Quiz.PassingPercent%%".to_owned(),
         24.0,
         false,
         frame(0.08, 0.50, 0.84, 0.08),
@@ -2552,24 +2566,30 @@ pub(super) fn results_insert(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "results.insert";
     let was_valid = s.is_playable();
     let after: Option<String> = opt(C, p, "after")?;
-    if !s.course.slides().any(|slide| slide.question.is_some()) {
+    let has_question = s.course.has_graded_questions()
+        || s.course.slides().any(|slide| {
+            slide.question.is_some()
+                || slide.draw.as_ref().is_some_and(|draw| {
+                    draw.count > 0
+                        && s.course
+                            .bank(&draw.bank)
+                            .is_some_and(|bank| bank.slides.iter().any(|bs| bs.question.is_some()))
+                })
+        });
+    if !has_question {
         return Err(EngineError::Invalid(
             "the course has no question to report".into(),
         ));
     }
-    let passing_percent = match s.course.quiz {
-        Some(quiz) => quiz.passing_percent,
-        None => {
-            s.course.quiz = Some(QuizSettings {
-                passing_percent: 80,
-            });
-            80
-        }
-    };
+    if s.course.quiz.is_none() {
+        s.course.quiz = Some(QuizSettings {
+            passing_percent: 80,
+        });
+    }
     let theme = s.course.theme.clone();
     let slide_size = s.course.slide_size;
     let id = fresh_id("results", s.course.all_slide_ids());
-    let slide = build_results_slide(&id, &theme, slide_size, passing_percent);
+    let slide = build_results_slide(&id, &theme, slide_size);
     insert_slide_after(s, slide, None, after.as_deref())?;
     keep_valid(s, was_valid)?;
     Ok(json!({

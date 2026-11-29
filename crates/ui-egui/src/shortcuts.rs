@@ -42,6 +42,7 @@ pub enum ShortcutAction {
     PreviewWholeCourse,
     FormatPainter,
     RenameSlide,
+    CommandSearch,
     KeyboardShortcuts,
     Bold,
     Italic,
@@ -72,6 +73,7 @@ pub const fn shortcut_for_action(action: ShortcutAction) -> &'static str {
         ShortcutAction::PreviewWholeCourse => "Shift+F12",
         ShortcutAction::FormatPainter => "Ctrl+Alt+C",
         ShortcutAction::RenameSlide => "F2",
+        ShortcutAction::CommandSearch => "Ctrl+K",
         ShortcutAction::KeyboardShortcuts => "?",
         ShortcutAction::Bold => "Ctrl+B",
         ShortcutAction::Italic => "Ctrl+I",
@@ -105,17 +107,17 @@ const DIALOG_WIDTH: f32 = 480.0;
 /// Dialog height is capped at this fraction of the window height.
 const DIALOG_MAX_HEIGHT_FRACTION: f32 = 0.8;
 /// Height reserved for the pinned title, hint, and separator above the list.
-const DIALOG_HEADER_HEIGHT: f32 = 100.0;
+const DIALOG_HEADER_HEIGHT: f32 = 82.0;
 /// Height of one shortcut row.
-const SHORTCUT_ROW_HEIGHT: f32 = 18.0;
+const SHORTCUT_ROW_HEIGHT: f32 = 15.0;
 /// Vertical gap between consecutive shortcut rows (`item_spacing.y`).
-const SHORTCUT_ROW_GAP: f32 = 2.0;
+const SHORTCUT_ROW_GAP: f32 = 0.0;
 /// Height of a category caption line.
-const SHORTCUT_GROUP_HEADER_HEIGHT: f32 = 15.0;
+const SHORTCUT_GROUP_HEADER_HEIGHT: f32 = 14.0;
 /// Space above each category.
-const SHORTCUT_GROUP_TOP_SPACE: f32 = 5.0;
+const SHORTCUT_GROUP_TOP_SPACE: f32 = 2.0;
 /// Space below each category.
-const SHORTCUT_GROUP_BOTTOM_SPACE: f32 = 2.0;
+const SHORTCUT_GROUP_BOTTOM_SPACE: f32 = 1.0;
 
 /// Show the modal keyboard shortcuts dialog if `editor.ui.show_shortcuts_dialog` is true.
 pub fn show_shortcuts_dialog(editor: &mut Editor, ctx: &egui::Context) {
@@ -167,17 +169,17 @@ pub fn show_shortcuts_dialog(editor: &mut Editor, ctx: &egui::Context) {
                 .corner_radius(RADIUS_XL as u8)
                 .stroke(Stroke::new(1.0, p.border))
                 .shadow(dialog_shadow(mode))
-                .inner_margin(24.0);
+                .inner_margin(16.0);
 
             frame.show(ui, |ui| {
-                ui.set_width(dialog_w - 48.0);
-                ui.set_min_height(dialog_h - 48.0);
-                ui.set_max_height(dialog_h - 48.0);
+                ui.set_width(dialog_w - 32.0);
+                ui.set_min_height(dialog_h - 32.0);
+                ui.set_max_height(dialog_h - 32.0);
 
                 // Dialog Header: Title and Close button
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("Keyboard shortcuts")
+                        RichText::new(tl!("Keyboard shortcuts"))
                             .size(SIZE_HEADING)
                             .strong()
                             .color(p.text),
@@ -187,7 +189,7 @@ pub fn show_shortcuts_dialog(editor: &mut Editor, ctx: &egui::Context) {
                         if crate::widgets::icon_button(
                             ui,
                             coursecraft_render::Icon::X,
-                            "Close (Esc)",
+                            tl!("Close (Esc)"),
                         )
                         .clicked()
                         {
@@ -198,16 +200,16 @@ pub fn show_shortcuts_dialog(editor: &mut Editor, ctx: &egui::Context) {
 
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("Press Esc or click outside to close.")
+                    RichText::new(tl!("Press Esc or click outside to close."))
                         .size(SIZE_SMALL)
                         .color(p.text_tertiary),
                 );
 
-                ui.add_space(16.0);
-                ui.separator();
                 ui.add_space(8.0);
+                ui.separator();
+                ui.add_space(4.0);
 
-                let list_height = (dialog_h - 48.0 - DIALOG_HEADER_HEIGHT).max(60.0);
+                let list_height = (dialog_h - 32.0 - DIALOG_HEADER_HEIGHT).max(60.0);
                 egui::ScrollArea::vertical()
                     .id_salt("shortcuts_scroll_area")
                     .auto_shrink([false, false])
@@ -278,7 +280,7 @@ fn shortcut_list_height(groups: &[ShortcutGroup]) -> f32 {
 
 /// Height the dialog needs for `groups`, capped at 80% of the window.
 pub(crate) fn dialog_height(groups: &[ShortcutGroup], screen_h: f32) -> f32 {
-    let content = 48.0 + DIALOG_HEADER_HEIGHT + shortcut_list_height(groups);
+    let content = 32.0 + DIALOG_HEADER_HEIGHT + shortcut_list_height(groups);
     let max_h = (screen_h * DIALOG_MAX_HEIGHT_FRACTION).max(160.0);
     content.min(max_h).max(160.0)
 }
@@ -291,7 +293,7 @@ fn draw_keycap_chip(ui: &mut Ui, right_x: f32, center_y: f32, key_text: &str) {
         .layout_no_wrap(key_text.to_owned(), font_id, p.text);
 
     let pad_x = 8.0f32;
-    let pad_y = 2.0f32;
+    let pad_y = 1.0f32;
     let chip_w = galley.size().x + pad_x * 2.0;
     let chip_h = galley.size().y + pad_y * 2.0;
 
@@ -326,21 +328,21 @@ fn join_actions(actions: &[ShortcutAction]) -> Cow<'static, str> {
 pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
     let file_items = vec![
         ShortcutRow {
-            action: "New / Open",
+            action: tl!("New / Open"),
             shortcut: join_actions(&[ShortcutAction::NewCourse, ShortcutAction::OpenCourse]),
         },
         ShortcutRow {
-            action: "Save / Save as",
+            action: tl!("Save / Save as"),
             shortcut: join_actions(&[ShortcutAction::Save, ShortcutAction::SaveAs]),
         },
         ShortcutRow {
-            action: "Publish course",
+            action: tl!("Publish course"),
             shortcut: Cow::Borrowed(shortcut_for_action(ShortcutAction::Publish)),
         },
     ];
     let mut edit_items = vec![
         ShortcutRow {
-            action: "Cut / Copy / Paste / Select all",
+            action: tl!("Cut / Copy / Paste / Select all"),
             shortcut: join_actions(&[
                 ShortcutAction::Cut,
                 ShortcutAction::Copy,
@@ -349,11 +351,18 @@ pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
             ]),
         },
         ShortcutRow {
-            action: "Check spelling",
+            action: tl!("Copy style / Paste style (Format Painter)"),
+            shortcut: Cow::Borrowed("Ctrl+Alt+C / Ctrl+Alt+V"),
+        },
+        ShortcutRow {
+            action: tl!("Check spelling"),
             shortcut: Cow::Borrowed(shortcut_for_action(ShortcutAction::CheckSpelling)),
         },
     ];
-    let mut slide_items = Vec::new();
+    let mut slide_items = vec![ShortcutRow {
+        action: tl!("Rename slide or state"),
+        shortcut: Cow::Borrowed(shortcut_for_action(ShortcutAction::RenameSlide)),
+    }];
     let mut arrange_items = Vec::new();
 
     for cmd in registry() {
@@ -362,17 +371,17 @@ pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
         };
         if let Some(sub) = cmd.menu.strip_prefix("Edit/") {
             edit_items.push(ShortcutRow {
-                action: sub,
+                action: tl!(sub),
                 shortcut: Cow::Borrowed(sc),
             });
         } else if let Some(sub) = cmd.menu.strip_prefix("Slide/") {
             slide_items.push(ShortcutRow {
-                action: sub,
+                action: tl!(sub),
                 shortcut: Cow::Borrowed(sc),
             });
         } else if let Some(sub) = cmd.menu.strip_prefix("Arrange/") {
             arrange_items.push(ShortcutRow {
-                action: sub,
+                action: tl!(sub),
                 shortcut: Cow::Borrowed(sc),
             });
         }
@@ -381,49 +390,78 @@ pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
     // Editor-only shortcuts
     let view_items = vec![
         ShortcutRow {
-            action: "Course map / Zoom to fit",
+            action: tl!("Course map / Zoom to fit"),
             shortcut: join_actions(&[ShortcutAction::CourseMap, ShortcutAction::ZoomFit]),
         },
         ShortcutRow {
-            action: "Zoom in / out",
+            action: tl!("Zoom in / out"),
             shortcut: join_actions(&[ShortcutAction::ZoomIn, ShortcutAction::ZoomOut]),
         },
         ShortcutRow {
-            action: "Preview this slide / from here",
+            action: tl!("Collapse or expand ribbon"),
+            shortcut: Cow::Borrowed("Ctrl+F1"),
+        },
+        ShortcutRow {
+            action: tl!("Pan canvas"),
+            shortcut: Cow::Borrowed("Space + Drag"),
+        },
+        ShortcutRow {
+            action: tl!("Preview this slide / from here"),
             shortcut: join_actions(&[
                 ShortcutAction::PreviewThisSlide,
                 ShortcutAction::PreviewFromHere,
             ]),
         },
         ShortcutRow {
-            action: "Preview whole course",
+            action: tl!("Preview whole course"),
             shortcut: Cow::Borrowed(shortcut_for_action(ShortcutAction::PreviewWholeCourse)),
         },
     ];
 
+    let preview_items = vec![ShortcutRow {
+        action: tl!("Effect log / Variables / Why? / LMS / Full screen"),
+        shortcut: Cow::Borrowed("F2 / F3 / F4 / F6 / F11"),
+    }];
+
     let general_items = vec![
         ShortcutRow {
-            action: "Delete selected objects",
+            action: tl!("Command search"),
+            shortcut: Cow::Borrowed(shortcut_for_action(ShortcutAction::CommandSearch)),
+        },
+        ShortcutRow {
+            action: tl!("Delete selected objects"),
             shortcut: Cow::Borrowed(shortcut_for_command("object.delete").unwrap_or("Delete")),
         },
         ShortcutRow {
-            action: "Nudge selection (Shift: 10 px)",
+            action: tl!("Nudge selection (Shift: 10 px)"),
             shortcut: Cow::Borrowed("Arrow keys"),
         },
         ShortcutRow {
-            action: "Keep proportions while resizing",
+            action: tl!("Duplicate selection"),
+            shortcut: Cow::Borrowed("Alt + Drag"),
+        },
+        ShortcutRow {
+            action: tl!("Suspend snapping while dragging"),
+            shortcut: Cow::Borrowed("Ctrl + Drag"),
+        },
+        ShortcutRow {
+            action: tl!("Keep proportions while resizing"),
             shortcut: Cow::Borrowed("Shift+drag a handle"),
         },
         ShortcutRow {
-            action: "Add to selection / marquee select",
+            action: tl!("Add to selection / marquee select"),
             shortcut: Cow::Borrowed("Shift+click / Ctrl+click / drag"),
         },
         ShortcutRow {
-            action: "Cancel tool / close dialog / clear selection",
+            action: tl!("Add cue point on focused timeline"),
+            shortcut: Cow::Borrowed("C"),
+        },
+        ShortcutRow {
+            action: tl!("Cancel tool / close dialog / clear selection"),
             shortcut: Cow::Borrowed("Escape"),
         },
         ShortcutRow {
-            action: "Keyboard shortcuts cheat sheet / Preferences",
+            action: tl!("Keyboard shortcuts cheat sheet / Preferences"),
             shortcut: join_actions(&[
                 ShortcutAction::KeyboardShortcuts,
                 ShortcutAction::Preferences,
@@ -434,27 +472,31 @@ pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
     // Never show an empty heading: a category with no commands disappears.
     vec![
         ShortcutGroup {
-            category: "File",
+            category: tl!("File"),
             items: file_items,
         },
         ShortcutGroup {
-            category: "Edit",
+            category: tl!("Edit"),
             items: edit_items,
         },
         ShortcutGroup {
-            category: "Slide",
+            category: tl!("Slide"),
             items: slide_items,
         },
         ShortcutGroup {
-            category: "Arrange",
+            category: tl!("Arrange"),
             items: arrange_items,
         },
         ShortcutGroup {
-            category: "View & canvas",
+            category: tl!("View & canvas"),
             items: view_items,
         },
         ShortcutGroup {
-            category: "General",
+            category: tl!("Preview"),
+            items: preview_items,
+        },
+        ShortcutGroup {
+            category: tl!("General"),
             items: general_items,
         },
     ]

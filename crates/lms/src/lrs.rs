@@ -156,6 +156,7 @@ pub struct XapiBridge {
     token_header: Option<String>,
     context_template: Option<Value>,
     mastery_score: Option<f64>,
+    language: Option<String>,
     launch_mode: String,
     return_url: Option<String>,
     phase: Phase,
@@ -200,6 +201,7 @@ impl XapiBridge {
             token_header: None,
             context_template: None,
             mastery_score: None,
+            language: course.language.clone(),
             launch_mode: "Normal".to_string(),
             return_url: None,
             phase: Phase::Idle,
@@ -1100,6 +1102,7 @@ impl XapiBridge {
             registration: self.registration.clone(),
             context_template: self.context_template.clone(),
             mastery_score: self.mastery_score,
+            language: self.language.clone(),
         }
     }
 

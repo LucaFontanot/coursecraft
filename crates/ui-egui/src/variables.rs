@@ -128,7 +128,8 @@ pub fn show_variables_tab(
         }
 
         let trimmed_name = editor.ui.variables.new_name.trim();
-        let name_valid = !trimmed_name.is_empty() && !vars.iter().any(|v| v.name == trimmed_name);
+        let name_error = variable_name_error(trimmed_name, &vars);
+        let name_valid = name_error.is_none();
         let enter_pressed = ui.input(|i| i.key_pressed(egui::Key::Enter))
             && (name_resp.has_focus() || name_resp.lost_focus());
         let mut add_clicked = false;
@@ -137,7 +138,9 @@ pub fn show_variables_tab(
                 .fill(egui::Color32::TRANSPARENT);
             add_clicked = ui
                 .add_enabled(name_valid, add_btn)
-                .on_disabled_hover_text("Enter a unique variable name")
+                .on_disabled_hover_text(
+                    name_error.unwrap_or_else(|| tl!("Enter a unique variable name")),
+                )
                 .clicked();
         }
         if name_valid && (add_clicked || enter_pressed) {
@@ -162,6 +165,12 @@ pub fn show_variables_tab(
         }
     });
 
+    if let Some(err) = variable_name_error(editor.ui.variables.new_name.trim(), &vars)
+        .filter(|_| !editor.ui.variables.new_name.trim().is_empty())
+    {
+        ui.colored_label(p.danger, err);
+    }
+
     ui.separator();
 
     // 2. Variables table
@@ -180,11 +189,27 @@ pub fn show_variables_tab(
                         .size(coursecraft_render::SIZE_BODY),
                     );
                     ui.add_space(12.0);
-                    if crate::primary_button(ui, "+ Add variable").clicked() {
-                        let name = if editor.ui.variables.new_name.trim().is_empty() {
+                    let trimmed = editor.ui.variables.new_name.trim();
+                    let empty_add_err = if trimmed.is_empty() {
+                        None
+                    } else {
+                        variable_name_error(trimmed, &vars)
+                    };
+                    let can_empty_add = empty_add_err.is_none();
+                    let empty_add_clicked = ui
+                        .add_enabled_ui(can_empty_add, |ui| {
+                            crate::primary_button(ui, "+ Add variable")
+                        })
+                        .inner
+                        .on_disabled_hover_text(
+                            empty_add_err.unwrap_or_else(|| tl!("Enter a unique variable name")),
+                        )
+                        .clicked();
+                    if can_empty_add && empty_add_clicked {
+                        let name = if trimmed.is_empty() {
                             "var1".to_owned()
                         } else {
-                            editor.ui.variables.new_name.trim().to_owned()
+                            trimmed.to_owned()
                         };
                         let val = match editor.ui.variables.new_kind {
                             ValueKind::Bool => Value::Bool(editor.ui.variables.new_val_bool),
@@ -308,4 +333,29 @@ pub fn show_variables_tab(
                     }
                 });
         });
+}
+
+fn variable_name_error(
+    trimmed: &str,
+    vars: &[coursecraft_course::VariableDef],
+) -> Option<&'static str> {
+    if trimmed.is_empty() {
+        return Some(tl!("Enter a unique variable name"));
+    }
+    if trimmed.len() > 128 {
+        return Some(tl!("Variable name must be 128 characters or fewer"));
+    }
+    if !trimmed
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return Some(tl!("Use only letters, numbers, '_' or '-'"));
+    }
+    if coursecraft_course::builtin_variable_kind(trimmed).is_some() {
+        return Some(tl!("That name is reserved for a built-in variable"));
+    }
+    if vars.iter().any(|v| v.name == trimmed) {
+        return Some(tl!("Enter a unique variable name"));
+    }
+    None
 }

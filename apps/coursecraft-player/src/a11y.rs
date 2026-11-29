@@ -13,7 +13,8 @@ use std::rc::Rc;
 use coursecraft_logic::Player;
 use coursecraft_render::{
     AccessNode, AccessRole, AccessTree, DrawItem, ExternalFocus, FocusManager, FocusTarget,
-    PlayerFrame, SlideTransform, announcement, build_access_tree,
+    PlayerFrame, SlideTransform, access_aria_description, access_aria_pressed, announcement,
+    build_access_tree,
 };
 use coursecraft_render::{DomKeyAction, dom_key_action, drag_is_held, map_dom_key};
 use eframe::wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
@@ -709,11 +710,6 @@ impl AccessLayer {
             }
             AccessRole::ListItem => {
                 element.set_text_content(Some(&node.label));
-                if let Some(definition) = &node.value {
-                    let _ = element.set_attribute("aria-description", definition);
-                } else {
-                    let _ = element.remove_attribute("aria-description");
-                }
             }
             AccessRole::Slider => {
                 let is_range = element.dyn_ref::<HtmlInputElement>().is_some();
@@ -832,7 +828,7 @@ impl AccessLayer {
                 let _ = element.remove_attribute("tabindex");
             }
         }
-        if let Some(pressed) = node.pressed {
+        if let Some(pressed) = access_aria_pressed(node.role, node.pressed, node.checked) {
             let _ = element.set_attribute("aria-pressed", if pressed { "true" } else { "false" });
         } else {
             let _ = element.remove_attribute("aria-pressed");
@@ -842,9 +838,9 @@ impl AccessLayer {
         } else {
             let _ = element.remove_attribute("aria-expanded");
         }
-        match &node.hint {
-            Some(hint) => {
-                let _ = element.set_attribute("aria-description", hint);
+        match access_aria_description(node.role, node.value.as_deref(), node.hint.as_deref()) {
+            Some(description) => {
+                let _ = element.set_attribute("aria-description", &description);
             }
             None => {
                 let _ = element.remove_attribute("aria-description");

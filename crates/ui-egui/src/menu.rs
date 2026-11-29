@@ -155,6 +155,7 @@ fn format_single_shortcut(
             }
         }
         "escape" | "esc" => "Esc".to_owned(),
+        "drag" => "Drag".to_owned(),
         _ => {
             if key_part.len() == 1 || is_function_key(key_part) {
                 key_part.to_ascii_uppercase()
@@ -1261,7 +1262,7 @@ fn show_project_help_items(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<
     }
 }
 
-fn format_undo_redo_label(prefix: &str, name: &str) -> String {
+pub(crate) fn format_undo_redo_label(prefix: &str, name: &str) -> String {
     const KEEP_CAPS: &[&str] = &[
         "AI",
         "CSV",

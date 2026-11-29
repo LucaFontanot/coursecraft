@@ -23,6 +23,7 @@ mod draw;
 pub mod effects;
 mod run;
 pub mod suspend;
+pub mod trace;
 
 pub use animation::{
     AnimationPhase, ClipFrac, ConvexPoly, MAX_MASK_POLYS, MAX_POLY_POINTS, Mask, ObjectSample,
@@ -30,6 +31,10 @@ pub use animation::{
     sample_transition,
 };
 pub use suspend::{SUSPEND_PREFIX, SuspendError, decode_suspend, encode_suspend};
+pub use trace::{
+    BlockReason, MAX_TRACE_ENTRIES_PER_INPUT, SkipReason, Trace, TraceEntry, TraceOutcome,
+    TriggerStatus, TriggerTrace,
+};
 
 /// Entrance and exit animation of `obj` at `clock_ms` on a timeline of
 /// `duration_ms` (the slide's or the object's layer's).
@@ -1989,6 +1994,9 @@ impl<'c> Player<'c> {
                 };
                 Some(Value::Bool(passed))
             }
+            "Quiz.PassingPercent" => Some(Value::Number(f64::from(
+                self.course.quiz.map_or(0, |q| q.passing_percent),
+            ))),
             "Quiz.Attempts" => Some(Value::Number(self.st.quiz_attempts as f64)),
             "Quiz.Reviewing" => Some(Value::Bool(self.st.reviewing_from.is_some())),
             "Learner.Name" => Some(Value::Text(
@@ -2516,7 +2524,17 @@ impl<'c> Player<'c> {
     /// Feed one input; returns the effects in the order they happened.
     pub fn handle(&mut self, input: &Input) -> Vec<Effect> {
         let mut out = Vec::new();
-        self.handle_into(input, &mut out);
+        self.handle_into(input, &mut out, None);
+        out
+    }
+
+    /// Feed one input while recording an observe-only execution trace.
+    ///
+    /// Emits the exact same [`Effect`]s and produces the exact same
+    /// [`PlayerState`] as [`Player::handle`].
+    pub fn handle_traced(&mut self, input: &Input, trace: &mut Trace) -> Vec<Effect> {
+        let mut out = Vec::new();
+        self.handle_into(input, &mut out, Some(trace));
         out
     }
 }
@@ -2739,7 +2757,7 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-fn format_display_value(val: &Value) -> String {
+pub(crate) fn format_display_value(val: &Value) -> String {
     match val {
         Value::Bool(b) => {
             if *b {
@@ -2796,6 +2814,8 @@ mod bughunt_m26_a3_exit_transitions;
 mod bughunt_r2_motion;
 #[cfg(test)]
 mod f23_media_timeline_tests;
+#[cfg(test)]
+mod m51_trace_tests;
 #[cfg(test)]
 mod preview_subset_tests;
 #[cfg(test)]

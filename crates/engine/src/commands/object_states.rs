@@ -439,6 +439,9 @@ pub(super) fn object_rename_state(s: &mut Session, p: &Json) -> Result<Json> {
     let to = validate_state_name(C, &to_raw)?;
 
     let slide = slide_mut(s, &sid)?;
+    let group_owner = slide
+        .interactive_group_of_object(&oid)
+        .map(|(g, owner)| (g.id.clone(), owner.map(str::to_owned)));
     {
         let obj = find_object_mut(slide, &oid)?;
         if obj.states.iter().any(|st| st.name == to) {
@@ -464,6 +467,33 @@ pub(super) fn object_rename_state(s: &mut Session, p: &Json) -> Result<Json> {
         && let Some(cond) = &mut question.correct_when
     {
         rewrite_state_in_condition(cond, &oid, &from, &to);
+    }
+    if let Some((gid, owner)) = group_owner
+        && !slide.group_has_state(&gid, &from)
+    {
+        let groups = match owner.as_deref() {
+            None => Some(&mut slide.groups),
+            Some(layer_id) => slide
+                .layers
+                .iter_mut()
+                .find(|l| l.id == layer_id)
+                .map(|l| &mut l.groups),
+        };
+        if let Some(groups) = groups
+            && let Some(group) = groups.iter_mut().find(|g| g.id == gid)
+            && group.initial_state == from
+        {
+            group.initial_state = to.clone();
+        }
+        rewrite_state_in_triggers(&mut slide.triggers, &gid, &from, &to);
+        for layer in &mut slide.layers {
+            rewrite_state_in_triggers(&mut layer.triggers, &gid, &from, &to);
+        }
+        if let Some(question) = &mut slide.question
+            && let Some(cond) = &mut question.correct_when
+        {
+            rewrite_state_in_condition(cond, &gid, &from, &to);
+        }
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)

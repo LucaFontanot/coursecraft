@@ -106,6 +106,8 @@ pub struct PreviewState {
     pub current: Option<AnimPreview>,
     /// Auto-preview: play when an effect or option is picked, and on hover.
     pub auto: bool,
+    /// Global "Preview choices on hover" preference (disables hover loops only).
+    pub hover_enabled: bool,
     /// Effect ids picked recently, newest first (the effect picker's Recent row).
     pub recent: Vec<String>,
     /// The effect picker's search text.
@@ -117,6 +119,7 @@ impl Default for PreviewState {
         Self {
             current: None,
             auto: true,
+            hover_enabled: true,
             recent: Vec::new(),
             search: String::new(),
         }
@@ -131,6 +134,19 @@ const HOLD_MS: f64 = 600.0;
 const LEAD_MS: f64 = 150.0;
 
 impl PreviewState {
+    /// Enable or disable hover previews without affecting explicit Play previews.
+    pub fn set_hover_enabled(&mut self, enabled: bool) {
+        self.hover_enabled = enabled;
+        if !enabled
+            && self
+                .current
+                .as_ref()
+                .is_some_and(|p| matches!(p.mode, Mode::Hover { .. }))
+        {
+            self.current = None;
+        }
+    }
+
     /// Play `animation` of `slot` once on `objects` of `slide` (from the next canvas frame).
     pub fn play(&mut self, slide: &str, objects: Vec<String>, slot: Slot, animation: Animation) {
         self.play_target(slide, objects, None, Played::Anim(slot, animation));
@@ -217,7 +233,7 @@ impl PreviewState {
         what: Played,
         pass: u64,
     ) {
-        if !self.auto || objects.is_empty() {
+        if !self.auto || !self.hover_enabled || objects.is_empty() {
             return;
         }
         if let Some(p) = &mut self.current

@@ -48,9 +48,18 @@ pub struct StatementContext {
     pub context_template: Option<Value>,
     /// Passing score from `0.0` to `1.0`, when the LMS supplies one.
     pub mastery_score: Option<f64>,
+    /// BCP-47 course language tag (defaults to `"en-US"` when absent/blank).
+    pub language: Option<String>,
 }
 
 impl StatementContext {
+    fn language(&self) -> &str {
+        self.language
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("en-US")
+    }
     /// Build an `initialized` statement.
     #[must_use]
     pub fn initialized(&self, id: &str, timestamp: &str) -> Value {
@@ -60,13 +69,15 @@ impl StatementContext {
     /// Build an `answered` statement.
     #[must_use]
     pub fn answered(&self, id: &str, timestamp: &str, input: &AnsweredInput) -> Value {
+        let mut description = Map::new();
+        description.insert(self.language().to_owned(), json!(input.description));
         let object = json!({
             "objectType": "Activity",
             "id": format!("{}/questions/{}", self.activity_id, input.question_id),
             "definition": {
                 "type": ACTIVITY_TYPE_INTERACTION,
                 "interactionType": input.interaction_type,
-                "description": { "en-US": input.description },
+                "description": description,
                 "correctResponsesPattern": input.correct_patterns,
             }
         });
@@ -217,11 +228,13 @@ impl StatementContext {
     }
 
     fn object(&self) -> Value {
+        let mut name = Map::new();
+        name.insert(self.language().to_owned(), json!(self.activity_name));
         json!({
             "objectType": "Activity",
             "id": self.activity_id,
             "definition": {
-                "name": { "en-US": self.activity_name },
+                "name": name,
                 "type": ACTIVITY_TYPE_COURSE,
             }
         })

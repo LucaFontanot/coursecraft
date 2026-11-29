@@ -2873,13 +2873,15 @@ fn push_master_items(
     course: &Course,
     player: Option<&Player<'_>>,
     slide: &Slide,
+    master_override: Option<Option<&str>>,
     theme: Option<&coursecraft_course::Theme>,
     authoring: bool,
     dimmed: bool,
     items: &mut Vec<DrawItem>,
     mut filled: Option<&mut Vec<std::ops::Range<usize>>>,
 ) {
-    let Some(master) = slide.master.as_deref().and_then(|id| course.master(id)) else {
+    let master_id = master_override.unwrap_or(slide.master.as_deref());
+    let Some(master) = master_id.and_then(|id| course.master(id)) else {
         return;
     };
     if authoring {
@@ -3268,6 +3270,7 @@ pub fn compose_with_pointer(
         player.course(),
         Some(player),
         slide,
+        None,
         theme,
         false,
         false,
@@ -3828,6 +3831,60 @@ pub fn compose_authoring_layers(
     compose_authoring_layers_opts(course, slide, focus_layer, extra_layers, dim_others, true)
 }
 
+/// Borrowed authoring-time preview overrides applied without cloning `Course` or `Slide`.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct AuthoringPreviewOverride<'a> {
+    pub theme: Option<&'a coursecraft_course::Theme>,
+    pub master: Option<Option<&'a str>>,
+    pub text_style: Option<(&'a coursecraft_course::NamedTextStyle, &'a [String])>,
+}
+
+/// The background color a slide draws with under an authoring preview override.
+#[must_use]
+pub fn slide_background_with_override<'a>(
+    course: &'a Course,
+    slide: &'a Slide,
+    ov: &AuthoringPreviewOverride<'a>,
+) -> &'a coursecraft_course::Color {
+    let master_id = ov.master.unwrap_or(slide.master.as_deref());
+    slide
+        .background
+        .as_ref()
+        .or_else(|| {
+            master_id
+                .and_then(|id| course.master(id))
+                .and_then(|master| master.background.as_ref())
+        })
+        .unwrap_or_else(|| ov.theme.map_or(&course.theme.background, |t| &t.background))
+}
+
+fn compose_authoring_object(
+    course: &Course,
+    obj: &Object,
+    theme: Option<&coursecraft_course::Theme>,
+    text_style: Option<(&coursecraft_course::NamedTextStyle, &[String])>,
+) -> Vec<DrawItem> {
+    if let Some((style, target_ids)) = text_style
+        && matches!(obj.kind, ObjectKind::Text { .. })
+        && target_ids.iter().any(|id| id == &obj.id)
+    {
+        let mut temp = obj.clone();
+        coursecraft_course::apply_named_style(&mut temp.kind, style, false);
+        return compose_object_items(
+            &temp,
+            &temp.initial_state,
+            theme,
+            course_input_value(course, &temp),
+        );
+    }
+    compose_object_items(
+        obj,
+        &obj.initial_state,
+        theme,
+        course_input_value(course, obj),
+    )
+}
+
 /// Like [`compose_authoring_layers`], with `show_base` controlling whether the
 /// master slide, base objects, question chrome and draw card are included.
 #[must_use]
@@ -3839,29 +3896,48 @@ pub fn compose_authoring_layers_opts(
     dim_others: bool,
     show_base: bool,
 ) -> Vec<DrawItem> {
+    compose_authoring_layers_with_override(
+        course,
+        slide,
+        focus_layer,
+        extra_layers,
+        dim_others,
+        show_base,
+        &AuthoringPreviewOverride::default(),
+    )
+}
+
+/// Like [`compose_authoring_layers_opts`], applying `ov` without cloning `Course` or `Slide`.
+#[must_use]
+pub fn compose_authoring_layers_with_override(
+    course: &Course,
+    slide: &Slide,
+    focus_layer: Option<&str>,
+    extra_layers: &[String],
+    dim_others: bool,
+    show_base: bool,
+    ov: &AuthoringPreviewOverride<'_>,
+) -> Vec<DrawItem> {
     let mut items = Vec::new();
     let focused_layer = focus_layer.and_then(|id| slide.layer(id));
     let has_focus_layer = focused_layer.is_some();
     let hide_base = !show_base || focused_layer.is_some_and(|layer| layer.hide_base_objects);
     // With the base hidden there is nothing to dim; masters stay.
     let dim_base = has_focus_layer && dim_others && !hide_base;
-    let theme = Some(&course.theme);
+    let theme = Some(ov.theme.unwrap_or(&course.theme));
 
     // 1. Master objects, under everything. They dim with the base objects when
     // a layer is focused and never take a press.
     if show_base {
-        push_master_items(course, None, slide, theme, true, dim_base, &mut items, None);
+        push_master_items(
+            course, None, slide, ov.master, theme, true, dim_base, &mut items, None,
+        );
     }
 
     // 2. Base objects
     if !hide_base {
         for obj in &slide.objects {
-            let mut obj_items = compose_object_items(
-                obj,
-                &obj.initial_state,
-                theme,
-                course_input_value(course, obj),
-            );
+            let mut obj_items = compose_authoring_object(course, obj, theme, ov.text_style);
             for item in &mut obj_items {
                 item.dimmed = item.dimmed || dim_base || obj.initial_state == "hidden";
             }
@@ -3937,12 +4013,7 @@ pub fn compose_authoring_layers_opts(
             continue;
         }
         for obj in &layer.objects {
-            let mut obj_items = compose_object_items(
-                obj,
-                &obj.initial_state,
-                theme,
-                course_input_value(course, obj),
-            );
+            let mut obj_items = compose_authoring_object(course, obj, theme, ov.text_style);
             for item in &mut obj_items {
                 if is_extra {
                     item.hit = Hit::None;
@@ -3956,4 +4027,172 @@ pub fn compose_authoring_layers_opts(
     }
 
     items
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use coursecraft_course::{Color, NamedTextStyle, TextStyle, Theme};
+
+    #[test]
+    fn m50_s8_authoring_preview_override_theme_master_and_selected_text_style() {
+        let mut course =
+            Course::from_json(include_str!("../../../examples/hello-course/course.json"))
+                .expect("valid hello-course");
+        course.theme.background = Color("#FFFFFF".to_owned());
+        course.theme.accent = Color("#2F6FEB".to_owned());
+
+        let base_slide = &course.scenes[0].slides[0];
+        let template_text = base_slide
+            .objects
+            .iter()
+            .find(|o| matches!(o.kind, ObjectKind::Text { .. }))
+            .expect("hello-course has a text object")
+            .clone();
+
+        let mut t1 = template_text.clone();
+        t1.id = "t1".to_owned();
+        let mut t2 = template_text.clone();
+        t2.id = "t2".to_owned();
+        let mut master_obj = template_text;
+        master_obj.id = "master_t".to_owned();
+
+        let mut master = base_slide.clone();
+        master.id = "m1".to_owned();
+        master.title = "Layout One".to_owned();
+        master.background = Some(Color("#112233".to_owned()));
+        master.objects = vec![master_obj];
+        master.layers.clear();
+        master.triggers.clear();
+        course.masters.push(master);
+
+        let mut slide = base_slide.clone();
+        slide.master = None;
+        slide.background = None;
+        slide.objects = vec![t1, t2];
+
+        let base_items = compose_authoring_layers_opts(&course, &slide, None, &[], false, true);
+        assert_eq!(base_items.len(), 2);
+
+        // 1. Theme override changes composed draw items and background without mutating course.
+        let alt_theme = Theme {
+            background: Color("#101820".to_owned()),
+            font: "Lora".to_owned(),
+            ..Theme::default()
+        };
+        let theme_ov = AuthoringPreviewOverride {
+            theme: Some(&alt_theme),
+            ..AuthoringPreviewOverride::default()
+        };
+        let themed_items = compose_authoring_layers_with_override(
+            &course,
+            &slide,
+            None,
+            &[],
+            false,
+            true,
+            &theme_ov,
+        );
+        assert_eq!(themed_items.len(), 2);
+        let has_lora = themed_items.iter().any(|item| match &item.visual {
+            Visual::Text { runs, .. } => runs.iter().any(|r| r.font.as_deref() == Some("Lora")),
+            _ => false,
+        });
+        assert!(
+            has_lora,
+            "theme override should apply theme font to composed items"
+        );
+        assert_eq!(
+            slide_background_with_override(&course, &slide, &theme_ov).0,
+            "#101820"
+        );
+        assert_eq!(course.theme.background.0, "#FFFFFF");
+
+        // 2. Master override adds master objects and uses master background;
+        // Some(None) previews removing an assigned master.
+        let master_ov = AuthoringPreviewOverride {
+            master: Some(Some("m1")),
+            ..AuthoringPreviewOverride::default()
+        };
+        let master_items = compose_authoring_layers_with_override(
+            &course,
+            &slide,
+            None,
+            &[],
+            false,
+            true,
+            &master_ov,
+        );
+        assert_eq!(master_items.len(), 3);
+        assert_eq!(
+            slide_background_with_override(&course, &slide, &master_ov).0,
+            "#112233"
+        );
+        let mut slide_with_master = slide.clone();
+        slide_with_master.master = Some("m1".to_owned());
+        let no_master_ov = AuthoringPreviewOverride {
+            master: Some(None),
+            ..AuthoringPreviewOverride::default()
+        };
+        let cleared_master_items = compose_authoring_layers_with_override(
+            &course,
+            &slide_with_master,
+            None,
+            &[],
+            false,
+            true,
+            &no_master_ov,
+        );
+        assert_eq!(cleared_master_items.len(), 2);
+        assert_eq!(
+            slide_background_with_override(&course, &slide_with_master, &no_master_ov).0,
+            "#FFFFFF"
+        );
+
+        // 3. Text style override updates ONLY the listed object IDs.
+        let named = NamedTextStyle {
+            id: "st1".to_owned(),
+            name: "Alert".to_owned(),
+            style: TextStyle {
+                color: Color("#FF0000".to_owned()),
+                size: 32.0,
+                bold: true,
+                ..TextStyle::default()
+            },
+            paragraphs: None,
+        };
+        let targets = vec!["t1".to_owned()];
+        let style_ov = AuthoringPreviewOverride {
+            text_style: Some((&named, &targets)),
+            ..AuthoringPreviewOverride::default()
+        };
+        let styled_items = compose_authoring_layers_with_override(
+            &course,
+            &slide,
+            None,
+            &[],
+            false,
+            true,
+            &style_ov,
+        );
+        assert_eq!(styled_items.len(), 2);
+        let t1_base = base_items
+            .iter()
+            .find(|i| i.hit == Hit::Object("t1".to_owned()))
+            .expect("t1 in base");
+        let t1_styled = styled_items
+            .iter()
+            .find(|i| i.hit == Hit::Object("t1".to_owned()))
+            .expect("t1 in styled");
+        let t2_base = base_items
+            .iter()
+            .find(|i| i.hit == Hit::Object("t2".to_owned()))
+            .expect("t2 in base");
+        let t2_styled = styled_items
+            .iter()
+            .find(|i| i.hit == Hit::Object("t2".to_owned()))
+            .expect("t2 in styled");
+        assert_ne!(t1_base.visual, t1_styled.visual);
+        assert_eq!(t2_base.visual, t2_styled.visual);
+    }
 }

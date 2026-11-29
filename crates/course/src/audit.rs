@@ -464,7 +464,7 @@ impl Audit<'_> {
                 Some(slide),
                 Some(object),
                 "The video has no captions.",
-                "Add a WebVTT captions file with `object.set_captions`.",
+                "Add a WebVTT captions file in the object's Properties panel.",
             );
         }
         self.check_autoplay(slide, object, autoplay, "video");
@@ -531,30 +531,104 @@ impl Audit<'_> {
                 },
             );
         }
-        if !matches!(
-            question.kind,
+        const QUESTION_BOX: Rgba = Rgba {
+            r: 0xF7,
+            g: 0xF8,
+            b: 0xFA,
+            a: 255,
+        };
+        match question.kind {
             crate::QuestionKind::MultipleChoice
-                | crate::QuestionKind::MultipleResponse
-                | crate::QuestionKind::TrueFalse
-        ) {
-            return;
-        }
-        for choice in &question.choices {
-            if choice.text.trim().is_empty() {
-                continue;
+            | crate::QuestionKind::MultipleResponse
+            | crate::QuestionKind::TrueFalse
+            | crate::QuestionKind::Likert => {
+                for choice in &question.choices {
+                    if choice.text.trim().is_empty() {
+                        continue;
+                    }
+                    let subject = format!("Choice {:?}", snippet(&choice.text));
+                    self.push_contrast(
+                        slide,
+                        None,
+                        ContrastSpec {
+                            subject: &subject,
+                            foreground: text,
+                            background,
+                            size: 22.0,
+                            bold: false,
+                        },
+                    );
+                }
             }
-            let subject = format!("Choice {:?}", snippet(&choice.text));
-            self.push_contrast(
-                slide,
-                None,
-                ContrastSpec {
-                    subject: &subject,
-                    foreground: text,
-                    background,
-                    size: 22.0,
-                    bold: false,
-                },
-            );
+            crate::QuestionKind::Sequence => {
+                for choice in &question.choices {
+                    if choice.text.trim().is_empty() {
+                        continue;
+                    }
+                    let subject = format!("Choice {:?}", snippet(&choice.text));
+                    self.push_contrast(
+                        slide,
+                        None,
+                        ContrastSpec {
+                            subject: &subject,
+                            foreground: text,
+                            background: QUESTION_BOX,
+                            size: 22.0,
+                            bold: false,
+                        },
+                    );
+                }
+            }
+            crate::QuestionKind::Matching => {
+                for pair in &question.pairs {
+                    if !pair.left.trim().is_empty() {
+                        let subject = format!("Match item {:?}", snippet(&pair.left));
+                        self.push_contrast(
+                            slide,
+                            None,
+                            ContrastSpec {
+                                subject: &subject,
+                                foreground: text,
+                                background: QUESTION_BOX,
+                                size: 22.0,
+                                bold: false,
+                            },
+                        );
+                    }
+                    if !pair.right.trim().is_empty() {
+                        let subject = format!("Match target {:?}", snippet(&pair.right));
+                        self.push_contrast(
+                            slide,
+                            None,
+                            ContrastSpec {
+                                subject: &subject,
+                                foreground: text,
+                                background: WHITE,
+                                size: 22.0,
+                                bold: false,
+                            },
+                        );
+                    }
+                }
+            }
+            crate::QuestionKind::FillIn
+            | crate::QuestionKind::ShortAnswer
+            | crate::QuestionKind::Essay => {
+                self.push_contrast(
+                    slide,
+                    None,
+                    ContrastSpec {
+                        subject: "Answer input",
+                        foreground: text,
+                        background: QUESTION_BOX,
+                        size: 22.0,
+                        bold: false,
+                    },
+                );
+            }
+            crate::QuestionKind::DragDrop
+            | crate::QuestionKind::Hotspot
+            | crate::QuestionKind::Freeform => {}
         }
     }
 

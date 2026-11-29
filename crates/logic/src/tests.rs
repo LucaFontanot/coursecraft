@@ -14652,3 +14652,43 @@ fn m49_s4_next_wake_ms_wakes_for_master_animations() {
     p.handle(&Input::Tick { ms: 3600 });
     assert_eq!(p.next_wake_ms(), Some(0));
 }
+
+#[test]
+fn m50_s4_quiz_passing_percent_tracks_course_quiz_setting() {
+    let mut course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "quiz_pct",
+            "title": "Quiz Pct",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [{ "id": "s1", "title": "Slide 1" }]
+            }]
+        }"#,
+    )
+    .expect("valid json");
+    course.quiz = None;
+    let player_no_quiz = Player::new(&course).expect("player");
+    assert_eq!(
+        player_no_quiz.value("Quiz.PassingPercent"),
+        Some(Value::Number(0.0))
+    );
+    assert_eq!(
+        player_no_quiz.display_text("Passing score: %Quiz.PassingPercent%%"),
+        "Passing score: 0%"
+    );
+
+    course.quiz = Some(coursecraft_course::QuizSettings {
+        passing_percent: 85,
+    });
+    let player_with_quiz = Player::new(&course).expect("player");
+    assert_eq!(
+        player_with_quiz.value("Quiz.PassingPercent"),
+        Some(Value::Number(85.0))
+    );
+    assert_eq!(
+        player_with_quiz.display_text("Passing score: %Quiz.PassingPercent%%"),
+        "Passing score: 85%"
+    );
+}

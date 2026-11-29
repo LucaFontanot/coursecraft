@@ -12,7 +12,9 @@ use coursecraft_logic::{Effect, Input, Player};
 use coursecraft_pptx::zip;
 use coursecraft_render::{MediaFetch, MediaSource, RenderMode, RenderOptions, render_slide_rgba};
 
-use crate::{Cli, Cmd, StandardArg, load, needs_system_font_scan, run, run_simulate, run_validate};
+use crate::{
+    Cli, Cmd, StandardArg, load, needs_system_font_scan, run, run_prove, run_simulate, run_validate,
+};
 
 const HELLO_JSON: &str = include_str!("../../../examples/hello-course/course.json");
 const SHOWCASE_JSON: &str = include_str!("../../../examples/showcase/course.json");
@@ -2412,4 +2414,75 @@ fn tr_14_cli_tracking_run_validate_simulate_and_diff() {
             && quiz_fail_stdout.contains("\"failed\""),
         "expected Score(0) + Completion(Failed) in quiz fail simulate output: {quiz_fail_stdout}"
     );
+}
+
+#[test]
+fn m51_s7_cli_prove_exit_codes_and_docs_cli_md() {
+    let hello =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course/course.json");
+    let mut out = Vec::new();
+    let code = run_prove(&hello, None, 10, false, &mut out).expect("prove hello-course");
+    assert_eq!(code, ExitCode::SUCCESS);
+    let summary = String::from_utf8(out).expect("utf8 summary");
+    assert!(summary.contains("Pass works"), "summary: {summary}");
+
+    // Stuck course exits 1
+    let dir = scratch_dir("m51_s7_stuck");
+    let stuck_path = dir.join("course.json");
+    let stuck: Course = serde_json::from_value(serde_json::json!({
+        "schema_version": 1,
+        "id": "stuck-cli",
+        "title": "Stuck",
+        "slide_size": { "w": 1280, "h": 720 },
+        "player": { "show_nav": false },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [
+                { "id": "s1", "title": "Dead End" },
+                { "id": "s2", "title": "Results" }
+            ]
+        }]
+    }))
+    .expect("parse stuck");
+    std::fs::write(
+        &stuck_path,
+        serde_json::to_string_pretty(&stuck).expect("serialize stuck"),
+    )
+    .expect("write stuck");
+
+    let mut stuck_out = Vec::new();
+    let stuck_code = run_prove(&stuck_path, None, 10, true, &mut stuck_out).expect("prove stuck");
+    assert_eq!(stuck_code, ExitCode::FAILURE);
+    let stuck_json: serde_json::Value =
+        serde_json::from_slice(&stuck_out).expect("parse stuck json");
+    assert_eq!(stuck_json["passed"], false);
+
+    let docs_cli = include_str!("../../../docs/cli.md");
+    assert!(docs_cli.contains("prove <course>"));
+    assert!(docs_cli.contains("course.prove"));
+    assert!(docs_cli.contains("`prove`"));
+}
+
+#[test]
+fn m51_s7_simulate_output_deterministic_on_hello_course() {
+    let course =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course/course.json");
+    let inputs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/hello-course/pass.inputs.json");
+
+    let mut out1 = Vec::new();
+    let mut err1 = Vec::new();
+    let code1 = run_simulate(&course, &inputs, 0, false, &mut out1, &mut err1).expect("sim 1");
+    assert_eq!(code1, ExitCode::SUCCESS);
+
+    let mut out2 = Vec::new();
+    let mut err2 = Vec::new();
+    let code2 = run_simulate(&course, &inputs, 0, false, &mut out2, &mut err2).expect("sim 2");
+    assert_eq!(code2, ExitCode::SUCCESS);
+
+    assert_eq!(out1, out2, "simulate output must be byte-identical");
+    let text = String::from_utf8(out1).expect("utf8 sim");
+    assert!(text.contains("\"slide_entered\""));
+    assert!(text.contains("\"score\""));
 }

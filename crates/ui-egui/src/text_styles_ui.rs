@@ -69,6 +69,7 @@ pub(crate) fn show_style_section(
     course: &Course,
     slide_id: &str,
     object: &Object,
+    hovered_style: &mut Option<String>,
 ) -> Option<Action> {
     let ObjectKind::Text { text_style, .. } = &object.kind else {
         return None;
@@ -79,7 +80,7 @@ pub(crate) fn show_style_section(
         .filter(|id| course.text_styles.iter().any(|s| s.id == *id));
     let mut action = None;
     inspector_row(ui, "Text style", |ui| {
-        action = style_dropdown(ui, course, slide_id, object, link);
+        action = style_dropdown(ui, course, slide_id, object, link, hovered_style);
         if let Some(note) = link_note(link) {
             let color = coursecraft_render::palette(ui.ctx()).text_secondary;
             ui.label(RichText::new(note).small().italics().color(color));
@@ -97,6 +98,7 @@ fn style_dropdown(
     slide_id: &str,
     object: &Object,
     _link: StyleLink,
+    hovered_style: &mut Option<String>,
 ) -> Option<Action> {
     let ObjectKind::Text { text_style, .. } = &object.kind else {
         return None;
@@ -112,7 +114,11 @@ fn style_dropdown(
         .show_ui(ui, |ui| {
             for named in &course.text_styles {
                 let selected = text_style.as_deref() == Some(named.id.as_str());
-                if ui.selectable_label(selected, &named.name).clicked() && !selected {
+                let resp = ui.selectable_label(selected, &named.name);
+                if resp.hovered() {
+                    *hovered_style = Some(named.id.clone());
+                }
+                if resp.clicked() && !selected {
                     action = Some((
                         "text_style.apply",
                         json!({"id": named.id, "slide": slide_id, "objects": [object.id]}),
@@ -161,7 +167,7 @@ fn style_menu(
             if ui.button("Reset to style").clicked() {
                 action = Some((
                     "text_style.apply",
-                    json!({"id": id, "slide": slide_id, "objects": [object.id]}),
+                    json!({"id": id, "slide": slide_id, "objects": [object.id], "clear_overrides": true}),
                 ));
                 ui.close();
             }

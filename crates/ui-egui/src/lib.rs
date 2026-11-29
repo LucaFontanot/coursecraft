@@ -28,6 +28,7 @@ pub mod audio_ai;
 pub mod canvas;
 pub mod clipboard;
 pub mod coach;
+pub(crate) mod command_search;
 pub mod connect_agent;
 mod content_region;
 pub mod course_map;
@@ -57,6 +58,7 @@ pub type InlineEditSelection = (String, String, Option<(usize, usize)>, usize);
 pub mod font_picker;
 pub mod format_painter;
 pub mod history;
+pub(crate) mod hover_preview;
 pub mod input_insert;
 pub mod insert_text;
 pub mod interaction_gallery;
@@ -70,6 +72,8 @@ pub mod menu;
 pub mod outline;
 pub mod preferences;
 pub mod preview;
+pub mod preview_lms;
+pub mod preview_why;
 pub mod project_links;
 pub mod properties;
 pub mod publish;
@@ -260,6 +264,26 @@ mod m48_split_buttons_tests;
 mod m49_group_anim_ui_tests;
 #[cfg(test)]
 mod m49_master_anim_ui_tests;
+#[cfg(test)]
+mod m50_command_search_tests;
+#[cfg(test)]
+mod m50_content_media_tests;
+#[cfg(test)]
+mod m50_editor_tests;
+#[cfg(test)]
+mod m50_hover_preview_tests;
+#[cfg(test)]
+mod m50_quiz_publish_tests;
+#[cfg(test)]
+mod m50_triggers_states_tests;
+#[cfg(test)]
+mod m51_autopilot_ui_tests;
+#[cfg(test)]
+mod m51_lms_panel_tests;
+#[cfg(test)]
+mod m51_logic_guard_ui_tests;
+#[cfg(test)]
+mod m51_why_panel_tests;
 #[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
@@ -727,6 +751,10 @@ pub enum EditorRequest {
     CheckForUpdates,
     /// Persist whether CourseCraft checks for updates automatically on desktop startup.
     SetAutoCheckUpdates(bool),
+    /// Persist whether hovering gallery/picker choices previews them live on the slide.
+    SetPreviewOnHover(bool),
+    /// Persist recently used Command Search action IDs (MRU order).
+    SetRecentCommands(Vec<String>),
 }
 
 /// An installed font family offered by the picker. No file paths cross into
@@ -1202,6 +1230,12 @@ pub struct UiState {
     pub(crate) applied_cache_profile: Option<coursecraft_render::PerfProfile>,
     /// Last performance profile applied to `egui::Context` via `set_render_profile`.
     pub(crate) applied_ctx_profile: Option<coursecraft_render::PerfProfile>,
+    /// One-shot object id to scroll the canvas to center on the next frame.
+    pub(crate) scroll_to_object: Option<String>,
+    /// Command Search (`Ctrl+K` / `Cmd+K`) state.
+    pub(crate) command_search: command_search::CommandSearchState,
+    /// Live hover preview state for Themes, Theme fonts, Text styles, and Slide layouts.
+    pub(crate) hover_preview: hover_preview::HoverPreviewState,
 }
 
 /// Cached composed draw items for the main authoring canvas.
@@ -1264,9 +1298,15 @@ struct CanvasComposeKey {
     editing_state: Option<String>,
     inline_edit_target: Option<InlineEditTargetKey>,
     media_fingerprint: (usize, u64),
+    hover_preview_key: Option<hover_preview::HoverPreviewKey>,
 }
 
 impl CanvasComposeCache {
+    #[cfg(test)]
+    pub(crate) fn items(&self) -> &[coursecraft_render::DrawItem] {
+        &self.items
+    }
+
     pub(crate) fn clear(&mut self) {
         self.key = None;
         self.items = std::sync::Arc::from([]);
@@ -1285,6 +1325,7 @@ impl CanvasComposeCache {
         editing_state: Option<&str>,
         inline_edit_target: Option<InlineEditTargetRef<'_>>,
         media_fingerprint: (usize, u64),
+        hover_preview_key: Option<&hover_preview::HoverPreviewKey>,
     ) -> Option<std::sync::Arc<[coursecraft_render::DrawItem]>> {
         let key = self.key.as_ref()?;
         let matches = key.revision == revision
@@ -1304,7 +1345,8 @@ impl CanvasComposeCache {
                 .as_ref()
                 .map(InlineEditTargetKey::as_ref)
                 == inline_edit_target
-            && key.media_fingerprint == media_fingerprint;
+            && key.media_fingerprint == media_fingerprint
+            && key.hover_preview_key.as_ref() == hover_preview_key;
         matches.then(|| std::sync::Arc::clone(&self.items))
     }
 
@@ -1321,6 +1363,7 @@ impl CanvasComposeCache {
         editing_state: Option<&str>,
         inline_edit_target: Option<InlineEditTargetRef<'_>>,
         media_fingerprint: (usize, u64),
+        hover_preview_key: Option<hover_preview::HoverPreviewKey>,
         items: std::sync::Arc<[coursecraft_render::DrawItem]>,
     ) {
         self.key = Some(CanvasComposeKey {
@@ -1334,6 +1377,7 @@ impl CanvasComposeCache {
             editing_state: editing_state.map(str::to_owned),
             inline_edit_target: inline_edit_target.map(InlineEditTargetKey::from_ref),
             media_fingerprint,
+            hover_preview_key,
         });
         self.items = items;
     }
@@ -1479,6 +1523,8 @@ pub struct Editor {
     pub performance_mode: coursecraft_render::PerformanceMode,
     /// True when the host shell detected a constrained/low-memory device (e.g. `deviceMemory <= 4`).
     pub low_memory_device: bool,
+    /// True when reduced motion is active (simplifies hover transition previews).
+    pub reduced_motion: bool,
     /// Timeline playback (authoring-only: no runtime, no document writes).
     pub timeline_playback: timeline_playback::TimelinePlayback,
     /// Session revision the timeline playback last saw; a change stops Play.
@@ -1495,6 +1541,10 @@ pub struct Editor {
     pub spell_version: u64,
     /// Optional provider of installed desktop fonts (unset on wasm).
     pub system_font_provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
+    /// Recently executed Command Search action ids (most recent first).
+    recent_commands: Vec<String>,
+    /// Active background Course Autopilot job (non-Clone so `PublishState` stays `Clone + PartialEq`).
+    pub(crate) autopilot_job: Option<publish::AutopilotJob>,
 }
 
 /// Text tone of a [`quiet_button`].
@@ -1826,6 +1876,9 @@ impl Editor {
                 memory_pressure_warned: false,
                 applied_cache_profile: None,
                 applied_ctx_profile: None,
+                scroll_to_object: None,
+                command_search: command_search::CommandSearchState::default(),
+                hover_preview: hover_preview::HoverPreviewState::default(),
             },
             preview: None,
             recent_files: Vec::new(),
@@ -1858,6 +1911,7 @@ impl Editor {
             ),
             performance_mode: coursecraft_render::PerformanceMode::Auto,
             low_memory_device: false,
+            reduced_motion: false,
             timeline_playback: timeline_playback::TimelinePlayback::create_default(),
             timeline_last_revision: initial_revision,
             timeline_mono_ms: 0,
@@ -1866,6 +1920,8 @@ impl Editor {
             spell_cache: spell_check::SpellCache::default(),
             spell_version: 0,
             system_font_provider: None,
+            recent_commands: Vec::new(),
+            autopilot_job: None,
         };
         editor.sync_perf_profile(None);
         editor.check_revision();
@@ -1873,10 +1929,45 @@ impl Editor {
         editor
     }
 
+    /// Recently executed Command Search action ids (most recent first).
+    #[must_use]
+    pub fn recent_commands(&self) -> &[String] {
+        &self.recent_commands
+    }
+
+    /// Replace the stored list of recent Command Search action ids (deduplicated, MRU order).
+    pub fn set_recent_commands(&mut self, ids: Vec<String>) {
+        let mut clean = Vec::with_capacity(ids.len().min(command_search::MAX_RECENT_STORED));
+        for id in ids {
+            if !id.is_empty() && !clean.contains(&id) {
+                clean.push(id);
+                if clean.len() >= command_search::MAX_RECENT_STORED {
+                    break;
+                }
+            }
+        }
+        self.recent_commands = clean;
+    }
+
     /// Tell the editor whether the host detected a constrained/low-memory device.
     pub fn set_low_memory_device(&mut self, low: bool) {
         self.low_memory_device = low;
         self.sync_perf_profile(None);
+    }
+
+    /// Set whether reduced motion is active in the editor.
+    pub fn set_reduced_motion(&mut self, reduced: bool) {
+        self.reduced_motion = reduced;
+        if let Some(preview) = &mut self.preview {
+            preview.frame.reduced_motion = reduced;
+        }
+    }
+
+    /// Set whether hovering gallery and picker choices previews them live on the slide.
+    pub fn set_preview_choices_on_hover(&mut self, enabled: bool) {
+        self.ui.prefs.preview_choices_on_hover = enabled;
+        self.ui.hover_preview.set_enabled(enabled);
+        self.ui.anim_preview.set_hover_enabled(enabled);
     }
 
     /// Resolve the active editor [`coursecraft_render::PerfProfile`] for the current course and device.
@@ -2163,6 +2254,7 @@ impl Editor {
         self.ui.timeline.slide_cue_drag = None;
         self.ui.timeline.slide_cue_selected = None;
         self.ui.timeline.slide_cue_rename = None;
+        self.ui.timeline.pending_delete_cue = None;
         self.audio_waveforms.clear();
         self.audio_durations.clear();
         self.ui.last_seen_revision = u64::MAX;
@@ -2203,6 +2295,10 @@ impl Editor {
         self.ui.draw = None;
         self.ui.table_cell = None;
         self.ui.anim_preview = anim_preview::PreviewState::default();
+        self.ui
+            .anim_preview
+            .set_hover_enabled(self.ui.prefs.preview_choices_on_hover);
+        self.ui.hover_preview.clear();
         self.ui.record_narration = record_narration::RecordNarrationState::default();
         self.ui.properties = PropertiesState::default();
         self.ui.layers = LayersState::default();
@@ -2252,6 +2348,8 @@ impl Editor {
         self.ui.file_page.open = false;
         self.ui.has_loaded_course = true;
         self.ui.show_shortcuts_dialog = false;
+        self.ui.scroll_to_object = None;
+        self.ui.command_search.close();
         self.ui.last_active_area = ActiveArea::Canvas;
         self.ui.clipboard = None;
         self.ui.clipboard_text = None;
@@ -2282,6 +2380,7 @@ impl Editor {
         self.ui.publish.open = false;
         self.ui.publish.phase = PublishPhase::Idle;
         self.ui.publish.status = None;
+        publish::clear_autopilot_results(self);
         self.ui.show_export_video = false;
         self.ui.export_job = None;
         self.ui.export_status = None;
@@ -3970,6 +4069,7 @@ impl Editor {
         self.exit_edit_state();
         let slide = slide.filter(|id| self.session.course.bank_slide(id).is_none());
         let mut preview = Preview::new(&self.session.course, slide);
+        preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         self.preview = Some(preview);
     }
@@ -3988,6 +4088,7 @@ impl Editor {
         } else {
             Preview::new(&self.session.course, None)
         };
+        preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         self.preview = Some(preview);
     }
@@ -4007,6 +4108,7 @@ impl Editor {
         } else {
             Preview::new_subset(&self.session.course, Some(&filtered))
         };
+        preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         self.preview = Some(preview);
     }
@@ -4476,6 +4578,7 @@ impl Editor {
             || ui.focus_order.open
             || ui.theme_dialog.fonts_open
             || ui.show_shortcuts_dialog
+            || ui.command_search.open
             || ui.show_outline_dialog
             || ui.show_export_video
             || ui.show_export_review
@@ -4486,6 +4589,7 @@ impl Editor {
             || ui.pending_delete_master.is_some()
             || ui.confirm_delete_library_template.is_some()
             || ui.pending_remove_font.is_some()
+            || ui.timeline.pending_delete_cue.is_some()
     }
 
     /// The scale `Fit` shows now, from the slide drawn last frame.
@@ -4801,6 +4905,14 @@ impl Editor {
     pub fn check_revision(&mut self) {
         if self.session.revision != self.ui.last_seen_revision {
             self.ui.last_seen_revision = self.session.revision;
+            if self
+                .ui
+                .publish
+                .autopilot_revision
+                .is_some_and(|rev| rev != self.session.revision)
+            {
+                publish::clear_autopilot_results(self);
+            }
             let reselect_restored = std::mem::take(&mut self.ui.pending_undo_redo);
             self.selection.repair_with_prev_ex(
                 &self.session.course,
@@ -5198,6 +5310,7 @@ impl Editor {
             && !self.ui.alt.open
             && !self.ui.translate.open
             && !self.ui.show_shortcuts_dialog
+            && !self.ui.command_search.open
             && !matches!(self.ui.publish.phase, PublishPhase::Busy);
         let file_shortcuts_allowed = file_shortcuts_base && !ui.ctx().egui_wants_keyboard_input();
         // Ctrl+S in a text field commits the field first (it loses focus), then
@@ -5250,6 +5363,27 @@ impl Editor {
             }
         }
 
+        // Escape closes Command Search before the canvas can act on it.
+        if self.ui.command_search.open
+            && ui
+                .ctx()
+                .input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+        {
+            self.ui.command_search.close();
+        }
+        // Ctrl+K / Cmd+K opens Command Search when no text field or modal owns the keys.
+        if !preview_has_focus
+            && !text_focus
+            && self.ui.inline_edit.is_none()
+            && !self.is_cropping()
+            && !self.global_keys_blocked()
+            && !ui.ctx().egui_wants_keyboard_input()
+            && ui
+                .ctx()
+                .input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::K))
+        {
+            self.ui.command_search.open_fresh();
+        }
         // Escape disarms the format painter before the canvas can act on it.
         if !preview_has_focus && !text_focus {
             self.consume_format_painter_escape(ui.ctx());
@@ -5840,6 +5974,7 @@ impl Editor {
                 .frame(egui::Frame::NONE.fill(p.canvas))
                 .show(ui, |ui| self.canvas_body(ui));
         }
+        self.ui.hover_preview.end_pass(ui.ctx());
 
         // Insert menu's shape gallery (search needs a real text field).
         shape_gallery::show_shape_gallery_window(self, ui.ctx());
@@ -5859,6 +5994,9 @@ impl Editor {
 
         // Delete-master confirmation
         slides::show_master_delete_dialog(self, ui.ctx());
+
+        // Delete-cue confirmation (kept top-level so switching tabs never orphans modal_dialog_open)
+        timeline::show_cue_delete_confirm_window(self, ui.ctx());
 
         // Trigger Editor dialog window
         triggers::show_trigger_editor_window(self, ui.ctx());
@@ -5920,6 +6058,7 @@ impl Editor {
         // In-editor preview window
         if self.preview.is_some() {
             let mut open = true;
+            let mut trigger_link = None;
             if let Some(ref mut preview) = self.preview {
                 let source = MemoryMediaSource::from_store(&self.media);
                 preview.show(ui.ctx(), &mut open, Some((&mut self.media_cache, &source)));
@@ -5927,6 +6066,25 @@ impl Editor {
                     self.ui.preview_size = Some(size);
                 }
                 requests.append(&mut preview.requests);
+                trigger_link = preview.pending_trigger_link.take();
+            }
+            if let Some(link) = trigger_link
+                && self.session.course.slide(&link.slide_id).is_some()
+            {
+                self.selection.slide = link.slide_id.clone();
+                self.selection.also_slides.clear();
+                self.selection.layer = link.layer_id.clone();
+                self.selection.object = link
+                    .object_id
+                    .clone()
+                    .or_else(|| preview_why::trigger_event_object(&self.session.course, &link));
+                self.selection.also.clear();
+                self.selection.repair(&self.session.course);
+                self.ui.story_view = false;
+                self.ui.master_view = false;
+                self.ui.master_view_return_slide = None;
+                self.ui.editing_state = None;
+                crate::dock::request_bottom_tab(self, crate::BottomTab::Triggers);
             }
             if !open {
                 self.preview = None;
@@ -5938,6 +6096,9 @@ impl Editor {
 
         // Keyboard shortcuts dialog
         shortcuts::show_shortcuts_dialog(self, ui.ctx());
+
+        // Command Search overlay
+        command_search::show_command_search(self, ui.ctx(), &mut requests);
 
         // Custom font manager
         fonts::show_fonts_window(self, ui.ctx());

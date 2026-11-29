@@ -85,10 +85,15 @@ pub fn theme_fonts_menu(editor: &mut crate::Editor, ui: &mut egui::Ui) {
     let theme = &editor.session.course.theme;
     let (cur_h, cur_b) = (theme.heading_font_or_body().to_owned(), theme.font.clone());
     let mut chosen: Option<(String, String)> = None;
+    let mut hovered: Option<(String, String)> = None;
     for (h, b) in builtin_font_pairs(&refs) {
         let on = h.eq_ignore_ascii_case(&cur_h) && b.eq_ignore_ascii_case(&cur_b);
         let label = format!("{h} / {b}");
-        if ui.add(egui::Button::selectable(on, label)).clicked() {
+        let resp = ui.add(egui::Button::selectable(on, label));
+        if resp.hovered() {
+            hovered = Some((h.clone(), b.clone()));
+        }
+        if resp.clicked() {
             chosen = Some((h, b));
         }
     }
@@ -98,8 +103,18 @@ pub fn theme_fonts_menu(editor: &mut crate::Editor, ui: &mut egui::Ui) {
         ui.close();
     }
     if let Some((h, b)) = chosen {
+        editor.ui.hover_preview.clear();
         editor.run("course.set_theme", font_pair_params(&h, &b));
         ui.close();
+    } else if let Some((heading, body)) = hovered {
+        let rev = editor.session.revision;
+        let slide_id = editor.selection.slide.clone();
+        editor.ui.hover_preview.hover(
+            ui.ctx(),
+            crate::hover_preview::HoverTarget::ThemeFonts { heading, body },
+            rev,
+            &slide_id,
+        );
     }
 }
 

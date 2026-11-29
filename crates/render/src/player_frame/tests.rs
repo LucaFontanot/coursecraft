@@ -3436,3 +3436,241 @@ fn n119_exit_full_screen_tooltip_comes_from_the_chrome_strings() {
         "tooltip stays English"
     );
 }
+
+#[test]
+fn m50_s3_space_toggles_play_pause_when_unfocused_and_defers_to_focus_and_trigger() {
+    let (_course, mut player) = hello();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+
+    // Unfocused Space toggles pause when running, then resume when paused.
+    let output = harness.run(&player, vec![key(egui::Key::Space)]);
+    assert_eq!(output.inputs, vec![Input::PlayerPause]);
+    player.handle(&Input::PlayerPause);
+    let output = harness.run(&player, vec![key(egui::Key::Space)]);
+    assert_eq!(output.inputs, vec![Input::PlayerResume]);
+    player.handle(&Input::PlayerResume);
+
+    // When a control (like Next) has visible keyboard focus, Space activates
+    // that control instead of toggling Play/Pause.
+    harness
+        .frame
+        .focus
+        .external(crate::focus::ExternalFocus::Focused(FocusTarget::Chrome(
+            ChromeButton::Next,
+        )));
+    harness.run(&player, Vec::new());
+    let output = harness.run(&player, vec![key(egui::Key::Space)]);
+    assert_eq!(output.inputs, vec![Input::Next]);
+
+    // When the slide has a key_pressed trigger for "space", Space is left for
+    // the slide trigger rather than toggling Play/Pause.
+    let course = neon_course(
+        serde_json::json!([{
+            "id": "s1",
+            "title": "S",
+            "objects": [],
+            "triggers": [{
+                "when": { "event": "key_pressed", "key": "space" },
+                "action": { "action": "set_variable", "variable": "v", "value": true }
+            }]
+        }]),
+        serde_json::json!([{ "name": "v", "value": false }]),
+    );
+    let trig_player = neon_player(course);
+    let mut trig_harness = Harness::new(1280.0, 720.0);
+    trig_harness.run(&trig_player, Vec::new());
+    let output = trig_harness.run(&trig_player, vec![key(egui::Key::Space)]);
+    assert!(
+        !output.inputs.contains(&Input::PlayerPause)
+            && !output.inputs.contains(&Input::PlayerResume),
+        "Space should defer to slide key_pressed trigger: {:?}",
+        output.inputs
+    );
+}
+
+#[test]
+fn m50_s3_ended_card_shows_start_over_when_can_restart_and_triggers_restart() {
+    let (_course, player) = hello();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.frame.ended = true;
+    harness.frame.can_restart = false;
+    harness.run(&player, Vec::new());
+    assert!(
+        harness
+            .frame
+            .chrome_rect(&ChromeButton::StartOver)
+            .is_none(),
+        "Start over should be hidden when can_restart is false"
+    );
+
+    harness.frame.can_restart = true;
+    harness.run(&player, Vec::new());
+    let rect = harness
+        .frame
+        .chrome_rect(&ChromeButton::StartOver)
+        .expect("Start over button rect when can_restart is true");
+    assert!(has_painted_text(&harness.last_shapes, "Start over"));
+
+    let output = harness.run(&player, click(rect.center()));
+    assert!(output.restart, "clicking Start over should set restart");
+
+    let output = harness.run(&player, vec![key(egui::Key::Enter)]);
+    assert!(output.restart, "Enter on ended card should set restart");
+
+    let output = harness.run(&player, vec![key(egui::Key::Space)]);
+    assert!(output.restart, "Space on ended card should set restart");
+
+    // DOM screen-reader activation of Start over also triggers restart.
+    harness
+        .frame
+        .focus
+        .external(crate::focus::ExternalFocus::Activated(FocusTarget::Chrome(
+            ChromeButton::StartOver,
+        )));
+    let output = harness.run(&player, Vec::new());
+    assert!(
+        output.restart,
+        "DOM activation of Start over should set restart"
+    );
+
+    // Other chrome keys and clicks outside the button stay blocked on the ended card.
+    let output = harness.run(&player, vec![key(egui::Key::M), key(egui::Key::ArrowRight)]);
+    assert!(!output.restart);
+    assert!(output.inputs.is_empty());
+    let output = harness.run(&player, click(pos2(10.0, 10.0)));
+    assert!(!output.restart);
+    assert!(output.inputs.is_empty());
+}
+
+#[test]
+fn m50_s3_player_chrome_contrast_on_light_and_dark_accents() {
+    let light_accent = egui::Color32::from_rgb(0xF5, 0xE6, 0x63);
+    let dark_accent = egui::Color32::from_rgb(0x14, 0x24, 0x4C);
+    let light_fg = super::contrasting_fg(light_accent);
+    assert!(
+        crate::design::contrast_ratio(light_fg, light_accent) >= 4.5,
+        "expected contrasting_fg on light accent to have >= 4.5 contrast"
+    );
+    let dark_fg = super::contrasting_fg(dark_accent);
+    assert!(
+        crate::design::contrast_ratio(dark_fg, dark_accent) >= 4.5,
+        "expected contrasting_fg on dark accent to have >= 4.5 contrast"
+    );
+    let drawer_icon = super::accent_on_dark(dark_accent, super::DRAWER_BG);
+    assert!(
+        crate::design::contrast_ratio(drawer_icon, super::DRAWER_BG) >= 3.0,
+        "expected accent_on_dark on DRAWER_BG to have >= 3.0 contrast"
+    );
+    let ended_icon = super::accent_on_dark(dark_accent, super::ENDED_CARD_FILL);
+    assert!(
+        crate::design::contrast_ratio(ended_icon, super::ENDED_CARD_FILL) >= 3.0,
+        "expected accent_on_dark on ENDED_CARD_FILL to have >= 3.0 contrast"
+    );
+
+    // Helper to collect painted text (text, bounds, color) whose center falls inside `area`.
+    fn painted_texts_in(
+        shapes: &[egui::epaint::ClippedShape],
+        area: Rect,
+    ) -> Vec<(String, Rect, egui::Color32)> {
+        fn walk(
+            shape: &egui::epaint::Shape,
+            area: Rect,
+            out: &mut Vec<(String, Rect, egui::Color32)>,
+        ) {
+            match shape {
+                egui::epaint::Shape::Text(t) => {
+                    let r = t.visual_bounding_rect();
+                    if r.is_positive() && area.contains(r.center()) {
+                        let color = if let Some(c) = t.override_text_color {
+                            c
+                        } else if let Some(sec) = t.galley.job.sections.first() {
+                            sec.format.color
+                        } else {
+                            t.fallback_color
+                        };
+                        out.push((t.galley.text().to_string(), r, color));
+                    }
+                }
+                egui::epaint::Shape::Vec(v) => {
+                    for s in v {
+                        walk(s, area, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        for clipped in shapes {
+            walk(&clipped.shape, area, &mut out);
+        }
+        out
+    }
+
+    // Render with a light yellow accent and verify painted foregrounds are not white.
+    let mut light_course = Course::from_json(HELLO_JSON).expect("valid course");
+    light_course.theme.accent = coursecraft_course::Color("#F5E663".to_owned());
+    let boxed_light: &'static Course = Box::leak(Box::new(light_course));
+    let mut light_player = Player::new(boxed_light).expect("valid player");
+
+    // 1. Start gate Play triangle on light accent.
+    let mut gate_harness = Harness::new(1280.0, 720.0);
+    gate_harness.frame.awaiting_start = true;
+    gate_harness.run(&light_player, Vec::new());
+    let gate_rect = gate_harness
+        .frame
+        .start_button_rect()
+        .expect("start gate button rect");
+    let play_glyph = crate::icons::Icon::Play.codepoint().to_string();
+    let (_, _, play_color) = painted_texts_in(&gate_harness.last_shapes, gate_rect)
+        .into_iter()
+        .find(|(text, _, _)| text == &play_glyph)
+        .expect("painted Start gate Play glyph");
+    assert!(
+        crate::design::contrast_ratio(play_color, light_accent) >= 4.5,
+        "Start gate Play glyph color {play_color:?} must contrast with light accent"
+    );
+
+    // 2. Open Speed button label on light accent.
+    light_player.handle(&Input::Start);
+    let mut speed_harness = Harness::new(1280.0, 720.0);
+    speed_harness.frame.can_speed = true;
+    speed_harness.run(&light_player, Vec::new());
+    let speed_rect = speed_harness
+        .frame
+        .chrome_rect(&ChromeButton::Speed)
+        .expect("Speed button rect");
+    speed_harness.run(&light_player, click(speed_rect.center()));
+    speed_harness.run(&light_player, Vec::new());
+    let (_, _, speed_color) = painted_texts_in(&speed_harness.last_shapes, speed_rect)
+        .into_iter()
+        .find(|(text, _, _)| text.contains('\u{00D7}'))
+        .expect("painted open Speed button label");
+    assert!(
+        crate::design::contrast_ratio(speed_color, light_accent) >= 4.5,
+        "open Speed button label color {speed_color:?} must contrast with light accent"
+    );
+
+    // 3. Ended card check icon on dark navy accent.
+    let mut dark_course = Course::from_json(HELLO_JSON).expect("valid course");
+    dark_course.theme.accent = coursecraft_course::Color("#14244C".to_owned());
+    let boxed_dark: &'static Course = Box::leak(Box::new(dark_course));
+    let mut dark_player = Player::new(boxed_dark).expect("valid player");
+    dark_player.handle(&Input::Start);
+    let mut ended_harness = Harness::new(1280.0, 720.0);
+    ended_harness.frame.ended = true;
+    ended_harness.run(&dark_player, Vec::new());
+    let card_rect = ended_harness
+        .frame
+        .ended_card_rect()
+        .expect("ended card rect");
+    let check_glyph = crate::icons::Icon::CheckCircle.codepoint().to_string();
+    let (_, _, check_color) = painted_texts_in(&ended_harness.last_shapes, card_rect)
+        .into_iter()
+        .find(|(text, _, _)| text == &check_glyph)
+        .expect("painted ended card CheckCircle glyph");
+    assert!(
+        crate::design::contrast_ratio(check_color, super::ENDED_CARD_FILL) >= 3.0,
+        "ended card CheckCircle color {check_color:?} must contrast with ENDED_CARD_FILL"
+    );
+}

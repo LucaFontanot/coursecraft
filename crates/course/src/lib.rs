@@ -20,6 +20,7 @@ mod connector_route;
 mod course_map;
 mod diff;
 pub mod effects;
+pub mod logic_guard;
 mod media;
 mod model;
 mod named_styles;
@@ -61,6 +62,7 @@ pub use audit::{
     relative_luminance,
 };
 
+pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::{
     Action, Align, AnimEffect, Animation, Autofit, BACKGROUND_AUDIO_ID, BUILTIN_STATES,
     BUILTIN_VARIABLES, BackgroundAudio, BankDraw, BaseSlideView, Baseline, CHROME_STRINGS, Choice,
@@ -747,6 +749,8 @@ mod bughunt_m25_strings;
 mod m29_state_validation_tests;
 #[cfg(test)]
 mod m39_t_tests;
+#[cfg(test)]
+mod m51_logic_guard_tests;
 #[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
