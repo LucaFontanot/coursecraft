@@ -35,14 +35,23 @@ fn options(draw_text: bool) -> Options<'static> {
         image_href_resolver: ImageHrefResolver {
             // Data URLs (inline raster images) are decoded in memory, and
             // only when their stated size is within the decode limits.
+            // A nested SVG image is parsed with no fonts offered: its text is
+            // never shaped, as the outer count does not see it.
             resolve_data: Box::new(|mime, data, options| {
+                let svg = mime == "image/svg+xml"
+                    || (mime == "text/plain" && image::guess_format(&data).is_err());
+                if svg {
+                    return Tree::from_data_nested(&data, &self::options(false))
+                        .ok()
+                        .map(ImageKind::SVG);
+                }
                 let kind = (ImageHrefResolver::default_data_resolver())(mime, data, options)?;
                 match &kind {
                     ImageKind::PNG(bytes)
                     | ImageKind::JPEG(bytes)
                     | ImageKind::GIF(bytes)
                     | ImageKind::WEBP(bytes) => raster_within_limits(bytes).then_some(kind),
-                    ImageKind::SVG(_) => Some(kind),
+                    ImageKind::SVG(_) => None,
                 }
             }),
             // Any path or URL is refused: usvg never reads a file or the network.
@@ -506,6 +515,17 @@ mod tests {
             "</g>".repeat(300)
         );
         assert!(text_chars(deep.as_bytes()) > MAX_SVG_TEXT_CHARS);
+        // Text in a nested SVG image is never drawn.
+        {
+            use base64::Engine as _;
+            let inner = br##"<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><text x="2" y="24" font-size="24">45</text></svg>"##;
+            let outer = format!(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"30\"><image width=\"60\" height=\"30\" href=\"data:image/svg+xml;base64,{}\"/></svg>",
+                base64::engine::general_purpose::STANDARD.encode(inner)
+            );
+            let img = decode_svg(outer.as_bytes(), (60, 30), &Limits::default()).unwrap();
+            assert_eq!(img.pixels.chunks(4).filter(|p| p[3] > 128).count(), 0);
+        }
         for wrap in ["pattern", "marker", "clipPath", "mask"] {
             let svg = format!(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><{wrap} id=\"p\"><text>x</text></{wrap}></svg>"
