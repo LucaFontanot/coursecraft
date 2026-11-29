@@ -425,3 +425,81 @@ fn m49_s2_group_fade_cache_updates_when_child_visual_changes() {
         "expected updated faded blue after visual change, got {p:?}"
     );
 }
+
+#[test]
+fn m53_b27_fading_group_offscreen_tracks_installed_custom_fonts() {
+    struct CustomFontMedia;
+    impl MediaSource for CustomFontMedia {
+        fn get(&self, src: &str) -> MediaFetch {
+            if src == "fonts/custom.ttf" {
+                MediaFetch::Ready(std::sync::Arc::from(
+                    coursecraft_media::text_metrics::INTER_BOLD,
+                ))
+            } else {
+                MediaFetch::Missing
+            }
+        }
+    }
+
+    let make_course = |font_name: &str| {
+        let json = serde_json::json!({
+            "schema_version": 1,
+            "id": "m53-b27",
+            "title": "Fading Group Custom Font",
+            "slide_size": { "w": 640, "h": 360 },
+            "fonts": [{
+                "family": "CustomBrand",
+                "style": "regular",
+                "src": "fonts/custom.ttf"
+            }],
+            "scenes": [{
+                "id": "s1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "slide1",
+                    "title": "Slide",
+                    "background": "#FFFFFF",
+                    "duration_ms": 3000,
+                    "groups": [{
+                        "id": "g1",
+                        "entrance": { "effect": { "type": "fade" }, "duration_ms": 1000, "easing": "linear" }
+                    }],
+                    "objects": [
+                        {
+                            "id": "txt",
+                            "group": "g1",
+                            "kind": {
+                                "type": "text",
+                                "text": "MMMMMM",
+                                "runs": [{ "text": "MMMMMM", "size": 64, "font": font_name, "color": "#000000" }]
+                            },
+                            "frame": { "x": 40, "y": 40, "w": 560, "h": 200 }
+                        }
+                    ]
+                }]
+            }]
+        });
+        Course::from_json(&json.to_string()).expect("course")
+    };
+
+    let opts = RenderOptions {
+        width: 640,
+        mode: RenderMode::Player,
+        layers: Vec::new(),
+        at_ms: Some(500),
+    };
+    let custom_img = render_slide_rgba(
+        &make_course("CustomBrand"),
+        "slide1",
+        &opts,
+        &CustomFontMedia,
+    )
+    .expect("render custom");
+    let regular_img = render_slide_rgba(&make_course("Inter"), "slide1", &opts, &CustomFontMedia)
+        .expect("render regular");
+
+    assert_ne!(
+        custom_img.pixels, regular_img.pixels,
+        "fading group rendered offscreen must use installed CustomBrand (Inter Bold) instead of falling back to Inter Regular"
+    );
+}

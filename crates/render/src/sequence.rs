@@ -145,7 +145,7 @@ pub fn split_parts(item: &DrawItem, seq: Sequence) -> Option<Vec<DrawItem>> {
                 }
                 _ => {}
             }
-            if k > 0 {
+            if k > 0 && !matches!(part.visual, Visual::Text { .. }) {
                 part.shadow = None;
                 part.glow = None;
             }
@@ -175,6 +175,12 @@ pub fn apply_object_samples(
         apply_sample_to_items(items, whole);
         return;
     };
+    if let Some(first_sample) = samples.first()
+        && samples.windows(2).all(|w| w[0] == w[1])
+    {
+        apply_sample_to_items(items, first_sample);
+        return;
+    }
     // The first part and the state extras move together (extras about the part's centre).
     let mut group: Vec<DrawItem> = std::iter::once(pieces.remove(0))
         .chain(items.drain(1..))
@@ -305,5 +311,199 @@ mod tests {
         assert_eq!(items.len(), 2);
         assert!((items[0].opacity - 1.0).abs() < 1e-6);
         assert!(items[1].opacity.abs() < 1e-6);
+    }
+
+    #[test]
+    fn m53_b26_sequenced_text_unsplit_after_entrance_hits_earlier_links_and_skips_hidden_markers_and_shadows()
+     {
+        // 1. Equal samples keep the item unsplit (1 item, not N clones).
+        let mut unsplit_items = vec![text_item("First\nSecond")];
+        apply_object_samples(
+            &mut unsplit_items,
+            Some(Sequence::ByParagraph),
+            &ObjectSample::IDENTITY,
+            |n| Some(vec![ObjectSample::IDENTITY; n]),
+        );
+        assert_eq!(
+            unsplit_items.len(),
+            1,
+            "identical samples must not split the item into N clones"
+        );
+
+        // 2. While split, hit_test finds a link on part 0 even though part 1 is on top.
+        let mut linked_item = text_item("Click\nBelow");
+        if let Visual::Text { runs, .. } = &mut linked_item.visual {
+            for run in runs.iter_mut() {
+                run.link = Some(coursecraft_course::Link::Url {
+                    url: "https://example.com".into(),
+                });
+            }
+        }
+        let mut split_items = vec![linked_item];
+        apply_object_samples(
+            &mut split_items,
+            Some(Sequence::ByParagraph),
+            &ObjectSample::IDENTITY,
+            |n| {
+                Some(
+                    (0..n)
+                        .map(|i| ObjectSample {
+                            opacity: if i == 0 { 1.0 } else { 0.8 },
+                            ..ObjectSample::IDENTITY
+                        })
+                        .collect(),
+                )
+            },
+        );
+        assert_eq!(split_items.len(), 2);
+        let ctx = egui::Context::default();
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            crate::text_layout::fill_item_links(ui.ctx(), &mut split_items);
+        })
+        .drop_without_applying_deltas();
+        assert!(
+            !split_items[0].links.is_empty(),
+            "part 0 should have link rects"
+        );
+        let frac = split_items[0].links[0].rect;
+        let link0_center = egui::pos2(
+            split_items[0].rect.left() + frac.center().x * split_items[0].rect.width(),
+            split_items[0].rect.top() + frac.center().y * split_items[0].rect.height(),
+        );
+        let hit = crate::view::hit_test(&split_items, link0_center);
+        assert_eq!(
+            hit,
+            Some(crate::Hit::TextLink {
+                object: "t".into(),
+                link: coursecraft_course::Link::Url {
+                    url: "https://example.com".into(),
+                },
+            }),
+            "hit_test must find part 0's link instead of being shadowed by part 1"
+        );
+
+        // 3. Transparent paragraph first run omits list marker.
+        let bullet_json = serde_json::json!({
+            "schema_version": 1, "id": "s", "title": "S",
+            "slide_size": { "w": 1000, "h": 600 },
+            "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                "id": "sl", "title": "One", "duration_ms": 5000, "objects": [
+                    {
+                        "id": "list",
+                        "kind": {
+                            "type": "text",
+                            "text": "One\nTwo",
+                            "paragraphs": [
+                                { "list": "bullet" },
+                                { "list": "bullet" }
+                            ]
+                        },
+                        "frame": { "x": 100, "y": 100, "w": 400, "h": 200 }
+                    }
+                ] }] }]
+        });
+        let c = coursecraft_course::Course::from_json(&bullet_json.to_string()).expect("course");
+        let slide = c.slide("sl").expect("slide");
+        let bullet_item = crate::compose_authoring(&c, slide, None)
+            .into_iter()
+            .find(|i| i.hit == crate::Hit::Object("list".into()))
+            .expect("bullet item");
+        let bullet_parts = split_parts(&bullet_item, Sequence::ByParagraph).expect("parts");
+        assert_eq!(bullet_parts.len(), 2);
+        if let Visual::Text {
+            runs,
+            paragraphs,
+            align,
+            valign,
+            autofit,
+            wrap,
+            ..
+        } = &bullet_parts[0].visual
+        {
+            let laid = crate::text_layout::layout_text_with_wrap(
+                &ctx,
+                bullet_parts[0].rect,
+                1.0,
+                runs,
+                paragraphs,
+                *align,
+                *valign,
+                *autofit,
+                *wrap,
+            );
+            assert!(
+                laid.paragraphs[0].marker.is_some(),
+                "visible paragraph 0 should have its bullet marker"
+            );
+            assert!(
+                laid.paragraphs[1].marker.is_none(),
+                "transparent paragraph 1 must omit its bullet marker"
+            );
+        } else {
+            panic!("expected Visual::Text");
+        }
+
+        // 4. Ghost text shadows are not painted for transparent runs, while visible k>0 parts keep their shadow.
+        let shadow_json = serde_json::json!({
+            "schema_version": 1, "id": "s", "title": "S",
+            "slide_size": { "w": 400, "h": 300 },
+            "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                "id": "sl", "title": "One", "background": "#FFFFFF", "duration_ms": 5000, "objects": [
+                    {
+                        "id": "t",
+                        "kind": {
+                            "type": "text",
+                            "text": "AAAA\nBBBB",
+                            "runs": [
+                                { "text": "AAAA\n", "size": 48, "color": "#000000" },
+                                { "text": "BBBB", "size": 48, "color": "#000000" }
+                            ]
+                        },
+                        "shadow": { "color": "#FF0000", "offset_x": 4, "offset_y": 4, "blur": 0 },
+                        "entrance": { "effect": { "type": "fade" }, "duration_ms": 1000, "sequence": "by_paragraph" },
+                        "frame": { "x": 20, "y": 20, "w": 360, "h": 240 }
+                    }
+                ] }] }]
+        });
+        let shadow_course =
+            coursecraft_course::Course::from_json(&shadow_json.to_string()).expect("course");
+        let slide = shadow_course.slide("sl").expect("slide");
+        let item = crate::compose_authoring(&shadow_course, slide, None)
+            .into_iter()
+            .find(|i| i.hit == crate::Hit::Object("t".into()))
+            .expect("shadow text item");
+        let parts = split_parts(&item, Sequence::ByParagraph).expect("parts");
+        assert!(
+            parts[1].shadow.is_some(),
+            "k > 0 Visual::Text part must keep its shadow"
+        );
+
+        struct NoMedia;
+        impl crate::MediaSource for NoMedia {
+            fn get(&self, _src: &str) -> crate::MediaFetch {
+                crate::MediaFetch::Missing
+            }
+        }
+        // At 100ms (part 0 fading in, part 1 not started), part 1's area must be pure white (no ghost shadow).
+        let opts = crate::RenderOptions {
+            width: 400,
+            mode: crate::RenderMode::Player,
+            layers: Vec::new(),
+            at_ms: Some(100),
+        };
+        let img = crate::render_slide_rgba(&shadow_course, "sl", &opts, &NoMedia).expect("render");
+        let mut non_white_in_second_para = 0usize;
+        for y in 95..170 {
+            for x in 20..200 {
+                let i = ((y * img.width + x) * 4) as usize;
+                if img.pixels[i] != 255 || img.pixels[i + 1] != 255 || img.pixels[i + 2] != 255 {
+                    non_white_in_second_para += 1;
+                }
+            }
+        }
+        assert_eq!(
+            non_white_in_second_para, 0,
+            "hidden paragraph 1 must not paint ghost text shadow pixels"
+        );
     }
 }

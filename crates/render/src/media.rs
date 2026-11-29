@@ -880,7 +880,13 @@ impl MediaCache {
         }
     }
 
-    /// Non-looping Lottie objects that have played past their last frame.
+    /// Whether `src` failed to load or parse as a Lottie animation.
+    #[must_use]
+    pub fn lottie_failed(&self, src: &str) -> bool {
+        matches!(self.lottie.get(src), Some(LottieEntry::Failed(_)))
+    }
+
+    /// Non-looping Lottie objects that have played past their last frame, or failed Lotties.
     ///
     /// The host feeds these as [`Input::MediaEnded`], exactly as a playback
     /// backend reports finished audio or video. The runtime decides what
@@ -898,7 +904,7 @@ impl MediaCache {
         {
             let ObjectKind::Lottie {
                 src,
-                loop_playback: false,
+                loop_playback,
                 speed,
                 ..
             } = &object.kind
@@ -906,6 +912,15 @@ impl MediaCache {
                 continue;
             };
             if !player.is_media_playing(&object.id) {
+                continue;
+            }
+            if self.lottie_failed(src) {
+                ended.push(Input::MediaEnded {
+                    object: object.id.clone(),
+                });
+                continue;
+            }
+            if *loop_playback {
                 continue;
             }
             let (Some(clock), Some(info)) =

@@ -842,7 +842,7 @@ pub(crate) fn render_group_to_rgba(
                 );
             });
             if let Some(defs) = &font_defs {
-                ctx.set_fonts((**defs).clone());
+                crate::font::set_fonts_and_track(ctx, (**defs).clone(), "inter_regular");
             } else {
                 install_fonts(ctx);
             }

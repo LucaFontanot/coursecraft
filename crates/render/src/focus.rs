@@ -2398,16 +2398,21 @@ impl FocusManager {
         let focused_item = match target {
             FocusTarget::Object(id) if player.is_interactive_group(id) => None,
             FocusTarget::Object(id) | FocusTarget::DragItem(id) => {
-                items.iter().rev().find(|item| match &item.hit {
-                    Hit::Object(hit) | Hit::DragItem(hit) => hit == id,
-                    Hit::HotspotImage => {
-                        player
-                            .current_slide()
-                            .and_then(|s| s.question.as_ref())
-                            .and_then(|q| q.hotspot_image.as_deref())
-                            == Some(id.as_str())
+                items.iter().rev().find(|item| {
+                    if item.is_state_extra {
+                        return false;
                     }
-                    _ => false,
+                    match &item.hit {
+                        Hit::Object(hit) | Hit::DragItem(hit) => hit == id,
+                        Hit::HotspotImage => {
+                            player
+                                .current_slide()
+                                .and_then(|s| s.question.as_ref())
+                                .and_then(|q| q.hotspot_image.as_deref())
+                                == Some(id.as_str())
+                        }
+                        _ => false,
+                    }
                 })
             }
             _ => None,

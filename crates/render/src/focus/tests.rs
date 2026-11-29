@@ -1593,3 +1593,60 @@ fn n118_slide_key_triggers_do_not_fire_behind_the_open_drawer() {
         "key trigger fired behind the modal drawer: {inputs:?}"
     );
 }
+
+#[test]
+fn m53_b48_focus_manager_paint_wraps_parent_not_state_extra() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "S",
+        "objects": [{
+            "id": "btn",
+            "kind": { "type": "button", "label": "Click" },
+            "frame": { "x": 100, "y": 100, "w": 200, "h": 80 },
+            "states": [{
+                "name": "Selected",
+                "extras": [{
+                    "id": "badge",
+                    "kind": { "type": "shape", "shape": "rectangle", "fill": "#00FF00" },
+                    "frame": { "x": 10, "y": 10, "w": 20, "h": 20 }
+                }]
+            }],
+            "initial_state": "Selected"
+        }]
+    }]));
+    let player = player(&c);
+    let items = crate::compose::compose(&player);
+    assert!(
+        items.iter().any(|it| it.is_state_extra),
+        "expected a state extra item after the parent"
+    );
+
+    let ctx = egui::Context::default();
+    let mut focus = FocusManager::new();
+    focus.set_chrome_visibility(super::ChromeVisibility::none());
+    let _ = press(&ctx, &mut focus, &player, egui::Key::Tab);
+    assert_eq!(focus.focused(), Some(&FocusTarget::Object("btn".into())));
+
+    let transform = crate::SlideTransform::fit(
+        egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 720.0)),
+        c.slide_size,
+    )
+    .expect("transform");
+    let raw = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::pos2(0.0, 0.0),
+            egui::vec2(1280.0, 720.0),
+        )),
+        ..Default::default()
+    };
+    ctx.run_ui(raw, |ui| {
+        focus.paint(ui, &player, &items, Some(&transform));
+    })
+    .drop_without_applying_deltas();
+
+    let ring = focus.ring_rect().expect("focus ring should be recorded");
+    assert!(
+        (ring.width() - 200.0).abs() < 2.0 && (ring.height() - 80.0).abs() < 2.0,
+        "focus ring must wrap parent (200x80), not state extra (20x20): got {ring:?}"
+    );
+}

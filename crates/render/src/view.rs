@@ -60,7 +60,10 @@ pub fn hit_test(items: &[DrawItem], slide_pos: Pos2) -> Option<Hit> {
     if !slide_pos.x.is_finite() || !slide_pos.y.is_finite() {
         return None;
     }
-    for item in items.iter().rev() {
+    for (idx, item) in items.iter().enumerate().rev() {
+        if item.opacity <= 0.0 {
+            continue;
+        }
         if let Some(link) = crate::compose::item_link_at(item, slide_pos)
             && let Hit::Object(object) = &item.hit
         {
@@ -70,6 +73,18 @@ pub fn hit_test(items: &[DrawItem], slide_pos: Pos2) -> Option<Hit> {
             });
         }
         if item.hit != Hit::None && crate::compose::item_hit_test(item, slide_pos) {
+            if let Hit::Object(object) = &item.hit
+                && let Some(link) = items[..idx]
+                    .iter()
+                    .rev()
+                    .filter(|other| other.opacity > 0.0 && other.hit == item.hit)
+                    .find_map(|other| crate::compose::item_link_at(other, slide_pos))
+            {
+                return Some(Hit::TextLink {
+                    object: object.clone(),
+                    link: link.link.clone(),
+                });
+            }
             return Some(item.hit.clone());
         }
     }

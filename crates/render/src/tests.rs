@@ -10720,3 +10720,79 @@ fn m47_s2_paint_button_label_contrasts_with_fill_and_states() {
         Color32::WHITE
     );
 }
+
+#[test]
+fn m53_b54_failed_lottie_emits_media_ended_and_stops_spinning() {
+    use std::sync::Arc;
+
+    use coursecraft_course::Course;
+    use coursecraft_logic::{Input, Player};
+
+    use crate::media::{MediaFetch, MediaSource};
+
+    struct BrokenLottieMedia;
+    impl MediaSource for BrokenLottieMedia {
+        fn get(&self, src: &str) -> MediaFetch {
+            if src == "corrupt.json" {
+                MediaFetch::Ready(Arc::from(b"not valid lottie json".as_slice()))
+            } else {
+                MediaFetch::Missing
+            }
+        }
+    }
+
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m53-b54",
+        "title": "Lottie Fail",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene",
+            "slides": [{
+                "id": "slide-lottie-fail",
+                "title": "Lottie Fail",
+                "objects": [
+                    {
+                        "id": "once_missing",
+                        "kind": { "type": "lottie", "src": "missing.json", "autoplay": true, "loop": false },
+                        "frame": { "x": 100, "y": 100, "w": 200, "h": 200 }
+                    },
+                    {
+                        "id": "loop_corrupt",
+                        "kind": { "type": "lottie", "src": "corrupt.json", "autoplay": true, "loop": true },
+                        "frame": { "x": 400, "y": 100, "w": 200, "h": 200 }
+                    }
+                ]
+            }]
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("course");
+
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    assert!(player.is_media_playing("once_missing"));
+    assert!(player.is_media_playing("loop_corrupt"));
+    assert_eq!(player.next_wake_ms(), Some(0));
+
+    let mut cache = crate::media::MediaCache::new();
+    let _ = cache.lottie_view("missing.json", &BrokenLottieMedia);
+    let _ = cache.lottie_view("corrupt.json", &BrokenLottieMedia);
+    assert!(cache.lottie_failed("missing.json"));
+    assert!(cache.lottie_failed("corrupt.json"));
+
+    let ended = cache.lottie_ended(&player);
+    assert!(ended.contains(&Input::MediaEnded {
+        object: "once_missing".into(),
+    }));
+    assert!(ended.contains(&Input::MediaEnded {
+        object: "loop_corrupt".into(),
+    }));
+
+    for input in ended {
+        player.handle(&input);
+    }
+    assert!(!player.is_media_playing("once_missing"));
+    assert!(!player.is_media_playing("loop_corrupt"));
+    assert_ne!(player.next_wake_ms(), Some(0));
+}

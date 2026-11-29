@@ -2147,7 +2147,11 @@ fn paint_text_effect(
     let flat: Vec<ResolvedTextRun> = runs
         .iter()
         .map(|run| ResolvedTextRun {
-            color: base,
+            color: if run.color.a() == 0 {
+                Color32::TRANSPARENT
+            } else {
+                base
+            },
             underline: false,
             link: None,
             highlight: None,

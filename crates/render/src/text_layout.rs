@@ -1605,6 +1605,9 @@ fn layout_at(
         let paragraph_galley = galley.clone();
         let marker = marker.and_then(|text| {
             let marker_run = paragraph_runs.first()?;
+            if marker_run.color.a() == 0 {
+                return None;
+            }
             let marker_color = style
                 .bullet_color
                 .as_ref()

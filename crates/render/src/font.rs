@@ -327,7 +327,7 @@ pub(crate) fn fonts_pending_apply(ctx: &egui::Context) -> bool {
     }
 }
 
-fn set_fonts_and_track(ctx: &egui::Context, defs: FontDefinitions, marker_key: &str) {
+pub(crate) fn set_fonts_and_track(ctx: &egui::Context, defs: FontDefinitions, marker_key: &str) {
     let pass = ctx.cumulative_pass_nr();
     let families: Arc<HashSet<FontFamily>> = Arc::new(defs.families.keys().cloned().collect());
     let marker = defs.font_data.get(marker_key).map(|data| {
