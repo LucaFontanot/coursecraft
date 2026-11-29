@@ -43,7 +43,7 @@ pub struct AudioPcm {
 }
 
 /// Abstract video frame decoder owned by a worker thread.
-pub trait VideoDecoder: Send {
+pub trait VideoDecoder {
     /// Duration in milliseconds.
     fn duration_ms(&self) -> u64;
     /// Seek to `ms`.

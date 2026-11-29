@@ -152,8 +152,8 @@ fn yuv_to_rgb(yv: u8, cb: u8, cr: u8, full_range: bool, bt709: bool) -> (u8, u8,
     )
 }
 
-/// Safe wrapper around the OS decoder. `&mut self` methods, so a decoder is
-/// only ever used from one thread at a time and can move between threads.
+/// Safe wrapper around the OS decoder. Create and use on one thread (not
+/// `Send` due to thread-affine COM on Windows).
 pub struct VideoFile {
     path: PathBuf,
     width: u32,
@@ -312,10 +312,6 @@ impl VideoFile {
         }
     }
 }
-
-// SAFETY: `VideoFile` methods all take `&mut self`, so no two threads can use
-// one decoder concurrently; moving it to another thread is therefore safe.
-unsafe impl Send for VideoFile {}
 
 #[cfg(target_os = "macos")]
 mod macos {
@@ -2648,7 +2644,7 @@ pub mod mp4 {
     #[cfg(windows)]
     mod windows_impl {
         use super::{AudioSettings, Mp4Settings, VideoError};
-        use crate::windows_impl::start_media_foundation;
+        use crate::windows_impl::{MfGuard, start_media_foundation};
         use std::path::{Path, PathBuf};
         use windows::Win32::Media::MediaFoundation::{
             IMFAttributes, IMFByteStream, IMFMediaType, IMFSinkWriter,
@@ -2658,9 +2654,8 @@ pub mod mp4 {
             MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE,
             MFAudioFormat_AAC, MFAudioFormat_PCM, MFCreateMediaType, MFCreateMemoryBuffer,
             MFCreateSample, MFCreateSinkWriterFromURL, MFMediaType_Audio, MFMediaType_Video,
-            MFShutdown, MFVideoFormat_H264, MFVideoFormat_RGB32, MFVideoInterlace_Progressive,
+            MFVideoFormat_H264, MFVideoFormat_RGB32, MFVideoInterlace_Progressive,
         };
-        use windows::Win32::System::Com::CoUninitialize;
         use windows::core::HSTRING;
 
         pub struct WindowsWriter {
@@ -2670,6 +2665,8 @@ pub mod mp4 {
             channels: u16,
             sample_rate: u32,
             path: PathBuf,
+            // Dropped last so `writer` is released before `MFShutdown` / `CoUninitialize`.
+            _guard: MfGuard,
         }
 
         fn media_type() -> Result<IMFMediaType, VideoError> {
@@ -2823,7 +2820,6 @@ pub mod mp4 {
                     )));
                 }
                 let guard = start_media_foundation()?;
-                std::mem::forget(guard);
                 let result = (|| -> Result<Self, VideoError> {
                     let wide = HSTRING::from(path.to_string_lossy().to_string());
                     // SAFETY: creates a sink writer for the URL; no byte stream or attributes.
@@ -2876,14 +2872,11 @@ pub mod mp4 {
                         channels: settings.audio.map_or(0, |audio| audio.channels),
                         sample_rate: settings.audio.map_or(0, |audio| audio.sample_rate),
                         path: path.to_path_buf(),
+                        _guard: guard,
                     })
                 })();
                 if result.is_err() {
                     let _ = std::fs::remove_file(path);
-                    // SAFETY: paired with the MFStartup in start_media_foundation.
-                    let _ = unsafe { MFShutdown() };
-                    // SAFETY: paired with CoInitializeEx in start_media_foundation.
-                    unsafe { CoUninitialize() };
                 }
                 result
             }
@@ -2923,24 +2916,25 @@ pub mod mp4 {
             }
 
             pub fn finish(self) -> Result<(), VideoError> {
+                let Self { writer, _guard, .. } = self;
                 // SAFETY: all samples have been written.
-                let result = unsafe { self.writer.Finalize() }
+                let result = unsafe { writer.Finalize() }
                     .map_err(|error| VideoError(format!("Finalize: {error}")));
-                drop(self.writer);
-                // SAFETY: paired with the MFStartup in start_media_foundation.
-                let _ = unsafe { MFShutdown() };
-                // SAFETY: paired with CoInitializeEx in start_media_foundation.
-                unsafe { CoUninitialize() };
+                drop(writer);
+                drop(_guard);
                 result
             }
 
             pub fn cancel(self) {
-                drop(self.writer);
-                let _ = std::fs::remove_file(&self.path);
-                // SAFETY: paired with the MFStartup in start_media_foundation.
-                let _ = unsafe { MFShutdown() };
-                // SAFETY: paired with CoInitializeEx in start_media_foundation.
-                unsafe { CoUninitialize() };
+                let Self {
+                    writer,
+                    path,
+                    _guard,
+                    ..
+                } = self;
+                drop(writer);
+                let _ = std::fs::remove_file(&path);
+                drop(_guard);
             }
         }
     }
@@ -3424,6 +3418,18 @@ mod macos_tests {
             let _ = vf.next_frame();
         }
         let _ = VideoFile::decode_audio(&trunc);
+    }
+
+    #[test]
+    fn m52_b12_video_file_works_on_creating_thread() {
+        let path = intro_path();
+        let handle = std::thread::spawn(move || {
+            let mut file = VideoFile::open(&path).expect("intro.mp4 opens on worker thread");
+            assert!(file.duration_ms() > 0);
+            let frame = file.next_frame().expect("next_frame succeeds");
+            assert!(frame.is_some());
+        });
+        handle.join().expect("worker thread completes");
     }
 }
 
