@@ -3414,6 +3414,7 @@ impl Editor {
                     .course
                     .slide(&self.selection.slide)
                     .and_then(|s| s.object(&object_id))
+                    .filter(|(o, _)| matches!(o.kind, coursecraft_course::ObjectKind::Image { .. }))
                     .map(|(o, _)| {
                         crate::properties::patch_object_kind(&o.kind, |map| {
                             map.insert("src".into(), serde_json::json!(src));

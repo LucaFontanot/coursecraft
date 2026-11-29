@@ -263,6 +263,33 @@ fn m52_b01_image_alt_and_shape_preserve_crop_and_outline() {
     assert!((outline.width - 2.5).abs() < 1e-5);
     assert_eq!(outline.dash, DashStyle::Dash);
     assert_eq!(outline.join, LineJoin::Round);
+
+    // Clear Image shape back to Rectangle (None) and verify crop/outline/alt stay intact
+    h.pick_combo("Ellipse", "Rectangle");
+    h.idle_frame();
+
+    let (obj, _) = h
+        .editor
+        .session
+        .course
+        .slide("s1")
+        .unwrap()
+        .object("img1")
+        .unwrap();
+    let ObjectKind::Image {
+        alt,
+        crop,
+        outline,
+        shape,
+        ..
+    } = &obj.kind
+    else {
+        panic!("expected Image");
+    };
+    assert_eq!(alt, "Updated alt");
+    assert_eq!(*shape, None);
+    assert!(crop.is_some());
+    assert!(outline.is_some());
 }
 
 #[test]
@@ -444,4 +471,23 @@ fn m52_b01_replace_image_media_and_ai_alt_preserve_fields() {
     assert_eq!(outline.color.0.as_str(), "#AA2200");
     assert!((outline.width - 2.0).abs() < 1e-5);
     assert_eq!(*shape, Some(ShapeKind::Diamond));
+
+    // 4. ReplaceObject via import_image on a non-Image object must not corrupt Video::src
+    h.editor.pending_image_pick = Some(PendingImagePick::ReplaceObject("vid_rep".to_owned()));
+    let replaced_src = h
+        .editor
+        .import_image("replacement.png", &png_bytes())
+        .expect("import_image succeeds");
+    let (replaced_obj, _) = h
+        .editor
+        .session
+        .course
+        .slide("s1")
+        .unwrap()
+        .object("vid_rep")
+        .unwrap();
+    assert!(
+        matches!(&replaced_obj.kind, ObjectKind::Image { src, .. } if src == &replaced_src),
+        "import_image ReplaceObject must produce Image kind, not patch a non-Image kind"
+    );
 }
