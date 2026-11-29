@@ -346,16 +346,23 @@ fn check_base(config: &AiConfig) -> Result<(), AiError> {
             "Enter the endpoint's base URL.".to_string(),
         ));
     }
-    if base.chars().any(|c| c.is_control() || c.is_whitespace()) {
+    if base.chars().any(|c| c.is_control() || c.is_whitespace()) || base.contains(['\\', '?', '#'])
+    {
         return Err(AiError::InvalidBaseUrl(
             "The base URL contains spaces or characters that can't be used.".to_string(),
         ));
     }
-    let Some((scheme, _rest)) = base.split_once("://") else {
+    let Some((scheme, rest)) = base.split_once("://") else {
         return Err(AiError::InvalidBaseUrl(
             "The base URL must start with https://.".to_string(),
         ));
     };
+    let authority = rest.split('/').next().unwrap_or_default();
+    if authority.contains('@') {
+        return Err(AiError::InvalidBaseUrl(
+            "The base URL cannot contain a username or password.".to_string(),
+        ));
+    }
     let https = scheme.eq_ignore_ascii_case("https");
     let http = scheme.eq_ignore_ascii_case("http");
     if !https && !http {
@@ -796,7 +803,7 @@ pub fn strip_code_fence(text: &str) -> &str {
 /// Take the authority from a URL and return its host (with brackets for IPv6).
 fn host_of(url: &str) -> Option<String> {
     let (_scheme, rest) = url.split_once("://")?;
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let authority = rest.split(['/', '\\', '?', '#']).next().unwrap_or_default();
     if authority.is_empty() {
         return None;
     }
@@ -825,7 +832,8 @@ fn is_local_host(host: &str) -> bool {
         || host == "::1"
 }
 
-/// At most [`MAX_EXCERPT`] characters of a body, with controls made visible.
+/// At most [`MAX_EXCERPT`] characters of a body, with controls made visible
+/// and API keys redacted.
 fn excerpt(body: &[u8]) -> String {
     let text = String::from_utf8_lossy(body);
     let mut out: String = text
@@ -834,7 +842,7 @@ fn excerpt(body: &[u8]) -> String {
         .take(MAX_EXCERPT)
         .collect();
     out = out.split_whitespace().collect::<Vec<_>>().join(" ");
-    out
+    agent_chat::redact_keys(&out)
 }
 
 #[cfg(test)]
@@ -1410,5 +1418,60 @@ mod tests {
         for error in errors {
             assert!(!error.contains(&c.api_key), "{error}");
         }
+    }
+
+    #[test]
+    fn m52_b10_check_base_rejects_backslash_and_userinfo_bypass() {
+        for bad in [
+            "http://evil.com\\@localhost",
+            "https://evil.com\\foo",
+            "http://user@localhost:8080/v1",
+            "https://user:pass@api.example.com/v1",
+            "http://localhost?foo=bar",
+            "https://api.example.com/v1#frag",
+        ] {
+            let mut c = config();
+            c.base_url = bad.to_string();
+            assert!(
+                matches!(check_base(&c), Err(AiError::InvalidBaseUrl(_))),
+                "expected InvalidBaseUrl for {bad}"
+            );
+        }
+
+        for good in ["https://api.example.com/v1", "http://localhost:8080/v1"] {
+            let mut c = config();
+            c.base_url = good.to_string();
+            assert!(check_base(&c).is_ok(), "expected Ok for {good}");
+        }
+    }
+
+    #[test]
+    fn m52_b10_host_of_stops_at_backslash() {
+        assert_eq!(
+            host_of("http://evil.com\\@localhost"),
+            Some("evil.com".to_string())
+        );
+        let mut c = config();
+        c.base_url = "https://user:pass@api.example.com:8443/v1".to_string();
+        assert_eq!(endpoint_host(&c).as_deref(), Some("api.example.com"));
+    }
+
+    #[test]
+    fn m52_b10_excerpt_redacts_api_keys() {
+        let raw = b"Invalid key sk-1234567890abcdef and sk_9876543210fedcba";
+        let out = excerpt(raw);
+        assert!(!out.contains("sk-1234567890abcdef"), "{out}");
+        assert!(!out.contains("sk_9876543210fedcba"), "{out}");
+        assert!(out.contains("[hidden]"), "{out}");
+
+        let err = parse_chat_response(500, raw).unwrap_err().to_string();
+        assert!(!err.contains("sk-1234567890abcdef"), "{err}");
+        assert!(!err.contains("sk_9876543210fedcba"), "{err}");
+        assert!(err.contains("[hidden]"), "{err}");
+
+        let bad_json = parse_chat_response(200, raw).unwrap_err().to_string();
+        assert!(!bad_json.contains("sk-1234567890abcdef"), "{bad_json}");
+        assert!(!bad_json.contains("sk_9876543210fedcba"), "{bad_json}");
+        assert!(bad_json.contains("[hidden]"), "{bad_json}");
     }
 }

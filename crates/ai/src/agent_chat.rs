@@ -347,8 +347,9 @@ pub fn output_excerpt(output: &str) -> String {
     out
 }
 
-/// Prefixes of the API keys hidden from quoted output (`sk-ant-…` starts with `sk-`).
-const KEY_PREFIXES: [&str; 2] = ["sk-", "pk-"];
+/// Prefixes of the API keys hidden from quoted output (`sk-ant-…` starts with `sk-`,
+/// ElevenLabs keys start with `sk_`).
+const KEY_PREFIXES: [&str; 3] = ["sk-", "sk_", "pk-"];
 
 /// A character that can be part of a key.
 fn is_key_char(character: char) -> bool {
@@ -358,7 +359,7 @@ fn is_key_char(character: char) -> bool {
 /// Replace every key with `[hidden]`. A key starts with one of
 /// [`KEY_PREFIXES`] where no key character comes before it, and runs as long as
 /// key characters follow, so quotes, commas and full stops around it stay.
-fn redact_keys(text: &str) -> String {
+pub(crate) fn redact_keys(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     let mut previous: Option<char> = None;
