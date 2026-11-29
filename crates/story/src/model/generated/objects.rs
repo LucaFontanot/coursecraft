@@ -3341,6 +3341,216 @@ element! {
     }
 }
 
+token_enum! {
+    /// The values of `<minus>`'s `@autoFit`.
+    MinusAutoFit {
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+        /// `def`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        Def = "def",
+    }
+}
+
+token_enum! {
+    /// The values of `<minus>`'s `@defHorzAlign`.
+    MinusDefHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        C = "c",
+        /// `l`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        L = "l",
+    }
+}
+
+token_enum! {
+    /// The values of `<minus>`'s `@horzAlign`.
+    MinusHorzAlign {
+        /// `c`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        C = "c",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<minus>`'s `@scrollOverflow`.
+    MinusScrollOverflow {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<minus>`'s `@shdw`.
+    MinusShdw {
+        /// `false`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        False = "false",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored.
+        None = "none",
+    }
+}
+
+token_enum! {
+    /// The values of `<minus>`'s `@vertAlign`.
+    MinusVertAlign {
+        /// `m`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        M = "m",
+        /// `not`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        Not = "not",
+    }
+}
+
+token_enum! {
+    /// The values of `<minus>`'s `@wrap`.
+    MinusWrap {
+        /// `true`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        True = "true",
+        /// `none`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed.
+        None = "none",
+    }
+}
+
+element! {
+    /// `<minus>`: Minus sign (`mathMinus`) → `shape` `math_minus`.
+    ///
+    /// ✅ Import: mapped.
+    ///
+    /// Inside: `prstGeom`, `shapeLst`.
+    ///
+    /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `plain`, `propBag`, `prstGeom`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
+    Minus = "minus" {
+        /// `@acc`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        acc: Flag = "acc",
+        /// `@autoFit`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        auto_fit: MinusAutoFit = "autoFit",
+        /// `@cy`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: float [0.25 … 0.25].
+        cy: Num = "cy",
+        /// `@defHorzAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        def_horz_align: MinusDefHorzAlign = "defHorzAlign",
+        /// `@editCtx`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        edit_ctx: String = "editCtx",
+        /// `@g`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: guid.
+        g: Guid = "g",
+        /// `@handCur`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        hand_cur: Flag = "handCur",
+        /// `@horzAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        horz_align: MinusHorzAlign = "horzAlign",
+        /// `@id`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [1.0 … 3.0].
+        id: Num = "id",
+        /// `@initState`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: empty.
+        init_state: String = "initState",
+        /// `@name`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        name: String = "name",
+        /// `@parentG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: guid.
+        parent_g: Guid = "parentG",
+        /// `@rot`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [-1.0 … -1.0].
+        rot: Num = "rot",
+        /// `@rtl`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        rtl: Flag = "rtl",
+        /// `@scrollOverflow`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool, token.
+        scroll_overflow: MinusScrollOverflow = "scrollOverflow",
+        /// `@shdw`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool, token.
+        shdw: MinusShdw = "shdw",
+        /// `@state`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [107271.0 … 107271.0].
+        state: Num = "state",
+        /// `@textDir`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: token.
+        text_dir: String = "textDir",
+        /// `@timeManagerVisibilityLocked`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
+        /// `@typeName`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: empty.
+        type_name: String = "typeName",
+        /// `@verG`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: guid.
+        ver_g: Guid = "verG",
+        /// `@vertAlign`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: token.
+        vert_align: MinusVertAlign = "vertAlign",
+        /// `@vertexSet`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: ignored. Seen as: bool.
+        vertex_set: Flag = "vertexSet",
+        /// `@wrap`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: bool, token.
+        wrap: MinusWrap = "wrap",
+        /// `@zOrder`: ❓ Not studied yet.
+        ///
+        /// ❓ Import: unreviewed. Seen as: int [0.0 … 2.0].
+        z_order: Num = "zOrder",
+    }
+}
+
 element! {
     /// `<movie>`: ❓ Not studied yet.
     ///

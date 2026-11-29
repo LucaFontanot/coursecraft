@@ -149,6 +149,26 @@ pub(crate) struct MasterParts {
     pub(crate) per_slide_groups: Vec<Value>,
 }
 
+/// Name the slide's master and add the master objects copied onto it (over its
+/// picture background, under its own objects) with their interactive groups.
+pub(crate) fn place_on_slide(slide: &mut Value, master: Option<&str>, parts: &MasterParts) {
+    let Value::Object(s) = slide else { return };
+    if let Some(mid) = master {
+        s.insert("master".into(), json!(mid));
+    }
+    if !parts.per_slide.is_empty()
+        && let Some(Value::Array(objs)) = s.get_mut("objects")
+    {
+        let at = usize::from(objs.first().is_some_and(super::slides::is_background));
+        objs.splice(at..at, parts.per_slide.iter().cloned());
+    }
+    if !parts.per_slide_groups.is_empty()
+        && let Value::Array(list) = s.entry("groups").or_insert_with(|| json!([]))
+    {
+        list.extend(parts.per_slide_groups.iter().cloned());
+    }
+}
+
 /// Whether a converted object needs a slide to play: media, objects that change
 /// state or move, and members of an interactive group (`interactive`).
 fn plays(o: &Value, interactive: &HashSet<String>) -> bool {

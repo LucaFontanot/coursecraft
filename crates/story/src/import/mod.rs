@@ -128,7 +128,7 @@ pub(crate) fn run(
     let mut master_list: Vec<Value> = Vec::new();
     // Layout index → the CourseCraft master made from it (`None` when every object
     // plays) and the objects copied onto each slide.
-    let mut master_for: HashMap<usize, (Option<String>, (Vec<Value>, Vec<Value>))> = HashMap::new();
+    let mut master_for: HashMap<usize, (Option<String>, masters::MasterParts)> = HashMap::new();
     // The master text styles each slide uses, for the course's built-in styles.
     let mut style_sets: Vec<(Vec<text::MasterTextStyle>, usize)> = Vec::new();
     for (n, (place, root)) in planned.iter().enumerate() {
@@ -163,9 +163,9 @@ pub(crate) fn run(
             q.insert("practice".into(), json!(true));
         }
         if let Some((li, master, layout_el)) = masters.parts(layout) {
-            let (mid, per_slide) = master_for.entry(li).or_insert_with(|| {
+            let (mid, parts) = master_for.entry(li).or_insert_with(|| {
                 let mid = format!("master{}", master_list.len().saturating_add(1));
-                let parts = masters::convert(
+                let mut parts = masters::convert(
                     &mut cx,
                     (master, layout_el),
                     n.saturating_add(1),
@@ -174,31 +174,13 @@ pub(crate) fn run(
                     &fonts,
                     background,
                 );
-                let mid = parts.master.map(|m| {
+                let mid = parts.master.take().map(|m| {
                     master_list.push(m);
                     mid
                 });
-                (mid, (parts.per_slide, parts.per_slide_groups))
+                (mid, parts)
             });
-            let (per_slide, per_slide_groups) = (&per_slide.0, &per_slide.1);
-            if let Value::Object(s) = &mut slide {
-                if let Some(mid) = mid {
-                    s.insert("master".into(), json!(mid));
-                }
-                if !per_slide.is_empty()
-                    && let Some(Value::Array(objs)) = s.get_mut("objects")
-                {
-                    // Over the slide's picture background, under its own objects.
-                    let at = usize::from(objs.first().is_some_and(slides::is_background));
-                    objs.splice(at..at, per_slide.iter().cloned());
-                }
-                if !per_slide_groups.is_empty() {
-                    let groups = s.entry("groups").or_insert_with(|| json!([]));
-                    if let Value::Array(list) = groups {
-                        list.extend(per_slide_groups.iter().cloned());
-                    }
-                }
-            }
+            masters::place_on_slide(&mut slide, mid.as_deref(), parts);
         }
         match place {
             Place::Scene(si) => {

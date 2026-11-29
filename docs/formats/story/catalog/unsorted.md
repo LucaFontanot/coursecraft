@@ -147,53 +147,6 @@ Elements the census found that no area page claims yet. Move each block to its a
 | `@wrap` | 1 (1) | token |  | ❓ | ignored |
 | `@zOrder` | 1 (1) | int [6.0 … 6.0] |  | ❓ | ignored |
 
-### `minus`
-
-6 uses in 1 projects, in `sld`; parents `prstGeom`, `shapeLst`.
-
-| Field | Seen | Kinds | Meaning | Mark | Status |
-|---|---|---|---|---|---|
-| (element) | 6 (1) |  | Minus sign (`mathMinus`) → `shape` `math_minus` | ✅ | mapped |
-| `@acc` | 3 (1) | bool |  | ❓ | ignored |
-| `@autoFit` | 3 (1) | token |  | ❓ | unreviewed |
-| `@autoFit` = `none` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | unreviewed |
-| `@autoFit` = `def` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | ignored |
-| `@cy` | 3 (1) | float [0.25 … 0.25] |  | ❓ | ignored |
-| `@defHorzAlign` | 3 (1) | token |  | ❓ | ignored |
-| `@defHorzAlign` = `c` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | ignored |
-| `@defHorzAlign` = `l` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | ignored |
-| `@editCtx` | 3 (1) | token |  | ❓ | ignored |
-| `@g` | 3 (1) | guid |  | ❓ | unreviewed |
-| `@handCur` | 3 (1) | bool |  | ❓ | ignored |
-| `@horzAlign` | 3 (1) | token |  | ❓ | unreviewed |
-| `@horzAlign` = `c` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | unreviewed |
-| `@horzAlign` = `not` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | unreviewed |
-| `@id` | 3 (1) | int [1.0 … 3.0] |  | ❓ | unreviewed |
-| `@initState` | 3 (1) | empty |  | ❓ | unreviewed |
-| `@name` | 3 (1) | token |  | ❓ | unreviewed |
-| `@parentG` | 3 (1) | guid |  | ❓ | unreviewed |
-| `@rot` | 3 (1) | int [-1.0 … -1.0] |  | ❓ | unreviewed |
-| `@rtl` | 3 (1) | bool |  | ❓ | ignored |
-| `@scrollOverflow` | 3 (1) | bool, token |  | ❓ | ignored |
-| `@scrollOverflow` = `true` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | ignored |
-| `@scrollOverflow` = `none` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | ignored |
-| `@shdw` | 3 (1) | bool, token |  | ❓ | ignored |
-| `@shdw` = `false` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | ignored |
-| `@shdw` = `none` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | ignored |
-| `@state` | 3 (1) | int [107271.0 … 107271.0] |  | ❓ | unreviewed |
-| `@textDir` | 3 (1) | token |  | ❓ | ignored |
-| `@timeManagerVisibilityLocked` | 3 (1) | bool |  | ❓ | ignored |
-| `@typeName` | 3 (1) | empty |  | ❓ | ignored |
-| `@verG` | 3 (1) | guid |  | ❓ | ignored |
-| `@vertAlign` | 3 (1) | token |  | ❓ | unreviewed |
-| `@vertAlign` = `m` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | unreviewed |
-| `@vertAlign` = `not` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | unreviewed |
-| `@vertexSet` | 3 (1) | bool |  | ❓ | ignored |
-| `@wrap` | 3 (1) | bool, token |  | ❓ | unreviewed |
-| `@wrap` = `true` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` |  | ❓ | unreviewed |
-| `@wrap` = `none` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` |  | ❓ | unreviewed |
-| `@zOrder` | 3 (1) | int [0.0 … 2.0] |  | ❓ | unreviewed |
-
 ### `reviewItem`
 
 25 uses in 1 projects, in `story`; parents `linkedReviewItemLst`.
