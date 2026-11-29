@@ -536,15 +536,14 @@ fn renamed(text: &str, names: &HashMap<&str, &str>) -> Option<String> {
 /// off. Previous and Next share one switch, hidden only when both are off (a
 /// question slide hides both and submits from its own button). A control the
 /// slide keeps on needs no override: it shows only when the player shows it.
+/// `@seek` is not read: a published package keeps the seekbar on slides that
+/// set it to `false`.
 fn slide_player(root: &Item) -> Option<Value> {
     let nav = root.child("navData")?;
     let off = |name: &str| nav.attr(name).is_some_and(|v| v.trim() == "false");
     let mut player = serde_json::Map::new();
     if off("prev") && off("next") {
         player.insert("show_nav".into(), json!(false));
-    }
-    if off("seek") {
-        player.insert("show_seekbar".into(), json!(false));
     }
     if off("menu") {
         player.insert("show_menu".into(), json!(false));

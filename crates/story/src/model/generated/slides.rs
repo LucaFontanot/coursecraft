@@ -286,9 +286,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         search: Flag = "search",
-        /// `@seek`: Seekbar shown; `false` → `player.show_seekbar: false`.
+        /// `@seek`: Seekbar on this slide; `false` still publishes the seekbar (no published control layout turns it off), so it is not read.
         ///
-        /// 🟡 Import: mapped. Seen as: bool.
+        /// ❓ Import: ignored. Seen as: bool.
         seek: Flag = "seek",
         /// `@submit`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
         ///

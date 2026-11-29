@@ -17,7 +17,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Transitions | `trans` + `fade`/`push`/`cover`/`wipe`/`zoom`/`none`, `@dur`, `@dir` | ✅ | |
 | Revisit behaviour | `@resetMode` | — | |
 | Advance mode | `@advMode` | — | |
-| Player controls per slide | `navData` | 🟡 | Previous and Next (both off), seekbar and menu → `slide.player` |
+| Player controls per slide | `navData` | 🟡 | Previous and Next (both off) and menu → `slide.player`; `@seek` is not honoured by the published player |
 | Hidden from menu, counted in slide numbers, shown in review | `@hideToc`, `@includeInSlideCounts`, `@showInReview` | — | |
 | Zoom region | `panRect`, `panTime` | — | |
 
@@ -129,7 +129,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@replay` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@res` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@search` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
-| `@seek` | 432 (27) | bool | Seekbar shown; `false` → `player.show_seekbar: false` | 🟡 | mapped |
+| `@seek` | 432 (27) | bool | Seekbar on this slide; `false` still publishes the seekbar (no published control layout turns it off), so it is not read | ❓ | ignored |
 | `@submit` | 432 (27) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 
 ### `none`

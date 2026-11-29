@@ -1982,12 +1982,15 @@ fn a_state_watch_ignores_an_object_deleted_from_the_slide() {
 }
 
 #[test]
-fn nav_data_hides_previous_next_seekbar_and_menu_on_its_slide() {
+fn nav_data_hides_previous_next_and_menu_but_keeps_the_seekbar() {
     let nav = r#"<navData prev="false" prevGesture="false" next="false" nextGesture="false" submit="true" default="true" menu="false" res="true" seek="false" replay="true" play="true" />"#;
     let c = import_story(&one_slide(nav, ""), "T").unwrap().course;
     let player = c.scenes[0].slides[0].player.as_ref().expect("overrides");
     assert_eq!(player.show_nav, Some(false));
-    assert_eq!(player.show_seekbar, Some(false));
+    assert_eq!(
+        player.show_seekbar, None,
+        "seek=false is published with the seekbar on"
+    );
     assert_eq!(player.show_menu, Some(false));
     assert_eq!(player.show_bar, None);
 
