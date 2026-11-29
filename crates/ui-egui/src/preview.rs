@@ -162,12 +162,24 @@ fn start_lms_session(
     player: &Player<'_>,
     elapsed_ms: u64,
 ) -> PretendLmsSession {
+    start_lms_session_with_effects(standard, course, player, &[], elapsed_ms)
+}
+
+fn start_lms_session_with_effects(
+    standard: LmsTestStandard,
+    course: &Course,
+    player: &Player<'_>,
+    effects: &[Effect],
+    elapsed_ms: u64,
+) -> PretendLmsSession {
     let mut session = PretendLmsSession::new(standard, course);
-    if let Some(slide) = player.current_slide() {
-        let effects = [Effect::SlideEntered {
+    if !effects.is_empty() {
+        session.on_effects(course, player, effects, elapsed_ms);
+    } else if let Some(slide) = player.current_slide() {
+        let fallback = [Effect::SlideEntered {
             slide: slide.id.clone(),
         }];
-        session.on_effects(course, player, &effects, elapsed_ms);
+        session.on_effects(course, player, &fallback, elapsed_ms);
     }
     session
 }
@@ -342,6 +354,7 @@ fn dispatch_media_effects(
     ended: &mut bool,
     ctx: Option<&egui::Context>,
     why: Option<(&Course, &mut Vec<WhyEntry>)>,
+    out_effects: Option<&mut Vec<Effect>>,
 ) {
     let mut queue: std::collections::VecDeque<Input> =
         media.apply(player, effects, media_source).into();
@@ -354,6 +367,7 @@ fn dispatch_media_effects(
         ended,
         ctx,
         why,
+        out_effects,
     );
 }
 
@@ -367,6 +381,7 @@ fn feed_inputs(
     ended: &mut bool,
     ctx: Option<&egui::Context>,
     mut why: Option<(&Course, &mut Vec<WhyEntry>)>,
+    mut out_effects: Option<&mut Vec<Effect>>,
 ) {
     let mut budget = MAX_MEDIA_FOLLOWUPS;
     while let Some(input) = queue.pop_front() {
@@ -382,9 +397,13 @@ fn feed_inputs(
         };
         record_effects(&effects, log, ended, ctx);
         queue.extend(media.apply(player, &effects, media_source));
+        if let Some(sink) = out_effects.as_deref_mut() {
+            sink.extend(effects);
+        }
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn poll_media_events(
     media: &mut MediaDriver,
     player: &mut Player<'_>,
@@ -393,6 +412,7 @@ fn poll_media_events(
     ended: &mut bool,
     ctx: Option<&egui::Context>,
     why: Option<(&Course, &mut Vec<WhyEntry>)>,
+    out_effects: Option<&mut Vec<Effect>>,
 ) {
     let mut queue: std::collections::VecDeque<Input> = media.poll(media_source).into();
     feed_inputs(
@@ -404,6 +424,7 @@ fn poll_media_events(
         ended,
         ctx,
         why,
+        out_effects,
     );
 }
 
@@ -723,6 +744,7 @@ impl Preview {
                     &mut ended,
                     None,
                     None,
+                    None,
                 );
                 let end_of_preview_popup = player.take_preview_boundary();
                 let actual_subset = if player.is_partial_preview() {
@@ -871,7 +893,7 @@ impl Preview {
             self.why_entries.clear();
             self.requests.clear();
             player.set_host_info(preview_host_info());
-            let effects = handle_player_input(
+            let mut effects = handle_player_input(
                 &mut player,
                 &Input::Start,
                 self.show_why
@@ -892,6 +914,7 @@ impl Preview {
                 None,
                 self.show_why
                     .then_some((&self.course, &mut self.why_entries)),
+                self.show_lms.then_some(&mut effects),
             );
             if player.take_preview_boundary() {
                 self.end_of_preview_popup = true;
@@ -900,10 +923,11 @@ impl Preview {
             self.lms_elapsed_ms = 0;
             self.lms_last_resume = None;
             if self.show_lms {
-                self.lms_session = Some(start_lms_session(
+                self.lms_session = Some(start_lms_session_with_effects(
                     self.lms_standard,
                     &self.course,
                     &player,
+                    &effects,
                     0,
                 ));
             } else {
@@ -940,6 +964,7 @@ impl Preview {
         }
         record_effects(&effects, &mut self.log, &mut self.ended, ctx);
         queue_prints(&effects, &player, &NoMedia, &mut self.requests);
+        let mut followup_effects = Vec::new();
         dispatch_media_effects(
             &mut self.media,
             &mut player,
@@ -950,6 +975,7 @@ impl Preview {
             ctx,
             self.show_why
                 .then_some((&self.course, &mut self.why_entries)),
+            self.show_lms.then_some(&mut followup_effects),
         );
         if player.take_preview_boundary() {
             self.end_of_preview_popup = true;
@@ -968,10 +994,19 @@ impl Preview {
             }
             if let Some(session) = self.lms_session.as_mut() {
                 session.on_effects(&self.course, &player, &effects, self.lms_elapsed_ms);
+                if !followup_effects.is_empty() {
+                    session.on_effects(
+                        &self.course,
+                        &player,
+                        &followup_effects,
+                        self.lms_elapsed_ms,
+                    );
+                }
             }
         } else {
             self.lms_session = None;
             self.lms_last_resume = None;
+            self.lms_elapsed_ms = 0;
         }
         self.play_plan = Some(player.play_plan());
         self.state = Some(player.into_state());
@@ -1348,6 +1383,7 @@ impl Preview {
                                 if !*show_lms {
                                     *lms_session = None;
                                     *lms_last_resume = None;
+                                    *lms_elapsed_ms = 0;
                                 } else if lms_session.is_none() {
                                     *lms_session = Some(start_lms_session(
                                         *lms_standard,
@@ -1585,6 +1621,8 @@ impl Preview {
                                                                             ui,
                                                                             course,
                                                                             &snapshot,
+                                                                            session
+                                                                                .peak_suspend_len(),
                                                                             lms_show_raw,
                                                                             lms_last_resume
                                                                                 .as_ref(),
@@ -1638,34 +1676,60 @@ impl Preview {
                                                 if let Some(next_std) = lms_output.change_standard {
                                                     *lms_standard = next_std;
                                                     *lms_last_resume = None;
+                                                    *lms_elapsed_ms = 0;
                                                     *lms_session = Some(start_lms_session(
-                                                        next_std,
-                                                        course,
-                                                        &player,
-                                                        *lms_elapsed_ms,
+                                                        next_std, course, &player, 0,
                                                     ));
                                                 }
                                                 if lms_output.close_and_reopen
                                                     && let Some(session) = lms_session.as_mut()
-                                                    && let Ok((resumed_state, check)) = session
-                                                        .close_and_reopen(
-                                                            course,
-                                                            &player,
-                                                            *lms_elapsed_ms,
-                                                        )
                                                 {
-                                                    *lms_last_resume = Some(check);
-                                                    *view = SlideView::new();
-                                                    frame.restart();
-                                                    resumed_override = Some(resumed_state);
+                                                    match session.close_and_reopen(
+                                                        course,
+                                                        &player,
+                                                        *lms_elapsed_ms,
+                                                    ) {
+                                                        Ok((resumed_state, check)) => {
+                                                            *lms_last_resume = Some(check);
+                                                            *lms_elapsed_ms = 0;
+                                                            *ended = false;
+                                                            media_driver.stop_all();
+                                                            ticker.reset();
+                                                            frame_effects.clear();
+                                                            *view = SlideView::new();
+                                                            frame.restart();
+                                                            resumed_override = Some(resumed_state);
+                                                        }
+                                                        Err(detail) => {
+                                                            *lms_last_resume =
+                                                                Some(ResumeCheckResult {
+                                                                    ok: false,
+                                                                    expected_slide: player
+                                                                        .current_slide()
+                                                                        .map(|s| s.id.clone())
+                                                                        .unwrap_or_default(),
+                                                                    restored_slide: String::new(),
+                                                                    variables_match: false,
+                                                                    answers_match: false,
+                                                                    detail,
+                                                                });
+                                                        }
+                                                    }
                                                 }
                                             },
                                         );
                                     }
                                 });
 
-                                self.state =
-                                    Some(resumed_override.unwrap_or_else(|| player.into_state()));
+                                if let Some(resumed_state) = resumed_override {
+                                    self.play_plan =
+                                        Player::resume(&self.course, resumed_state.clone())
+                                            .ok()
+                                            .map(|p| p.play_plan());
+                                    self.state = Some(resumed_state);
+                                } else {
+                                    self.state = Some(player.into_state());
+                                }
                             },
                         );
                     })
@@ -1819,6 +1883,7 @@ impl Preview {
                             queue_prints(frame_effects, &player, &NoMedia, &mut self.requests);
                         }
                     }
+                    let mut media_lms_effects = Vec::new();
                     dispatch_media_effects(
                         &mut self.media,
                         &mut player,
@@ -1829,6 +1894,7 @@ impl Preview {
                         Some(ctx),
                         self.show_why
                             .then_some((&self.course, &mut self.why_entries)),
+                        self.show_lms.then_some(&mut media_lms_effects),
                     );
                     poll_media_events(
                         &mut self.media,
@@ -1839,6 +1905,7 @@ impl Preview {
                         Some(ctx),
                         self.show_why
                             .then_some((&self.course, &mut self.why_entries)),
+                        self.show_lms.then_some(&mut media_lms_effects),
                     );
                     let dt_ms = if dt.is_finite() && dt > 0.0 {
                         (f64::from(dt.min(1.0)) * 1000.0)
@@ -1859,7 +1926,19 @@ impl Preview {
                         Some(ctx),
                         self.show_why
                             .then_some((&self.course, &mut self.why_entries)),
+                        self.show_lms.then_some(&mut media_lms_effects),
                     );
+                    if self.show_lms
+                        && !media_lms_effects.is_empty()
+                        && let Some(session) = self.lms_session.as_mut()
+                    {
+                        session.on_effects(
+                            &self.course,
+                            &player,
+                            &media_lms_effects,
+                            self.lms_elapsed_ms,
+                        );
+                    }
                     self.media.layout_videos(&player, &self.view);
                     if player.take_preview_boundary() {
                         self.end_of_preview_popup = true;

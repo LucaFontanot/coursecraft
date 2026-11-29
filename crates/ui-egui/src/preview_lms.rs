@@ -114,10 +114,30 @@ fn show_lms_status_table(ui: &mut Ui, course: &Course, snapshot: &LmsStatusSnaps
         });
 }
 
-fn show_lms_suspend_bar(ui: &mut Ui, snapshot: &LmsStatusSnapshot, p: &Palette) {
+fn truncate_arg(arg: &str, max_chars: usize) -> String {
+    let mut chars = arg.chars();
+    let prefix: String = chars.by_ref().take(max_chars).collect();
+    if chars.next().is_some() {
+        format!("{prefix}…")
+    } else {
+        prefix
+    }
+}
+
+fn show_lms_suspend_bar(
+    ui: &mut Ui,
+    snapshot: &LmsStatusSnapshot,
+    peak_suspend_len: usize,
+    p: &Palette,
+) {
     let limit = snapshot.suspend_limit.max(1);
-    let ratio = (snapshot.suspend_len as f32 / limit as f32).clamp(0.0, 1.0);
-    let near_limit = snapshot.suspend_len.saturating_mul(100) > limit.saturating_mul(85);
+    let displayed_len = if snapshot.suspend_overflow {
+        snapshot.suspend_len.max(peak_suspend_len)
+    } else {
+        snapshot.suspend_len
+    };
+    let ratio = (displayed_len as f32 / limit as f32).clamp(0.0, 1.0);
+    let near_limit = displayed_len.saturating_mul(100) > limit.saturating_mul(85);
     let fill = if snapshot.suspend_overflow {
         p.danger
     } else if near_limit {
@@ -126,7 +146,7 @@ fn show_lms_suspend_bar(ui: &mut Ui, snapshot: &LmsStatusSnapshot, p: &Palette) 
         p.accent
     };
 
-    let len_str = format_with_commas(snapshot.suspend_len);
+    let len_str = format_with_commas(displayed_len);
     let limit_str = format_with_commas(snapshot.suspend_limit);
     let caption = if snapshot.standard == LmsTestStandard::Scorm12 {
         translate_with(
@@ -210,7 +230,8 @@ fn show_lms_raw_calls(ui: &mut Ui, raw_calls: &[RawLmsCall], show_raw: &mut bool
             return;
         }
         for call in raw_calls.iter().rev().take(30) {
-            let args = call.args.join(", ");
+            let args: Vec<String> = call.args.iter().map(|a| truncate_arg(a, 120)).collect();
+            let args = args.join(", ");
             let line = format!(
                 "#{} {}({}) -> {} [{}]",
                 call.index, call.method, args, call.result, call.error_code
@@ -248,6 +269,7 @@ pub fn show_lms_panel(
     ui: &mut Ui,
     course: &Course,
     snapshot: &LmsStatusSnapshot,
+    peak_suspend_len: usize,
     show_raw: &mut bool,
     last_resume: Option<&ResumeCheckResult>,
 ) -> LmsPanelOutput {
@@ -267,7 +289,7 @@ pub fn show_lms_panel(
         .show(ui, |ui| {
             show_lms_status_table(ui, course, snapshot, &p);
             ui.add_space(6.0);
-            show_lms_suspend_bar(ui, snapshot, &p);
+            show_lms_suspend_bar(ui, snapshot, peak_suspend_len, &p);
             ui.add_space(6.0);
             show_lms_interactions(ui, &snapshot.interactions, &p);
             ui.add_space(6.0);
