@@ -2833,9 +2833,7 @@ fn suspend_round_trip_contains_no_builtins() {
     // State variables must only contain user variables
     for k in state.variables.keys() {
         assert!(
-            !coursecraft_course::BUILTIN_VARIABLES
-                .iter()
-                .any(|&(b, _)| b == k),
+            coursecraft_course::Builtin::from_name(k).is_none(),
             "PlayerState.variables contained built-in: {k}"
         );
     }
@@ -2844,9 +2842,7 @@ fn suspend_round_trip_contains_no_builtins() {
     let decoded = decode_suspend(&c, &encoded).unwrap();
     for k in decoded.variables.keys() {
         assert!(
-            !coursecraft_course::BUILTIN_VARIABLES
-                .iter()
-                .any(|&(b, _)| b == k),
+            coursecraft_course::Builtin::from_name(k).is_none(),
             "Decoded variables contained built-in: {k}"
         );
     }

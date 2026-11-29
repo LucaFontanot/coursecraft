@@ -18,14 +18,14 @@
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 17 | 4 | 9 | 0 |
 | Media | 10 | 3 | 5 | 1 |
-| Interactivity | 12 | 3 | 2 | 0 |
+| Interactivity | 13 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 19 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
 | Player, preview, publish | 11 | 4 | 7 | 2 |
 | Editor shell and panels | 12 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **134** | **35** | **47** | **12** |
+| **Total** | **135** | **35** | **47** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -165,7 +165,8 @@ Counted from the tables below; recount when a row changes.
 |---|---|---|---|
 | Triggers: actions, events (including the learner picking a question choice), conditions | `trigger.*` | ✅ | — |
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
-| Variables | `variable.*` | ✅ | — |
+| Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%` | `variable.*`, `variables.rs` | ✅ | — |
+| Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (41, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |
 | Buttons, hotspots, markers | `object.add`, `object.set_marker`; no hotspot object yet (hotspot questions and the Hotspot reveal interaction only) | 🟡 | M38 |
 | Sliders, dials | `Slider`, `Dial` | ✅ | — |
 | Text entry, checkbox, radio buttons | `object.set_input` | ✅ | — |

@@ -9,10 +9,10 @@ use egui::{DragValue, TextEdit};
 /// Names of the true/false variables a "Next unlocks" rule can watch.
 #[must_use]
 pub fn bool_variable_names(course: &Course) -> Vec<String> {
-    let mut names: Vec<String> = coursecraft_course::BUILTIN_VARIABLES
+    let mut names: Vec<String> = coursecraft_course::BUILTINS
         .iter()
-        .filter(|(_, kind)| *kind == ValueKind::Bool)
-        .map(|(name, _)| (*name).to_owned())
+        .filter(|b| b.kind() == ValueKind::Bool)
+        .map(|b| b.name().to_owned())
         .collect();
     names.extend(
         course

@@ -1,9 +1,14 @@
-//! Variables bottom panel: table of variables, inline value editing, add and delete.
+//! Variables panel: the course's own variables (add, rename, change type,
+//! default value, duplicate, delete, use counts) and the built-in ones
+//! (grouped, described, with use counts and a copy-reference button).
+//!
+//! Every edit is an engine `variable.*` command. Use counts come from
+//! `coursecraft_course::variable_use_counts`, cached per revision.
 
-use coursecraft_course::{Course, Value, ValueKind};
+use coursecraft_course::{BUILTINS, Builtin, BuiltinGroup, Course, Value, ValueKind};
 use egui::{DragValue, RichText, ScrollArea, TextEdit, Ui};
 use serde_json::Value as Json;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// Human-readable name for a ValueKind.
 #[must_use]
@@ -17,10 +22,60 @@ pub fn value_kind_name(kind: ValueKind) -> &'static str {
 
 pub const ALL_VALUE_KINDS: [ValueKind; 3] = [ValueKind::Bool, ValueKind::Number, ValueKind::Text];
 
+/// The built-in a new comparison names when the course has no variables.
+pub const DEFAULT_BUILTIN: Builtin = Builtin::CourseProgress;
+
+/// The variable a new picker starts on: the course's first, else [`DEFAULT_BUILTIN`].
+#[must_use]
+pub fn default_variable(course: &Course) -> String {
+    course
+        .variables
+        .first()
+        .map_or_else(|| DEFAULT_BUILTIN.name().to_owned(), |v| v.name.clone())
+}
+
+/// Combo-box items for picking a variable: the course's own, then (with
+/// `builtins`) every built-in under its group's heading, each with its
+/// description as a tooltip. The one variable list every picker shares.
+pub fn variable_choices(ui: &mut Ui, selected: &mut String, course: &Course, builtins: bool) {
+    for v in &course.variables {
+        ui.selectable_value(selected, v.name.clone(), &v.name);
+    }
+    if !builtins {
+        return;
+    }
+    let p = coursecraft_render::palette(ui.ctx());
+    for group in BuiltinGroup::ALL {
+        let mut members = BUILTINS.iter().filter(|b| b.group() == group).peekable();
+        if members.peek().is_none() {
+            continue;
+        }
+        ui.separator();
+        ui.label(coursecraft_render::caption(tl!(group.label())).color(p.text_secondary));
+        for b in members {
+            ui.selectable_value(selected, b.name().to_owned(), b.name())
+                .on_hover_text(tl!(b.description()));
+        }
+    }
+}
+
+/// Which list the Variables panel shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum VariablesView {
+    /// The course's own variables.
+    #[default]
+    Course,
+    /// The built-in, read-only variables.
+    Builtin,
+}
+
 /// Interaction and edit state for the Variables panel.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VariablesState {
     pub last_synced_revision: u64,
+    pub view: VariablesView,
+    /// Filters both lists by name (case-insensitive).
+    pub search: String,
 
     // Add variable form
     pub new_name: String,
@@ -32,12 +87,24 @@ pub struct VariablesState {
     // In-place edit buffers
     pub edit_num: HashMap<String, f64>,
     pub edit_text: HashMap<String, String>,
+    /// The variable being renamed and the name typed so far.
+    pub renaming: Option<(String, String)>,
+    /// Give the rename field keyboard focus on its next frame.
+    pub rename_focus: bool,
+
+    /// All uses (fields and `%Name%` text) per name, for the Uses column.
+    pub uses: BTreeMap<String, usize>,
+    /// Uses in fields only (triggers, conditions, inputs, Next rules): these
+    /// block delete and type changes.
+    pub field_uses: BTreeMap<String, usize>,
 }
 
 impl Default for VariablesState {
     fn default() -> Self {
         Self {
             last_synced_revision: u64::MAX,
+            view: VariablesView::Course,
+            search: String::new(),
             new_name: String::new(),
             new_kind: ValueKind::Number,
             new_val_bool: false,
@@ -45,12 +112,16 @@ impl Default for VariablesState {
             new_val_text: String::new(),
             edit_num: HashMap::new(),
             edit_text: HashMap::new(),
+            renaming: None,
+            rename_focus: false,
+            uses: BTreeMap::new(),
+            field_uses: BTreeMap::new(),
         }
     }
 }
 
 impl VariablesState {
-    /// Resync edit buffers with course variables on revision change.
+    /// Resync edit buffers and use counts with the course on revision change.
     pub fn sync(&mut self, course: &Course, revision: u64) {
         if self.last_synced_revision == revision {
             return;
@@ -68,10 +139,49 @@ impl VariablesState {
                 Value::Bool(_) => {}
             }
         }
+        self.uses = coursecraft_course::variable_use_counts(course);
+        self.field_uses.clear();
+        coursecraft_course::visit_variable_fields(course, &mut |name| {
+            let n = self.field_uses.entry(name.clone()).or_default();
+            *n = n.saturating_add(1);
+        });
+    }
+
+    fn matches_search(&self, name: &str) -> bool {
+        let q = self.search.trim();
+        q.is_empty() || name.to_lowercase().contains(&q.to_lowercase())
+    }
+
+    fn uses_of(&self, name: &str) -> usize {
+        self.uses.get(name).copied().unwrap_or(0)
+    }
+
+    fn field_uses_of(&self, name: &str) -> usize {
+        self.field_uses.get(name).copied().unwrap_or(0)
     }
 }
 
-/// Render the Variables bottom panel.
+/// The default value a variable of `kind` starts with.
+#[must_use]
+pub fn default_value(kind: ValueKind) -> Value {
+    match kind {
+        ValueKind::Bool => Value::Bool(false),
+        ValueKind::Number => Value::Number(0.0),
+        ValueKind::Text => Value::Text(String::new()),
+    }
+}
+
+/// Whether `name` can be a course variable's name: 1-128 chars of `[A-Za-z0-9_-]`.
+#[must_use]
+pub fn is_valid_variable_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 128
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+/// Render the Variables panel.
 pub fn show_variables_tab(
     editor: &mut crate::Editor,
     ui: &mut Ui,
@@ -82,83 +192,131 @@ pub fn show_variables_tab(
         .variables
         .sync(&editor.session.course, editor.session.revision);
 
+    let p = coursecraft_render::palette(ui.ctx());
+    let own = editor.session.course.variables.len();
+    ui.horizontal(|ui| {
+        let state = &mut editor.ui.variables;
+        ui.selectable_value(
+            &mut state.view,
+            VariablesView::Course,
+            craft_i18n::fmt(tl!("Course ({n})"), &[("n", &own.to_string())]),
+        )
+        .on_hover_text(tl!("Variables you create for this course"));
+        ui.selectable_value(
+            &mut state.view,
+            VariablesView::Builtin,
+            craft_i18n::fmt(tl!("Built-in ({n})"), &[("n", &BUILTINS.len().to_string())]),
+        )
+        .on_hover_text(tl!("Read-only variables the player keeps up to date"));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add(
+                TextEdit::singleline(&mut state.search)
+                    .hint_text(tl!("Search variables"))
+                    .desired_width(180.0),
+            );
+            ui.label(coursecraft_render::icon_text(
+                coursecraft_render::Icon::MagnifyingGlass,
+                "",
+            ));
+        });
+    });
+    ui.separator();
+
+    match editor.ui.variables.view {
+        VariablesView::Course => show_course_variables(editor, ui, actions, &p),
+        VariablesView::Builtin => show_builtin_variables(editor, ui, &p),
+    }
+}
+
+fn add_variable_action(state: &mut VariablesState, name: String) -> (&'static str, Json) {
+    let val = match state.new_kind {
+        ValueKind::Bool => Value::Bool(state.new_val_bool),
+        ValueKind::Number => Value::Number(state.new_val_num),
+        ValueKind::Text => Value::Text(state.new_val_text.clone()),
+    };
+    state.new_name.clear();
+    state.new_val_text.clear();
+    state.new_val_num = 0.0;
+    state.new_val_bool = false;
+    (
+        "variable.add",
+        serde_json::json!({ "name": name, "value": val }),
+    )
+}
+
+fn show_course_variables(
+    editor: &mut crate::Editor,
+    ui: &mut Ui,
+    actions: &mut Vec<(&'static str, Json)>,
+    p: &coursecraft_render::Palette,
+) {
     let vars = editor.session.course.variables.clone();
 
     // 1. Add Variable bar (header button hidden when empty so there is only one primary action)
-    let p = coursecraft_render::palette(ui.ctx());
     ui.horizontal(|ui| {
-        ui.label(coursecraft_render::caption("Add variable").color(p.text_secondary));
+        ui.label(coursecraft_render::caption(tl!("Add variable")).color(p.text_secondary));
 
         let name_resp = ui.add(
             TextEdit::singleline(&mut editor.ui.variables.new_name)
-                .hint_text("Name")
+                .hint_text(tl!("Name"))
                 .desired_width(120.0),
         );
 
         crate::widgets::styled_combo(ui, "var_new_type_combo", crate::widgets::COMBO_MIN_WIDTH)
-            .selected_text(value_kind_name(editor.ui.variables.new_kind))
+            .selected_text(tl!(value_kind_name(editor.ui.variables.new_kind)))
             .show_ui(ui, |ui| {
                 for kind in ALL_VALUE_KINDS {
                     ui.selectable_value(
                         &mut editor.ui.variables.new_kind,
                         kind,
-                        value_kind_name(kind),
+                        tl!(value_kind_name(kind)),
                     );
                 }
             });
 
         match editor.ui.variables.new_kind {
             ValueKind::Bool => {
-                ui.checkbox(&mut editor.ui.variables.new_val_bool, "Initial: true/false");
+                ui.checkbox(
+                    &mut editor.ui.variables.new_val_bool,
+                    tl!("Initial: true/false"),
+                );
             }
             ValueKind::Number => {
                 ui.add(
                     DragValue::new(&mut editor.ui.variables.new_val_num)
                         .speed(1.0)
-                        .prefix("Value "),
+                        .prefix(tl!("Value ")),
                 );
             }
             ValueKind::Text => {
                 ui.add(
                     TextEdit::singleline(&mut editor.ui.variables.new_val_text)
-                        .hint_text("Initial text")
+                        .hint_text(tl!("Initial text"))
                         .desired_width(140.0),
                 );
             }
         }
 
         let trimmed_name = editor.ui.variables.new_name.trim();
-        let name_valid = !trimmed_name.is_empty() && !vars.iter().any(|v| v.name == trimmed_name);
+        let name_valid =
+            is_valid_variable_name(trimmed_name) && !vars.iter().any(|v| v.name == trimmed_name);
         let enter_pressed = ui.input(|i| i.key_pressed(egui::Key::Enter))
             && (name_resp.has_focus() || name_resp.lost_focus());
         let mut add_clicked = false;
         if !vars.is_empty() {
-            let add_btn = egui::Button::new(coursecraft_render::body("+ Add").color(p.accent_text))
-                .fill(egui::Color32::TRANSPARENT);
+            let add_btn =
+                egui::Button::new(coursecraft_render::body(tl!("+ Add")).color(p.accent_text))
+                    .fill(egui::Color32::TRANSPARENT);
             add_clicked = ui
                 .add_enabled(name_valid, add_btn)
-                .on_disabled_hover_text("Enter a unique variable name")
+                .on_disabled_hover_text(tl!(
+                    "Enter a unique variable name: letters, digits, _ and - only"
+                ))
                 .clicked();
         }
         if name_valid && (add_clicked || enter_pressed) {
-            let name = editor.ui.variables.new_name.trim().to_owned();
-            let val = match editor.ui.variables.new_kind {
-                ValueKind::Bool => Value::Bool(editor.ui.variables.new_val_bool),
-                ValueKind::Number => Value::Number(editor.ui.variables.new_val_num),
-                ValueKind::Text => Value::Text(editor.ui.variables.new_val_text.clone()),
-            };
-
-            actions.push((
-                "variable.add",
-                serde_json::json!({
-                    "name": name,
-                    "value": val,
-                }),
-            ));
-            editor.ui.variables.new_name.clear();
-            editor.ui.variables.new_val_text.clear();
-            editor.ui.variables.new_val_num = 0.0;
-            editor.ui.variables.new_val_bool = false;
+            let name = trimmed_name.to_owned();
+            actions.push(add_variable_action(&mut editor.ui.variables, name));
         }
     });
 
@@ -173,138 +331,294 @@ pub fn show_variables_tab(
                 ui.vertical_centered(|ui| {
                     ui.add_space(20.0);
                     ui.label(
-                        RichText::new(
-                            "No variables yet. Variables remember choices and scores across slides.",
-                        )
+                        RichText::new(tl!(
+                            "No variables yet. Variables remember choices and scores across slides."
+                        ))
                         .color(p.text_secondary)
                         .size(coursecraft_render::SIZE_BODY),
                     );
                     ui.add_space(12.0);
-                    if crate::primary_button(ui, "+ Add variable").clicked() {
-                        let name = if editor.ui.variables.new_name.trim().is_empty() {
-                            "var1".to_owned()
+                    if crate::primary_button(ui, tl!("+ Add variable")).clicked() {
+                        let typed = editor.ui.variables.new_name.trim();
+                        let name = if is_valid_variable_name(typed) {
+                            typed.to_owned()
                         } else {
-                            editor.ui.variables.new_name.trim().to_owned()
+                            "var1".to_owned()
                         };
-                        let val = match editor.ui.variables.new_kind {
-                            ValueKind::Bool => Value::Bool(editor.ui.variables.new_val_bool),
-                            ValueKind::Number => Value::Number(editor.ui.variables.new_val_num),
-                            ValueKind::Text => {
-                                Value::Text(editor.ui.variables.new_val_text.clone())
-                            }
-                        };
-                        actions.push((
-                            "variable.add",
-                            serde_json::json!({
-                                "name": name,
-                                "value": val,
-                            }),
-                        ));
-                        editor.ui.variables.new_name.clear();
-                        editor.ui.variables.new_val_text.clear();
-                        editor.ui.variables.new_val_num = 0.0;
-                        editor.ui.variables.new_val_bool = false;
+                        actions.push(add_variable_action(&mut editor.ui.variables, name));
                     }
                 });
                 return;
             }
 
+            let shown: Vec<_> = vars
+                .iter()
+                .filter(|v| editor.ui.variables.matches_search(&v.name))
+                .collect();
+            if shown.is_empty() {
+                ui.label(
+                    RichText::new(tl!("No variable matches the search.")).color(p.text_secondary),
+                );
+                return;
+            }
+
             egui::Grid::new("variables_grid")
                 .striped(true)
-                .min_col_width(80.0)
+                .min_col_width(60.0)
                 .spacing([24.0, 6.0])
                 .show(ui, |ui| {
-                    ui.label(RichText::new("Name").strong());
-                    ui.label(RichText::new("Type").strong());
-                    ui.label(RichText::new("Initial value").strong());
-                    ui.label(RichText::new("Actions").strong());
+                    ui.label(RichText::new(tl!("Name")).strong());
+                    ui.label(RichText::new(tl!("Type")).strong());
+                    ui.label(RichText::new(tl!("Initial value")).strong());
+                    ui.label(RichText::new(tl!("Uses")).strong())
+                        .on_hover_text(tl!(
+                            "How many triggers, conditions, objects and %references% in text use it"
+                        ));
+                    ui.label(RichText::new(tl!("Actions")).strong());
                     ui.end_row();
 
-                    for var in &vars {
-                        ui.allocate_ui_with_layout(
-                            egui::vec2(180.0, coursecraft_render::CONTROL_COMPACT),
-                            egui::Layout::left_to_right(egui::Align::Center),
-                            |ui| {
-                                ui.set_max_width(180.0);
-                                let lbl = ui.add(egui::Label::new(&var.name).truncate());
-                                if var.name.len() > 24 {
-                                    lbl.on_hover_text(&var.name);
-                                }
-                            },
-                        );
-                        ui.label(value_kind_name(var.value.kind()));
+                    for var in shown {
+                        course_variable_row(editor, ui, actions, var, &vars);
+                        ui.end_row();
+                    }
+                });
+        });
+}
 
-                        match &var.value {
-                            Value::Bool(b) => {
-                                let mut val = *b;
-                                if ui.checkbox(&mut val, "").changed() && val != *b {
-                                    actions.push((
-                                        "variable.set_value",
-                                        serde_json::json!({
-                                            "name": var.name,
-                                            "value": val,
-                                        }),
-                                    ));
-                                }
-                            }
-                            Value::Number(orig_n) => {
-                                let entry = editor
-                                    .ui
-                                    .variables
-                                    .edit_num
-                                    .entry(var.name.clone())
-                                    .or_insert(*orig_n);
-                                let r = ui.add(DragValue::new(entry).speed(1.0));
-                                let enter =
-                                    r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                                if (r.drag_stopped() || r.lost_focus() || enter)
-                                    && entry.is_finite()
-                                    && *entry != *orig_n
-                                {
-                                    actions.push((
-                                        "variable.set_value",
-                                        serde_json::json!({
-                                            "name": var.name,
-                                            "value": *entry,
-                                        }),
-                                    ));
-                                }
-                            }
-                            Value::Text(orig_t) => {
-                                let entry = editor
-                                    .ui
-                                    .variables
-                                    .edit_text
-                                    .entry(var.name.clone())
-                                    .or_insert_with(|| orig_t.clone());
-                                let r = ui.add(TextEdit::singleline(entry).desired_width(180.0));
-                                let enter =
-                                    r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                                if (r.lost_focus() || enter) && entry != orig_t {
-                                    actions.push((
-                                        "variable.set_value",
-                                        serde_json::json!({
-                                            "name": var.name,
-                                            "value": entry.as_str(),
-                                        }),
-                                    ));
-                                }
-                            }
-                        }
+fn course_variable_row(
+    editor: &mut crate::Editor,
+    ui: &mut Ui,
+    actions: &mut Vec<(&'static str, Json)>,
+    var: &coursecraft_course::VariableDef,
+    vars: &[coursecraft_course::VariableDef],
+) {
+    let state = &mut editor.ui.variables;
+    let field_uses = state.field_uses_of(&var.name);
+    let uses = state.uses_of(&var.name);
 
-                        if crate::destructive_action_button(ui, "Delete")
-                            .on_hover_text("Delete variable")
-                            .clicked()
-                        {
+    // Name, renamed in place.
+    ui.allocate_ui_with_layout(
+        egui::vec2(200.0, coursecraft_render::CONTROL_COMPACT),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.set_max_width(200.0);
+            let renaming_this = state
+                .renaming
+                .as_ref()
+                .is_some_and(|(old, _)| *old == var.name);
+            if renaming_this {
+                let mut commit = None;
+                if let Some((old, buffer)) = state.renaming.as_mut() {
+                    let r = ui.add(TextEdit::singleline(buffer).desired_width(160.0));
+                    if state.rename_focus {
+                        r.request_focus();
+                        state.rename_focus = false;
+                    }
+                    let cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
+                    if cancel {
+                        commit = Some(None);
+                    } else if r.lost_focus() {
+                        commit = Some(Some((old.clone(), buffer.trim().to_owned())));
+                    }
+                }
+                match commit {
+                    Some(Some((old, new))) => {
+                        let free = !vars.iter().any(|v| v.name == new);
+                        if new != old && is_valid_variable_name(&new) && free {
                             actions.push((
-                                "variable.delete",
-                                serde_json::json!({
-                                    "name": var.name,
-                                }),
+                                "variable.rename",
+                                serde_json::json!({ "name": old, "new_name": new }),
                             ));
                         }
+                        state.renaming = None;
+                    }
+                    Some(None) => state.renaming = None,
+                    None => {}
+                }
+            } else {
+                let lbl = ui.add(
+                    egui::Label::new(&var.name)
+                        .truncate()
+                        .sense(egui::Sense::click()),
+                );
+                if var.name.len() > 24 {
+                    lbl.clone().on_hover_text(&var.name);
+                }
+                let pencil = crate::widgets::icon_button(
+                    ui,
+                    coursecraft_render::Icon::PencilSimple,
+                    tl!("Rename everywhere it is used"),
+                );
+                if lbl.double_clicked() || pencil.clicked() {
+                    state.renaming = Some((var.name.clone(), var.name.clone()));
+                    state.rename_focus = true;
+                }
+            }
+        },
+    );
 
+    // Type: changing it is refused while fields depend on it.
+    let kind = var.value.kind();
+    let mut new_kind = kind;
+    ui.add_enabled_ui(field_uses == 0, |ui| {
+        crate::widgets::styled_combo(ui, ("var_kind_combo", &var.name), 100.0)
+            .selected_text(tl!(value_kind_name(kind)))
+            .show_ui(ui, |ui| {
+                for k in ALL_VALUE_KINDS {
+                    ui.selectable_value(&mut new_kind, k, tl!(value_kind_name(k)));
+                }
+            });
+    })
+    .response
+    .on_disabled_hover_text(tl!(
+        "Used by triggers, conditions or objects; remove those uses to change its type"
+    ));
+    if new_kind != kind {
+        actions.push((
+            "variable.change_type",
+            serde_json::json!({ "name": var.name, "value": default_value(new_kind) }),
+        ));
+    }
+
+    // Initial value.
+    match &var.value {
+        Value::Bool(b) => {
+            let mut val = *b;
+            if ui.checkbox(&mut val, "").changed() && val != *b {
+                actions.push((
+                    "variable.set_value",
+                    serde_json::json!({ "name": var.name, "value": val }),
+                ));
+            }
+        }
+        Value::Number(orig_n) => {
+            let entry = state.edit_num.entry(var.name.clone()).or_insert(*orig_n);
+            let r = ui.add(DragValue::new(entry).speed(1.0));
+            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if (r.drag_stopped() || r.lost_focus() || enter)
+                && entry.is_finite()
+                && *entry != *orig_n
+            {
+                actions.push((
+                    "variable.set_value",
+                    serde_json::json!({ "name": var.name, "value": *entry }),
+                ));
+            }
+        }
+        Value::Text(orig_t) => {
+            let entry = state
+                .edit_text
+                .entry(var.name.clone())
+                .or_insert_with(|| orig_t.clone());
+            let r = ui.add(TextEdit::singleline(entry).desired_width(180.0));
+            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if (r.lost_focus() || enter) && entry != orig_t {
+                actions.push((
+                    "variable.set_value",
+                    serde_json::json!({ "name": var.name, "value": entry.as_str() }),
+                ));
+            }
+        }
+    }
+
+    ui.label(uses.to_string());
+
+    ui.horizontal(|ui| {
+        if crate::widgets::icon_button(
+            ui,
+            coursecraft_render::Icon::Copy,
+            tl!("Duplicate variable"),
+        )
+        .clicked()
+        {
+            actions.push((
+                "variable.duplicate",
+                serde_json::json!({ "name": var.name }),
+            ));
+        }
+        copy_reference_button(ui, &var.name);
+        let blocked = craft_i18n::fmt(
+            tl!("Used {n} times by triggers, conditions or objects; remove those uses first"),
+            &[("n", &field_uses.to_string())],
+        );
+        if crate::widgets::icon_button_danger_reason(
+            ui,
+            coursecraft_render::Icon::Trash,
+            field_uses == 0,
+            tl!("Delete variable"),
+            &blocked,
+        )
+        .clicked()
+        {
+            actions.push(("variable.delete", serde_json::json!({ "name": var.name })));
+        }
+    });
+}
+
+/// A button that copies `%name%` to the clipboard, ready to paste into text.
+fn copy_reference_button(ui: &mut Ui, name: &str) {
+    if crate::widgets::icon_button(
+        ui,
+        coursecraft_render::Icon::BracketsCurly,
+        tl!("Copy %reference% for text"),
+    )
+    .clicked()
+    {
+        ui.ctx().copy_text(format!("%{name}%"));
+    }
+}
+
+fn show_builtin_variables(editor: &crate::Editor, ui: &mut Ui, p: &coursecraft_render::Palette) {
+    let state = &editor.ui.variables;
+    ui.label(
+        coursecraft_render::caption(tl!(
+            "Kept up to date by the player. Use them in conditions, “variable changes” triggers and %Name% text; triggers cannot set them."
+        ))
+        .color(p.text_secondary),
+    );
+    ScrollArea::vertical()
+        .id_salt("builtin_variables_scroll")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            egui::Grid::new("builtin_variables_grid")
+                .striped(true)
+                .min_col_width(60.0)
+                .spacing([24.0, 6.0])
+                .show(ui, |ui| {
+                    ui.label(RichText::new(tl!("Name")).strong());
+                    ui.label(RichText::new(tl!("Type")).strong());
+                    ui.label(RichText::new(tl!("Uses")).strong());
+                    ui.label(RichText::new(tl!("Description")).strong());
+                    ui.label("");
+                    ui.end_row();
+                    for group in BuiltinGroup::ALL {
+                        let members: Vec<Builtin> = BUILTINS
+                            .iter()
+                            .copied()
+                            .filter(|b| b.group() == group && state.matches_search(b.name()))
+                            .collect();
+                        if members.is_empty() {
+                            continue;
+                        }
+                        ui.label(
+                            coursecraft_render::caption(tl!(group.label())).color(p.text_secondary),
+                        );
                         ui.end_row();
+                        for b in members {
+                            ui.label(b.name());
+                            ui.label(tl!(value_kind_name(b.kind())));
+                            ui.label(state.uses_of(b.name()).to_string());
+                            let description = tl!(b.description());
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(description).color(p.text_secondary),
+                                )
+                                .truncate(),
+                            )
+                            .on_hover_text(description);
+                            copy_reference_button(ui, b.name());
+                            ui.end_row();
+                        }
                     }
                 });
         });

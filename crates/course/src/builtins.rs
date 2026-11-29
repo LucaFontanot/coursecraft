@@ -1,0 +1,227 @@
+//! Built-in variables: the one registry of their names, kinds, groups and
+//! descriptions.
+//!
+//! Every built-in is declared once, in the `builtins!` table below. The table
+//! generates the [`Builtin`] enum and its lookups, so the runtime's value
+//! function (`coursecraft-logic`), validation, importers and the editor all
+//! read the same list, and adding a variant without a runtime value is a
+//! compile error there (the runtime matches on [`Builtin`] exhaustively).
+//! Runtime semantics are specified in `docs/spec/triggers.md`, "Built-in
+//! variables".
+
+use crate::ValueKind;
+
+/// Where a built-in belongs; the editor lists built-ins by group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum BuiltinGroup {
+    /// The whole course: position, progress, score, time.
+    Course,
+    /// The current slide's scene.
+    Scene,
+    /// The current slide.
+    Slide,
+    /// The player's slide menu (slides hidden from the menu are left out).
+    Menu,
+    /// The question on the current slide.
+    Question,
+    /// The course quiz and its results.
+    Quiz,
+    /// The learner.
+    Learner,
+    /// The player.
+    Player,
+}
+
+impl BuiltinGroup {
+    /// Every group, in the order the editor lists them.
+    pub const ALL: [Self; 8] = [
+        Self::Course,
+        Self::Scene,
+        Self::Slide,
+        Self::Menu,
+        Self::Question,
+        Self::Quiz,
+        Self::Learner,
+        Self::Player,
+    ];
+
+    /// The group's English label (the UI translates it).
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Course => "Course",
+            Self::Scene => "Scene",
+            Self::Slide => "Slide",
+            Self::Menu => "Menu",
+            Self::Question => "Question",
+            Self::Quiz => "Quiz",
+            Self::Learner => "Learner",
+            Self::Player => "Player",
+        }
+    }
+}
+
+macro_rules! builtins {
+    ($( $variant:ident => $name:literal, $kind:ident, $group:ident, $desc:literal; )*) => {
+        /// A built-in, read-only variable computed by the runtime.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub enum Builtin {
+            $( #[doc = $desc] $variant, )*
+        }
+
+        /// Every built-in, in the order the editor lists them.
+        pub const BUILTINS: &[Builtin] = &[ $( Builtin::$variant, )* ];
+
+        impl Builtin {
+            /// The name used in triggers, conditions and `%Name%` references.
+            #[must_use]
+            pub const fn name(self) -> &'static str {
+                match self { $( Self::$variant => $name, )* }
+            }
+
+            /// The kind of value it holds.
+            #[must_use]
+            pub const fn kind(self) -> ValueKind {
+                match self { $( Self::$variant => ValueKind::$kind, )* }
+            }
+
+            /// The group the editor lists it under.
+            #[must_use]
+            pub const fn group(self) -> BuiltinGroup {
+                match self { $( Self::$variant => BuiltinGroup::$group, )* }
+            }
+
+            /// One English sentence saying what it holds (the UI translates it).
+            #[must_use]
+            pub const fn description(self) -> &'static str {
+                match self { $( Self::$variant => $desc, )* }
+            }
+        }
+    };
+}
+
+builtins! {
+    CourseTitle => "Course.Title", Text, Course, "The course title.";
+    CourseId => "Course.Id", Text, Course, "The course identifier, as reported to the LMS or LRS.";
+    CourseDate => "Course.Date", Text, Course, "Today's date (YYYY-MM-DD), set by the player.";
+    CourseSlideNumber => "Course.SlideNumber", Number, Course, "The current slide's position in the course (1 is the first slide).";
+    CourseTotalSlides => "Course.TotalSlides", Number, Course, "How many slides the course plays.";
+    CourseSlidesViewed => "Course.SlidesViewed", Number, Course, "How many of the course's slides the learner has viewed.";
+    CourseProgress => "Course.Progress", Number, Course, "The percentage of the course's slides the learner has viewed (0 to 100).";
+    CourseTotalScenes => "Course.TotalScenes", Number, Course, "How many scenes the course has.";
+    CourseScenesViewed => "Course.ScenesViewed", Number, Course, "How many scenes the learner has visited.";
+    CourseScorePoints => "Course.ScorePoints", Number, Course, "The learner's score in points.";
+    CourseScorePercent => "Course.ScorePercent", Number, Course, "The learner's score as a percentage (0 to 100).";
+    CourseTimeSpentMs => "Course.TimeSpentMs", Number, Course, "Milliseconds the learner has spent in the course this session.";
+    SceneNumber => "Scene.Number", Number, Scene, "The current scene's position in the course (1 is the first scene).";
+    SceneTitle => "Scene.Title", Text, Scene, "The current scene's title.";
+    SceneSlideNumber => "Scene.SlideNumber", Number, Scene, "The current slide's position in its scene.";
+    SceneTotalSlides => "Scene.TotalSlides", Number, Scene, "How many slides the current scene plays.";
+    SceneSlidesViewed => "Scene.SlidesViewed", Number, Scene, "How many of the current scene's slides the learner has viewed.";
+    SceneProgress => "Scene.Progress", Number, Scene, "The percentage of the current scene's slides the learner has viewed (0 to 100).";
+    SceneTimeSpentMs => "Scene.TimeSpentMs", Number, Scene, "Milliseconds the learner has spent in the current scene this session.";
+    SlideId => "Slide.Id", Text, Slide, "The current slide's identifier.";
+    SlideTitle => "Slide.Title", Text, Slide, "The current slide's title.";
+    SlideReference => "Slide.Reference", Text, Slide, "The current slide's scene and slide number, such as 2.3.";
+    SlideElapsedMs => "Slide.ElapsedMs", Number, Slide, "The current slide's timeline position in milliseconds.";
+    SlideTimeSpentMs => "Slide.TimeSpentMs", Number, Slide, "Milliseconds the learner has spent on the current slide this session, over all visits.";
+    MenuSlideNumber => "Menu.SlideNumber", Number, Menu, "The current slide's number in the menu (0 when it is hidden from the menu).";
+    MenuTotalSlides => "Menu.TotalSlides", Number, Menu, "How many slides the menu lists.";
+    MenuSlidesViewed => "Menu.SlidesViewed", Number, Menu, "How many of the menu's slides the learner has viewed.";
+    MenuProgress => "Menu.Progress", Number, Menu, "The percentage of the menu's slides the learner has viewed (0 to 100).";
+    QuestionAnswered => "Question.Answered", Bool, Question, "True once the question on the current slide has been submitted.";
+    QuestionCorrect => "Question.Correct", Bool, Question, "True when the last answer to the question on the current slide was correct.";
+    QuestionAttempts => "Question.Attempts", Number, Question, "How many times the question on the current slide has been submitted.";
+    QuestionPoints => "Question.Points", Number, Question, "The points awarded for the question on the current slide.";
+    QuizPassed => "Quiz.Passed", Bool, Quiz, "True when the learner's score reaches the passing score.";
+    QuizPassPercent => "Quiz.PassPercent", Number, Quiz, "The passing score as a percentage.";
+    QuizPassPoints => "Quiz.PassPoints", Number, Quiz, "The fewest points that pass.";
+    QuizMaxPoints => "Quiz.MaxPoints", Number, Quiz, "The most points the quiz can award.";
+    QuizAttempts => "Quiz.Attempts", Number, Quiz, "How many times the learner has submitted the quiz this session.";
+    QuizReviewing => "Quiz.Reviewing", Bool, Quiz, "True while the learner is reviewing the quiz answers.";
+    LearnerName => "Learner.Name", Text, Learner, "The learner's name from the LMS (empty when unknown).";
+    PlayerLanguage => "Player.Language", Text, Player, "The course language code, such as en or it-IT.";
+    PlayerRightToLeft => "Player.RightToLeft", Bool, Player, "True when the course language reads right to left.";
+}
+
+impl Builtin {
+    /// The built-in called `name`, if any (names are case-sensitive).
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        BUILTINS.iter().copied().find(|b| b.name() == name)
+    }
+
+    /// Whether the value is a clock that moves on every tick. Its
+    /// `variable_changes` event fires once per whole second, not per tick.
+    #[must_use]
+    pub const fn is_clock(self) -> bool {
+        matches!(
+            self,
+            Self::CourseTimeSpentMs
+                | Self::SceneTimeSpentMs
+                | Self::SlideElapsedMs
+                | Self::SlideTimeSpentMs
+        )
+    }
+}
+
+/// The kind of the built-in called `name`, if any.
+#[must_use]
+pub fn builtin_variable_kind(name: &str) -> Option<ValueKind> {
+    Builtin::from_name(name).map(Builtin::kind)
+}
+
+/// Whether a BCP 47 language tag names a right-to-left script language.
+#[must_use]
+pub fn language_is_right_to_left(tag: &str) -> bool {
+    let primary = tag.split(['-', '_']).next().unwrap_or_default();
+    let script_rtl = tag.split(['-', '_']).skip(1).any(|s| {
+        matches!(
+            s.to_ascii_lowercase().as_str(),
+            "arab" | "hebr" | "thaa" | "syrc" | "nkoo"
+        )
+    });
+    script_rtl
+        || matches!(
+            primary.to_ascii_lowercase().as_str(),
+            "ar" | "he"
+                | "iw"
+                | "fa"
+                | "ur"
+                | "yi"
+                | "ji"
+                | "ps"
+                | "dv"
+                | "sd"
+                | "ug"
+                | "ckb"
+                | "syr"
+        )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_are_unique_dotted_and_round_trip() {
+        let mut seen = std::collections::HashSet::new();
+        for &b in BUILTINS {
+            assert!(seen.insert(b.name()), "duplicate {}", b.name());
+            assert!(b.name().contains('.'), "{} has no dot", b.name());
+            assert_eq!(Builtin::from_name(b.name()), Some(b));
+            assert!(!b.description().is_empty());
+            assert!(b.name().starts_with(b.group().label()));
+        }
+        assert_eq!(Builtin::from_name("course.progress"), None);
+    }
+
+    #[test]
+    fn right_to_left_languages() {
+        assert!(language_is_right_to_left("ar"));
+        assert!(language_is_right_to_left("he-IL"));
+        assert!(language_is_right_to_left("az-Arab"));
+        assert!(!language_is_right_to_left("it-IT"));
+        assert!(!language_is_right_to_left(""));
+    }
+}

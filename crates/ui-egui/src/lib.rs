@@ -361,6 +361,8 @@ mod ux_fix_a_tests;
 #[cfg(test)]
 mod var_compare_tests;
 #[cfg(test)]
+mod variables_panel_tests;
+#[cfg(test)]
 mod video_selection_tests;
 #[cfg(test)]
 mod walkthrough_tests;

@@ -4038,7 +4038,7 @@ fn check_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, e: &Event) {
             if crate::is_timer_remaining_variable_on(slide, variable) {
                 // `Timer.<id>.Remaining` fires once per whole-second change.
             } else if crate::builtin_variable_kind(variable).is_some() {
-                cx.err("built-in variables do not fire variable_changes");
+                // Built-ins fire when their value changes (clocks once a second).
             } else if course.variable(variable).is_none() {
                 cx.err(format!("variable {variable:?} does not exist"));
             }

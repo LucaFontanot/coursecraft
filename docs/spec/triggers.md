@@ -403,36 +403,66 @@ Variables, answers and visited slides are never reset by any of these.
 - `assign` needs the same type. `toggle` is bool only. `add`, `subtract`, `multiply` and `divide` are number only. Divide by zero and non-finite results are refused with a `warning`.
 - `variable_changes` fires only when the value actually changes.
 - Number equality is exact `f64` equality. Keep counters as whole numbers.
-- Built-in variables never fire `variable_changes`. The one exception is `Timer.<id>.Remaining`, which fires once per whole-second change (see [Timers](#timers)).
+- Built-in variables fire `variable_changes` when their value changes (see [Built-in variables](#built-in-variables)); `Timer.<id>.Remaining` fires once per whole-second change (see [Timers](#timers)).
 
 ## Built-in variables
 
 The runtime provides read-only built-in variables computed on read from `PlayerState`. They are never stored in `PlayerState.variables` and never serialized into SCORM `suspend_data`.
 
+The list has one source: the `builtins!` table in `crates/course/src/builtins.rs` (`Builtin`, `BUILTINS`, with each one's name, kind, group and description). The runtime's `Player::builtin_value` matches every `Builtin`, so a built-in cannot exist without a value. The editor, validation and importers read the same table.
+
+"Play order" is the order the course plays after bank draws. A drawn bank question belongs to the scene it is drawn into. Before `start`, numbers are 0, text is empty and true/false is false, except where the table says otherwise.
+
 | Name | Type | Value |
 |---|---|---|
-| `Course.SlideNumber` | number | 1-based play-order index of the current slide (0 before `start`) |
-| `Scene.Number` | number | 1-based position of the current slide's scene in `scenes` (0 before `start`); a drawn bank question is in the scene it is drawn into |
-| `Scene.SlideNumber` | number | 1-based position of the current slide among the play-order slides of its scene (0 before `start`); drawn bank questions count in the scene they are drawn into |
-| `Course.TotalSlides` | number | number of slides in play order |
-| `Course.Progress` | number | `floor(visited slides * 100 / total slides)`, 0–100 (0 when there are no slides) |
+| `Course.Title` | text | the course's `title` |
+| `Course.Id` | text | the course's `id` (what the LMS or LRS identifies the course by) |
+| `Course.Date` | text | the host's date string (`YYYY-MM-DD`); empty string until the host sets it |
+| `Course.SlideNumber` | number | 1-based play-order index of the current slide |
+| `Course.TotalSlides` | number | number of slides in play order (also before `start`) |
+| `Course.SlidesViewed` | number | play-order slides the learner has visited |
+| `Course.Progress` | number | `floor(SlidesViewed * 100 / TotalSlides)`, 0–100 (0 when there are no slides) |
+| `Course.TotalScenes` | number | number of scenes |
+| `Course.ScenesViewed` | number | scenes with at least one visited play-order slide |
 | `Course.ScorePoints` | number | sum of points of graded answers so far (same source as `results`); practice questions add nothing |
 | `Course.ScorePercent` | number | `floor(ScorePoints * 100 / max points)` clamped to 100; 100 when the course has no questions (same rule as `results`) |
-| `Quiz.Passed` | true/false | true when the course has `quiz.passing_percent` and the current percent (`floor(raw * 100 / max)`, 100 when there are no questions) is at or above it; false when the course has no `quiz` |
+| `Course.TimeSpentMs` | number | milliseconds of ticks since `start` (see Time spent) |
+| `Scene.Number` | number | 1-based position of the current slide's scene in `scenes` |
+| `Scene.Title` | text | the current slide's scene `title` |
+| `Scene.SlideNumber` | number | 1-based position of the current slide among the play-order slides of its scene |
+| `Scene.TotalSlides` | number | play-order slides in the current scene |
+| `Scene.SlidesViewed` | number | visited play-order slides in the current scene |
+| `Scene.Progress` | number | `floor(Scene.SlidesViewed * 100 / Scene.TotalSlides)`, 0–100 |
+| `Scene.TimeSpentMs` | number | milliseconds of ticks spent in the current scene |
+| `Slide.Id` | text | the current slide's `id` |
+| `Slide.Title` | text | the current slide's `title` |
+| `Slide.Reference` | text | `Scene.Number` and `Scene.SlideNumber` joined by a dot, such as `2.3` |
+| `Slide.ElapsedMs` | number | the base timeline clock of the current slide in ms (also before `start`) |
+| `Slide.TimeSpentMs` | number | milliseconds of ticks spent on the current slide, over all its visits |
+| `Menu.SlideNumber` | number | 1-based position of the current slide among the play-order slides that are not `hide_from_menu`; 0 when the current slide is hidden from the menu |
+| `Menu.TotalSlides` | number | play-order slides that are not `hide_from_menu` |
+| `Menu.SlidesViewed` | number | visited slides among those |
+| `Menu.Progress` | number | `floor(Menu.SlidesViewed * 100 / Menu.TotalSlides)`, 0–100 |
+| `Question.Answered` | true/false | the current slide has a question with a graded answer |
+| `Question.Correct` | true/false | that answer is correct (false when there is none) |
+| `Question.Attempts` | number | that answer's attempts (0 when there is none) |
+| `Question.Points` | number | that answer's points (0 when there is none) |
+| `Quiz.Passed` | true/false | true when the course has `quiz.passing_percent` and `Course.ScorePercent` is at or above it; false when the course has no `quiz` |
 | `Quiz.PassPercent` | number | the course's `quiz.passing_percent`; 0 when the course has no `quiz` |
-| `Quiz.PassPoints` | number | the fewest points that pass: `ceil(max points * passing_percent / 100)`, with max points from the same source as `Course.ScorePoints`; 0 when the course has no `quiz` |
+| `Quiz.PassPoints` | number | the fewest points that pass: `ceil(Quiz.MaxPoints * passing_percent / 100)`; 0 when the course has no `quiz` |
+| `Quiz.MaxPoints` | number | the most points the play-order quiz questions can award (practice questions excluded) |
 | `Quiz.Attempts` | number | how many times `submit_results` has run this session |
 | `Quiz.Reviewing` | true/false | true while answer review is showing (see Retry and answer review) |
-| `Slide.ElapsedMs` | number | the base timeline clock of the current slide in ms |
 | `Learner.Name` | text | the learner's name set by the host; empty string when unknown |
-| `Course.Title` | text | the course's `title` |
-| `Course.Date` | text | the host's date string (`YYYY-MM-DD`); empty string until the host sets it |
+| `Player.Language` | text | the course's `language`; empty when unset |
+| `Player.RightToLeft` | true/false | `language` names a right-to-left language or script (Arabic, Hebrew, Persian, Urdu, Yiddish, Pashto, Dhivehi, Sindhi, Uyghur, Sorani, Syriac, or an `Arab`, `Hebr`, `Thaa`, `Syrc` or `Nkoo` script subtag) |
 | `Timer.<id>.Remaining` | number | whole seconds remaining on that timer, rounded up (see [Timers](#timers)) |
 
 - **Naming and collision:** Built-in names contain a dot (`.`), whereas user variable names are restricted to `[A-Za-z0-9_-]`. They can never collide.
 - **Read-only:** Triggers cannot modify built-in variables. Any `set_variable` targeting a built-in variable is rejected by validation.
-- **No change events:** Built-in variables do not fire `variable_changes`. A trigger specifying a built-in variable in `variable_changes` is rejected by validation.
-- **Conditions:** Conditions can inspect built-in variables via `compare { variable, op, value }`, where they are type-checked. Number built-ins accept numeric comparisons; `Quiz.Passed` and `Quiz.Reviewing` are true/false and accept `eq`/`ne`; text built-ins (`Learner.Name`, `Course.Title`, `Course.Date`) accept `eq`, `ne`, `contains`, `eq_ignore_case` and `contains_ignore_case`.
+- **Change events:** A `variable_changes` trigger may name a built-in. On entering a slide, the runtime records the current value of each built-in that an enabled trigger on the slide or its layers listens to; entering fires nothing. After each event the runtime handles, and at the end of each tick, it compares those values again and queues one `variable_changes` for each built-in whose value moved, in the order the triggers first name them. Clocks (`Course.TimeSpentMs`, `Scene.TimeSpentMs`, `Slide.TimeSpentMs`, `Slide.ElapsedMs`) are compared in whole seconds (`floor(ms / 1000)`), so they fire at most once per second. No `VariableChanged` effect is emitted for a built-in.
+- **Time spent:** each `tick` after `start` adds its `ms` to the course total, the current slide's scene and the current slide, at the end of the tick. Ticks ignored because the learner paused or answer review is showing add nothing. The totals are runtime-only (`PlayerState.time_spent`), never in suspend data, so they restart at 0 after a resume.
+- **Conditions:** Conditions can inspect built-in variables via `compare { variable, op, value }`, where they are type-checked by the built-in's kind: numbers accept numeric comparisons, true/false accept `eq`/`ne`, text accepts `eq`, `ne`, `contains`, `eq_ignore_case` and `contains_ignore_case`.
 
 **Hosts.** The host sets `Learner.Name` and `Course.Date` with `Player::set_host_info(HostInfo { learner_name, date })`, which replaces both. Names are capped at 200 characters and dates at 32, cut on a character boundary. The SCORM bridge reads `cmi.core.student_name` (1.2) or `cmi.learner_name` (2004), and the xAPI bridge reads the launch actor's `name`; standalone players leave the name empty. Hosts format today's date with `civil_date(unix_secs) -> String`, which returns `YYYY-MM-DD` for years 1970–9999 and an empty string outside that range. Host info is runtime-only (`PlayerState.host`) and never written to suspend data.
 

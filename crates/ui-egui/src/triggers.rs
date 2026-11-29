@@ -632,10 +632,11 @@ impl ConditionNode {
                         ValueKind::Bool => (v.name.clone(), CmpOp::Eq, Value::Bool(true)),
                         ValueKind::Text => (v.name.clone(), CmpOp::Eq, Value::Text(String::new())),
                     },
-                    None => match coursecraft_course::BUILTIN_VARIABLES.first() {
-                        Some(&(name, _)) => (name.to_string(), CmpOp::Ge, Value::Number(0.0)),
-                        None => (String::new(), CmpOp::Eq, Value::Number(0.0)),
-                    },
+                    None => (
+                        crate::variables::DEFAULT_BUILTIN.name().to_owned(),
+                        CmpOp::Ge,
+                        Value::Number(0.0),
+                    ),
                 };
                 Self::Compare {
                     variable,
@@ -2943,40 +2944,18 @@ pub(crate) fn render_action_fields(
                 });
                 if form.set_var_use_var {
                     if form.set_var_src_var.is_empty() {
-                        form.set_var_src_var = course
-                            .variables
-                            .first()
-                            .map(|v| v.name.clone())
-                            .or_else(|| {
-                                coursecraft_course::BUILTIN_VARIABLES
-                                    .first()
-                                    .map(|&(n, _)| n.to_string())
-                            })
-                            .unwrap_or_default();
+                        form.set_var_src_var = crate::variables::default_variable(course);
                     }
                     trigger_row(ui, "From variable", |ui| {
                         tall_combo(ui, "action_set_var_src_combo")
                             .selected_text(&form.set_var_src_var)
                             .show_ui(ui, |ui| {
-                                for v in &course.variables {
-                                    ui.selectable_value(
-                                        &mut form.set_var_src_var,
-                                        v.name.clone(),
-                                        &v.name,
-                                    );
-                                }
-                                if !course.variables.is_empty()
-                                    && !coursecraft_course::BUILTIN_VARIABLES.is_empty()
-                                {
-                                    ui.separator();
-                                }
-                                for &(name, _) in coursecraft_course::BUILTIN_VARIABLES {
-                                    ui.selectable_value(
-                                        &mut form.set_var_src_var,
-                                        name.to_string(),
-                                        name,
-                                    );
-                                }
+                                crate::variables::variable_choices(
+                                    ui,
+                                    &mut form.set_var_src_var,
+                                    course,
+                                    true,
+                                );
                             });
                     });
                 } else {
@@ -3315,9 +3294,7 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
                 tall_combo(ui, "event_var_combo")
                     .selected_text(&form.event_var)
                     .show_ui(ui, |ui| {
-                        for v in &course.variables {
-                            ui.selectable_value(&mut form.event_var, v.name.clone(), &v.name);
-                        }
+                        crate::variables::variable_choices(ui, &mut form.event_var, course, true);
                     });
             });
         }
@@ -3686,17 +3663,7 @@ pub(crate) fn render_condition_editor(
                 tall_combo(ui, ("var_picker", depth))
                     .selected_text(variable.as_str())
                     .show_ui(ui, |ui| {
-                        for v in &course.variables {
-                            ui.selectable_value(variable, v.name.clone(), &v.name);
-                        }
-                        if !course.variables.is_empty()
-                            && !coursecraft_course::BUILTIN_VARIABLES.is_empty()
-                        {
-                            ui.separator();
-                        }
-                        for &(name, _) in coursecraft_course::BUILTIN_VARIABLES {
-                            ui.selectable_value(variable, name.to_string(), name);
-                        }
+                        crate::variables::variable_choices(ui, variable, course, true);
                     });
 
                 let var_kind = coursecraft_course::builtin_variable_kind(variable)
@@ -3770,16 +3737,7 @@ pub(crate) fn render_condition_editor(
                     });
                 if is_var != prev_is_var {
                     if is_var {
-                        let first_rhs = course
-                            .variables
-                            .first()
-                            .map(|v| v.name.clone())
-                            .or_else(|| {
-                                coursecraft_course::BUILTIN_VARIABLES
-                                    .first()
-                                    .map(|&(n, _)| n.to_string())
-                            })
-                            .unwrap_or_default();
+                        let first_rhs = crate::variables::default_variable(course);
                         *value = ValueSource::Variable {
                             variable: first_rhs,
                         };
@@ -3798,17 +3756,7 @@ pub(crate) fn render_condition_editor(
                         tall_combo(ui, ("cmp_rhs_var_picker", depth))
                             .selected_text(rhs_var.as_str())
                             .show_ui(ui, |ui| {
-                                for v in &course.variables {
-                                    ui.selectable_value(rhs_var, v.name.clone(), &v.name);
-                                }
-                                if !course.variables.is_empty()
-                                    && !coursecraft_course::BUILTIN_VARIABLES.is_empty()
-                                {
-                                    ui.separator();
-                                }
-                                for &(name, _) in coursecraft_course::BUILTIN_VARIABLES {
-                                    ui.selectable_value(rhs_var, name.to_string(), name);
-                                }
+                                crate::variables::variable_choices(ui, rhs_var, course, true);
                             });
                     }
                     ValueSource::Constant(const_val) => match var_kind {
@@ -3984,16 +3932,7 @@ fn render_condition_group(
     if depth < coursecraft_course::MAX_CONDITION_DEPTH {
         ui.horizontal(|ui| {
             if ui.button("+ Add comparison").clicked() {
-                let first_var = course
-                    .variables
-                    .first()
-                    .map(|v| v.name.clone())
-                    .or_else(|| {
-                        coursecraft_course::BUILTIN_VARIABLES
-                            .first()
-                            .map(|&(n, _)| n.to_string())
-                    })
-                    .unwrap_or_default();
+                let first_var = crate::variables::default_variable(course);
                 list.push(ConditionNode::Compare {
                     variable: first_var,
                     op: CmpOp::Eq,

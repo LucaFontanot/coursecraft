@@ -209,7 +209,7 @@ Shown when the Course Map view tab is active.
 | | Table | LS | `object.add` `{table}` | ✅ | grid picker on ▾ |
 | | Slide Number | LS | `ui:insertSlideNumber` | ✅ | ▾ Slide Number, Slide Number of Total; `%Course.SlideNumber%` at the caret or in a new text box |
 | | Symbol | S | `ui:insertSymbol` | ✅ | Symbol window (`insert_text.rs`); the set is limited to the bundled font's glyphs |
-| | Reference | S | `ui:insertReference` | ✅ | Reference window: built-in and course variables, inserted as `%Name%` |
+| | Reference | S | `ui:insertReference` | ✅ | Reference window: the course's variables, then the built-ins under their group headings (descriptions as tooltips), inserted as `%Name%` |
 | | Hyperlink | S | `text.set_link` | ✅ | |
 | Interactive Objects | Button | LS | `object.add` `{button}` | ✅ | ▾ button styles |
 | | Slider | LS | `object.add` `{slider}` | ✅ | `input_insert.rs` |

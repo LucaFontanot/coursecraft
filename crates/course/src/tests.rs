@@ -340,18 +340,14 @@ fn builtin_variables_validation() {
         "{e:?}"
     );
 
-    // variable_changes trigger on a built-in is an error
+    // variable_changes trigger on a built-in is allowed: built-ins fire on change
     let e = mutate(|c| {
         let s = c.slide_mut("s-tabs").unwrap();
         s.triggers[0].when = crate::Event::VariableChanges {
             variable: "Slide.ElapsedMs".into(),
         };
     });
-    assert!(
-        e.iter()
-            .any(|m| m.contains("built-in variables do not fire variable_changes")),
-        "{e:?}"
-    );
+    assert!(!e.iter().any(|m| m.contains("variable_changes")), "{e:?}");
 
     // declaring a variable named like a built-in is rejected by the name rule
     let e = mutate(|c| {

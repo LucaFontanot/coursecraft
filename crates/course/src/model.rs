@@ -300,34 +300,6 @@ pub fn is_valid_trigger_key(key: &str) -> bool {
     VALID_TRIGGER_KEYS.contains(&key)
 }
 
-/// Built-in read-only variable names and kinds (see `docs/spec/triggers.md`).
-pub const BUILTIN_VARIABLES: &[(&str, ValueKind)] = &[
-    ("Course.SlideNumber", ValueKind::Number),
-    ("Scene.Number", ValueKind::Number),
-    ("Scene.SlideNumber", ValueKind::Number),
-    ("Course.TotalSlides", ValueKind::Number),
-    ("Course.Progress", ValueKind::Number),
-    ("Course.ScorePoints", ValueKind::Number),
-    ("Course.ScorePercent", ValueKind::Number),
-    ("Quiz.Passed", ValueKind::Bool),
-    ("Quiz.PassPercent", ValueKind::Number),
-    ("Quiz.PassPoints", ValueKind::Number),
-    ("Quiz.Attempts", ValueKind::Number),
-    ("Quiz.Reviewing", ValueKind::Bool),
-    ("Slide.ElapsedMs", ValueKind::Number),
-    ("Learner.Name", ValueKind::Text),
-    ("Course.Title", ValueKind::Text),
-    ("Course.Date", ValueKind::Text),
-];
-
-/// Look up the value kind of a built-in variable name.
-#[must_use]
-pub fn builtin_variable_kind(name: &str) -> Option<ValueKind> {
-    BUILTIN_VARIABLES
-        .iter()
-        .find_map(|&(n, k)| if n == name { Some(k) } else { None })
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Course {

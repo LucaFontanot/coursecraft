@@ -19,6 +19,7 @@
 )]
 
 pub mod animation;
+mod builtins;
 mod draw;
 pub mod effects;
 mod run;
@@ -29,6 +30,7 @@ pub use animation::{
     SlideLook, Tint, TransitionSample, ease, sample_animation, sample_motion_path,
     sample_transition,
 };
+pub use builtins::TimeSpent;
 pub use suspend::{SUSPEND_PREFIX, SuspendError, decode_suspend, encode_suspend};
 
 /// Entrance and exit animation of `obj` at `clock_ms` on a timeline of
@@ -972,6 +974,10 @@ pub struct PlayerState {
     /// data.
     #[serde(default, skip_serializing_if = "HostInfo::is_empty")]
     pub host: HostInfo,
+    /// Runtime-only: time spent in the course, per scene and per slide, for the
+    /// `*.TimeSpentMs` built-ins. Never in suspend data.
+    #[serde(default, skip_serializing_if = "TimeSpent::is_empty")]
+    pub time_spent: TimeSpent,
     /// Runtime-only: the course-wide background track. Never in suspend data.
     #[serde(default, skip_serializing_if = "BackgroundState::is_idle")]
     pub background: BackgroundState,
@@ -1012,6 +1018,12 @@ pub(crate) enum SeekTarget {
 pub(crate) struct SlideCache<'c> {
     pub(crate) has_intersection_trigger: bool,
     pub(crate) pointer_trigger_objects: std::collections::HashSet<&'c str>,
+    /// Built-ins a `variable_changes` trigger on this slide listens to, with the
+    /// value last seen (`None` until the first look after entry).
+    pub(crate) builtins: Vec<(coursecraft_course::Builtin, Option<Value>)>,
+    /// The current slide's scene index (course order); drawn bank questions
+    /// belong to the scene they are drawn into.
+    pub(crate) scene: Option<usize>,
 }
 
 /// Precomputed play order for a validated course and draw seed, stored without
@@ -1923,138 +1935,18 @@ impl<'c> Player<'c> {
         (raw, max)
     }
 
-    /// The current slide's scene (1-based, in course order) and its 1-based position
-    /// among the play-order slides of that scene; both 0 before `start`. A drawn bank
-    /// question belongs to the scene it is drawn into.
-    fn scene_position(&self) -> (u32, u32) {
-        if !self.st.started {
-            return (0, 0);
-        }
-        let scene_of = |slide: &Slide| {
-            self.course
-                .scenes
-                .iter()
-                .position(|sc| sc.slides.iter().any(|s| s.id == slide.id))
-        };
-        let last = self.st.slide.min(self.slides.len().saturating_sub(1));
-        let Some(played) = self.slides.get(..=last) else {
-            return (0, 0);
-        };
-        let mut scene = None;
-        let mut n: u32 = 0;
-        for slide in played.iter().rev() {
-            match (scene, scene_of(slide)) {
-                (None, here) => scene = here,
-                (Some(a), Some(b)) if a != b => break,
-                _ => {}
-            }
-            n = n.saturating_add(1);
-        }
-        let number = scene
-            .and_then(|i| u32::try_from(i.saturating_add(1)).ok())
-            .unwrap_or(0);
-        (number, n)
-    }
-
     /// Read a variable value, resolving built-in variables or user variables.
     #[must_use]
     pub fn value(&self, name: &str) -> Option<Value> {
-        match name {
-            "Course.SlideNumber" => {
-                let num = if self.st.started {
-                    (self.st.slide.saturating_add(1)) as f64
-                } else {
-                    0.0
-                };
-                Some(Value::Number(num))
-            }
-            "Scene.Number" => Some(Value::Number(f64::from(self.scene_position().0))),
-            "Scene.SlideNumber" => Some(Value::Number(f64::from(self.scene_position().1))),
-            "Course.TotalSlides" => Some(Value::Number(self.slides.len() as f64)),
-            "Course.Progress" => {
-                let total = self.slides.len() as u64;
-                let progress = if total == 0 {
-                    0
-                } else {
-                    let visited = self
-                        .slides
-                        .iter()
-                        .filter(|s| self.st.visited.contains(&s.id))
-                        .count() as u64;
-                    visited
-                        .saturating_mul(100)
-                        .checked_div(total)
-                        .unwrap_or(0)
-                        .min(100)
-                };
-                Some(Value::Number(progress as f64))
-            }
-            "Course.ScorePoints" => {
-                let (raw, _) = self.score_points_and_max();
-                Some(Value::Number(raw as f64))
-            }
-            "Course.ScorePercent" => {
-                let (raw, max) = self.score_points_and_max();
-                let percent = if max == 0 {
-                    100
-                } else {
-                    raw.saturating_mul(100)
-                        .checked_div(max)
-                        .unwrap_or(100)
-                        .min(100)
-                };
-                Some(Value::Number(percent as f64))
-            }
-            "Slide.ElapsedMs" => Some(Value::Number(self.st.base.ms as f64)),
-            "Quiz.Passed" => {
-                let passed = match self.course.quiz {
-                    Some(qz) => {
-                        let (raw, max) = self.score_points_and_max();
-                        let percent = if max == 0 {
-                            100
-                        } else {
-                            raw.saturating_mul(100)
-                                .checked_div(max)
-                                .unwrap_or(100)
-                                .min(100)
-                        };
-                        percent >= u64::from(qz.passing_percent)
-                    }
-                    None => false,
-                };
-                Some(Value::Bool(passed))
-            }
-            "Quiz.PassPercent" => Some(Value::Number(
-                self.course
-                    .quiz
-                    .map_or(0.0, |qz| f64::from(qz.passing_percent)),
-            )),
-            "Quiz.PassPoints" => {
-                // The fewest points that pass: ceil(max * passing / 100).
-                let points = self.course.quiz.map_or(0, |qz| {
-                    let (_, max) = self.score_points_and_max();
-                    max.saturating_mul(u64::from(qz.passing_percent))
-                        .saturating_add(99)
-                        / 100
-                });
-                Some(Value::Number(points as f64))
-            }
-            "Quiz.Attempts" => Some(Value::Number(self.st.quiz_attempts as f64)),
-            "Quiz.Reviewing" => Some(Value::Bool(self.st.reviewing_from.is_some())),
-            "Learner.Name" => Some(Value::Text(
-                self.st.host.learner_name.clone().unwrap_or_default(),
-            )),
-            "Course.Title" => Some(Value::Text(self.course.title.clone())),
-            "Course.Date" => Some(Value::Text(self.st.host.date.clone().unwrap_or_default())),
-            _ => {
-                if let Some(id) = coursecraft_course::timer_id_for_remaining_variable(name) {
-                    return self
-                        .timer_remaining_seconds(id)
-                        .map(|s| Value::Number(s as f64));
-                }
-                self.st.variables.get(name).cloned()
-            }
+        if let Some(b) = coursecraft_course::Builtin::from_name(name) {
+            return Some(self.builtin_value(b));
         }
+        if let Some(id) = coursecraft_course::timer_id_for_remaining_variable(name) {
+            return self
+                .timer_remaining_seconds(id)
+                .map(|s| Value::Number(s as f64));
+        }
+        self.st.variables.get(name).cloned()
     }
 
     /// Whole seconds remaining on timer `object`, rounded up. `None` when the
@@ -2876,6 +2768,8 @@ fn push_str_capped(out: &mut String, s: &str, max_len: usize) -> bool {
 mod bughunt_m26_a3_exit_transitions;
 #[cfg(test)]
 mod bughunt_r2_motion;
+#[cfg(test)]
+mod builtin_tests;
 #[cfg(test)]
 mod f23_media_timeline_tests;
 #[cfg(test)]

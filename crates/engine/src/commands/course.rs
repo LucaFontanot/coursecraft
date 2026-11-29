@@ -3,10 +3,9 @@
 use std::collections::HashSet;
 
 use coursecraft_course::{
-    Action, BackgroundAudio, Color, Condition, Event, FontFace, FontStyle, Guide, Location,
-    MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, QuizSettings, QuizTracking, SlidesViewedTracking,
-    Trigger, Value, VariableDef, course_string_locations, find_in_course, replace_in_target,
-    string_mut,
+    BackgroundAudio, Color, FontFace, FontStyle, Guide, Location, MAX_FONT_FACES,
+    MAX_FONT_FAMILY_CHARS, QuizSettings, QuizTracking, SlidesViewedTracking, Value, VariableDef,
+    course_string_locations, find_in_course, replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -1006,35 +1005,134 @@ pub(super) fn variable_set_value(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(Json::Null)
 }
 
-fn condition_references_var(c: &Condition, var_name: &str) -> bool {
-    match c {
-        Condition::All(list) | Condition::Any(list) => {
-            list.iter().any(|c| condition_references_var(c, var_name))
+/// How many model fields (triggers, conditions, inputs, Next rules, freeform
+/// grading) name variable `name`. `%name%` text references are not counted.
+fn field_uses(course: &coursecraft_course::Course, name: &str) -> usize {
+    let mut n = 0usize;
+    coursecraft_course::visit_variable_fields(course, &mut |v| {
+        if v == name {
+            n = n.saturating_add(1);
         }
-        Condition::Not(inner) => condition_references_var(inner, var_name),
-        Condition::Compare {
-            variable, value, ..
-        } => variable == var_name || value.as_variable() == Some(var_name),
-        Condition::ObjectState { .. } => false,
-    }
+    });
+    n
 }
 
-fn trigger_references_var(t: &Trigger, var_name: &str) -> bool {
-    let in_event = match &t.when {
-        Event::VariableChanges { variable } => variable == var_name,
-        _ => false,
+fn require_variable(s: &Session, c: &str, name: &str) -> Result<()> {
+    if s.course.variable(name).is_none() {
+        return Err(EngineError::NotFound(format!(
+            "{c}: variable {name:?} does not exist"
+        )));
+    }
+    Ok(())
+}
+
+fn require_free_name(s: &Session, c: &str, name: &str) -> Result<()> {
+    if s.course.variable(name).is_some() {
+        return Err(EngineError::Invalid(format!(
+            "{c}: variable {name:?} already exists"
+        )));
+    }
+    if coursecraft_course::builtin_variable_kind(name).is_some() {
+        return Err(EngineError::Invalid(format!(
+            "{c}: {name:?} is a built-in variable"
+        )));
+    }
+    Ok(())
+}
+
+/// `variable.rename`: rename the variable and every use of it, in triggers,
+/// conditions, inputs, Next rules and `%name%` text references.
+pub(super) fn variable_rename(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "variable.rename";
+    let was_valid = s.is_playable();
+    let name: String = req(C, p, "name")?;
+    let new_name: String = req(C, p, "new_name")?;
+    let new_name = new_name.trim().to_owned();
+    require_variable(s, C, &name)?;
+    if new_name == name {
+        s.skip_undo = true;
+        return Ok(serde_json::json!({ "uses": 0 }));
+    }
+    require_free_name(s, C, &new_name)?;
+    let uses = coursecraft_course::rename_variable(&mut s.course, &name, &new_name);
+    if let Some(v) = s.course.variables.iter_mut().find(|v| v.name == name) {
+        v.name = new_name;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(serde_json::json!({ "uses": uses }))
+}
+
+/// `variable.change_type`: give the variable a value of another kind. Refused
+/// while a trigger, condition, input or Next rule uses it, since those depend
+/// on its kind.
+pub(super) fn variable_change_type(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "variable.change_type";
+    let was_valid = s.is_playable();
+    let name: String = req(C, p, "name")?;
+    let value: Value = req(C, p, "value")?;
+    if let Value::Number(n) = &value
+        && !n.is_finite()
+    {
+        return Err(bad(C, "variable value must be finite"));
+    }
+    require_variable(s, C, &name)?;
+    let uses = field_uses(&s.course, &name);
+    let var = s
+        .course
+        .variables
+        .iter_mut()
+        .find(|v| v.name == name)
+        .ok_or_else(|| EngineError::NotFound(format!("variable {name:?} does not exist")))?;
+    if var.value.kind() == value.kind() {
+        var.value = value;
+    } else if uses > 0 {
+        return Err(EngineError::Invalid(format!(
+            "variable {name:?} is used {uses} time(s); remove those uses before changing its type"
+        )));
+    } else {
+        var.value = value;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+/// `variable.duplicate`: add a copy of the variable with its default value,
+/// named `new_name` or `<name>_copy` (then `_copy2`, ...). Returns the name.
+pub(super) fn variable_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "variable.duplicate";
+    let was_valid = s.is_playable();
+    let name: String = req(C, p, "name")?;
+    let wanted: Option<String> = p
+        .get("new_name")
+        .and_then(Json::as_str)
+        .map(|n| n.trim().to_owned());
+    let value = s
+        .course
+        .variable(&name)
+        .map(|v| v.value.clone())
+        .ok_or_else(|| EngineError::NotFound(format!("variable {name:?} does not exist")))?;
+    let new_name = match wanted {
+        Some(n) => {
+            require_free_name(s, C, &n)?;
+            n
+        }
+        None => {
+            let base: String = format!("{name}_copy").chars().take(120).collect();
+            let mut n = base.clone();
+            let mut i = 1u32;
+            while s.course.variable(&n).is_some() {
+                i = i.saturating_add(1);
+                n = format!("{base}{i}");
+            }
+            n
+        }
     };
-    let in_action = match &t.action {
-        Action::SetVariable {
-            variable, value, ..
-        } => variable == var_name || value.as_ref().and_then(|v| v.as_variable()) == Some(var_name),
-        _ => false,
-    };
-    let in_condition = t
-        .condition
-        .as_ref()
-        .is_some_and(|c| condition_references_var(c, var_name));
-    in_event || in_action || in_condition
+    s.course.variables.push(VariableDef {
+        name: new_name.clone(),
+        value,
+    });
+    keep_valid(s, was_valid)?;
+    Ok(serde_json::json!({ "name": new_name }))
 }
 
 pub(super) fn variable_delete(s: &mut Session, p: &Json) -> Result<Json> {
@@ -1049,27 +1147,11 @@ pub(super) fn variable_delete(s: &mut Session, p: &Json) -> Result<Json> {
         .position(|v| v.name == name)
         .ok_or_else(|| EngineError::NotFound(format!("variable {name:?} does not exist")))?;
 
-    for sc in &s.course.scenes {
-        for sl in &sc.slides {
-            for (i, t) in sl.triggers.iter().enumerate() {
-                if trigger_references_var(t, &name) {
-                    return Err(EngineError::Invalid(format!(
-                        "variable {name:?} is referenced by trigger {i} on slide {:?}",
-                        sl.id
-                    )));
-                }
-            }
-            for l in &sl.layers {
-                for (i, t) in l.triggers.iter().enumerate() {
-                    if trigger_references_var(t, &name) {
-                        return Err(EngineError::Invalid(format!(
-                            "variable {name:?} is referenced by trigger {i} on layer {:?} of slide {:?}",
-                            l.id, sl.id
-                        )));
-                    }
-                }
-            }
-        }
+    let uses = field_uses(&s.course, &name);
+    if uses > 0 {
+        return Err(EngineError::Invalid(format!(
+            "variable {name:?} is used {uses} time(s) by triggers, conditions or objects; remove those uses first"
+        )));
     }
 
     s.course.variables.remove(pos);

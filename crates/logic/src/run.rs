@@ -15,7 +15,7 @@ use crate::{
 
 /// An event waiting to be matched against triggers, tagged with the slide
 /// visit (epoch) it belongs to.
-struct Fired {
+pub(crate) struct Fired {
     epoch: u64,
     event: Event,
     /// Hide this layer after the event's triggers finish, for
@@ -26,7 +26,7 @@ struct Fired {
     cue_pause: Option<String>,
 }
 
-type Queue = VecDeque<Fired>;
+pub(crate) type Queue = VecDeque<Fired>;
 
 /// One timeline being advanced by a tick: the base slide or a visible layer.
 #[derive(Clone, Copy)]
@@ -158,9 +158,26 @@ impl<'c> Player<'c> {
                 _ => {}
             }
         }
+        let mut builtins: Vec<(coursecraft_course::Builtin, Option<Value>)> = Vec::new();
+        for t in slide
+            .triggers
+            .iter()
+            .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+            .filter(|t| !t.disabled)
+        {
+            if let Event::VariableChanges { variable } = &t.when
+                && let Some(b) = coursecraft_course::Builtin::from_name(variable)
+                && !builtins.iter().any(|(seen, _)| *seen == b)
+            {
+                builtins.push((b, None));
+            }
+        }
+        let scene = self.play_scene_of(self.st.slide);
         self.slide_cache = crate::SlideCache {
             has_intersection_trigger,
             pointer_trigger_objects,
+            builtins,
+            scene,
         };
     }
 }
@@ -660,7 +677,7 @@ impl<'c> Player<'c> {
         }
     }
 
-    fn push(&self, q: &mut Queue, event: Event) {
+    pub(crate) fn push(&self, q: &mut Queue, event: Event) {
         q.push_back(Fired {
             epoch: self.st.epoch,
             event,
@@ -770,6 +787,9 @@ impl<'c> Player<'c> {
                 .as_ref()
                 .map(|_| self.st.visible_layers.clone());
             self.fire(&fired, q, out);
+            if self.st.epoch == fired.epoch && !self.st.exited {
+                self.queue_builtin_changes(q);
+            }
             // Actions move frames or change what is visible (state, layers, drops):
             // pairs are recomputed after every event, not only after ticks and clicks.
             if self.st.epoch == fired.epoch && !self.st.exited {
@@ -1887,6 +1907,8 @@ impl<'c> Player<'c> {
             }
         }
         self.check_intersections(q);
+        // Record the built-ins this slide watches; entering fires no change.
+        self.queue_builtin_changes(q);
     }
 
     fn check_intersections(&mut self, q: &mut Queue) {
@@ -3171,6 +3193,8 @@ impl<'c> Player<'c> {
         self.advance_timers(slide, base_before, base_after, &layer_deltas, q, out);
         self.advance_running_paths(dt, q);
         self.check_intersections(q);
+        self.count_time_spent(dt);
+        self.queue_builtin_changes(q);
     }
 
     /// Advance every timer on the slide by the distance its owning clock

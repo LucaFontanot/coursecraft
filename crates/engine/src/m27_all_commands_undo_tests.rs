@@ -1543,6 +1543,15 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "name": "score_flag", "value": false }),
         ),
         ("variable.set_value", json!({ "name": "var1", "value": 42 })),
+        (
+            "variable.rename",
+            json!({ "name": "var1", "new_name": "var1_renamed" }),
+        ),
+        (
+            "variable.change_type",
+            json!({ "name": "var_unused", "value": "text" }),
+        ),
+        ("variable.duplicate", json!({ "name": "var_unused" })),
         ("variable.delete", json!({ "name": "var_unused" })),
         (
             "interaction.insert",

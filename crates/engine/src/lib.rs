@@ -947,3 +947,5 @@ mod tests;
 mod u21_publish_settings_tests;
 #[cfg(test)]
 mod undo_perf_tests;
+#[cfg(test)]
+mod variable_tests;

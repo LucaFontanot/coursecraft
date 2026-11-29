@@ -407,6 +407,9 @@ glossary.move        -                        -          {"id": id, "to": usize}
 glossary.sort        -                        -          {}
 variable.add         Project/Variables        -          {"name": string, "value": bool|number|string}
 variable.set_value   -                        -          {"name": string, "value": bool|number|string}
+variable.rename      -                        -          {"name": string, "new_name": string}
+variable.change_type -                        -          {"name": string, "value": bool|number|string}
+variable.duplicate   -                        -          {"name": string, "new_name"?: string}
 variable.delete      -                        -          {"name": string}
 question.insert      Insert/Question          -          {"slide": id, "kind"?: QuestionKind}
 results.insert       Insert/Results slide     -          {"after"?: slide id}

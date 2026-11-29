@@ -10916,7 +10916,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 201, "unexpected registry command count");
+    assert_eq!(cmds.len(), 204, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -12432,7 +12432,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 201);
+    assert_eq!(reg.len(), 204);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -12679,6 +12679,9 @@ fn r5_01_registry_golden_lock() {
         ("glossary.sort", true, UndoScope::CourseHeader, false),
         ("variable.add", true, UndoScope::CourseHeader, false),
         ("variable.set_value", true, UndoScope::CourseHeader, false),
+        ("variable.rename", true, UndoScope::FullCourse, false),
+        ("variable.change_type", true, UndoScope::CourseHeader, false),
+        ("variable.duplicate", true, UndoScope::CourseHeader, false),
         ("variable.delete", true, UndoScope::FullCourse, false),
         ("interaction.insert", true, UndoScope::FullCourse, false),
         ("question.insert", true, UndoScope::SingleSlide, false),
@@ -12816,10 +12819,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 26_724, "registry golden table byte length");
+    assert_eq!(table.len(), 27_045, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        4_384_322_276_503_911_511,
+        10_237_468_435_687_467_200,
         "registry golden table FNV-1a hash"
     );
 }
