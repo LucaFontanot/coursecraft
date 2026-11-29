@@ -374,31 +374,43 @@ fn layer_json(
 
 /// The most radio buttons of one set that are kept mutually exclusive.
 const MAX_RADIOS_PER_SET: usize = 64;
+/// The most exclusivity triggers one slide gets from its button sets.
+const MAX_RADIO_TRIGGERS: usize = 4_096;
 
 /// A button set's behaviour as triggers: clicking a radio button returns every
 /// other button of its set (same layer, same `grpId`) to Normal. The click then
 /// selects the clicked one by the built-in Selected toggle.
 fn radio_set_triggers(sets: &[(Option<usize>, String, String)]) -> Vec<(Option<usize>, Value)> {
-    // Exclusivity costs one trigger per ordered pair, so only the first
-    // `MAX_RADIOS_PER_SET` buttons of a set take part: a hostile file cannot
-    // turn a long button set into a quadratic pile of triggers.
-    let mut kept: Vec<&(Option<usize>, String, String)> = Vec::new();
-    for entry in sets {
-        let (layer, set, _) = entry;
-        let members = kept
-            .iter()
-            .filter(|(l, s, _)| l == layer && s == set)
-            .count();
-        if members < MAX_RADIOS_PER_SET {
-            kept.push(entry);
+    // Exclusivity costs one trigger per ordered pair, so each set keeps only its
+    // first `MAX_RADIOS_PER_SET` buttons and the slide stops at
+    // `MAX_RADIO_TRIGGERS`: a hostile file cannot grow a quadratic pile.
+    let mut order: Vec<(Option<usize>, &str)> = Vec::new();
+    let mut groups: HashMap<(Option<usize>, &str), Vec<&str>> = HashMap::new();
+    for (layer, set, radio) in sets {
+        let key = (*layer, set.as_str());
+        let members = groups.entry(key).or_insert_with(|| {
+            order.push(key);
+            Vec::new()
+        });
+        if members.len() < MAX_RADIOS_PER_SET {
+            members.push(radio.as_str());
         }
     }
     let mut out = Vec::new();
-    for (layer, set, clicked) in &kept {
-        for (other_layer, other_set, other) in &kept {
-            if other_layer == layer && other_set == set && other != clicked {
+    for key in &order {
+        let Some(members) = groups.get(key) else {
+            continue;
+        };
+        for clicked in members {
+            for other in members {
+                if other == clicked {
+                    continue;
+                }
+                if out.len() >= MAX_RADIO_TRIGGERS {
+                    return out;
+                }
                 out.push((
-                    *layer,
+                    key.0,
                     json!({
                         "action": { "action": "change_state", "object": other, "state": "normal" },
                         "when": { "event": "click", "object": clicked },
