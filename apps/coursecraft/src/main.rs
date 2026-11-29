@@ -3803,7 +3803,10 @@ where
 fn run_editor_window() -> eframe::Result {
     let (blank, initial_path) = parse_launch_args(std::env::args_os());
 
-    let config_dir = prefs::config_dir_from_env();
+    let prefs::ConfigLocation {
+        dir: config_dir,
+        notice: config_notice,
+    } = prefs::config_location();
     crash::install_panic_hook(config_dir.clone());
 
     let (course, media) = initial_course_and_media(blank);
@@ -3826,6 +3829,9 @@ fn run_editor_window() -> eframe::Result {
                 *slot = Some(cc.egui_ctx.clone());
             }
             app.startup(initial_path, blank);
+            if let Some(notice) = config_notice {
+                app.editor.set_status(notice);
+            }
             Ok(Box::new(app))
         }),
     )

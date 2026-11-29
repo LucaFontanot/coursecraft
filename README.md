@@ -42,8 +42,8 @@ CourseCraft checks for a newer version when it starts (turn that off in Preferen
 ### Install on Windows
 
 - **Installer (`coursecraft-<version>-windows-x64-setup.exe`):** Installs per user into `%LOCALAPPDATA%\Programs\CourseCraft` without administrator rights, adds a Start menu shortcut (and an optional desktop shortcut), and registers an uninstaller in Windows **Settings → Apps**.
-- **Portable (`coursecraft-<version>-windows-x64-portable.zip`):** Unzip anywhere (a USB stick works) and run `coursecraft.exe`; nothing is installed (settings still live in `%APPDATA%\CourseCraft`, below). To update, unpack the new zip in place of the folder. To remove it, delete the folder.
-- **Settings and logs:** Preferences, saved project version history, and crash notes (`last-crash.txt`) are stored in `%APPDATA%\CourseCraft`.
+- **Portable (`coursecraft-<version>-windows-x64-portable.zip`):** Unzip anywhere (a USB stick works) and run `coursecraft.exe`; nothing is installed. The `portable.txt` file beside it keeps your settings, recent files, version history and autosaves in a `CourseCraftData` folder in the same place, so the folder moves with its settings. To update, unpack the new zip over the folder (`CourseCraftData` stays). To remove it, delete the folder. Delete `portable.txt` to use `%APPDATA%\CourseCraft` instead.
+- **Settings and logs:** Preferences, saved project version history, and crash notes (`last-crash.txt`) are stored in `%APPDATA%\CourseCraft` (in `CourseCraftData` beside the program for the portable copy).
 
 Built to the conventions of the [ArtCraft](https://github.com/storytold) Crafting Apps, and on their open-source `craft-ui`, `craft-i18n` and `craft-update` libraries (the same ones DeckCraft uses): native egui/wgpu, the same code on the web via WebAssembly, every action a command, and no crashes.
 

@@ -73,8 +73,7 @@ pub(crate) enum InstallMode {
 #[must_use]
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn is_portable_at(exe: &Path) -> bool {
-    exe.parent()
-        .is_some_and(|dir| dir.join("portable.txt").is_file())
+    crate::prefs::is_portable_exe(exe)
 }
 
 /// Detects the update handling mode for the current OS and executable.
