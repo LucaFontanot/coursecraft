@@ -2466,9 +2466,21 @@ impl EditorApp {
         };
     }
 
+    /// Cancel any in-flight course-bound AI request started on an earlier course epoch.
+    fn cancel_stale_ai(&mut self) -> bool {
+        if let Some(ep) = self.ai_course_epoch
+            && ep != self.editor.course_epoch()
+        {
+            self.ai.cancel();
+            self.ai_course_epoch = None;
+            return true;
+        }
+        false
+    }
+
     /// Start a background AI call with the current dialog settings.
     fn start_ai(&mut self, purpose: AiPurpose, request: ChatRequest, ctx: &egui::Context) {
-        self.record_ai_epoch(&purpose);
+        self.cancel_stale_ai();
         let now = ctx.input(|input| input.time);
         #[cfg(not(target_arch = "wasm32"))]
         let source = self.editor.ui.ai.source;
@@ -2478,7 +2490,7 @@ impl EditorApp {
                 std::sync::Arc::new(agents::SystemAgentHost);
             let env = agents::AgentEnv::from_system(self.editor.agent_exe_path.clone());
             let repaint_ctx = ctx.clone();
-            if let Err(message) = self.ai.begin_agent(
+            match self.ai.begin_agent(
                 purpose.clone(),
                 source,
                 &request,
@@ -2489,19 +2501,20 @@ impl EditorApp {
                     repaint_ctx.request_repaint();
                 },
             ) {
-                self.editor.set_ai_result(purpose, Err(message));
+                Ok(()) => self.record_ai_epoch(&purpose),
+                Err(message) => self.editor.set_ai_result(purpose, Err(message)),
             }
             return;
         }
         let config = self.editor.ui.ai.config.clone();
         let repaint_ctx = ctx.clone();
-        if let Err(message) = self
+        match self
             .ai
             .begin(purpose.clone(), &config, &request, now, move || {
                 repaint_ctx.request_repaint();
-            })
-        {
-            self.editor.set_ai_result(purpose, Err(message));
+            }) {
+            Ok(()) => self.record_ai_epoch(&purpose),
+            Err(message) => self.editor.set_ai_result(purpose, Err(message)),
         }
     }
 
@@ -2514,11 +2527,11 @@ impl EditorApp {
         bytes: Vec<u8>,
         ctx: &egui::Context,
     ) {
-        self.record_ai_epoch(&purpose);
+        self.cancel_stale_ai();
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.ai.config.clone();
         let repaint_ctx = ctx.clone();
-        if let Err(message) = self.ai.begin_transcription(
+        match self.ai.begin_transcription(
             purpose.clone(),
             &config,
             &model,
@@ -2529,7 +2542,8 @@ impl EditorApp {
                 repaint_ctx.request_repaint();
             },
         ) {
-            self.editor.set_audio_result(purpose, Err(message));
+            Ok(()) => self.record_ai_epoch(&purpose),
+            Err(message) => self.editor.set_audio_result(purpose, Err(message)),
         }
     }
 
@@ -2542,11 +2556,11 @@ impl EditorApp {
         text: String,
         ctx: &egui::Context,
     ) {
-        self.record_ai_epoch(&purpose);
+        self.cancel_stale_ai();
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.ai.config.clone();
         let repaint_ctx = ctx.clone();
-        if let Err(message) = self.ai.begin_speech(
+        match self.ai.begin_speech(
             purpose.clone(),
             &config,
             &model,
@@ -2557,18 +2571,19 @@ impl EditorApp {
                 repaint_ctx.request_repaint();
             },
         ) {
-            self.editor.set_audio_result(purpose, Err(message));
+            Ok(()) => self.record_ai_epoch(&purpose),
+            Err(message) => self.editor.set_audio_result(purpose, Err(message)),
         }
     }
 
     /// Start an ElevenLabs text-to-speech call with the window's settings.
     fn start_elevenlabs_speech(&mut self, purpose: AiPurpose, text: String, ctx: &egui::Context) {
-        self.record_ai_epoch(&purpose);
+        self.cancel_stale_ai();
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.elevenlabs.config.clone();
         let max_chars = self.editor.ui.elevenlabs.max_chars();
         let repaint_ctx = ctx.clone();
-        if let Err(message) = self.ai.begin_elevenlabs_speech(
+        match self.ai.begin_elevenlabs_speech(
             purpose.clone(),
             &config,
             &text,
@@ -2578,7 +2593,8 @@ impl EditorApp {
                 repaint_ctx.request_repaint();
             },
         ) {
-            self.editor.set_audio_result(purpose, Err(message));
+            Ok(()) => self.record_ai_epoch(&purpose),
+            Err(message) => self.editor.set_audio_result(purpose, Err(message)),
         }
     }
 
@@ -2589,11 +2605,11 @@ impl EditorApp {
         page_token: Option<String>,
         ctx: &egui::Context,
     ) {
-        self.record_ai_epoch(&purpose);
+        self.cancel_stale_ai();
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.elevenlabs.config.clone();
         let repaint_ctx = ctx.clone();
-        if let Err(message) = self.ai.begin_elevenlabs_voices(
+        match self.ai.begin_elevenlabs_voices(
             purpose.clone(),
             &config,
             page_token.as_deref(),
@@ -2602,7 +2618,8 @@ impl EditorApp {
                 repaint_ctx.request_repaint();
             },
         ) {
-            self.editor.set_elevenlabs_result(purpose, Err(message));
+            Ok(()) => self.record_ai_epoch(&purpose),
+            Err(message) => self.editor.set_elevenlabs_result(purpose, Err(message)),
         }
     }
 
@@ -2613,44 +2630,40 @@ impl EditorApp {
         voice_id: String,
         ctx: &egui::Context,
     ) {
-        self.record_ai_epoch(&purpose);
+        self.cancel_stale_ai();
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.elevenlabs.config.clone();
         let repaint_ctx = ctx.clone();
-        if let Err(message) =
-            self.ai
-                .begin_elevenlabs_voice(purpose.clone(), &config, &voice_id, now, move || {
-                    repaint_ctx.request_repaint();
-                })
-        {
-            self.editor.set_elevenlabs_result(purpose, Err(message));
+        match self
+            .ai
+            .begin_elevenlabs_voice(purpose.clone(), &config, &voice_id, now, move || {
+                repaint_ctx.request_repaint();
+            }) {
+            Ok(()) => self.record_ai_epoch(&purpose),
+            Err(message) => self.editor.set_elevenlabs_result(purpose, Err(message)),
         }
     }
 
     /// Start the ElevenLabs model list.
     fn start_elevenlabs_models(&mut self, purpose: AiPurpose, ctx: &egui::Context) {
-        self.record_ai_epoch(&purpose);
+        self.cancel_stale_ai();
         let now = ctx.input(|input| input.time);
         let config = self.editor.ui.elevenlabs.config.clone();
         let repaint_ctx = ctx.clone();
-        if let Err(message) =
-            self.ai
-                .begin_elevenlabs_models(purpose.clone(), &config, now, move || {
-                    repaint_ctx.request_repaint();
-                })
-        {
-            self.editor.set_elevenlabs_result(purpose, Err(message));
+        match self
+            .ai
+            .begin_elevenlabs_models(purpose.clone(), &config, now, move || {
+                repaint_ctx.request_repaint();
+            }) {
+            Ok(()) => self.record_ai_epoch(&purpose),
+            Err(message) => self.editor.set_elevenlabs_result(purpose, Err(message)),
         }
     }
 
     /// Hand a finished AI call back to the dialog, and keep polling until it
     /// arrives or the timeout drops it.
     fn poll_ai(&mut self, ctx: &egui::Context) {
-        if let Some(ep) = self.ai_course_epoch
-            && ep != self.editor.course_epoch()
-        {
-            self.ai.cancel();
-            self.ai_course_epoch = None;
+        if self.cancel_stale_ai() {
             return;
         }
         let now = ctx.input(|input| input.time);

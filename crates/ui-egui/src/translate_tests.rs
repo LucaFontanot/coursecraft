@@ -539,15 +539,54 @@ fn m53_b30_replace_course_resets_course_bound_ai_and_ignores_stale_replies() {
         "Outline request must survive replace_course"
     );
 
-    // Late replies from epoch 0 must be ignored even if a new state is running at epoch 1 or 0.
+    // Late replies from epoch 0 must be ignored even if state is re-armed with a stale epoch.
+    h.editor.ui.translate.running = true;
+    h.editor.ui.translate.course_epoch = 0; // stale epoch
+    h.editor.ui.translate.pending = Some(crate::translate_ai::PendingTranslate {
+        batch,
+        units: vec![coursecraft_ai::UnitIn {
+            id: "course/title".to_string(),
+            text: "Hello".to_string(),
+        }],
+        retried: false,
+    });
     h.editor.set_ai_result(
         AiPurpose::Translate { batch },
         Ok(ChatReply {
-            text: r#"{"translations":{}}"#.to_string(),
+            text: r#"{"translations":{"course/title":"Bonjour"}}"#.to_string(),
             truncated: false,
         }),
     );
     assert!(h.editor.pending_requests.is_empty());
+    assert!(
+        h.editor.ui.translate.pending.is_some(),
+        "stale translate reply must be ignored without clearing pending or starting next batch"
+    );
+
+    h.editor.ui.alt.open = true;
+    h.editor.ui.alt.course_epoch = 0; // stale epoch
+    h.editor.ui.alt.inline = Some(crate::alt_text::InlineAlt {
+        slide: "s1".to_string(),
+        object: "img1".to_string(),
+        src: "a.png".to_string(),
+        baseline: String::new(),
+    });
+    h.editor.selection.slide = "s1".to_string();
+    h.editor.selection.object = Some("img1".to_string());
+    h.editor.ui.properties.image_alt.clear();
+    h.editor.set_ai_result(
+        AiPurpose::AltText {
+            src: "a.png".to_string(),
+        },
+        Ok(ChatReply {
+            text: "A stale description".to_string(),
+            truncated: false,
+        }),
+    );
+    assert!(
+        h.editor.ui.properties.image_alt.is_empty(),
+        "stale inline alt-text reply must be ignored"
+    );
 
     h.editor.ui.captions.open = true;
     h.editor.ui.captions.slide = "s1".to_string();

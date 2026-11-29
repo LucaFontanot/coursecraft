@@ -11554,9 +11554,9 @@ fn show_object_properties(
             let eff_paras = state_ctx_ref
                 .and_then(|ctx| ctx.state.paragraphs.as_deref())
                 .unwrap_or(&text.paragraphs);
-            let eff_text = state_ctx_ref
-                .and_then(|ctx| ctx.state.text.as_deref())
-                .unwrap_or(text.text.as_str());
+            let state_text =
+                state_ctx_ref.and_then(|ctx| crate::states::state_plain_text(ctx.state));
+            let eff_text = state_text.as_deref().unwrap_or(text.text.as_str());
             if let Some(action) = show_paragraph_controls(
                 ui,
                 props,

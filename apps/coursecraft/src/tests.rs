@@ -1913,30 +1913,118 @@ fn web_folder_import_rejects_a_name_that_cannot_be_saved() {
 
 #[test]
 fn m53_b30_host_drops_stale_course_ai_reply_after_course_epoch_changes() {
+    use std::sync::{Arc, Mutex};
+
+    type DoneCb = Box<dyn FnOnce(crate::ai::FetchOutcome) + Send>;
+
+    #[derive(Clone, Default)]
+    struct TestTransport {
+        callbacks: Arc<Mutex<Vec<DoneCb>>>,
+    }
+
+    impl TestTransport {
+        fn answer_ok(&self, content: &str) {
+            let cb = self.callbacks.lock().expect("lock").pop();
+            if let Some(cb) = cb {
+                let body = format!(
+                    "{{\"choices\":[{{\"message\":{{\"content\":\"{content}\"}},\"finish_reason\":\"stop\"}}]}}"
+                )
+                .into_bytes();
+                cb(crate::ai::FetchOutcome::Response { status: 200, body });
+            }
+        }
+    }
+
+    impl crate::ai::AiTransport for TestTransport {
+        fn send(&self, _call: coursecraft_ai::HttpCall, done: DoneCb) {
+            self.callbacks.lock().expect("lock").push(done);
+        }
+    }
+
+    let transport = TestTransport::default();
     let mut app = test_app(None);
+    app.ai = crate::ai::AiClient::with_transport(Box::new(transport.clone()));
+    app.editor.ui.ai.config = coursecraft_ai::AiConfig {
+        base_url: "https://api.example.com/v1".to_string(),
+        model: "test-model".to_string(),
+        api_key: "sk-secret".to_string(),
+        speech_to_text_model: "whisper-1".to_string(),
+        text_to_speech_model: "tts-1".to_string(),
+        voice: "alloy".to_string(),
+    };
+    let req = coursecraft_ai::ChatRequest {
+        messages: vec![coursecraft_ai::ChatMessage {
+            role: coursecraft_ai::Role::User,
+            content: coursecraft_ai::MessageContent::Text("Hello".to_string()),
+        }],
+        max_tokens: Some(16),
+        temperature: None,
+    };
+    let ctx = egui::Context::default();
+
+    // Start a real course-bound AI job on course epoch 0.
     assert_eq!(app.editor.course_epoch(), 0);
-    app.record_ai_epoch(&coursecraft_ui_egui::AiPurpose::Translate { batch: 0 });
+    app.start_ai(
+        coursecraft_ui_egui::AiPurpose::Translate { batch: 0 },
+        req.clone(),
+        &ctx,
+    );
+    assert!(app.ai.is_pending());
     assert_eq!(app.ai_course_epoch, Some(0));
 
-    // Non-course-bound purposes clear ai_course_epoch.
-    app.record_ai_epoch(&coursecraft_ui_egui::AiPurpose::Outline);
-    assert_eq!(app.ai_course_epoch, None);
+    // A rejected concurrent request must NOT clobber the active request's ai_course_epoch.
+    app.start_ai(
+        coursecraft_ui_egui::AiPurpose::TestConnection,
+        req.clone(),
+        &ctx,
+    );
+    assert!(app.ai.is_pending());
+    assert_eq!(
+        app.ai_course_epoch,
+        Some(0),
+        "failed start_ai must not overwrite ai_course_epoch of the in-flight request"
+    );
 
-    // Simulate a course-bound AI job in flight on course epoch 0, then open another course.
-    app.record_ai_epoch(&coursecraft_ui_egui::AiPurpose::AltText {
-        src: "a.png".to_string(),
-    });
-    assert_eq!(app.ai_course_epoch, Some(0));
-
+    // Replace the course and complete the epoch-0 transport response; poll_ai must cancel & drop it.
     let next_course = Course::from_json(HELLO_JSON).expect("valid course");
     app.editor.replace_course(next_course);
     assert_eq!(app.editor.course_epoch(), 1);
-
-    let ctx = egui::Context::default();
+    transport.answer_ok("stale translation");
     app.poll_ai(&ctx);
     assert_eq!(
         app.ai_course_epoch, None,
         "poll_ai must clear stale ai_course_epoch after course epoch changes"
     );
     assert!(!app.ai.is_pending());
+
+    // Conversely, a non-course-bound Outline request must survive a rejected course-bound
+    // request AND survive replace_course.
+    app.editor.ui.document.open = true;
+    app.editor.ui.document.state = coursecraft_ui_egui::document::DocumentRequestState::Running;
+    app.start_ai(coursecraft_ui_egui::AiPurpose::Outline, req.clone(), &ctx);
+    assert!(app.ai.is_pending());
+    assert_eq!(app.ai_course_epoch, None);
+
+    app.start_ai(
+        coursecraft_ui_egui::AiPurpose::AltText {
+            src: "a.png".to_string(),
+        },
+        req,
+        &ctx,
+    );
+    assert_eq!(
+        app.ai_course_epoch, None,
+        "failed course-bound start_ai must not tag an in-flight Outline request with an epoch"
+    );
+
+    let third_course = Course::from_json(HELLO_JSON).expect("valid course");
+    app.editor.replace_course(third_course);
+    assert_eq!(app.editor.course_epoch(), 2);
+    transport.answer_ok("# Outline Title");
+    app.poll_ai(&ctx);
+    assert!(!app.ai.is_pending());
+    assert_eq!(
+        app.editor.ui.outline_text, "# Outline Title",
+        "Outline reply must still be delivered after replace_course"
+    );
 }
