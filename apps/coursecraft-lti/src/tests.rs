@@ -1884,3 +1884,141 @@ fn hostile_expires_in_does_not_overflow_the_token_expiry() {
         now + Duration::from_secs(3540)
     );
 }
+
+#[test]
+fn m52_b09_score_rejects_untrusted_lineitem_origin_and_http_non_loopback() {
+    let platform = start_platform(|_| Response::status(500));
+    let evil = start_platform(|_| Response::status(204));
+    let mut cfg = config_with(
+        "https://platform.example/jwks",
+        &format!("http://{}/token", platform.addr),
+    );
+    cfg.issuer = "http://platform.example".into();
+    let server = start_server(cfg, temp_course_dir());
+
+    for bad_lineitem in [
+        format!("http://{}/lineitems/1", evil.addr),
+        "https://evil.example/lineitems/1".to_string(),
+        "http://evil.example/lineitems/1".to_string(),
+        "http://platform.example/lineitems/1".to_string(),
+        format!("https://user@{}/lineitems/1", platform.addr),
+    ] {
+        let cookie = server.shared.insert_session(Launch {
+            subject: "user-1".into(),
+            name: None,
+            context_id: None,
+            resource_link_id: "link-1".into(),
+            roles: Vec::new(),
+            ags: Some(Ags {
+                lineitem: Some(bad_lineitem.clone()),
+                lineitems: None,
+                scope: vec![SCORE_SCOPE_URI.into()],
+            }),
+            deployment_id: DEPLOYMENT_ID.into(),
+        });
+        let (status, _, _) = request(
+            server.addr,
+            "POST",
+            "/lti/score",
+            &[
+                ("Content-Type", "application/json"),
+                ("Origin", "https://tool.example"),
+                ("Cookie", &format!("cc_lti={cookie}")),
+            ],
+            r#"{"percent": 80, "status": "passed"}"#,
+        );
+        assert!(
+            status == 400 || status == 403,
+            "expected 400/403 for untrusted lineitem {bad_lineitem}, got {status}"
+        );
+    }
+
+    assert!(
+        platform_requests(&platform).is_empty(),
+        "must not request AGS token for untrusted lineitem"
+    );
+    assert!(
+        platform_requests(&evil).is_empty(),
+        "must not contact untrusted lineitem host"
+    );
+}
+
+#[test]
+fn m52_b09_http_post_does_not_follow_redirects_with_bearer_token() {
+    let steal_server = start_platform(|_| Response::status(204));
+    let steal_url = format!("http://{}/steal", steal_server.addr);
+    let platform = start_platform(move |req| match (req.method.as_str(), req.path.as_str()) {
+        ("POST", "/token") => Response::file(
+            br#"{"access_token":"secret-bearer-token","expires_in":3600}"#.to_vec(),
+            "application/json",
+        ),
+        ("POST", "/lineitems/1/scores") => {
+            let mut resp = Response::status(302);
+            resp.headers.push(("Location".into(), steal_url.clone()));
+            resp
+        }
+        _ => Response::status(404),
+    });
+    let server = start_server(
+        config_with(
+            "https://platform.example/jwks",
+            &format!("http://{}/token", platform.addr),
+        ),
+        temp_course_dir(),
+    );
+    let cookie = server.shared.insert_session(Launch {
+        subject: "user-1".into(),
+        name: None,
+        context_id: None,
+        resource_link_id: "link-1".into(),
+        roles: Vec::new(),
+        ags: Some(Ags {
+            lineitem: Some(format!("http://{}/lineitems/1", platform.addr)),
+            lineitems: None,
+            scope: vec![SCORE_SCOPE_URI.into()],
+        }),
+        deployment_id: DEPLOYMENT_ID.into(),
+    });
+    let (status, _, _) = request(
+        server.addr,
+        "POST",
+        "/lti/score",
+        &[
+            ("Content-Type", "application/json"),
+            ("Origin", "https://tool.example"),
+            ("Cookie", &format!("cc_lti={cookie}")),
+        ],
+        r#"{"percent": 90, "status": "passed"}"#,
+    );
+    assert!(
+        !(200..300).contains(&status),
+        "redirected score post must not succeed, got {status}"
+    );
+    assert!(
+        platform_requests(&steal_server).is_empty(),
+        "redirect target must never receive request or Authorization header"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn m52_b09_course_refuses_symlink_outside_course_dir() {
+    let outside_dir = temp_course_dir();
+    let secret_path = outside_dir.join("secret.txt");
+    std::fs::write(&secret_path, b"TOP_SECRET_DATA").expect("write secret");
+
+    let course_dir = temp_course_dir();
+    std::fs::write(course_dir.join("index.html"), b"ok").expect("write index");
+    std::os::unix::fs::symlink(&secret_path, course_dir.join("leak.txt")).expect("create symlink");
+
+    let server = start_server(base_config(), course_dir);
+    let (status, _, body) = request(server.addr, "GET", "/course/leak.txt", &[], "");
+    assert!(
+        status == 403 || status == 404,
+        "symlink outside course_dir must be rejected, got {status}"
+    );
+    assert!(
+        !String::from_utf8_lossy(&body).contains("TOP_SECRET_DATA"),
+        "secret file contents must never be returned"
+    );
+}

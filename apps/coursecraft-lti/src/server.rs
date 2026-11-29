@@ -457,8 +457,17 @@ fn course(shared: &Shared, request: &Request, path: &str) -> Response {
     if !is_safe_relative_path(&relative) {
         return Response::text(404, "not found");
     }
+    let Ok(canonical_course_dir) = std::fs::canonicalize(&shared.course_dir) else {
+        return Response::text(404, "not found");
+    };
     let file = shared.course_dir.join(&relative);
-    let Ok(meta) = std::fs::metadata(&file) else {
+    let Ok(canonical_file) = std::fs::canonicalize(&file) else {
+        return Response::text(404, "not found");
+    };
+    if !canonical_file.starts_with(&canonical_course_dir) {
+        return Response::text(404, "not found");
+    }
+    let Ok(meta) = std::fs::metadata(&canonical_file) else {
         return Response::text(404, "not found");
     };
     if !meta.is_file() {
@@ -500,7 +509,7 @@ fn course(shared: &Shared, request: &Request, path: &str) -> Response {
             }
         };
         let len = end.saturating_sub(start).saturating_add(1);
-        let Ok(mut opened) = std::fs::File::open(&file) else {
+        let Ok(mut opened) = std::fs::File::open(&canonical_file) else {
             return Response::text(404, "not found");
         };
         if opened.seek(SeekFrom::Start(start)).is_err() {
@@ -526,7 +535,7 @@ fn course(shared: &Shared, request: &Request, path: &str) -> Response {
         return response;
     }
 
-    match std::fs::read(&file) {
+    match std::fs::read(&canonical_file) {
         Ok(bytes) => {
             let mut response = Response::file(bytes, content_type);
             response
@@ -605,6 +614,9 @@ fn is_json_content_type(request: &Request) -> bool {
 }
 
 fn url_origin(url: &str) -> Option<&str> {
+    if url.contains('\\') {
+        return None;
+    }
     let (scheme, rest) = url.split_once("://")?;
     if scheme.is_empty()
         || !scheme
@@ -614,10 +626,70 @@ fn url_origin(url: &str) -> Option<&str> {
         return None;
     }
     let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    if authority_end == 0 {
+    let authority = rest.get(..authority_end)?;
+    if authority.is_empty() || authority.contains('@') {
         return None;
     }
     url.get(..scheme.len() + 3 + authority_end)
+}
+
+fn parse_origin(url: &str) -> Option<(String, String, u16)> {
+    if url.contains('\\') || url.chars().any(char::is_control) {
+        return None;
+    }
+    let uri: ureq::http::Uri = url.parse().ok()?;
+    let scheme = uri.scheme_str()?.to_ascii_lowercase();
+    if scheme != "http" && scheme != "https" {
+        return None;
+    }
+    let authority = uri.authority()?;
+    if authority.as_str().contains('@') {
+        return None;
+    }
+    let host = authority.host().to_ascii_lowercase();
+    if host.is_empty() {
+        return None;
+    }
+    let port = authority
+        .port_u16()
+        .unwrap_or(if scheme == "https" { 443 } else { 80 });
+    Some((scheme, host, port))
+}
+
+fn is_loopback_host(host: &str) -> bool {
+    matches!(host, "127.0.0.1" | "localhost" | "::1" | "[::1]")
+}
+
+fn validate_lineitem_url(lineitem: &str, cfg: &ToolConfig) -> Result<(), Response> {
+    let Some((scheme, host, port)) = parse_origin(lineitem) else {
+        return Err(Response::json(
+            400,
+            &json!({ "error": "invalid lineitem URL" }),
+        ));
+    };
+    if scheme != "https" && !(scheme == "http" && is_loopback_host(&host)) {
+        return Err(Response::json(
+            403,
+            &json!({ "error": "lineitem URL must use https or loopback http" }),
+        ));
+    }
+    let origin = (scheme, host, port);
+    let trusted = [
+        cfg.auth_token_url.as_str(),
+        cfg.issuer.as_str(),
+        cfg.auth_login_url.as_str(),
+        cfg.jwks_url.as_str(),
+    ]
+    .into_iter()
+    .filter_map(parse_origin)
+    .any(|allowed| allowed == origin);
+    if !trusted {
+        return Err(Response::json(
+            403,
+            &json!({ "error": "lineitem URL origin does not match configured platform" }),
+        ));
+    }
+    Ok(())
 }
 
 fn score(shared: &Shared, request: &Request) -> Response {
@@ -656,6 +728,9 @@ fn score(shared: &Shared, request: &Request) -> Response {
     };
     if !ags.scope.iter().any(|scope| scope == SCORE_SCOPE) {
         return Response::text(403, "this launch does not have AGS score scope");
+    }
+    if let Err(response) = validate_lineitem_url(lineitem, &shared.cfg) {
+        return response;
     }
     let Some(text) = request.body_text() else {
         return Response::text(400, "score must be JSON");
@@ -794,6 +869,7 @@ fn http_get(url: &str) -> Result<String, String> {
         .config()
         .timeout_global(Some(NETWORK_TIMEOUT))
         .http_status_as_error(false)
+        .max_redirects(0)
         .build()
         .call()
         .map_err(|error| error.to_string())?;
@@ -819,6 +895,7 @@ fn http_post(
         .config()
         .timeout_global(Some(NETWORK_TIMEOUT))
         .http_status_as_error(false)
+        .max_redirects(0)
         .build()
         .send(body)
         .map_err(|error| error.to_string())?;
