@@ -119,9 +119,6 @@ pub(crate) enum LineRule {
 
 /// Single spacing as `LineSpacing` stores it (`Single` rows carry 20).
 const SINGLE_LINE: f64 = 20.0;
-/// A line's height for a font of size 1, at single spacing, as the published
-/// player draws its fonts (Arial and its peers).
-const NATURAL_LINE: f64 = 1.15;
 
 impl LineRule {
     /// The rule from its name and value; `scale` multiplies point values.
@@ -138,17 +135,19 @@ impl LineRule {
         }
     }
 
-    /// The model's `line_spacing` (a multiple of the font's row height) for text
-    /// of `size_px`; `None` for single spacing.
-    fn multiple(self, size_px: f64) -> Option<f64> {
-        let natural = size_px.max(1.0) * NATURAL_LINE;
-        let m = match self {
-            Self::Multiple(m) => m,
-            Self::Exactly(pt) => pt * PT_TO_PX / natural,
-            Self::AtLeast(pt) => (pt * PT_TO_PX / natural).max(1.0),
-        };
-        let m = (m.clamp(0.8, 3.0) * 100.0).round() / 100.0;
-        ((m - 1.0).abs() >= 0.01).then_some(m)
+    /// The paragraph's model field: `line_spacing` (a multiple of the font's row
+    /// height), or `line_height` in slide px for a height in points; `None` for
+    /// single spacing.
+    fn field(self) -> Option<(&'static str, Value)> {
+        let px = |pt: f64| (pt * PT_TO_PX * 10.0).round().clamp(10.0, 4000.0) / 10.0;
+        match self {
+            Self::Multiple(m) => {
+                let m = (m.clamp(0.8, 3.0) * 100.0).round() / 100.0;
+                ((m - 1.0).abs() >= 0.01).then(|| ("line_spacing", json!(m)))
+            }
+            Self::Exactly(pt) => Some(("line_height", json!({ "exactly": px(pt) }))),
+            Self::AtLeast(pt) => Some(("line_height", json!({ "at_least": px(pt) }))),
+        }
     }
 }
 
@@ -639,16 +638,10 @@ fn read_contents(
         // A drawn shape's paragraphs take Normal Text's spaces but keep single
         // spacing; a text style named on the paragraph applies in full.
         let style_line = normal_paragraphs || named.is_some();
-        let first_size = block
-            .all::<Span>()
-            .find(|s| raw(&s.text).is_some_and(|t| !t.trim().is_empty()))
-            .and_then(|s| read_span_fmt(span_style(s), &para_base, palette, fonts, scale).size)
-            .or(para_base.size);
         let paragraph = read_paragraph(
             bstyle,
             scale,
             para_style,
-            first_size,
             (bi == 0, bi + 1 == block_count),
             style_line,
         );
@@ -745,7 +738,6 @@ fn read_paragraph(
     style: Option<&StyleUpper>,
     scale: f64,
     named: Option<&MasterTextStyle>,
-    size_px: Option<f64>,
     (first, last): (bool, bool),
     style_line: bool,
 ) -> Value {
@@ -759,9 +751,9 @@ fn read_paragraph(
     });
     if let Some(m) = own_line
         .or_else(|| named.filter(|_| style_line).and_then(|n| n.line))
-        .and_then(|l| l.multiple(size_px.unwrap_or(16.0)))
+        .and_then(LineRule::field)
     {
-        p.insert("line_spacing".into(), json!(m));
+        p.insert(m.0.into(), m.1);
     }
     for (own, master, key) in [
         (

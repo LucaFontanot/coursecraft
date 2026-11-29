@@ -1407,9 +1407,10 @@ fn rotated_shadows_paragraph_ends_and_line_rules_import() {
         "a paragraph's closing break draws no extra line"
     );
     assert_eq!(paragraphs.len(), 2);
-    assert!(
-        paragraphs[0].line_spacing < 1.0,
-        "an exact line shorter than single"
+    assert_eq!(
+        paragraphs[0].line_height,
+        Some(coursecraft_course::LineHeight::Exactly(13.3)),
+        "10 pt exactly is 13.3 slide px"
     );
     assert!(
         (paragraphs[1].line_spacing - 1.15).abs() < 0.001,
