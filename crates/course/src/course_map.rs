@@ -90,6 +90,37 @@ pub struct CourseMap {
 /// Every way a slide can lead to another, in course order.
 #[must_use]
 pub fn course_map(course: &Course) -> CourseMap {
+    let (play_ids, edges) = build_map_edges(course);
+    let unreachable = unreachable_from_edges(course, &play_ids, &edges);
+
+    let scenes = course
+        .scenes
+        .iter()
+        .map(|scene| MapScene {
+            id: scene.id.clone(),
+            title: scene.title.clone(),
+            slides: scene
+                .slides
+                .iter()
+                .map(|slide| MapSlide {
+                    id: slide.id.clone(),
+                    title: slide.title.clone(),
+                    unreachable: unreachable.contains(&slide.id),
+                })
+                .collect(),
+        })
+        .collect();
+
+    CourseMap { scenes, edges }
+}
+
+/// Slide ids in `course.scenes` that cannot be reached from the start slide.
+pub(crate) fn unreachable_slide_ids(course: &Course) -> std::collections::HashSet<String> {
+    let (play_ids, edges) = build_map_edges(course);
+    unreachable_from_edges(course, &play_ids, &edges)
+}
+
+fn build_map_edges(course: &Course) -> (Vec<String>, Vec<MapEdge>) {
     let play_ids: Vec<String> = course.slides().map(|slide| slide.id.clone()).collect();
     let mut edges: Vec<MapEdge> = Vec::new();
 
@@ -204,11 +235,19 @@ pub fn course_map(course: &Course) -> CourseMap {
         }
     }
 
-    // Reachability: BFS from entry slides (first, or `start_slide`) over
-    // outgoing edges so isolated loops are still marked unreachable.
+    (play_ids, edges)
+}
+
+/// Reachability: BFS from entry slides (first, or `start_slide`) over
+/// outgoing edges so isolated loops are still marked unreachable.
+fn unreachable_from_edges(
+    course: &Course,
+    play_ids: &[String],
+    edges: &[MapEdge],
+) -> std::collections::HashSet<String> {
     let mut adjacency: std::collections::HashMap<&str, Vec<&str>> =
         std::collections::HashMap::new();
-    for edge in &edges {
+    for edge in edges {
         adjacency
             .entry(edge.from.as_str())
             .or_default()
@@ -236,27 +275,11 @@ pub fn course_map(course: &Course) -> CourseMap {
             }
         }
     }
-    let unreachable = |id: &str| !reachable.contains(id);
-
-    let scenes = course
-        .scenes
+    play_ids
         .iter()
-        .map(|scene| MapScene {
-            id: scene.id.clone(),
-            title: scene.title.clone(),
-            slides: scene
-                .slides
-                .iter()
-                .map(|slide| MapSlide {
-                    id: slide.id.clone(),
-                    title: slide.title.clone(),
-                    unreachable: unreachable(&slide.id),
-                })
-                .collect(),
-        })
-        .collect();
-
-    CourseMap { scenes, edges }
+        .filter(|id| !reachable.contains(id.as_str()))
+        .cloned()
+        .collect()
 }
 
 /// Resolve a `jump_to_slide` target to a play slide id, in course order.

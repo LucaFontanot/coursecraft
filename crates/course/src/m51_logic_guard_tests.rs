@@ -1,0 +1,520 @@
+//! Tests for Logic Guard warnings and fix suggestions (M51 Step s3).
+
+use crate::{Course, Issue, LogicFix, Severity, suggest_logic_fix};
+
+fn parse_course(val: serde_json::Value) -> Course {
+    serde_json::from_value(val).expect("valid test course JSON")
+}
+
+fn warnings(course: &Course) -> Vec<Issue> {
+    course
+        .validate()
+        .into_iter()
+        .filter(|i| i.severity == Severity::Warning)
+        .collect()
+}
+
+fn two_slide_base(s1_triggers: serde_json::Value) -> serde_json::Value {
+    serde_json::json!({
+        "schema_version": 1,
+        "id": "c-lg",
+        "title": "Logic Guard Test",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "objects": [
+                        {
+                            "id": "btn1",
+                            "kind": { "type": "button", "label": "Go" },
+                            "frame": { "x": 10, "y": 10, "w": 100, "h": 40 }
+                        }
+                    ],
+                    "triggers": s1_triggers
+                },
+                {
+                    "id": "s2",
+                    "title": "Slide 2",
+                    "objects": [],
+                    "triggers": [
+                        {
+                            "when": { "event": "timeline_starts" },
+                            "action": { "action": "complete_course", "status": "completed" }
+                        }
+                    ]
+                }
+            ]
+        }]
+    })
+}
+
+#[test]
+fn m51_s3_after_jump_positive() {
+    let course = parse_course(two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        },
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "complete_course", "status": "completed" }
+        }
+    ])));
+    let warns = warnings(&course);
+    assert_eq!(warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert_eq!(warns[0].path, "/scenes/0/slides/0/triggers/1");
+    assert!(
+        warns[0]
+            .message
+            .contains("earlier trigger on the same event leaves the slide"),
+        "unexpected message: {}",
+        warns[0].message
+    );
+    assert_eq!(
+        suggest_logic_fix(&course, &warns[0].path, &warns[0].message),
+        Some(LogicFix::MoveTriggerBefore {
+            slide: "s1".to_owned(),
+            layer: None,
+            from: 1,
+            to: 0,
+        })
+    );
+}
+
+#[test]
+fn m51_s3_after_jump_negative() {
+    // Conditional jump before another trigger, or Next on the last slide, does not warn.
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "condition": { "object_state": { "object": "btn1", "state": "selected", "is": true } },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        },
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "complete_course", "status": "completed" }
+        }
+    ]));
+    val["scenes"][0]["slides"][1]["triggers"] = serde_json::json!([
+        {
+            "when": { "event": "timeline_starts" },
+            "action": { "action": "complete_course", "status": "completed" }
+        },
+        {
+            "when": { "event": "timeline_ends" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        },
+        {
+            "when": { "event": "timeline_ends" },
+            "action": { "action": "pause_timeline" }
+        }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
+fn m51_s3_unshown_layer_positive() {
+    let mut val = two_slide_base(serde_json::json!([]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        { "id": "ly1", "name": "Secret Layer", "objects": [] }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert_eq!(warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert_eq!(warns[0].path, "/scenes/0/slides/0/layers/0");
+    assert!(warns[0].message.contains("Secret Layer"));
+    assert!(warns[0].message.contains("never shown"));
+}
+
+#[test]
+fn m51_s3_unshown_layer_negative() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "show_layer", "layer": "ly1" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        { "id": "ly1", "name": "Shown Layer", "objects": [] }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
+fn m51_s3_modal_layer_trap_positive() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "show_layer", "layer": "ly1" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        {
+            "id": "ly1",
+            "name": "Modal Trap",
+            "prevent_base_clicks": true,
+            "objects": []
+        }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert_eq!(warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert_eq!(warns[0].path, "/scenes/0/slides/0/layers/0");
+    assert!(warns[0].message.contains("blocks clicks on the slide"));
+    assert_eq!(
+        suggest_logic_fix(&course, &warns[0].path, &warns[0].message),
+        Some(LogicFix::AllowBaseClicks {
+            slide: "s1".to_owned(),
+            layer: "ly1".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn m51_s3_modal_layer_trap_negative() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "show_layer", "layer": "ly1" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        {
+            "id": "ly1",
+            "name": "Modal Escapable",
+            "prevent_base_clicks": true,
+            "objects": [
+                {
+                    "id": "close-btn",
+                    "kind": { "type": "button", "label": "Close" },
+                    "frame": { "x": 10, "y": 10, "w": 80, "h": 30 }
+                }
+            ],
+            "triggers": [
+                {
+                    "when": { "event": "click", "object": "close-btn" },
+                    "action": { "action": "hide_layer" }
+                }
+            ]
+        }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
+fn m51_s3_unchanged_variable_positive() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "condition": { "compare": { "variable": "Unlocked", "op": "eq", "value": true } },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        }
+    ]));
+    val["variables"] = serde_json::json!([
+        { "name": "Unlocked", "value": false }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert_eq!(warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert_eq!(warns[0].path, "/scenes/0/slides/0/triggers/0");
+    assert!(
+        warns[0]
+            .message
+            .contains("nothing in the course changes it")
+    );
+}
+
+#[test]
+fn m51_s3_unchanged_variable_negative() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "timeline_starts" },
+            "action": { "action": "set_variable", "variable": "Unlocked", "op": "assign", "value": true }
+        },
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "condition": { "compare": { "variable": "Unlocked", "op": "eq", "value": true } },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        }
+    ]));
+    val["variables"] = serde_json::json!([
+        { "name": "Unlocked", "value": false }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
+fn m51_s3_unchanged_variable_softened_with_js() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "timeline_starts" },
+            "action": { "action": "run_javascript", "code": "setVar('Unlocked', true);" }
+        },
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "condition": { "compare": { "variable": "Unlocked", "op": "eq", "value": true } },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        }
+    ]));
+    val["variables"] = serde_json::json!([
+        { "name": "Unlocked", "value": false }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    let lg_warns: Vec<_> = warns
+        .iter()
+        .filter(|i| i.path == "/scenes/0/slides/0/triggers/1")
+        .collect();
+    assert_eq!(lg_warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert!(lg_warns[0].message.contains("JavaScript may change it"));
+}
+
+#[test]
+fn m51_s3_missing_jump_and_lightbox_reused_without_duplicate() {
+    // Missing slide jump, missing scene jump, and missing lightbox are caught by validate.rs
+    // without duplicate warnings from Logic Guard.
+    let bad = parse_course(two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "jump_to_slide", "target": { "id": "missing-slide" } }
+        },
+        {
+            "when": { "event": "timeline_starts" },
+            "action": { "action": "lightbox_slide", "slide": "missing-lb" }
+        }
+    ])));
+    let issues = bad.validate();
+    let slide_missing: Vec<_> = issues
+        .iter()
+        .filter(|i| i.message.contains("does not exist"))
+        .collect();
+    assert_eq!(
+        slide_missing.len(),
+        2,
+        "expected 2 errors: {slide_missing:?}"
+    );
+    assert!(slide_missing.iter().all(|i| i.severity == Severity::Error));
+
+    // Valid jump and lightbox produce zero issues.
+    let good = parse_course(two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "lightbox_slide", "slide": "s2" }
+        }
+    ])));
+    assert!(good.validate().is_empty());
+}
+
+#[test]
+fn m51_s3_unreachable_slide_positive() {
+    let mut val = two_slide_base(serde_json::json!([]));
+    val["scenes"][0]["slides"][0]["player"] = serde_json::json!({ "show_nav": false });
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert_eq!(warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert_eq!(warns[0].path, "/scenes/0/slides/1");
+    assert!(warns[0].message.contains("cannot be reached"));
+}
+
+#[test]
+fn m51_s3_unreachable_slide_negative() {
+    let course = parse_course(two_slide_base(serde_json::json!([])));
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
+fn m51_s3_double_show_layer_positive() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "show_layer", "layer": "ly1" }
+        },
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "show_layer", "layer": "ly2" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        { "id": "ly1", "name": "Layer One", "objects": [] },
+        { "id": "ly2", "name": "Layer Two", "hide_other_layers": true, "objects": [] }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert_eq!(warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert_eq!(warns[0].path, "/scenes/0/slides/0/triggers/1");
+    assert!(warns[0].message.contains("hides layer \"Layer One\""));
+    assert_eq!(
+        suggest_logic_fix(&course, &warns[0].path, &warns[0].message),
+        Some(LogicFix::KeepOtherLayersVisible {
+            slide: "s1".to_owned(),
+            layer: "ly2".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn m51_s3_double_show_layer_negative_mutually_exclusive_conditions() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "condition": { "compare": { "variable": "Quiz.ScorePercent", "op": "ge", "value": 80 } },
+            "action": { "action": "show_layer", "layer": "ly_pass" }
+        },
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "condition": { "compare": { "variable": "Quiz.ScorePercent", "op": "lt", "value": 80 } },
+            "action": { "action": "show_layer", "layer": "ly_fail" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        { "id": "ly_pass", "name": "Passed", "hide_other_layers": true, "objects": [] },
+        { "id": "ly_fail", "name": "Failed", "hide_other_layers": true, "objects": [] }
+    ]);
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
+fn m51_s3_key_taken_by_control_positive() {
+    let course = parse_course(two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "key_pressed", "key": "space", "object": "btn1" },
+            "action": { "action": "complete_course", "status": "completed" }
+        }
+    ])));
+    let warns = warnings(&course);
+    assert_eq!(warns.len(), 1, "expected 1 warning: {warns:?}");
+    assert_eq!(warns[0].path, "/scenes/0/slides/0/triggers/0");
+    assert!(
+        warns[0]
+            .message
+            .contains("handled by focused control \"btn1\"")
+    );
+}
+
+#[test]
+fn m51_s3_key_taken_by_control_negative() {
+    let course = parse_course(two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "key_pressed", "key": "a", "object": "btn1" },
+            "action": { "action": "complete_course", "status": "completed" }
+        }
+    ])));
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
+fn m51_s3_disabled_triggers_ignored() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "disabled": true,
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        },
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "complete_course", "status": "completed" }
+        },
+        {
+            "disabled": true,
+            "when": { "event": "key_pressed", "key": "enter", "object": "btn1" },
+            "action": { "action": "complete_course", "status": "completed" }
+        }
+    ]));
+    val["variables"] = serde_json::json!([
+        { "name": "Unused", "value": false }
+    ]);
+    val["scenes"][0]["slides"][0]["triggers"]
+        .as_array_mut()
+        .expect("arr")
+        .push(serde_json::json!({
+            "disabled": true,
+            "when": { "event": "click", "object": "btn1" },
+            "condition": { "compare": { "variable": "Unused", "op": "eq", "value": true } },
+            "action": { "action": "complete_course", "status": "completed" }
+        }));
+    let course = parse_course(val);
+    let warns = warnings(&course);
+    assert!(warns.is_empty(), "unexpected warnings: {warns:?}");
+}
+
+#[test]
+fn m51_s3_first_error_skips_logic_guard_warnings() {
+    let course = parse_course(two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        },
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "complete_course", "status": "completed" }
+        }
+    ])));
+    assert!(!warnings(&course).is_empty());
+    assert!(course.first_error().is_none());
+    assert!(course.is_playable());
+}
+
+#[test]
+fn m51_s3_examples_have_no_false_positives() {
+    let clean_examples = [
+        (
+            "hello-course",
+            include_str!("../../../examples/hello-course/course.json"),
+        ),
+        (
+            "healthy-habits",
+            include_str!("../../../examples/healthy-habits/course.json"),
+        ),
+        (
+            "showcase",
+            include_str!("../../../examples/showcase/course.json"),
+        ),
+    ];
+    for (name, raw) in clean_examples {
+        let course = Course::from_json(raw).expect(name);
+        let warns = warnings(&course);
+        assert!(warns.is_empty(), "{name} had warnings: {warns:?}");
+    }
+
+    let extra_examples = [
+        (
+            "safety-basics",
+            include_str!("../../../examples/safety-basics/course.json"),
+        ),
+        (
+            "feature-tour",
+            include_str!("../../../examples/feature-tour/course.json"),
+        ),
+        (
+            "rich-states",
+            include_str!("../../../examples/rich-states/course.json"),
+        ),
+    ];
+    for (name, raw) in extra_examples {
+        let course = Course::from_json(raw).expect(name);
+        let unreachable: Vec<_> = warnings(&course)
+            .into_iter()
+            .filter(|i| i.message.contains("cannot be reached"))
+            .collect();
+        assert!(
+            unreachable.is_empty(),
+            "{name} had unreachable-slide warnings: {unreachable:?}"
+        );
+    }
+}
