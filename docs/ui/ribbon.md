@@ -153,7 +153,7 @@ Shown when the Course Map view tab is active.
 | | Apply Layout | SS | `slide.set_master` | ✅ | hovering a layout previews it live on the slide |
 | | Focus Order | S | `ui:focusOrder` | ✅ | Focus Order window (`focus_order.rs`): grouped by layer (base first, each layer a section; reorder inside a section only), drag, reset; OK sets `focus_order` 1..n in one undo step; closes when the slide or course changes under it. Lists only keyboard-focusable objects: the player reads text and pictures to a screen reader in drawing order, so a reading-order list for them is a feature gap |
 | | Duplicate | S | `slide.duplicate` | ✅ | |
-| Font ↘ | Text Styles | LS | `text_style.apply`, `text_style.create` | ✅ | ▾ course styles (hovering previews on selected text objects), New Style from Selection, Manage Styles… |
+| Font ↘ | Text Styles | LS | `text_style.apply`, `text_style.create` | ✅ | ▾ the built-in styles (Normal Text, Heading 1–4) then the course styles (hovering previews on selected text objects), New Style from Selection, Manage Styles… (built-ins can be reset, not renamed or deleted) |
 | | Font family | C | `text.style_range` `{font}` | ✅ | ▾ the inspector's font picker (`font_picker::show_font_list`): search, the course's fonts, recent and installed fonts, Add font… |
 | | Font size | C | `text.style_range` `{size}` | ✅ | ▾ 8–96 |
 | | Grow Font / Shrink Font | S | `text.style_range` `{size}` | ✅ | next size in the list |

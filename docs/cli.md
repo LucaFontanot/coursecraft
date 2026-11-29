@@ -257,7 +257,7 @@ theme.set_palette    -                        -          {"colors": [{"id"?: id,
 theme.set_palette_color -                     -          {"id": id, "color": "#RRGGBB", "recolor"?: bool}  (recolor defaults to true)
 text_style.create    -                        -          {"name": string, "from_object"?: {"slide": id, "object": id}, "style"?: TextStyle fields, "paragraphs"?: Paragraph|null}  (exactly one of from_object and style; from_object links the box; up to 50)
 text_style.update    -                        -          {"id": id, "name"?: string, "style"?: TextStyle fields, "paragraphs"?: Paragraph|null}  (partial style fields merge; re-applies to every linked box)
-text_style.delete    -                        -          {"id": id}  (unlinks boxes, keeps their look)
+text_style.delete    -                        -          {"id": id}  (unlinks boxes, keeps their look; on a built-in, normal/h1–h4, returns it to its default and keeps the links)
 text_style.apply     -                        -          {"id": id, "slide": id, "objects": id[], "clear_overrides"?: bool}
 course.set_theme     -                        -          {"accent"?: color, "background"?: color, "text"?: color, "font"?: string, "heading_font"?: string|null, "bar"?: color, "bar_text"?: color}
 course.add_font      -                        -          {"src": "fonts/<file>.ttf", "family": string, "style": "regular"|"bold"|"italic"|"bold_italic", "weight"?: 100..=900}

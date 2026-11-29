@@ -3093,6 +3093,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             if !cx.skip_warnings
                 && let Some(id) = text_style
                 && !course.text_styles.iter().any(|named| &named.id == id)
+                && !crate::is_builtin_text_style(id)
             {
                 cx.warn_at(
                     "kind/text_style",

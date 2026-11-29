@@ -773,3 +773,57 @@ fn an_object_update_without_text_style_keeps_the_link() {
         coursecraft_course::StyleLink::Modified
     );
 }
+
+#[test]
+fn built_in_styles_need_no_create_and_reset_on_delete() {
+    let mut s = three_boxes();
+    // A box with its own alignment: a built-in sets the type only.
+    run(
+        &mut s,
+        "object.update",
+        json!({"slide": "s-intro", "object": "ta", "kind": {"type": "text", "text": "Hello",
+        "style": {"align": "center", "size": 12}}}),
+    );
+    assert!(s.course.text_styles.is_empty());
+    run(
+        &mut s,
+        "text_style.apply",
+        json!({"id": "h1", "slide": "s-intro", "objects": ["ta"]}),
+    );
+    assert!(
+        s.course.text_styles.is_empty(),
+        "a built-in at its default is not stored"
+    );
+    let (style, link) = style_of(&s, "ta");
+    assert_eq!(style.size, 48.0);
+    assert_eq!(style.align, coursecraft_course::Align::Center);
+    assert_eq!(link.as_deref(), Some("h1"));
+    assert_eq!(
+        coursecraft_course::style_link(&s.course, find(&s.course, "ta")),
+        coursecraft_course::StyleLink::Matches
+    );
+
+    run(
+        &mut s,
+        "text_style.update",
+        json!({"id": "h1", "style": {"size": 60}}),
+    );
+    assert_eq!(style_of(&s, "ta").0.size, 60.0);
+
+    // Deleting a built-in drops the course's version; the box stays linked.
+    let result = run(&mut s, "text_style.delete", json!({"id": "h1"}));
+    assert_eq!(result["reset"], true);
+    assert!(s.course.text_styles.is_empty());
+    assert_eq!(style_of(&s, "ta").1.as_deref(), Some("h1"));
+    assert!(
+        fails(&mut s, "text_style.delete", json!({"id": "h1"})).contains("does not exist"),
+        "a built-in at its default has nothing to reset"
+    );
+    assert!(
+        !s.course
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("text style \"h1\" does not exist")),
+        "a link to a built-in is never missing"
+    );
+}

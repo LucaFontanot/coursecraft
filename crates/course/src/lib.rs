@@ -60,7 +60,8 @@ pub use media::{
     visit_object_media, visit_slide_media,
 };
 pub use named_styles::{
-    StyleLink, apply_named_style, clear_run_look, style_link, style_of_text_box,
+    BUILTIN_TEXT_STYLES, StyleLink, all_text_styles, apply_named_style, builtin_text_style,
+    clear_run_look, is_builtin_text_style, style_link, style_of_text_box, text_style_by_id,
 };
 pub use recolor::{RecolorError, normalize_hex, recolor_course, same_rgb};
 

@@ -4,8 +4,9 @@
 
 use crate::dialog::Dialog;
 use coursecraft_course::{
-    Course, MAX_PALETTE_COLORS, MAX_TEXT_STYLES, Object, ObjectKind, StyleLink, style_link,
-    style_of_text_box,
+    BUILTIN_TEXT_STYLES, Course, MAX_PALETTE_COLORS, MAX_TEXT_STYLES, Object, ObjectKind,
+    StyleLink, all_text_styles, is_builtin_text_style, style_link, style_of_text_box,
+    text_style_by_id,
 };
 use egui::{Context, Id, RichText, TextEdit, Ui};
 use serde_json::{Value as Json, json};
@@ -77,7 +78,7 @@ pub(crate) fn show_style_section(
     let link = style_link(course, object);
     let linked_id = text_style
         .as_deref()
-        .filter(|id| course.text_styles.iter().any(|s| s.id == *id));
+        .filter(|id| text_style_by_id(course, id).is_some());
     let mut action = None;
     inspector_row(ui, "Text style", |ui| {
         action = style_dropdown(ui, course, slide_id, object, link, hovered_style);
@@ -106,13 +107,17 @@ fn style_dropdown(
     let mut action = None;
     let shown = text_style
         .as_deref()
-        .and_then(|id| course.text_styles.iter().find(|s| s.id == id))
-        .map_or("None", |s| s.name.as_str());
+        .and_then(|id| text_style_by_id(course, id))
+        .map_or_else(|| "None".to_owned(), |s| s.name);
+    let styles = all_text_styles(course);
     egui::ComboBox::from_id_salt(("text_style_pick", &object.id))
         .selected_text(shown)
         .width(110.0)
         .show_ui(ui, |ui| {
-            for named in &course.text_styles {
+            for (i, named) in styles.iter().enumerate() {
+                if i == BUILTIN_TEXT_STYLES.len() {
+                    ui.separator();
+                }
                 let selected = text_style.as_deref() == Some(named.id.as_str());
                 let resp = ui.selectable_label(selected, &named.name);
                 if resp.hovered() {
@@ -125,9 +130,6 @@ fn style_dropdown(
                     ));
                     ui.close();
                 }
-            }
-            if course.text_styles.is_empty() {
-                ui.label("No styles yet");
             }
         });
     action
@@ -210,14 +212,26 @@ pub fn show_manage_styles_window(editor: &mut crate::Editor, ctx: &Context) {
         .resizable(true)
         .show_with_footer(ctx, |dialog| {
             dialog.body(|ui| {
-                let styles = &editor.session.course.text_styles;
-                if styles.is_empty() {
-                    ui.label(
-                        "No text styles yet. Select a text box and choose \"New style from selection\".",
-                    );
-                }
-                for named in styles {
+                let course = &editor.session.course;
+                for named in all_text_styles(course) {
                     ui.horizontal(|ui| {
+                        if is_builtin_text_style(&named.id) {
+                            // Built-ins keep their name and cannot be deleted;
+                            // a changed one can go back to its default look.
+                            ui.add_sized([200.0, 20.0], egui::Label::new(&named.name));
+                            let changed = course.text_styles.iter().any(|s| s.id == named.id);
+                            if ui
+                                .add_enabled(changed, egui::Button::new("Reset"))
+                                .on_hover_text("Return this built-in style to its default look")
+                                .on_disabled_hover_text(
+                                    "This built-in style already has its default look",
+                                )
+                                .clicked()
+                            {
+                                actions.push(("text_style.delete", json!({"id": named.id})));
+                            }
+                            return;
+                        }
                         let key = Id::unique(("text_style_name", &named.id));
                         let (name, committed) = buffered_field(ui, key, &named.name, 200.0);
                         if committed && !name.trim().is_empty() && name.trim() != named.name {

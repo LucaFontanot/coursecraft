@@ -8685,10 +8685,12 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             #[cfg(test)]
             crate::guard_counters::note_canvas_compose();
             let mut local_theme = None;
+            let mut local_style = None;
             let ov = build_hover_override(
                 &editor.session.course,
                 active_hover.as_ref(),
                 &mut local_theme,
+                &mut local_style,
             );
             let mut composed = coursecraft_render::compose_authoring_layers_with_override(
                 &editor.session.course,
@@ -9038,10 +9040,12 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             playhead_ms,
         };
         let mut local_paint_theme = None;
+        let mut local_paint_style = None;
         let paint_ov = build_hover_override(
             &editor.session.course,
             active_hover.as_ref(),
             &mut local_paint_theme,
+            &mut local_paint_style,
         );
         let theme = paint_ov.theme.or(Some(&editor.session.course.theme));
         let slide_bg = editor
@@ -9720,6 +9724,7 @@ fn build_hover_override<'a>(
     course: &'a coursecraft_course::Course,
     target: Option<&'a crate::hover_preview::HoverTarget>,
     local_theme: &'a mut Option<coursecraft_course::Theme>,
+    local_style: &'a mut Option<coursecraft_course::NamedTextStyle>,
 ) -> coursecraft_render::AuthoringPreviewOverride<'a> {
     use crate::hover_preview::HoverTarget;
     let mut ov = coursecraft_render::AuthoringPreviewOverride::default();
@@ -9738,7 +9743,8 @@ fn build_hover_override<'a>(
             ov.theme = local_theme.as_ref();
         }
         HoverTarget::TextStyle { style_id, objects } => {
-            if let Some(style) = course.text_styles.iter().find(|s| &s.id == style_id) {
+            *local_style = coursecraft_course::text_style_by_id(course, style_id);
+            if let Some(style) = local_style.as_ref() {
                 ov.text_style = Some((style, objects.as_slice()));
             }
         }
