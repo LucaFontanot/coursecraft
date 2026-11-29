@@ -153,6 +153,7 @@ pub(crate) fn convert<'a>(
     fonts: &'a Fonts,
 ) -> Value {
     let mut scx = SlideCx::new(slide_no, palette, fonts);
+    scx.present = guids_in(root);
     if let Some((_, layout)) = parts {
         scx.placeholders = placeholders_of(layout);
     }
@@ -235,6 +236,7 @@ pub(crate) fn convert<'a>(
     }
     let info = SlideInfo {
         layer_ids: &layer_ids,
+        slide_g: guid(root, "g"),
         has_question: question.is_some(),
         choices: &choices,
     };
@@ -458,4 +460,22 @@ fn alias_feedback_layers(scx: &mut SlideCx<'_>, root: &Item, layers: &[&Item], i
             scx.ids.insert(g.to_string(), id.clone());
         }
     }
+}
+
+/// Every `@g` in `root`'s tree (at most 100 000 elements visited).
+fn guids_in(root: &Item) -> HashSet<String> {
+    let mut out = HashSet::new();
+    let mut stack = vec![root];
+    let mut visited = 0usize;
+    while let Some(el) = stack.pop() {
+        visited += 1;
+        if visited > 100_000 {
+            break;
+        }
+        if let Some(g) = guid(el, "g") {
+            out.insert(g.to_string());
+        }
+        stack.extend(el.elements());
+    }
+    out
 }

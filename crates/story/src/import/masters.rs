@@ -246,6 +246,7 @@ pub(crate) fn convert(
         .collect();
     let info = SlideInfo {
         layer_ids: &[],
+        slide_g: None,
         has_question: false,
         choices: &HashMap::new(),
     };

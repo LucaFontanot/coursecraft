@@ -161,9 +161,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@action` = `adjustVar` | 658 (16) | with `<other>@varG` | Change variable `other@varG` by `other@op` → `set_variable` | ✅ | mapped |
 | `@action` = `showSubSlide` | 625 (19) | with `<sldLayer>@showG` | Show layer `sldLayer@showG` → `show_layer` | ✅ | mapped |
 | `@action` = `hideSubSlide` | 490 (11) | with `<sldLayer>@hideG`, `<shape>@setstateop` | Hide layer `sldLayer@hideG`, or the owner's layer → `hide_layer` | ✅ | mapped |
-| `@action` = `ResumeTimeline` | 427 (3) | with `<other>@resumeG` | Resume the timeline → `resume_timeline` | ✅ | mapped |
+| `@action` = `ResumeTimeline` | 427 (3) | with `<other>@resumeG` | Resume the timeline `other@resumeG` names → `resume_timeline` | ✅ | mapped |
 | `@action` = `submitInteraction` | 270 (10) | with `<interaction>@submitG` | Submit the slide's question → `submit_question`; reported when the question was not converted | ✅ | mapped |
-| `@action` = `PauseTimeline` | 124 (4) | with `<other>@pauseG` | Pause the timeline → `pause_timeline` | ✅ | mapped |
+| `@action` = `PauseTimeline` | 124 (4) | with `<other>@pauseG` | Pause the timeline `other@pauseG` names → `pause_timeline` | ✅ | mapped |
 | `@action` = `SeekTimeline` | 44 (2) | with `<SeekTimeline>@target`, `<other>@varChangeG` | Jump the timeline to a time or cue point (`SeekTimeline`) | 🟡 | reported |
 | `@action` = `pauseMedia` | 40 (4) | with `<audio>@pauseG` | Pause that media → `pause_media` | ✅ | mapped |
 | `@action` = `restartProject` | 20 (7) |  | Restart the course | 🟡 | reported |
@@ -186,7 +186,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@event` = `OnEnd` | 133 (8) |  | Timeline ends → `timeline_ends` | ✅ | mapped |
 | `@event` = `OnDrop` | 97 (3) | with `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Drag item dropped on a target (`shape` drop lists) → one `dropped_on` per target | ✅ | mapped |
 | `@event` = `OnMediaComplete` | 85 (5) | with `<audio>@playG`, `<video>@playG` | Owner media ends → `media_ends` | ✅ | mapped |
-| `@event` = `OnStateChange` | 81 (5) | with `<shape>@stateName`, `<shape>@setstateop`, `<shape>@setStateG`, `<shape>@setStateName` | The objects in `<shape>›stateLst` (else the owner) change state → `state_changes`, one trigger per object (an importer-made group is watched through the group); a question's choices becoming Selected → `choice_selected` | ✅ | mapped |
+| `@event` = `OnStateChange` | 81 (5) | with `<shape>@stateName`, `<shape>@setstateop`, `<shape>@setStateG`, `<shape>@setStateName` | The objects in `<shape>›stateLst` (else the owner) change state → `state_changes`, one trigger per object (an importer-made group is watched through the group; a GUID absent from the slide, a deleted object, is left out); a question's choices becoming Selected → `choice_selected` | ✅ | mapped |
 | `@event` = `OnAnimationComplete` | 62 (5) | with `<other>@animationG`, `<other>@cuePoint`, `<sldLayer>@showG` | Owner's animation `other@animationG` completes → `animation_completes` | ✅ | mapped |
 | `@event` = `OnIntersect` | 28 (2) | with `<sldLayer>@showG` | Object starts to overlap another (`intersectLst`) | 🟡 | reported |
 | `@event` = `OnMouseHover` | 26 (2) | with `<shape>@setStateG`, `<shape>@setStateName` | Pointer enters the owner → `hover_start` | ✅ | mapped |
@@ -309,11 +309,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@op` = `minus` | 4 (3) | with `@varG`, `@var1G`, `<browserOptions>`, `<browserOptions>@action`, `<browserOptions>@ctrls` | Subtract | ✅ | mapped |
 | `@op` = `div` | 1 (1) | with `<browserOptions>`, `<browserOptions>@action`, `<browserOptions>@ctrls`, `<browserOptions>@wndSz`, `@cuePoint` | Divide | 🟡 | mapped |
 | `@open` | 9539 (29) | empty, path | URL or file opened by `jumpToFileUrl` | ✅ | mapped |
-| `@pauseG` | 133 (3) | guid | Target of `PauseTimeline` | 🟡 | ignored |
+| `@pauseG` | 133 (3) | guid | Target of `PauseTimeline`: the slide's own GUID → `timeline: "slide"`, a layer's → `timeline: {"layer": id}`, anything else → the owner's timeline | ✅ | mapped |
 | `@positiveCompletion` | 9349 (27) | bool | Completion kind for `CompleteCourse` | ❓ | ignored |
 | `@randomMax` | 9349 (27) | int [0.0 … 20.0] | Highest random number | 🟡 | ignored |
 | `@randomMin` | 9349 (27) | int [0.0 … 9.0] | Lowest random number | 🟡 | ignored |
-| `@resumeG` | 492 (4) | guid | Target of `ResumeTimeline` | 🟡 | ignored |
+| `@resumeG` | 492 (4) | guid | Target of `ResumeTimeline`, read as `@pauseG` | ✅ | mapped |
 | `@time` | 9539 (29) | duration | Time of `OnTimelineEvent`; also tells an immediate `OnStart` move | ✅ | mapped |
 | `@useRandom` | 9349 (27) | bool | Assign a random number between `@randomMin` and `@randomMax` | 🟡 | ignored |
 | `@useVar` | 9539 (29) | bool | Take the value from a variable instead of a literal | ✅ | mapped |

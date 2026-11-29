@@ -2037,7 +2037,7 @@ fn question_delete_removes_submit_furniture_for_every_kind_and_undo_restores_it(
         );
         assert!(
             slide.triggers.iter().any(|t| {
-                t.action == Action::PauseTimeline
+                t.action == Action::PauseTimeline { timeline: None }
                     && t.when
                         == Event::Click {
                             object: "keep".to_owned(),
@@ -2106,7 +2106,7 @@ fn question_delete_keeps_a_submit_button_that_still_has_another_trigger() {
     );
     assert!(
         slide.triggers.iter().any(|t| {
-            t.action == Action::PauseTimeline
+            t.action == Action::PauseTimeline { timeline: None }
                 && t.when
                     == Event::Click {
                         object: submit_button.clone(),

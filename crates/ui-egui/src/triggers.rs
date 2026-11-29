@@ -246,6 +246,17 @@ pub fn media_object_label(slide: &Slide, obj_id: &str) -> String {
 }
 
 /// Display name for a media object, including the reserved background track.
+/// "timeline", "slide timeline" or "timeline of layer <name>".
+fn timeline_name(slide: &Slide, timeline: &Option<coursecraft_course::TimelineTarget>) -> String {
+    match timeline {
+        None => "timeline".to_owned(),
+        Some(coursecraft_course::TimelineTarget::Slide) => "slide timeline".to_owned(),
+        Some(coursecraft_course::TimelineTarget::Layer(id)) => {
+            format!("timeline of layer {}", layer_name(slide, id))
+        }
+    }
+}
+
 fn media_object_name(slide: &Slide, obj_id: &str) -> String {
     if obj_id == BACKGROUND_AUDIO_ID {
         "background audio".to_owned()
@@ -359,8 +370,10 @@ pub fn describe_action(action: &Action, slide: &Slide) -> String {
             format!("Pause media {}", media_object_name(slide, object))
         }
         Action::StopMedia { object } => format!("Stop media {}", media_object_name(slide, object)),
-        Action::PauseTimeline => "Pause timeline".to_owned(),
-        Action::ResumeTimeline => "Resume timeline".to_owned(),
+        Action::PauseTimeline { timeline } => format!("Pause {}", timeline_name(slide, timeline)),
+        Action::ResumeTimeline { timeline } => {
+            format!("Resume {}", timeline_name(slide, timeline))
+        }
         Action::SubmitQuestion => "Submit question".to_owned(),
         Action::SubmitResults => "Submit results".to_owned(),
         Action::RetryQuiz => "Retry quiz".to_owned(),
@@ -1102,6 +1115,8 @@ pub struct TriggerFormState {
     pub set_var_val_num: f64,
     pub set_var_val_text: String,
     pub media_object: String,
+    /// The timeline a pause or resume names; kept as loaded (no control yet).
+    pub timeline_target: Option<coursecraft_course::TimelineTarget>,
     pub complete_status: CompletionStatus,
     pub open_url: String,
     pub move_path_object: String,
@@ -1213,6 +1228,7 @@ impl TriggerFormState {
             set_var_val_num: 0.0,
             set_var_val_text: String::new(),
             media_object: first_media_object_id(slide, course).unwrap_or_default(),
+            timeline_target: None,
             complete_status: CompletionStatus::Completed,
             open_url: String::new(),
             move_path_object: first_obj_id.clone(),
@@ -1344,8 +1360,14 @@ impl TriggerFormState {
                 s.action_tag = ActionTag::StopMedia;
                 s.media_object = object.clone();
             }
-            Action::PauseTimeline => s.action_tag = ActionTag::PauseTimeline,
-            Action::ResumeTimeline => s.action_tag = ActionTag::ResumeTimeline,
+            Action::PauseTimeline { timeline } => {
+                s.action_tag = ActionTag::PauseTimeline;
+                s.timeline_target = timeline.clone();
+            }
+            Action::ResumeTimeline { timeline } => {
+                s.action_tag = ActionTag::ResumeTimeline;
+                s.timeline_target = timeline.clone();
+            }
             Action::SubmitQuestion => s.action_tag = ActionTag::SubmitQuestion,
             Action::SubmitResults => s.action_tag = ActionTag::SubmitResults,
             Action::RetryQuiz => s.action_tag = ActionTag::RetryQuiz,
@@ -1579,8 +1601,12 @@ impl TriggerFormState {
             ActionTag::StopMedia => Action::StopMedia {
                 object: self.media_object.clone(),
             },
-            ActionTag::PauseTimeline => Action::PauseTimeline,
-            ActionTag::ResumeTimeline => Action::ResumeTimeline,
+            ActionTag::PauseTimeline => Action::PauseTimeline {
+                timeline: self.timeline_target.clone(),
+            },
+            ActionTag::ResumeTimeline => Action::ResumeTimeline {
+                timeline: self.timeline_target.clone(),
+            },
             ActionTag::SubmitQuestion => Action::SubmitQuestion,
             ActionTag::SubmitResults => Action::SubmitResults,
             ActionTag::RetryQuiz => Action::RetryQuiz,

@@ -26,6 +26,8 @@ const MAX_JS_BYTES: usize = 64 * 1024;
 pub(crate) struct SlideInfo<'a> {
     /// CourseCraft layer ids in order, so `layer: Some(i)` names `layer_ids[i]`.
     pub(crate) layer_ids: &'a [String],
+    /// The slide's own GUID, which a timeline action names for the base timeline.
+    pub(crate) slide_g: Option<&'a str>,
     pub(crate) has_question: bool,
     /// The question's choice ids by the GUID of each choice's `radio`.
     pub(crate) choices: &'a HashMap<String, String>,
@@ -136,6 +138,25 @@ fn scene_target(data: &Data) -> Option<&str> {
 /// `slide@jumpG`: the slide a jump names.
 fn jump_target(data: &Data) -> Option<&str> {
     data.first::<Slide>().and_then(|s| g(&s.jump_g))
+}
+
+/// A pause or resume of the timeline `other@pauseG` / `other@resumeG` names: the slide's
+/// own GUID is the base timeline, a layer's GUID that layer's. Anything else (unset, or
+/// something not imported) leaves the trigger owner's timeline.
+fn timeline_action(
+    tag: &str,
+    target: Option<&str>,
+    scx: &SlideCx<'_>,
+    info: &SlideInfo<'_>,
+) -> Value {
+    let layer = target
+        .and_then(|t| scx.ids.get(t))
+        .filter(|id| info.layer_ids.contains(id));
+    match (target, layer) {
+        (_, Some(layer)) => json!({ "action": tag, "timeline": { "layer": layer } }),
+        (Some(t), None) if Some(t) == info.slide_g => json!({ "action": tag, "timeline": "slide" }),
+        _ => json!({ "action": tag }),
+    }
 }
 
 fn layer_field(info: &SlideInfo<'_>, p: &PendingTrigger<'_>) -> Option<String> {
@@ -303,10 +324,18 @@ fn state_change_events(
         objects.push(owner(p, event)?);
     }
     for g in &watched {
+        // A GUID found nowhere on the slide names an object deleted from it: the
+        // player has nothing to watch there, so the rest of the list decides.
+        if !scx.ids.contains_key(g) && !scx.present.is_empty() && !scx.present.contains(g) {
+            continue;
+        }
         let id = object_ref(scx, Some(g.as_str()), "event OnStateChange")?;
         if !objects.contains(&id) {
             objects.push(id);
         }
+    }
+    if objects.is_empty() {
+        return skip("event OnStateChange on an object that was not imported");
     }
     let event_of = |object: &str| {
         let target = scx.group_of.get(object).map_or(object, String::as_str);
@@ -496,8 +525,18 @@ fn action_json(
             let obj = object_ref(scx, media_target(data, "stopG"), "media action")?;
             json!({ "action": "stop_media", "object": obj })
         }
-        DataAction::PauseTimeline => json!({ "action": "pause_timeline" }),
-        DataAction::ResumeTimeline => json!({ "action": "resume_timeline" }),
+        DataAction::PauseTimeline => timeline_action(
+            "pause_timeline",
+            other.and_then(|o| g(&o.pause_g)),
+            scx,
+            info,
+        ),
+        DataAction::ResumeTimeline => timeline_action(
+            "resume_timeline",
+            other.and_then(|o| g(&o.resume_g)),
+            scx,
+            info,
+        ),
         DataAction::SubmitInteraction if info.has_question => {
             json!({ "action": "submit_question" })
         }

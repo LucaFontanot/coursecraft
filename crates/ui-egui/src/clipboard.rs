@@ -246,8 +246,8 @@ fn action_refs_only_copied(action: &Action, copied: &BTreeSet<String>) -> bool {
         | Action::ShowLayer { .. }
         | Action::HideLayer { .. }
         | Action::SetVariable { .. }
-        | Action::PauseTimeline
-        | Action::ResumeTimeline
+        | Action::PauseTimeline { .. }
+        | Action::ResumeTimeline { .. }
         | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz

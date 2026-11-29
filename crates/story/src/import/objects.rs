@@ -72,6 +72,9 @@ pub(crate) struct SlideCx<'a> {
     pub(crate) fonts: &'a Fonts,
     /// Source GUID → CourseCraft id, for objects, layers and groups on this slide.
     pub(crate) ids: HashMap<String, String>,
+    /// Every `@g` in the slide's document, imported or not. Empty when unknown (a master):
+    /// a trigger reference outside it names something deleted from the slide.
+    pub(crate) present: HashSet<String>,
     /// Source motion-path GUID → (object id, path id).
     pub(crate) paths: HashMap<String, (String, String)>,
     /// Object id → its state names as CourseCraft stores them.
@@ -111,6 +114,7 @@ impl<'a> SlideCx<'a> {
             palette,
             fonts,
             ids: HashMap::new(),
+            present: HashSet::new(),
             paths: HashMap::new(),
             states: HashMap::new(),
             input_vars: HashMap::new(),
@@ -337,7 +341,14 @@ fn state_icons(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, obj: &mut Val
             .take(32)
             .find(|s| state_name(s.attr("name").unwrap_or_default()) == name)
             .and_then(|s| s.child("shapeLst"))
-            .map(|l| l.elements().take(16).collect::<Vec<_>>())
+            // A group in a state only binds its members, which are listed beside it, and
+            // states store it in different places: leaving it out lines the shapes up.
+            .map(|l| {
+                l.elements()
+                    .filter(|e| e.local() != "group")
+                    .take(16)
+                    .collect::<Vec<_>>()
+            })
     };
     let Some(normal) = shapes_of("normal").filter(|n| n.len() > 1) else {
         return Vec::new();

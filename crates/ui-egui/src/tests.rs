@@ -2933,8 +2933,8 @@ fn describe_covers_all_action_and_event_variants() {
             },
             "Stop media btn-start",
         ),
-        (Action::PauseTimeline, "Pause timeline"),
-        (Action::ResumeTimeline, "Resume timeline"),
+        (Action::PauseTimeline { timeline: None }, "Pause timeline"),
+        (Action::ResumeTimeline { timeline: None }, "Resume timeline"),
         (Action::SubmitQuestion, "Submit question"),
         (Action::SubmitResults, "Submit results"),
         (
@@ -3107,7 +3107,7 @@ fn describe_covers_all_action_and_event_variants() {
 
     for (ev, expected_when) in events {
         let trig = Trigger {
-            action: Action::PauseTimeline,
+            action: Action::PauseTimeline { timeline: None },
             when: ev,
             condition: None,
             disabled: false,
@@ -20790,7 +20790,7 @@ fn setup_gb_13_group_slide(
         when: coursecraft_course::Event::Click {
             object: label_id.clone(),
         },
-        action: coursecraft_course::Action::PauseTimeline,
+        action: coursecraft_course::Action::PauseTimeline { timeline: None },
         condition: None,
         disabled: false,
     };

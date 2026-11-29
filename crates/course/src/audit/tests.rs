@@ -212,7 +212,7 @@ fn question(kind: QuestionKind, prompt: &str, choices: Vec<Choice>) -> Question 
 
 fn click_trigger(id: &str) -> Trigger {
     Trigger {
-        action: Action::PauseTimeline,
+        action: Action::PauseTimeline { timeline: None },
         when: Event::Click {
             object: id.to_owned(),
         },

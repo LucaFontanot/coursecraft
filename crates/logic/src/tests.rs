@@ -2239,7 +2239,7 @@ fn player_resume_keeps_an_author_base_pause_held() {
                 when: Event::Click {
                     object: "btn_next".into(),
                 },
-                action: Action::PauseTimeline,
+                action: Action::PauseTimeline { timeline: None },
                 condition: None,
                 disabled: false,
             },
@@ -2778,7 +2778,7 @@ fn builtins_elapsed_ms_ticking_and_paused() {
     let mut c = course();
     // Add pause_timeline trigger to intro slide
     c.scenes[0].slides[0].triggers.push(Trigger {
-        action: Action::PauseTimeline,
+        action: Action::PauseTimeline { timeline: None },
         when: Event::Click {
             object: "title".into(),
         },
@@ -3407,7 +3407,7 @@ fn motion_path_pausing_and_timeline_end_and_reset() {
             }
     });
     s_mut.triggers.push(Trigger {
-        action: Action::PauseTimeline,
+        action: Action::PauseTimeline { timeline: None },
         when: Event::Click {
             object: "btn-about".into(),
         },
@@ -3415,7 +3415,7 @@ fn motion_path_pausing_and_timeline_end_and_reset() {
         disabled: false,
     });
     s_mut.triggers.push(Trigger {
-        action: Action::ResumeTimeline,
+        action: Action::ResumeTimeline { timeline: None },
         when: Event::HoverStart {
             object: "title".into(),
         },
@@ -14940,4 +14940,88 @@ fn m50_s4_quiz_passing_percent_tracks_course_quiz_setting() {
         player_with_quiz.display_text("Passing score: %Quiz.PassingPercent%%"),
         "Passing score: 85%"
     );
+}
+
+/// A video slide that pauses at 250 ms under a layer whose button resumes the slide.
+fn layer_resumes_slide_course(resume: serde_json::Value) -> Course {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "c",
+        "title": "Layer resumes slide",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+            "id": "s1",
+            "title": "Video",
+            "duration_ms": 5000,
+            "objects": [{
+                "id": "vid",
+                "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0 },
+                "timing": { "start_ms": 0 }
+            }],
+            "layers": [{
+                "id": "intro",
+                "name": "Intro",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "go",
+                    "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0 },
+                    "timing": { "start_ms": 0 }
+                }],
+                "triggers": [
+                    { "when": { "event": "click", "object": "go" }, "action": resume },
+                    { "when": { "event": "click", "object": "go" }, "action": { "action": "hide_layer" } }
+                ]
+            }],
+            "triggers": [
+                { "when": { "event": "timeline_starts" }, "action": { "action": "show_layer", "layer": "intro" } },
+                { "when": { "event": "timeline_reaches", "ms": 250 }, "action": { "action": "pause_timeline" } }
+            ]
+        }]}]
+    });
+    Course::from_json(&json.to_string()).expect("course")
+}
+
+#[test]
+fn a_layer_button_can_resume_the_slide_timeline_and_its_video() {
+    let c = layer_resumes_slide_course(
+        serde_json::json!({ "action": "resume_timeline", "timeline": "slide" }),
+    );
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 500 });
+    assert!(p.state().base.paused, "the slide holds at 250 ms");
+    let out = p.handle(&click("go"));
+    assert!(!p.state().base.paused, "the slide runs again");
+    assert!(out.contains(&Effect::TimelineResumed { layer: None }));
+    assert!(out.contains(&Effect::Media {
+        object: "vid".into(),
+        op: MediaOp::Play
+    }));
+}
+
+#[test]
+fn a_resume_without_a_target_on_a_layer_leaves_the_slide_held() {
+    let c = layer_resumes_slide_course(serde_json::json!({ "action": "resume_timeline" }));
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 500 });
+    p.handle(&click("go"));
+    assert!(
+        p.state().base.paused,
+        "the layer's own timeline was not paused"
+    );
+}
+
+#[test]
+fn a_timeline_action_can_name_a_layer() {
+    let c = layer_resumes_slide_course(
+        serde_json::json!({ "action": "pause_timeline", "timeline": { "layer": "intro" } }),
+    );
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    let out = p.handle(&click("go"));
+    assert!(out.contains(&Effect::TimelinePaused {
+        layer: Some("intro".into())
+    }));
 }

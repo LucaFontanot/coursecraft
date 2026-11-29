@@ -1858,3 +1858,115 @@ fn gallery_variants_of_scheme_colours_are_decoded() {
     };
     assert_eq!(fill.0, "#BFBFBF", "white, darker 25%");
 }
+
+#[test]
+fn a_timeline_action_keeps_the_timeline_it_names() {
+    use coursecraft_course::{Action, TimelineTarget};
+    let button = |g: &str, act: &str, attr: &str, target: &str| {
+        format!(
+            r#"<roundRect g="{g}" name="Button"><loc l="0" t="0" r="100" b="40" /><trigLst><trig type="user"><data event="OnClick" action="{act}"><other {attr}="{target}" /></data></trig></trigLst></roundRect>"#
+        )
+    };
+    let layers = format!(
+        r#"<sldLayerLst><sldLayer g="la" name="Popup"><shapeLst>{}{}{}</shapeLst></sldLayer></sldLayerLst>"#,
+        button("b1", "ResumeTimeline", "resumeG", SLIDE_A),
+        button("b2", "PauseTimeline", "pauseG", "la"),
+        button(
+            "b3",
+            "ResumeTimeline",
+            "resumeG",
+            "00000000-0000-0000-0000-000000000000"
+        ),
+    );
+    let imported = import_story(&one_slide(&layers, ""), "T").unwrap();
+    let layer = &imported.course.scenes[0].slides[0].layers[0];
+    let actions: Vec<&Action> = layer.triggers.iter().map(|t| &t.action).collect();
+    assert_eq!(
+        actions,
+        [
+            &Action::ResumeTimeline {
+                timeline: Some(TimelineTarget::Slide)
+            },
+            &Action::PauseTimeline {
+                timeline: Some(TimelineTarget::Layer(layer.id.clone()))
+            },
+            &Action::ResumeTimeline { timeline: None },
+        ]
+    );
+}
+
+#[test]
+fn a_group_inside_a_state_binds_its_icon_shapes_without_a_note() {
+    let copy = |fill: &str| {
+        format!(
+            r#"<snipSingleCorner><loc l="0" t="0" r="200" b="80" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG></snipSingleCorner>"#
+        )
+    };
+    let icon = |g: &str, fill: &str| {
+        format!(
+            r#"<oval name="Icon" parentG="{g}"><loc l="150" t="20" r="190" b="60" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG></oval>"#
+        )
+    };
+    let group = |g: &str| {
+        format!(r#"<group g="{g}" name="Group"><loc l="150" t="20" r="190" b="60" /></group>"#)
+    };
+    // The group is stored after its member in Normal and before it in Hover.
+    let shapes = format!(
+        r#"<snipSingleCorner g="b1" name="Go"><loc l="100" t="500" r="300" b="580" />
+    <bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill></bG>
+    <stateLst>
+      <state name="Normal"><shapeLst>{n}{ni}{ng}</shapeLst></state>
+      <state name="Hover"><shapeLst>{h}{hg}{hi}</shapeLst></state>
+    </stateLst></snipSingleCorner>"#,
+        n = copy("FFFFFF"),
+        ni = icon("gn", "4D4D4D"),
+        ng = group("gn"),
+        h = copy("4D4D4D"),
+        hg = group("gh"),
+        hi = icon("gh", "FFFFFF"),
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    assert!(
+        imported.report.notes.is_empty(),
+        "{:?}",
+        imported.report.notes
+    );
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(s.objects.len(), 2, "the button and its icon");
+    let icon = &s.objects[1];
+    assert_eq!(
+        icon.states
+            .first()
+            .and_then(|st| st.fill.as_ref())
+            .map(|c| c.0.as_str()),
+        Some("#FFFFFF"),
+        "the icon's hover colour lines up with its Normal shape"
+    );
+}
+
+#[test]
+fn a_state_watch_ignores_an_object_deleted_from_the_slide() {
+    let check = |g: &str, top: u32| {
+        format!(
+            r#"<roundRect g="{g}" name="Box"><loc l="100" t="{top}" r="200" b="{}" /><stateLst><state name="Selected"><shapeLst><roundRect><loc l="0" t="0" r="100" b="50" /></roundRect></shapeLst></state></stateLst></roundRect>"#,
+            top + 50
+        )
+    };
+    let shapes = format!(
+        r#"{}{}<roundRect g="next" name="Cover"><loc l="800" t="900" r="1000" b="960" /><trigLst><trig><data enabled="true" event="OnStateChange" action="changeShapeState"><shape setStateG="next" setStateName="Hidden" stateInclude="all" statesNot="are" stateName="Selected"><stateLst><g>c1</g><g>c2</g><g>gone</g></stateLst></shape></data></trig></trigLst></roundRect>"#,
+        check("c1", 300),
+        check("c2", 400)
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    assert!(
+        imported.report.notes.is_empty(),
+        "{:?}",
+        imported.report.notes
+    );
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(
+        s.triggers.len(),
+        2,
+        "one trigger per box still on the slide"
+    );
+}

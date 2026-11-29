@@ -84,7 +84,7 @@ claims more than the code can do, not every mistake.
 | [states.md](states.md) | 7 | 79 | 4 | 2 | 0 | 73 | 0 | 8 | 60 | 11 | 0 |
 | [text.md](text.md) | 24 | 126 | 56 | 0 | 0 | 70 | 0 | 49 | 9 | 68 | 68 |
 | [timeline.md](timeline.md) | 34 | 438 | 136 | 10 | 20 | 233 | 39 | 137 | 220 | 81 | 81 |
-| [triggers.md](triggers.md) | 30 | 269 | 91 | 28 | 20 | 129 | 1 | 123 | 135 | 11 | 1 |
+| [triggers.md](triggers.md) | 30 | 269 | 93 | 28 | 20 | 127 | 1 | 125 | 133 | 11 | 1 |
 | [unsorted.md](unsorted.md) | 16 | 112 | 1 | 0 | 0 | 111 | 0 | 1 | 0 | 111 | 111 |
-| **Total** | 586 | 4833 | 869 | 201 | 42 | 3496 | 225 | 1099 | 1286 | 2448 | 2340 |
+| **Total** | 586 | 4833 | 871 | 201 | 42 | 3494 | 225 | 1101 | 1284 | 2448 | 2340 |
 <!-- /summary -->

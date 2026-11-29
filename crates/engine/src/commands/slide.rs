@@ -7,7 +7,7 @@ use coursecraft_course::{
     DashStyle, Event, Glue, Layer, Link, Object, ObjectKind, Outline, OutlineProblem,
     OutlineQuestion, OutlineSlide, Question, QuestionBank, QuestionKind, QuizSettings, Rect,
     RevisitMode, Scene, SeekMode, ShapeKind, Size, Slide, SlideTarget, TextRun, TextStyle, Theme,
-    Timing, Transition, Trigger, VAlign, Value,
+    TimelineTarget, Timing, Transition, Trigger, VAlign, Value,
 };
 use serde_json::{Value as Json, json};
 
@@ -1883,9 +1883,13 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
                     .as_mut()
                     .is_none_or(|v| remap_value_source(v, r.objects, r.course))
         }
-        Action::PauseTimeline
-        | Action::ResumeTimeline
-        | Action::SubmitQuestion
+        Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
+            match timeline {
+                Some(TimelineTarget::Layer(id)) => remap_layer(id, r),
+                None | Some(TimelineTarget::Slide) => true,
+            }
+        }
+        Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz

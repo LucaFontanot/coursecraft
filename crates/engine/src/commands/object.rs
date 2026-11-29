@@ -821,8 +821,8 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::ShowLayer { .. }
         | Action::HideLayer { .. }
         | Action::SetVariable { .. }
-        | Action::PauseTimeline
-        | Action::ResumeTimeline
+        | Action::PauseTimeline { .. }
+        | Action::ResumeTimeline { .. }
         | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz

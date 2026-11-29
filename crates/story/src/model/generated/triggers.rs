@@ -320,7 +320,7 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         HideSubSlide = "hideSubSlide",
-        /// `ResumeTimeline`: Resume the timeline → `resume_timeline`.
+        /// `ResumeTimeline`: Resume the timeline `other@resumeG` names → `resume_timeline`.
         ///
         /// ✅ Import: mapped.
         ResumeTimeline = "ResumeTimeline",
@@ -328,7 +328,7 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         SubmitInteraction = "submitInteraction",
-        /// `PauseTimeline`: Pause the timeline → `pause_timeline`.
+        /// `PauseTimeline`: Pause the timeline `other@pauseG` names → `pause_timeline`.
         ///
         /// ✅ Import: mapped.
         PauseTimeline = "PauseTimeline",
@@ -418,7 +418,7 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         OnMediaComplete = "OnMediaComplete",
-        /// `OnStateChange`: The objects in `<shape>›stateLst` (else the owner) change state → `state_changes`, one trigger per object (an importer-made group is watched through the group); a question's choices becoming Selected → `choice_selected`.
+        /// `OnStateChange`: The objects in `<shape>›stateLst` (else the owner) change state → `state_changes`, one trigger per object (an importer-made group is watched through the group; a GUID absent from the slide, a deleted object, is left out); a question's choices becoming Selected → `choice_selected`.
         ///
         /// ✅ Import: mapped.
         OnStateChange = "OnStateChange",
@@ -744,9 +744,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: empty, path.
         open: String = "open",
-        /// `@pauseG`: Target of `PauseTimeline`.
+        /// `@pauseG`: Target of `PauseTimeline`: the slide's own GUID → `timeline: "slide"`, a layer's → `timeline: {"layer": id}`, anything else → the owner's timeline.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         pause_g: Guid = "pauseG",
         /// `@positiveCompletion`: Completion kind for `CompleteCourse`.
         ///
@@ -760,9 +760,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: int [0.0 … 9.0].
         random_min: Num = "randomMin",
-        /// `@resumeG`: Target of `ResumeTimeline`.
+        /// `@resumeG`: Target of `ResumeTimeline`, read as `@pauseG`.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         resume_g: Guid = "resumeG",
         /// `@time`: Time of `OnTimelineEvent`; also tells an immediate `OnStart` move.
         ///

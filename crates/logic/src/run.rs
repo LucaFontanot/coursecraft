@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, VecDeque};
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Cue, Event, Layer, Link,
     MAX_CONDITION_DEPTH, ObjectKind, QuestionKind, RevisitMode, Scoring, SeekMode, Slide,
-    SlideTarget, Trigger, Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
+    SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp, clamp_panel_offset,
+    is_valid_link_url,
 };
 
 use crate::{
@@ -1175,9 +1176,22 @@ impl<'c> Player<'c> {
             Action::PauseMedia { object } => self.pause_media(object, out),
             Action::StopMedia { object } => self.stop_media(object, out),
             Action::MoveOnPath { object, path } => self.move_on_path(object, path, out),
-            Action::PauseTimeline | Action::ResumeTimeline => {
-                let paused = matches!(a, Action::PauseTimeline);
-                self.pause(owner, paused, out);
+            Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
+                let paused = matches!(a, Action::PauseTimeline { .. });
+                match timeline {
+                    None => self.pause(owner, paused, out),
+                    Some(TimelineTarget::Slide) => self.pause(None, paused, out),
+                    Some(TimelineTarget::Layer(layer)) => {
+                        if self
+                            .slide()
+                            .is_some_and(|s| s.layers.iter().any(|l| l.id == *layer))
+                        {
+                            self.pause(Some(layer), paused, out);
+                        } else {
+                            warn(out, format!("layer {layer:?} is not on this slide"));
+                        }
+                    }
+                }
             }
             Action::SubmitQuestion => self.grade(q, out),
             Action::SubmitResults => self.results(out),

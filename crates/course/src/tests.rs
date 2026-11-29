@@ -2276,7 +2276,7 @@ fn a_jump_to_a_master_is_a_validation_error() {
 fn a_master_must_not_have_play_time_behaviour_or_media() {
     let mut c = Course::from_json(HELLO).unwrap();
     with_master(&mut c, "m1").triggers.push(Trigger {
-        action: crate::Action::PauseTimeline,
+        action: crate::Action::PauseTimeline { timeline: None },
         when: Event::TimelineStarts { layer: None },
         condition: None,
         disabled: false,
@@ -4873,7 +4873,7 @@ fn variable_source_and_scene_target_validation() {
 
     // 1. Comparing a number variable to a text variable is a warning (not an error).
     c.scenes[0].slides[0].triggers.push(Trigger {
-        action: crate::Action::PauseTimeline,
+        action: crate::Action::PauseTimeline { timeline: None },
         when: Event::TimelineStarts { layer: None },
         condition: Some(crate::Condition::Compare {
             variable: "Score".into(),
@@ -5747,7 +5747,7 @@ fn u04_first_error_matches_validate_across_valid_and_invalid_courses() {
                 when: Event::VariableChanges {
                     variable: "missing_var".into(),
                 },
-                action: crate::Action::PauseTimeline,
+                action: crate::Action::PauseTimeline { timeline: None },
                 condition: None,
                 disabled: false,
             });
@@ -7457,7 +7457,7 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
             when: Event::Click {
                 object: "g-plain-norec".into(),
             },
-            action: crate::Action::PauseTimeline,
+            action: crate::Action::PauseTimeline { timeline: None },
             condition: None,
             disabled: false,
         });
@@ -7481,7 +7481,7 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
                 object: "g-inter".into(),
                 to: Some("missing-event-state".into()),
             },
-            action: crate::Action::PauseTimeline,
+            action: crate::Action::PauseTimeline { timeline: None },
             condition: None,
             disabled: false,
         });
@@ -7707,7 +7707,7 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
             when: Event::HoverStart {
                 object: "g-btn".into(),
             },
-            action: crate::Action::PauseTimeline,
+            action: crate::Action::PauseTimeline { timeline: None },
             condition: None,
             disabled: false,
         },
@@ -7715,7 +7715,7 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
             when: Event::HoverEnd {
                 object: "g-btn".into(),
             },
-            action: crate::Action::ResumeTimeline,
+            action: crate::Action::ResumeTimeline { timeline: None },
             condition: None,
             disabled: false,
         },
@@ -7736,7 +7736,7 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
                 object: "g-btn".into(),
                 to: Some("visited".into()),
             },
-            action: crate::Action::PauseTimeline,
+            action: crate::Action::PauseTimeline { timeline: None },
             condition: None,
             disabled: false,
         },
@@ -8739,4 +8739,34 @@ fn m49_s1_group_frame_and_timing_handle_hostile_bounds() {
     slide.objects.push(o3);
     slide.objects.push(o4);
     assert_eq!(slide.group_frame("g-span", None), None);
+}
+
+#[test]
+fn a_timeline_target_round_trips_and_must_name_a_layer_of_the_slide() {
+    use crate::TimelineTarget;
+    let mut course = Course::from_json(HELLO).expect("hello");
+    let slide = course.slide_mut("s-intro").expect("intro slide");
+    slide.triggers.push(crate::Trigger {
+        when: crate::Event::TimelineStarts { layer: None },
+        action: crate::Action::ResumeTimeline {
+            timeline: Some(TimelineTarget::Slide),
+        },
+        condition: None,
+        disabled: false,
+    });
+    slide.triggers.push(crate::Trigger {
+        when: crate::Event::TimelineStarts { layer: None },
+        action: crate::Action::PauseTimeline {
+            timeline: Some(TimelineTarget::Layer("missing-layer".into())),
+        },
+        condition: None,
+        disabled: false,
+    });
+    let raw = course.to_json().expect("serialize");
+    assert!(raw.contains("\"timeline\": \"slide\""));
+    assert!(raw.contains("\"layer\": \"missing-layer\""));
+    let back = Course::from_json(&raw).expect("round-trip");
+    let errs = errors(&back);
+    assert_eq!(errs.len(), 1, "{errs:?}");
+    assert!(errs[0].contains("missing-layer"));
 }

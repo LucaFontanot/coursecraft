@@ -5053,8 +5053,17 @@ pub enum Action {
         object: String,
         path: String,
     },
-    PauseTimeline,
-    ResumeTimeline,
+    /// Pause a timeline: the trigger owner's (its layer, or the base slide) unless
+    /// `timeline` names another one on the same slide.
+    PauseTimeline {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeline: Option<TimelineTarget>,
+    },
+    /// Resume a timeline, chosen as for [`Action::PauseTimeline { timeline: None }`].
+    ResumeTimeline {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeline: Option<TimelineTarget>,
+    },
     /// Grade the current slide's question.
     SubmitQuestion,
     /// Compute the quiz score and report pass/fail.
@@ -5101,6 +5110,17 @@ pub enum Action {
 
 /// Most bytes a `run_javascript` action may carry (64 KiB).
 pub const MAX_JAVASCRIPT_BYTES: usize = 64 * 1024;
+
+/// The timeline a `pause_timeline` or `resume_timeline` action names: `"slide"` for the
+/// base slide's, or `{"layer": id}` for a layer's on the same slide.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimelineTarget {
+    /// The base slide's timeline, also from a trigger on a layer.
+    Slide,
+    /// A layer's timeline, by id.
+    Layer(String),
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

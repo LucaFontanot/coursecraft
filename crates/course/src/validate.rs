@@ -8,8 +8,8 @@ use serde::Serialize;
 
 use crate::{
     Action, Condition, Course, Event, Group, Layer, Object, ObjectKind, QuestionKind, QuizTracking,
-    SCHEMA_VERSION, Scoring, Slide, SlideTarget, SlidesViewedTracking, StateExtraKind, ValueKind,
-    ValueSource, VarOp,
+    SCHEMA_VERSION, Scoring, Slide, SlideTarget, SlidesViewedTracking, StateExtraKind,
+    TimelineTarget, ValueKind, ValueSource, VarOp,
 };
 
 /// Conditions nested deeper than this are rejected (and the player refuses them).
@@ -4238,8 +4238,12 @@ fn check_action(
             Some(_) => {}
         },
         Action::JumpToSlide { .. }
-        | Action::PauseTimeline
-        | Action::ResumeTimeline
+        | Action::PauseTimeline {
+            timeline: None | Some(TimelineTarget::Slide),
+        }
+        | Action::ResumeTimeline {
+            timeline: None | Some(TimelineTarget::Slide),
+        }
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz
@@ -4256,6 +4260,12 @@ fn check_action(
             }
         }
         Action::ShowLayer { layer } => check_layer_ref(cx, slide, layer),
+        Action::PauseTimeline {
+            timeline: Some(TimelineTarget::Layer(l)),
+        }
+        | Action::ResumeTimeline {
+            timeline: Some(TimelineTarget::Layer(l)),
+        } => check_layer_ref(cx, slide, l),
         Action::HideLayer { layer: Some(l) } => check_layer_ref(cx, slide, l),
         Action::HideLayer { layer: None } => {
             if owner.is_none() {
