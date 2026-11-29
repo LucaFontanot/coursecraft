@@ -2909,20 +2909,27 @@ impl<'a> coursecraft_control::ControlHost for EditorHostAdapter<'a> {
         } else if is_project_folder {
             // Keep the record when saving over the folder that is already open.
             let same = self.project.path.as_deref() == Some(target.as_path());
-            let mut record = self
-                .project
-                .folder
-                .take()
-                .filter(|_| same)
-                .unwrap_or_default();
-            let result = files::save_folder_to_arc(
-                &target,
-                &self.editor.session.course,
-                &media,
-                &mut record,
-            );
-            self.project.folder = Some(record);
-            result.map_err(coursecraft_control::HostError::Engine)?;
+            if same {
+                let mut record = self.project.folder.take().unwrap_or_default();
+                let result = files::save_folder_to_arc(
+                    &target,
+                    &self.editor.session.course,
+                    &media,
+                    &mut record,
+                );
+                self.project.folder = Some(record);
+                result.map_err(coursecraft_control::HostError::Engine)?;
+            } else {
+                let mut record = coursecraft_format::FolderRecord::default();
+                files::save_folder_to_arc(
+                    &target,
+                    &self.editor.session.course,
+                    &media,
+                    &mut record,
+                )
+                .map_err(coursecraft_control::HostError::Engine)?;
+                self.project.folder = Some(record);
+            }
         } else {
             let json = self
                 .editor

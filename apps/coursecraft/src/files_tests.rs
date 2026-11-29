@@ -1006,6 +1006,46 @@ fn m52_b06_editor_host_adapter_save_to_normal_folder_keeps_media() {
 }
 
 #[test]
+fn m52_b06_failed_folder_save_preserves_open_project_folder_state() {
+    use coursecraft_control::ControlHost;
+
+    let dir = scratch_dir("m52-b06-failed-folder-save");
+    let src_ccraft = dir.join("source.ccraft");
+    save_to(&src_ccraft, &course_titled("B06 Fail"), &[]).expect("save source ccraft");
+    let blocking_file = dir.join("not-a-folder");
+    std::fs::write(&blocking_file, b"plain file").expect("write blocking file");
+
+    let mut app = crate::EditorApp::new_desktop(course_titled("Blank"), None);
+    let mut adapter = crate::EditorHostAdapter {
+        editor: &mut app.editor,
+        project: &mut app.project,
+        config_dir: app.config_dir.as_deref(),
+        prefs: &mut app.prefs,
+        save_epoch: &app.save_epoch,
+    };
+    ControlHost::open(&mut adapter, &src_ccraft, true).expect("open source ccraft");
+    assert!(app.project.folder.is_none());
+
+    let mut adapter = crate::EditorHostAdapter {
+        editor: &mut app.editor,
+        project: &mut app.project,
+        config_dir: app.config_dir.as_deref(),
+        prefs: &mut app.prefs,
+        save_epoch: &app.save_epoch,
+    };
+    let err = ControlHost::save(&mut adapter, Some(&blocking_file));
+    assert!(
+        err.is_err(),
+        "saving a folder over a regular file must fail"
+    );
+    assert!(
+        app.project.folder.is_none(),
+        "failed folder save to a new target must not turn an open .ccraft into a folder"
+    );
+    assert_eq!(app.project.path.as_deref(), Some(src_ccraft.as_path()));
+}
+
+#[test]
 fn m52_b06_editor_host_adapter_save_to_json_file_writes_sibling_media() {
     use coursecraft_control::ControlHost;
 
