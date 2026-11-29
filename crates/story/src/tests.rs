@@ -1271,3 +1271,134 @@ fn state_icons_join_their_object_and_hover_text_changes_colour() {
     let style = hover.text_style.as_ref().expect("the label turns white");
     assert_eq!(style.color.0, "#FFFFFF");
 }
+
+#[test]
+fn check_boxes_import_with_their_box_and_unlock_when_all_are_selected() {
+    use coursecraft_course::{ShapeKind, StateExtraKind};
+    let text = |words: &str| {
+        esc(&format!(
+            r#"<Document><Content><Block><Span Text="{words}" /></Block></Content></Document>"#
+        ))
+    };
+    let check = |g: &str, top: u32, words: &str| {
+        let copy = format!(
+            r#"<checkBox><loc l="0" t="0" r="600" b="70" /><bG><noFill /><noLine /></bG><text>{}</text><bounds l="72" t="17" r="580" b="53" /><btnBg><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill><solidLine><clr><srgbClr val="111111" /></clr></solidLine><lineStyle w="2" /><foreClr><srgbClr val="222222" /></foreClr></btnBg></checkBox>"#,
+            text(words)
+        );
+        format!(
+            r#"<checkBox g="{g}" name="Check Box"><loc l="100" t="{top}" r="700" b="{}" /><bounds l="72" t="17" r="580" b="97" /><stateLst><checkShapeState name="Normal"><shapeLst>{copy}</shapeLst></checkShapeState><checkShapeState name="Selected"><shapeLst>{copy}</shapeLst></checkShapeState></stateLst></checkBox>"#,
+            top + 70
+        )
+    };
+    let shapes = format!(
+        r#"{}{}<roundRect g="next" name="Cover"><loc l="800" t="900" r="1000" b="960" /><trigLst><trig><data enabled="true" event="OnStateChange" action="changeShapeState"><shape setStateG="next" setStateName="Hidden" stateInclude="all" statesNot="are" stateName="Selected"><stateLst><g>c1</g><g>c2</g></stateLst></shape></data></trig></trigLst></roundRect>"#,
+        check("c1", 300, "First"),
+        check("c2", 400, "Second")
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(s.objects.len(), 5, "two labels, two boxes and the cover");
+    let (label, b) = (&s.objects[0], &s.objects[1]);
+    let ObjectKind::Shape { fill, text, .. } = &label.kind else {
+        panic!("a shape")
+    };
+    assert_eq!(fill.0, "#00000000", "the label is clear");
+    let insets = text
+        .as_ref()
+        .and_then(|t| t.style.insets)
+        .expect("the copy's text bounds");
+    assert_eq!((insets.left, insets.top, insets.bottom), (72.0, 17.0, 17.0));
+    assert!(label.states.iter().any(|st| st.name == "selected"));
+    let group = label.group.as_deref().expect("grouped");
+    assert_eq!(b.group.as_deref(), Some(group));
+    let ObjectKind::Shape { fill, outline, .. } = &b.kind else {
+        panic!("the box is a shape")
+    };
+    assert_eq!(fill.0, "#FFFFFF");
+    assert_eq!(
+        outline.as_ref().map(|o| o.color.0.as_str()),
+        Some("#111111")
+    );
+    assert_eq!(b.frame.w, b.frame.h, "square");
+    assert!(
+        (b.frame.y + b.frame.h / 2.0 - 335.0).abs() < 0.01,
+        "centred on the label"
+    );
+    let selected = &b.states[0];
+    assert_eq!(selected.name, "selected");
+    assert!(matches!(
+        &selected.extras[0].kind,
+        StateExtraKind::Shape { shape: ShapeKind::CheckMark, fill, .. } if fill.0 == "#222222"
+    ));
+
+    let cover = &s.objects[4];
+    assert_eq!(s.triggers.len(), 2, "one trigger per watched check box");
+    for t in &s.triggers {
+        let Event::StateChanges { object, to } = &t.when else {
+            panic!("a state change")
+        };
+        assert!(
+            s.groups.iter().any(|g| &g.id == object),
+            "watched through its group"
+        );
+        assert_eq!(to.as_deref(), Some("selected"));
+        let Some(Condition::ObjectState {
+            object: other,
+            state,
+            is: true,
+        }) = &t.condition
+        else {
+            panic!("the other box must be selected already: {:?}", t.condition)
+        };
+        assert_eq!(state, "selected");
+        assert!(
+            s.objects
+                .iter()
+                .any(|o| &o.id == other && o.group.as_deref() != Some(object))
+        );
+        assert!(
+            matches!(&t.action, Action::ChangeState { object, state } if *object == cover.id && state == "hidden")
+        );
+    }
+}
+
+#[test]
+fn rotated_shadows_paragraph_ends_and_line_rules_import() {
+    let body = esc(
+        r#"<Document><Content><Block><Style LineSpacingRule="Exactly" LineSpacing="10" /><Span Text="One&#xA;"><Style FontSize="10" /></Span></Block><Block><Style LineSpacingRule="Multiple" LineSpacing="23" SpacingBefore="3" /><Span Text="Two"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<roundRect g="r" name="Card" rot="180"><loc l="100" t="100" r="500" b="400" /><bG><shdw blur="7" angle="45" dist="10"><preset val="none" mode="offBr" /><clr><srgbClr val="000000" /></clr></shdw></bG></roundRect><textBox g="t" name="Body"><loc l="100" t="500" r="900" b="700" /><text>{body}</text></textBox>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let shadow = s.objects[0].shadow.as_ref().expect("a shadow");
+    assert!(
+        (shadow.offset_x + 7.07).abs() < 0.01 && (shadow.offset_y + 7.07).abs() < 0.01,
+        "turned back so it still falls bottom-right: {shadow:?}"
+    );
+    let ObjectKind::Text {
+        text, paragraphs, ..
+    } = &s.objects[1].kind
+    else {
+        panic!("a text")
+    };
+    assert_eq!(
+        text, "One\nTwo",
+        "a paragraph's closing break draws no extra line"
+    );
+    assert_eq!(paragraphs.len(), 2);
+    assert!(
+        paragraphs[0].line_spacing < 1.0,
+        "an exact line shorter than single"
+    );
+    assert!(
+        (paragraphs[1].line_spacing - 1.15).abs() < 0.001,
+        "23 is 1.15 lines"
+    );
+    assert!(paragraphs[1].space_before > 0.0);
+    assert_eq!(
+        paragraphs[0].space_before, 0.0,
+        "the first paragraph's is ignored"
+    );
+}

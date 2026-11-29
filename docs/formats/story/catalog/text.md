@@ -154,7 +154,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@Justification` = `Justify` | 8 (1) | with `<ListStyle>`, `<ListStyle>@BulletChar`, `<ListStyle>@BulletFont`, `<ListStyle>@Color`, `<ListStyle>@ListType` | Left, Center, Right, Justify | ✅ | mapped |
 | `@LanguageId` | 2623 (27) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@LeadingMargin` | 6900 (28) | float, int [0.0 … 54.0] |  | ❓ | ignored |
-| `@LineSpacing` | 6731 (28) | float, int [10.799999 … 70.4] |  | ❓ | ignored |
+| `@LineSpacing` | 6731 (28) | float, int [10.799999 … 70.4] | Line spacing value: `Multiple` in twentieths of a line (`Single` rows carry 20), `Exactly` / `AtLeast` in points like font sizes → `line_spacing` against the paragraph's font size | 🟡 | mapped |
 | `@LineSpacingRule` | 6935 (28) | token | Line spacing rule → `line_spacing` | ✅ | mapped |
 | `@LineSpacingRule` = `Multiple` | 3618 (28) | with `@LineSpacing`, `@SpacingAfter`, `@SpacingBefore`, `<ListStyle>`, `<ListStyle>@ListType` | Single, 1.5, Double, … | ✅ | mapped |
 | `@LineSpacingRule` = `Exactly` | 2103 (4) | with `@LineSpacing`, `@FirstLineMargin`, `@Justification`, `@LeadingMargin`, `@ListLevel` | Single, 1.5, Double, … | ✅ | mapped |

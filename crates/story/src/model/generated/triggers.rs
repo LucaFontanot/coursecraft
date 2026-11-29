@@ -418,7 +418,7 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         OnMediaComplete = "OnMediaComplete",
-        /// `OnStateChange`: The one object in `<shape>›stateLst` (else the owner) changes state → `state_changes`; a question's choices becoming Selected → `choice_selected`; several other objects are reported.
+        /// `OnStateChange`: The objects in `<shape>›stateLst` (else the owner) change state → `state_changes`, one trigger per object (an importer-made group is watched through the group); a question's choices becoming Selected → `choice_selected`.
         ///
         /// ✅ Import: mapped.
         OnStateChange = "OnStateChange",
@@ -926,13 +926,13 @@ element! {
 token_enum! {
     /// The values of `<shape>`'s `@stateInclude`.
     ShapeStateInclude {
-        /// `all`: All of them.
+        /// `all`: All of them: each trigger also needs the others in the state.
         ///
-        /// 🟡 Import: ignored.
+        /// ✅ Import: mapped.
         All = "all",
-        /// `any`: Any of them.
+        /// `any`: Any of them: one trigger per object.
         ///
-        /// 🟡 Import: ignored.
+        /// ✅ Import: mapped.
         Any = "any",
     }
 }
@@ -972,9 +972,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         setstateop: String = "setstateop",
-        /// `@stateInclude`: Whether all or any listed objects must be in the state.
+        /// `@stateInclude`: Whether all or any listed objects must be in the state: one trigger per object, `all` adding an `object_state` condition on the others.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         state_include: ShapeStateInclude = "stateInclude",
         /// `@stateName`: State watched by `OnStateChange` → `to`; a question's choices becoming Selected → `choice_selected`.
         ///

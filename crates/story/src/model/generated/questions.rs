@@ -202,9 +202,9 @@ element! {
 }
 
 element! {
-    /// `<btnBg>`: ❓ Not studied yet.
+    /// `<btnBg>`: Box a check box or radio button draws: `solidFill` its fill, `solidLine` / `lineStyle@w` its outline, `foreClr` its mark; a stand-alone check box's box is a `shape` of its own.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `checkBox`, `radio`.
     ///

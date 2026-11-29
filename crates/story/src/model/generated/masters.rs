@@ -146,13 +146,13 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: int [0.0 … 0.0].
         l_marg: Num = "lMarg",
-        /// `@lineSp`: Master text styles by level (font, size, spacing, colours)
+        /// `@lineSp`: Line spacing of the style's paragraphs, read like a text document's `LineSpacing` (points as written)
         ///
-        /// 🟡 Import: ignored. Seen as: float, int [20.0 … 29.984385].
+        /// 🟡 Import: mapped. Seen as: float, int [20.0 … 29.984385].
         line_sp: Num = "lineSp",
-        /// `@lsRule`: Master text styles by level (font, size, spacing, colours)
+        /// `@lsRule`: Line spacing rule of the style's paragraphs (`Multiple`, `Exactly`, `Single`)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         ls_rule: BStyleLsRule = "lsRule",
         /// `@spacAft`: Space after, points.
         ///

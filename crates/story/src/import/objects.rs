@@ -78,6 +78,9 @@ pub(crate) struct SlideCx<'a> {
     /// Object id → the time its timeline starts, ms.
     pub(crate) starts: HashMap<String, u32>,
     pub(crate) groups: Vec<Value>,
+    /// Object id → the interactive group the importer joined it to (state icons,
+    /// checkbox boxes): the group holds the state, so triggers watch the group.
+    pub(crate) group_of: HashMap<String, String>,
     pub(crate) pending_paths: Vec<PendingPath>,
     pub(crate) triggers: Vec<PendingTrigger<'a>>,
     /// Converting a master's and layout's own objects: layout placeholders are
@@ -107,6 +110,7 @@ impl<'a> SlideCx<'a> {
             input_vars: HashMap::new(),
             starts: HashMap::new(),
             groups: Vec::new(),
+            group_of: HashMap::new(),
             pending_paths: Vec::new(),
             triggers: Vec::new(),
             in_master: false,
@@ -190,9 +194,12 @@ pub(crate) fn surface<'a>(
             inherit_group_animation(cx, scx, el, &group_els, &mut obj);
             let owner = obj.get("id").and_then(Value::as_str).map(str::to_string);
             collect_triggers(scx, el, layer, owner);
-            let icons = state_icons(cx, scx, el, &mut obj);
+            let mut parts = state_icons(cx, scx, el, &mut obj);
+            if el.local() == "checkBox" {
+                parts.extend(super::checkbox::checkbox_box(cx, scx, el, &mut obj));
+            }
             out.push(obj);
-            out.extend(icons);
+            out.extend(parts);
         }
     }
     out
@@ -266,34 +273,49 @@ fn state_icons(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, obj: &mut Val
                 states.push(json!({ "name": name, "fill": hex }));
             }
         }
-        if let Value::Object(m) = &mut icon {
-            for key in ["timing", "initial_state", "entrance", "exit"] {
-                if let Some(v) = obj.get(key) {
-                    m.insert(key.into(), v.clone());
-                }
-            }
-            if !states.is_empty() {
-                m.insert("states".into(), Value::Array(states));
-            }
+        follow(obj, &mut icon);
+        if let Value::Object(m) = &mut icon
+            && !states.is_empty()
+        {
+            m.insert("states".into(), Value::Array(states));
         }
         icons.push(icon);
     }
-    if icons.is_empty() {
-        return icons;
+    if !icons.is_empty() {
+        join_group(scx, obj, &mut icons);
     }
+    icons
+}
+
+/// Join `obj` and `parts` in a new interactive group whose shared state starts
+/// where the object's did (hidden, say).
+pub(crate) fn join_group(scx: &mut SlideCx<'_>, obj: &mut Value, parts: &mut [Value]) {
     let group = scx.new_id("group", None);
     let mut record = json!({ "id": group, "name": "", "interactive": true });
-    // The group's shared state starts where the object did (hidden, say).
     if let (Some(state), Value::Object(r)) = (obj.get("initial_state"), &mut record) {
         r.insert("initial_state".into(), state.clone());
     }
     scx.groups.push(record);
-    for o in std::iter::once(obj).chain(icons.iter_mut()) {
+    for o in std::iter::once(obj).chain(parts.iter_mut()) {
         if let Value::Object(m) = o {
+            if let Some(id) = m.get("id").and_then(Value::as_str) {
+                scx.group_of.insert(id.to_string(), group.clone());
+            }
             m.insert("group".into(), json!(group));
         }
     }
-    icons
+}
+
+/// The fields a part drawn for an object copies from it, so it shows, enters
+/// and leaves with it.
+pub(crate) fn follow(obj: &Value, part: &mut Value) {
+    if let Value::Object(m) = part {
+        for key in ["timing", "initial_state", "entrance", "exit"] {
+            if let Some(v) = obj.get(key) {
+                m.insert(key.into(), v.clone());
+            }
+        }
+    }
 }
 
 /// The outermost group holding group `g` (itself when no group holds it). Bounded: a
@@ -408,6 +430,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
         "textEntry" => text_entry_kind(cx, scx, el)?,
         "slider" => slider_kind(cx, scx, el)?,
         "dial" => dial_kind(cx, scx, el)?,
+        "checkBox" => super::checkbox::label_kind(cx, scx, el),
         "line" => line_kind(scx, el),
         "table" => super::tables::table_kind(cx, scx, el)?,
         "importedVector" | "freeForm" => match vector_kind(scx, el) {
@@ -509,7 +532,13 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
             obj.insert("flip_v".into(), json!(true));
         }
     }
-    if let Some(sh) = shadow(el.child("bG"), scx.palette) {
+    let turn = |key: &str| obj.get(key).and_then(Value::as_bool) == Some(true);
+    let frame_turn = (
+        obj.get("rotation").and_then(Value::as_f64).unwrap_or(0.0) as f32,
+        turn("flip_h"),
+        turn("flip_v"),
+    );
+    if let Some(sh) = shadow(el.child("bG"), scx.palette, frame_turn) {
         obj.insert("shadow".into(), sh);
     }
     // An object without an entrance or exit of its own plays its layout
@@ -574,7 +603,7 @@ fn readable_kind(name: &str) -> &str {
 /// `margins`, with `-1` margins already resolved to the defaults), as distances
 /// from the object's edges in slide pixels. `None` when it is missing or does not
 /// fit inside the object.
-fn text_insets(el: &Item) -> Option<Value> {
+pub(crate) fn text_insets(el: &Item) -> Option<Value> {
     let loc = el.first::<Loc>()?;
     let b = el.first::<Bounds>()?;
     let w = (n_f32(&loc.r)? - n_f32(&loc.l)?).abs();
@@ -800,7 +829,11 @@ fn feedback_title(cx: &Ctx<'_>, mut kind: Value) -> Value {
 /// `off…` modes cast one, offset by `@dist` slide pixels along `@angle` (degrees,
 /// clockwise from the right) and blurred by `@blur`; `noShdw`, `cstm` (with unset
 /// values) and the inner `in…` modes cast none here.
-fn shadow(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
+///
+/// The published player casts it in slide space, while CourseCraft turns a shadow
+/// with its object: the offset is undone through the object's `(rotation, flip_h,
+/// flip_v)` so it lands where it did.
+fn shadow(bg: Option<&Item>, palette: &Palette, turn: (f32, bool, bool)) -> Option<Value> {
     let sh = bg?.child("shdw")?;
     let mode = sh.child("preset")?.attr("mode")?;
     if !mode.starts_with("off") {
@@ -812,10 +845,25 @@ fn shadow(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
     let blur = num("blur").unwrap_or(0.0).clamp(0.0, 100.0);
     let color = resolve(sh.items(), palette).unwrap_or(Rgba::BLACK);
     let round = |v: f32| (v * 100.0).round() / 100.0;
+    // On screen the object is rotated, then mirrored: mirror back, then turn back.
+    let (rotation, flip_h, flip_v) = turn;
+    let mut x = dist * angle.cos();
+    let mut y = dist * angle.sin();
+    if flip_h {
+        x = -x;
+    }
+    if flip_v {
+        y = -y;
+    }
+    let back = (-rotation).to_radians();
+    let (x, y) = (
+        x * back.cos() - y * back.sin(),
+        x * back.sin() + y * back.cos(),
+    );
     Some(json!({
         "color": to_hex(color),
-        "offset_x": round(dist * angle.cos()),
-        "offset_y": round(dist * angle.sin()),
+        "offset_x": round(x),
+        "offset_y": round(y),
         "blur": round(blur),
     }))
 }
@@ -862,7 +910,7 @@ pub(crate) fn fill(bg: Option<&Item>, palette: &Palette) -> Option<Option<Rgba>>
     None
 }
 
-fn outline(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
+pub(crate) fn outline(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
     let bg = bg?;
     if bg.child("noLine").is_some() {
         return None;
@@ -885,7 +933,7 @@ fn outline(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
     Some(json!({ "color": to_hex(color), "width": width }))
 }
 
-fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, shape: &str) -> Value {
+pub(crate) fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, shape: &str) -> Value {
     let bg = el.child("bG");
     let picture = bg.and_then(|b| b.child("picFill")).and_then(|p| {
         Some((

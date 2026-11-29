@@ -186,7 +186,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@event` = `OnEnd` | 133 (8) |  | Timeline ends → `timeline_ends` | ✅ | mapped |
 | `@event` = `OnDrop` | 97 (3) | with `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Drag item dropped on a target (`shape` drop lists) | 🟡 | reported |
 | `@event` = `OnMediaComplete` | 85 (5) | with `<audio>@playG`, `<video>@playG` | Owner media ends → `media_ends` | ✅ | mapped |
-| `@event` = `OnStateChange` | 81 (5) | with `<shape>@stateName`, `<shape>@setstateop`, `<shape>@setStateG`, `<shape>@setStateName` | The one object in `<shape>›stateLst` (else the owner) changes state → `state_changes`; a question's choices becoming Selected → `choice_selected`; several other objects are reported | ✅ | mapped |
+| `@event` = `OnStateChange` | 81 (5) | with `<shape>@stateName`, `<shape>@setstateop`, `<shape>@setStateG`, `<shape>@setStateName` | The objects in `<shape>›stateLst` (else the owner) change state → `state_changes`, one trigger per object (an importer-made group is watched through the group); a question's choices becoming Selected → `choice_selected` | ✅ | mapped |
 | `@event` = `OnAnimationComplete` | 62 (5) | with `<other>@animationG`, `<other>@cuePoint`, `<sldLayer>@showG` | Owner's animation `other@animationG` completes → `animation_completes` | ✅ | mapped |
 | `@event` = `OnIntersect` | 28 (2) | with `<sldLayer>@showG` | Object starts to overlap another (`intersectLst`) | 🟡 | reported |
 | `@event` = `OnMouseHover` | 26 (2) | with `<shape>@setStateG`, `<shape>@setStateName` | Pointer enters the owner → `hover_start` | ✅ | mapped |
@@ -379,9 +379,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@setStateG` | 2594 (20) | guid | Object whose state changes | ✅ | parsed |
 | `@setStateName` | 9539 (29) | bool, empty, int, text, token [0.0 … 100.0] | State to change to (Normal when empty) | ✅ | mapped |
 | `@setstateop` | 3687 (8) | token | State operation | ❓ | ignored |
-| `@stateInclude` | 9539 (29) | token | Whether all or any listed objects must be in the state | 🟡 | ignored |
-| `@stateInclude` = `all` | 9420 (29) |  | All of them | 🟡 | ignored |
-| `@stateInclude` = `any` | 119 (3) | with `@setStateG`, `@setStateName`, `@setstateop`, `@stateName` | Any of them | 🟡 | ignored |
+| `@stateInclude` | 9539 (29) | token | Whether all or any listed objects must be in the state: one trigger per object, `all` adding an `object_state` condition on the others | ✅ | mapped |
+| `@stateInclude` = `all` | 9420 (29) |  | All of them: each trigger also needs the others in the state | ✅ | mapped |
+| `@stateInclude` = `any` | 119 (3) | with `@setStateG`, `@setStateName`, `@setstateop`, `@stateName` | Any of them: one trigger per object | ✅ | mapped |
 | `@stateName` | 9539 (29) | empty, text, token | State watched by `OnStateChange` → `to`; a question's choices becoming Selected → `choice_selected` | ✅ | mapped |
 | `@statesNot` | 9539 (29) | token | State test negation; a negated watch keeps no `to` | ✅ | mapped |
 | `@statesNot` = `are` | 9538 (29) |  | Is in the state | ✅ | mapped |

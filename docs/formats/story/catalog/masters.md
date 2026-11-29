@@ -92,8 +92,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@just` = `Left` | 18 (2) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@lMarg`, `@lineSp` |  | ❓ | unreviewed |
 | `@just` = `Center` | 3 (1) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@lMarg`, `@lineSp` |  | ❓ | unreviewed |
 | `@lMarg` | 21 (2) | int [0.0 … 0.0] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@lineSp` | 21 (2) | float, int [20.0 … 29.984385] | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
-| `@lsRule` | 21 (2) | token | Master text styles by level (font, size, spacing, colours) | 🟡 | ignored |
+| `@lineSp` | 21 (2) | float, int [20.0 … 29.984385] | Line spacing of the style's paragraphs, read like a text document's `LineSpacing` (points as written) | 🟡 | mapped |
+| `@lsRule` | 21 (2) | token | Line spacing rule of the style's paragraphs (`Multiple`, `Exactly`, `Single`) | 🟡 | mapped |
 | `@lsRule` = `Exactly` | 10 (1) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@just`, `@lMarg` |  | ❓ | ignored |
 | `@lsRule` = `Multiple` | 10 (2) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@just`, `@lMarg` |  | ❓ | ignored |
 | `@lsRule` = `Single` | 1 (1) | with `<baseSpStl>@spc`, `@flMarg`, `@indentLev`, `@just`, `@lMarg` |  | ❓ | ignored |

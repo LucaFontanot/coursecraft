@@ -102,6 +102,54 @@ pub(crate) struct MasterTextStyle {
     /// `bStyle@spacBef` / `@spacAft`, points.
     pub(crate) space_before_pt: Option<f64>,
     pub(crate) space_after_pt: Option<f64>,
+    /// `bStyle@lsRule` / `@lineSp`: the line spacing of the style's paragraphs.
+    pub(crate) line: Option<LineRule>,
+}
+
+/// A paragraph's line spacing as Storyline stores it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum LineRule {
+    /// A multiple of single spacing.
+    Multiple(f64),
+    /// A line height in drawn points.
+    Exactly(f64),
+    /// At least this line height, in drawn points.
+    AtLeast(f64),
+}
+
+/// Single spacing as `LineSpacing` stores it (`Single` rows carry 20).
+const SINGLE_LINE: f64 = 20.0;
+/// A line's height for a font of size 1, at single spacing, as the published
+/// player draws its fonts (Arial and its peers).
+const NATURAL_LINE: f64 = 1.15;
+
+impl LineRule {
+    /// The rule from its name and value; `scale` multiplies point values.
+    fn read(rule: &str, value: Option<f64>, scale: f64) -> Option<Self> {
+        let value = value.filter(|v| v.is_finite() && *v > 0.0 && *v < 1000.0);
+        match rule {
+            "Single" => Some(Self::Multiple(1.0)),
+            "SinglePt5" => Some(Self::Multiple(1.5)),
+            "Double" => Some(Self::Multiple(2.0)),
+            "Multiple" => value.map(|v| Self::Multiple(v / SINGLE_LINE)),
+            "Exactly" => value.map(|v| Self::Exactly(v * scale)),
+            "AtLeast" => value.map(|v| Self::AtLeast(v * scale)),
+            _ => None,
+        }
+    }
+
+    /// The model's `line_spacing` (a multiple of the font's row height) for text
+    /// of `size_px`; `None` for single spacing.
+    fn multiple(self, size_px: f64) -> Option<f64> {
+        let natural = size_px.max(1.0) * NATURAL_LINE;
+        let m = match self {
+            Self::Multiple(m) => m,
+            Self::Exactly(pt) => pt * PT_TO_PX / natural,
+            Self::AtLeast(pt) => (pt * PT_TO_PX / natural).max(1.0),
+        };
+        let m = (m.clamp(0.8, 3.0) * 100.0).round() / 100.0;
+        ((m - 1.0).abs() >= 0.01).then_some(m)
+    }
 }
 
 impl MasterTextStyle {
@@ -263,6 +311,9 @@ fn master_text_styles(master: &Item, palette: &Palette, fonts: &Fonts) -> Vec<Ma
             align: b.and_then(|b| b.attr("just")).and_then(map_align),
             space_before_pt: b.and_then(|b| num(b, "spacBef")).filter(|v| v.is_finite()),
             space_after_pt: b.and_then(|b| num(b, "spacAft")).filter(|v| v.is_finite()),
+            line: b.and_then(|b| {
+                LineRule::read(b.attr("lsRule").unwrap_or_default(), num(b, "lineSp"), 1.0)
+            }),
         });
     }
     out
@@ -526,6 +577,7 @@ fn read_contents(
         blocks.extend(own);
         last_blocks.push(blocks.len().saturating_sub(1));
     }
+    let block_count = blocks.len();
     for (bi, block) in blocks.into_iter().enumerate() {
         if bi > 0 {
             pieces.push((
@@ -563,14 +615,37 @@ fn read_contents(
                 None => fonts.style("P").map(|_| "P".to_string()),
             };
         }
-        paragraphs.push(read_paragraph(bstyle, scale));
+        let para_style = named.or_else(|| {
+            bstyle
+                .and_then(|s| raw(&s.style_key))
+                .is_none()
+                .then(|| fonts.style("P"))
+                .flatten()
+        });
+        let first_size = block
+            .all::<Span>()
+            .find(|s| raw(&s.text).is_some_and(|t| !t.trim().is_empty()))
+            .and_then(|s| read_span_fmt(span_style(s), &para_base, palette, fonts, scale).size)
+            .or(para_base.size);
+        paragraphs.push(read_paragraph(
+            bstyle,
+            scale,
+            para_style,
+            first_size,
+            (bi == 0, bi + 1 == block_count),
+        ));
         let ends_paragraph = one_paragraph_each && last_blocks.contains(&bi);
         let has_text = |s: &&Span| raw(&s.text).is_some_and(|t| !t.is_empty());
         let last_span = block.all::<Span>().filter(has_text).count();
         for (si, span) in block.all::<Span>().filter(has_text).enumerate() {
             let mut text = raw(&span.text).unwrap_or_default();
-            if ends_paragraph && si + 1 == last_span {
-                text = text.trim_end_matches(['\n', '\r', '\u{b}']);
+            // A break ending a paragraph's text is the paragraph's own end, drawn
+            // as no extra line.
+            if si + 1 == last_span && (ends_paragraph || bi + 1 < block_count) {
+                let trimmed = text.trim_end_matches(['\n', '\r', '\u{b}']);
+                if ends_paragraph || !trimmed.is_empty() {
+                    text = trimmed;
+                }
             }
             if text.is_empty() || chars >= MAX_CHARS {
                 continue;
@@ -610,8 +685,50 @@ fn map_align(j: &str) -> Option<&'static str> {
     }
 }
 
-fn read_paragraph(style: Option<&StyleUpper>, scale: f64) -> Value {
+/// A paragraph's list, line spacing and spaces: the block's own, else those of its
+/// master text style (`named`, points as written). Text boxes ignore the space
+/// before their first paragraph and after their last, as the published player does.
+fn read_paragraph(
+    style: Option<&StyleUpper>,
+    scale: f64,
+    named: Option<&MasterTextStyle>,
+    size_px: Option<f64>,
+    (first, last): (bool, bool),
+) -> Value {
     let mut p = Map::new();
+    let own_line = style.and_then(|s| {
+        LineRule::read(
+            raw(&s.line_spacing_rule).unwrap_or_default(),
+            n(&s.line_spacing),
+            scale,
+        )
+    });
+    if let Some(m) = own_line
+        .or_else(|| named.and_then(|n| n.line))
+        .and_then(|l| l.multiple(size_px.unwrap_or(16.0)))
+    {
+        p.insert("line_spacing".into(), json!(m));
+    }
+    for (own, master, key) in [
+        (
+            style.and_then(|s| n(&s.spacing_before)),
+            named.and_then(|n| n.space_before_pt),
+            "space_before",
+        ),
+        (
+            style.and_then(|s| n(&s.spacing_after)),
+            named.and_then(|n| n.space_after_pt),
+            "space_after",
+        ),
+    ] {
+        if (first && key == "space_before") || (last && key == "space_after") {
+            continue;
+        }
+        let pt = own.map(|v| v * scale).or(master);
+        if let Some(v) = pt.filter(|v| v.is_finite() && *v > 0.0) {
+            p.insert(key.into(), json!((v * PT_TO_PX).clamp(0.0, 200.0).round()));
+        }
+    }
     let Some(style) = style else {
         return Value::Object(p);
     };
@@ -632,25 +749,6 @@ fn read_paragraph(style: Option<&StyleUpper>, scale: f64) -> Value {
         let level = level.clamp(0.0, 4.0) as u8;
         if level > 0 {
             p.insert("level".into(), json!(level));
-        }
-    }
-    let line = match raw(&style.line_spacing_rule) {
-        Some("SinglePt5") => Some(1.5),
-        Some("Double") => Some(2.0),
-        _ => None,
-    };
-    if let Some(l) = line {
-        p.insert("line_spacing".into(), json!(l));
-    }
-    for (value, key) in [
-        (n(&style.spacing_before), "space_before"),
-        (n(&style.spacing_after), "space_after"),
-    ] {
-        if let Some(v) = value.filter(|v| *v > 0.0) {
-            p.insert(
-                key.into(),
-                json!((v * PT_TO_PX * scale).clamp(0.0, 200.0).round()),
-            );
         }
     }
     Value::Object(p)

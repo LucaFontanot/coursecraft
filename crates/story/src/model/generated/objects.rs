@@ -998,9 +998,9 @@ token_enum! {
 }
 
 element! {
-    /// `<checkBox>`: Checkbox object; reported and left out (also a `prstGeom` preset)
+    /// `<checkBox>`: Check box → a clear `shape` with the label and the states, plus the box beside it as a `shape` whose Selected state draws a check mark, joined in an interactive group.
     ///
-    /// 🟡 Import: reported.
+    /// ✅ Import: mapped.
     ///
     /// Inside: `prstGeom`, `shapeLst`.
     ///

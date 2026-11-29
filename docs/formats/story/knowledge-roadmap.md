@@ -87,6 +87,8 @@ a complete map, and they come before new import features:
 | Font size unit: points, and the slide unit is the point too (a 720×540 slide is 10×7.5 in), so sizes carry over 1:1 | ✅ | K2 | — (checked by rendering imported slides) |
 | Rich-text colour suffix: `#RRGGBB,AA` is an alpha byte (`00` = none); on scheme names (`dk1,07`) it picks a gallery variant, not decoded yet | 🟡 | K2 | sample: the same text in each variant of one scheme colour |
 | Rich text: units of spacing and margins, `%var%` references | 🟡 | K2 | compare against rendered output; sample with a variable reference |
+| Line spacing: `LineSpacing` counts twentieths of a line for `Multiple` (`Single` rows carry 20) and points for `Exactly`; the published player skips the space before a text's first paragraph | 🟡 | K2 | sample: one paragraph at 1.0, 1.5 and 2.0 lines and at exactly 20 pt, to confirm |
+| Shadows are cast in slide space: a rotated object's shadow keeps its direction | 🟡 | K2 | sample: the same shadowed shape at 0°, 90° and 180° |
 | Fills, lines, DrawingML colours | 🟡 | K2 | sample: solid, gradient, picture fill; dashed outline |
 | Preset shape geometry names | 🟡 | K2 | sample: one of each common shape, with adjustments |
 | Imported vector geometry: `points/point@x,y` plus base64 `types` bytes (0 start, 1 line, 3 Bézier, 0x80 close), like a GDI+ path | ✅ | K2 | — |

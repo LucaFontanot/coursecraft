@@ -332,7 +332,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 252 (2) |  | Checkbox object; reported and left out (also a `prstGeom` preset) | 🟡 | reported |
+| (element) | 252 (2) |  | Check box → a clear `shape` with the label and the states, plus the box beside it as a `shape` whose Selected state draws a check mark, joined in an interactive group | ✅ | mapped |
 | `@acc` | 126 (2) | bool |  | ❓ | ignored |
 | `@autoFit` | 126 (2) | token |  | ❓ | ignored |
 | `@autoFit` = `def` | 80 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |

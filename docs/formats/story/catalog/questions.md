@@ -92,7 +92,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2442 (5) |  |  | ❓ | ignored |
+| (element) | 2442 (5) |  | Box a check box or radio button draws: `solidFill` its fill, `solidLine` / `lineStyle@w` its outline, `foreClr` its mark; a stand-alone check box's box is a `shape` of its own | 🟡 | mapped |
 | `@clrSchmOvr` | 416 (5) | token |  | ❓ | ignored |
 | `@penAlign` | 416 (5) | token |  | ❓ | ignored |
 | `@qsG` | 397 (5) | guid |  | ❓ | ignored |

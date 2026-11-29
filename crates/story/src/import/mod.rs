@@ -23,6 +23,7 @@
 //! import-wide state (variables, slide ids, media), and [`values`] reads attributes by
 //! name for code that handles a family of elements alike.
 
+pub(crate) mod checkbox;
 pub(crate) mod colors;
 pub(crate) mod context;
 pub(crate) mod masters;

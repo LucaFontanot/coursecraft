@@ -388,9 +388,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: float, int [0.0 … 54.0].
         leading_margin: Num = "LeadingMargin",
-        /// `@LineSpacing`: ❓ Not studied yet.
+        /// `@LineSpacing`: Line spacing value: `Multiple` in twentieths of a line (`Single` rows carry 20), `Exactly` / `AtLeast` in points like font sizes → `line_spacing` against the paragraph's font size.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [10.799999 … 70.4].
+        /// 🟡 Import: mapped. Seen as: float, int [10.799999 … 70.4].
         line_spacing: Num = "LineSpacing",
         /// `@LineSpacingRule`: Line spacing rule → `line_spacing`.
         ///

@@ -812,6 +812,9 @@ pub fn slide_font_styled(
         && !name.eq_ignore_ascii_case("Inter")
         && !name.eq_ignore_ascii_case("Open Sans")
     {
+        if let Some(found) = heavy_fallback(ctx, name, weight, italic, size) {
+            return found;
+        }
         if let Some(found) = named_face(ctx, name, weight, italic, size) {
             return found;
         }
@@ -823,6 +826,9 @@ pub fn slide_font_styled(
                 700 => named.max(700),
                 other => other,
             };
+            if let Some(found) = heavy_fallback(ctx, base, weight, italic, size) {
+                return found;
+            }
             if let Some(found) = named_face(ctx, base, weight, italic, size) {
                 return found;
             }
@@ -833,6 +839,49 @@ pub fn slide_font_styled(
 }
 
 /// A course face, else an installed face, of `name` closest to `weight`.
+/// Families drawn with the same letter widths, for a face this machine lacks.
+fn metric_aliases(name: &str) -> &'static [&'static str] {
+    match name.to_ascii_lowercase().as_str() {
+        "arial" | "helvetica" | "helvetica neue" => &["Liberation Sans", "Arimo"],
+        "times new roman" | "times" => &["Liberation Serif", "Tinos"],
+        "courier new" | "courier" => &["Liberation Mono", "Cousine"],
+        _ => &[],
+    }
+}
+
+/// Bold or heavier text in one of the core families (Arial, Times New Roman,
+/// Courier New and their peers) installed with light faces only: drawn with an
+/// installed metric-compatible family's bold instead of the regular face. `None`
+/// otherwise, and then a family's only face draws its bold text too.
+fn heavy_fallback(
+    ctx: &egui::Context,
+    name: &str,
+    weight: u16,
+    italic: bool,
+    size: f32,
+) -> Option<(FontId, bool)> {
+    // A course's own family draws with its own faces, bold or not.
+    if weight < 600 || course_weights(ctx, name).is_some_and(|f| !f.is_empty()) {
+        return None;
+    }
+    let has_bold = |family: &str| {
+        let both = [
+            font_weights(ctx, family, italic),
+            font_weights(ctx, family, !italic),
+        ];
+        let all: Vec<u16> = both.into_iter().flatten().collect();
+        (!all.is_empty()).then(|| all.iter().any(|w| *w >= 600))
+    };
+    if has_bold(name)? {
+        return None;
+    }
+    metric_aliases(name).iter().find_map(|alias| {
+        (has_bold(alias) == Some(true))
+            .then(|| named_face(ctx, alias, weight, italic, size))
+            .flatten()
+    })
+}
+
 fn named_face(
     ctx: &egui::Context,
     name: &str,
@@ -992,6 +1041,64 @@ mod tests {
         assert!(found.iter().all(|u| u.object.as_deref() == Some("bad")));
         assert!(found.iter().any(|u| u.ch == '\u{0928}'));
         assert!(!found.iter().any(|u| u.ch == '\u{2715}'));
+    }
+
+    /// A machine with Arial's regular face only, and Liberation Sans in two weights.
+    struct RegularArialOnly;
+    impl SystemFontProvider for RegularArialOnly {
+        fn load_face(&self, family: &str, _: FontStyle) -> Option<(FontStyle, SystemFontData)> {
+            let (_, _, data) = self.load_face_weighted(family, 400, false)?;
+            Some((FontStyle::Regular, data))
+        }
+        fn load_face_weighted(
+            &self,
+            family: &str,
+            weight: u16,
+            _: bool,
+        ) -> Option<(u16, bool, SystemFontData)> {
+            let w = *coursecraft_course::nearest_weight(self.weights(family, false), weight)
+                .as_ref()?;
+            let bytes: Arc<[u8]> = Arc::from(if w >= 600 { INTER_BOLD } else { INTER_REGULAR });
+            Some((
+                w,
+                false,
+                SystemFontData {
+                    bytes,
+                    face_index: 0,
+                },
+            ))
+        }
+        fn weights(&self, family: &str, italic: bool) -> Vec<u16> {
+            match (family.to_ascii_lowercase().as_str(), italic) {
+                ("arial", false) => vec![400],
+                ("liberation sans", false) => vec![400, 700],
+                _ => Vec::new(),
+            }
+        }
+    }
+
+    #[test]
+    fn heavy_text_in_a_family_without_bold_faces_borrows_a_bold_one() {
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        set_system_font_provider(&ctx, Some(Arc::new(RegularArialOnly)));
+        let name = |f: &FontId| format!("{:?}", f.family);
+        let (black, _) = slide_font_styled(&ctx, Some("Arial Black"), 400, false, 20.0);
+        assert!(
+            name(&black).contains("liberation sans:w900"),
+            "{}",
+            name(&black)
+        );
+        let (bold, _) = slide_font_styled(&ctx, Some("Arial"), 700, false, 20.0);
+        let (other, _) = slide_font_styled(&ctx, Some("Helvetica Neue"), 700, false, 20.0);
+        assert!(!name(&other).contains("liberation"), "{}", name(&other));
+        assert!(
+            name(&bold).contains("liberation sans:w700"),
+            "{}",
+            name(&bold)
+        );
+        let (regular, _) = slide_font_styled(&ctx, Some("Arial"), 400, false, 20.0);
+        assert!(name(&regular).contains("arial:w400"), "{}", name(&regular));
     }
 
     struct StaticFontMedia;

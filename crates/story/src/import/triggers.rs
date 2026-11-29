@@ -15,8 +15,8 @@ use super::values::{elements, f, g, guid, n};
 use crate::NoteKind;
 use crate::model::{
     CondLst, Data, DataActSubType, DataAction, DataEvent, Duration, Element, Frame, G, Other,
-    Scene, Shape, ShapeState, ShapeStatesNot, SldLayer, Slide, StateLst, TrigCond, TrigCondAndOr,
-    raw,
+    Scene, Shape, ShapeState, ShapeStateInclude, ShapeStatesNot, SldLayer, Slide, StateLst,
+    TrigCond, TrigCondAndOr, raw,
 };
 
 /// Most JavaScript kept from an Execute JavaScript trigger (the model's limit).
@@ -40,17 +40,19 @@ fn skip<T>(why: impl Into<String>) -> Res<T> {
     Err(Skip(why.into()))
 }
 
-/// Convert one pending trigger. `None` (with a report note) when it has no equivalent.
+/// Convert one pending trigger: usually one CourseCraft trigger, several when it
+/// watches several objects. Empty (with a report note) when it has no equivalent.
 pub(crate) fn convert(
     cx: &mut Ctx<'_>,
     scx: &SlideCx<'_>,
     info: &SlideInfo<'_>,
     p: &PendingTrigger<'_>,
-) -> Option<Value> {
-    let data = p.trig.first::<Data>()?;
+) -> Vec<Value> {
+    let Some(data) = p.trig.first::<Data>() else {
+        return Vec::new();
+    };
     match build(cx, scx, info, p, data) {
-        Ok(Some(t)) => Some(t),
-        Ok(None) => None,
+        Ok(t) => t,
         Err(Skip(why)) => {
             let kind = if why.starts_with("condition") {
                 NoteKind::Condition
@@ -58,7 +60,7 @@ pub(crate) fn convert(
                 NoteKind::Trigger
             };
             cx.report.note(Some(scx.slide_no), kind, why);
-            None
+            Vec::new()
         }
     }
 }
@@ -69,7 +71,7 @@ fn build(
     info: &SlideInfo<'_>,
     p: &PendingTrigger<'_>,
     data: &Data,
-) -> Res<Option<Value>> {
+) -> Res<Vec<Value>> {
     let event = raw(&data.event).unwrap_or_default();
     let jump_to_slide = data.action == Some(DataAction::JumpToSlide);
     // The player's own Next / Prev buttons already go to the next / previous slide.
@@ -77,7 +79,7 @@ fn build(
         && jump_to_slide
         && jump_target(data).is_none()
     {
-        return Ok(None);
+        return Ok(Vec::new());
     }
     // Next to the next scene from a scene's last slide is the player's own Next too.
     if event == "OnNextButtonClick"
@@ -86,29 +88,42 @@ fn build(
         && data.act_sub_type != Some(DataActSubType::Prev)
         && cx.next_scene.get(&scx.slide_no).is_some_and(|n| n.1)
     {
-        return Ok(None);
+        return Ok(Vec::new());
     }
     // A slide-level click with a player-frame button (`frame@actionG`) is the player's
     // own Prev / Next / Submit button, which CourseCraft's player already provides.
     let frame_button = data.first::<Frame>().and_then(|f| g(&f.action_g)).is_some();
     if p.owner.is_none() && data.event == Some(DataEvent::OnClick) && frame_button {
         if jump_to_slide || data.action == Some(DataAction::SubmitInteraction) {
-            return Ok(None);
+            return Ok(Vec::new());
         }
         return skip("player button trigger");
     }
-    let when = event_json(cx, scx, info, p, data, event)?;
+    let whens = if data.event == Some(DataEvent::OnStateChange) {
+        state_change_events(scx, info, p, data, event)?
+    } else {
+        vec![(event_json(cx, scx, info, p, data, event)?, None)]
+    };
     let act = action_json(cx, scx, info, data)?;
-    let mut t = Map::new();
-    t.insert("action".into(), act);
-    t.insert("when".into(), when);
-    if let Some(c) = conditions(cx, scx, p.trig.first::<CondLst>(), p.owner.as_deref())? {
-        t.insert("condition".into(), c);
+    let own = conditions(cx, scx, p.trig.first::<CondLst>(), p.owner.as_deref())?;
+    let mut out = Vec::new();
+    for (when, also) in whens {
+        let mut t = Map::new();
+        t.insert("action".into(), act.clone());
+        t.insert("when".into(), when);
+        let condition = match (own.clone(), also) {
+            (Some(a), Some(b)) => Some(json!({ "all": [a, b] })),
+            (a, b) => a.or(b),
+        };
+        if let Some(c) = condition {
+            t.insert("condition".into(), c);
+        }
+        if f(&data.enabled) == Some(false) {
+            t.insert("disabled".into(), json!(true));
+        }
+        out.push(Value::Object(t));
     }
-    if f(&data.enabled) == Some(false) {
-        t.insert("disabled".into(), json!(true));
-    }
-    Ok(Some(Value::Object(t)))
+    Ok(out)
 }
 
 /// `scene@jumpG`: the scene a scene jump names.
@@ -211,7 +226,8 @@ fn event_json(
             m.insert("object".into(), json!(owner(p, event)?));
             "media_ends"
         }
-        DataEvent::OnStateChange => return state_change_event(scx, info, p, data, event),
+        // Read by `state_change_events`, which may make several triggers.
+        DataEvent::OnStateChange => return skip(format!("event {event}")),
         DataEvent::OnAnimationComplete => {
             let obj = owner(p, event)?;
             if let Some((target, path)) = other
@@ -232,48 +248,97 @@ fn event_json(
 
 /// `OnStateChange`: the objects in `shape › stateLst` (else the trigger's owner)
 /// change to `shape@stateName`. Watching a question's choices become Selected is
-/// the learner selecting a choice.
-fn state_change_event(
+/// the learner selecting a choice. An object the importer joined to an interactive
+/// group is watched through the group, which holds its state. Several objects make
+/// one trigger each: with `stateInclude="all"` each also requires the others to be
+/// in the state already, so the trigger fires when the last one gets there. Each
+/// event comes with that extra condition, if any.
+fn state_change_events(
     scx: &SlideCx<'_>,
     info: &SlideInfo<'_>,
     p: &PendingTrigger<'_>,
     data: &Data,
     event: &str,
-) -> Res<Value> {
+) -> Res<Vec<(Value, Option<Value>)>> {
     let shape = data.first::<Shape>();
     let watched: Vec<String> = shape
         .and_then(|s| s.first::<StateLst>())
-        .map(|l| l.all::<G>().map(|g| g.text().trim().to_string()).collect())
+        .map(|l| {
+            l.all::<G>()
+                .take(64)
+                .map(|g| g.text().trim().to_string())
+                .collect()
+        })
         .unwrap_or_default();
     let negated = shape.is_some_and(|s| matches!(s.states_not, Some(ShapeStatesNot::Not)));
     let to = shape
         .and_then(|s| raw(&s.state_name))
         .filter(|n| !n.trim().is_empty())
         .map(state_name);
-    let mut m = Map::new();
     if !watched.is_empty() && watched.iter().all(|g| info.choices.contains_key(g)) {
         if negated || to.as_deref() != Some("selected") {
             return skip("event OnStateChange on question choices other than selected");
         }
+        let mut m = Map::new();
         m.insert("event".into(), json!("choice_selected"));
         if let [one] = watched.as_slice()
             && let Some(id) = info.choices.get(one)
         {
             m.insert("choice".into(), json!(id));
         }
-        return Ok(Value::Object(m));
+        return Ok(vec![(Value::Object(m), None)]);
     }
-    let object = match watched.as_slice() {
-        [] => owner(p, event)?,
-        [one] => object_ref(scx, Some(one.as_str()), "event OnStateChange")?,
-        _ => return skip("event OnStateChange on several objects"),
+    let mut objects: Vec<String> = Vec::new();
+    if watched.is_empty() {
+        objects.push(owner(p, event)?);
+    }
+    for g in &watched {
+        let id = object_ref(scx, Some(g.as_str()), "event OnStateChange")?;
+        if !objects.contains(&id) {
+            objects.push(id);
+        }
+    }
+    let event_of = |object: &str| {
+        let target = scx.group_of.get(object).map_or(object, String::as_str);
+        let mut m = Map::new();
+        m.insert("event".into(), json!("state_changes"));
+        m.insert("object".into(), json!(target));
+        if let Some(to) = to.as_ref().filter(|_| !negated) {
+            m.insert("to".into(), json!(to));
+        }
+        Value::Object(m)
     };
-    m.insert("event".into(), json!("state_changes"));
-    m.insert("object".into(), json!(object));
-    if let Some(to) = to.filter(|_| !negated) {
-        m.insert("to".into(), json!(to));
+    if let [one] = objects.as_slice() {
+        return Ok(vec![(event_of(one), None)]);
     }
-    Ok(Value::Object(m))
+    if negated {
+        return skip("event OnStateChange on several objects leaving a state");
+    }
+    let all = !matches!(
+        shape.and_then(|s| s.state_include.as_ref()),
+        Some(ShapeStateInclude::Any)
+    );
+    let Some(state) = to.as_ref().filter(|_| all) else {
+        if all {
+            return skip("event OnStateChange on all of several objects with no state");
+        }
+        return Ok(objects.iter().map(|o| (event_of(o), None)).collect());
+    };
+    Ok(objects
+        .iter()
+        .map(|o| {
+            let others: Vec<Value> = objects
+                .iter()
+                .filter(|x| *x != o)
+                .map(|x| json!({ "object_state": { "object": x, "state": state, "is": true } }))
+                .collect();
+            let also = match others.len() {
+                1 => others.into_iter().next(),
+                _ => Some(json!({ "all": others })),
+            };
+            (event_of(o), also)
+        })
+        .collect())
 }
 
 fn object_ref(scx: &SlideCx<'_>, g: Option<&str>, what: &str) -> Res<String> {

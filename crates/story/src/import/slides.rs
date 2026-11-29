@@ -238,12 +238,10 @@ pub(crate) fn convert<'a>(
     let mut base_triggers = Vec::new();
     let mut layer_triggers: Vec<Vec<Value>> = vec![Vec::new(); layer_els.len()];
     for p in &pending {
-        let Some(t) = triggers::convert(cx, &scx, &info, p) else {
-            continue;
-        };
+        let made = triggers::convert(cx, &scx, &info, p);
         match p.layer.and_then(|i| layer_triggers.get_mut(i)) {
-            Some(list) => list.push(t),
-            None => base_triggers.push(t),
+            Some(list) => list.extend(made),
+            None => base_triggers.extend(made),
         }
     }
 
