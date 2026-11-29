@@ -6064,6 +6064,7 @@ impl Editor {
                 self.ui.story_view = false;
                 self.ui.master_view = false;
                 self.ui.master_view_return_slide = None;
+                self.ui.editing_state = None;
                 crate::dock::request_bottom_tab(self, crate::BottomTab::Triggers);
             }
             if !open {

@@ -503,6 +503,8 @@ fn show_variables_panel(
 
     ScrollArea::vertical()
         .id_salt("preview_variables_scroll")
+        .min_scrolled_height(0.0)
+        .max_height(ui.available_height().max(0.0))
         .auto_shrink([false, false])
         .show(ui, |ui| {
             for (idx, var) in vars.iter().enumerate() {
@@ -1122,7 +1124,9 @@ impl Preview {
                                     *show_variables = !*show_variables;
                                 }
                                 // Keyboard shortcut: F4 toggles "Why?" panel
-                                if ctx.input(|i| i.key_pressed(egui::Key::F4)) {
+                                if ctx.input(|i| {
+                                    i.modifiers.is_none() && i.key_pressed(egui::Key::F4)
+                                }) {
                                     *show_why = !*show_why;
                                 }
 
@@ -1434,6 +1438,14 @@ impl Preview {
                                                                         .strong(),
                                                                     );
                                                                     ScrollArea::vertical()
+                                                                        .id_salt(
+                                                                            "preview_log_scroll",
+                                                                        )
+                                                                        .min_scrolled_height(0.0)
+                                                                        .max_height(
+                                                                            ui.available_height()
+                                                                                .max(0.0),
+                                                                        )
                                                                         .auto_shrink([false, false])
                                                                         .stick_to_bottom(true)
                                                                         .show(ui, |ui| {

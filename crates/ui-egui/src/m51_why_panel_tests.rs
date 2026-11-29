@@ -108,22 +108,50 @@ fn m51_s2_why_panel_closed_by_default() {
 
 #[test]
 fn m51_s2_closed_panel_keeps_preview_draw_items_and_effects_identical() {
-    let mut harness = TestHarness::new_with_size(why_test_course(), (1280.0, 800.0));
-    open_preview(&mut harness);
+    let course = why_test_course();
+    let click = Input::Click {
+        object: "btn-open-modal".to_owned(),
+    };
 
-    let baseline_log_len = harness.editor.preview.as_ref().expect("preview").log.len();
-    let effects = harness.editor.preview.as_mut().expect("preview").handle(
-        &Input::Click {
-            object: "btn-open-modal".to_owned(),
-        },
-        None,
+    // Baseline direct runtime run (no tracing, no UI panel).
+    let mut baseline = coursecraft_logic::Player::new(&course).expect("player");
+    let _ = baseline.handle(&Input::Start);
+    let baseline_effects = baseline.handle(&click);
+    let baseline_items = coursecraft_render::compose(&baseline);
+
+    // Preview with Why? panel closed (default).
+    let mut closed = TestHarness::new_with_size(course.clone(), (1280.0, 800.0));
+    open_preview(&mut closed);
+    let closed_effects = closed
+        .editor
+        .preview
+        .as_mut()
+        .expect("preview")
+        .handle(&click, None);
+    let closed_preview = closed.editor.preview.as_ref().expect("preview");
+    assert!(!closed_preview.show_why);
+    assert!(closed_preview.why_entries.is_empty());
+    assert_eq!(closed_effects, baseline_effects);
+    let closed_state = closed_preview.state.as_ref().expect("closed state").clone();
+    let closed_player = coursecraft_logic::Player::resume(&course, closed_state).expect("resume");
+    let closed_items = coursecraft_render::compose(&closed_player);
+    assert_eq!(closed_items, baseline_items);
+
+    // Preview with Why? panel open emits identical effects and log entries.
+    let mut opened = TestHarness::new_with_size(course, (1280.0, 800.0));
+    open_preview(&mut opened);
+    opened.editor.preview.as_mut().expect("preview").show_why = true;
+    let opened_effects = opened
+        .editor
+        .preview
+        .as_mut()
+        .expect("preview")
+        .handle(&click, None);
+    assert_eq!(opened_effects, closed_effects);
+    assert_eq!(
+        opened.editor.preview.as_ref().expect("preview").log,
+        closed.editor.preview.as_ref().expect("preview").log
     );
-
-    let preview = harness.editor.preview.as_ref().expect("preview");
-    assert!(!preview.show_why);
-    assert!(preview.why_entries.is_empty());
-    assert!(!effects.is_empty());
-    assert!(preview.log.len() > baseline_log_len);
 }
 
 #[test]
@@ -296,4 +324,159 @@ fn m51_s2_why_panel_fits_inside_minimum_preview_window() {
         .expect("preview window_rect");
     assert!((win_rect.width() - 480.0).abs() <= 1.0);
     assert!((win_rect.height() - 320.0).abs() <= 1.0);
+}
+
+#[test]
+fn m51_s2_all_three_side_panels_fit_inside_minimum_preview_window() {
+    let mut harness = TestHarness::new_with_size(why_test_course(), (1280.0, 800.0));
+    harness.editor.ui.preview_size = Some(egui::vec2(480.0, 320.0));
+    open_preview(&mut harness);
+
+    {
+        let preview = harness.editor.preview.as_mut().expect("preview");
+        preview.show_why = true;
+        preview.show_variables = true;
+        preview.show_log = true;
+        preview.handle(
+            &Input::Click {
+                object: "btn-go".to_owned(),
+            },
+            None,
+        );
+    }
+
+    let report = harness.layout_report(3);
+    assert!(
+        report.findings.is_empty(),
+        "unexpected layout findings with all 3 side panels at minimum preview size: {:?}",
+        report.findings
+    );
+    let win_rect = harness
+        .editor
+        .preview
+        .as_ref()
+        .and_then(|p| p.window_rect)
+        .expect("preview window_rect");
+    assert!((win_rect.width() - 480.0).abs() <= 1.0);
+    assert!((win_rect.height() - 320.0).abs() <= 1.0);
+}
+
+#[test]
+fn m51_s2_chained_events_and_non_click_blocks_format_cleanly() {
+    let json = r##"{
+        "schema_version": 1,
+        "id": "m51-why-chain",
+        "title": "Why Chain Test",
+        "slide_size": { "w": 1280, "h": 720 },
+        "variables": [{ "name": "Score", "value": 0 }],
+        "scenes": [{
+            "id": "sc-1",
+            "title": "Main",
+            "slides": [
+                {
+                    "id": "s-1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "objects": [
+                        {
+                            "id": "btn-jump",
+                            "name": "Go Next",
+                            "kind": { "type": "button", "label": "Next" },
+                            "frame": { "x": 100, "y": 100, "w": 200, "h": 60 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "when": { "event": "click", "object": "btn-jump" },
+                            "action": { "action": "jump_to_slide", "target": { "id": "s-2" } }
+                        }
+                    ]
+                },
+                {
+                    "id": "s-2",
+                    "title": "Slide 2",
+                    "duration_ms": 5000,
+                    "objects": [],
+                    "triggers": [
+                        {
+                            "when": { "event": "timeline_starts" },
+                            "action": { "action": "set_variable", "variable": "Score", "op": "assign", "value": 10 }
+                        }
+                    ]
+                }
+            ]
+        }]
+    }"##;
+    let course = Course::from_json(json).expect("valid course");
+    let mut player = coursecraft_logic::Player::new(&course).expect("player");
+    let _ = player.handle(&Input::Start);
+    let mut trace = coursecraft_logic::Trace::new();
+    let _ = player.handle_traced(
+        &Input::Click {
+            object: "btn-jump".to_owned(),
+        },
+        &mut trace,
+    );
+
+    let mut entries = Vec::new();
+    crate::preview_why::record_trace(&course, &trace, &mut entries);
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].heading, "You clicked Go Next.");
+    assert_eq!(entries[1].heading, "Slide Slide 2 started.");
+    assert!(!entries[1].heading.contains("btn-jump"));
+
+    // Non-click blocked input and empty layer/object names must not mislabel as click or double-space.
+    let mut synthetic = coursecraft_logic::Trace::new();
+    synthetic.push_capped(coursecraft_logic::TraceEntry {
+        slide_id: "s-1".to_owned(),
+        input: Input::HoverStart {
+            object: "btn-jump".to_owned(),
+        },
+        outcome: coursecraft_logic::TraceOutcome::InputBlocked {
+            target: Some("btn-jump".to_owned()),
+            reason: coursecraft_logic::BlockReason::ObjectHidden {
+                object: "btn-jump".to_owned(),
+            },
+        },
+    });
+    synthetic.push_capped(coursecraft_logic::TraceEntry {
+        slide_id: "s-1".to_owned(),
+        input: Input::Click {
+            object: "btn-jump".to_owned(),
+        },
+        outcome: coursecraft_logic::TraceOutcome::InputBlocked {
+            target: Some("btn-jump".to_owned()),
+            reason: coursecraft_logic::BlockReason::ModalLayerBlocked {
+                object: "btn-jump".to_owned(),
+                blocking_layer: String::new(),
+            },
+        },
+    });
+    synthetic.push_capped(coursecraft_logic::TraceEntry {
+        slide_id: "s-1".to_owned(),
+        input: Input::Key {
+            key: "Space".to_owned(),
+        },
+        outcome: coursecraft_logic::TraceOutcome::InputBlocked {
+            target: None,
+            reason: coursecraft_logic::BlockReason::KeyTakenByControl {
+                key: "Space".to_owned(),
+                object: String::new(),
+            },
+        },
+    });
+
+    let mut blocked_entries = Vec::new();
+    crate::preview_why::record_trace(&course, &synthetic, &mut blocked_entries);
+    assert_eq!(blocked_entries.len(), 3);
+    assert!(blocked_entries[0].heading.contains("hovered over Go Next"));
+    assert!(!blocked_entries[0].heading.contains("clicked"));
+    assert!(!blocked_entries[1].heading.contains("  "));
+    assert!(
+        blocked_entries[1]
+            .heading
+            .contains("a layer is blocking clicks")
+    );
+    assert!(!blocked_entries[2].heading.contains("  "));
+    assert!(blocked_entries[2].heading.contains("the focused control"));
 }

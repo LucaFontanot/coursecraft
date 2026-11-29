@@ -169,76 +169,92 @@ fn display_slide_name(course: &Course, slide_id: &str) -> String {
         .to_owned()
 }
 
-fn format_block_reason(slide: Option<&Slide>, reason: &BlockReason) -> String {
+fn blocked_object_lead(input: &Input, name: &str) -> String {
+    match input {
+        Input::Click { .. } => translate_with("You clicked {name}", &[("name", name)]),
+        Input::HoverStart { .. } => translate_with("You hovered over {name}", &[("name", name)]),
+        Input::HoverEnd { .. } => {
+            translate_with("You stopped hovering over {name}", &[("name", name)])
+        }
+        _ => name.to_owned(),
+    }
+}
+
+fn format_block_reason(slide: Option<&Slide>, input: &Input, reason: &BlockReason) -> String {
     match reason {
         BlockReason::NoTriggers { object } => {
-            let name = display_object_name(slide, object);
-            translate_with(
-                "You clicked {name}: it has no triggers.",
-                &[("name", &name)],
-            )
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
+            translate_with("{lead}: it has no triggers.", &[("lead", &lead)])
         }
         BlockReason::ModalLayerBlocked {
             object,
             blocking_layer,
         } => {
-            let name = display_object_name(slide, object);
-            let layer = display_layer_name(slide, blocking_layer);
-            translate_with(
-                "You clicked {name}: layer {layer} is blocking clicks on the slide.",
-                &[("name", &name), ("layer", &layer)],
-            )
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
+            if blocking_layer.trim().is_empty() {
+                translate_with(
+                    "{lead}: a layer is blocking clicks on the slide.",
+                    &[("lead", &lead)],
+                )
+            } else {
+                let layer = display_layer_name(slide, blocking_layer);
+                translate_with(
+                    "{lead}: layer {layer} is blocking clicks on the slide.",
+                    &[("lead", &lead), ("layer", &layer)],
+                )
+            }
         }
         BlockReason::ObjectDisabled { object } => {
-            let name = display_object_name(slide, object);
-            translate_with("You clicked {name}: it is disabled.", &[("name", &name)])
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
+            translate_with("{lead}: it is disabled.", &[("lead", &lead)])
         }
         BlockReason::ObjectHidden { object } => {
-            let name = display_object_name(slide, object);
-            translate_with("You clicked {name}: it is hidden.", &[("name", &name)])
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
+            translate_with("{lead}: it is hidden.", &[("lead", &lead)])
         }
         BlockReason::TimingWindowNotStarted { object, .. } => {
-            let name = display_object_name(slide, object);
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
             translate_with(
-                "You clicked {name}: its timing window has not started yet.",
-                &[("name", &name)],
+                "{lead}: its timing window has not started yet.",
+                &[("lead", &lead)],
             )
         }
         BlockReason::TimingWindowPassed { object, .. } => {
-            let name = display_object_name(slide, object);
-            translate_with(
-                "You clicked {name}: its timing window has passed.",
-                &[("name", &name)],
-            )
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
+            translate_with("{lead}: its timing window has passed.", &[("lead", &lead)])
         }
         BlockReason::LayerNotVisible { object, layer } => {
-            let name = display_object_name(slide, object);
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
             let layer_name = display_layer_name(slide, layer);
             translate_with(
-                "You clicked {name}: layer {layer} is not visible.",
-                &[("name", &name), ("layer", &layer_name)],
+                "{lead}: layer {layer} is not visible.",
+                &[("lead", &lead), ("layer", &layer_name)],
             )
         }
         BlockReason::BaseHiddenByLayer { object } => {
-            let name = display_object_name(slide, object);
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
             translate_with(
-                "You clicked {name}: a layer is hiding the base slide.",
-                &[("name", &name)],
+                "{lead}: a layer is hiding the base slide.",
+                &[("lead", &lead)],
             )
         }
         BlockReason::ObjectMissing { object } => {
-            let name = display_object_name(slide, object);
-            translate_with(
-                "You clicked {name}: the object is missing.",
-                &[("name", &name)],
-            )
+            let lead = blocked_object_lead(input, &display_object_name(slide, object));
+            translate_with("{lead}: the object is missing.", &[("lead", &lead)])
         }
         BlockReason::KeyTakenByControl { key, object } => {
-            let name = display_object_name(slide, object);
-            translate_with(
-                "Pressed {key}: {name} handled the key.",
-                &[("key", key), ("name", &name)],
-            )
+            if object.trim().is_empty() {
+                translate_with(
+                    "You pressed {key}: the focused control handled the key.",
+                    &[("key", key)],
+                )
+            } else {
+                let name = display_object_name(slide, object);
+                translate_with(
+                    "You pressed {key}: {name} handled the key.",
+                    &[("key", key), ("name", &name)],
+                )
+            }
         }
         BlockReason::NextLocked => tl!("Clicked Next: Next is locked.").to_owned(),
         BlockReason::NavDisabled => tl!("Navigation is disabled on this slide.").to_owned(),
@@ -259,43 +275,47 @@ fn format_input_heading(
     input: &Input,
     event: &Event,
 ) -> String {
-    match input {
-        Input::Click { object } => {
+    match event {
+        Event::Click { object } => {
             let name = display_object_name(slide, object);
             translate_with("You clicked {name}.", &[("name", &name)])
         }
-        Input::Key { key } | Input::KeyPressed { key } => {
-            translate_with("You pressed {key}.", &[("key", key)])
-        }
-        Input::Submit => tl!("You clicked Submit.").to_owned(),
-        Input::Next => tl!("You clicked Next.").to_owned(),
-        Input::Previous => tl!("You clicked Previous.").to_owned(),
-        Input::GoTo { slide: target } => {
-            let name = display_slide_name(course, target);
-            translate_with("You navigated to {slide}.", &[("slide", &name)])
-        }
-        Input::Start => {
-            let name = display_slide_name(course, slide_id);
-            translate_with("Slide {slide} started.", &[("slide", &name)])
-        }
-        Input::HoverStart { object } => {
+        Event::KeyPressed { key, .. } => translate_with("You pressed {key}.", &[("key", key)]),
+        Event::Submit => tl!("You clicked Submit.").to_owned(),
+        Event::HoverStart { object } => {
             let name = display_object_name(slide, object);
             translate_with("You hovered over {name}.", &[("name", &name)])
         }
-        Input::HoverEnd { object } => {
+        Event::HoverEnd { object } => {
             let name = display_object_name(slide, object);
             translate_with("You stopped hovering over {name}.", &[("name", &name)])
         }
-        Input::MediaEnded { object } => {
+        Event::MediaEnds { object } => {
             let name = display_object_name(slide, object);
             translate_with("{name} finished playing.", &[("name", &name)])
         }
-        _ => {
-            let desc = slide
-                .map(|s| crate::triggers::describe_event(event, s))
-                .unwrap_or_else(|| display_slide_name(course, slide_id));
-            translate_with("When {event}.", &[("event", &desc)])
+        Event::TimelineStarts { layer: None } => {
+            let name = display_slide_name(course, slide_id);
+            translate_with("Slide {slide} started.", &[("slide", &name)])
         }
+        Event::TimelineStarts { layer: Some(lid) } => {
+            let name = display_layer_name(slide, lid);
+            translate_with("Layer {layer} started.", &[("layer", &name)])
+        }
+        _ => match input {
+            Input::Next => tl!("You clicked Next.").to_owned(),
+            Input::Previous => tl!("You clicked Previous.").to_owned(),
+            Input::GoTo { slide: target } => {
+                let name = display_slide_name(course, target);
+                translate_with("You navigated to {slide}.", &[("slide", &name)])
+            }
+            _ => {
+                let desc = slide
+                    .map(|s| crate::triggers::describe_event(event, s))
+                    .unwrap_or_else(|| display_slide_name(course, slide_id));
+                translate_with("When {event}.", &[("event", &desc)])
+            }
+        },
     }
 }
 
@@ -379,7 +399,7 @@ fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
     let slide = course.slide(&entry.slide_id);
     match &entry.outcome {
         TraceOutcome::InputBlocked { reason, .. } => Some(WhyEntry {
-            heading: format_block_reason(slide, reason),
+            heading: format_block_reason(slide, &entry.input, reason),
             lines: Vec::new(),
         }),
         TraceOutcome::EventProcessed { event, triggers } => {
@@ -439,8 +459,11 @@ pub fn show_why_panel(
         return;
     }
 
+    let scroll_h = ui.available_height().max(0.0);
     ScrollArea::vertical()
         .id_salt("preview_why_scroll")
+        .min_scrolled_height(0.0)
+        .max_height(scroll_h)
         .auto_shrink([false, false])
         .show(ui, |ui| {
             for entry in entries.iter().rev() {
