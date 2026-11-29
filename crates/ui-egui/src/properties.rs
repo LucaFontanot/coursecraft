@@ -2562,11 +2562,874 @@ fn link_at_char(runs: &[TextRun], cursor_char: usize) -> Option<coursecraft_cour
         .or_else(|| runs.iter().rev().find_map(|run| run.link.clone()))
 }
 
+fn dispatch_flush_actions(editor: &mut Editor, mut actions: Vec<(&'static str, Json)>) {
+    if actions.len() > 1 {
+        let steps: Vec<(String, Json)> = actions
+            .into_iter()
+            .map(|(cmd, params)| (cmd.to_owned(), params))
+            .collect();
+        editor.run_batch(&steps);
+    } else if let Some((cmd, params)) = actions.pop() {
+        editor.run(cmd, params);
+    }
+}
+
+fn flush_state_extra_pending_edits(editor: &mut Editor) {
+    let (cached_rev, prev_slide_id, prev_object_id, prev_state_name, prev_extra_id) =
+        editor.ui.properties.extra_cache_key.clone();
+    if cached_rev != editor.session.revision || prev_slide_id.is_empty() {
+        return;
+    }
+
+    let props = &editor.ui.properties;
+    let Some(slide) = editor.session.course.slide(&prev_slide_id) else {
+        return;
+    };
+    let Some((obj, _)) = slide.object(&prev_object_id) else {
+        return;
+    };
+    let Some(state) = obj.states.iter().find(|s| s.name == prev_state_name) else {
+        return;
+    };
+    let Some(extra) = state.extras.iter().find(|e| e.id == prev_extra_id) else {
+        return;
+    };
+
+    let mut actions: Vec<(&'static str, Json)> = Vec::new();
+    let push_patch = |patch: Json, actions: &mut Vec<(&'static str, Json)>| {
+        actions.push((
+            "object.state_update_extra",
+            serde_json::json!({
+                "slide": prev_slide_id,
+                "object": prev_object_id,
+                "state": prev_state_name,
+                "extra": prev_extra_id,
+                "patch": patch,
+            }),
+        ));
+    };
+
+    if props.extra_name != extra.name && props.extra_name.trim() != extra.name {
+        push_patch(
+            serde_json::json!({ "name": props.extra_name.trim() }),
+            &mut actions,
+        );
+    }
+
+    match &extra.kind {
+        coursecraft_course::StateExtraKind::Shape { text, fill, .. } => {
+            let cur = text.as_ref().map_or("", |t| t.text.as_str());
+            if props.extra_text != cur {
+                let fill_color = fill.clone();
+                let mut new_kind = extra.kind.clone();
+                if let coursecraft_course::StateExtraKind::Shape {
+                    text: ref mut st, ..
+                } = new_kind
+                {
+                    let entry = st.get_or_insert_with(|| coursecraft_course::ShapeText {
+                        text: String::new(),
+                        style: default_shape_text_style(&fill_color),
+                        runs: Vec::new(),
+                        paragraphs: Vec::new(),
+                        autofit: coursecraft_course::Autofit::None,
+                    });
+                    entry.text = props.extra_text.clone();
+                    entry.runs.clear();
+                }
+                push_patch(serde_json::json!({ "kind": new_kind }), &mut actions);
+            }
+        }
+        coursecraft_course::StateExtraKind::Text { text, .. } => {
+            if props.extra_text != *text {
+                let mut new_kind = extra.kind.clone();
+                if let coursecraft_course::StateExtraKind::Text {
+                    text: ref mut t,
+                    runs: ref mut rns,
+                    ..
+                } = new_kind
+                {
+                    *t = props.extra_text.clone();
+                    rns.clear();
+                }
+                push_patch(serde_json::json!({ "kind": new_kind }), &mut actions);
+            }
+        }
+        coursecraft_course::StateExtraKind::Image { alt, .. } if props.extra_alt != *alt => {
+            let mut new_kind = extra.kind.clone();
+            if let coursecraft_course::StateExtraKind::Image { alt: ref mut a, .. } = new_kind {
+                *a = props.extra_alt.clone();
+            }
+            push_patch(serde_json::json!({ "kind": new_kind }), &mut actions);
+        }
+        _ => {}
+    }
+
+    if !actions.is_empty() {
+        let rev_before = editor.session.revision;
+        dispatch_flush_actions(editor, actions);
+        if editor.session.revision != rev_before {
+            editor.ui.properties.extra_cache_key.0 = editor.session.revision;
+        }
+    }
+}
+
+fn collect_object_pending_edits(
+    props: &PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    prev_editing_state: Option<&str>,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let edit_state = prev_editing_state.and_then(|name| obj.states.iter().find(|s| s.name == name));
+    let state_name = edit_state.and(prev_editing_state);
+
+    if state_name.is_none() {
+        if !props.name.trim().is_empty() && props.name.trim() != obj.name {
+            actions.push((
+                "object.update",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "name": props.name.trim(),
+                }),
+            ));
+        }
+        let cur_desc = obj.description.as_deref().unwrap_or("");
+        if props.description.trim() != cur_desc {
+            let value = if props.description.trim().is_empty() {
+                Json::Null
+            } else {
+                Json::String(props.description.trim().to_owned())
+            };
+            actions.push((
+                "object.update",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "description": value,
+                }),
+            ));
+        }
+    }
+
+    match &obj.kind {
+        ObjectKind::Text { .. }
+        | ObjectKind::Button { .. }
+        | ObjectKind::Shape { .. }
+        | ObjectKind::Path { .. }
+        | ObjectKind::Image { .. } => {
+            collect_visual_kind_edits(props, slide, obj, edit_state, state_name, actions);
+        }
+        ObjectKind::Audio { .. } | ObjectKind::Video { .. } | ObjectKind::Lottie { .. } => {
+            if state_name.is_none() {
+                collect_media_kind_edits(props, slide, obj, actions);
+            }
+        }
+        _ => {
+            if state_name.is_none() {
+                collect_interactive_kind_edits(props, slide, obj, actions);
+            }
+        }
+    }
+}
+
+fn collect_visual_kind_edits(
+    props: &PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    edit_state: Option<&coursecraft_course::StateDef>,
+    state_name: Option<&str>,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let push_state_patch = |patch: Json, actions: &mut Vec<(&'static str, Json)>| {
+        if let Some(sname) = state_name {
+            actions.push((
+                "object.patch_state",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "name": sname,
+                    "patch": patch,
+                }),
+            ));
+        }
+    };
+
+    match &obj.kind {
+        ObjectKind::Text { text, .. } => {
+            let eff_text = edit_state
+                .and_then(|s| s.text.as_deref())
+                .unwrap_or(text.as_str());
+            if props.text_body != eff_text {
+                if state_name.is_some() {
+                    push_state_patch(serde_json::json!({ "text": props.text_body }), actions);
+                } else {
+                    actions.push((
+                        "text.set",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "text": props.text_body,
+                        }),
+                    ));
+                }
+            }
+        }
+        ObjectKind::Button { label, fill, .. } => {
+            let eff_label = edit_state
+                .and_then(|s| s.text.as_deref())
+                .unwrap_or(label.as_str());
+            let eff_fill = edit_state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
+            let label_changed = props.button_label != eff_label;
+            let fill_trimmed = props.button_fill.trim();
+            let fill_changed = fill_trimmed != eff_fill.0.as_str()
+                && parse_color(&Color(fill_trimmed.to_owned())).is_some();
+
+            if state_name.is_some() {
+                if label_changed {
+                    push_state_patch(serde_json::json!({ "text": props.button_label }), actions);
+                }
+                if fill_changed {
+                    push_state_patch(serde_json::json!({ "fill": fill_trimmed }), actions);
+                }
+            } else if label_changed || fill_changed {
+                let mut new_kind = obj.kind.clone();
+                if let ObjectKind::Button {
+                    label: ref mut lbl,
+                    fill: ref mut fl,
+                    ..
+                } = new_kind
+                {
+                    if label_changed {
+                        *lbl = props.button_label.clone();
+                    }
+                    if fill_changed {
+                        *fl = Color(fill_trimmed.to_owned());
+                    }
+                }
+                actions.push((
+                    "object.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "kind": new_kind,
+                    }),
+                ));
+            }
+        }
+        ObjectKind::Shape { .. } => {
+            collect_shape_pending_edits(props, slide, obj, edit_state, state_name, actions);
+        }
+        ObjectKind::Path { path } => {
+            let eff_outline = edit_state
+                .and_then(|s| s.outline.as_ref())
+                .unwrap_or(&path.outline);
+            let outline_color_trimmed = props.path_outline_color.trim();
+            let outline_changed = outline_color_trimmed != eff_outline.color.0.as_str()
+                && parse_color(&Color(outline_color_trimmed.to_owned())).is_some();
+
+            let has_path_fill = path.closed
+                && (edit_state.and_then(|s| s.fill.as_ref()).is_some() || path.fill.is_some());
+            let eff_fill_color = edit_state
+                .and_then(|s| s.fill.as_ref())
+                .or(path.fill.as_ref())
+                .map_or("#2F6FEB", |c| c.0.as_str());
+            let fill_trimmed = props.path_fill.trim();
+            let fill_changed = has_path_fill
+                && fill_trimmed != eff_fill_color
+                && parse_color(&Color(fill_trimmed.to_owned())).is_some();
+
+            if state_name.is_some() {
+                if outline_changed {
+                    push_state_patch(
+                        serde_json::json!({
+                            "outline": outline_json(
+                                &props.path_outline_color,
+                                props.path_outline_width,
+                                props.path_outline_dash,
+                                &props.path_outline_dash_pattern,
+                                props.path_outline_join,
+                            )
+                        }),
+                        actions,
+                    );
+                }
+                if fill_changed {
+                    push_state_patch(serde_json::json!({ "fill": fill_trimmed }), actions);
+                }
+            } else if outline_changed || fill_changed {
+                let mut new_kind = obj.kind.clone();
+                if let ObjectKind::Path { path: ref mut p } = new_kind {
+                    if outline_changed {
+                        p.outline.color = Color(outline_color_trimmed.to_owned());
+                    }
+                    if fill_changed {
+                        p.fill = Some(Color(fill_trimmed.to_owned()));
+                    }
+                }
+                actions.push((
+                    "object.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "kind": new_kind,
+                    }),
+                ));
+            }
+        }
+        ObjectKind::Image { alt, .. }
+            if state_name.is_none() && props.image_alt.trim() != alt.as_str() =>
+        {
+            let kind = patch_object_kind(&obj.kind, |map| {
+                map.insert("alt".into(), serde_json::json!(props.image_alt.trim()));
+            });
+            actions.push((
+                "object.update",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "kind": kind,
+                }),
+            ));
+        }
+        _ => {}
+    }
+}
+
+fn collect_shape_pending_edits(
+    props: &PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    edit_state: Option<&coursecraft_course::StateDef>,
+    state_name: Option<&str>,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let ObjectKind::Shape {
+        fill,
+        outline,
+        text,
+        ..
+    } = &obj.kind
+    else {
+        return;
+    };
+    let eff_fill = edit_state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
+    let fill_trimmed = props.shape_fill.trim();
+    let fill_changed = fill_trimmed != eff_fill.0.as_str()
+        && parse_color(&Color(fill_trimmed.to_owned())).is_some();
+
+    let eff_outline = match edit_state {
+        Some(s) if s.clear_outline => None,
+        Some(s) if s.outline.is_some() => s.outline.as_ref(),
+        _ => outline.as_ref(),
+    };
+    let outline_color_trimmed = props.shape_outline_color.trim();
+    let outline_changed = props.shape_outline_enabled
+        && eff_outline.is_some_and(|o| o.color.0.as_str() != outline_color_trimmed)
+        && parse_color(&Color(outline_color_trimmed.to_owned())).is_some();
+
+    let eff_text = edit_state
+        .and_then(|s| s.text.as_deref())
+        .or_else(|| text.as_ref().map(|t| t.text.as_str()))
+        .unwrap_or("");
+    let text_changed = props.text_body != eff_text;
+
+    if let Some(sname) = state_name {
+        let push = |patch: Json, actions: &mut Vec<(&'static str, Json)>| {
+            actions.push((
+                "object.patch_state",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "name": sname,
+                    "patch": patch,
+                }),
+            ));
+        };
+        if fill_changed {
+            push(serde_json::json!({ "fill": fill_trimmed }), actions);
+        }
+        if outline_changed {
+            push(
+                serde_json::json!({
+                    "outline": outline_json(
+                        &props.shape_outline_color,
+                        props.shape_outline_width,
+                        props.shape_outline_dash,
+                        &props.shape_outline_dash_pattern,
+                        props.shape_outline_join,
+                    )
+                }),
+                actions,
+            );
+        }
+        if text_changed {
+            push(serde_json::json!({ "text": props.text_body }), actions);
+        }
+    } else {
+        if fill_changed || outline_changed {
+            let mut new_kind = obj.kind.clone();
+            if let ObjectKind::Shape {
+                fill: ref mut fl,
+                outline: ref mut ol,
+                ..
+            } = new_kind
+            {
+                if fill_changed {
+                    *fl = Color(fill_trimmed.to_owned());
+                }
+                if outline_changed && let Some(out) = ol.as_mut() {
+                    out.color = Color(outline_color_trimmed.to_owned());
+                }
+            }
+            actions.push((
+                "object.update",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "kind": new_kind,
+                }),
+            ));
+        }
+        if text_changed {
+            actions.push((
+                "text.set",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "text": props.text_body,
+                }),
+            ));
+        }
+    }
+}
+
+fn collect_media_kind_edits(
+    props: &PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let state_name: Option<&str> = None;
+    match &obj.kind {
+        ObjectKind::Audio { src, trim, .. } => {
+            if state_name.is_none() {
+                if !props.media_src.trim().is_empty() && props.media_src.trim() != src.as_str() {
+                    let kind = patch_object_kind(&obj.kind, |map| {
+                        map.insert("src".into(), serde_json::json!(props.media_src.trim()));
+                    });
+                    actions.push((
+                        "object.update",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "kind": kind,
+                        }),
+                    ));
+                }
+                flush_media_trim(props, &slide.id, &obj.id, *trim, actions);
+            }
+        }
+        ObjectKind::Video {
+            src, trim, cues, ..
+        } => {
+            if state_name.is_none() {
+                if !props.media_src.trim().is_empty() && props.media_src.trim() != src.as_str() {
+                    let kind = patch_object_kind(&obj.kind, |map| {
+                        map.insert("src".into(), serde_json::json!(props.media_src.trim()));
+                    });
+                    actions.push((
+                        "object.update",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "kind": kind,
+                        }),
+                    ));
+                }
+                flush_media_trim(props, &slide.id, &obj.id, *trim, actions);
+                for cue in cues {
+                    if let Some(edit) = props.cue_edits.get(&cue.id)
+                        && (edit.name != cue.name
+                            || edit.at_ms != cue.at_ms
+                            || edit.pause != cue.pause)
+                    {
+                        actions.push((
+                            "video.set_cue",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "cue": cue.id,
+                                "patch": {
+                                    "at_ms": edit.at_ms,
+                                    "name": edit.name,
+                                    "pause": edit.pause,
+                                },
+                            }),
+                        ));
+                    }
+                }
+            }
+        }
+        ObjectKind::Lottie { src, .. }
+            if state_name.is_none()
+                && !props.media_src.trim().is_empty()
+                && props.media_src.trim() != src.as_str() =>
+        {
+            let kind = patch_object_kind(&obj.kind, |map| {
+                map.insert("src".into(), serde_json::json!(props.media_src.trim()));
+            });
+            actions.push((
+                "object.update",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                    "kind": kind,
+                }),
+            ));
+        }
+        _ => {}
+    }
+}
+
+fn collect_interactive_kind_edits(
+    props: &PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let state_name: Option<&str> = None;
+    match &obj.kind {
+        ObjectKind::Web { source } => {
+            if state_name.is_none() {
+                if props.web_is_url {
+                    let url = props.web_url.trim();
+                    if !url.is_empty()
+                        && coursecraft_course::is_valid_web_url(url)
+                        && !matches!(source, coursecraft_course::WebSource::Url { url: old } if old == url)
+                    {
+                        actions.push((
+                            "object.set_web_source",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "source": { "type": "url", "url": url },
+                            }),
+                        ));
+                    }
+                } else {
+                    let path = props.web_path.trim();
+                    let entry = props.web_entry.trim();
+                    let entry = if entry.is_empty() {
+                        coursecraft_course::WEB_DEFAULT_ENTRY
+                    } else {
+                        entry
+                    };
+                    if !path.is_empty()
+                        && !matches!(
+                            source,
+                            coursecraft_course::WebSource::Folder { path: old_path, entry: old_entry }
+                                if old_path == path && old_entry == entry
+                        )
+                    {
+                        actions.push((
+                            "object.set_web_source",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "source": { "type": "folder", "path": path, "entry": entry },
+                            }),
+                        ));
+                    }
+                }
+            }
+        }
+        ObjectKind::TextEntry {
+            variable,
+            placeholder,
+            ..
+        } => {
+            if state_name.is_none()
+                && (props.input_variable != *variable || props.input_placeholder != *placeholder)
+            {
+                actions.push((
+                    "object.set_input",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "patch": input_patch(&obj.kind, props),
+                    }),
+                ));
+            }
+        }
+        ObjectKind::Checkbox { variable, label } => {
+            if state_name.is_none()
+                && (props.input_variable != *variable || props.input_label != *label)
+            {
+                actions.push((
+                    "object.set_input",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "patch": input_patch(&obj.kind, props),
+                    }),
+                ));
+            }
+        }
+        ObjectKind::RadioGroup { variable, options } => {
+            if state_name.is_none()
+                && (props.input_variable != *variable || props.input_options != *options)
+            {
+                actions.push((
+                    "object.set_input",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "patch": input_patch(&obj.kind, props),
+                    }),
+                ));
+            }
+        }
+        ObjectKind::Slider { variable, .. } | ObjectKind::Dial { variable, .. } => {
+            if state_name.is_none() && props.input_variable != *variable {
+                actions.push((
+                    "object.set_input",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "patch": input_patch(&obj.kind, props),
+                    }),
+                ));
+            }
+        }
+        ObjectKind::ProgressMeter { variable, .. } => {
+            if state_name.is_none() && props.input_variable != *variable {
+                actions.push((
+                    "object.set_meter",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "patch": {
+                            "variable": props.input_variable,
+                            "min": props.input_min,
+                            "max": props.input_max,
+                            "style": props.meter_style,
+                            "show_value": props.meter_show_value,
+                        },
+                    }),
+                ));
+            }
+        }
+        ObjectKind::Marker {
+            title, body, color, ..
+        } => {
+            if state_name.is_none() {
+                let mut patch = serde_json::Map::new();
+                if props.marker_title != *title {
+                    patch.insert("title".into(), serde_json::json!(props.marker_title));
+                }
+                if props.marker_body != *body {
+                    patch.insert("body".into(), serde_json::json!(props.marker_body));
+                }
+                if !props.marker_use_theme_color {
+                    let c_trimmed = props.marker_color.trim();
+                    if color.as_ref().map(|c| c.0.as_str()) != Some(c_trimmed)
+                        && parse_color(&Color(c_trimmed.to_owned())).is_some()
+                    {
+                        patch.insert("color".into(), serde_json::json!(c_trimmed));
+                    }
+                }
+                if !patch.is_empty() {
+                    actions.push((
+                        "object.set_marker",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "patch": Json::Object(patch),
+                        }),
+                    ));
+                }
+            }
+        }
+        ObjectKind::Timer { .. } | ObjectKind::ScrollPanel { .. } | ObjectKind::Table { .. } => {}
+        _ => {}
+    }
+}
+
+fn flush_media_trim(
+    props: &PropertiesState,
+    slide_id: &str,
+    object_id: &str,
+    trim: Option<coursecraft_course::Trim>,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let synced_start = format_clip_time(trim.as_ref().map_or(0, |t| t.start_ms));
+    let synced_end = trim
+        .as_ref()
+        .and_then(|t| t.end_ms)
+        .map(format_clip_time)
+        .unwrap_or_default();
+    if props.media_trim_start == synced_start && props.media_trim_end == synced_end {
+        return;
+    }
+    let parsed_start = parse_clip_time(&props.media_trim_start);
+    let parsed_end = if props.media_trim_end.trim().is_empty() {
+        Some(None)
+    } else {
+        parse_clip_time(&props.media_trim_end).map(Some)
+    };
+    if let (Some(start_ms), Some(end_ms)) = (parsed_start, parsed_end) {
+        actions.push((
+            "object.set_media",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": object_id,
+                "trim": { "start_ms": start_ms, "end_ms": end_ms },
+            }),
+        ));
+    }
+}
+
+/// Flush any buffered Inspector/Notes text edits that haven't lost focus yet
+/// before a selection/state change or save/undo, provided no external command
+/// has already advanced `session.revision`.
+pub(crate) fn flush_pending_edits(editor: &mut Editor) {
+    flush_state_extra_pending_edits(editor);
+
+    let props = &editor.ui.properties;
+    if props.last_synced_revision != editor.session.revision
+        || (props.last_synced_revision == 0 && props.last_synced_selection.slide.is_empty())
+    {
+        return;
+    }
+
+    let prev_sel = props.last_synced_selection.clone();
+    let prev_editing_state = props.last_synced_editing_state.clone();
+    let prev_slide_id = prev_sel.slide.clone();
+
+    let mut actions: Vec<(&'static str, Json)> = Vec::new();
+    let course = &editor.session.course;
+
+    if props.course_title.trim() != course.title.as_str() {
+        actions.push((
+            "course.update",
+            serde_json::json!({ "title": props.course_title.trim() }),
+        ));
+    }
+
+    if let Some(slide) = course.slide(&prev_slide_id) {
+        if !props.slide_title.trim().is_empty() && props.slide_title.trim() != slide.title {
+            actions.push((
+                "slide.update",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "title": props.slide_title.trim(),
+                }),
+            ));
+        }
+        if props.slide_notes.trim() != slide.notes {
+            actions.push((
+                "slide.update",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "notes": props.slide_notes.trim(),
+                }),
+            ));
+        }
+        let bg_trimmed = props.slide_background.trim();
+        if bg_trimmed != course.slide_background(slide).0.as_str()
+            && parse_color(&Color(bg_trimmed.to_owned())).is_some()
+        {
+            actions.push((
+                "slide.set_background",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "background": bg_trimmed,
+                }),
+            ));
+        }
+
+        if prev_sel.is_multi() {
+            let objects: Vec<&coursecraft_course::Object> = prev_sel
+                .ids()
+                .iter()
+                .filter_map(|id| slide.object(id).map(|(o, _)| o))
+                .collect();
+            if let Some(first_group) = objects.first().and_then(|o| o.group.as_deref())
+                && objects
+                    .iter()
+                    .all(|o| o.group.as_deref() == Some(first_group))
+                && let Some((group, _)) = slide.interactive_group(first_group)
+            {
+                if props.group_name != group.name {
+                    actions.push((
+                        "group.update",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "group": group.id,
+                            "name": props.group_name,
+                        }),
+                    ));
+                }
+                let cur_desc = group.description.as_deref().unwrap_or("");
+                if props.group_description.trim() != cur_desc {
+                    let value = if props.group_description.trim().is_empty() {
+                        Json::Null
+                    } else {
+                        Json::String(props.group_description.trim().to_owned())
+                    };
+                    actions.push((
+                        "group.update",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "group": group.id,
+                            "description": value,
+                        }),
+                    ));
+                }
+            }
+        } else if let Some(ref obj_id) = prev_sel.object
+            && let Some((obj, _)) = slide.object(obj_id)
+        {
+            collect_object_pending_edits(
+                props,
+                slide,
+                obj,
+                prev_editing_state.as_deref(),
+                &mut actions,
+            );
+        }
+    }
+
+    if !actions.is_empty() {
+        let rev_before = editor.session.revision;
+        dispatch_flush_actions(editor, actions);
+        if editor.session.revision != rev_before {
+            editor.ui.properties.last_synced_revision = editor.session.revision;
+        }
+    }
+}
+
 /// Render the segmented inspector panel (Format · Animate · Slide · Course).
 /// Bring the shared inspector state up to date for this frame: the selection,
 /// the canvas text selection, spelling. Returns whether the selection changed.
 fn prepare(editor: &mut Editor, ui: &Ui) -> bool {
+    let active_state_name = editor
+        .ui
+        .editing_state
+        .as_ref()
+        .filter(|s| {
+            s.slide_id == editor.selection.slide
+                && editor.selection.object.as_deref() == Some(s.object_id.as_str())
+        })
+        .map(|s| s.state_name.clone());
     let selection_changed = editor.ui.properties.last_synced_selection != editor.selection;
+    let state_changed = editor.ui.properties.last_synced_editing_state != active_state_name;
+    if (selection_changed || state_changed)
+        && editor.ui.properties.last_synced_revision == editor.session.revision
+    {
+        flush_pending_edits(editor);
+    }
     editor.ui.properties.sync(
         &editor.session.course,
         &editor.selection,
@@ -3283,14 +4146,23 @@ fn show_state_extra_properties(
     actions_to_run: &mut Vec<(&'static str, Json)>,
 ) {
     let mut replace_image_requested = false;
-    let props = &mut editor.ui.properties;
     let rev = editor.session.revision;
-    if props.extra_cache_key.0 != rev
-        || props.extra_cache_key.1 != slide_id
-        || props.extra_cache_key.2 != object_id
-        || props.extra_cache_key.3 != state_name
-        || props.extra_cache_key.4 != extra.id
-    {
+    let extra_changed = {
+        let props = &editor.ui.properties;
+        props.extra_cache_key.0 != rev
+            || props.extra_cache_key.1 != slide_id
+            || props.extra_cache_key.2 != object_id
+            || props.extra_cache_key.3 != state_name
+            || props.extra_cache_key.4 != extra.id
+    };
+    if extra_changed {
+        if editor.ui.properties.extra_cache_key.0 == rev
+            && !editor.ui.properties.extra_cache_key.1.is_empty()
+        {
+            flush_state_extra_pending_edits(editor);
+        }
+        let rev = editor.session.revision;
+        let props = &mut editor.ui.properties;
         props.extra_cache_key = (
             rev,
             slide_id.to_owned(),
@@ -3315,6 +4187,7 @@ fn show_state_extra_properties(
             _ => String::new(),
         };
     }
+    let props = &mut editor.ui.properties;
 
     let push_patch = |patch: Json, actions_to_run: &mut Vec<(&'static str, Json)>| {
         actions_to_run.push((

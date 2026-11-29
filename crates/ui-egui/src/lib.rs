@@ -287,6 +287,8 @@ mod m51_why_panel_tests;
 #[cfg(test)]
 mod m52_b01_tests;
 #[cfg(test)]
+mod m52_b03_properties_tests;
+#[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
 mod neon_editor_fix_tests;
@@ -3986,6 +3988,7 @@ impl Editor {
     /// Flush any in-progress inline or panel edits into the course session.
     pub fn flush_pending_edits(&mut self) {
         canvas::commit_inline_edit(self);
+        properties::flush_pending_edits(self);
     }
 
     /// Exit Canvas Edit-State Mode without clearing the selected object.
