@@ -167,7 +167,7 @@ When a Block has no `Justification` and its text style has no `just`, the object
 
 A text box's `wrap` decides whether lines wrap 🟡 (one published sample): `true` wraps, `false`
 keeps each paragraph on one line, and `none` keeps it on one line unless the box grows to fit its
-text (`autoFit="resize"`). Shapes wrap whatever `wrap` says.
+text (`autoFit="resize"`). Shapes wrap whatever `wrap` says. A question's title box (the one `intrProps@titleBoxG` names) wraps whatever `wrap` says 🟡 (one published sample: a two-line title with `wrap="none"`, `autoFit="def"` is published with word wrap on).
 
 An object drawn mirrored keeps `loc` with its sides swapped (`l > r` mirrors it left to right,
 `t > b` top to bottom) ✅. Its text is not mirrored, and its `bounds` are measured from the swapped

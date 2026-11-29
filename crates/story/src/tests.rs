@@ -802,7 +802,7 @@ fn a_question_keeps_its_prompt_box_and_reads_choices_from_their_normal_state() {
         )
     };
     let slide = format!(
-        r#"<textBox g="title" name="Title"><loc l="500" t="200" r="1700" b="300" /><text>Which one?</text><ph g="phg" type="title" /><plain>Which one?</plain></textBox>
+        r#"<textBox g="title" name="Title" autoFit="def" wrap="none"><loc l="500" t="200" r="1700" b="300" /><text>Which one?</text><ph g="phg" type="title" /><plain>Which one?</plain></textBox>
 <multiChoiceIntr g="q" name="Question"><loc l="506" t="370" r="1647" b="712" /><childLst><g>a</g><g>b</g></childLst><intrProps titleBoxG="title" attempts="one" corPts="1" /></multiChoiceIntr>{}{}"#,
         radio("a", "First", false),
         radio("b", "Second", true)
@@ -828,6 +828,10 @@ fn a_question_keeps_its_prompt_box_and_reads_choices_from_their_normal_state() {
     };
     assert_eq!(text, "Which one?");
     assert_eq!(style.color.0, "#FFFFFF", "the placeholder's colour");
+    assert!(
+        style.wrap,
+        "a question title wraps although its box says wrap=none"
+    );
     assert!(style.font.contains("Montserrat"), "{}", style.font);
 }
 
