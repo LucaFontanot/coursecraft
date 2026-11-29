@@ -4533,6 +4533,14 @@ fn check_logo(course: &Course, cx: &mut Ctx<'_>) {
             format!("player logo {logo:?} must be a safe relative path to an image"),
         );
     }
+    if let Some(cover) = &course.player.cover
+        && !crate::is_image_src(cover)
+    {
+        cx.err_at(
+            "player/cover",
+            format!("course image {cover:?} must be a safe relative path to an image"),
+        );
+    }
 }
 
 /// Warn on any non-last slide whose player bar is off and that has no Next,

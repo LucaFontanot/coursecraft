@@ -165,6 +165,21 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
         }
         Some(_) => return Err(bad(C, "`logo`: expected string or null")),
     }
+    match obj(C, p)?.get("cover") {
+        None => {}
+        Some(Json::Null) => s.course.player.cover = None,
+        Some(Json::String(src)) => {
+            let src = text(C, src.clone(), "cover")?;
+            if !coursecraft_course::is_image_src(&src) {
+                return Err(bad(C, "`cover` must be a safe path to an image file"));
+            }
+            s.course.player.cover = Some(src);
+        }
+        Some(_) => return Err(bad(C, "`cover`: expected string or null")),
+    }
+    if let Some(v) = opt::<coursecraft_course::PlayerLayout>(C, p, "layout")? {
+        s.course.player.layout = v;
+    }
     if let Some(v) = opt::<coursecraft_course::NavMode>(C, p, "navigation")? {
         s.course.player.navigation = v;
     }
@@ -269,16 +284,33 @@ pub(super) fn course_set_quiz(s: &mut Session, p: &Json) -> Result<Json> {
 pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "course.set_publish_settings";
     let was_valid = s.is_playable();
-    let _ = obj(C, p)?;
+    let map = obj(C, p)?;
     let standard: Option<String> = opt(C, p, "standard")?;
     let lms_status: Option<coursecraft_course::LmsStatus> = opt(C, p, "lms_status")?;
-    if standard.is_none() && lms_status.is_none() {
-        return Err(bad(C, "provide `standard` and/or `lms_status`"));
+    let image_quality = match map.get("image_quality") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(Json::Number(n)) => match n.as_u64() {
+            Some(q) if (u64::from(coursecraft_course::MIN_IMAGE_QUALITY)..=100).contains(&q) => {
+                #[allow(clippy::cast_possible_truncation)]
+                let q = q as u8;
+                Some(Some(q))
+            }
+            _ => return Err(bad(C, "`image_quality` must be an integer 10..=100")),
+        },
+        Some(_) => return Err(bad(C, "`image_quality`: expected integer or null")),
+    };
+    if standard.is_none() && lms_status.is_none() && image_quality.is_none() {
+        return Err(bad(
+            C,
+            "provide `standard`, `lms_status` and/or `image_quality`",
+        ));
     }
     let mut settings = s.course.editor.last_publish.clone().unwrap_or_else(|| {
         coursecraft_course::PublishSettings {
             standard: "scorm12".to_string(),
             lms_status: coursecraft_course::LmsStatus::Auto,
+            image_quality: None,
         }
     });
     if let Some(std) = standard {
@@ -286,6 +318,9 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
     }
     if let Some(status) = lms_status {
         settings.lms_status = status;
+    }
+    if let Some(quality) = image_quality {
+        settings.image_quality = quality;
     }
     s.course.editor.last_publish = Some(settings.clone());
     keep_valid(s, was_valid)?;

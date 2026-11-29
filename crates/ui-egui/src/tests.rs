@@ -4454,6 +4454,7 @@ fn course_settings_player_bar_switch_disables_bar_options_and_updates_course() {
     let course = Course::from_json(COURSE_JSON).expect("valid course");
     let mut harness = TestHarness::new_with_size(course, (1280.0, 1100.0));
     harness.editor.ui.show_course_settings_window = true;
+    harness.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Player;
     for _ in 0..5 {
         harness.idle_frame();
     }
@@ -4489,6 +4490,7 @@ fn b12_course_settings_seekbar_combo_disabled_with_tooltip_when_bar_or_seekbar_o
     let course = Course::from_json(COURSE_JSON).expect("valid course");
     let mut harness = TestHarness::new_with_size(course, (1280.0, 1100.0));
     harness.editor.ui.show_course_settings_window = true;
+    harness.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Player;
     for _ in 0..5 {
         harness.idle_frame();
     }
@@ -9463,6 +9465,7 @@ fn course_settings_offers_to_report_the_score_when_missing() {
     // The window grew with the player options; give it room so nothing scrolls.
     harness.screen_rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 1100.0));
     harness.editor.ui.show_course_settings_window = true;
+    harness.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
     for _ in 0..5 {
         harness.idle_frame();
     }
@@ -21234,6 +21237,7 @@ fn tr_15_tracking_ui_course_settings_and_inspector() {
 
     // 1. Course Settings: initially no tracking and no triggers -> banner is visible.
     h.editor.ui.show_course_settings_window = true;
+    h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
     for _ in 0..3 {
         h.idle_frame();
     }
@@ -21245,7 +21249,7 @@ fn tr_15_tracking_ui_course_settings_and_inspector() {
         "missing-result banner should be visible initially"
     );
 
-    let pos = h.find_text("Course title").expect("Course title");
+    let pos = h.screen_rect.center();
     h.scroll_over(pos, -250.0);
     h.idle_frame();
 
@@ -21269,7 +21273,7 @@ fn tr_15_tracking_ui_course_settings_and_inspector() {
         .is_none(),
         "banner must clear once valid Slides viewed tracking is enabled"
     );
-    let pos = h.find_text("Course title").expect("Course title");
+    let pos = h.screen_rect.center();
     h.scroll_over(pos, -250.0);
     h.idle_frame();
 
@@ -21359,10 +21363,11 @@ fn tr_15_tracking_ui_results_combo_publish_undo_and_web() {
 
     // 1. Toggle Quiz result on in Course Settings -> automatically picks the first results slide.
     h.editor.ui.show_course_settings_window = true;
+    h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
     for _ in 0..3 {
         h.idle_frame();
     }
-    let pos = h.find_text("Course title").expect("Course title");
+    let pos = h.screen_rect.center();
     h.scroll_over(pos, -250.0);
     h.idle_frame();
 
@@ -21468,10 +21473,11 @@ fn tr_15_tracking_ui_custom_and_missing_quiz_slide_labels() {
         serde_json::json!({ "quiz": { "slide": custom_slide_id } }),
     );
     h.editor.ui.show_course_settings_window = true;
+    h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
     for _ in 0..3 {
         h.idle_frame();
     }
-    let pos = h.find_text("Course title").expect("Course title");
+    let pos = h.screen_rect.center();
     h.scroll_over(pos, -250.0);
     h.idle_frame();
     assert!(

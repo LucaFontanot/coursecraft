@@ -4162,3 +4162,93 @@ fn m50_s4_xapi_cmi5_and_tincan_use_course_language() {
     assert!(tincan_xml_str.contains(r#"<name lang="fr">"#));
     assert!(!tincan_xml_str.contains(r#"lang="en-US""#));
 }
+
+/// A noisy 64×64 picture encoded as a JPEG at `quality`.
+fn noisy_jpeg(quality: u8) -> Vec<u8> {
+    let mut seed: u32 = 0x1234_5678;
+    let picture = image::RgbImage::from_fn(64, 64, |x, y| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let noise = (seed >> 24) as u8;
+        image::Rgb([
+            (x as u8).wrapping_mul(4) ^ noise,
+            (y as u8).wrapping_mul(4),
+            noise,
+        ])
+    });
+    let mut out = Vec::new();
+    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
+    picture.write_with_encoder(encoder).expect("encode");
+    out
+}
+
+#[test]
+fn recompress_jpeg_makes_a_picture_smaller_or_keeps_it() {
+    let original = noisy_jpeg(100);
+    let smaller = recompress_jpeg(&original, 30).expect("re-encoded");
+    assert!(smaller.len() < original.len());
+    assert!(image::load_from_memory(&smaller).is_ok(), "still a picture");
+    // Re-encoding a low-quality picture at a high quality would grow it: keep it.
+    let low = noisy_jpeg(20);
+    assert!(recompress_jpeg(&low, 100).is_none());
+    // Hostile bytes never panic and are kept.
+    assert!(recompress_jpeg(b"not a jpeg", 50).is_none());
+    assert!(recompress_jpeg(&[0xFF, 0xD8, 0xFF], 50).is_none());
+}
+
+#[test]
+fn publish_reencodes_slide_jpegs_at_the_chosen_quality_but_not_resource_files() {
+    let mut course = minimal_course("Quality");
+    let picture: Object = serde_json::from_value(serde_json::json!({
+        "id": "img1",
+        "kind": { "type": "image", "src": "pic.jpg", "alt": "A picture" },
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 100 }
+    }))
+    .expect("object");
+    course.scenes[0].slides[0].objects.push(picture);
+    course.resources.push(
+        serde_json::from_value(serde_json::json!({
+            "id": "r1",
+            "title": "Handout",
+            "target": { "kind": "file", "src": "handout.jpg" }
+        }))
+        .expect("resource"),
+    );
+    let bytes: Arc<[u8]> = Arc::from(noisy_jpeg(100));
+    let media = |src: &str| -> Option<Arc<[u8]>> {
+        matches!(src, "pic.jpg" | "handout.jpg").then(|| Arc::clone(&bytes))
+    };
+    let package = |course: &Course| {
+        let course_json = course.to_json().expect("serialize");
+        let input = PackageInput {
+            course,
+            course_json: &course_json,
+            player_files: &fake_player(),
+            media: &media,
+        };
+        build_package(&input).expect("package builds")
+    };
+    let size_of = |files: &[PackageFile], path: &str| {
+        files
+            .iter()
+            .find(|f| f.path == path)
+            .map(|f| f.bytes.len())
+            .expect("file packaged")
+    };
+
+    // Without a quality, every picture ships as it is.
+    let files = package(&course);
+    assert_eq!(size_of(&files, "media/pic.jpg"), bytes.len());
+
+    course.editor.last_publish = Some(coursecraft_course::PublishSettings {
+        standard: "scorm12".into(),
+        lms_status: coursecraft_course::LmsStatus::Auto,
+        image_quality: Some(30),
+    });
+    let files = package(&course);
+    assert!(size_of(&files, "media/pic.jpg") < bytes.len());
+    assert_eq!(
+        size_of(&files, "media/handout.jpg"),
+        bytes.len(),
+        "a resource file is a download and keeps its bytes"
+    );
+}

@@ -449,7 +449,14 @@ pub struct PublishSettings {
     pub standard: String,
     #[serde(default, skip_serializing_if = "LmsStatus::is_default")]
     pub lms_status: LmsStatus,
+    /// JPEG quality (`MIN_IMAGE_QUALITY..=100`) publish re-encodes JPEG pictures
+    /// at. `None` keeps every picture as it is. Omitted when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_quality: Option<u8>,
 }
+
+/// The lowest JPEG quality publish accepts.
+pub const MIN_IMAGE_QUALITY: u8 = 10;
 
 /// How the base slide appears in the editor while a layer tab is active.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -751,6 +758,13 @@ pub struct PlayerSettings {
     /// A project-relative image shown at the left of the strip, at most 28 px high.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logo: Option<String>,
+    /// A project-relative image the web player shows behind the Play button
+    /// before the course starts, filling the frame. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<String>,
+    /// How the player arranges the slide, the control strip and the menu.
+    #[serde(default, skip_serializing_if = "PlayerLayout::is_default")]
+    pub layout: PlayerLayout,
     /// Show the slide title in the strip.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub show_title: bool,
@@ -785,6 +799,8 @@ impl Default for PlayerSettings {
             show_fullscreen: true,
             show_transcript: false,
             logo: None,
+            cover: None,
+            layout: PlayerLayout::Classic,
             show_title: true,
             show_volume: true,
             show_captions: true,
@@ -792,6 +808,27 @@ impl Default for PlayerSettings {
             next_requires: NextRequirement::Nothing,
             seekbar: SeekbarBehaviour::Free,
         }
+    }
+}
+
+/// How the player arranges the slide, the control strip and the slide menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlayerLayout {
+    /// The slide fills the frame; the menu opens as a drawer over it from the
+    /// strip's menu button.
+    #[default]
+    Classic,
+    /// The menu stays open in a column at the left and the slide fits beside
+    /// it; the strip has no menu button. Narrow frames fall back to `Classic`.
+    Sidebar,
+}
+
+impl PlayerLayout {
+    /// Returns `true` for the default layout (`Classic`).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::Classic
     }
 }
 

@@ -120,7 +120,8 @@ Per target:
 
 | Area | Course model | Editor |
 |---|---|---|
-| Chrome strip | `player.show_bar`, `show_nav`, `show_menu`, `show_seekbar`, `show_speed`, `show_fullscreen`, `show_title`, `show_volume`, `show_captions`, `show_transcript`, `logo` | Course settings › Player chrome |
+| Chrome strip | `player.show_bar`, `show_nav`, `show_menu`, `show_seekbar`, `show_speed`, `show_fullscreen`, `show_title`, `show_volume`, `show_captions`, `show_transcript`, `logo` | Course settings › Player settings |
+| Layout, cover | `player.layout` (classic / sidebar: the menu column stays open at the left), `player.cover` (the course image behind the Play button) | Course settings › Player layout, General |
 | Navigation | `player.navigation` (free / restricted / locked), `player.next_requires`, `player.seekbar` (free / locked / until the timeline ends) | Course settings |
 | Per slide | `slide.player`: `show_bar`, `show_nav`, `show_seekbar`, `show_menu`, `next_requires` | Slide properties, Use on all slides |
 | Chrome colours | `theme.player.bar`, `theme.player.bar_text` | Theme dialog › Player chrome |
@@ -128,13 +129,12 @@ Per target:
 | Strings, language | `strings` (overrides for 64 chrome strings), `language` | Course settings › Language (strings: no editor, M43) |
 | Content tabs | `resources`, `glossary`; the menu from scenes and `hide_from_menu` | Resources, Glossary |
 | Tracking, LMS | `quiz.passing_percent`, `tracking` (slides viewed, quiz), `publish.standard`, `publish.lms_status` | Course settings › Tracking, Publish |
+| Output quality | `publish.image_quality` (JPEG pictures re-encoded at publish) | Course settings › General |
 
-The player draws one fixed layout: a floating control strip at the bottom and an outline drawer, on
-a neutral ground, with the theme accent for highlights. It has no sidebar position, no top bar,
-no light or dark choice and no chrome font of its own. The parity table row "Player colours
-light/dark" (marked ✅ in [feature-parity.md](../../ui/feature-parity.md)) overstates it: the model
-holds the bar fill and bar text colours and takes the accent from the theme, with no light or dark
-choice.
+The player has two layouts: classic (a floating control strip at the bottom and an outline
+drawer) and sidebar (the menu open in a column at the left; phones fall back to classic), on a
+neutral ground, with the theme accent for highlights. It has no top bar, no light or dark choice
+and no chrome font of its own; the model holds the bar fill and bar text colours.
 
 ## What the importer does today
 
@@ -169,7 +169,7 @@ the course model (and the player) needs a new field first. `No` means we do not 
 | `controls/pauseplay`, `replay` | — (play/pause is always in the strip; no replay button) | Model |
 | `controls/search` (menu search) | — | Model |
 | `controls/settings` (settings panel: captions, speed, accessible text, zoom) | — | Model |
-| `sidebar_enabled`, `sidebarpos`, `closed` | the drawer; no side, no "starts open" | Model |
+| `sidebar_enabled`, `sidebarpos`, `closed` | `player.layout`: sidebar keeps the menu open at the left; no right side, no "starts collapsed" | Map (left, open) + Model (right, collapsed) |
 | `title_enabled`, `title_text` | `show_title` shows the slide title; no course title text | Model |
 | `logo_enabled`, `logo`, logo alt text | `logo`; no alt text | Map (logo media) + Model (alt text) |
 | tabs: `outline`, `resources`, `glossary`, `transcript` and their place (sidebar or top bar) | `show_menu`, `show_transcript`; resources and glossary show when they have content | Map (on/off) + Model (place) |
@@ -238,7 +238,7 @@ the course model (and the player) needs a new field first. `No` means we do not 
 | `resources` (description, items) | `resources` | Map |
 | `glossary` terms | `glossary` | Map |
 | top-bar `links` | — | Model, or fold into resources |
-| `courseThumbnail` | — | Model |
+| `courseThumbnail`, cover photo | `player.cover` | Map |
 | LMS type and `reporting` | `publish.standard`, `publish.lms_status` | Map |
 | lesson id | course id | Map, ❓ |
 | report to an LRS | — | M43 |

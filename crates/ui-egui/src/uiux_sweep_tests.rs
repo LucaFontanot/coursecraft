@@ -1203,6 +1203,9 @@ fn audit_tr_18_surface_frame(
     if let Some(setup) = case.extra_setup {
         setup(&mut h.editor);
     }
+    if case.label == "window-course-settings" {
+        h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
+    }
     let report = h.audit_surface_report(3, mode);
     if scale <= 1.0
         && let Some(needle) = case.shows
@@ -1236,7 +1239,7 @@ fn audit_tr_18_surface_frame(
         }
     } else {
         let anchor = if case.label == "window-course-settings" {
-            "Course title"
+            "Slides viewed"
         } else {
             "SCORM 1.2"
         };
@@ -1288,12 +1291,14 @@ fn audit_tr_18_tooltips_and_popups(
                 h.editor.open_publish_dialog();
             } else {
                 h.editor.ui.show_course_settings_window = true;
+                h.editor.ui.course_settings.tab =
+                    crate::course_settings::CourseSettingsTab::Tracking;
             }
             let _ = h.audit_surface_report(3, mode);
             let anchor = if is_publish {
                 "SCORM 1.2"
             } else {
-                "Course title"
+                "Slides viewed"
             };
             scroll_dialog_to_tracking(&mut h, anchor);
             let report = h.audit_surface_report(2, mode);

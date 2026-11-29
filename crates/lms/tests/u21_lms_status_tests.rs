@@ -88,6 +88,7 @@ fn hello_course_with_lms_status(lms_status: LmsStatus) -> Course {
     course.editor.last_publish = Some(PublishSettings {
         standard: "scorm12".to_string(),
         lms_status,
+        image_quality: None,
     });
     course
 }

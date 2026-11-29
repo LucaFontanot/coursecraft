@@ -170,6 +170,8 @@ mod bughunt_undo;
 #[cfg(test)]
 mod canvas_speed_tests;
 #[cfg(test)]
+mod course_settings_tabs_tests;
+#[cfg(test)]
 mod daily_fixes_tests;
 #[cfg(test)]
 mod dialog_reopen_tests;
@@ -543,6 +545,26 @@ pub enum AiPurpose {
     ElevenLabsVoiceLookup,
 }
 
+/// Which player picture a [`EditorRequest::PickPlayerImage`] sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerImage {
+    /// The logo in the control strip (`player.logo`).
+    Logo,
+    /// The picture behind the Play button before the course starts (`player.cover`).
+    Cover,
+}
+
+impl PlayerImage {
+    /// The `course.set_player` key this picture is stored under.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Logo => "logo",
+            Self::Cover => "cover",
+        }
+    }
+}
+
 /// Requests returned to the application shell.
 ///
 /// The editor never touches the filesystem directly; it delegates file operations,
@@ -562,6 +584,10 @@ pub enum EditorRequest {
     PickAudio,
     /// Choose the course-wide background audio track.
     PickBackgroundAudio,
+    /// Choose a picture file for the player logo or the course image.
+    PickPlayerImage {
+        target: PlayerImage,
+    },
     /// Choose a file (any type) for the resource with this id.
     PickResourceFile {
         resource: String,

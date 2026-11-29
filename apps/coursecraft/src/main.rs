@@ -564,6 +564,44 @@ impl EditorApp {
         }
     }
 
+    /// Copy a picture file into the project and use it as the player logo or
+    /// the course image.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn pick_player_image(&mut self, target: coursecraft_ui_egui::PlayerImage) {
+        #[cfg(test)]
+        let picked = self.test_picked_media_file.take();
+        #[cfg(not(test))]
+        let picked = rfd::FileDialog::new()
+            .add_filter(
+                "Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)",
+                &["png", "jpg", "jpeg", "webp", "gif", "svg"],
+            )
+            .pick_file();
+        let Some(path) = picked else {
+            return;
+        };
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("picture.png")
+            .to_string();
+        let Ok(bytes) = std::fs::read(&path) else {
+            self.editor.set_status(format!("Couldn't read {name}."));
+            return;
+        };
+        if !coursecraft_course::is_image_src(&name) {
+            self.editor
+                .set_status(format!("{name} is not a picture CourseCraft can show."));
+            return;
+        }
+        if let Some(src) = self.editor.add_media_bytes(&name, &bytes) {
+            self.editor.run(
+                "course.set_player",
+                serde_json::json!({ target.key(): src }),
+            );
+        }
+    }
+
     /// Copy any file into the project and point resource `resource` at it.
     #[cfg(not(target_arch = "wasm32"))]
     fn pick_resource_file(&mut self, resource: &str) {
@@ -1428,6 +1466,7 @@ impl EditorApp {
             EditorRequest::PickAudio => self.pick_audio(false),
             EditorRequest::PickBackgroundAudio => self.pick_audio(true),
             EditorRequest::PickResourceFile { resource } => self.pick_resource_file(&resource),
+            EditorRequest::PickPlayerImage { target } => self.pick_player_image(target),
             EditorRequest::PickVideo => {
                 if let Some(path) = files::pick_video_file() {
                     let name = path

@@ -1023,6 +1023,11 @@ impl CourseHeaderPatch {
         {
             total = total.saturating_add(logo.capacity());
         }
+        if let Some(player) = &self.player
+            && let Some(cover) = &player.cover
+        {
+            total = total.saturating_add(cover.capacity());
+        }
         if let Some(theme) = &self.theme {
             total = total.saturating_add(theme.font.capacity());
             total = total.saturating_add(estimate_opt_string(&theme.heading_font));
@@ -2915,6 +2920,7 @@ fn estimate_course(course: &Course) -> usize {
         .saturating_add(estimate_vec_plain(&course.variables))
         .saturating_add(estimate_opt_string(&course.start_slide))
         .saturating_add(estimate_opt_string(&course.player.logo))
+        .saturating_add(estimate_opt_string(&course.player.cover))
         .saturating_add(course.theme.font.capacity())
         .saturating_add(estimate_opt_string(&course.theme.heading_font))
         .saturating_add(estimate_vec_plain(&course.theme.palette))

@@ -108,6 +108,9 @@ pub struct ChromeVisibility {
     pub speed: bool,
     pub fullscreen: bool,
     pub can_restart: bool,
+    /// The slide menu stays open in a column beside the slide (the sidebar
+    /// layout): its rows follow the strip in the focus order, with no close button.
+    pub docked_menu: bool,
 }
 
 impl ChromeVisibility {
@@ -127,6 +130,7 @@ impl ChromeVisibility {
             speed: false,
             fullscreen: false,
             can_restart: false,
+            docked_menu: false,
         }
     }
 }
@@ -147,6 +151,7 @@ impl Default for ChromeVisibility {
             speed: false,
             fullscreen: false,
             can_restart: false,
+            docked_menu: false,
         }
     }
 }
@@ -576,6 +581,13 @@ pub(crate) fn build_list_with_visibility(
     }
 
     push_strip_targets(&mut list, player, slide, visibility, show_menu, show_nav);
+    if visibility.docked_menu {
+        list.extend(
+            drawer_targets(player, drawer, visibility.can_restart)
+                .into_iter()
+                .filter(|t| *t != FocusTarget::Chrome(ChromeButton::DrawerClose)),
+        );
+    }
     list
 }
 

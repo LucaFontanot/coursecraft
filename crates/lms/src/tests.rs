@@ -2368,6 +2368,7 @@ fn course_with_lms_status(lms_status: coursecraft_course::LmsStatus) -> Course {
     course.editor.last_publish = Some(coursecraft_course::PublishSettings {
         standard: "scorm12".to_string(),
         lms_status,
+        image_quality: None,
     });
     course
 }

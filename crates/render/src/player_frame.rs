@@ -35,6 +35,12 @@ pub const STRIP_MARGIN: f32 = 12.0;
 const STRIP_GAP_ABOVE: f32 = 8.0;
 /// Width of the outline drawer.
 pub const DRAWER_WIDTH: f32 = 320.0;
+/// The narrowest frame that keeps the sidebar layout's menu column open; a
+/// narrower frame (a phone held upright) falls back to the classic drawer.
+pub const DOCK_MIN_WIDTH: f32 = 720.0;
+/// The shortest frame that keeps the menu column open; a shorter frame (a
+/// phone held sideways) falls back to the classic drawer.
+pub const DOCK_MIN_HEIGHT: f32 = 480.0;
 
 const STRIP_RADIUS: u8 = 12;
 const STRIP_PAD: f32 = 8.0;
@@ -490,6 +496,25 @@ impl PlayerFrame {
         }
         let show_menu = settings.menu_available() && started;
         let show_nav = settings.nav_available() && started;
+        // The sidebar layout keeps the menu open in a column at the left once
+        // the course runs; the strip then has no menu button.
+        let docked = settings.layout == coursecraft_course::PlayerLayout::Sidebar
+            && show_bar
+            && show_menu
+            && !self.ended
+            && !(self.awaiting_start && !self.ended)
+            && full.width() >= DOCK_MIN_WIDTH
+            && full.height() >= DOCK_MIN_HEIGHT;
+        if docked {
+            self.drawer_open = false;
+        }
+        let dock = drawer_rect(full, 1.0);
+        let stage = if docked {
+            Rect::from_min_max(Pos2::new(dock.right(), full.top()), full.max)
+        } else {
+            full
+        };
+        let strip_menu = show_menu && !docked;
         let now = ui.input(|i| i.time);
         let dt = if self.initialized {
             (now - self.last_time).clamp(0.0, 0.1) as f32
@@ -521,15 +546,20 @@ impl PlayerFrame {
         } else {
             logo_texture(ui, player, media.as_mut())
         };
+        let cover = if gated {
+            cover_texture(ui, player, media.as_mut(), full)
+        } else {
+            None
+        };
         let layout = if self.ended || gated || !show_bar {
             None
         } else {
             strip_layout(
                 ui,
                 player,
-                full,
+                stage,
                 &StripOptions {
-                    show_menu,
+                    show_menu: strip_menu,
                     show_nav,
                     can_speed: self.can_speed,
                     can_fullscreen: self.can_fullscreen,
@@ -547,6 +577,7 @@ impl PlayerFrame {
             .as_ref()
             .map_or(ChromeVisibility::none(), |l| l.visible);
         visibility.can_restart = self.can_restart;
+        visibility.docked_menu = docked;
         self.focus.set_chrome_visibility(visibility);
         self.last_chrome.clear();
         if let Some(layout) = &layout {
@@ -574,7 +605,7 @@ impl PlayerFrame {
         let mut inputs = if gated || self.ended {
             Vec::new()
         } else {
-            self.handle_keyboard(ui, player, show_menu, show_nav)
+            self.handle_keyboard(ui, player, strip_menu, show_nav)
         };
         // Whether a lightbox was already open before this frame's focus update,
         // which itself notes an opening lightbox.
@@ -587,7 +618,7 @@ impl PlayerFrame {
                 player,
                 crate::focus::ChromeOptions {
                     show_nav,
-                    show_menu,
+                    show_menu: strip_menu,
                 },
                 &mut self.drawer_open,
                 pointer_hovered.as_deref(),
@@ -660,6 +691,9 @@ impl PlayerFrame {
             // The scrim covers the whole frame, so nothing reaches the slide.
             covered.push(full);
         }
+        if docked {
+            covered.push(dock);
+        }
         if gated || self.ended {
             // The gate and the end card cover everything, so nothing reaches the slide.
             covered.push(full);
@@ -686,10 +720,10 @@ impl PlayerFrame {
         let slide_area = if !self.overlay_strip
             && let Some(l) = &layout
         {
-            let bottom = (l.rect.top() - STRIP_GAP_ABOVE).max(full.top());
-            Rect::from_min_max(full.min, Pos2::new(full.max.x, bottom))
+            let bottom = (l.rect.top() - STRIP_GAP_ABOVE).max(stage.top());
+            Rect::from_min_max(stage.min, Pos2::new(stage.max.x, bottom))
         } else {
-            full
+            stage
         };
         let slide_rect = if valid_rect(slide_area) {
             slide_rect(slide_area, player)
@@ -789,7 +823,8 @@ impl PlayerFrame {
             } else {
                 full
             };
-            let (button, clicked) = draw_start_gate(ui, dim_rect, accent, player.course());
+            let (button, clicked) =
+                draw_start_gate(ui, dim_rect, full, cover.as_ref(), accent, player.course());
             self.last_start_button = button;
             start |= clicked;
             // Nothing on the slide or in the chrome runs before the start.
@@ -830,7 +865,30 @@ impl PlayerFrame {
             self.last_strip_rect = None;
         }
 
-        if self.drawer_progress > 0.01 && show_menu {
+        if docked {
+            // Always open: no close button, no scrim, and pressing outside it
+            // leaves it where it is.
+            let mut open = true;
+            draw_drawer(
+                ui,
+                player,
+                full,
+                dock,
+                1.0,
+                false,
+                show_nav,
+                self.can_restart,
+                &mut open,
+                &mut self.restart,
+                &mut inputs,
+                &self.focus,
+                &mut self.last_chrome,
+                &mut self.drawer_view,
+                &mut self.focus_glossary_search,
+            );
+            let visible = dock.intersect(full);
+            self.last_drawer_rect = valid_rect(visible).then_some(visible);
+        } else if self.drawer_progress > 0.01 && show_menu {
             let chrome_before = self.last_chrome.len();
             draw_drawer(
                 ui,
@@ -838,6 +896,7 @@ impl PlayerFrame {
                 full,
                 drawer,
                 self.drawer_progress,
+                true,
                 show_nav,
                 self.can_restart,
                 &mut self.drawer_open,
@@ -1780,6 +1839,7 @@ fn strip_layout(
         speed: speed.is_some(),
         fullscreen: fullscreen.is_some(),
         can_restart: false,
+        docked_menu: false,
     };
 
     Some(StripLayout {
@@ -1840,6 +1900,62 @@ fn logo_texture(
             Some((texture.clone(), vec2(width, height)))
         }
         _ => None,
+    }
+}
+
+/// The largest side, in pixels, the course image is decoded at.
+const COVER_MAX_SIDE: f32 = 2048.0;
+
+/// The course image's texture and its pixel size, once the picture has
+/// loaded. `None` while loading, when it failed, or when the course has none.
+fn cover_texture(
+    ui: &Ui,
+    player: &Player<'_>,
+    media: Option<&mut (&mut MediaCache, &dyn MediaSource)>,
+    full: Rect,
+) -> Option<(TextureHandle, Vec2)> {
+    let src = player
+        .course()
+        .player
+        .cover
+        .as_deref()
+        .filter(|s| !s.is_empty())?;
+    let (cache, source) = media?;
+    let ppp = ui.ctx().pixels_per_point();
+    let side = |v: f32| (v * ppp).clamp(1.0, COVER_MAX_SIDE) as u32;
+    let target = (side(full.width()), side(full.height()));
+    match cache.texture_for(ui.ctx(), src, *source, target) {
+        crate::media::MediaView::Ready { texture, size } => {
+            let (w, h) = (size[0] as f32, size[1] as f32);
+            if !(w.is_finite() && h.is_finite()) || w <= 0.0 || h <= 0.0 {
+                return None;
+            }
+            Some((texture.clone(), vec2(w, h)))
+        }
+        _ => None,
+    }
+}
+
+/// The texture coordinates that fill an area of size `area` with a picture
+/// of size `picture`, cropping the overflow evenly and keeping the aspect.
+fn cover_uv(picture: Vec2, area: Vec2) -> Rect {
+    let full_uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+    if picture.x <= 0.0 || picture.y <= 0.0 || area.x <= 0.0 || area.y <= 0.0 {
+        return full_uv;
+    }
+    let picture_ratio = picture.x / picture.y;
+    let area_ratio = area.x / area.y;
+    if !picture_ratio.is_finite() || !area_ratio.is_finite() {
+        return full_uv;
+    }
+    if picture_ratio > area_ratio {
+        let w = area_ratio / picture_ratio;
+        let x = (1.0 - w) * 0.5;
+        Rect::from_min_max(Pos2::new(x, 0.0), Pos2::new(x + w, 1.0))
+    } else {
+        let h = picture_ratio / area_ratio;
+        let y = (1.0 - h) * 0.5;
+        Rect::from_min_max(Pos2::new(0.0, y), Pos2::new(1.0, y + h))
     }
 }
 
@@ -2753,22 +2869,45 @@ fn draw_scrim(ui: &Ui, full: Rect, drawer: Rect, progress: f32) {
 }
 
 /// Dim `rect` and paint a round Play button with its label at the centre.
+/// With a course image, the image fills `full` (cropped, aspect kept) under a
+/// lighter dim instead, and the button sits at the centre of `full`.
 /// Returns the button's clickable rect and whether it was clicked this frame.
 fn draw_start_gate(
     ui: &mut Ui,
     rect: Rect,
+    full: Rect,
+    cover: Option<&(TextureHandle, Vec2)>,
     accent: Color32,
     course: &coursecraft_course::Course,
 ) -> (Option<Rect>, bool) {
+    let rect = if cover.is_some() && valid_rect(full) {
+        full
+    } else {
+        rect
+    };
     if !valid_rect(rect) {
         return (None, false);
     }
     let painter = ui.painter().with_clip_rect(rect);
-    painter.rect_filled(
-        rect,
-        CornerRadius::ZERO,
-        Color32::from_rgba_unmultiplied(0, 0, 0, 150),
-    );
+    if let Some((texture, size)) = cover {
+        painter.image(
+            texture.id(),
+            rect,
+            cover_uv(*size, rect.size()),
+            Color32::WHITE,
+        );
+        painter.rect_filled(
+            rect,
+            CornerRadius::ZERO,
+            Color32::from_rgba_unmultiplied(0, 0, 0, 90),
+        );
+    } else {
+        painter.rect_filled(
+            rect,
+            CornerRadius::ZERO,
+            Color32::from_rgba_unmultiplied(0, 0, 0, 150),
+        );
+    }
     let label_color = Color32::from_rgb(0xF2, 0xF2, 0xF5);
     let label_galley = painter.layout(
         course.chrome_string("startCourse").to_owned(),
@@ -2994,6 +3133,7 @@ fn draw_drawer(
     full: Rect,
     rect: Rect,
     progress: f32,
+    closable: bool,
     show_nav: bool,
     can_restart: bool,
     drawer_open: &mut bool,
@@ -3030,8 +3170,15 @@ fn draw_drawer(
         Pos2::new(header.right() - DRAWER_CLOSE, header.top()),
         vec2(DRAWER_CLOSE, DRAWER_CLOSE),
     );
-    let title_width = (close.left() - header.left() - 8.0).max(0.0);
-    chrome.push((crate::focus::ChromeButton::DrawerClose, close));
+    let title_right = if closable {
+        close.left() - 8.0
+    } else {
+        header.right()
+    };
+    let title_width = (title_right - header.left()).max(0.0);
+    if closable {
+        chrome.push((crate::focus::ChromeButton::DrawerClose, close));
+    }
     let mut job = egui::text::LayoutJob::single_section(
         player.display_text(&player.course().title),
         egui::TextFormat::simple(title_font, DRAWER_TEXT),
@@ -3043,25 +3190,28 @@ fn draw_drawer(
         galley,
         DRAWER_TEXT,
     );
-    if button(
-        &child,
-        close,
-        "drawer-close",
-        Icon::X,
-        DRAWER_TEXT,
-        true,
-        None,
-        player.course().chrome_string("closeOutlineTooltip"),
-    ) {
-        *drawer_open = false;
+    if closable {
+        if button(
+            &child,
+            close,
+            "drawer-close",
+            Icon::X,
+            DRAWER_TEXT,
+            true,
+            None,
+            player.course().chrome_string("closeOutlineTooltip"),
+        ) {
+            *drawer_open = false;
+        }
+        focus.paint_chrome(
+            &child,
+            close,
+            &crate::focus::ChromeButton::DrawerClose,
+            parse_color(&player.course().theme.accent)
+                .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB)),
+            DRAWER_BG,
+        );
     }
-    focus.paint_chrome(
-        &child,
-        close,
-        &crate::focus::ChromeButton::DrawerClose,
-        parse_color(&player.course().theme.accent).unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB)),
-        DRAWER_BG,
-    );
     child.add_space(6.0);
     let accent =
         parse_color(&player.course().theme.accent).unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));

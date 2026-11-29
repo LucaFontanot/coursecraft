@@ -1925,3 +1925,57 @@ fn web_folder_import_rejects_a_name_that_cannot_be_saved() {
     let error = import_web_folder(&folder, &[]).expect_err("an unsafe name must fail");
     assert!(error.contains("can't be used"), "{error}");
 }
+
+#[test]
+fn pick_player_image_adds_the_picture_and_sets_the_logo_or_course_image() {
+    let dir = scratch_dir("test-pick-player-image");
+    let picture = dir.join("cover.png");
+    std::fs::write(
+        &picture,
+        include_bytes!("../../../examples/showcase/media/banner.png"),
+    )
+    .unwrap();
+    let ctx = egui::Context::default();
+
+    let mut app = test_app(None);
+    app.test_picked_media_file = Some(picture.clone());
+    app.handle_request(
+        EditorRequest::PickPlayerImage {
+            target: coursecraft_ui_egui::PlayerImage::Cover,
+        },
+        &ctx,
+    );
+    let cover = app
+        .editor
+        .session
+        .course
+        .player
+        .cover
+        .clone()
+        .expect("course image set");
+    assert!(app.editor.media().iter().any(|(name, _)| name == &cover));
+
+    app.test_picked_media_file = Some(picture);
+    app.handle_request(
+        EditorRequest::PickPlayerImage {
+            target: coursecraft_ui_egui::PlayerImage::Logo,
+        },
+        &ctx,
+    );
+    assert!(app.editor.session.course.player.logo.is_some());
+
+    // A file that is not a picture is refused and changes nothing.
+    let text = dir.join("notes.txt");
+    std::fs::write(&text, b"hello").unwrap();
+    app.test_picked_media_file = Some(text);
+    app.handle_request(
+        EditorRequest::PickPlayerImage {
+            target: coursecraft_ui_egui::PlayerImage::Cover,
+        },
+        &ctx,
+    );
+    assert_eq!(
+        app.editor.session.course.player.cover.as_deref(),
+        Some(cover.as_str())
+    );
+}

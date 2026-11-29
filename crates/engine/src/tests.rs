@@ -12822,10 +12822,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 27_676, "registry golden table byte length");
+    assert_eq!(table.len(), 27_764, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        10_873_898_489_647_388_154,
+        1_135_157_601_871_847_973,
         "registry golden table FNV-1a hash"
     );
 }

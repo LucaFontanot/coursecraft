@@ -60,10 +60,11 @@ fn t10_1_uniform_sentence_case_dialog_titles_and_form_alignment() {
         h.find_text("Course title").is_some(),
         "Expected sentence-case label 'Course title'"
     );
-    assert!(
-        h.find_text("Player chrome").is_some(),
-        "Expected sentence-case heading 'Player chrome'"
-    );
+    let player_tab = h
+        .find_text("Player settings")
+        .expect("Expected sentence-case tab 'Player settings'");
+    h.click_at(player_tab);
+    h.idle_frame();
     assert!(
         h.find_text("Show seekbar").is_some(),
         "Expected sentence-case checkbox 'Show seekbar'"
@@ -172,6 +173,7 @@ fn t10_2_centralized_dialog_escape_and_popup_first() {
 
     // Course settings: open Navigation combo, first Esc closes combo, second Esc closes dialog.
     h.editor.ui.show_course_settings_window = true;
+    h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Player;
     h.idle_frame();
     let combo_pos = h
         .find_text("Free")
@@ -309,6 +311,7 @@ fn t10_3_course_settings_resizable_combos_and_resources_growth() {
 
     let mut h = TestHarness::new_with_size(course, (1280.0, 900.0));
     h.editor.ui.show_course_settings_window = true;
+    h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Player;
     h.idle_frame();
     h.idle_frame();
 
@@ -332,7 +335,7 @@ fn t10_3_course_settings_resizable_combos_and_resources_growth() {
         .probe_tooltip(clear_pos)
         .expect("Disabled Clear logo button must explain why on hover");
     assert!(
-        clear_tip.contains("No logo is selected"),
+        clear_tip.contains("No picture is selected"),
         "Unexpected Clear tooltip: {clear_tip}"
     );
 

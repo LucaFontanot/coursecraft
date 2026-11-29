@@ -315,10 +315,27 @@ fn build_package_entries(
             MediaOwner::BackgroundAudio => bg_audio_refs.push((BACKGROUND_AUDIO_ID, r.src)),
             MediaOwner::Font { .. } => font_refs.push(("font", r.src)),
             MediaOwner::PlayerLogo => logo_refs.push(("player-logo", r.src)),
+            MediaOwner::PlayerCover => logo_refs.push(("player-cover", r.src)),
             MediaOwner::Resource { id, .. } => resource_refs.push((id, r.src)),
         }
     });
 
+    // Pictures the player draws may be re-encoded at the chosen JPEG quality;
+    // resource files are downloads and keep their bytes.
+    let image_quality = course
+        .editor
+        .last_publish
+        .as_ref()
+        .and_then(|p| p.image_quality);
+    let recompressible: HashSet<&str> = if image_quality.is_some() {
+        object_refs
+            .iter()
+            .chain(logo_refs.iter())
+            .map(|(_, src)| *src)
+            .collect()
+    } else {
+        HashSet::new()
+    };
     let mut seen_sources = HashSet::new();
     for (object_id, src) in object_refs
         .into_iter()
@@ -347,6 +364,13 @@ fn build_package_entries(
             object: object_id.to_string(),
             src: src.to_string(),
         })?;
+
+        let bytes = match image_quality {
+            Some(quality) if recompressible.contains(src) && is_jpeg_src(src) => {
+                recompress_jpeg(&bytes, quality).map_or(bytes, Arc::from)
+            }
+            _ => bytes,
+        };
 
         // Package layout rule: always "media/" + src (the player loads `media/{src}`).
         let path = format!("media/{src}");
@@ -464,6 +488,41 @@ fn build_package_entries(
     }
 
     Ok(files)
+}
+
+/// The largest picture, in pixels, publish re-encodes; larger ones ship as they are.
+const MAX_RECOMPRESS_PIXELS: u64 = 40_000_000;
+
+fn is_jpeg_src(src: &str) -> bool {
+    let lower = src.to_ascii_lowercase();
+    lower.ends_with(".jpg") || lower.ends_with(".jpeg")
+}
+
+/// Re-encode a JPEG at `quality` (clamped to `MIN_IMAGE_QUALITY..=100`).
+/// `None` when the picture does not decode, is too large, or the result is
+/// not smaller than the original, so publish keeps the original bytes.
+#[must_use]
+pub fn recompress_jpeg(bytes: &[u8], quality: u8) -> Option<Vec<u8>> {
+    let quality = quality.clamp(coursecraft_course::MIN_IMAGE_QUALITY, 100);
+    let mut reader =
+        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Jpeg);
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(MAX_RECOMPRESS_PIXELS.saturating_mul(4));
+    reader.limits(limits);
+    let (w, h) = reader.into_dimensions().ok()?;
+    if u64::from(w).saturating_mul(u64::from(h)) > MAX_RECOMPRESS_PIXELS {
+        return None;
+    }
+    let mut reader =
+        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Jpeg);
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(MAX_RECOMPRESS_PIXELS.saturating_mul(4));
+    reader.limits(limits);
+    let picture = reader.decode().ok()?.to_rgb8();
+    let mut out = Vec::new();
+    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
+    picture.write_with_encoder(encoder).ok()?;
+    (out.len() < bytes.len()).then_some(out)
 }
 
 /// Pack package files into a deterministic SCORM 1.2 zip archive.

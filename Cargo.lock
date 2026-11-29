@@ -1125,6 +1125,7 @@ dependencies = [
  "coursecraft-scorm",
  "coursecraft-strict-lms",
  "coursecraft-xapi",
+ "image",
  "serde_json",
  "thiserror 2.0.21",
  "zip",

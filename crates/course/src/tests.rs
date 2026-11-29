@@ -6470,6 +6470,7 @@ fn r1_01_visit_media_scopes_and_roles() {
         (MediaRole::Font, false, false),
         (MediaRole::BackgroundAudio, false, false),
         (MediaRole::PlayerLogo, false, false),
+        (MediaRole::PlayerCover, false, false),
         (MediaRole::ResourceFile, false, false),
     ];
     for (role, expect_image, expect_fetched) in roles {
@@ -6488,6 +6489,7 @@ fn r1_01_visit_media_scopes_and_roles() {
             | MediaRole::Font
             | MediaRole::BackgroundAudio
             | MediaRole::PlayerLogo
+            | MediaRole::PlayerCover
             | MediaRole::ResourceFile => {}
         }
         assert_eq!(

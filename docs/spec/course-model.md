@@ -27,6 +27,9 @@ Course
 │                    show_transcript=false (notes shown as a transcript tab),
 │                    show_title, show_volume, show_captions (default true),
 │                    logo? (project-relative image src, shown in the strip, max 28 pt high),
+│                    cover? (project-relative image src, the course image behind the web
+│                            player's Play button; omitted when unset),
+│                    layout=classic (classic|sidebar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
 │                    next_requires={"kind":"nothing"} (nothing|timeline_ends|variable{name}),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free)}
@@ -39,7 +42,7 @@ Course
 ├─ fonts[]?         {family, style: regular|bold|italic|bold_italic, src} (omitted when empty)
 ├─ background_audio? {src, volume=0.5, loop=true} (omitted when unset)
 ├─ start_slide?     slide id (default: first slide)
-├─ editor?          {last_publish?: {standard, lms_status?="auto"}} (omitted when default)
+├─ editor?          {last_publish?: {standard, lms_status?="auto", image_quality?}} (omitted when default)
 ├─ scenes[] {id, title}
    └─ slides[] {id, title, duration_ms=5000, background?, transition?, notes?, master?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
@@ -761,10 +764,15 @@ Any breaking change bumps `SCHEMA_VERSION` and ships a migration in `coursecraft
 
 ## Editor publish settings
 
-`editor.last_publish` is optional and omitted when unset. It stores `{standard, lms_status?}`:
+`editor.last_publish` is optional and omitted when unset. It stores `{standard, lms_status?, image_quality?}`:
 
 - `standard`: last chosen publish target (`"scorm12"`, `"scorm2004"`, `"cmi5"`, `"xapi"`, `"lti"`, `"web"`).
 - `lms_status` (optional, default `"auto"`, omitted when default): how SCORM 1.2 maps runtime completion (`Passed`, `Failed`, `Completed`, `Incomplete`) to `cmi.core.lesson_status` (`"auto"`, `"auto_keep_completed"`, `"passed_incomplete"`, `"passed_failed"`, `"completed_incomplete"`, `"completed_failed"`). `"auto"` lets a failed quiz show as `failed` even after `completed`; `"auto_keep_completed"` reports the same values but keeps a reported `completed` (see `docs/spec/triggers.md`). Ignored by SCORM 2004, cmi5, xAPI, LTI, and Web.
+- `image_quality` (optional, `10..=100`, omitted when unset): publish re-encodes every `.jpg` / `.jpeg` picture the player draws (slide, layer, state and master pictures, the logo and the course image) at this JPEG quality, and keeps a picture's original bytes when it does not decode, is larger than 40 megapixels, or the result would not be smaller. Resource files are downloads and always keep their bytes; other picture formats, video and audio are copied as they are. Unset keeps every file as it is.
+
+## Player layout and course image
+
+`player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
 
 ## Slide size
 
