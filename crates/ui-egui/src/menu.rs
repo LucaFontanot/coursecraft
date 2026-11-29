@@ -798,6 +798,7 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
             }
 
             if ui.button(tl!("Welcome screen")).clicked() {
+                editor.flush_pending_edits();
                 editor.ui.show_welcome = true;
                 // The Start page, not the section of the File page that was open last.
                 editor.ui.file_page.section = crate::file_page::FileSection::Start;
@@ -903,6 +904,7 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
 
             ui.separator();
             if ui.button("Quit").clicked() {
+                editor.flush_pending_edits();
                 requests.push(EditorRequest::Quit);
                 ui.close();
             }
@@ -959,6 +961,7 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
             )
             .clicked()
             {
+                editor.flush_pending_edits();
                 editor.ui.story_view = !editor.ui.story_view;
                 ui.close();
             }

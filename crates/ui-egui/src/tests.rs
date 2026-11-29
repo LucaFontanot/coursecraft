@@ -9556,6 +9556,130 @@ fn m52_b02_escape_during_inline_edit_still_cancels() {
 }
 
 #[test]
+fn m52_b02_ctrl_shift_s_during_inline_edit_commits_and_requests_save_as() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.editor.set_file_ops_available(true);
+    harness.editor.selection.slide = "s-intro".into();
+    harness.editor.selection.object = Some("title".into());
+    harness.idle_frame();
+    let center = object_screen_rect(
+        &harness.editor.session.course,
+        "s-intro",
+        "title",
+        harness.central_panel_rect(),
+    )
+    .expect("title rect")
+    .center();
+    harness.click_at(center);
+    harness.click_at(center);
+    harness.idle_frame();
+    assert!(harness.editor.ui.inline_edit.is_some());
+
+    harness.press(Key::A, Modifiers::COMMAND);
+    harness.type_text("Saved As mid-edit");
+
+    // While a modal (Insert Reference) is open over the inline edit, Ctrl+S must not close it.
+    crate::insert_text::open_reference_picker(&mut harness.editor);
+    harness.idle_frame();
+    harness.frame(vec![Event::ModifiersChanged(Modifiers::COMMAND)]);
+    let blocked_reqs = harness.frame(vec![Event::Key {
+        key: Key::S,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND,
+    }]);
+    assert!(
+        !blocked_reqs
+            .iter()
+            .any(|req| matches!(req, EditorRequest::Save | EditorRequest::SaveAs)),
+        "expected save shortcut suppressed while modal is open, got {blocked_reqs:?}"
+    );
+    assert!(harness.editor.ui.inline_edit.is_some());
+    harness.editor.ui.insert_text.reset();
+    harness.idle_frame();
+
+    let save_as_mods = Modifiers::COMMAND | Modifiers::SHIFT;
+    harness.frame(vec![Event::ModifiersChanged(save_as_mods)]);
+    let requests = harness.frame(vec![Event::Key {
+        key: Key::S,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: save_as_mods,
+    }]);
+
+    assert!(
+        requests
+            .iter()
+            .any(|req| matches!(req, EditorRequest::SaveAs)),
+        "expected EditorRequest::SaveAs, got {requests:?}"
+    );
+    assert!(
+        !requests
+            .iter()
+            .any(|req| matches!(req, EditorRequest::Save)),
+        "Ctrl+Shift+S must not also emit EditorRequest::Save: {requests:?}"
+    );
+    assert!(harness.editor.ui.inline_edit.is_none());
+    let committed = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object("title"))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .unwrap_or("");
+    assert_eq!(committed, "Saved As mid-edit");
+}
+
+#[test]
+fn m52_b02_toolbar_map_button_commits_inline_edit() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.editor.selection.slide = "s-intro".into();
+    harness.editor.selection.object = Some("title".into());
+    harness.idle_frame();
+    let center = object_screen_rect(
+        &harness.editor.session.course,
+        "s-intro",
+        "title",
+        harness.central_panel_rect(),
+    )
+    .expect("title rect")
+    .center();
+    harness.click_at(center);
+    harness.click_at(center);
+    harness.idle_frame();
+    assert!(harness.editor.ui.inline_edit.is_some());
+
+    harness.press(Key::A, Modifiers::COMMAND);
+    harness.type_text("Before Toolbar Map");
+    let map_pos = harness.find_text("Map").expect("Map toolbar toggle");
+    harness.click_at(map_pos);
+    harness.idle_frame();
+
+    assert!(harness.editor.ui.story_view);
+    assert!(harness.editor.ui.inline_edit.is_none());
+    let committed = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object("title"))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .unwrap_or("");
+    assert_eq!(committed, "Before Toolbar Map");
+}
+
+#[test]
 fn question_panel_add_submit_button_replaces_the_dead_trigger() {
     use coursecraft_course::{Action, Event};
 

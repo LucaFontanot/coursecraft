@@ -560,6 +560,7 @@ pub fn show_toolbar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorR
     )
     .clicked()
     {
+        editor.flush_pending_edits();
         editor.ui.story_view = !editor.ui.story_view;
     }
 

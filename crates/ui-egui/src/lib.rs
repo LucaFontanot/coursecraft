@@ -5343,7 +5343,8 @@ impl Editor {
             if self.file_ops_available && !self.ui.show_welcome {
                 requests.push(EditorRequest::Save);
             }
-        } else if file_shortcuts_base && self.ui.inline_edit.is_some() {
+        } else if file_shortcuts_base && !self.modal_dialog_open() && self.ui.inline_edit.is_some()
+        {
             if self.file_ops_available
                 && !self.ui.show_welcome
                 && let Some(save_as) = menu::parse_shortcut("Ctrl+Shift+S")
