@@ -563,7 +563,27 @@ fn insert_on_slide(editor: &mut Editor, src: &str) {
     if let Some(layer) = &editor.selection.layer {
         params["layer"] = serde_json::json!(layer);
     }
-    let result = editor.run("object.add", params);
+    let fit_media_kind = if editor.selection.layer.is_none() {
+        match kind {
+            MediaKindFilter::Audio => Some(coursecraft_playback::MediaKind::Audio),
+            MediaKindFilter::Video => Some(coursecraft_playback::MediaKind::Video),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    let fitted = fit_media_kind.and_then(|mk| {
+        editor
+            .media_fit_step(&slide_id, mk, src)
+            .map(|(step, ms)| (mk, step, ms))
+    });
+    let result = if let Some((_, fit_step, _)) = &fitted {
+        editor
+            .run_batch(&[("object.add".to_owned(), params), fit_step.clone()])
+            .and_then(|mut results| results.drain(..).next())
+    } else {
+        editor.run("object.add", params)
+    };
     if let Some(id) = result
         .as_ref()
         .and_then(|value| value.get("id"))
@@ -572,7 +592,11 @@ fn insert_on_slide(editor: &mut Editor, src: &str) {
         editor.selection.set_many([id.to_owned()]);
     }
     if result.is_some() {
-        editor.set_status(format!("Inserted “{src}”."));
+        if let Some((mk, _, duration_ms)) = fitted {
+            editor.note_slide_fitted(mk, duration_ms);
+        } else {
+            editor.set_status(format!("Inserted “{src}”."));
+        }
     }
 }
 
@@ -611,14 +635,20 @@ fn paint_thumbnail(
         .rect_filled(rect, egui::CornerRadius::same(RADIUS_SM as u8), p.hover);
     if kind == MediaKindFilter::Images {
         let source = MemoryMediaSource::from_store(&editor.media);
-        if let MediaView::Ready { texture, .. } =
+        if let MediaView::Ready { texture, size } =
             editor
                 .media_cache
                 .texture_for(ui.ctx(), src, &source, (40, 40))
         {
+            let dest = coursecraft_render::paint::image_dest_rect(
+                rect,
+                (size[0] as f32, size[1] as f32),
+                None,
+            )
+            .unwrap_or(rect);
             ui.painter().image(
                 texture.id(),
-                rect,
+                dest,
                 Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
                 Color32::WHITE,
             );
@@ -635,7 +665,7 @@ fn paint_thumbnail(
     response
 }
 
-fn kind_for(src: &str) -> MediaKindFilter {
+pub(crate) fn kind_for(src: &str) -> MediaKindFilter {
     let extension = src
         .rsplit_once('.')
         .map(|(_, extension)| extension.to_ascii_lowercase())
@@ -645,7 +675,7 @@ fn kind_for(src: &str) -> MediaKindFilter {
         "mp3" | "wav" | "ogg" | "m4a" | "aac" | "flac" => MediaKindFilter::Audio,
         "mp4" | "webm" | "mov" | "m4v" => MediaKindFilter::Video,
         "json" | "lottie" => MediaKindFilter::Lottie,
-        "ttf" | "otf" | "woff" | "woff2" => MediaKindFilter::Fonts,
+        "ttf" | "otf" | "woff" | "woff2" | "ttc" | "otc" => MediaKindFilter::Fonts,
         "vtt" => MediaKindFilter::Captions,
         "html" | "htm" | "css" | "js" | "mjs" => MediaKindFilter::Web,
         "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "txt" | "rtf" | "odt"

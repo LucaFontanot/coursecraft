@@ -236,7 +236,7 @@ fn a9_6_switching_slides_and_layers_preserves_base_slide_view_and_hides_toggle_o
     h.idle_frame();
     h.idle_frame();
     let canvas = h.central_panel_rect();
-    assert!(h.find_text_in("Base slide:", canvas).is_none());
+    assert!(h.find_text_in("Base slide", canvas).is_none());
 
     let about_pill = h.find_text_in("About", canvas).expect("About pill");
     h.click_at(about_pill);
@@ -256,7 +256,7 @@ fn a9_6_switching_slides_and_layers_preserves_base_slide_view_and_hides_toggle_o
         .expect("Slide 2");
     h.click_at(s2_row);
     h.idle_frame();
-    assert!(h.find_text_in("Base slide:", canvas).is_none());
+    assert!(h.find_text_in("Base slide", canvas).is_none());
     assert_eq!(
         h.editor.session.course.editor.base_slide_view,
         BaseSlideView::Hide

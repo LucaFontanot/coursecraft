@@ -423,7 +423,9 @@ pub fn show_course_settings_window(editor: &mut crate::Editor, ctx: &egui::Conte
                     ui.horizontal(|ui| {
                         ui.colored_label(
                             coursecraft_render::palette(ui.ctx()).warning,
-                            "this course never reports a result to the LMS: add a Finish button on the last slide",
+                            crate::tl!(
+                                "This course never reports a result to the LMS: add a Finish button on the last slide"
+                            ),
                         );
                         if crate::quiet_primary_button(ui, "Add Finish button").clicked() {
                             add_finish = true;

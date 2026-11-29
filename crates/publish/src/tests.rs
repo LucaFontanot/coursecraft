@@ -3706,6 +3706,7 @@ fn tr_12_default_tracking_manifests_and_strict_lms() {
         title: hello.title.clone(),
         mastery_score: hello.quiz.map(|q| q.passing_percent),
         move_on: MoveOn::Auto,
+        language: hello.language.clone(),
     });
     assert_eq!(hello_cmi5_xml, expected_cmi5);
     assert!(hello_cmi5_xml.contains("moveOn=\"Passed\""));
@@ -4134,4 +4135,30 @@ fn auto_embed_fonts_embeds_the_face_of_each_weight_used() {
             .iter()
             .any(|i| i.severity == coursecraft_course::Severity::Error)
     );
+}
+
+#[test]
+fn m50_s4_xapi_cmi5_and_tincan_use_course_language() {
+    let mut course = minimal_course("Bonjour");
+    course.language = Some("fr".into());
+    let course_json = course.to_json().expect("serialize");
+    let media = |_src: &str| -> Option<Arc<[u8]>> { None };
+    let player_files = fake_player();
+    let input = PackageInput {
+        course: &course,
+        course_json: &course_json,
+        player_files: &player_files,
+        media: &media,
+    };
+    let cmi5_files =
+        build_package_standard(&input, PackageStandard::Xapi(Flavor::Cmi5)).expect("cmi5 builds");
+    let cmi5_xml_str = tr_12_find_text(&cmi5_files, "cmi5.xml");
+    assert!(cmi5_xml_str.contains(r#"<langstring lang="fr">"#));
+    assert!(!cmi5_xml_str.contains(r#"lang="en-US""#));
+
+    let xapi_files =
+        build_package_standard(&input, PackageStandard::Xapi(Flavor::Xapi)).expect("xapi builds");
+    let tincan_xml_str = tr_12_find_text(&xapi_files, "tincan.xml");
+    assert!(tincan_xml_str.contains(r#"<name lang="fr">"#));
+    assert!(!tincan_xml_str.contains(r#"lang="en-US""#));
 }

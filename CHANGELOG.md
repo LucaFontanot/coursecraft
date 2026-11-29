@@ -2,6 +2,42 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## 0.7.0
+
+Find out why a trigger didn't run, catch broken course logic before learners do, and test how a course talks to an LMS without uploading it anywhere. Also Command Search, live previews when you point at a theme or layout, and a true portable mode for the Windows zip.
+
+**See why things happen**
+- Preview has a new "Why?" panel (F4). Click something and it tells you in plain words which triggers ran and which didn't, and why: a condition was false, the object was hidden, a layer was blocking clicks, and so on. Each line links straight to the trigger in the editor, and Preview stays open.
+- Check Course now catches common trigger mistakes (Logic Guard): a trigger placed after a jump so it never runs, a layer nothing ever shows, a layer you can't close, a variable nothing changes, a slide no one can reach, and a key a button already uses. Some come with a one-click fix that you can undo. The Publish dialog lists these warnings too.
+
+**Test the LMS side before you upload**
+- Preview has a new "LMS" panel (F6). It shows what an LMS would see as you click through: completion, pass or fail, score, where the learner is, how full the resume data is, and the answers sent. It works for SCORM 1.2, SCORM 2004, cmi5 and xAPI. **Close and reopen** checks that the learner comes back where they left off.
+- **Test course** in the Publish dialog plays the course for you (Course Autopilot). It tries passing, failing and coming back later, and draws from question banks, then reports anything that would break in an LMS and links to any slide where it got stuck. The same check runs from the command line (`coursecraft-cli prove`) and for AI agents (the MCP `prove` tool).
+
+**Editor**
+- Command Search (Ctrl+K, or Cmd+K on a Mac, or the Search button next to the ribbon tabs) finds any action, slide, object or panel by name.
+- Point at a theme, theme font, text style, slide layout or transition and the slide shows it straight away. Turn this off in Preferences ("Preview choices on hover").
+- Resizing one object no longer nudges the side you aren't dragging, and locked objects show a clearer lock.
+- Undo and Redo tooltips say what they will undo or redo.
+- The Triggers panel keeps triggers in the order they run, and Up and Down move them. Course Map ignores turned-off triggers and spots slides only reachable from each other.
+- Renaming or deleting a state used by a group updates the group's triggers.
+- Right-click a cue on the timeline to jump to it, rename it or delete it.
+- Many smaller fixes to wording, Record Narration, text styles, AI Speech, outline import and the Media Library.
+
+**Player**
+- Space plays and pauses when nothing else has keyboard focus, and captions stay on screen while paused.
+- The end-of-course card shows a "Start over" button when restart is turned on.
+- Screen reader fixes for Play/Pause, glossary terms and answer review.
+- No grey flash while the web player loads.
+
+**Quizzes and publishing**
+- Results slides now work in courses whose questions all come from a question bank, and they follow the passing score set in Course Settings.
+- xAPI and cmi5 courses report the course's language instead of always English (US).
+- Check Course shows slide and object names instead of internal codes.
+
+**Downloads**
+- Windows: the portable zip now runs in true portable mode. Unzip it and run CourseCraft: your settings, recent files and autosaves stay in a `CourseCraftData` folder next to it, so you can carry it on a USB stick. To update, unzip the new version over the old folder. The installer is unchanged.
+
 ## 0.6.7
 
 Luca's two animation ideas: groups that animate as one picture and animations on slide masters. Also a dark app icon on macOS, the Windows portable download is back, and the matching question lists open again.

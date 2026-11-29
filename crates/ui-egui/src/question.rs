@@ -491,7 +491,7 @@ fn show_question_editor_body(
         .triggers
         .iter()
         .chain(slide_clone.layers.iter().flat_map(|l| l.triggers.iter()))
-        .filter(|t| t.action == Action::SubmitQuestion)
+        .filter(|t| t.action == Action::SubmitQuestion && !t.disabled)
         .collect();
     let needs_submit_button = submit_triggers.is_empty()
         || submit_triggers
@@ -538,7 +538,9 @@ fn show_question_editor_body(
                     ui.separator();
                     ui.colored_label(
                         p.warning,
-                        "no control on this slide submits the question: add a Submit button",
+                        crate::tl!(
+                            "No control on this slide submits the question: add a Submit button"
+                        ),
                     );
                     if crate::quiet_primary_button(ui, "Add Submit button").clicked() {
                         actions.push((
@@ -590,9 +592,9 @@ fn show_question_editor_body(
                 let p = coursecraft_render::palette(ui.ctx());
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new(
-                        "no control on this slide submits the question: add a Submit button",
-                    )
+                    RichText::new(crate::tl!(
+                        "No control on this slide submits the question: add a Submit button"
+                    ))
                     .color(p.warning),
                 );
                 if crate::quiet_primary_button(ui, "Add Submit button").clicked() {

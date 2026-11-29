@@ -1028,7 +1028,7 @@ fn a_bank_its_draw_and_the_results_slide_import_as_a_scored_quiz() {
     );
     let r = &final_scene[1];
     let text = serde_json::to_string(&r["objects"]).unwrap();
-    assert!(text.contains("%Quiz.PassPercent%%"), "{text}");
+    assert!(text.contains("%Quiz.PassingPercent%%"), "{text}");
     assert!(!text.contains("Quiz1."), "{text}");
     let actions: Vec<&str> = r["triggers"]
         .as_array()
@@ -1039,7 +1039,7 @@ fn a_bank_its_draw_and_the_results_slide_import_as_a_scored_quiz() {
     assert_eq!(actions, ["show_layer", "submit_results"]);
     assert_eq!(
         r["triggers"][0]["condition"]["compare"],
-        serde_json::json!({ "variable": "Course.ScorePoints", "op": "ge", "value": { "variable": "Quiz.PassPoints" } })
+        serde_json::json!({ "variable": "Course.ScorePoints", "op": "ge", "value": { "variable": "Quiz.PassingPoints" } })
     );
     assert_eq!(
         r["layers"][0]["triggers"][0]["action"]["action"],

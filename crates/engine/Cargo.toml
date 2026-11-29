@@ -9,7 +9,12 @@ rust-version.workspace = true
 [dependencies]
 coursecraft-course.workspace = true
 coursecraft-format.workspace = true
+coursecraft-lms.workspace = true
+coursecraft-logic.workspace = true
 coursecraft-media.workspace = true
+coursecraft-scorm.workspace = true
+coursecraft-strict-lms.workspace = true
+coursecraft-xapi.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

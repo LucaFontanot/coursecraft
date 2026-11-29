@@ -112,6 +112,32 @@ pub fn disabled_reason(action: Action) -> Option<String> {
 }
 
 /// Whether `action` can run now, with the reason when it cannot.
+pub(crate) fn action_availability(
+    editor: &Editor,
+    action: Action,
+    blocked: Option<&'static str>,
+) -> Result<(), String> {
+    availability(editor, action, blocked)
+}
+
+/// Recompute the cached text-format target state used by `Action::Text(_)` availability.
+pub(crate) fn refresh_text_state(editor: &mut Editor) {
+    editor.ui.ribbon.text = crate::text_format::targets(editor).and_then(|_| {
+        crate::text_format::state(editor).ok_or("Select a text box, or a shape that holds text")
+    });
+}
+
+/// Dispatch an enabled ribbon/command action from the ribbon or Command Search.
+pub(crate) fn dispatch_action(
+    editor: &mut Editor,
+    action: Action,
+    ctx: &egui::Context,
+    requests: &mut Vec<EditorRequest>,
+) {
+    run_with(editor, action, ctx, None, requests);
+}
+
+/// Whether `action` can run now, with the reason when it cannot.
 pub fn availability(
     editor: &Editor,
     action: Action,
@@ -423,6 +449,8 @@ pub(crate) fn run_command(editor: &mut Editor, id: &'static str) {
     if id == "object.duplicate" && editor.selection.is_multi() {
         // Every selected object, as Ctrl+D does (`N97`).
         editor.duplicate_selection();
+    } else if id == "object.delete" && editor.selection.is_multi() {
+        editor.delete_selection();
     } else if let Some(params) = crate::menu::adapter(editor, id) {
         editor.run(id, params);
     }
@@ -430,9 +458,19 @@ pub(crate) fn run_command(editor: &mut Editor, id: &'static str) {
 
 /// Run an enabled control's action.
 fn run(editor: &mut Editor, action: Action, resp: &Response, requests: &mut Vec<EditorRequest>) {
+    run_with(editor, action, &resp.ctx, Some(resp), requests);
+}
+
+fn run_with(
+    editor: &mut Editor,
+    action: Action,
+    ctx: &egui::Context,
+    resp: Option<&Response>,
+    requests: &mut Vec<EditorRequest>,
+) {
     match action {
         Action::Command(id) => run_command(editor, id),
-        Action::Ui(ui_action) => run_ui(editor, ui_action, resp, requests),
+        Action::Ui(ui_action) => run_ui(editor, ui_action, ctx, resp, requests),
         Action::Text(op) => {
             if let Some(change) = text_change(editor, op) {
                 apply_text_change(editor, &change);
@@ -445,31 +483,54 @@ fn run(editor: &mut Editor, action: Action, resp: &Response, requests: &mut Vec<
 fn run_ui(
     editor: &mut Editor,
     action: UiAction,
-    resp: &Response,
+    ctx: &egui::Context,
+    resp: Option<&Response>,
     requests: &mut Vec<EditorRequest>,
 ) {
     match action {
-        UiAction::Paste => crate::menu::paste_now(editor, &resp.ctx),
-        UiAction::PasteKeepSource => crate::clipboard::paste_now_with(
-            editor,
-            &resp.ctx,
-            crate::clipboard::PasteMode::KeepSource,
-        ),
-        UiAction::PasteTextOnly => crate::clipboard::paste_now_with(
-            editor,
-            &resp.ctx,
-            crate::clipboard::PasteMode::TextOnly,
-        ),
+        UiAction::Paste => crate::menu::paste_now(editor, ctx),
+        UiAction::PasteKeepSource => {
+            crate::clipboard::paste_now_with(editor, ctx, crate::clipboard::PasteMode::KeepSource)
+        }
+        UiAction::PasteTextOnly => {
+            crate::clipboard::paste_now_with(editor, ctx, crate::clipboard::PasteMode::TextOnly)
+        }
         UiAction::PasteSpecial => editor.open_paste_special(),
         UiAction::FocusOrder => editor.open_focus_order(),
         UiAction::Cut => crate::clipboard::cut(editor),
         UiAction::Copy => crate::clipboard::copy(editor),
-        UiAction::FormatPainter => crate::toolbar::format_painter_clicked(editor, resp),
-        UiAction::AnimationPainter => crate::toolbar::painter_clicked(
-            editor,
-            resp,
-            crate::format_painter::PainterKind::Animation,
-        ),
+        UiAction::FormatPainter => {
+            if let Some(resp) = resp {
+                crate::toolbar::format_painter_clicked(editor, resp);
+            } else if editor
+                .ui
+                .format_painter
+                .as_ref()
+                .is_some_and(|p| p.kind == crate::format_painter::PainterKind::Format)
+            {
+                editor.ui.format_painter = None;
+            } else {
+                editor.arm_format_painter(false);
+            }
+        }
+        UiAction::AnimationPainter => {
+            if let Some(resp) = resp {
+                crate::toolbar::painter_clicked(
+                    editor,
+                    resp,
+                    crate::format_painter::PainterKind::Animation,
+                );
+            } else if editor
+                .ui
+                .format_painter
+                .as_ref()
+                .is_some_and(|p| p.kind == crate::format_painter::PainterKind::Animation)
+            {
+                editor.ui.format_painter = None;
+            } else {
+                editor.arm_animation_painter(false);
+            }
+        }
         UiAction::NewSlide => crate::toolbar::add_new_slide(editor),
         UiAction::NewScene => crate::toolbar::add_new_scene(editor),
         UiAction::DuplicateSlide => {
@@ -588,21 +649,21 @@ fn run_ui(
                 crate::dock::request_inspector_tab(editor, InspectorTab::Animate);
             }
         }
-        UiAction::Guide => crate::report::open_link(&resp.ctx, GUIDE_URL),
+        UiAction::Guide => crate::report::open_link(ctx, GUIDE_URL),
         UiAction::Shortcuts => editor.ui.show_shortcuts_dialog = true,
         UiAction::Welcome => {
             editor.ui.file_page.section = crate::file_page::FileSection::Start;
             editor.ui.show_welcome = true;
         }
-        UiAction::GitHub => crate::report::open_link(&resp.ctx, crate::project_links::REPO_URL),
+        UiAction::GitHub => crate::report::open_link(ctx, crate::project_links::REPO_URL),
         UiAction::ReportProblem => editor.open_report(),
-        UiAction::SuggestFeature => crate::report::open_feature_request(&resp.ctx),
+        UiAction::SuggestFeature => crate::report::open_feature_request(ctx),
         // The desktop app checks and reports; the web build shows the releases page.
         UiAction::CheckUpdates if editor.updates_available => {
             requests.push(EditorRequest::CheckForUpdates);
         }
         UiAction::CheckUpdates => {
-            crate::report::open_link(&resp.ctx, &crate::project_links::releases_url());
+            crate::report::open_link(ctx, &crate::project_links::releases_url());
         }
         UiAction::ConnectAgent => editor.open_agent_settings(),
         UiAction::AiSettings => editor.open_ai_settings(),
@@ -700,9 +761,7 @@ pub fn show(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>)
     }
     contextual::follow_selection(editor);
     editor.ui.ribbon.rect = ui.max_rect();
-    editor.ui.ribbon.text = crate::text_format::targets(editor).and_then(|_| {
-        crate::text_format::state(editor).ok_or("Select a text box, or a shape that holds text")
-    });
+    refresh_text_state(editor);
     tab_strip(editor, ui, requests);
     if editor.ui.ribbon.collapsed {
         return;
@@ -734,6 +793,7 @@ fn collapse_shortcut_blocked(editor: &Editor, ctx: &egui::Context) -> bool {
         || editor.ui.show_welcome
         || editor.ui.file_page.open
         || editor.ui.show_shortcuts_dialog
+        || editor.ui.command_search.open
         || crate::dialog::any_open(ctx)
 }
 
@@ -802,17 +862,43 @@ fn quick_access(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorReque
     {
         requests.push(EditorRequest::Save);
     }
-    for (id, icon, label, shortcut) in [
-        ("edit.undo", Icon::ArrowCounterClockwise, "Undo", "Ctrl+Z"),
-        ("edit.redo", Icon::ArrowClockwise, "Redo", "Ctrl+Y"),
+    let undo_step = editor.session.undo_names().first().map(|s| (*s).to_owned());
+    let redo_step = editor.session.redo_names().first().map(|s| (*s).to_owned());
+    for (id, icon, label, shortcut, step_name, disabled_reason) in [
+        (
+            "edit.undo",
+            Icon::ArrowCounterClockwise,
+            "Undo",
+            "Ctrl+Z",
+            undo_step,
+            tl!("Nothing to undo"),
+        ),
+        (
+            "edit.redo",
+            Icon::ArrowClockwise,
+            "Redo",
+            "Ctrl+Y",
+            redo_step,
+            tl!("Nothing to redo"),
+        ),
     ] {
         let params = crate::menu::adapter(editor, id);
+        let action_label = match step_name.as_deref() {
+            Some(step) => crate::menu::format_undo_redo_label(tl!(label), step),
+            None => tl!(label).to_owned(),
+        };
         let tip = format!(
-            "{} ({})",
-            tl!(label),
+            "{action_label} ({})",
             crate::menu::shortcut_label(ui.ctx(), shortcut)
         );
-        if crate::widgets::icon_button_enabled(&mut bar, icon, params.is_some(), &tip).clicked()
+        if crate::widgets::icon_button_enabled_reason(
+            &mut bar,
+            icon,
+            params.is_some(),
+            &tip,
+            disabled_reason,
+        )
+        .clicked()
             && let Some(params) = params
         {
             editor.run(id, params);
@@ -932,6 +1018,117 @@ fn tab_strip(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>
             strip_tab(editor, ui, r, &t.tab, Some(caption));
         }
         x += 2.0;
+    }
+
+    tab_strip_search_button(editor, ui, x);
+}
+
+/// Compact Command Search button at the right end of the ribbon tab strip.
+/// Shrinks to icon-only or hides when the strip is narrow so it never overlaps tabs.
+fn tab_strip_search_button(editor: &mut Editor, ui: &mut Ui, tabs_right_x: f32) {
+    let p = coursecraft_render::palette(ui.ctx());
+    let top = ui.max_rect().min;
+    let max_x = ui.max_rect().max.x - 6.0;
+    let avail = (max_x - (tabs_right_x + 8.0)).max(0.0);
+
+    let icon_font = FontId::new(13.0, egui::FontFamily::Name("phosphor".into()));
+    let label_font = FontId::proportional(12.0);
+    let hint_font = FontId::proportional(11.0);
+
+    let icon_galley = ui.painter().layout_no_wrap(
+        Icon::MagnifyingGlass.codepoint().to_string(),
+        icon_font,
+        p.text_secondary,
+    );
+    let label_galley = ui.painter().layout_no_wrap(
+        tl!("Search").to_owned(),
+        label_font,
+        egui::Color32::PLACEHOLDER,
+    );
+    let hint_text = crate::menu::shortcut_label(ui.ctx(), "Ctrl+K");
+    let hint_galley = ui
+        .painter()
+        .layout_no_wrap(hint_text, hint_font, p.text_tertiary);
+
+    let pad_x = 8.0;
+    let gap = 5.0;
+    let hint_gap = 8.0;
+    let icon_w = icon_galley.size().x;
+    let full_w =
+        pad_x * 2.0 + icon_w + gap + label_galley.size().x + hint_gap + hint_galley.size().x;
+    let compact_w = pad_x * 2.0 + icon_w + gap + label_galley.size().x;
+    let icon_only_w = (STRIP_H - 4.0).max(icon_w + 10.0);
+
+    let (btn_w, show_label, show_hint) = if avail >= full_w {
+        (full_w, true, true)
+    } else if avail >= compact_w {
+        (compact_w, true, false)
+    } else if avail >= icon_only_w {
+        (icon_only_w, false, false)
+    } else {
+        return;
+    };
+
+    let btn_rect =
+        Rect::from_min_size(pos2(max_x - btn_w, top.y + 3.0), vec2(btn_w, STRIP_H - 6.0));
+    let resp = ui.interact(
+        btn_rect,
+        ui.scope_id().with("ribbon_command_search"),
+        Sense::click(),
+    );
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Search")));
+
+    let fill = if resp.hovered() { p.hover } else { p.input };
+    ui.painter().rect(
+        btn_rect,
+        egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
+        fill,
+        egui::Stroke::new(1.0, p.border),
+        egui::StrokeKind::Inside,
+    );
+
+    let cy = btn_rect.center().y;
+    if show_label {
+        let mut cursor_x = btn_rect.min.x + pad_x;
+        ui.painter().galley(
+            pos2(cursor_x, cy - icon_galley.size().y * 0.5),
+            icon_galley,
+            p.text_secondary,
+        );
+        cursor_x += icon_w + gap;
+        let label_color = if resp.hovered() {
+            p.text
+        } else {
+            p.text_secondary
+        };
+        ui.painter().galley(
+            pos2(cursor_x, cy - label_galley.size().y * 0.5),
+            label_galley,
+            label_color,
+        );
+        if show_hint {
+            let hint_x = btn_rect.max.x - pad_x - hint_galley.size().x;
+            ui.painter().galley(
+                pos2(hint_x, cy - hint_galley.size().y * 0.5),
+                hint_galley,
+                p.text_tertiary,
+            );
+        }
+    } else {
+        let icon_pos = pos2(
+            btn_rect.center().x - icon_galley.size().x * 0.5,
+            cy - icon_galley.size().y * 0.5,
+        );
+        ui.painter().galley(icon_pos, icon_galley, p.text_secondary);
+    }
+
+    let tip = format!(
+        "{} ({})",
+        tl!("Command search"),
+        crate::menu::shortcut_label(ui.ctx(), "Ctrl+K")
+    );
+    if resp.on_hover_text(tip).clicked() {
+        editor.ui.command_search.open_fresh();
     }
 }
 
@@ -1236,7 +1433,7 @@ fn show_group(
 
 /// The keyboard shortcut of a control, from the command registry or the shell
 /// shortcuts, if it has one.
-fn shortcut_of(action: Action) -> Option<&'static str> {
+pub(crate) fn shortcut_of(action: Action) -> Option<&'static str> {
     use crate::shortcuts::{ShortcutAction as S, shortcut_for_action, shortcut_for_command};
     let shell = match action {
         Action::Command(id) => return shortcut_for_command(id),
@@ -1968,12 +2165,16 @@ fn text_styles_menu(editor: &mut Editor, ui: &mut Ui) {
         .map(|t| t.object.clone())
         .collect();
     let mut action: Option<(&'static str, serde_json::Value)> = None;
+    let mut hovered_style: Option<String> = None;
     if course.text_styles.is_empty() {
         ui.label(tl!("No styles yet"));
     }
     for named in &course.text_styles {
         let resp = ui.add_enabled(!boxes.is_empty(), egui::Button::new(&named.name));
         let resp = resp.on_disabled_hover_text(tl!("Text styles apply to text boxes"));
+        if !boxes.is_empty() && resp.hovered() {
+            hovered_style = Some(named.id.clone());
+        }
         if resp.clicked() {
             action = Some((
                 "text_style.apply",
@@ -2009,7 +2210,20 @@ fn text_styles_menu(editor: &mut Editor, ui: &mut Ui) {
         ui.close();
     }
     if let Some((id, params)) = action {
+        editor.ui.hover_preview.clear();
         editor.run(id, params);
         ui.close();
+    } else if let Some(style_id) = hovered_style {
+        let rev = editor.session.revision;
+        let slide_id = editor.selection.slide.clone();
+        editor.ui.hover_preview.hover(
+            ui.ctx(),
+            crate::hover_preview::HoverTarget::TextStyle {
+                style_id,
+                objects: boxes,
+            },
+            rev,
+            &slide_id,
+        );
     }
 }

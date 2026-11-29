@@ -665,7 +665,7 @@ pub fn start_content(
         let open_tooltip = if editor.file_ops_available {
             tl!("Open an existing course file")
         } else {
-            tl!("Opening and saving files is desktop-only in this version")
+            tl!("File open is unavailable in this host")
         };
         if render_tile(
             ui,

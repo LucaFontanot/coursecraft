@@ -34,15 +34,13 @@ pub fn default_variable(course: &Course) -> String {
         .map_or_else(|| DEFAULT_BUILTIN.name().to_owned(), |v| v.name.clone())
 }
 
-/// Combo-box items for picking a variable: the course's own, then (with
-/// `builtins`) every built-in under its group's heading, each with its
-/// description as a tooltip. The one variable list every picker shares.
-pub fn variable_choices(ui: &mut Ui, selected: &mut String, course: &Course, builtins: bool) {
+/// Combo-box items for picking a variable: the course's own, then every
+/// built-in under its group's heading (descriptions as tooltips), then
+/// `timers` (the slide's `<timer>.Remaining` names). The one variable list
+/// every picker shares.
+pub fn variable_choices(ui: &mut Ui, selected: &mut String, course: &Course, timers: &[String]) {
     for v in &course.variables {
         ui.selectable_value(selected, v.name.clone(), &v.name);
-    }
-    if !builtins {
-        return;
     }
     let p = coursecraft_render::palette(ui.ctx());
     for group in BuiltinGroup::ALL {
@@ -55,6 +53,14 @@ pub fn variable_choices(ui: &mut Ui, selected: &mut String, course: &Course, bui
         for b in members {
             ui.selectable_value(selected, b.name().to_owned(), b.name())
                 .on_hover_text(tl!(b.description()));
+        }
+    }
+    if !timers.is_empty() {
+        ui.separator();
+        ui.label(coursecraft_render::caption(tl!("Timers")).color(p.text_secondary));
+        for name in timers {
+            ui.selectable_value(selected, name.clone(), name)
+                .on_hover_text(tl!("Whole seconds left on this slide's timer"));
         }
     }
 }
@@ -174,11 +180,7 @@ pub fn default_value(kind: ValueKind) -> Value {
 /// Whether `name` can be a course variable's name: 1-128 chars of `[A-Za-z0-9_-]`.
 #[must_use]
 pub fn is_valid_variable_name(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 128
-        && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    variable_name_error(name, &[]).is_none()
 }
 
 /// Render the Variables panel.
@@ -304,8 +306,8 @@ fn show_course_variables(
         }
 
         let trimmed_name = editor.ui.variables.new_name.trim();
-        let name_valid =
-            is_valid_variable_name(trimmed_name) && !vars.iter().any(|v| v.name == trimmed_name);
+        let name_error = variable_name_error(trimmed_name, &vars);
+        let name_valid = name_error.is_none();
         let enter_pressed = ui.input(|i| i.key_pressed(egui::Key::Enter))
             && (name_resp.has_focus() || name_resp.lost_focus());
         let mut add_clicked = false;
@@ -315,9 +317,9 @@ fn show_course_variables(
                     .fill(egui::Color32::TRANSPARENT);
             add_clicked = ui
                 .add_enabled(name_valid, add_btn)
-                .on_disabled_hover_text(tl!(
-                    "Enter a unique variable name: letters, digits, _ and - only"
-                ))
+                .on_disabled_hover_text(
+                    name_error.unwrap_or_else(|| tl!("Enter a unique variable name")),
+                )
                 .clicked();
         }
         if name_valid && (add_clicked || enter_pressed) {
@@ -325,6 +327,12 @@ fn show_course_variables(
             actions.push(add_variable_action(&mut editor.ui.variables, name));
         }
     });
+
+    if let Some(err) = variable_name_error(editor.ui.variables.new_name.trim(), &vars)
+        .filter(|_| !editor.ui.variables.new_name.trim().is_empty())
+    {
+        ui.colored_label(p.danger, err);
+    }
 
     ui.separator();
 
@@ -344,12 +352,27 @@ fn show_course_variables(
                         .size(coursecraft_render::SIZE_BODY),
                     );
                     ui.add_space(12.0);
-                    if crate::primary_button(ui, tl!("+ Add variable")).clicked() {
-                        let typed = editor.ui.variables.new_name.trim();
-                        let name = if is_valid_variable_name(typed) {
-                            typed.to_owned()
-                        } else {
+                    let trimmed = editor.ui.variables.new_name.trim();
+                    let empty_add_err = if trimmed.is_empty() {
+                        None
+                    } else {
+                        variable_name_error(trimmed, &vars)
+                    };
+                    let can_empty_add = empty_add_err.is_none();
+                    let empty_add_clicked = ui
+                        .add_enabled_ui(can_empty_add, |ui| {
+                            crate::primary_button(ui, tl!("+ Add variable"))
+                        })
+                        .inner
+                        .on_disabled_hover_text(
+                            empty_add_err.unwrap_or_else(|| tl!("Enter a unique variable name")),
+                        )
+                        .clicked();
+                    if can_empty_add && empty_add_clicked {
+                        let name = if trimmed.is_empty() {
                             "var1".to_owned()
+                        } else {
+                            trimmed.to_owned()
                         };
                         actions.push(add_variable_action(&mut editor.ui.variables, name));
                     }
@@ -429,8 +452,7 @@ fn course_variable_row(
                 }
                 match commit {
                     Some(Some((old, new))) => {
-                        let free = !vars.iter().any(|v| v.name == new);
-                        if new != old && is_valid_variable_name(&new) && free {
+                        if new != old && variable_name_error(&new, vars).is_none() {
                             actions.push((
                                 "variable.rename",
                                 serde_json::json!({ "name": old, "new_name": new }),
@@ -632,4 +654,30 @@ fn show_builtin_variables(editor: &crate::Editor, ui: &mut Ui, p: &coursecraft_r
                     }
                 });
         });
+}
+
+/// Why `trimmed` cannot name a new course variable beside `vars`, if it cannot.
+fn variable_name_error(
+    trimmed: &str,
+    vars: &[coursecraft_course::VariableDef],
+) -> Option<&'static str> {
+    if trimmed.is_empty() {
+        return Some(tl!("Enter a unique variable name"));
+    }
+    if trimmed.len() > 128 {
+        return Some(tl!("Variable name must be 128 characters or fewer"));
+    }
+    if !trimmed
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return Some(tl!("Use only letters, numbers, '_' or '-'"));
+    }
+    if Builtin::from_name(trimmed).is_some() {
+        return Some(tl!("That name is reserved for a built-in variable"));
+    }
+    if vars.iter().any(|v| v.name == trimmed) {
+        return Some(tl!("Enter a unique variable name"));
+    }
+    None
 }

@@ -70,6 +70,7 @@ fn context(flavor: Flavor) -> StatementContext {
         registration: params.registration,
         context_template: None,
         mastery_score: Some(0.8),
+        language: None,
     }
 }
 
@@ -568,6 +569,7 @@ fn spec() -> PackageSpec {
         title: "A & <B> \"C\"".into(),
         mastery_score: Some(80),
         move_on: MoveOn::Auto,
+        language: None,
     }
 }
 
@@ -722,4 +724,38 @@ fn answered_survey_omits_success_and_score_while_graded_keeps_success() {
         statement["result"]["score"],
         json!({ "raw": 10, "min": 0, "max": 10 })
     );
+}
+
+#[test]
+fn m50_s4_xapi_cmi5_and_tincan_use_course_language() {
+    let mut ctx = context(Flavor::Xapi);
+    ctx.language = Some("fr".to_owned());
+    let init = ctx.initialized("id-fr", "2020-01-01T00:00:00Z");
+    assert_eq!(init["object"]["definition"]["name"]["fr"], "Course");
+    assert!(init["object"]["definition"]["name"].get("en-US").is_none());
+    assert_eq!(init["verb"]["display"]["en-US"], "initialized");
+
+    let answered = ctx.answered("id-fr-ans", "2020-01-01T00:00:01Z", &answered_input());
+    assert!(answered["object"]["definition"]["description"]["fr"].is_string());
+    assert!(
+        answered["object"]["definition"]["description"]
+            .get("en-US")
+            .is_none()
+    );
+
+    let mut s = spec();
+    s.language = Some("de-DE".to_owned());
+    let cmi5 = cmi5_xml(&s);
+    assert!(cmi5.contains(r#"<langstring lang="de-DE">"#));
+    assert!(!cmi5.contains(r#"lang="en-US""#));
+
+    let tincan = tincan_xml(&s);
+    assert!(tincan.contains(r#"<name lang="de-DE">"#));
+    assert!(tincan.contains(r#"<description lang="de-DE">"#));
+    assert!(tincan.contains(r#"<launch lang="de-DE">"#));
+    assert!(!tincan.contains(r#"lang="en-US""#));
+
+    s.language = None;
+    assert!(cmi5_xml(&s).contains(r#"<langstring lang="en-US">"#));
+    assert!(tincan_xml(&s).contains(r#"<name lang="en-US">"#));
 }

@@ -65,8 +65,8 @@ fn builtin_equivalent(name: &str) -> Option<Builtin> {
         // A quiz's result variables: `<Quiz>.ScorePoints`, ...
         n if n.ends_with(".ScorePoints") => Builtin::CourseScorePoints,
         n if n.ends_with(".ScorePercent") => Builtin::CourseScorePercent,
-        n if n.ends_with(".PassPercent") => Builtin::QuizPassPercent,
-        n if n.ends_with(".PassPoints") => Builtin::QuizPassPoints,
+        n if n.ends_with(".PassPercent") => Builtin::QuizPassingPercent,
+        n if n.ends_with(".PassPoints") => Builtin::QuizPassingPoints,
         _ => return None,
     })
 }

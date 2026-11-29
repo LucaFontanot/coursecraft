@@ -476,7 +476,7 @@ C adds a cue point while playing, Course Map scene collapse and branch lines.
 ## M43 Preview and AI ribbon (planned)
 
 Preview device sizes and orientations, Replay scopes, Edit Slide and Inspect (variables and
-trigger log from the simulator), publish quality, LRS beside an LMS, editable player text labels,
+trigger log from the simulator — covered by M51), publish quality, LRS beside an LMS, editable player text labels,
 save and import player settings. The AI group through the user's own agent: quiz, question and
 summary from course content, insert and edit text, image, sound effects and music, and an AI panel.
 

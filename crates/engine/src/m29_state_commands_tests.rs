@@ -1151,3 +1151,60 @@ fn copy_paste_duplicate_and_template_preserve_state_extras() {
     assert!(mp_obj.states.is_empty());
     assert_eq!(mp_obj.initial_state, "normal");
 }
+
+#[test]
+fn m50_s2_rename_state_on_interactive_group_member_rewrites_group_refs() {
+    let mut s = Session::blank("Group State Rename");
+    add_button(&mut s, "btn1");
+    add_button(&mut s, "btn2");
+    let grp = ok(
+        &mut s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["btn1", "btn2"] }),
+    );
+    let gid = grp["group"].as_str().unwrap().to_owned();
+    ok(
+        &mut s,
+        "group.set_interactive",
+        json!({ "slide": "slide1", "group": gid, "interactive": true, "name": "Card" }),
+    );
+
+    ok(
+        &mut s,
+        "object.add_state",
+        json!({ "slide": "slide1", "object": "btn1", "state": { "name": "active" } }),
+    );
+    ok(
+        &mut s,
+        "group.update",
+        json!({ "slide": "slide1", "group": gid, "initial_state": "active" }),
+    );
+    ok(
+        &mut s,
+        "trigger.add",
+        json!({
+            "slide": "slide1",
+            "trigger": {
+                "when": { "event": "click", "object": "btn2" },
+                "action": { "action": "change_state", "object": gid, "state": "active" }
+            }
+        }),
+    );
+
+    ok(
+        &mut s,
+        "object.rename_state",
+        json!({ "slide": "slide1", "object": "btn1", "from": "active", "to": "selected_card" }),
+    );
+
+    let slide = s.course.slide("slide1").unwrap();
+    let (group, _) = slide.interactive_group(&gid).unwrap();
+    assert_eq!(group.initial_state, "selected_card");
+    assert_eq!(
+        slide.triggers[0].action,
+        coursecraft_course::Action::ChangeState {
+            object: gid,
+            state: "selected_card".to_owned(),
+        }
+    );
+}

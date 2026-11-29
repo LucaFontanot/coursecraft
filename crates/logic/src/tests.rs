@@ -2718,9 +2718,9 @@ fn a_practice_question_adds_nothing_to_the_score() {
 fn builtins_pass_percent_and_pass_points() {
     let mut c = course();
     let p = Player::new(&c).expect("player");
-    assert_eq!(p.value("Quiz.PassPercent"), Some(Value::Number(80.0)));
+    assert_eq!(p.value("Quiz.PassingPercent"), Some(Value::Number(80.0)));
     assert_eq!(
-        p.value("Quiz.PassPoints"),
+        p.value("Quiz.PassingPoints"),
         Some(Value::Number(8.0)),
         "80% of 10"
     );
@@ -2729,14 +2729,14 @@ fn builtins_pass_percent_and_pass_points() {
     }
     let p = Player::new(&c).expect("player");
     assert_eq!(
-        p.value("Quiz.PassPoints"),
+        p.value("Quiz.PassingPoints"),
         Some(Value::Number(7.0)),
         "6.5 points round up: 6 would not pass"
     );
     c.quiz = None;
     let p = Player::new(&c).expect("player");
-    assert_eq!(p.value("Quiz.PassPercent"), Some(Value::Number(0.0)));
-    assert_eq!(p.value("Quiz.PassPoints"), Some(Value::Number(0.0)));
+    assert_eq!(p.value("Quiz.PassingPercent"), Some(Value::Number(0.0)));
+    assert_eq!(p.value("Quiz.PassingPoints"), Some(Value::Number(0.0)));
 }
 
 #[test]
@@ -14808,4 +14808,44 @@ fn choices_wait_for_their_timing_fire_choice_selected_and_give_feedback_by_choic
             layer: "fb-false".into()
         }
     ));
+}
+
+#[test]
+fn m50_s4_quiz_passing_percent_tracks_course_quiz_setting() {
+    let mut course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "quiz_pct",
+            "title": "Quiz Pct",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [{ "id": "s1", "title": "Slide 1" }]
+            }]
+        }"#,
+    )
+    .expect("valid json");
+    course.quiz = None;
+    let player_no_quiz = Player::new(&course).expect("player");
+    assert_eq!(
+        player_no_quiz.value("Quiz.PassingPercent"),
+        Some(Value::Number(0.0))
+    );
+    assert_eq!(
+        player_no_quiz.display_text("Passing score: %Quiz.PassingPercent%%"),
+        "Passing score: 0%"
+    );
+
+    course.quiz = Some(coursecraft_course::QuizSettings {
+        passing_percent: 85,
+    });
+    let player_with_quiz = Player::new(&course).expect("player");
+    assert_eq!(
+        player_with_quiz.value("Quiz.PassingPercent"),
+        Some(Value::Number(85.0))
+    );
+    assert_eq!(
+        player_with_quiz.display_text("Passing score: %Quiz.PassingPercent%%"),
+        "Passing score: 85%"
+    );
 }

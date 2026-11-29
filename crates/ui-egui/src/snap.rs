@@ -49,13 +49,23 @@ fn better(
 /// wins; ties keep the earlier target. Non-finite input is ignored.
 #[must_use]
 pub fn snap_rect(moving: Rect, targets: &[Rect], slide: Rect, threshold: f32) -> SnapResult {
+    let moving_x = [moving.left(), moving.center().x, moving.right()];
+    let moving_y = [moving.top(), moving.center().y, moving.bottom()];
+    snap_rect_edges(moving, &moving_x, &moving_y, targets, slide, threshold)
+}
+
+fn snap_rect_edges(
+    moving: Rect,
+    moving_x: &[f32],
+    moving_y: &[f32],
+    targets: &[Rect],
+    slide: Rect,
+    threshold: f32,
+) -> SnapResult {
     let mut result = SnapResult::default();
     if !finite_rect(moving) || !threshold.is_finite() || threshold <= 0.0 {
         return result;
     }
-
-    let moving_x = [moving.left(), moving.center().x, moving.right()];
-    let moving_y = [moving.top(), moving.center().y, moving.bottom()];
 
     let mut best_x: Option<(f32, f32, f32, f32, f32)> = None;
     let mut best_y: Option<(f32, f32, f32, f32, f32)> = None;
@@ -73,7 +83,7 @@ pub fn snap_rect(moving: Rect, targets: &[Rect], slide: Rect, threshold: f32) ->
         let span_right = moving.right().max(target.right());
 
         for line in target_x {
-            for edge in moving_x {
+            for &edge in moving_x {
                 let delta = line - edge;
                 let distance = delta.abs();
                 if distance <= threshold {
@@ -82,7 +92,7 @@ pub fn snap_rect(moving: Rect, targets: &[Rect], slide: Rect, threshold: f32) ->
             }
         }
         for line in target_y {
-            for edge in moving_y {
+            for &edge in moving_y {
                 let delta = line - edge;
                 let distance = delta.abs();
                 if distance <= threshold {
@@ -139,7 +149,8 @@ pub fn snapping_active(enabled: bool, command_held: bool) -> bool {
 
 /// The closest line for one axis: `(distance, delta, line)`.
 fn nearest_line(
-    edges: [f32; 3],
+    edges: &[f32],
+    grid_edges: &[f32],
     lines: &[f32],
     grid: Option<f32>,
     threshold: f32,
@@ -156,7 +167,7 @@ fn nearest_line(
         }
     };
     for line in lines {
-        for edge in edges {
+        for &edge in edges {
             consider(*line, edge);
         }
     }
@@ -164,8 +175,7 @@ fn nearest_line(
         && step.is_finite()
         && step > 0.0
     {
-        // The leading and trailing edges follow the grid; the centre does not.
-        for edge in [edges[0], edges[2]] {
+        for &edge in grid_edges {
             consider((edge / step).round() * step, edge);
         }
     }
@@ -183,19 +193,63 @@ pub fn snap_rect_lines(
     smart: bool,
     lines: &LineSnaps,
 ) -> SnapResult {
+    let xs = [moving.left(), moving.center().x, moving.right()];
+    let ys = [moving.top(), moving.center().y, moving.bottom()];
+    let grid_xs = [moving.left(), moving.right()];
+    let grid_ys = [moving.top(), moving.bottom()];
+    snap_rect_lines_edges(
+        moving, &xs, &grid_xs, &ys, &grid_ys, targets, slide, threshold, smart, lines,
+    )
+}
+
+/// Like [`snap_rect_lines`] for single-object resize: snaps only the moving
+/// edge(s) (`moving_x`, `moving_y`) so an already-aligned anchor edge never
+/// blocks the moving edge from snapping.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn snap_resize_lines(
+    moving: Rect,
+    moving_x: Option<f32>,
+    moving_y: Option<f32>,
+    targets: &[Rect],
+    slide: Rect,
+    threshold: f32,
+    smart: bool,
+    lines: &LineSnaps,
+) -> SnapResult {
+    let xs: Vec<f32> = moving_x.into_iter().collect();
+    let ys: Vec<f32> = moving_y.into_iter().collect();
+    snap_rect_lines_edges(
+        moving, &xs, &xs, &ys, &ys, targets, slide, threshold, smart, lines,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn snap_rect_lines_edges(
+    moving: Rect,
+    xs: &[f32],
+    grid_xs: &[f32],
+    ys: &[f32],
+    grid_ys: &[f32],
+    targets: &[Rect],
+    slide: Rect,
+    threshold: f32,
+    smart: bool,
+    lines: &LineSnaps,
+) -> SnapResult {
     let mut result = if smart {
-        snap_rect(moving, targets, slide, threshold)
+        snap_rect_edges(moving, xs, ys, targets, slide, threshold)
     } else {
         SnapResult::default()
     };
     if !finite_rect(moving) || !threshold.is_finite() || threshold <= 0.0 || lines.is_empty() {
         return result;
     }
-    let xs = [moving.left(), moving.center().x, moving.right()];
-    let ys = [moving.top(), moving.center().y, moving.bottom()];
     let smart_x = result.guides.iter().any(|g| g.vertical);
     let smart_y = result.guides.iter().any(|g| !g.vertical);
-    if let Some((distance, delta, line)) = nearest_line(xs, &lines.vertical, lines.grid, threshold)
+    if !xs.is_empty()
+        && let Some((distance, delta, line)) =
+            nearest_line(xs, grid_xs, &lines.vertical, lines.grid, threshold)
         && (!smart_x || distance < result.offset.x.abs())
     {
         result.guides.retain(|g| !g.vertical);
@@ -207,8 +261,9 @@ pub fn snap_rect_lines(
             end: moving.bottom(),
         });
     }
-    if let Some((distance, delta, line)) =
-        nearest_line(ys, &lines.horizontal, lines.grid, threshold)
+    if !ys.is_empty()
+        && let Some((distance, delta, line)) =
+            nearest_line(ys, grid_ys, &lines.horizontal, lines.grid, threshold)
         && (!smart_y || distance < result.offset.y.abs())
     {
         result.guides.retain(|g| g.vertical);

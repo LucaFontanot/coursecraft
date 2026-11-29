@@ -14,7 +14,7 @@ use egui::{
     Stroke, Ui, pos2, vec2,
 };
 
-use crate::Editor;
+use crate::{Editor, tl};
 
 fn chrome_rects_id() -> Id {
     Id::unique("coursecraft_coach_chrome_rects")
@@ -31,6 +31,19 @@ pub enum ArrowDirection {
     Left,
     Up,
     Right,
+}
+
+fn valid_panel_rect(rect: Rect, fallback: Rect) -> Rect {
+    if rect.is_positive()
+        && rect.min.x.is_finite()
+        && rect.min.y.is_finite()
+        && rect.max.x.is_finite()
+        && rect.max.y.is_finite()
+    {
+        rect
+    } else {
+        fallback
+    }
 }
 
 /// Render the active coach mark popover, if any.
@@ -51,29 +64,35 @@ pub fn show_coach_marks(editor: &mut Editor, ui: &mut Ui) {
     let p = palette(ui.ctx());
     let mode = theme_mode(ui.ctx());
     let screen = ui.ctx().content_rect();
+    let top = screen.min.y + crate::TOP_BAR_HEIGHT;
+    let default_toolbar = Rect::from_min_size(
+        pos2(screen.min.x, top),
+        vec2(screen.width(), crate::toolbar::TOOLBAR_HEIGHT),
+    );
+    let default_left = Rect::from_min_size(
+        pos2(screen.min.x, top + crate::toolbar::TOOLBAR_HEIGHT),
+        vec2(crate::SLIDES_PANEL_WIDTH, 300.0),
+    );
+    let default_right = Rect::from_min_size(
+        pos2(
+            screen.max.x - crate::PROPERTIES_PANEL_WIDTH,
+            top + crate::toolbar::TOOLBAR_HEIGHT,
+        ),
+        vec2(crate::PROPERTIES_PANEL_WIDTH, 300.0),
+    );
     let (toolbar_rect, left_rect, right_rect) = ui
         .ctx()
         .data(|d| d.get_temp::<(Rect, Rect, Rect)>(chrome_rects_id()))
-        .unwrap_or_else(|| {
-            let top = screen.min.y + crate::TOP_BAR_HEIGHT;
-            (
-                Rect::from_min_size(
-                    pos2(screen.min.x, top),
-                    vec2(screen.width(), crate::toolbar::TOOLBAR_HEIGHT),
-                ),
-                Rect::from_min_size(
-                    pos2(screen.min.x, top + crate::toolbar::TOOLBAR_HEIGHT),
-                    vec2(crate::SLIDES_PANEL_WIDTH, 300.0),
-                ),
-                Rect::from_min_size(
-                    pos2(
-                        screen.max.x - crate::PROPERTIES_PANEL_WIDTH,
-                        top + crate::toolbar::TOOLBAR_HEIGHT,
-                    ),
-                    vec2(crate::PROPERTIES_PANEL_WIDTH, 300.0),
-                ),
-            )
-        });
+        .map_or(
+            (default_toolbar, default_left, default_right),
+            |(t, l, r)| {
+                (
+                    valid_panel_rect(t, default_toolbar),
+                    valid_panel_rect(l, default_left),
+                    valid_panel_rect(r, default_right),
+                )
+            },
+        );
 
     let popover_w = 260.0f32.min((screen.width() - 32.0).max(180.0));
     let est_h = 136.0f32;
@@ -92,11 +111,11 @@ pub fn show_coach_marks(editor: &mut Editor, ui: &mut Ui) {
                 target,
                 pos,
                 ArrowDirection::Left,
-                "Your slides live here. Right-click a slide for more options.",
+                tl!("Your slides live here. Right-click a slide for more options."),
             )
         }
         2 => {
-            // Target: Toolbar centre group
+            // Target: Ribbon / toolbar centre group
             let center_x = toolbar_rect.center().x;
             let target = pos2(center_x, toolbar_rect.max.y);
             let pos = pos2(center_x - popover_w * 0.5, toolbar_rect.max.y + 12.0);
@@ -104,7 +123,9 @@ pub fn show_coach_marks(editor: &mut Editor, ui: &mut Ui) {
                 target,
                 pos,
                 ArrowDirection::Up,
-                "Add text, shapes, media, buttons and questions.",
+                tl!(
+                    "Use the ribbon tabs above: Insert to add text, shapes, media, buttons and questions, and Home to style them."
+                ),
             )
         }
         3 => {
@@ -120,7 +141,7 @@ pub fn show_coach_marks(editor: &mut Editor, ui: &mut Ui) {
                 target,
                 pos,
                 ArrowDirection::Right,
-                "Select anything to edit it here.",
+                tl!("Select anything to edit it here."),
             )
         }
         _ => return,
@@ -161,8 +182,10 @@ pub fn show_coach_marks(editor: &mut Editor, ui: &mut Ui) {
                 ui.set_max_width(popover_w - 32.0);
 
                 // Counter: "1 of 3"
+                let counter =
+                    crate::i18n::translate_with("{step} of 3", &[("step", &step.to_string())]);
                 ui.label(
-                    RichText::new(format!("{step} of 3"))
+                    RichText::new(counter)
                         .size(SIZE_SMALL)
                         .color(p.text_tertiary),
                 );
@@ -174,13 +197,14 @@ pub fn show_coach_marks(editor: &mut Editor, ui: &mut Ui) {
 
                 // Actions: Skip (quiet) and Next/Done (primary small)
                 ui.horizontal(|ui| {
-                    if crate::quiet_button(ui, "Skip", crate::QuietTone::Secondary, true).clicked()
+                    if crate::quiet_button(ui, tl!("Skip"), crate::QuietTone::Secondary, true)
+                        .clicked()
                     {
                         skip = true;
                     }
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let label = if step == 3 { "Done" } else { "Next" };
+                        let label = if step == 3 { tl!("Done") } else { tl!("Next") };
                         let btn = egui::Button::new(
                             RichText::new(label).color(Color32::WHITE).size(SIZE_SMALL),
                         )

@@ -135,7 +135,7 @@ New Slide ▸, New Scene, Apply Layout ▸, Duplicate, Delete, Rename, Move to S
 | Insert Slide | New Slide ▾ | `slides::show_new_slide_popup`, `interaction_gallery.rs` | 🟡 one dialog with filters (Type, In Use), search, sort, preview pane, multi-select |
 | Insert Question | New Slide › Graded/Survey/Custom | `toolbar::insert_question` | 🟡 same dialog, question tiles |
 | Player Properties | Home › Player | `course_settings.rs` | 🟡 own ribbon (Features, Menu, Resources, Glossary, Colors & Effects, Text Labels, Other) and live preview |
-| Publish | Home › Publish | `publish.rs` | 🟡 left list: Share for Review 🚫, Web ✅, Video ✅, Word ✅, LMS (SCORM 1.2, SCORM 2004, cmi5, xAPI, LTI 1.3) ✅; Tracking controls (`tracking_ui.rs`) ✅; SCORM 1.2 Report status as, six choices with a hint for the two Automatic ones ✅; Properties links (Player, Quality, Publish scope) |
+| Publish | Home › Publish | `publish.rs` | 🟡 left list: Share for Review 🚫, Web ✅, Video ✅, Word ✅, LMS (SCORM 1.2, SCORM 2004, cmi5, xAPI, LTI 1.3) ✅; Tracking controls (`tracking_ui.rs`) ✅; SCORM 1.2 Report status as, six choices with a hint for the two Automatic ones ✅; Logic Guard warnings and **Test course** (Course Autopilot) pre-flight check ✅; Properties links (Player, Quality, Publish scope) |
 | Font, Paragraph | ↘ launchers | Text settings panel (`panels.rs`) | 🟡 caps, highlight, underline styles, tab stops, columns to come ([panels.md](panels.md)) |
 | Size and Position | ↘ launcher, context menu | the Size and Position panel | 🟡 built and opened from Animations; the context menu entry is still to do |
 | Find and Replace | Home › Find / Replace | `find.rs` | ✅ |
@@ -143,10 +143,12 @@ New Slide ▸, New Scene, Apply Layout ▸, Duplicate, Delete, Rename, Move to S
 | Media Library | Insert › Picture ▾ | `media_library.rs` | ✅ |
 | Spelling | Home › Spelling | `spell_check.rs` | ✅ |
 | Accessibility (Alt text) | context menu | `alt_text.rs` | ✅ |
+| Command Search | `Ctrl+K` / `Cmd+K`, ribbon strip Search button | `command_search.rs` | ✅ |
+| Preview | Preview this slide (`F12`), Preview whole course (`Shift+F12`) | `preview.rs`, `preview_why.rs`, `preview_lms.rs`: hidden-by-default side panels Effect log (`F2`), Variables (`F3`), "Why?" (`F4`) with trigger links, and LMS test panel (`F6`) with Close and reopen resume check | ✅ |
 
 ## Keyboard
 
-Keep the existing shortcuts (`shortcuts.rs`). Add: Ctrl+F1 collapse ribbon ✅, Alt key tips on
+Keep the existing shortcuts (`shortcuts.rs`). Add: Ctrl+K / Cmd+K Command Search ✅, Ctrl+F1 collapse ribbon ✅, Alt key tips on
 Windows ⛔, **C** add cue point while the timeline plays (verify), F12 preview slide ✅,
 Ctrl+F12 preview course (verify), Ctrl+wheel zoom in Course Map and canvas, Shift+wheel zoom
 canvas ⛔.

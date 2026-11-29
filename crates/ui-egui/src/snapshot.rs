@@ -147,7 +147,7 @@ pub const WINDOWS: &[WindowSpec] = &[
         e.set_coach_marks_done(false);
         e.ui.current_coach_mark = Some(1);
     }),
-    window!("coach-2", "Add text", |e| {
+    window!("coach-2", "add text", |e| {
         e.set_coach_marks_done(false);
         e.ui.current_coach_mark = Some(2);
     }),

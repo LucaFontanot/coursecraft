@@ -42,6 +42,43 @@ fn warn(out: &mut Vec<Effect>, message: impl Into<String>) {
     });
 }
 
+pub(crate) struct TraceSink<'a> {
+    input: &'a Input,
+    trace: &'a mut crate::Trace,
+}
+
+impl TraceSink<'_> {
+    fn push_blocked(&mut self, slide_id: &str, target: Option<String>, reason: crate::BlockReason) {
+        self.trace.push_capped(crate::TraceEntry {
+            slide_id: slide_id.to_owned(),
+            input: self.input.clone(),
+            outcome: crate::TraceOutcome::InputBlocked { target, reason },
+        });
+    }
+
+    fn push_event(&mut self, slide_id: &str, event: Event, triggers: Vec<crate::TriggerTrace>) {
+        self.trace.push_capped(crate::TraceEntry {
+            slide_id: slide_id.to_owned(),
+            input: self.input.clone(),
+            outcome: crate::TraceOutcome::EventProcessed { event, triggers },
+        });
+    }
+}
+
+fn cmp_op_symbol(op: CmpOp) -> &'static str {
+    match op {
+        CmpOp::Eq => "==",
+        CmpOp::Ne => "!=",
+        CmpOp::Lt => "<",
+        CmpOp::Le => "<=",
+        CmpOp::Gt => ">",
+        CmpOp::Ge => ">=",
+        CmpOp::Contains => "contains",
+        CmpOp::EqIgnoreCase => "== (ignore case)",
+        CmpOp::ContainsIgnoreCase => "contains (ignore case)",
+    }
+}
+
 /// Result of the shared check a click and the keyboard focus list both use.
 enum ClickCheck<'a> {
     Reaches {
@@ -263,26 +300,76 @@ fn media_trim(obj: &coursecraft_course::Object) -> Option<coursecraft_course::Tr
 }
 
 impl<'c> Player<'c> {
-    pub(crate) fn handle_into(&mut self, input: &Input, out: &mut Vec<Effect>) {
+    fn current_slide_id(&self) -> &str {
+        self.slide().map_or("", |s| s.id.as_str())
+    }
+
+    fn trace_block(
+        &self,
+        trace: &mut Option<&mut TraceSink<'_>>,
+        target: Option<String>,
+        reason: crate::BlockReason,
+    ) {
+        if let Some(sink) = trace.as_deref_mut() {
+            sink.push_blocked(self.current_slide_id(), target, reason);
+        }
+    }
+
+    pub(crate) fn handle_into(
+        &mut self,
+        input: &Input,
+        out: &mut Vec<Effect>,
+        trace: Option<&mut crate::Trace>,
+    ) {
         if self.st.exited {
             warn(out, "the course has exited; input ignored");
+            if let Some(trace) = trace {
+                let mut sink = TraceSink { input, trace };
+                sink.push_blocked(
+                    self.current_slide_id(),
+                    None,
+                    crate::BlockReason::CourseExited,
+                );
+            }
             return;
         }
         if !self.st.started && *input != Input::Start {
             warn(out, "send `start` first");
+            if let Some(trace) = trace {
+                let mut sink = TraceSink { input, trace };
+                sink.push_blocked(
+                    self.current_slide_id(),
+                    None,
+                    crate::BlockReason::NotStarted,
+                );
+            }
             return;
         }
         if self.st.started && *input == Input::Start {
             warn(out, "already started");
+            if let Some(trace) = trace {
+                let mut sink = TraceSink { input, trace };
+                sink.push_blocked(
+                    self.current_slide_id(),
+                    None,
+                    crate::BlockReason::AlreadyStarted,
+                );
+            }
             return;
         }
         let out_start = out.len();
         let attempts_before = self.st.quiz_attempts;
-        self.handle_into_inner(input, out);
+        let mut sink = trace.map(|trace| TraceSink { input, trace });
+        self.handle_into_inner(input, out, sink.as_mut());
         self.evaluate_tracking(out_start, attempts_before, out);
     }
 
-    fn handle_into_inner(&mut self, input: &Input, out: &mut Vec<Effect>) {
+    fn handle_into_inner(
+        &mut self,
+        input: &Input,
+        out: &mut Vec<Effect>,
+        mut trace: Option<&mut TraceSink<'_>>,
+    ) {
         let mut q = Queue::new();
         match input {
             Input::Start => {
@@ -303,21 +390,27 @@ impl<'c> Player<'c> {
                 return;
             }
             Input::Click { object } => {
-                self.click(object, out);
+                self.click(object, out, trace);
                 return;
             }
             Input::LinkClicked { object, link } => {
-                match self.click_check(object) {
+                let check = self.click_check(object);
+                match check {
                     ClickCheck::Reaches { .. } | ClickCheck::ReachesGroup { .. } => {}
                     ClickCheck::Missing => {
+                        self.trace_click_block(object, &check, &mut trace);
                         warn(out, format!("object {object:?} is not on this slide"));
                         return;
                     }
                     ClickCheck::NotLive => {
+                        self.trace_click_block(object, &check, &mut trace);
                         warn(out, format!("object {object:?} is not on screen"));
                         return;
                     }
-                    ClickCheck::Disabled | ClickCheck::Prevented => return,
+                    ClickCheck::Disabled | ClickCheck::Prevented => {
+                        self.trace_click_block(object, &check, &mut trace);
+                        return;
+                    }
                 }
                 match link {
                     Link::Url { url } => {
@@ -346,6 +439,10 @@ impl<'c> Player<'c> {
                 {
                     let group_id = group.id.clone();
                     if !self.object_is_live(&group_id) {
+                        if trace.is_some() {
+                            let reason = self.diagnose_not_live(object);
+                            self.trace_block(&mut trace, Some(object.clone()), reason);
+                        }
                         warn(out, format!("object {object:?} is not on screen"));
                         return;
                     }
@@ -382,6 +479,10 @@ impl<'c> Player<'c> {
                     }
                 } else {
                     if !self.object_is_live(object) {
+                        if trace.is_some() {
+                            let reason = self.diagnose_not_live(object);
+                            self.trace_block(&mut trace, Some(object.clone()), reason);
+                        }
                         warn(out, format!("object {object:?} is not on screen"));
                         return;
                     }
@@ -398,7 +499,7 @@ impl<'c> Player<'c> {
                 }
             }
             Input::MediaEnded { object } if object == BACKGROUND_AUDIO_ID => {
-                self.background_media_ended(&mut q, out);
+                self.background_media_ended(&mut q, out, trace.as_deref_mut());
             }
             Input::MediaEnded { object } => {
                 if self.st.media_playback.get(object) != Some(&MediaPlaybackState::Playing) {
@@ -412,25 +513,26 @@ impl<'c> Player<'c> {
                     return;
                 }
             }
-            Input::Key { key } => {
+            Input::Key { key } | Input::KeyPressed { key } => {
                 if self.st.lightbox.is_some()
                     && (key.eq_ignore_ascii_case("escape") || key.eq_ignore_ascii_case("esc"))
                 {
                     self.close_lightbox(true, out);
                     return;
                 }
-                if !self.key_is_for_control(key) {
-                    self.push_key(&mut q, key);
-                }
-            }
-            Input::KeyPressed { key } => {
-                if self.st.lightbox.is_some()
-                    && (key.eq_ignore_ascii_case("escape") || key.eq_ignore_ascii_case("esc"))
-                {
-                    self.close_lightbox(true, out);
-                    return;
-                }
-                if !self.key_is_for_control(key) {
+                if self.key_is_for_control(key) {
+                    if trace.is_some() {
+                        let object = self.st.focused_object.clone().unwrap_or_default();
+                        self.trace_block(
+                            &mut trace,
+                            (!object.is_empty()).then_some(object.clone()),
+                            crate::BlockReason::KeyTakenByControl {
+                                key: key.clone(),
+                                object,
+                            },
+                        );
+                    }
+                } else {
                     self.push_key(&mut q, key);
                 }
             }
@@ -446,6 +548,7 @@ impl<'c> Player<'c> {
             Input::Submit => self.push(&mut q, Event::Submit),
             Input::Next | Input::Previous => {
                 if self.st.lightbox.is_some() {
+                    self.trace_block(&mut trace, None, crate::BlockReason::LightboxBlocksNav);
                     warn(
                         out,
                         "player navigation is disabled while a lightbox is open",
@@ -455,14 +558,16 @@ impl<'c> Player<'c> {
                 if self.st.reviewing_from.is_some() {
                     let forward = *input == Input::Next;
                     self.review_nav(forward, &mut q, out);
-                    self.process(&mut q, out);
+                    self.process(&mut q, out, trace);
                     return;
                 }
                 if !self.effective_player().nav_available() {
+                    self.trace_block(&mut trace, None, crate::BlockReason::NavDisabled);
                     warn(out, "player navigation is turned off on this slide");
                     return;
                 }
                 if *input == Input::Next && !self.can_next() {
+                    self.trace_block(&mut trace, None, crate::BlockReason::NextLocked);
                     warn(out, "Next is locked until this slide is complete");
                     return;
                 }
@@ -475,10 +580,24 @@ impl<'c> Player<'c> {
             }
             Input::GoTo { slide } => {
                 if !self.effective_player().menu_available() {
+                    if trace.is_some() {
+                        self.trace_block(
+                            &mut trace,
+                            Some(slide.clone()),
+                            crate::BlockReason::MenuDisabled,
+                        );
+                    }
                     warn(out, "the slide menu is turned off on this slide");
                     return;
                 }
                 if !self.can_go_to(slide) {
+                    if trace.is_some() {
+                        self.trace_block(
+                            &mut trace,
+                            Some(slide.clone()),
+                            crate::BlockReason::NavDisabled,
+                        );
+                    }
                     warn(out, "that slide is locked in the slide menu");
                     return;
                 }
@@ -513,11 +632,11 @@ impl<'c> Player<'c> {
                 self.set_input_value(object, value, &mut q, out);
             }
             Input::MarkerToggled { object } => {
-                self.marker_toggled(object, out);
+                self.marker_toggled(object, out, trace);
                 return;
             }
             Input::MarkersClosed => {
-                self.markers_closed(out);
+                self.markers_closed(out, trace);
                 return;
             }
             Input::CloseLightbox => {
@@ -546,10 +665,10 @@ impl<'c> Player<'c> {
                 self.set_player_paused(false, out);
                 return;
             }
-            Input::PlayerSeek { ms } => self.seek(*ms, &mut q, out),
+            Input::PlayerSeek { ms } => self.seek(*ms, &mut q, out, trace.as_deref_mut()),
             Input::ExitReview => self.exit_review(&mut q, out),
         }
-        self.process(&mut q, out);
+        self.process(&mut q, out, trace);
     }
 
     fn evaluate_tracking(&mut self, out_start: usize, attempts_before: u32, out: &mut Vec<Effect>) {
@@ -765,7 +884,12 @@ impl<'c> Player<'c> {
 
     // ------------------------------------------------------------ processing
 
-    fn process(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
+    fn process(
+        &mut self,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        mut trace: Option<&mut TraceSink<'_>>,
+    ) {
         let mut budget = MAX_EVENTS_PER_INPUT;
         while let Some(fired) = q.pop_front() {
             if fired.epoch != self.st.epoch {
@@ -786,7 +910,7 @@ impl<'c> Player<'c> {
                 .cue_pause
                 .as_ref()
                 .map(|_| self.st.visible_layers.clone());
-            self.fire(&fired, q, out);
+            self.fire(&fired, q, out, trace.as_deref_mut());
             if self.st.epoch == fired.epoch && !self.st.exited {
                 self.queue_builtin_changes(q);
             }
@@ -820,8 +944,15 @@ impl<'c> Player<'c> {
 
     /// Run every matching trigger for one event. The trigger list is the base
     /// layer then visible layers bottom to top, snapshotted before any action runs.
-    fn fire(&mut self, fired: &Fired, q: &mut Queue, out: &mut Vec<Effect>) {
+    fn fire(
+        &mut self,
+        fired: &Fired,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        trace: Option<&mut TraceSink<'_>>,
+    ) {
         let Some(slide) = self.slide() else { return };
+        let slide_id: &'c str = slide.id.as_str();
         let mut owners: Vec<(Option<&'c str>, &'c [Trigger])> =
             vec![(None, slide.triggers.as_slice())];
         for id in &self.st.visible_layers {
@@ -829,21 +960,164 @@ impl<'c> Player<'c> {
                 owners.push((Some(l.id.as_str()), l.triggers.as_slice()));
             }
         }
+        let mut trigger_traces = trace.is_some().then(Vec::new);
+        let mut stopped_by: Option<(Option<String>, usize)> = None;
         for (owner, triggers) in owners {
-            for t in triggers {
+            for (idx, t) in triggers.iter().enumerate() {
                 if self.st.epoch != fired.epoch || self.st.exited {
-                    return; // a jump or exit left the slide: the rest of the list is dropped
+                    let Some(traces) = trigger_traces.as_mut() else {
+                        return; // a jump or exit left the slide: the rest of the list is dropped
+                    };
+                    if matches(&t.when, &fired.event) {
+                        let skip = if t.disabled {
+                            crate::SkipReason::Disabled
+                        } else {
+                            let (stopped_by_layer, stopped_by_trigger_index) =
+                                stopped_by.clone().unwrap_or((None, 0));
+                            crate::SkipReason::NeverReached {
+                                stopped_by_trigger_index,
+                                stopped_by_layer,
+                            }
+                        };
+                        traces.push(crate::TriggerTrace {
+                            slide_id: slide_id.to_owned(),
+                            layer_id: owner.map(str::to_owned),
+                            trigger_index: idx,
+                            status: crate::TriggerStatus::Skipped(skip),
+                        });
+                    }
+                    continue;
                 }
-                if t.disabled || !matches(&t.when, &fired.event) {
+                if !matches(&t.when, &fired.event) {
+                    continue;
+                }
+                if t.disabled {
+                    if let Some(traces) = trigger_traces.as_mut() {
+                        traces.push(crate::TriggerTrace {
+                            slide_id: slide_id.to_owned(),
+                            layer_id: owner.map(str::to_owned),
+                            trigger_index: idx,
+                            status: crate::TriggerStatus::Skipped(crate::SkipReason::Disabled),
+                        });
+                    }
                     continue;
                 }
                 if let Some(c) = &t.condition
                     && !self.eval(c, 0)
                 {
+                    if let Some(traces) = trigger_traces.as_mut() {
+                        let detail = self.explain_false_condition(c, 0);
+                        traces.push(crate::TriggerTrace {
+                            slide_id: slide_id.to_owned(),
+                            layer_id: owner.map(str::to_owned),
+                            trigger_index: idx,
+                            status: crate::TriggerStatus::Skipped(
+                                crate::SkipReason::ConditionFalse { detail },
+                            ),
+                        });
+                    }
                     continue;
                 }
+                let before_effects = out.len();
                 self.act(&t.action, &fired.event, owner, q, out);
+                if let Some(traces) = trigger_traces.as_mut() {
+                    traces.push(crate::TriggerTrace {
+                        slide_id: slide_id.to_owned(),
+                        layer_id: owner.map(str::to_owned),
+                        trigger_index: idx,
+                        status: crate::TriggerStatus::Ran {
+                            action: t.action.clone(),
+                            effects_emitted: out.len().saturating_sub(before_effects),
+                        },
+                    });
+                    if (self.st.epoch != fired.epoch || self.st.exited) && stopped_by.is_none() {
+                        stopped_by = Some((owner.map(str::to_owned), idx));
+                    }
+                }
             }
+        }
+        if let (Some(sink), Some(traces)) = (trace, trigger_traces)
+            && !traces.is_empty()
+        {
+            sink.push_event(slide_id, fired.event.clone(), traces);
+        }
+    }
+
+    fn explain_false_condition(&self, c: &Condition, depth: usize) -> String {
+        if depth > MAX_CONDITION_DEPTH {
+            return "condition nesting limit reached".to_string();
+        }
+        match c {
+            Condition::All(list) => list
+                .iter()
+                .find(|child| !self.eval(child, depth + 1))
+                .map_or_else(
+                    || "all conditions must be met".to_string(),
+                    |child| self.explain_false_condition(child, depth + 1),
+                ),
+            Condition::Any(list) => {
+                if list.is_empty() {
+                    return "no alternative condition matched".to_string();
+                }
+                let parts: Vec<String> = list
+                    .iter()
+                    .map(|child| self.explain_false_condition(child, depth + 1))
+                    .collect();
+                parts.join("; ")
+            }
+            Condition::Not(inner) => match inner.as_ref() {
+                Condition::Compare {
+                    variable,
+                    op,
+                    value,
+                } => {
+                    let sym = cmp_op_symbol(*op);
+                    let rhs = self.format_value_source(value);
+                    let actual = self
+                        .value(variable)
+                        .map_or_else(|| "unset".to_string(), |v| crate::format_display_value(&v));
+                    format!("not ({variable} {sym} {rhs}) ({variable} is {actual})")
+                }
+                Condition::ObjectState { object, state, is } => {
+                    let actual = self.object_state(object).unwrap_or("unknown");
+                    if *is {
+                        format!("not ({object} state is {state}) ({object} state is {actual})")
+                    } else {
+                        format!("not ({object} state is not {state}) ({object} state is {actual})")
+                    }
+                }
+                _ => "negated condition was true".to_string(),
+            },
+            Condition::Compare {
+                variable,
+                op,
+                value,
+            } => {
+                let sym = cmp_op_symbol(*op);
+                let rhs = self.format_value_source(value);
+                let actual = self
+                    .value(variable)
+                    .map_or_else(|| "unset".to_string(), |v| crate::format_display_value(&v));
+                format!("{variable} {sym} {rhs} ({variable} is {actual})")
+            }
+            Condition::ObjectState { object, state, is } => {
+                let actual = self.object_state(object).unwrap_or("unknown");
+                if *is {
+                    format!("{object} state is {actual} (expected {state})")
+                } else {
+                    format!("{object} state is {actual} (expected not {state})")
+                }
+            }
+        }
+    }
+
+    fn format_value_source(&self, value: &ValueSource) -> String {
+        match value {
+            ValueSource::Constant(v) => crate::format_display_value(v),
+            ValueSource::Variable { variable } => self.value(variable).map_or_else(
+                || format!("{variable} (unset)"),
+                |v| format!("{variable} ({})", crate::format_display_value(&v)),
+            ),
         }
     }
 
@@ -1349,7 +1623,12 @@ impl<'c> Player<'c> {
     }
 
     /// A natural end reported for the course's background audio.
-    fn background_media_ended(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
+    fn background_media_ended(
+        &mut self,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        trace: Option<&mut TraceSink<'_>>,
+    ) {
         if !self.st.background.playing {
             warn(out, format!("media {BACKGROUND_AUDIO_ID:?} is not playing"));
             return;
@@ -1361,7 +1640,7 @@ impl<'c> Player<'c> {
                 object: BACKGROUND_AUDIO_ID.to_owned(),
             },
         );
-        self.process(q, out);
+        self.process(q, out, trace);
         if !self.st.background.playing {
             return;
         }
@@ -2418,7 +2697,12 @@ impl<'c> Player<'c> {
     }
 
     /// Toggle one marker's label. Opening any marker closes the other.
-    fn marker_toggled(&mut self, object: &str, out: &mut Vec<Effect>) {
+    fn marker_toggled(
+        &mut self,
+        object: &str,
+        out: &mut Vec<Effect>,
+        mut trace: Option<&mut TraceSink<'_>>,
+    ) {
         let Some(slide) = self.slide() else {
             warn(out, "no slide is showing");
             return;
@@ -2439,11 +2723,11 @@ impl<'c> Player<'c> {
             return;
         }
         if self.st.marker_open.as_deref() == Some(object) {
-            self.close_marker(object, out);
+            self.close_marker(object, out, trace);
             return;
         }
         if let Some(open) = self.st.marker_open.clone() {
-            self.close_marker(&open, out);
+            self.close_marker(&open, out, trace.as_deref_mut());
         }
         self.st.marker_open = Some(object.to_owned());
         out.push(Effect::MarkerOpened {
@@ -2456,17 +2740,22 @@ impl<'c> Player<'c> {
                 object: object.to_owned(),
             },
         );
-        self.process(&mut q, out);
+        self.process(&mut q, out, trace);
     }
 
     /// Close whichever marker label is open, if any.
-    fn markers_closed(&mut self, out: &mut Vec<Effect>) {
+    fn markers_closed(&mut self, out: &mut Vec<Effect>, trace: Option<&mut TraceSink<'_>>) {
         if let Some(open) = self.st.marker_open.clone() {
-            self.close_marker(&open, out);
+            self.close_marker(&open, out, trace);
         }
     }
 
-    fn close_marker(&mut self, object: &str, out: &mut Vec<Effect>) {
+    fn close_marker(
+        &mut self,
+        object: &str,
+        out: &mut Vec<Effect>,
+        trace: Option<&mut TraceSink<'_>>,
+    ) {
         if self.st.marker_open.as_deref() != Some(object) {
             return;
         }
@@ -2481,7 +2770,7 @@ impl<'c> Player<'c> {
                 object: object.to_owned(),
             },
         );
-        self.process(&mut q, out);
+        self.process(&mut q, out, trace);
     }
 
     /// Apply a scrolling panel's new offset, clamped to its content.
@@ -2985,13 +3274,206 @@ impl<'c> Player<'c> {
         out
     }
 
-    fn click(&mut self, id: &str, out: &mut Vec<Effect>) {
+    fn diagnose_not_live(&self, id: &str) -> crate::BlockReason {
+        let Some(slide) = self.slide() else {
+            return crate::BlockReason::ObjectMissing {
+                object: id.to_owned(),
+            };
+        };
+        if let Some((group, layer)) = slide
+            .interactive_group(id)
+            .or_else(|| slide.interactive_group_of_object(id))
+        {
+            if layer.is_none() && self.base_objects_hidden() {
+                return crate::BlockReason::BaseHiddenByLayer {
+                    object: id.to_owned(),
+                };
+            }
+            let (t, duration_ms) = match layer {
+                None => (self.st.base.ms, slide.duration_ms),
+                Some(l) => match self.st.layer_clocks.get(l) {
+                    Some(c) => (c.ms, slide.layer(l).map_or(5000, |l| l.duration_ms)),
+                    None => {
+                        return crate::BlockReason::LayerNotVisible {
+                            object: id.to_owned(),
+                            layer: l.to_owned(),
+                        };
+                    }
+                },
+            };
+            if self.object_state(&group.id) == Some("hidden") {
+                return crate::BlockReason::ObjectHidden {
+                    object: id.to_owned(),
+                };
+            }
+            if group_finished_exit(slide, group, layer, t, duration_ms) {
+                let end_ms = slide
+                    .group_timing(&group.id, layer)
+                    .and_then(|timing| timing.end_ms)
+                    .unwrap_or(duration_ms);
+                return crate::BlockReason::TimingWindowPassed {
+                    object: id.to_owned(),
+                    clock_ms: t,
+                    end_ms,
+                };
+            }
+            let members = slide.group_members(&group.id);
+            if let Some(min_start) = members.iter().map(|m| m.timing.start_ms).min()
+                && t < min_start
+            {
+                return crate::BlockReason::TimingWindowNotStarted {
+                    object: id.to_owned(),
+                    clock_ms: t,
+                    start_ms: min_start,
+                };
+            }
+            let end_ms = members
+                .iter()
+                .filter_map(|m| object_visible_end_ms(m, duration_ms))
+                .max()
+                .unwrap_or(duration_ms);
+            return crate::BlockReason::TimingWindowPassed {
+                object: id.to_owned(),
+                clock_ms: t,
+                end_ms,
+            };
+        }
+        let Some((obj, layer)) = slide.object(id) else {
+            return crate::BlockReason::ObjectMissing {
+                object: id.to_owned(),
+            };
+        };
+        if layer.is_none() && self.base_objects_hidden() {
+            return crate::BlockReason::BaseHiddenByLayer {
+                object: id.to_owned(),
+            };
+        }
+        let (t, duration_ms) = match layer {
+            None => (self.st.base.ms, slide.duration_ms),
+            Some(l) => match self.st.layer_clocks.get(l) {
+                Some(c) => (c.ms, slide.layer(l).map_or(5000, |l| l.duration_ms)),
+                None => {
+                    return crate::BlockReason::LayerNotVisible {
+                        object: id.to_owned(),
+                        layer: l.to_owned(),
+                    };
+                }
+            },
+        };
+        if self.object_state(id) == Some("hidden") {
+            return crate::BlockReason::ObjectHidden {
+                object: id.to_owned(),
+            };
+        }
+        if let Some((group, group_layer)) = slide.group_of_object(&obj.id)
+            && group_finished_exit(slide, group, group_layer, t, duration_ms)
+        {
+            let end_ms = slide
+                .group_timing(&group.id, group_layer)
+                .and_then(|timing| timing.end_ms)
+                .unwrap_or(duration_ms);
+            return crate::BlockReason::TimingWindowPassed {
+                object: id.to_owned(),
+                clock_ms: t,
+                end_ms,
+            };
+        }
+        if t < obj.timing.start_ms {
+            return crate::BlockReason::TimingWindowNotStarted {
+                object: id.to_owned(),
+                clock_ms: t,
+                start_ms: obj.timing.start_ms,
+            };
+        }
+        let end_ms = obj.timing.end_ms.unwrap_or(duration_ms);
+        crate::BlockReason::TimingWindowPassed {
+            object: id.to_owned(),
+            clock_ms: t,
+            end_ms,
+        }
+    }
+
+    fn trace_click_block(
+        &self,
+        id: &str,
+        check: &ClickCheck<'_>,
+        trace: &mut Option<&mut TraceSink<'_>>,
+    ) {
+        if trace.is_none() {
+            return;
+        }
+        let reason = match check {
+            ClickCheck::Missing => crate::BlockReason::ObjectMissing {
+                object: id.to_owned(),
+            },
+            ClickCheck::NotLive => self.diagnose_not_live(id),
+            ClickCheck::Disabled => crate::BlockReason::ObjectDisabled {
+                object: id.to_owned(),
+            },
+            ClickCheck::Prevented => {
+                let blocking_layer = self
+                    .slide()
+                    .and_then(|slide| {
+                        self.st
+                            .visible_layers
+                            .iter()
+                            .rev()
+                            .find(|l| slide.layer(l).is_some_and(|l| l.prevent_base_clicks))
+                            .cloned()
+                    })
+                    .unwrap_or_default();
+                crate::BlockReason::ModalLayerBlocked {
+                    object: id.to_owned(),
+                    blocking_layer,
+                }
+            }
+            ClickCheck::Reaches { .. } | ClickCheck::ReachesGroup { .. } => return,
+        };
+        self.trace_block(trace, Some(id.to_owned()), reason);
+    }
+
+    fn has_any_click_trigger(&self, target_id: &str) -> bool {
+        self.slide().is_some_and(|slide| {
+            slide
+                .triggers
+                .iter()
+                .chain(
+                    self.st
+                        .visible_layers
+                        .iter()
+                        .filter_map(|lid| slide.layer(lid))
+                        .flat_map(|l| l.triggers.iter()),
+                )
+                .any(|t| matches!(&t.when, Event::Click { object } if object == target_id))
+        })
+    }
+
+    fn has_enabled_visible_click_trigger(&self, target_id: &str) -> bool {
+        self.slide().is_some_and(|slide| {
+            slide
+                .triggers
+                .iter()
+                .chain(
+                    self.st
+                        .visible_layers
+                        .iter()
+                        .filter_map(|lid| slide.layer(lid))
+                        .flat_map(|l| l.triggers.iter()),
+                )
+                .any(|t| {
+                    !t.disabled && matches!(&t.when, Event::Click { object } if object == target_id)
+                })
+        })
+    }
+
+    fn click(&mut self, id: &str, out: &mut Vec<Effect>, mut trace: Option<&mut TraceSink<'_>>) {
         if let Some(open) = self.st.marker_open.clone()
             && open != id
         {
-            self.close_marker(&open, out);
+            self.close_marker(&open, out, trace.as_deref_mut());
         }
-        let (obj, _layer) = match self.click_check(id) {
+        let check = self.click_check(id);
+        let (obj, _layer) = match check {
             ClickCheck::Reaches { obj, layer } => (obj, layer),
             ClickCheck::ReachesGroup { group } => {
                 let group_id = group.id.clone();
@@ -3004,6 +3486,7 @@ impl<'c> Player<'c> {
                         object: group_id.clone(),
                     },
                 );
+                let mut has_matching = trace.is_some() && self.has_any_click_trigger(&group_id);
                 if let Some(slide) = self.slide() {
                     let has_click_trigger = |target_id: &str| {
                         slide
@@ -3018,6 +3501,11 @@ impl<'c> Player<'c> {
                     if id == group_id {
                         for member in slide.group_members(&group_id) {
                             if has_click_trigger(&member.id) {
+                                if trace.is_some()
+                                    && self.has_enabled_visible_click_trigger(&member.id)
+                                {
+                                    has_matching = true;
+                                }
                                 self.push(
                                     &mut q,
                                     Event::Click {
@@ -3027,6 +3515,9 @@ impl<'c> Player<'c> {
                             }
                         }
                     } else if has_click_trigger(id) {
+                        if trace.is_some() && self.has_enabled_visible_click_trigger(id) {
+                            has_matching = true;
+                        }
                         self.push(
                             &mut q,
                             Event::Click {
@@ -3035,7 +3526,16 @@ impl<'c> Player<'c> {
                         );
                     }
                 }
-                self.process(&mut q, out);
+                if trace.is_some() && !has_matching {
+                    self.trace_block(
+                        &mut trace,
+                        Some(id.to_owned()),
+                        crate::BlockReason::NoTriggers {
+                            object: id.to_owned(),
+                        },
+                    );
+                }
+                self.process(&mut q, out, trace.as_deref_mut());
 
                 if self.st.epoch != epoch
                     || self.st.exited
@@ -3058,21 +3558,24 @@ impl<'c> Player<'c> {
                 };
                 if let Some(state) = next {
                     self.set_state(&group_id, state, &mut q, out);
-                    self.process(&mut q, out);
+                    self.process(&mut q, out, trace.as_deref_mut());
                 }
                 self.check_intersections(&mut q);
-                self.process(&mut q, out);
+                self.process(&mut q, out, trace);
                 return;
             }
             ClickCheck::Missing => {
+                self.trace_click_block(id, &check, &mut trace);
                 warn(out, format!("object {id:?} is not on this slide"));
                 return;
             }
             ClickCheck::NotLive => {
+                self.trace_click_block(id, &check, &mut trace);
                 warn(out, format!("object {id:?} is not on screen"));
                 return;
             }
             ClickCheck::Disabled | ClickCheck::Prevented => {
+                self.trace_click_block(id, &check, &mut trace);
                 return; // disabled objects swallow clicks silently
             }
         };
@@ -3102,7 +3605,16 @@ impl<'c> Player<'c> {
                 object: id.to_owned(),
             },
         );
-        self.process(&mut q, out);
+        if trace.is_some() && !self.has_any_click_trigger(id) {
+            self.trace_block(
+                &mut trace,
+                Some(id.to_owned()),
+                crate::BlockReason::NoTriggers {
+                    object: id.to_owned(),
+                },
+            );
+        }
+        self.process(&mut q, out, trace.as_deref_mut());
 
         if is_video && !has_author_click_trigger && self.st.epoch == epoch && !self.st.exited {
             if self.st.media_playback.get(id) == Some(&MediaPlaybackState::Playing) {
@@ -3134,10 +3646,10 @@ impl<'c> Player<'c> {
         };
         if let Some(state) = next {
             self.set_state(id, state, &mut q, out);
-            self.process(&mut q, out);
+            self.process(&mut q, out, trace.as_deref_mut());
         }
         self.check_intersections(&mut q);
-        self.process(&mut q, out);
+        self.process(&mut q, out, trace);
     }
 
     // ------------------------------------------------------------ timelines
@@ -3525,7 +4037,13 @@ impl<'c> Player<'c> {
     }
 
     /// Move the clock the seekbar targets, clamped to that timeline's duration.
-    fn seek(&mut self, ms: u64, q: &mut Queue, out: &mut Vec<Effect>) {
+    fn seek(
+        &mut self,
+        ms: u64,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        trace: Option<&mut TraceSink<'_>>,
+    ) {
         let Some(slide) = self.slides.get(self.st.slide).copied() else {
             return;
         };
@@ -3537,18 +4055,25 @@ impl<'c> Player<'c> {
             SeekTarget::Refused => {
                 warn(out, "the slide timeline is held by a layer; seek refused");
             }
-            SeekTarget::Layer(id) => self.seek_layer(&id, ms, q, out),
+            SeekTarget::Layer(id) => self.seek_layer(&id, ms, q, out, trace),
             SeekTarget::Base => {
                 if self.base_held_by_layer() {
                     warn(out, "the slide timeline is held by a layer; seek refused");
                     return;
                 }
-                self.seek_base(ms, slide, q, out);
+                self.seek_base(ms, slide, q, out, trace);
             }
         }
     }
 
-    fn seek_base(&mut self, ms: u64, slide: &Slide, q: &mut Queue, out: &mut Vec<Effect>) {
+    fn seek_base(
+        &mut self,
+        ms: u64,
+        slide: &Slide,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        trace: Option<&mut TraceSink<'_>>,
+    ) {
         let duration = slide.duration_ms;
         let target = u32::try_from(ms).unwrap_or(u32::MAX).min(duration);
         let old = self.st.base.ms;
@@ -3587,14 +4112,21 @@ impl<'c> Player<'c> {
             return; // a cue jumped to another slide; this seek belongs to the old one
         }
         // Run the events the seek crossed first: a jump or exit among them ends this seek.
-        self.process(q, out);
+        self.process(q, out, trace);
         if self.st.epoch != epoch || self.st.exited {
             return;
         }
         self.seek_media(target, &slide.objects, duration, out);
     }
 
-    fn seek_layer(&mut self, id: &str, ms: u64, q: &mut Queue, out: &mut Vec<Effect>) {
+    fn seek_layer(
+        &mut self,
+        id: &str,
+        ms: u64,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        trace: Option<&mut TraceSink<'_>>,
+    ) {
         let Some(slide) = self.slides.get(self.st.slide).copied() else {
             return;
         };
@@ -3653,7 +4185,7 @@ impl<'c> Player<'c> {
         }
         self.st.layer_clocks.insert(id.to_owned(), next);
         // Run the events the seek crossed first: a jump, exit or hide among them ends this seek.
-        self.process(q, out);
+        self.process(q, out, trace);
         if self.st.epoch != epoch
             || self.st.exited
             || !self.st.visible_layers.iter().any(|visible| visible == id)

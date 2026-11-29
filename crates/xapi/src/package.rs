@@ -24,6 +24,16 @@ pub struct PackageSpec {
     pub mastery_score: Option<u8>,
     /// cmi5 `moveOn` criterion.
     pub move_on: MoveOn,
+    /// BCP-47 course language tag (defaults to `"en-US"` when absent/blank).
+    pub language: Option<String>,
+}
+
+fn resolved_language(language: Option<&str>) -> String {
+    let raw = language
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("en-US");
+    xml_escape(raw)
 }
 
 /// The stable activity id a course reports when the launch gives none.
@@ -38,6 +48,7 @@ pub fn cmi5_xml(spec: &PackageSpec) -> String {
     let course_id = format!("urn:coursecraft:course:{}", sanitize_id(&spec.course_id));
     let au_id = format!("urn:coursecraft:au:{}", sanitize_id(&spec.course_id));
     let title = xml_escape(&spec.title);
+    let lang = resolved_language(spec.language.as_deref());
     let move_on = match spec.move_on {
         MoveOn::Auto => {
             if spec.mastery_score.is_some() {
@@ -59,11 +70,11 @@ pub fn cmi5_xml(spec: &PackageSpec) -> String {
     let _ = writeln!(x, "  <course id=\"{}\">", xml_escape(&course_id));
     let _ = writeln!(
         x,
-        "    <title><langstring lang=\"en-US\">{title}</langstring></title>"
+        "    <title><langstring lang=\"{lang}\">{title}</langstring></title>"
     );
     let _ = writeln!(
         x,
-        "    <description><langstring lang=\"en-US\">{title}</langstring></description>"
+        "    <description><langstring lang=\"{lang}\">{title}</langstring></description>"
     );
     let _ = write!(
         x,
@@ -76,11 +87,11 @@ pub fn cmi5_xml(spec: &PackageSpec) -> String {
     x.push_str(">\n");
     let _ = writeln!(
         x,
-        "      <title><langstring lang=\"en-US\">{title}</langstring></title>"
+        "      <title><langstring lang=\"{lang}\">{title}</langstring></title>"
     );
     let _ = writeln!(
         x,
-        "      <description><langstring lang=\"en-US\">{title}</langstring></description>"
+        "      <description><langstring lang=\"{lang}\">{title}</langstring></description>"
     );
     x.push_str("      <url>index.html</url>\n");
     x.push_str("    </au>\n");
@@ -94,6 +105,7 @@ pub fn cmi5_xml(spec: &PackageSpec) -> String {
 pub fn tincan_xml(spec: &PackageSpec) -> String {
     let activity_id = activity_id_for(&spec.course_id);
     let title = xml_escape(&spec.title);
+    let lang = resolved_language(spec.language.as_deref());
 
     let mut x = String::new();
     x.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -104,9 +116,12 @@ pub fn tincan_xml(spec: &PackageSpec) -> String {
         "    <activity id=\"{}\" type=\"http://adlnet.gov/expapi/activities/course\">",
         xml_escape(&activity_id)
     );
-    let _ = writeln!(x, "      <name lang=\"en-US\">{title}</name>");
-    let _ = writeln!(x, "      <description lang=\"en-US\">{title}</description>");
-    x.push_str("      <launch lang=\"en-US\">index.html</launch>\n");
+    let _ = writeln!(x, "      <name lang=\"{lang}\">{title}</name>");
+    let _ = writeln!(
+        x,
+        "      <description lang=\"{lang}\">{title}</description>"
+    );
+    let _ = writeln!(x, "      <launch lang=\"{lang}\">index.html</launch>");
     x.push_str("    </activity>\n");
     x.push_str("  </activities>\n");
     x.push_str("</tincan>\n");

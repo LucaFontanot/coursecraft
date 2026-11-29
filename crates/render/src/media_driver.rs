@@ -594,7 +594,7 @@ impl MediaDriver {
     }
 
     /// The caption to present for this frame, if any media object with captions
-    /// is playing and has active cue text.
+    /// is playing or paused and has active cue text.
     ///
     /// Video wins over audio; otherwise the first object in slide order wins.
     /// Video objects carry their screen rect so a DOM layer can place the text.
@@ -622,7 +622,7 @@ impl MediaDriver {
                 } => (path, MediaKind::Video),
                 _ => continue,
             };
-            if !player.is_media_playing(&object.id) {
+            if !(player.is_media_playing(&object.id) || player.is_media_paused(&object.id)) {
                 continue;
             }
             let Some(position) = self.backend.position_ms(&object.id) else {
@@ -803,6 +803,94 @@ mod tests {
             Some("layout_video:vid1:None"),
             "expected vid1 to be hidden when overlays are hidden: {:?}",
             backend.recorded_calls()
+        );
+    }
+
+    struct MapSource(std::collections::HashMap<String, Vec<u8>>);
+
+    impl MediaSource for MapSource {
+        fn get(&self, src: &str) -> MediaFetch {
+            match self.0.get(src) {
+                Some(bytes) => MediaFetch::Ready(Arc::from(bytes.as_slice())),
+                None => MediaFetch::Missing,
+            }
+        }
+    }
+
+    #[test]
+    fn m50_s3_captions_stay_visible_while_media_is_paused() {
+        let course = Course::from_json(
+            r#"{
+              "schema_version": 1,
+              "id": "m50-s3-paused-captions",
+              "title": "Paused Captions",
+              "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                  "id": "s1",
+                  "title": "Slide",
+                  "duration_ms": 5000,
+                  "objects": [{
+                    "id": "aud1",
+                    "kind": {
+                      "type": "audio",
+                      "src": "media/narration.mp3",
+                      "autoplay": true,
+                      "captions": "media/narration.vtt"
+                    },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 }
+                  }]
+                }]
+              }]
+            }"#,
+        )
+        .expect("valid course");
+        let mut files = std::collections::HashMap::new();
+        files.insert(
+            "media/narration.vtt".to_owned(),
+            b"WEBVTT\n\n00:00.000 --> 00:04.000\nHello while paused\n".to_vec(),
+        );
+        files.insert("media/narration.mp3".to_owned(), vec![1, 2, 3]);
+        let source = MapSource(files);
+        let mut player = Player::new(&course).expect("player");
+        let start_effects = player.handle(&Input::Start);
+        let backend = NullBackend::new();
+        let mut driver = MediaDriver::new().with_backend(Box::new(backend.clone()));
+        let view = SlideView::new();
+
+        driver.apply(&player, &start_effects, Some(&source));
+        backend.set_position_ms("aud1", 1000);
+        let playing = driver.caption_frame(&player, Some(&source), &view);
+        assert_eq!(
+            playing.as_ref().map(|c| c.text.as_str()),
+            Some("Hello while paused")
+        );
+
+        let pause_effects = player.handle(&Input::PlayerPause);
+        driver.apply(&player, &pause_effects, Some(&source));
+        assert!(player.is_media_paused("aud1"));
+        let paused = driver.caption_frame(&player, Some(&source), &view);
+        assert_eq!(
+            paused.as_ref().map(|c| c.text.as_str()),
+            Some("Hello while paused")
+        );
+        assert!(
+            driver.media_time_inputs(&player, 100).is_empty(),
+            "paused media must not emit MediaTime inputs"
+        );
+
+        let resume_effects = player.handle(&Input::PlayerResume);
+        driver.apply(&player, &resume_effects, Some(&source));
+        let end_effects = player.handle(&Input::MediaEnded {
+            object: "aud1".to_owned(),
+        });
+        driver.apply(&player, &end_effects, Some(&source));
+        assert!(
+            driver
+                .caption_frame(&player, Some(&source), &view)
+                .is_none(),
+            "ended media must clear captions"
         );
     }
 }

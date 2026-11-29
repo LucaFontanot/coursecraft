@@ -69,6 +69,16 @@ enum Cmd {
     },
     /// Check a course; exits 1 on errors.
     Validate { course: PathBuf },
+    /// Automatically test pass, fail, resume and LMS reporting for a course; exits 1 on failure.
+    Prove {
+        course: PathBuf,
+        #[arg(long, value_enum)]
+        standard: Option<StandardArg>,
+        #[arg(long, default_value_t = 10)]
+        seeds: u32,
+        #[arg(long)]
+        json: bool,
+    },
     /// Check a course for accessibility problems; exits 1 on errors.
     #[command(name = "a11y-check")]
     A11yCheck {
@@ -2100,6 +2110,78 @@ fn run_editor(method: String, params: String, config_dir: Option<PathBuf>) -> Re
     }
 }
 
+fn run_prove(
+    course_path: &Path,
+    standard: Option<StandardArg>,
+    seeds: u32,
+    json: bool,
+    out: &mut impl std::io::Write,
+) -> Res<ExitCode> {
+    use coursecraft_engine::autopilot::{AutopilotOptions, prove_course};
+    use coursecraft_engine::pretend_lms::LmsTestStandard;
+
+    let course = load(course_path)?;
+    let resolved_standard = match standard {
+        Some(StandardArg::Scorm12) => LmsTestStandard::Scorm12,
+        Some(StandardArg::Scorm2004) => LmsTestStandard::Scorm2004,
+        Some(StandardArg::Cmi5) => LmsTestStandard::Cmi5,
+        Some(StandardArg::Xapi) => LmsTestStandard::Xapi,
+        Some(StandardArg::Lti | StandardArg::Web) => LmsTestStandard::Scorm12,
+        None => course
+            .editor
+            .last_publish
+            .as_ref()
+            .map(|p| LmsTestStandard::from_publish_stem(&p.standard))
+            .unwrap_or_default(),
+    };
+    let opts = AutopilotOptions {
+        standard: resolved_standard,
+        seeds,
+        ..AutopilotOptions::default()
+    };
+    let report = prove_course(&course, opts)?;
+    if json {
+        let mut val = serde_json::to_value(&report).map_err(|e| format!("json: {e}"))?;
+        if let Some(obj) = val.as_object_mut() {
+            obj.insert(
+                "plain_summary".to_owned(),
+                serde_json::Value::String(report.plain_summary()),
+            );
+        }
+        let line = serde_json::to_string(&val).map_err(|e| format!("json: {e}"))?;
+        let _ = writeln!(out, "{line}");
+    } else {
+        let _ = writeln!(out, "{}", report.plain_summary());
+        for stuck in &report.stuck_slides {
+            let _ = writeln!(
+                out,
+                "stuck [{}]: {} ({}) — {}",
+                stuck.learner, stuck.slide_title, stuck.slide_id, stuck.reason
+            );
+        }
+        for v in &report.lms_violations {
+            let _ = writeln!(
+                out,
+                "lms [{} {}]: {} — {}",
+                v.standard, v.rule, v.element, v.message
+            );
+        }
+        for note in &report.manual_tests {
+            let loc = note
+                .slide_title
+                .as_deref()
+                .or(note.slide_id.as_deref())
+                .unwrap_or("course");
+            let _ = writeln!(out, "manual test ({loc}): {}", note.reason);
+        }
+    }
+    Ok(if report.passed {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
 fn run_validate(course: &Path, out: &mut impl std::io::Write) -> Res<ExitCode> {
     let c = match load(course) {
         Ok(c) => c,
@@ -2173,6 +2255,15 @@ fn run(cli: Cli) -> Res<ExitCode> {
         Cmd::Validate { course } => {
             let mut out = std::io::stdout().lock();
             run_validate(&course, &mut out)
+        }
+        Cmd::Prove {
+            course,
+            standard,
+            seeds,
+            json,
+        } => {
+            let mut out = std::io::stdout().lock();
+            run_prove(&course, standard, seeds, json, &mut out)
         }
         Cmd::A11yCheck { course, json } => run_a11y_check(course, json),
         Cmd::Diff { a, b, json } => run_diff(&a, &b, json),

@@ -61,6 +61,7 @@ fn setup_cmi5(mode: &str, mastery: Option<f64>) -> (StrictLrs, String, Statement
         registration: Some(REG.to_owned()),
         context_template: launch_doc.get("contextTemplate").cloned(),
         mastery_score: mastery,
+        language: None,
     };
     (lrs, auth, ctx)
 }
@@ -501,6 +502,7 @@ fn a3_9_plain_xapi_relaunch_same_registration_no_collision() {
             registration: Some(reg.to_owned()),
             context_template: None,
             mastery_score: None,
+            language: None,
         };
         assert_eq!(post_stmt(&mut lrs, auth, &ctx.initialized(u1, TS)), 200);
         assert_eq!(

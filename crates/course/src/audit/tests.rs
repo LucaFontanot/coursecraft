@@ -1162,3 +1162,121 @@ fn m47_s2_audit_yellow_button_passes_and_mid_grey_button_fails_contrast() {
         "{grey_findings:#?}"
     );
 }
+
+#[test]
+fn m50_s4_video_audit_fix_has_no_internal_command_id() {
+    let course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "course",
+            "title": "Course",
+            "scenes": [{
+                "id": "scene",
+                "title": "Scene",
+                "slides": [{
+                    "id": "slide",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "vid1",
+                        "name": "Video 1",
+                        "frame": { "x": 10.0, "y": 10.0, "w": 320.0, "h": 180.0 },
+                        "kind": { "type": "video", "src": "video.mp4" }
+                    }]
+                }]
+            }]
+        }"#,
+    )
+    .expect("video course parses");
+    let video_finding = findings(&course)
+        .into_iter()
+        .find(|f| f.check == "video-captions")
+        .expect("video-captions finding");
+    assert!(
+        !video_finding.fix.contains("object.set_captions"),
+        "unexpected internal command id in fix: {}",
+        video_finding.fix
+    );
+}
+
+#[test]
+fn m50_s4_question_contrast_audit_checks_sequence_matching_likert_and_fillin() {
+    let mut course = empty_course();
+    course.theme.text = crate::Color("#FFFFFF".into());
+    slide(&mut course).question = Some(
+        serde_json::from_str(
+            r#"{
+                "kind": "sequence",
+                "prompt": "Order these",
+                "choices": [{ "id": "c1", "text": "First", "correct": true }]
+            }"#,
+        )
+        .expect("sequence question"),
+    );
+    assert!(
+        findings(&course)
+            .iter()
+            .any(|f| f.check == "contrast" && f.message.contains("Choice \"First\"")),
+        "expected sequence choice contrast finding"
+    );
+
+    slide(&mut course).question = Some(
+        serde_json::from_str(
+            r#"{
+                "kind": "matching",
+                "prompt": "Match",
+                "choices": [],
+                "pairs": [{ "id": "p1", "left": "Alpha", "right": "Beta" }]
+            }"#,
+        )
+        .expect("matching question"),
+    );
+    let match_findings = findings(&course);
+    assert!(
+        match_findings
+            .iter()
+            .any(|f| f.check == "contrast" && f.message.contains("Match item \"Alpha\"")),
+        "expected matching left item contrast finding"
+    );
+    assert!(
+        match_findings
+            .iter()
+            .any(|f| f.check == "contrast" && f.message.contains("Match target \"Beta\"")),
+        "expected matching right target contrast finding"
+    );
+
+    slide(&mut course).question = Some(
+        serde_json::from_str(
+            r#"{
+                "kind": "likert",
+                "prompt": "Rate",
+                "points": 0,
+                "choices": [{ "id": "l1", "text": "Agree", "correct": false }]
+            }"#,
+        )
+        .expect("likert question"),
+    );
+    assert!(
+        findings(&course)
+            .iter()
+            .any(|f| f.check == "contrast" && f.message.contains("Choice \"Agree\"")),
+        "expected likert choice contrast finding"
+    );
+
+    slide(&mut course).question = Some(
+        serde_json::from_str(
+            r#"{
+                "kind": "fill_in",
+                "prompt": "Type",
+                "choices": [],
+                "accepted": ["42"]
+            }"#,
+        )
+        .expect("fill_in question"),
+    );
+    assert!(
+        findings(&course)
+            .iter()
+            .any(|f| f.check == "contrast" && f.message.contains("Answer input")),
+        "expected fill-in answer input contrast finding"
+    );
+}

@@ -2093,3 +2093,77 @@ fn n117_drag_item_label_includes_state_badge_text() {
         .expect("drag node");
     assert!(node.label.contains("Placed"), "{:?}", node.label);
 }
+
+#[test]
+fn m50_s3_play_pause_has_no_pressed_state() {
+    let c = course(json!([{ "id": "s1", "title": "S", "objects": [] }]));
+    let tree = tree_for(&player(&c), true, true);
+    let play_pause = tree
+        .nodes
+        .iter()
+        .find(|n| n.target == Some(FocusTarget::Chrome(crate::focus::ChromeButton::PlayPause)))
+        .expect("PlayPause node");
+    assert_eq!(play_pause.pressed, None);
+}
+
+#[test]
+fn m50_s3_access_aria_helpers_preserve_glossary_values_hints_and_button_checked() {
+    assert_eq!(
+        super::access_aria_description(AccessRole::ListItem, Some("A short definition"), None),
+        Some("A short definition".to_owned())
+    );
+    assert_eq!(
+        super::access_aria_description(AccessRole::Button, Some("Correct"), Some("Drag to target")),
+        Some("Correct. Drag to target".to_owned())
+    );
+    assert_eq!(
+        super::access_aria_description(AccessRole::Radio, Some("Incorrect"), None),
+        Some("Incorrect".to_owned())
+    );
+    assert_eq!(
+        super::access_aria_description(AccessRole::Slider, Some("50%"), Some("Seek")),
+        Some("Seek".to_owned())
+    );
+    assert_eq!(
+        super::access_aria_pressed(AccessRole::Button, None, Some(true)),
+        Some(true)
+    );
+    assert_eq!(
+        super::access_aria_pressed(AccessRole::Button, None, Some(false)),
+        Some(false)
+    );
+    assert_eq!(
+        super::access_aria_pressed(AccessRole::Checkbox, None, Some(true)),
+        None
+    );
+}
+
+#[test]
+fn m50_s3_ended_card_exposes_start_over_button_when_can_restart() {
+    let c = course(json!([{ "id": "s1", "title": "S", "objects": [] }]));
+    let p = player(&c);
+    let mut frame = PlayerFrame::new();
+    frame.ended = true;
+    frame.can_restart = false;
+    let tree = build_access_tree(&p, &frame, &[], true, true);
+    assert!(
+        !tree
+            .nodes
+            .iter()
+            .any(|n| n.target == Some(FocusTarget::Chrome(crate::focus::ChromeButton::StartOver))),
+        "Start over node must not appear when can_restart is false"
+    );
+
+    frame.can_restart = true;
+    let tree = build_access_tree(&p, &frame, &[], true, true);
+    let start_over = tree
+        .nodes
+        .iter()
+        .find(|n| n.target == Some(FocusTarget::Chrome(crate::focus::ChromeButton::StartOver)))
+        .expect("Start over node when can_restart is true");
+    assert_eq!(start_over.role, AccessRole::Button);
+    assert!(
+        start_over.screen,
+        "chrome_rect is in screen coordinates; screen must be true so DOM apply_rect does not double-transform it"
+    );
+}

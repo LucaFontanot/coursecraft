@@ -373,6 +373,10 @@ impl Course {
         if !cx.skip_warnings {
             check_course_results(self, cx);
             check_unknown_variable_refs(self, cx);
+            if !cx.should_stop() {
+                cx.issues
+                    .extend(crate::logic_guard::check_logic_guard(self));
+            }
         }
         if let Some(start) = &self.start_slide
             && self.slide_index(start).is_none()

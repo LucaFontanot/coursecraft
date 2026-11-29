@@ -405,6 +405,7 @@ impl EditorApp {
 
         let mut editor = Editor::new(course);
         editor.set_recent(prefs.recent.clone());
+        editor.set_recent_commands(prefs.recent_commands.clone());
         if let Some(dir) = config_dir.as_deref() {
             editor.set_library_templates_available(true);
             editor.set_library_templates(
@@ -421,6 +422,7 @@ impl EditorApp {
         editor.set_automation_available(true);
         editor.set_updates_available(true);
         editor.set_auto_check_updates(prefs.auto_check_updates);
+        editor.set_preview_choices_on_hover(prefs.preview_choices_on_hover);
         editor.set_agent_exe_path(
             std::env::current_exe()
                 .ok()
@@ -1569,6 +1571,10 @@ impl EditorApp {
                 self.prefs.set_layout(layout);
                 self.persist_prefs();
             }
+            EditorRequest::SetRecentCommands(ids) => {
+                self.prefs.recent_commands = ids;
+                self.persist_prefs();
+            }
             EditorRequest::SetLanguage(setting) => {
                 self.editor.set_language(&setting);
                 self.prefs.language.clone_from(&self.editor.language);
@@ -1650,6 +1656,7 @@ impl EditorApp {
             }
             EditorRequest::CheckForUpdates => self.updates.request_check(),
             EditorRequest::SetAutoCheckUpdates(enabled) => self.set_auto_check_updates(enabled),
+            EditorRequest::SetPreviewOnHover(enabled) => self.set_preview_choices_on_hover(enabled),
         }
     }
 
@@ -2388,6 +2395,14 @@ impl EditorApp {
     fn set_auto_check_updates(&mut self, enabled: bool) {
         self.prefs.auto_check_updates = enabled;
         self.editor.set_auto_check_updates(enabled);
+        self.save_prefs();
+    }
+
+    /// Persist whether hovering gallery and picker choices previews them live on the slide.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn set_preview_choices_on_hover(&mut self, enabled: bool) {
+        self.prefs.preview_choices_on_hover = enabled;
+        self.editor.set_preview_choices_on_hover(enabled);
         self.save_prefs();
     }
 }
@@ -3673,6 +3688,7 @@ impl EditorApp {
                     EditorRequest::SaveImage { .. } => {
                         self.editor.set_status("Saving works in the desktop app.");
                     }
+                    EditorRequest::SetRecentCommands(_) | EditorRequest::SetPreviewOnHover(_) => {}
                     _ => {}
                 }
             }
@@ -3833,7 +3849,10 @@ where
 fn run_editor_window() -> eframe::Result {
     let (blank, initial_path) = parse_launch_args(std::env::args_os());
 
-    let config_dir = prefs::config_dir_from_env();
+    let prefs::ConfigLocation {
+        dir: config_dir,
+        notice: config_notice,
+    } = prefs::config_location();
     crash::install_panic_hook(config_dir.clone());
 
     let (course, media) = initial_course_and_media(blank);
@@ -3856,6 +3875,9 @@ fn run_editor_window() -> eframe::Result {
                 *slot = Some(cc.egui_ctx.clone());
             }
             app.startup(initial_path, blank);
+            if let Some(notice) = config_notice {
+                app.editor.set_status(notice);
+            }
             Ok(Box::new(app))
         }),
     )

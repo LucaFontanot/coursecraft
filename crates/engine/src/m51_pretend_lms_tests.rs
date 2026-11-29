@@ -1,0 +1,334 @@
+use coursecraft_course::{Course, Trigger, Value as CourseValue, VariableDef};
+use coursecraft_logic::{Input, Player};
+
+use crate::pretend_lms::{LmsTestStandard, PretendLmsSession};
+
+fn hello_course() -> Course {
+    let json = include_str!("../../../examples/hello-course/course.json");
+    serde_json::from_str(json).expect("valid hello-course")
+}
+
+fn pass_inputs() -> Vec<Input> {
+    vec![
+        Input::Start,
+        Input::Tick { ms: 1000 },
+        Input::Click {
+            object: "btn-start".to_owned(),
+        },
+        Input::Click {
+            object: "tab1".to_owned(),
+        },
+        Input::Click {
+            object: "tab2".to_owned(),
+        },
+        Input::Click {
+            object: "tab3".to_owned(),
+        },
+        Input::Click {
+            object: "btn-next".to_owned(),
+        },
+        Input::SelectChoice {
+            choice: "b".to_owned(),
+        },
+        Input::Click {
+            object: "btn-submit".to_owned(),
+        },
+        Input::Click {
+            object: "btn-continue-ok".to_owned(),
+        },
+    ]
+}
+
+fn halfway_inputs() -> Vec<Input> {
+    vec![
+        Input::Start,
+        Input::Tick { ms: 1000 },
+        Input::Click {
+            object: "btn-start".to_owned(),
+        },
+        Input::Click {
+            object: "tab1".to_owned(),
+        },
+        Input::Click {
+            object: "tab2".to_owned(),
+        },
+    ]
+}
+
+fn play_inputs<'a>(
+    course: &'a Course,
+    standard: LmsTestStandard,
+    inputs: &[Input],
+) -> (Player<'a>, PretendLmsSession) {
+    let mut player = Player::new(course).expect("player");
+    let mut session = PretendLmsSession::new(standard, course);
+    let mut elapsed_ms = 0u64;
+    for input in inputs {
+        if let Input::Tick { ms } = input {
+            elapsed_ms = elapsed_ms.saturating_add(u64::from(*ms));
+        } else {
+            elapsed_ms = elapsed_ms.saturating_add(100);
+        }
+        let effects = player.handle(input);
+        session.on_effects(course, &player, &effects, elapsed_ms);
+    }
+    (player, session)
+}
+
+#[test]
+fn m51_s5_scorm12_pass_fail_and_resume_roundtrip() {
+    let course = hello_course();
+    let (pass_player, mut pass_session) =
+        play_inputs(&course, LmsTestStandard::Scorm12, &pass_inputs());
+    let snap = pass_session.snapshot(&course);
+    assert_eq!(snap.completion, "passed");
+    assert_eq!(snap.outcome, "passed");
+    assert_eq!(snap.score_percent, Some(100));
+    assert!(
+        snap.violations.is_empty(),
+        "unexpected violations: {:?}",
+        snap.violations
+    );
+
+    // Close and reopen after passing must keep the results slide and passed status.
+    let (_after_pass_state, pass_res) = pass_session
+        .close_and_reopen(&course, &pass_player, 3000)
+        .expect("resume after pass");
+    assert!(pass_res.ok, "resume after pass failed: {}", pass_res.detail);
+    let snap_after_pass = pass_session.snapshot(&course);
+    assert_eq!(snap_after_pass.completion, "passed");
+    assert_eq!(snap_after_pass.score_percent, Some(100));
+    assert!(snap_after_pass.violations.is_empty());
+
+    // Fail path: submit wrong choice then advance to results slide.
+    let mut fail_course = hello_course();
+    let jump_next: Trigger = serde_json::from_value(serde_json::json!({
+        "when": { "event": "click", "object": "btn-try-again" },
+        "action": { "action": "jump_to_slide", "target": "next" }
+    }))
+    .expect("valid jump trigger");
+    fail_course.scenes[0].slides[2].layers[1]
+        .triggers
+        .push(jump_next);
+    let mut fail_inputs = halfway_inputs();
+    fail_inputs.extend([
+        Input::Click {
+            object: "tab3".to_owned(),
+        },
+        Input::Click {
+            object: "btn-next".to_owned(),
+        },
+        Input::SelectChoice {
+            choice: "a".to_owned(),
+        },
+        Input::Click {
+            object: "btn-submit".to_owned(),
+        },
+        Input::Click {
+            object: "btn-try-again".to_owned(),
+        },
+    ]);
+    let (_fail_player, fail_session) =
+        play_inputs(&fail_course, LmsTestStandard::Scorm12, &fail_inputs);
+    let fail_snap = fail_session.snapshot(&fail_course);
+    assert_eq!(fail_snap.completion, "failed");
+    assert_eq!(fail_snap.outcome, "failed");
+    assert_eq!(fail_snap.score_percent, Some(0));
+    assert!(
+        fail_snap.violations.is_empty(),
+        "unexpected fail violations: {:?}",
+        fail_snap.violations
+    );
+
+    let (mid_player, mut mid_session) =
+        play_inputs(&course, LmsTestStandard::Scorm12, &halfway_inputs());
+    let (_resumed_state, res) = mid_session
+        .close_and_reopen(&course, &mid_player, 2000)
+        .expect("resume check");
+    assert!(res.ok, "resume failed: {}", res.detail);
+    assert_eq!(res.restored_slide, res.expected_slide);
+    assert!(res.variables_match);
+    assert!(res.answers_match);
+    assert!(mid_session.snapshot(&course).violations.is_empty());
+}
+
+#[test]
+fn m51_s5_scorm2004_status_words_and_resume_roundtrip() {
+    let course = hello_course();
+    let (_player, session) = play_inputs(&course, LmsTestStandard::Scorm2004, &pass_inputs());
+    let snap = session.snapshot(&course);
+    assert_eq!(snap.completion, "completed");
+    assert_eq!(snap.outcome, "passed");
+    assert_eq!(snap.score_percent, Some(100));
+    assert!(
+        snap.violations.is_empty(),
+        "unexpected violations: {:?}",
+        snap.violations
+    );
+
+    let (mid_player, mut mid_session) =
+        play_inputs(&course, LmsTestStandard::Scorm2004, &halfway_inputs());
+    let (_resumed_state, res) = mid_session
+        .close_and_reopen(&course, &mid_player, 2000)
+        .expect("resume check");
+    assert!(res.ok, "resume failed: {}", res.detail);
+    assert_eq!(res.restored_slide, res.expected_slide);
+    assert!(res.variables_match);
+    assert!(res.answers_match);
+    assert!(mid_session.snapshot(&course).violations.is_empty());
+}
+
+#[test]
+fn m51_s5_cmi5_and_xapi_status_words_and_resume_roundtrip() {
+    let course = hello_course();
+    for standard in [LmsTestStandard::Cmi5, LmsTestStandard::Xapi] {
+        let (_player, session) = play_inputs(&course, standard, &pass_inputs());
+        let snap = session.snapshot(&course);
+        assert_eq!(snap.completion, "completed", "standard={standard:?}");
+        assert_eq!(snap.outcome, "passed", "standard={standard:?}");
+        assert_eq!(snap.score_percent, Some(100), "standard={standard:?}");
+        assert!(
+            snap.violations.is_empty(),
+            "standard={standard:?} violations: {:?}",
+            snap.violations
+        );
+
+        let (mid_player, mut mid_session) = play_inputs(&course, standard, &halfway_inputs());
+        let (_resumed_state, res) = mid_session
+            .close_and_reopen(&course, &mid_player, 2000)
+            .expect("resume check");
+        assert!(
+            res.ok,
+            "standard={standard:?} resume failed: {}",
+            res.detail
+        );
+        assert_eq!(res.restored_slide, res.expected_slide);
+        assert!(res.variables_match);
+        assert!(res.answers_match);
+        assert!(
+            mid_session.snapshot(&course).violations.is_empty(),
+            "standard={standard:?} violations after resume: {:?}",
+            mid_session.snapshot(&course).violations
+        );
+    }
+}
+
+#[test]
+fn m51_s5_oversized_suspend_data_triggers_warning_and_overflow_flag() {
+    let mut course = hello_course();
+    course.variables.push(VariableDef {
+        name: "huge_notes".to_owned(),
+        value: CourseValue::Text(String::new()),
+    });
+    // Generate a high-entropy string so deflate compression still exceeds 4,096 chars.
+    let mut seed: u64 = 0x1234_5678_9abc_def0;
+    let mut payload = String::with_capacity(6500);
+    for _ in 0..6500 {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let ch = (b'!' + ((seed >> 32) % 90) as u8) as char;
+        payload.push(ch);
+    }
+    let trigger: Trigger = serde_json::from_value(serde_json::json!({
+        "when": { "event": "click", "object": "btn-start" },
+        "action": { "action": "set_variable", "variable": "huge_notes", "op": "assign", "value": payload }
+    }))
+    .expect("valid trigger");
+    course.scenes[0].slides[0].triggers.insert(0, trigger);
+    let (_player, session) = play_inputs(&course, LmsTestStandard::Scorm12, &halfway_inputs());
+    let snap = session.snapshot(&course);
+    assert!(
+        snap.suspend_overflow,
+        "expected suspend_overflow to be true"
+    );
+    assert!(
+        session.peak_suspend_len() > snap.suspend_limit,
+        "expected peak_suspend_len ({}) > suspend_limit ({})",
+        session.peak_suspend_len(),
+        snap.suspend_limit
+    );
+    assert!(
+        snap.violations
+            .iter()
+            .any(|v| v.message.contains("exceeds limit")),
+        "expected suspend_data exceeds limit warning, got: {:?}",
+        snap.violations
+    );
+}
+
+#[test]
+fn m51_s5_interactions_and_raw_calls_recorded_with_zero_violations() {
+    let course = hello_course();
+    for standard in [
+        LmsTestStandard::Scorm12,
+        LmsTestStandard::Scorm2004,
+        LmsTestStandard::Cmi5,
+        LmsTestStandard::Xapi,
+    ] {
+        let (_player, session) = play_inputs(&course, standard, &pass_inputs());
+        let snap = session.snapshot(&course);
+        assert_eq!(
+            snap.interactions.len(),
+            1,
+            "standard={standard:?}: expected 1 recorded interaction"
+        );
+        assert_eq!(snap.interactions[0].kind, "choice", "standard={standard:?}");
+        assert_eq!(snap.interactions[0].response, "b", "standard={standard:?}");
+        assert_eq!(
+            snap.interactions[0].result, "correct",
+            "standard={standard:?}"
+        );
+        assert!(
+            !snap.raw_calls.is_empty(),
+            "standard={standard:?}: expected recorded raw LMS calls"
+        );
+        assert!(
+            snap.violations.is_empty(),
+            "standard={standard:?}: unexpected violations: {:?}",
+            snap.violations
+        );
+    }
+}
+
+#[test]
+fn m51_s5_xapi_answered_points_do_not_pollute_course_score_and_reopen_after_pass() {
+    let course = hello_course();
+    // Answer the 10-point question without advancing to s-results (no course score yet).
+    let mut answered_only = pass_inputs();
+    answered_only.pop();
+
+    for standard in [LmsTestStandard::Cmi5, LmsTestStandard::Xapi] {
+        let (_player, session) = play_inputs(&course, standard, &answered_only);
+        let snap = session.snapshot(&course);
+        assert_eq!(snap.interactions.len(), 1, "standard={standard:?}");
+        assert_eq!(
+            snap.score_percent, None,
+            "standard={standard:?}: answered question points must not be reported as course score"
+        );
+        assert_eq!(snap.outcome, "not reported", "standard={standard:?}");
+        assert!(snap.violations.is_empty(), "standard={standard:?}");
+    }
+
+    // Reopening after pass must preserve slide, completion, outcome, and score on all standards.
+    for standard in [
+        LmsTestStandard::Scorm12,
+        LmsTestStandard::Scorm2004,
+        LmsTestStandard::Cmi5,
+        LmsTestStandard::Xapi,
+    ] {
+        let (player, mut session) = play_inputs(&course, standard, &pass_inputs());
+        let (_state, res) = session
+            .close_and_reopen(&course, &player, 3000)
+            .expect("reopen after pass");
+        assert!(res.ok, "standard={standard:?}: {}", res.detail);
+        assert_eq!(res.restored_slide, "s-results", "standard={standard:?}");
+        let snap = session.snapshot(&course);
+        assert_eq!(snap.outcome, "passed", "standard={standard:?}");
+        assert_eq!(snap.score_percent, Some(100), "standard={standard:?}");
+        assert_eq!(snap.location, "s-results", "standard={standard:?}");
+        assert!(
+            snap.violations.is_empty(),
+            "standard={standard:?}: violations={:?}",
+            snap.violations
+        );
+    }
+}

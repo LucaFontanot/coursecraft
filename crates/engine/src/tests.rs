@@ -16413,3 +16413,81 @@ fn table_format_cells_draws_a_range_rim_and_a_style_clears_cells() {
     );
     assert!(err.is_err(), "a border change needs a line");
 }
+
+#[test]
+fn m50_s4_results_insert_works_for_question_bank_only_course() {
+    let json = r#"{
+        "schema_version": 1,
+        "id": "bank_only",
+        "title": "Bank Only",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [{
+                "id": "draw_slide",
+                "title": "Quiz Draw",
+                "draw": { "bank": "b1", "count": 1 }
+            }]
+        }],
+        "banks": [{
+            "id": "b1",
+            "title": "Bank 1",
+            "slides": [{
+                "id": "q1",
+                "title": "Question 1",
+                "question": {
+                    "kind": "multiple_choice",
+                    "prompt": "2 + 2?",
+                    "choices": [
+                        { "id": "a", "text": "3", "correct": false },
+                        { "id": "b", "text": "4", "correct": true }
+                    ]
+                }
+            }]
+        }]
+    }"#;
+    let mut s = Session::new(coursecraft_course::Course::from_json(json).unwrap());
+    let out = ok(&mut s, "results.insert", json!({ "after": "draw_slide" }));
+    let results_id = out["slide"].as_str().unwrap();
+    assert!(s.course.slide(results_id).is_some());
+}
+
+#[test]
+fn m50_s4_results_slide_uses_quiz_passing_percent_variable() {
+    let json = r#"{
+        "schema_version": 1,
+        "id": "quiz_var",
+        "title": "Quiz Var",
+        "quiz": { "passing_percent": 75 },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [{
+                "id": "s1",
+                "title": "Q1",
+                "question": {
+                    "kind": "multiple_choice",
+                    "prompt": "Pick A",
+                    "choices": [
+                        { "id": "a", "text": "A", "correct": true },
+                        { "id": "b", "text": "B", "correct": false }
+                    ]
+                }
+            }]
+        }]
+    }"#;
+    let mut s = Session::new(coursecraft_course::Course::from_json(json).unwrap());
+    let out = ok(&mut s, "results.insert", json!({ "after": "s1" }));
+    let results_id = out["slide"].as_str().unwrap();
+    let slide = s.course.slide(results_id).unwrap();
+    let has_var_text = slide.objects.iter().any(|obj| {
+        matches!(
+            &obj.kind,
+            ObjectKind::Text { text, .. } if text == "Passing score: %Quiz.PassingPercent%%"
+        )
+    });
+    assert!(
+        has_var_text,
+        "expected %Quiz.PassingPercent%% on Results slide"
+    );
+}

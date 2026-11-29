@@ -10,7 +10,7 @@ name: Release
 # (craft-update) reads: coursecraft-<version>-<os>-<arch>.<ext>, the version
 # without the tag's "v". macOS ships a .dmg, Windows ships the Inno Setup
 # -setup.exe installer and a -portable.zip (one folder with coursecraft.exe and
-# portable.txt, which tells the update check it is a portable copy), and Linux
+# portable.txt, which turns on portable mode: settings stay in CourseCraftData beside the exe), and Linux
 # ships both an .AppImage and a .tar.gz archive holding one folder with
 # bin/coursecraft.
 on:
@@ -92,7 +92,7 @@ jobs:
           New-Item -ItemType Directory -Force dist, $root | Out-Null
           Copy-Item target\release\coursecraft.exe "$root\coursecraft.exe"
           Copy-Item LICENSE-MIT, LICENSE-APACHE, ATTRIBUTION.md $root
-          Set-Content -Path "$root\portable.txt" -Value "CourseCraft portable copy. Run coursecraft.exe. To update, download the new -portable.zip and unpack it in place of this folder."
+          Copy-Item packaging\windows\portable.txt "$root\portable.txt"
           Compress-Archive -Path $root -DestinationPath "dist\$name.zip" -Force
       - name: Package for Linux
         if: matrix.name == 'linux'

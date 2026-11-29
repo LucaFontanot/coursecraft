@@ -244,12 +244,12 @@ impl Player<'_> {
                     .quiz
                     .is_some_and(|qz| self.score_percent() >= u64::from(qz.passing_percent)),
             ),
-            Builtin::QuizPassPercent => number(
+            Builtin::QuizPassingPercent => number(
                 self.course
                     .quiz
                     .map_or(0.0, |qz| f64::from(qz.passing_percent)),
             ),
-            Builtin::QuizPassPoints => {
+            Builtin::QuizPassingPoints => {
                 // The fewest points that pass: ceil(max * passing / 100).
                 let points = self.course.quiz.map_or(0, |qz| {
                     let (_, max) = self.score_points_and_max();

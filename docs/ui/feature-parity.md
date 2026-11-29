@@ -21,11 +21,11 @@
 | Interactivity | 13 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 19 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
-| Player, preview, publish | 11 | 4 | 7 | 2 |
-| Editor shell and panels | 12 | 9 | 2 | 0 |
+| Player, preview, publish | 15 | 4 | 6 | 2 |
+| Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **135** | **35** | **47** | **12** |
+| **Total** | **141** | **35** | **46** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -255,7 +255,10 @@ Counted from the tables below; recount when a row changes.
 | Save player / import player | | 🟡 verify | M43 |
 | Preview device sizes (desktop, tablet, phone; both orientations) | — | ⛔ | M43 |
 | Preview: Edit Slide | — | ⛔ | M43 |
-| Preview: Inspect (variables, trigger log) | — | ⛔ | M43 |
+| Preview: Inspect (variables, trigger log) | `preview.rs`, `preview_why.rs` (Variables `F3`, Effect log `F2`, "Why?" `F4`) | ✅ | M51 |
+| Preview: LMS test panel (SCORM 1.2, SCORM 2004, cmi5, xAPI, Close and reopen) | `preview_lms.rs` (`F6`) | ✅ | M51 |
+| Logic Guard pre-flight checks and one-click fixes | Check Course (`status.rs`) and Publish pre-flight (`publish.rs`) | ✅ | M51 |
+| Course Autopilot automated learner proof (pass, fail, resume, bank draws) | Publish › Test course (`publish.rs`), `coursecraft-cli prove`, MCP `prove` | ✅ | M51 |
 | Swipe in player | — | ⛔ | M41 |
 | Publish quality setting | — | ⛔ | M43 |
 | Report to external LRS alongside LMS | | ⛔ verify | M43 |
@@ -267,6 +270,8 @@ Counted from the tables below; recount when a row changes.
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
 | Undo / redo with history | `edit.history` | ✅ | — |
+| Command search (`Ctrl+K`) | `command_search.rs`, ribbon strip Search button | ✅ | — |
+| Live hover previews on the slide | `hover_preview.rs` (Themes, Theme fonts, Text styles, Slide layouts, Transitions; toggled in Preferences) | ✅ | — |
 | Keyboard shortcuts sheet | `shortcuts.rs` | ✅ | — |
 | Light / dark editor | View › Theme | ✅ | — |
 | Scenes panel with scene combo | `slides.rs` | ✅ | — |

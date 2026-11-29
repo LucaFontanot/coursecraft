@@ -134,8 +134,8 @@ builtins! {
     QuestionAttempts => "Question.Attempts", Number, Question, "How many times the question on the current slide has been submitted.";
     QuestionPoints => "Question.Points", Number, Question, "The points awarded for the question on the current slide.";
     QuizPassed => "Quiz.Passed", Bool, Quiz, "True when the learner's score reaches the passing score.";
-    QuizPassPercent => "Quiz.PassPercent", Number, Quiz, "The passing score as a percentage.";
-    QuizPassPoints => "Quiz.PassPoints", Number, Quiz, "The fewest points that pass.";
+    QuizPassingPercent => "Quiz.PassingPercent", Number, Quiz, "The passing score as a percentage.";
+    QuizPassingPoints => "Quiz.PassingPoints", Number, Quiz, "The fewest points that pass.";
     QuizMaxPoints => "Quiz.MaxPoints", Number, Quiz, "The most points the quiz can award.";
     QuizAttempts => "Quiz.Attempts", Number, Quiz, "How many times the learner has submitted the quiz this session.";
     QuizReviewing => "Quiz.Reviewing", Bool, Quiz, "True while the learner is reviewing the quiz answers.";

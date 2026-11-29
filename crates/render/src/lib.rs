@@ -80,22 +80,25 @@ mod u23_hand_pointer_tests;
 mod uiux_player_tests;
 
 pub use access::{
-    ANSWER_REQUIRED_ANNOUNCEMENT, AccessNode, AccessRole, AccessTree, DomKeyAction, announcement,
-    build_access_tree, dom_key_action, drag_is_held, map_dom_key,
+    ANSWER_REQUIRED_ANNOUNCEMENT, AccessNode, AccessRole, AccessTree, DomKeyAction,
+    access_aria_description, access_aria_pressed, announcement, build_access_tree, dom_key_action,
+    drag_is_held, map_dom_key,
 };
 pub use chrome::{
     DEFAULT_BAR_COLOR, DEFAULT_BAR_TEXT_COLOR, format_ms, nav_limits, progress_fraction,
 };
 pub use color::parse_color;
 pub use compose::{
-    AnimLook, DEFAULT_BUTTON_COLOR, DEFAULT_TEXT_COLOR, DrawItem, GroupAnim, Hit, PlacedMask,
-    ResolvedCellText, ResolvedLinkRect, ResolvedOutline, ResolvedPath, ResolvedShapeText,
-    ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun, ReviewMark, Visual,
-    apply_sample_to_items, compose, compose_authoring, compose_authoring_layers,
-    compose_authoring_layers_opts, compose_object, compose_object_items, compose_object_with_theme,
-    compose_object_with_value, compose_with_pointer, flip_point, item_bounds, item_corners,
-    item_hit_test, item_hit_test_scaled, item_link_at, item_local_point, overlay_screen_rect,
-    question_prompt_rect, question_prompt_rect_in, resolve_text_runs, rotate_point,
+    AnimLook, AuthoringPreviewOverride, DEFAULT_BUTTON_COLOR, DEFAULT_TEXT_COLOR, DrawItem,
+    GroupAnim, Hit, PlacedMask, ResolvedCellText, ResolvedLinkRect, ResolvedOutline, ResolvedPath,
+    ResolvedShapeText, ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun,
+    ReviewMark, Visual, apply_sample_to_items, compose, compose_authoring,
+    compose_authoring_layers, compose_authoring_layers_opts,
+    compose_authoring_layers_with_override, compose_object, compose_object_items,
+    compose_object_with_theme, compose_object_with_value, compose_with_pointer, flip_point,
+    item_bounds, item_corners, item_hit_test, item_hit_test_scaled, item_link_at, item_local_point,
+    overlay_screen_rect, question_prompt_rect, question_prompt_rect_in, resolve_text_runs,
+    rotate_point, slide_background_with_override,
 };
 pub use design::{
     CONTROL_COMPACT, CONTROL_PRIMARY, CONTROL_TOOLBAR, ICON_SM, ICON_TOOLBAR, PANEL_MARGIN,
@@ -165,5 +168,5 @@ pub use text_layout::{
 pub use ticker::Ticker;
 pub use view::{
     LIGHTBOX_BACKDROP, LIGHTBOX_FADE_SECONDS, LIGHTBOX_SCALE, PointerState, SlideView, ValueDrag,
-    hit_test, lightbox_box_rect, lightbox_close_rect,
+    hit_test, lightbox_box_rect, lightbox_close_rect, paint_transition,
 };

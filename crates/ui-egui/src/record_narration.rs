@@ -312,11 +312,11 @@ fn desktop_contents(editor: &mut Editor, ui: &mut egui::Ui) -> bool {
         stop_take_playback(editor);
     }
     if rerecord {
+        stop_take_playback(editor);
         let state = &mut editor.ui.record_narration;
         state.take = None;
         state.wav = None;
         state.error = None;
-        state.playing = false;
     }
     if use_recording {
         close = use_take(editor);
@@ -386,10 +386,14 @@ fn use_take(editor: &mut Editor) -> bool {
         editor.set_status("Select a slide first");
         return false;
     }
-    let Some(take) = editor.ui.record_narration.take.clone() else {
-        return false;
+    let wav = if let Some(wav) = editor.ui.record_narration.wav.clone() {
+        wav
+    } else {
+        let Some(take) = editor.ui.record_narration.take.clone() else {
+            return false;
+        };
+        encode_wav(&downmix_to_mono(&take))
     };
-    let wav = encode_wav(&downmix_to_mono(&take));
     if wav.is_empty() {
         editor.ui.record_narration.error = Some("Could not encode the recording.".to_owned());
         return false;

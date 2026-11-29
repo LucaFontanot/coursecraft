@@ -535,9 +535,9 @@ pub fn show_translate_window(
                     );
                 }
                 ui.label(
-                    RichText::new(
-                        "The bundled font is Latin only; non-Latin scripts aren't drawn yet.",
-                    )
+                    RichText::new(crate::tl!(
+                        "Bundled fonts cover Latin, Greek, and Cyrillic; other scripts can embed a font."
+                    ))
                     .size(SIZE_SMALL)
                     .color(p.text_tertiary),
                 );
@@ -861,7 +861,6 @@ fn language_may_lack_glyphs(tag: &str) -> bool {
             | "zh"
             | "ja"
             | "ko"
-            | "ru"
             | "he"
             | "fa"
             | "ur"
@@ -881,12 +880,6 @@ fn language_may_lack_glyphs(tag: &str) -> bool {
             | "km"
             | "lo"
             | "bo"
-            | "uk"
-            | "bg"
-            | "sr"
-            | "mk"
-            | "be"
-            | "kk"
     )
 }
 

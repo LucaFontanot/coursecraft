@@ -744,12 +744,36 @@ impl PlayerFrame {
         self.show_captions(ui, layout.as_ref(), slide_rect, transform.as_ref());
 
         if self.ended {
+            if self.can_restart {
+                self.focus.flush_external_keys(ui);
+                if self.focus.take_external_start_over() {
+                    self.restart = true;
+                }
+                if !ui.ctx().text_edit_focused()
+                    && !egui::Popup::is_any_open(ui.ctx())
+                    && ui.input_mut(|i| {
+                        i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
+                            || i.consume_key(egui::Modifiers::NONE, egui::Key::Space)
+                    })
+                {
+                    self.restart = true;
+                }
+            }
             let accent = parse_color(&player.course().theme.accent)
                 .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
-            if let Some(layout) = draw_ended(ui, slide_rect, accent, player.course()) {
+            if let Some((layout, clicked)) =
+                draw_ended(ui, slide_rect, accent, player.course(), self.can_restart)
+            {
                 self.last_ended_card = Some(layout.card);
                 self.last_ended_heading = Some(layout.heading);
                 self.last_ended_small = Some(layout.small);
+                if let Some(btn_rect) = layout.start_over {
+                    self.last_chrome
+                        .push((crate::focus::ChromeButton::StartOver, btn_rect));
+                }
+                if clicked {
+                    self.restart = true;
+                }
             } else {
                 self.last_ended_card = None;
                 self.last_ended_heading = None;
@@ -1033,6 +1057,15 @@ impl PlayerFrame {
         };
         let (is_first, is_last) = player_nav_limits(player, slide.id.as_str());
         let mut inputs = Vec::new();
+        let control_focused = self.focus.keyboard_mode() && self.focus.focused().is_some();
+        if !self.ended
+            && settings.show_bar
+            && !control_focused
+            && !player.has_key_trigger("space")
+            && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Space))
+        {
+            inputs.extend(crate::chrome::play_pause_inputs(player));
+        }
         if show_nav {
             let mut used_left = false;
             let mut used_right = false;
@@ -1552,14 +1585,13 @@ fn strip_layout(
     options: &StripOptions,
 ) -> Option<StripLayout> {
     let StripOptions {
-        show_menu,
-        show_nav,
+        mut show_menu,
+        mut show_nav,
         can_speed,
         can_fullscreen,
-        logo_size,
+        mut logo_size,
     } = *options;
     let settings = player.effective_player();
-    let logo_width = logo_size.map_or(0.0, |size| size.x);
     let max_width = full.width() - 2.0 * STRIP_MARGIN;
     if max_width < STRIP_HEIGHT || full.height() < STRIP_HEIGHT {
         return None;
@@ -1568,7 +1600,7 @@ fn strip_layout(
     let total = player.play_order().len();
     let index = player.slide_position(&slide.id)?;
     let started = player.state().started;
-    let show_seekbox = settings.seekbar_available() && started;
+    let mut show_seekbox = settings.seekbar_available() && started;
     let info = player.seek_info();
     let title_text = player.display_text(&slide.title);
     let counter_text = format!("{} / {}", index.saturating_add(1), total);
@@ -1590,8 +1622,9 @@ fn strip_layout(
         format_ms(info.duration_ms)
     );
     let time_width = measure(ui, &widest_time, &time_font);
-    let show_captions = settings.show_captions && crate::media_driver::slide_has_captions(slide);
-    let show_volume = settings.show_volume && started;
+    let mut show_captions =
+        settings.show_captions && crate::media_driver::slide_has_captions(slide);
+    let mut show_volume = settings.show_volume && started;
 
     let mut show_title = settings.show_title;
     let mut show_counter = true;
@@ -1602,6 +1635,7 @@ fn strip_layout(
     let mut show_fullscreen = can_fullscreen && started && settings.show_fullscreen;
 
     loop {
+        let logo_width = logo_size.map_or(0.0, |size| size.x);
         let seek_width = if show_seekbox { SEEK_MIN } else { 0.0 };
         let needed = strip_width(
             started,
@@ -1626,24 +1660,31 @@ fn strip_layout(
         if needed <= max_width {
             break;
         }
-        if show_title {
-            show_title = false;
-        } else if show_counter {
-            show_counter = false;
-        } else if show_speed {
-            show_speed = false;
-        } else if show_fullscreen {
-            show_fullscreen = false;
-        } else if show_volume_slider {
-            show_volume_slider = false;
-        } else if show_time {
-            show_time = false;
-        } else if show_replay {
-            show_replay = false;
+        let dropped = [
+            &mut show_title,
+            &mut show_counter,
+            &mut show_speed,
+            &mut show_fullscreen,
+            &mut show_volume_slider,
+            &mut show_time,
+            &mut show_replay,
+            &mut show_captions,
+            &mut show_volume,
+            &mut show_seekbox,
+            &mut show_menu,
+            &mut show_nav,
+        ]
+        .into_iter()
+        .find(|flag| **flag);
+        if let Some(flag) = dropped {
+            *flag = false;
+        } else if logo_size.is_some() {
+            logo_size = None;
         } else {
-            break;
+            return None;
         }
     }
+    let logo_width = logo_size.map_or(0.0, |size| size.x);
 
     let fixed_without_seek = strip_width(
         started,
@@ -1810,6 +1851,27 @@ fn contrasting_fg(bg: Color32) -> Color32 {
     } else {
         dark
     }
+}
+
+/// Ensure `accent` has at least 3.0:1 contrast against a dark surface `bg`
+/// (for icons and checkmarks on `DRAWER_BG` and `ENDED_CARD_FILL`).
+fn accent_on_dark(accent: Color32, bg: Color32) -> Color32 {
+    if crate::design::contrast_ratio(accent, bg) >= 3.0 {
+        return accent;
+    }
+    let [ar, ag, ab, _] = accent.to_srgba_unmultiplied();
+    for step in 1..=8 {
+        let t = step as f32 / 8.0;
+        let candidate = Color32::from_rgb(
+            (f32::from(ar) + (255.0 - f32::from(ar)) * t).round() as u8,
+            (f32::from(ag) + (255.0 - f32::from(ag)) * t).round() as u8,
+            (f32::from(ab) + (255.0 - f32::from(ab)) * t).round() as u8,
+        );
+        if crate::design::contrast_ratio(candidate, bg) >= 3.0 {
+            return candidate;
+        }
+    }
+    Color32::from_rgb(0xE8, 0xEA, 0xED)
 }
 
 fn dim_text_color(text: Color32, bar: Color32) -> Color32 {
@@ -2106,7 +2168,11 @@ fn draw_speed_and_fullscreen(
             Align2::CENTER_CENTER,
             label,
             FontId::new(SIZE_BODY, FontFamily::Name("inter-bold".into())),
-            if *speed_open { Color32::WHITE } else { text },
+            if *speed_open {
+                contrasting_fg(accent)
+            } else {
+                text
+            },
         );
         if resp.clicked() {
             resp.request_focus();
@@ -2752,7 +2818,7 @@ fn draw_start_gate(
         Align2::CENTER_CENTER,
         Icon::Play.codepoint().to_string(),
         FontId::new(icon_size, FontFamily::Name("phosphor-fill".into())),
-        Color32::WHITE,
+        contrasting_fg(fill),
     );
     painter.galley(label_pos, label_galley, label_color);
     (Some(hit), response.clicked())
@@ -2762,6 +2828,7 @@ struct EndedLayout {
     card: Rect,
     heading: Rect,
     small: Rect,
+    start_over: Option<Rect>,
 }
 
 fn draw_ended(
@@ -2769,7 +2836,8 @@ fn draw_ended(
     rect: Rect,
     accent: Color32,
     course: &coursecraft_course::Course,
-) -> Option<EndedLayout> {
+    can_restart: bool,
+) -> Option<(EndedLayout, bool)> {
     if !valid_rect(rect) {
         return None;
     }
@@ -2791,11 +2859,20 @@ fn draw_ended(
         FontId::new(SIZE_SMALL, FontFamily::Name("inter".into())),
         small_color,
     );
+    let btn_fg = contrasting_fg(accent);
+    let start_over_galley = can_restart.then(|| {
+        painter.layout_no_wrap(
+            course.chrome_string("startOver").to_owned(),
+            FontId::new(SIZE_BODY, FontFamily::Name("inter-bold".into())),
+            btn_fg,
+        )
+    });
 
     let layout = ended_layout(
         rect,
         heading_galley.size(),
         small_galley.size(),
+        start_over_galley.as_ref().map(|g| g.size()),
         ENDED_ICON,
         ENDED_PAD,
         ENDED_GAP,
@@ -2817,7 +2894,7 @@ fn draw_ended(
         Align2::CENTER_CENTER,
         Icon::CheckCircle.codepoint().to_string(),
         FontId::new(ENDED_ICON, FontFamily::Name("phosphor".into())),
-        accent,
+        accent_on_dark(accent, ENDED_CARD_FILL),
     );
     painter.galley(
         layout.heading.min,
@@ -2825,14 +2902,37 @@ fn draw_ended(
         Color32::from_rgb(0xF2, 0xF2, 0xF5),
     );
     painter.galley(layout.small.min, small_galley, small_color);
-    Some(layout)
+    let mut clicked = false;
+    if let (Some(btn_rect), Some(galley)) = (layout.start_over, start_over_galley) {
+        let resp = ui
+            .interact(
+                btn_rect,
+                ui.scope_id().with("ended_start_over"),
+                Sense::click(),
+            )
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let btn_radius = CornerRadius::same(8);
+        painter.rect_filled(btn_rect, btn_radius, accent);
+        if resp.hovered() {
+            painter.rect_filled(btn_rect, btn_radius, Color32::from_white_alpha(0x18));
+        }
+        let text_pos = Pos2::new(
+            btn_rect.center().x - galley.size().x * 0.5,
+            btn_rect.center().y - galley.size().y * 0.5,
+        );
+        painter.galley(text_pos, galley, btn_fg);
+        clicked = resp.clicked();
+    }
+    Some((layout, clicked))
 }
 
 /// Lay out the completion card and its text inside the dimmed slide rect.
+#[allow(clippy::too_many_arguments)]
 fn ended_layout(
     rect: Rect,
     heading_size: egui::Vec2,
     small_size: egui::Vec2,
+    start_over_size: Option<egui::Vec2>,
     icon: f32,
     pad: f32,
     gap: f32,
@@ -2841,11 +2941,17 @@ fn ended_layout(
     if !valid_rect(rect) {
         return None;
     }
-    let content_w = heading_size.x.max(small_size.x).max(icon);
+    let btn_dims = start_over_size.map(|sz| vec2((sz.x + 28.0).max(120.0), 34.0));
+    let content_w = heading_size
+        .x
+        .max(small_size.x)
+        .max(icon)
+        .max(btn_dims.map_or(0.0, |d| d.x));
     let card_w = (content_w + pad * 2.0)
         .max(min_width)
         .min(rect.width().max(0.0));
-    let card_h = pad + icon + gap + heading_size.y + gap + small_size.y + pad;
+    let btn_section_h = btn_dims.map_or(0.0, |d| gap * 1.5 + d.y);
+    let card_h = pad + icon + gap + heading_size.y + gap + small_size.y + btn_section_h + pad;
     let card = Rect::from_center_size(rect.center(), vec2(card_w, card_h));
     let mut y = card.top() + pad + icon + gap;
     let heading = Rect::from_min_size(
@@ -2857,10 +2963,15 @@ fn ended_layout(
         Pos2::new(card.center().x - small_size.x * 0.5, y),
         small_size,
     );
+    let start_over = btn_dims.map(|d| {
+        let btn_y = y + small_size.y + gap * 1.5;
+        Rect::from_min_size(Pos2::new(card.center().x - d.x * 0.5, btn_y), d)
+    });
     Some(EndedLayout {
         card,
         heading,
         small,
+        start_over,
     })
 }
 
@@ -3123,7 +3234,7 @@ fn draw_drawer(
                             Align2::CENTER_CENTER,
                             Icon::Check.codepoint().to_string(),
                             icon_font.clone(),
-                            accent,
+                            accent_on_dark(accent, DRAWER_BG),
                         );
                     } else if let Some(index) = player.slide_position(&slide.id) {
                         painter.text(
