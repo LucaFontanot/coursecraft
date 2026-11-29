@@ -57,6 +57,7 @@ A patent check on 2026-11-11 found nothing that CourseCraft as built practises. 
 - **Automatic course from documents:** an AI pipeline that splits uploaded documents into blocks, summarises them, scores keywords and assembles a course is close to Docebo US11720617B2. Drafting from the author's outline, or the author's own agent reading a file, is fine.
 - **Screen recording and software simulation (M20):** Assima patents copying a running app's screens for training (US9570050B2, US12360646B2). Adobe's screenshot-and-mouse-path patent (US7086032B2) expired in 2024.
 - **Learner classification and adaptive content:** machine learning that classifies learners and reorders content is Adobe US10911553B2 (to 2038); knowledge tracing with hints is Adobe US10943497B2.
+- **Video codecs:** since 2026-11-29 `coursecraft-video` decodes H.264 and HEVC and encodes H.264 and AAC with craft-libs' own code instead of the operating system's licensed codecs, as DeckCraft does. These codecs are covered by patent pools (Via LA for AVC and AAC; Access Advance and Via LA for HEVC). VP9 and AV1 are offered royalty-free. Check the pools' terms before a commercial distribution of the app.
 
 ## Style
 

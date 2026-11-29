@@ -1407,7 +1407,6 @@ pub(crate) mod tests {
     }
 
     /// One-slide course whose video spans the whole 3 s showcase clip.
-    #[cfg(target_os = "macos")]
     fn showcase_course() -> Course {
         let json = serde_json::json!({
             "schema_version": 1,
@@ -1436,7 +1435,6 @@ pub(crate) mod tests {
     /// Poll `playback` until a frame near `want_ms` arrives or `timeout`
     /// passes. Returns the frame, or `None` on timeout (the caller
     /// decides whether a missing audio device explains it).
-    #[cfg(target_os = "macos")]
     fn poll_frame_near(
         playback: &TimelinePlayback,
         want_ms: u64,
@@ -1460,7 +1458,6 @@ pub(crate) mod tests {
     /// Real decoder, real file: scrubbing must deliver frames whose
     /// presentation time matches the request, and different positions
     /// must give different pixels (the clip has a burnt-in timecode).
-    #[cfg(target_os = "macos")]
     #[test]
     fn real_decoder_scrubs_to_the_requested_frames() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -1477,9 +1474,8 @@ pub(crate) mod tests {
 
         // No scrub at all: selecting the slide arms the video at the
         // playhead (0) and a frame must appear on its own. Opening the
-        // file (and the first seek) is slow on a cold AVFoundation and
-        // happens on the worker thread, so allow a long poll; once the
-        // first seek has run, later seeks are fast.
+        // file and the first seek happen on the worker thread, so allow a
+        // generous poll for slow (debug) builds.
         let Some(_) = poll_frame_near(&playback, 0, std::time::Duration::from_secs(180)) else {
             assert!(
                 playback.backend.no_device(),

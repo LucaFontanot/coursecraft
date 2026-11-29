@@ -13,8 +13,6 @@ use crate::mp4::{ExportMedia, branch_slides, exceeds_max_total};
 use crate::pages::{ReviewOptions, review_pages};
 use crate::pdf::{encode_winansi, export_pdf, write_pdf};
 
-// Only the macOS encoder tests below use it.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 struct NoMedia;
 
 impl ExportMedia for NoMedia {
@@ -552,11 +550,10 @@ fn pdf_and_docx_export_succeed_at_all_aspect_presets_and_tiny() {
     }
 }
 
-#[cfg(target_os = "macos")]
 mod encoder {
     use super::{NoMedia, hello_course};
     use crate::mp4::{ExportError, Mp4Options, export_mp4};
-    use coursecraft_video_native::VideoFile;
+    use coursecraft_video::VideoFile;
 
     fn test_options() -> Mp4Options {
         Mp4Options {

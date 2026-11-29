@@ -110,7 +110,7 @@ Run `coursecraft-cli <command> --help` for every option. A `<course>` is a `cour
 | `commands` | List engine commands |
 | `manifest <course>` | Print the SCORM 1.2 `imsmanifest.xml` |
 | `publish <course> (-o <zip> \| --out-dir <dir>) [--player <dir>] [--standard <std>]` | Build a package (looks for `target/player-dist` if `--player` is omitted); `<std>` is `scorm12`, `scorm2004`, `cmi5`, `xapi`, `lti` or `web`. `-o` writes a zip file. `--out-dir` writes the unpacked files into a folder. You can give both. A `.ccraft` is published with its own media; a `course.json` or folder uses the `media/` folder beside it |
-| `export-mp4 <course> -o <file.mp4> [--width 1280] [--fps 30]` | Export a video for sharing (macOS and Windows). It prints a JSON report (`duration_ms`, `frames`, `skipped_questions`, `branch_slides`, `warnings`). It writes to a partial file first, so a failed or cancelled export never deletes an existing `<file.mp4>` |
+| `export-mp4 <course> -o <file.mp4> [--width 1280] [--fps 30]` | Export a video for sharing (H.264 and AAC in MP4, on every desktop platform). It prints a JSON report (`duration_ms`, `frames`, `skipped_questions`, `branch_slides`, `warnings`). It writes to a partial file first, so a failed or cancelled export never deletes an existing `<file.mp4>` |
 | `export-pdf <course> -o <file.pdf> [--layers] [--no-notes] [--no-text] [--width 1600]` | Export a PDF for review: one page per slide with its picture, notes and text |
 | `export-docx <course> -o <file.docx> [--layers] [--no-notes] [--no-text] [--width 1600]` | Export a Word document for review: one page per slide with its picture, notes and text |
 | `import-pptx <deck> -o <out>` | Import a PowerPoint file |

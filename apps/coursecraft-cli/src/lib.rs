@@ -207,7 +207,7 @@ enum Cmd {
         #[arg(short, long)]
         out: PathBuf,
     },
-    /// Export a course to an MP4 video (macOS and Windows).
+    /// Export a course to an MP4 video.
     #[command(name = "export-mp4")]
     ExportMp4 {
         /// Path to course.json or .ccraft archive.
@@ -1521,11 +1521,6 @@ fn run_export_mp4(
     width: u32,
     fps: u32,
 ) -> Res<(ExitCode, Option<String>)> {
-    if !cfg!(any(target_os = "macos", windows)) {
-        eprintln!("MP4 export needs macOS or Windows.");
-        return Ok((ExitCode::FAILURE, None));
-    }
-
     let loaded = load_project_any(&course)?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
@@ -1585,7 +1580,7 @@ fn run_export_mp4(
     _width: u32,
     _fps: u32,
 ) -> Res<(ExitCode, Option<String>)> {
-    eprintln!("MP4 export needs macOS or Windows.");
+    eprintln!("MP4 export needs the desktop app or CLI; the browser has no encoder.");
     Ok((ExitCode::FAILURE, None))
 }
 

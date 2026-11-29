@@ -10,7 +10,7 @@ use std::io::Write;
 use std::sync::Arc;
 
 use coursecraft_playback::sanitize_volume;
-use coursecraft_video_native::VideoFile;
+use coursecraft_video::VideoFile;
 
 use crate::mp4::ExportMedia;
 
@@ -229,8 +229,8 @@ fn decode_source(src: &str, media: &dyn ExportMedia) -> CachedAudio {
 
 /// A safe temp-file suffix taken from the source extension.
 ///
-/// Media Foundation picks its decoder partly from the extension, so the bytes
-/// keep the same suffix they arrived with. Anything odd falls back to `.media`.
+/// The audio decoder takes the extension as a hint for raw streams, so the
+/// bytes keep the same suffix they arrived with. Anything odd falls back to `.media`.
 pub(crate) fn temp_suffix(src: &str) -> String {
     let extension = std::path::Path::new(src)
         .extension()

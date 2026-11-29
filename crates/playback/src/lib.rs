@@ -64,7 +64,7 @@ pub trait VideoDecoder: Send {
 
 #[cfg(not(target_arch = "wasm32"))]
 struct RealDecoder {
-    file: coursecraft_video_native::VideoFile,
+    file: coursecraft_video::VideoFile,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -743,7 +743,7 @@ pub fn media_duration_ms(kind: MediaKind, src: &str, bytes: &[u8]) -> Option<u64
                 let (tx, rx) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
                     let ms = write_video_bytes(&bytes)
-                        .and_then(|path| coursecraft_video_native::VideoFile::open(&path).ok())
+                        .and_then(|path| coursecraft_video::VideoFile::open(&path).ok())
                         .map(|file| file.duration_ms())
                         .filter(|ms| *ms > 0);
                     let _ = tx.send(ms);
@@ -1289,8 +1289,8 @@ impl RodioBackend {
             return false;
         }
         // `write_video_bytes` and `VideoFile::open` run on the worker thread,
-        // never here: writing up to 200 MiB and AVFoundation/Media Foundation
-        // first-use init must not block the UI thread.
+        // never here: writing up to 200 MiB and reading the file's tables
+        // must not block the UI thread.
         let (cmd_tx, cmd_rx) = std::sync::mpsc::channel::<WorkerCmd>();
         let shared = Arc::new(std::sync::Mutex::new(WorkerState {
             decoding: true,
@@ -1307,7 +1307,7 @@ impl RodioBackend {
                 }
                 return;
             };
-            let Ok(file) = coursecraft_video_native::VideoFile::open(&path) else {
+            let Ok(file) = coursecraft_video::VideoFile::open(&path) else {
                 if let Ok(mut state) = shared_thread.lock() {
                     state.failed = true;
                     state.decoding = false;
@@ -1321,8 +1321,7 @@ impl RodioBackend {
                 let audio_shared = Arc::clone(&shared_thread);
                 let audio_path = path.clone();
                 std::thread::spawn(move || {
-                    let Ok(Some(pcm)) =
-                        coursecraft_video_native::VideoFile::decode_audio(&audio_path)
+                    let Ok(Some(pcm)) = coursecraft_video::VideoFile::decode_audio(&audio_path)
                     else {
                         return;
                     };

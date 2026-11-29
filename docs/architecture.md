@@ -7,7 +7,7 @@ CourseCraft follows the conventions of the ArtCraft Crafting Apps (PhotoCraft, V
 1. **Rust only.** The desktop editor will be egui/eframe on wgpu. The player and web editor are the same Rust compiled to WebAssembly. No Tauri, Electron or webview shells. The single exception will be the few lines of JavaScript glue wasm-bindgen generates for the LMS bridge. SCORM's API object lives in JavaScript, so this can't be avoided.
 2. **One runtime.** `coursecraft-logic` is the player. The editor preview, the CLI `simulate` command and published LMS packages all run it, so preview equals published.
 3. **Everything is a command.** Edits go through `coursecraft-engine` by command id, and the UI, CLI, control channel and MCP all dispatch the same way. Commands are atomic, undoable, and refuse to break a valid course.
-4. **Never crash.** Non-test code has no `unwrap`, `expect`, `panic!` or `unsafe` (one exception: `coursecraft-video-native` needs `unsafe` to call the OS video frameworks; it exposes only safe functions). Hostile files and params produce errors. The runtime turns run-time surprises into `warning` effects and keeps the learner moving.
+4. **Never crash.** Non-test code has no `unwrap`, `expect`, `panic!` or `unsafe`. Hostile files and params produce errors. The runtime turns run-time surprises into `warning` effects and keeps the learner moving.
 5. **Clean-room.** We match what established authoring tools can do. The look, code and assets are our own; we never use another product's code, assets or player files.
 
 ## Layers
@@ -18,8 +18,8 @@ A crate may depend only on lower layers. `cargo xtask layers` enforces this.
 |---|---|---|
 | L0 | `coursecraft-scorm` | SCORM manifest + vocabulary. **Standalone**: depends on no workspace crate, so it can be published |
 | L1 | `coursecraft-course` | Document model + validation (pure data) |
-| L1 | `coursecraft-video-native` | Video decoding through AVFoundation and Media Foundation. Desktop only, and the one crate allowed `unsafe` |
-| L2 | `coursecraft-logic`, `coursecraft-media`, `coursecraft-playback` | Player runtime; image decoding (capped, safe); audio and video playback backends. `coursecraft-media` is **standalone**; `coursecraft-playback` depends only on `coursecraft-video-native` |
+| L1 | `coursecraft-video` | Video in pure Rust, the same on every platform: MP4/MOV and WebM/MKV demuxing and H.264, HEVC, VP9 and AV1 decoding to RGBA, audio tracks to PCM, and H.264/AAC MP4 writing for the video export. Built on craft-libs (`craft-media`, `craft-video`, `craft-audio`), as DeckCraft is; no OS media framework |
+| L2 | `coursecraft-logic`, `coursecraft-media`, `coursecraft-playback` | Player runtime; image decoding (capped, safe); audio and video playback backends. `coursecraft-media` is **standalone**; `coursecraft-playback` depends only on `coursecraft-video` |
 | L3 | `coursecraft-render`, `coursecraft-ai`, `coursecraft-format`, `coursecraft-pptx` | Slide compositor & design system (tokens, themes, `render_ui`); OpenAI-compatible AI request/response types (pure, no network); `.ccraft` project zip; PPTX import |
 | L4 | `coursecraft-lms`, `coursecraft-publish` | LMS bridge logic (effects → `cmi`, resume); SCORM packaging |
 | L4 | `coursecraft-lti` | LTI 1.3 protocol: OIDC login, `id_token` validation, tool JWKS, client assertion and AGS scores (pure, no network) |

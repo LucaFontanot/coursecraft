@@ -16,8 +16,8 @@ use coursecraft_render::{
     MAX_RENDER_WIDTH, MIN_RENDER_WIDTH, MediaFetch, MediaSource, find_media_target,
     render_player_rgba,
 };
-use coursecraft_video_native::VideoFile;
-use coursecraft_video_native::mp4::{AudioSettings, Mp4Settings, Mp4Writer};
+use coursecraft_video::VideoFile;
+use coursecraft_video::mp4::{AudioSettings, Mp4Settings, Mp4Writer};
 
 use crate::audio_mix::{AudioMixer, SAMPLE_RATE};
 
@@ -215,7 +215,7 @@ pub(crate) fn even_rows(image: &coursecraft_render::RgbaImage) -> &[u8] {
     image.pixels.get(..len).unwrap_or(&image.pixels)
 }
 
-fn encoder(error: coursecraft_video_native::VideoError) -> ExportError {
+fn encoder(error: coursecraft_video::VideoError) -> ExportError {
     ExportError::Encoder(error.to_string())
 }
 

@@ -18,9 +18,10 @@ CourseCraft reuses open-source libraries, forks and widget code from the ArtCraf
 
 | Component | Author | Source | License |
 |---|---|---|---|
-| `craft-ui`, `craft-i18n`, `craft-update`, `craft-metafile`, `craft-opc`, `craft-xml`, `craft-drawingml` | ArtCraft Team and the `craft-libs` contributors | https://github.com/storytold/craft-libs | MIT OR Apache-2.0 |
+| `craft-ui`, `craft-i18n`, `craft-update`, `craft-metafile`, `craft-opc`, `craft-xml`, `craft-drawingml`, `craft-media`, `craft-video`, `craft-audio` | ArtCraft Team and the `craft-libs` contributors | https://github.com/storytold/craft-libs | MIT OR Apache-2.0 |
 | Craft `egui` fork (`egui`, `eframe`, `epaint`, `emath`, `ecolor`, `egui-winit`, `egui-wgpu`, `epaint_default_fonts`) | Emil Ernerfeldt and the ArtCraft / `egui` contributors | https://github.com/storytold/egui | MIT OR Apache-2.0 |
 | Craft `winit` fork (`winit`) | The `winit` contributors and the ArtCraft contributors | https://github.com/storytold/winit | Apache-2.0 |
 | Ribbon widget patterns (`crates/ui-egui/src/ribbon/widgets.rs`) | ArtCraft Team (DeckCraft, commit `7fbdc085`) | https://github.com/storytold/deckcraft | MIT OR Apache-2.0 |
+| Video decoder wrappers and Y'CbCr conversion (`crates/video/src/decode.rs`, `crates/video/src/yuv.rs`), adapted from `deckcraft-media` | ArtCraft Team (DeckCraft) | https://github.com/storytold/deckcraft | MIT OR Apache-2.0 |
 
 Other Rust crates are listed in `Cargo.lock`, under their own licenses.

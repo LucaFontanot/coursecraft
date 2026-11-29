@@ -1,5 +1,7 @@
 # M15 Publishing
 
+> **Superseded (2026-11-29):** `coursecraft-video-native` and its OS decoders and encoders were replaced by `coursecraft-video`, which decodes and encodes in pure Rust through craft-libs on every platform (Linux included). See `docs/architecture.md`. The rest of this plan is kept as history.
+
 Goal: get a course out of CourseCraft in the shapes people ask for besides an LMS package: a video for sharing, a document a reviewer can mark up, and a launch from an LTI 1.3 platform. A new L4 crate, `coursecraft-export`, holds the MP4, PDF and Word writers; it builds for wasm with the MP4 part compiled out. The CLI and the editor both call it. Encoding goes through the operating system, as decoding already does: AVFoundation's `AVAssetWriter` on the Mac and Media Foundation's sink writer on Windows, in `coursecraft-video-native`, so no ffmpeg is bundled and the app stays one binary.
 
 ## Step 1: Export as MP4
