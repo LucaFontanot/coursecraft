@@ -578,6 +578,15 @@ fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
             });
         }
     }
+    for resource in &course.resources {
+        if !resource.title.is_empty() {
+            units.push(ExportUnit {
+                id: format!("resource/{}/title", resource.id),
+                text: &resource.title,
+                runs: None,
+            });
+        }
+    }
     for (key, _) in CHROME_STRINGS {
         let text = course.chrome_string(key);
         if !text.is_empty() {
@@ -987,6 +996,7 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
     let mut unit: Option<UnitBuilder> = None;
     let mut units = Vec::new();
     let mut g_stack: Vec<Option<usize>> = Vec::new();
+    let mut alt_trans_depth = 0usize;
 
     loop {
         let event = reader
@@ -1029,14 +1039,15 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
                         }
                         unit = Some(UnitBuilder::new(id));
                     }
-                    "source" => section = Section::Source,
-                    "target" => {
+                    "alt-trans" => alt_trans_depth = alt_trans_depth.saturating_add(1),
+                    "source" if alt_trans_depth == 0 => section = Section::Source,
+                    "target" if alt_trans_depth == 0 => {
                         section = Section::Target;
                         if let Some(unit) = &mut unit {
                             unit.target.get_or_insert_with(ParsedText::default);
                         }
                     }
-                    "g" => {
+                    "g" if alt_trans_depth == 0 => {
                         let id = attribute(&reader, &start, "id")?;
                         g_stack.push(id.as_deref().and_then(run_index));
                     }
@@ -1068,8 +1079,9 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
             Event::End(end) => {
                 let name = local_name(end.name().into_inner());
                 match name {
-                    "source" | "target" => section = Section::None,
-                    "g" => {
+                    "alt-trans" => alt_trans_depth = alt_trans_depth.saturating_sub(1),
+                    "source" | "target" if alt_trans_depth == 0 => section = Section::None,
+                    "g" if alt_trans_depth == 0 => {
                         let _ = g_stack.pop();
                     }
                     "trans-unit" => {
@@ -1338,6 +1350,15 @@ fn current_text(course: &Course, id: &str) -> Option<String> {
         }
         return None;
     }
+    if let Some(rest) = id.strip_prefix("resource/")
+        && let Some(resource_id) = rest.strip_suffix("/title")
+    {
+        return course
+            .resources
+            .iter()
+            .find(|resource| resource.id == resource_id)
+            .map(|resource| resource.title.clone());
+    }
     if let Some(rest) = id.strip_prefix("master/") {
         let (master_id, field) = rest.split_once('/')?;
         let master = course
@@ -1585,6 +1606,19 @@ fn set_text(course: &mut Course, id: &str, target: &ParsedText) -> bool {
             return true;
         }
         return false;
+    }
+    if let Some(rest) = id.strip_prefix("resource/")
+        && let Some(resource_id) = rest.strip_suffix("/title")
+    {
+        let Some(resource) = course
+            .resources
+            .iter_mut()
+            .find(|resource| resource.id == resource_id)
+        else {
+            return false;
+        };
+        resource.title = target.text();
+        return true;
     }
     if let Some(rest) = id.strip_prefix("master/") {
         let Some((master_id, field)) = rest.split_once('/') else {
@@ -2045,16 +2079,9 @@ fn percent_placeholders(text: &str) -> Vec<String> {
             i = i.saturating_add(2);
             continue;
         }
-        let end = bytes
-            .get(i.saturating_add(1)..)
-            .and_then(|rest| rest.iter().position(|&b| b == b'%'))
-            .map(|offset| i.saturating_add(1).saturating_add(offset));
-        let Some(end) = end else { break };
-        let name = text.get(i.saturating_add(1)..end).unwrap_or_default();
-        let plausible = !name.is_empty() && name.len() <= 128 && name.trim() == name;
-        if plausible {
+        if let Some((name, next)) = coursecraft_course::parse_variable_reference_at(text, i) {
             list.push(name.to_owned());
-            i = end.saturating_add(1);
+            i = next;
         } else {
             i = i.saturating_add(1);
         }

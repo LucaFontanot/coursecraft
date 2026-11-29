@@ -1052,3 +1052,88 @@ fn a_percent_sign_before_a_placeholder_does_not_hide_it() {
     let (_, report) = apply_xliff(&course, &doc);
     assert!(report.placeholder_mismatch.is_empty());
 }
+
+#[test]
+fn m53_b31_xliff_allows_adjacent_percentages_like_comma_or_endash() {
+    for (src, tgt) in [
+        ("50%, 85%", "50 %, 85 %"),
+        ("60%–85%", "60 %–85 %"),
+        ("60%/85%", "60 % / 85 %"),
+    ] {
+        let (course, doc) = placeholder_doc(src, tgt);
+        let (_, report) = apply_xliff(&course, &doc);
+        assert!(
+            report.placeholder_mismatch.is_empty(),
+            "unexpected mismatch for {src:?} -> {tgt:?}"
+        );
+    }
+
+    let (course, doc) = placeholder_doc("100% of %name%", "100% de nada");
+    let (_, report) = apply_xliff(&course, &doc);
+    assert_eq!(report.placeholder_mismatch, vec!["course/title"]);
+
+    let (course, doc) = placeholder_doc("100% of %name%", "100% de %name%");
+    let (_, report) = apply_xliff(&course, &doc);
+    assert!(report.placeholder_mismatch.is_empty());
+}
+
+#[test]
+fn m53_b32_xliff_ignores_alt_trans_source_and_target() {
+    let xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="course" source-language="en" target-language="fr" datatype="plaintext">
+    <body>
+      <trans-unit id="course/title">
+        <source>Hello</source>
+        <target>Bonjour</target>
+        <alt-trans match-quality="80">
+          <source>fuzzy <g id="r0">source</g></source>
+          <target>fuzzy <g id="r0">suggestion</g></target>
+        </alt-trans>
+        <alt-trans />
+      </trans-unit>
+    </body>
+  </file>
+</xliff>"#;
+    let doc = parse_xliff(xml.as_bytes()).expect("parse xliff with alt-trans");
+    assert_eq!(doc.units.len(), 1);
+    assert_eq!(doc.units[0].source.text(), "Hello");
+    assert_eq!(
+        doc.units[0].target.as_ref().map(ParsedText::text),
+        Some("Bonjour".to_owned())
+    );
+}
+
+#[test]
+fn m53_b51_xliff_roundtrips_resource_titles() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "resources",
+        "title": "Resources Course",
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide",
+                "objects": []
+            }]
+        }],
+        "resources": [{
+            "id": "res1",
+            "title": "CourseCraft Handbook",
+            "target": { "kind": "url", "url": "https://example.com/handbook" }
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("valid resource course");
+    let doc = export_doc(&course, "fr");
+    assert!(doc.units.iter().any(|u| u.id == "resource/res1/title"));
+
+    let translated_doc = pseudo_doc(&doc);
+    let (translated, report) = apply_xliff(&course, &translated_doc);
+    assert_eq!(report.applied, doc.units.len());
+    assert_eq!(
+        translated.resources[0].title,
+        "[xx]CourseCraft Handbook[/xx]"
+    );
+}

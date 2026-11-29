@@ -346,10 +346,15 @@ fn percent_multiset(text: &str) -> BTreeMap<String, usize> {
         if let Some(name) = text.get(i.saturating_add(1)..end)
             && !name.is_empty()
             && name.len() <= 128
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
         {
             *found.entry(name.to_string()).or_insert(0) += 1;
+            i = end.saturating_add(1);
+        } else {
+            i = i.saturating_add(1);
         }
-        i = end.saturating_add(1);
     }
     found
 }
@@ -581,6 +586,42 @@ mod tests {
         );
         assert!(matches!(
             parsed.units[0].outcome,
+            TranslationOutcome::Rejected(_)
+        ));
+    }
+
+    #[test]
+    fn m53_b31_translate_prompt_allows_percentage_ranges_and_keeps_real_vars() {
+        let batch = vec![
+            unit("a", "Score 60% to 85% to pass"),
+            unit("b", "100% of %name%"),
+            unit("c", "Score %Results.ScorePercent%"),
+        ];
+        let ok = parse_translations(
+            &answer(&[
+                ("a", "Note de 60 % à 85 % pour réussir"),
+                ("b", "100 % de %name%"),
+                ("c", "Note %Results.ScorePercent%"),
+            ]),
+            &batch,
+        );
+        assert_eq!(ok.translated(), 3);
+
+        let missing_var = parse_translations(
+            &answer(&[
+                ("a", "Note de 60 % à 85 % pour réussir"),
+                ("b", "100 % de nada"),
+                ("c", "Note 100%"),
+            ]),
+            &batch,
+        );
+        assert_eq!(missing_var.translated(), 1);
+        assert!(matches!(
+            missing_var.units[1].outcome,
+            TranslationOutcome::Rejected(_)
+        ));
+        assert!(matches!(
+            missing_var.units[2].outcome,
             TranslationOutcome::Rejected(_)
         ));
     }
