@@ -8,6 +8,8 @@ publish = false
 [dependencies]
 coursecraft-strict-lms.workspace = true
 serde_json.workspace = true
+kurbo.workspace = true
+roxmltree = "0.21"
 
 [lints]
 workspace = true

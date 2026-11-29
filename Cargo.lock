@@ -986,6 +986,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "coursecraft-icons"
+version = "0.7.0"
+
+[[package]]
 name = "coursecraft-lms"
 version = "0.7.0"
 dependencies = [
@@ -5934,6 +5938,8 @@ name = "xtask"
 version = "0.7.0"
 dependencies = [
  "coursecraft-strict-lms",
+ "kurbo",
+ "roxmltree",
  "serde_json",
 ]
 

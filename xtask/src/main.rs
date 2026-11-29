@@ -9,10 +9,12 @@
 //! `target/hello-course.zip`; also publishes the showcase as SCORM 2004 to
 //! `target/mock-lms/scorm2004/` and `target/showcase-2004.zip`), `perf` (run
 //! the ignored timing tests in release and write `target/perf/report.md`) and
-//! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline).
+//! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline)
+//! and `icons` (regenerate the bundled Material icon data, see `icons.rs`).
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod icons;
 mod mock_ai;
 mod mock_lrs;
 
@@ -29,6 +31,7 @@ const LAYERS: &[(&str, u8, bool)] = &[
     // (name, layer, standalone)
     ("scorm", 0, true),
     ("spell", 0, true),
+    ("icons", 0, true),
     ("xapi", 0, true),
     ("course", 1, false),
     ("strict-lms", 1, false),
@@ -131,6 +134,7 @@ fn cargo(args: &[&str]) -> bool {
 /// Crates that must keep building for the browser.
 const WASM_CRATES: &[&str] = &[
     "coursecraft-scorm",
+    "coursecraft-icons",
     "coursecraft-strict-lms",
     "coursecraft-course",
     "coursecraft-logic",
@@ -860,6 +864,21 @@ fn main() -> ExitCode {
                 false
             }
         },
+        "icons" => match std::env::args().nth(2) {
+            Some(checkout) => {
+                let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .parent()
+                    .unwrap_or(Path::new("."));
+                icons::generate(Path::new(&checkout), workspace)
+                    .map(|summary| print!("{summary}"))
+                    .map_err(|e| eprintln!("icons: {e}"))
+                    .is_ok()
+            }
+            None => {
+                eprintln!("usage: cargo xtask icons <material-design-icons checkout>");
+                false
+            }
+        },
         "ci" => {
             cargo(&["fmt", "--all", "--check"])
                 && cargo(&[
@@ -876,7 +895,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai>"
+                "usage: cargo xtask <layers|wasm|ci|icons|dep-src|build-player|package-example|perf|mock-lrs|mock-ai>"
             );
             false
         }
