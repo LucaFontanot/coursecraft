@@ -5,6 +5,10 @@ What changed in each release, newest first. Versions follow [semantic versioning
 ## Unreleased
 
 **Editor**
+- Added Course Autopilot (**Test course** in the Publish dialog, `coursecraft-cli prove`, and MCP `prove`) to automatically verify pass, fail, resume, and question-bank draws against the selected LMS standard, showing peak resume-data size, LMS rule issues, manual-test notes, and clickable links to any stuck slide.
+- Added a hidden-by-default "LMS" test panel (`F6`) in Preview to watch live completion, result, score, location, resume-data size, reported answers, LMS rule problems, and raw calls across SCORM 1.2, SCORM 2004, cmi5, and xAPI, with a **Close and reopen** resume check.
+- Added Logic Guard warnings in Check Course and Publish pre-flight, with safe one-click undoable fixes for trigger order, hidden layers, and blocked base-slide clicks.
+- Added a hidden-by-default "Why?" panel (`F4`) in Preview that explains in plain words why each click or input ran or skipped triggers, with clickable links back to the trigger in the editor while keeping Preview open.
 - Added live hover previews on the slide for Themes, Theme fonts, Text styles, Slide layouts, and Transitions (with a 150 ms settle delay, reduced-motion / Lite profile support, and a "Preview choices on hover" setting in Preferences).
 - Added Command Search (`Ctrl+K` / `Cmd+K` and a Search button on the ribbon tab strip) to quickly find and run actions, jump to slides, select objects on the current slide, open panels, or toggle view settings, with recently used actions persisted in preferences and listed in Keyboard Shortcuts.
 - Single-object resize dragging now snaps only the moving edge(s) without drifting the fixed anchor edge, and locked objects show a high-contrast white lock icon on their selection badge.
