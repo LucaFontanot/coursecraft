@@ -277,6 +277,8 @@ mod m50_quiz_publish_tests;
 #[cfg(test)]
 mod m50_triggers_states_tests;
 #[cfg(test)]
+mod m51_autopilot_ui_tests;
+#[cfg(test)]
 mod m51_lms_panel_tests;
 #[cfg(test)]
 mod m51_logic_guard_ui_tests;
@@ -1541,6 +1543,8 @@ pub struct Editor {
     pub system_font_provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
     /// Recently executed Command Search action ids (most recent first).
     recent_commands: Vec<String>,
+    /// Active background Course Autopilot job (non-Clone so `PublishState` stays `Clone + PartialEq`).
+    pub(crate) autopilot_job: Option<publish::AutopilotJob>,
 }
 
 /// Text tone of a [`quiet_button`].
@@ -1917,6 +1921,7 @@ impl Editor {
             spell_version: 0,
             system_font_provider: None,
             recent_commands: Vec::new(),
+            autopilot_job: None,
         };
         editor.sync_perf_profile(None);
         editor.check_revision();
@@ -2375,6 +2380,7 @@ impl Editor {
         self.ui.publish.open = false;
         self.ui.publish.phase = PublishPhase::Idle;
         self.ui.publish.status = None;
+        publish::clear_autopilot_results(self);
         self.ui.show_export_video = false;
         self.ui.export_job = None;
         self.ui.export_status = None;
@@ -4899,6 +4905,14 @@ impl Editor {
     pub fn check_revision(&mut self) {
         if self.session.revision != self.ui.last_seen_revision {
             self.ui.last_seen_revision = self.session.revision;
+            if self
+                .ui
+                .publish
+                .autopilot_revision
+                .is_some_and(|rev| rev != self.session.revision)
+            {
+                publish::clear_autopilot_results(self);
+            }
             let reselect_restored = std::mem::take(&mut self.ui.pending_undo_redo);
             self.selection.repair_with_prev_ex(
                 &self.session.course,

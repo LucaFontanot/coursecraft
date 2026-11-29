@@ -1,13 +1,106 @@
 //! The Publish dialog: standard picker, pre-flight checks and publish results.
 
 use crate::dialog::Dialog;
-use coursecraft_course::LmsStatus;
+use coursecraft_course::{Course, LmsStatus};
+use coursecraft_engine::autopilot::{AutopilotOptions, AutopilotReport, AutopilotRunner};
+use coursecraft_engine::pretend_lms::LmsTestStandard;
 use coursecraft_render::{
     CONTROL_PRIMARY, RADIUS_MD, SIZE_BODY, SPACE_MD, SPACE_SM, palette, small,
 };
 use egui::{Color32, RichText};
 
 use crate::{Editor, EditorRequest};
+
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::mpsc::{Receiver, TryRecvError};
+
+/// Active Course Autopilot runner handle held on [`Editor`] so [`PublishState`]
+/// stays `Clone + PartialEq`.
+pub(crate) struct AutopilotJob {
+    #[cfg(not(target_arch = "wasm32"))]
+    rx: Receiver<Result<AutopilotReport, String>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    cancel: Arc<AtomicBool>,
+    #[cfg(target_arch = "wasm32")]
+    runner: Option<AutopilotRunner>,
+    #[cfg(target_arch = "wasm32")]
+    init_error: Option<String>,
+}
+
+impl AutopilotJob {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn start(course: Course, opts: AutopilotOptions) -> Self {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let cancel_thread = Arc::clone(&cancel);
+        std::thread::spawn(move || {
+            let result = (|| -> Result<AutopilotReport, String> {
+                let mut runner = AutopilotRunner::new(course, opts)?;
+                while !cancel_thread.load(Ordering::Relaxed) {
+                    if runner.step_chunk(50) {
+                        return Ok(runner.into_report());
+                    }
+                }
+                Err(tl!("Course test cancelled.").to_owned())
+            })();
+            let _ = tx.send(result);
+        });
+        Self { rx, cancel }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn start(course: Course, opts: AutopilotOptions) -> Self {
+        match AutopilotRunner::new(course, opts) {
+            Ok(runner) => Self {
+                runner: Some(runner),
+                init_error: None,
+            },
+            Err(err) => Self {
+                runner: None,
+                init_error: Some(err),
+            },
+        }
+    }
+
+    pub(crate) fn poll(&mut self) -> Option<Result<AutopilotReport, String>> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            match self.rx.try_recv() {
+                Ok(res) => Some(res),
+                Err(TryRecvError::Empty) => None,
+                Err(TryRecvError::Disconnected) => {
+                    Some(Err(tl!("Course test stopped unexpectedly.").to_owned()))
+                }
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            if let Some(err) = self.init_error.take() {
+                return Some(Err(err));
+            }
+            let runner = self.runner.as_mut()?;
+            if runner.step_chunk(50) {
+                let finished = self.runner.take()?;
+                return Some(Ok(finished.into_report()));
+            }
+            None
+        }
+    }
+
+    pub(crate) fn cancel(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.cancel.store(true, Ordering::Relaxed);
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.runner = None;
+            self.init_error = None;
+        }
+    }
+}
 
 /// The package standards an author can pick, without pulling the
 /// publishing crate into the UI layer.
@@ -153,6 +246,16 @@ pub struct PublishState {
     pub font_warnings: Vec<String>,
     /// Auto-embedded font faces offered to be saved into the project (undoable).
     pub pending_save_fonts: Vec<(coursecraft_course::FontFace, std::sync::Arc<[u8]>)>,
+    /// Latest Course Autopilot report for the current course revision and standard.
+    pub autopilot_report: Option<AutopilotReport>,
+    /// Error message if Course Autopilot could not start or finish.
+    pub autopilot_error: Option<String>,
+    /// Course revision the current Autopilot report/job belongs to.
+    pub autopilot_revision: Option<u64>,
+    /// LMS standard the current Autopilot report/job ran against.
+    pub autopilot_standard: Option<LmsTestStandard>,
+    /// True while a Course Autopilot run is in progress.
+    pub autopilot_running: bool,
 }
 
 impl Editor {
@@ -247,6 +350,8 @@ pub fn show_publish_dialog(
     if !editor.ui.publish.open {
         return;
     }
+
+    sync_autopilot(editor, ctx);
 
     let busy = matches!(editor.ui.publish.phase, PublishPhase::Busy);
     let success = matches!(editor.ui.publish.phase, PublishPhase::Success { .. });
@@ -397,6 +502,8 @@ pub fn show_publish_dialog(
                 ui.add_space(SPACE_SM);
                 ui.label(small(status.clone()).color(p.danger));
             }
+
+            show_autopilot_section(editor, ui, ctx, validation_errors, busy);
         });
 
         // The action buttons stay put below the scrolling body.
@@ -680,4 +787,174 @@ fn publish_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
         .corner_radius(RADIUS_MD as u8)
         .min_size(egui::vec2(0.0, CONTROL_PRIMARY));
     ui.add(button)
+}
+
+/// Clear any active Course Autopilot job and cached results.
+pub(crate) fn clear_autopilot_results(editor: &mut Editor) {
+    if let Some(mut job) = editor.autopilot_job.take() {
+        job.cancel();
+    }
+    editor.ui.publish.autopilot_running = false;
+    editor.ui.publish.autopilot_report = None;
+    editor.ui.publish.autopilot_error = None;
+    editor.ui.publish.autopilot_revision = None;
+    editor.ui.publish.autopilot_standard = None;
+}
+
+fn sync_autopilot(editor: &mut Editor, ctx: &egui::Context) {
+    let current_standard =
+        LmsTestStandard::from_publish_stem(editor.ui.publish.standard.file_stem());
+    let revision_stale = editor
+        .ui
+        .publish
+        .autopilot_revision
+        .is_some_and(|rev| rev != editor.session.revision);
+    let standard_stale = editor
+        .ui
+        .publish
+        .autopilot_standard
+        .is_some_and(|std| std != current_standard);
+    if revision_stale || standard_stale {
+        clear_autopilot_results(editor);
+    }
+
+    if let Some(job) = editor.autopilot_job.as_mut() {
+        if let Some(result) = job.poll() {
+            editor.autopilot_job = None;
+            editor.ui.publish.autopilot_running = false;
+            match result {
+                Ok(report) => {
+                    editor.ui.publish.autopilot_report = Some(report);
+                    editor.ui.publish.autopilot_error = None;
+                }
+                Err(err) => {
+                    editor.ui.publish.autopilot_report = None;
+                    editor.ui.publish.autopilot_error = Some(err);
+                }
+            }
+        } else {
+            #[cfg(not(target_arch = "wasm32"))]
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            #[cfg(target_arch = "wasm32")]
+            ctx.request_repaint();
+        }
+    }
+}
+
+fn show_autopilot_section(
+    editor: &mut Editor,
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    validation_errors: usize,
+    busy: bool,
+) {
+    let p = palette(ui.ctx());
+    ui.add_space(SPACE_SM);
+    ui.separator();
+    ui.add_space(SPACE_SM);
+
+    if validation_errors > 0 {
+        ui.add_enabled(false, egui::Button::new(tl!("Test course")))
+            .on_disabled_hover_text(tl!("Fix validation problems before testing"));
+    } else if editor.ui.publish.autopilot_running {
+        ui.horizontal(|ui| {
+            ui.add(egui::Spinner::new());
+            ui.label(tl!("Testing course…"));
+            if ui.button(tl!("Cancel")).clicked() {
+                if let Some(mut job) = editor.autopilot_job.take() {
+                    job.cancel();
+                }
+                editor.ui.publish.autopilot_running = false;
+            }
+        });
+    } else if ui
+        .add_enabled(!busy, egui::Button::new(tl!("Test course")))
+        .on_disabled_hover_text(tl!("Wait for publishing to finish"))
+        .clicked()
+    {
+        let standard = LmsTestStandard::from_publish_stem(editor.ui.publish.standard.file_stem());
+        let opts = AutopilotOptions {
+            standard,
+            ..AutopilotOptions::default()
+        };
+        editor.ui.publish.autopilot_report = None;
+        editor.ui.publish.autopilot_error = None;
+        editor.ui.publish.autopilot_revision = Some(editor.session.revision);
+        editor.ui.publish.autopilot_standard = Some(standard);
+        editor.ui.publish.autopilot_running = true;
+        editor.autopilot_job = Some(AutopilotJob::start(editor.session.course.clone(), opts));
+        ctx.request_repaint();
+    }
+
+    if let Some(ref err) = editor.ui.publish.autopilot_error {
+        ui.add_space(SPACE_SM);
+        ui.label(small(err.clone()).color(p.danger));
+    }
+
+    if let Some(report) = editor.ui.publish.autopilot_report.clone() {
+        show_autopilot_report(editor, ui, &report);
+    }
+}
+
+fn show_autopilot_report(editor: &mut Editor, ui: &mut egui::Ui, report: &AutopilotReport) {
+    let p = palette(ui.ctx());
+    ui.add_space(SPACE_SM);
+    let summary_color = if report.passed { p.text } else { p.danger };
+    ui.label(small(report.plain_summary()).color(summary_color));
+
+    let peak = report.peak_suspend_bytes.to_string();
+    let limit = report.suspend_limit.to_string();
+    let suspend_line = crate::i18n::translate_with(
+        "Peak resume data: {peak} / {limit} chars",
+        &[("peak", &peak), ("limit", &limit)],
+    );
+    let suspend_color = if report.suspend_overflow {
+        p.danger
+    } else {
+        p.text_secondary
+    };
+    ui.label(small(suspend_line).color(suspend_color));
+
+    for v in report.lms_violations.iter().take(5) {
+        let line = crate::i18n::translate_with(
+            "{element} — {message}",
+            &[("element", &v.element), ("message", &v.message)],
+        );
+        ui.label(small(line).color(p.danger));
+    }
+    if report.lms_violations.len() > 5 {
+        let extra = (report.lms_violations.len() - 5).to_string();
+        ui.label(
+            small(crate::i18n::translate_with(
+                "+ {count} more LMS problem(s)",
+                &[("count", &extra)],
+            ))
+            .color(p.danger),
+        );
+    }
+
+    for stuck in &report.stuck_slides {
+        let label = crate::i18n::translate_with(
+            "Go to slide \"{title}\" — {reason}",
+            &[("title", &stuck.slide_title), ("reason", &stuck.reason)],
+        );
+        if ui.button(label).clicked() {
+            crate::doc_tabs::open_slide(editor, &stuck.slide_id);
+            crate::doc_tabs::sync(editor);
+        }
+    }
+
+    for note in &report.manual_tests {
+        let text = match note.slide_title.as_deref() {
+            Some(title) => crate::i18n::translate_with(
+                "{title}: {reason} — needs a manual test",
+                &[("title", title), ("reason", &note.reason)],
+            ),
+            None => crate::i18n::translate_with(
+                "{reason} — needs a manual test",
+                &[("reason", &note.reason)],
+            ),
+        };
+        ui.label(small(text).color(p.text_secondary));
+    }
 }
