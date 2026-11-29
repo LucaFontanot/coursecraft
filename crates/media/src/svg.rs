@@ -151,16 +151,46 @@ fn text_chars(bytes: &[u8]) -> Result<usize, MediaError> {
         },
         other => MediaError::Corrupt(format!("invalid SVG: {other}")),
     })?;
-    let ids: HashMap<&str, roxmltree::Node<'_, '_>> = doc
-        .descendants()
-        .filter_map(|n| n.attribute("id").map(|id| (id, n)))
-        .collect();
+    // `tref` copies another element's text in ways this count does not follow.
+    if doc.descendants().any(|n| n.has_tag_name("tref")) {
+        return Ok(MAX_SVG_TEXT_CHARS.saturating_add(1));
+    }
+    // No text, nothing to shape.
+    if !doc.descendants().any(|n| n.has_tag_name("text")) {
+        return Ok(0);
+    }
+    // The first element with an id wins, as usvg looks it up.
+    let mut ids: HashMap<&str, roxmltree::Node<'_, '_>> = HashMap::new();
+    for n in doc.descendants() {
+        if let Some(id) = n.attribute("id") {
+            ids.entry(id).or_insert(n);
+        }
+    }
     let mut counter = TextCounter {
         ids,
         done: HashMap::new(),
         busy: HashSet::new(),
+        has_text: doc.descendants().any(|n| n.has_tag_name("text")),
+        exceeded: false,
     };
-    Ok(counter.count(doc.root(), false))
+    let total = counter.count(doc.root(), false, 0);
+    Ok(if counter.exceeded {
+        MAX_SVG_TEXT_CHARS.saturating_add(1)
+    } else {
+        total
+    })
+}
+
+/// Deepest nesting the count follows, child elements and `<use>` hops alike.
+const MAX_TEXT_COUNT_DEPTH: usize = 256;
+
+/// The id a `href` names, read as usvg reads it: surrounding whitespace
+/// trimmed, then `#`, then the id up to the first whitespace.
+fn href_id(href: &str) -> Option<&str> {
+    let id = href.trim().strip_prefix('#')?;
+    id.split(char::is_whitespace)
+        .next()
+        .filter(|id| !id.is_empty())
 }
 
 /// [`text_chars`]'s walk: per element (and whether it sits in a `<text>`), the
@@ -170,10 +200,22 @@ struct TextCounter<'a, 'input> {
     ids: HashMap<&'a str, roxmltree::Node<'a, 'input>>,
     done: HashMap<(roxmltree::NodeId, bool), usize>,
     busy: HashSet<(roxmltree::NodeId, bool)>,
+    /// Whether the document has any `<text>`.
+    has_text: bool,
+    /// Set when the walk cannot count safely (too deep, or a reference to text
+    /// it cannot resolve); the SVG is then refused.
+    exceeded: bool,
 }
 
 impl<'a, 'input> TextCounter<'a, 'input> {
-    fn count(&mut self, node: roxmltree::Node<'a, 'input>, in_text: bool) -> usize {
+    fn count(&mut self, node: roxmltree::Node<'a, 'input>, in_text: bool, depth: usize) -> usize {
+        if self.exceeded {
+            return 0;
+        }
+        if depth > MAX_TEXT_COUNT_DEPTH {
+            self.exceeded = true;
+            return 0;
+        }
         if node.is_text() {
             return if in_text {
                 node.text().map_or(0, |t| t.chars().count())
@@ -194,20 +236,29 @@ impl<'a, 'input> TextCounter<'a, 'input> {
             let href = node
                 .attribute("href")
                 .or_else(|| node.attribute(("http://www.w3.org/1999/xlink", "href")));
-            if let Some(target) = href
-                .and_then(|h| h.strip_prefix('#'))
+            match href
+                .and_then(href_id)
                 .and_then(|id| self.ids.get(id).copied())
             {
-                total = total.saturating_add(self.count(target, false));
+                Some(target) => {
+                    total =
+                        total.saturating_add(self.count(target, false, depth.saturating_add(1)));
+                }
+                // A reference this count cannot follow may still draw text.
+                None if href.is_some() && self.has_text => self.exceeded = true,
+                None => {}
             }
         }
         for child in node.children() {
             if total > MAX_SVG_TEXT_CHARS {
                 break;
             }
-            total = total.saturating_add(self.count(child, in_text));
+            total = total.saturating_add(self.count(child, in_text, depth.saturating_add(1)));
         }
         self.busy.remove(&key);
+        if self.exceeded {
+            return 0;
+        }
         self.done.insert(key, total);
         total
     }
@@ -433,5 +484,18 @@ mod tests {
         // A reference cycle counts once and ends.
         let cycle = r##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><g id="a"><text>hi</text><use href="#a"/></g></svg>"##;
         assert_eq!(text_chars(cycle.as_bytes()).unwrap(), 2);
+        // Hrefs read as usvg reads them; tref and unresolvable references to
+        // text are refused; deep nesting stops the count.
+        assert_eq!(href_id("  #a b "), Some("a"));
+        let tref = r##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><text id="t">x<tref href="#t"/></text></svg>"##;
+        assert!(text_chars(tref.as_bytes()).unwrap() > MAX_SVG_TEXT_CHARS);
+        let odd = r##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><text>x</text><use href="url(#t)"/></svg>"##;
+        assert!(text_chars(odd.as_bytes()).unwrap() > MAX_SVG_TEXT_CHARS);
+        let deep = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\">{}<text>x</text>{}</svg>",
+            "<g>".repeat(300),
+            "</g>".repeat(300)
+        );
+        assert!(text_chars(deep.as_bytes()).unwrap() > MAX_SVG_TEXT_CHARS);
     }
 }
