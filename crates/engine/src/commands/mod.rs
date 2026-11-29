@@ -185,7 +185,7 @@ static REGISTRY: &[Command] = &[
         shortcut: None,
         params: r#"{"src"?: string | null, "volume"?: number, "loop"?: bool}"#,
         mutates: true,
-        scope: UndoScope::CourseHeader,
+        scope: UndoScope::FullCourse,
         slide_validation: false,
         run: course::course_set_background_audio,
     },

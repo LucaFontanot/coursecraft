@@ -958,6 +958,125 @@ fn course_set_background_audio_undoes_each_change() {
 }
 
 #[test]
+fn m52_b04_undo_clear_background_audio_restores_scene_and_bank_triggers() {
+    let mut s = Session::blank("BgAudioUndo");
+    let bank = bank_id(&mut s);
+    let qid = ok(
+        &mut s,
+        "bank.add_question",
+        json!({ "bank": bank, "title": "Q1" }),
+    )["id"]
+        .as_str()
+        .expect("question slide id")
+        .to_owned();
+    ok(
+        &mut s,
+        "course.set_background_audio",
+        json!({ "src": "bg.mp3", "volume": 0.4, "loop": true }),
+    );
+    ok(
+        &mut s,
+        "trigger.add",
+        json!({
+            "slide": "slide1",
+            "trigger": {
+                "when": { "event": "timeline_starts" },
+                "action": { "action": "pause_media", "object": "Course.BackgroundAudio" }
+            }
+        }),
+    );
+    ok(
+        &mut s,
+        "trigger.add",
+        json!({
+            "slide": qid,
+            "trigger": {
+                "when": { "event": "timeline_starts" },
+                "action": { "action": "stop_media", "object": "Course.BackgroundAudio" }
+            }
+        }),
+    );
+
+    let before_clear = s.course.clone();
+    let scene_triggers_before = s
+        .course
+        .slide("slide1")
+        .expect("scene slide")
+        .triggers
+        .len();
+    let bank_triggers_before = s
+        .course
+        .bank_slide(&qid)
+        .expect("bank slide")
+        .triggers
+        .len();
+    assert!(scene_triggers_before > 0);
+    assert!(bank_triggers_before > 0);
+
+    ok(
+        &mut s,
+        "course.set_background_audio",
+        json!({ "src": null }),
+    );
+    assert!(s.course.background_audio.is_none());
+    assert_eq!(
+        s.course
+            .slide("slide1")
+            .expect("scene slide")
+            .triggers
+            .len(),
+        scene_triggers_before - 1
+    );
+    assert_eq!(
+        s.course
+            .bank_slide(&qid)
+            .expect("bank slide")
+            .triggers
+            .len(),
+        bank_triggers_before - 1
+    );
+
+    s.undo().expect("undo clear background audio");
+    assert_eq!(s.course, before_clear);
+    assert!(s.course.background_audio.is_some());
+    assert_eq!(
+        s.course
+            .slide("slide1")
+            .expect("scene slide")
+            .triggers
+            .len(),
+        scene_triggers_before
+    );
+    assert_eq!(
+        s.course
+            .bank_slide(&qid)
+            .expect("bank slide")
+            .triggers
+            .len(),
+        bank_triggers_before
+    );
+
+    s.redo().expect("redo clear background audio");
+    assert!(s.course.background_audio.is_none());
+    assert_eq!(
+        s.course
+            .slide("slide1")
+            .expect("scene slide")
+            .triggers
+            .len(),
+        scene_triggers_before - 1
+    );
+    assert_eq!(
+        s.course
+            .bank_slide(&qid)
+            .expect("bank slide")
+            .triggers
+            .len(),
+        bank_triggers_before - 1
+    );
+}
+
+#[test]
 fn scene_update_changes_the_title() {
     let mut s = Session::blank("Title");
     ok(
@@ -12458,7 +12577,7 @@ fn r5_01_registry_golden_lock() {
         (
             "course.set_background_audio",
             true,
-            UndoScope::CourseHeader,
+            UndoScope::FullCourse,
             false,
         ),
         ("theme.set_palette", true, UndoScope::CourseHeader, false),
@@ -12811,10 +12930,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 25_847, "registry golden table byte length");
+    assert_eq!(table.len(), 25_845, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        498_912_864_581_733_648,
+        14_022_195_910_067_490_788,
         "registry golden table FNV-1a hash"
     );
 }

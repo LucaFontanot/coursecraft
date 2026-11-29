@@ -257,6 +257,13 @@ fn n72_clearing_background_audio_removes_its_triggers() {
     let res = s.execute("course.set_background_audio", &json!({ "src": null }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert!(s.course.background_audio.is_none());
+    assert!(s.course.slide("s1").expect("s1").triggers.is_empty());
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert!(s.course.background_audio.is_some());
+    assert_eq!(s.course.slide("s1").expect("s1").triggers.len(), 1);
 }
 
 // ---------------------------------------------------------------- N75
