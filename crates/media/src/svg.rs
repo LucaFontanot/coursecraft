@@ -87,8 +87,8 @@ fn raster_format_and_bytes(bytes: &[u8], limits: &Limits) -> Option<(image::Imag
         return None;
     }
     let decoded = u64::from(width)
-        .saturating_mul(u64::from(height))
-        .saturating_mul(4);
+        .checked_mul(u64::from(height))?
+        .checked_mul(4)?;
     (decoded > 0 && decoded <= limits.max_decoded_bytes).then_some((format, decoded))
 }
 
@@ -345,5 +345,18 @@ mod tests {
         );
         let decoded = decode_svg(outer.as_bytes(), (4, 4), &Limits::default()).unwrap();
         assert_eq!(decoded.pixels[3], 0, "nested SVG data URL must not render");
+    }
+
+    #[test]
+    fn m53_b22_raster_format_and_bytes_rejects_u64_overflow() {
+        let huge = Limits {
+            max_width: u32::MAX,
+            max_height: u32::MAX,
+            max_decoded_bytes: u64::MAX,
+        };
+        assert_eq!(
+            raster_format_and_bytes(&png_claiming(u32::MAX, u32::MAX), &huge),
+            None
+        );
     }
 }

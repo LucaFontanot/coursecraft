@@ -237,3 +237,15 @@ fn m53_b52_webvtt_voice_tags_entities_and_empty_cues() {
     assert_eq!(cues[3].text, "It's 'ok' \"a\" 'b' \u{2014} \u{2013}");
     assert_eq!(cues[4].text, "&#0; &#99999999;");
 }
+
+#[test]
+fn m53_b52_unterminated_numeric_entities_scale_linearly() {
+    let mut input = format!("{HEADER}00:00:01.000 --> 00:00:02.000\n");
+    for _ in 0..50_000 {
+        input.push_str("&#");
+    }
+    input.push('\n');
+    let cues = parse(&input);
+    assert_eq!(cues.len(), 1);
+    assert_eq!(cues[0].text.chars().count(), MAX_CUE_CHARS);
+}

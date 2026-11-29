@@ -293,8 +293,12 @@ fn numeric_entity_at(input: &str) -> Option<(char, usize)> {
     } else {
         (10, rest, 2)
     };
-    let semi = digits.find(';')?;
-    if semi == 0 || semi > MAX_ENTITY_DIGITS {
+    let semi = digits
+        .as_bytes()
+        .iter()
+        .take(MAX_ENTITY_DIGITS + 1)
+        .position(|&b| b == b';')?;
+    if semi == 0 {
         return None;
     }
     let code_str = digits.get(..semi)?;
