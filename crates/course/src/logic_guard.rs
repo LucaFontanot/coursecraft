@@ -6,8 +6,7 @@ use std::hash::{Hash, Hasher};
 
 use crate::{
     Action, Condition, Course, Event, Issue, Layer, Link, MAX_CONDITION_DEPTH, NextRequirement,
-    Object, ObjectKind, Severity, Slide, SlideTarget, TextRun, Trigger, builtin_variable_kind,
-    course_map,
+    Object, ObjectKind, Severity, Slide, SlideTarget, Trigger, builtin_variable_kind, course_map,
 };
 
 /// Safe, single-command fix for a Logic Guard warning.
@@ -409,21 +408,17 @@ fn action_escapes_modal(
 }
 
 fn object_has_slide_link(object: &Object) -> bool {
-    let has_link = |runs: &[TextRun]| {
-        runs.iter()
-            .any(|run| matches!(run.link, Some(Link::Slide { .. })))
-    };
-    match &object.kind {
-        ObjectKind::Text { runs, .. } => has_link(runs),
-        ObjectKind::Shape {
-            text: Some(shape_text),
-            ..
-        } => has_link(&shape_text.runs),
-        ObjectKind::Table { rows, .. } => rows
-            .iter()
-            .any(|row| row.cells.iter().any(|cell| has_link(&cell.runs))),
-        _ => false,
-    }
+    let mut found = false;
+    course_map::visit_object_runs(object, |runs| {
+        if !found
+            && runs
+                .iter()
+                .any(|run| matches!(run.link, Some(Link::Slide { .. })))
+        {
+            found = true;
+        }
+    });
+    found
 }
 
 fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>) {

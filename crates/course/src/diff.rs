@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use serde::Serialize;
 use serde_json::Value as Json;
 
-use crate::{Course, Layer, Object, Scene, Slide, Trigger};
+use crate::{Course, Layer, LmsStatus, Object, Scene, Slide, Trigger};
 
 /// Text longer than this is reported as "changed" without showing it.
 const SHORT: usize = 80;
@@ -914,6 +914,12 @@ fn settings_json(course: &Course) -> Json {
     put("strings", to_json(&course.strings));
     put("fonts", to_json(&course.fonts));
     put("background_audio", to_json(&course.background_audio));
+    let lms_status = course
+        .editor
+        .last_publish
+        .as_ref()
+        .map_or(LmsStatus::Auto, |p| p.lms_status);
+    put("lms_status", to_json(&lms_status));
     Json::Object(map)
 }
 
@@ -1119,7 +1125,7 @@ fn part_of(key: &str) -> &'static str {
         "opacity" | "shadow" | "glow" => "style",
         "states" | "initial_state" => "states",
         "description" | "decorative" | "focus_order" => "accessibility text",
-        "timing" | "entrance" | "exit" | "motion_paths" => "timing or animation",
+        "timing" | "entrance" | "exit" | "emphasis" | "motion_paths" => "timing or animation",
         "kind" => kind_part(second),
         _ => "settings",
     }
@@ -1132,8 +1138,8 @@ fn kind_part(key: &str) -> &'static str {
         | "rows" => "text",
         "fill" | "fill_style" => "fill",
         "alt" => "accessibility text",
-        "src" | "captions" | "trim" | "cues" | "volume" | "autoplay" | "crop" | "source"
-        | "loop" | "speed" => "media",
+        "src" | "poster" | "captions" | "trim" | "cues" | "volume" | "autoplay" | "crop"
+        | "source" | "loop" | "speed" => "media",
         "style" | "autofit" | "outline" | "shape" | "adjust" | "columns" | "borders"
         | "header_row" | "color" | "icon" | "format" | "bar" => "style",
         _ => "settings",

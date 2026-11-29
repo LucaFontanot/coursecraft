@@ -258,6 +258,18 @@ fn walk_course<S: StringSink>(course: &Course, out: &mut S) {
             &entry.definition,
         );
     }
+    for resource in &course.resources {
+        out.emit(
+            Location {
+                slide: None,
+                object: None,
+                layer: None,
+                field: format!("resource/{}/title", resource.id),
+            },
+            || format!("Resource ▸ {} ▸ Title", resource.title),
+            &resource.title,
+        );
+    }
 }
 
 fn slide_location(
@@ -549,6 +561,16 @@ pub fn string_mut<'a>(course: &'a mut Course, location: &Location) -> Option<Str
                 }
                 return None;
             }
+            if let Some(resource_id) = field
+                .strip_prefix("resource/")
+                .and_then(|rest| rest.strip_suffix("/title"))
+            {
+                let resource = course
+                    .resources
+                    .iter_mut()
+                    .find(|resource| resource.id == resource_id)?;
+                return Some(StringTarget::Plain(&mut resource.title));
+            }
             let scene_id = field.strip_prefix("scene/")?.strip_suffix("/title")?;
             let scene = course
                 .scenes
@@ -592,12 +614,19 @@ fn object_mut<'a>(slide: &'a mut Slide, layer: Option<&str>, id: &str) -> Option
 fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget<'a>> {
     if let Some(rest) = field.strip_prefix("state/") {
         if let Some(before_text) = rest.strip_suffix("/text") {
-            if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/") {
-                let state = object
-                    .states
-                    .iter_mut()
-                    .find(|state| state.name == state_name)?;
-                let extra = state.extras.iter_mut().find(|e| e.id == extra_id)?;
+            if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/")
+                && let Some((si, ei)) = object.states.iter().enumerate().find_map(|(si, s)| {
+                    (s.name == state_name)
+                        .then(|| {
+                            s.extras
+                                .iter()
+                                .position(|e| e.id == extra_id)
+                                .map(|ei| (si, ei))
+                        })
+                        .flatten()
+                })
+            {
+                let extra = object.states.get_mut(si)?.extras.get_mut(ei)?;
                 return match &mut extra.kind {
                     StateExtraKind::Text { text, runs, .. } => {
                         if runs.is_empty() {
@@ -1533,6 +1562,91 @@ mod tests {
         assert_eq!(
             course.glossary[0].definition,
             "A reusable Gadget for %WidgetName%."
+        );
+    }
+
+    #[test]
+    fn m53_b51_strings_walk_and_mutate_resource_titles_and_extra_named_state() {
+        let mut course = Course::from_json(
+            r#"{
+                "schema_version": 1,
+                "id": "c-res",
+                "title": "Course",
+                "slide_size": { "w": 1280, "h": 720 },
+                "resources": [
+                    { "id": "res1", "title": "CourseCraft Guide", "target": { "kind": "file", "src": "media/guide.pdf" } }
+                ],
+                "scenes": [{
+                    "id": "sc1",
+                    "title": "Scene",
+                    "slides": [{
+                        "id": "s1",
+                        "title": "Slide",
+                        "objects": [{
+                            "id": "obj1",
+                            "frame": { "x": 10, "y": 10, "w": 100, "h": 40 },
+                            "kind": { "type": "text", "text": "Base" },
+                            "states": [{
+                                "name": "foo/extra/bar",
+                                "text": "CourseCraft State"
+                            }]
+                        }]
+                    }]
+                }]
+            }"#,
+        )
+        .expect("valid course");
+
+        let items = course_strings(&course);
+        assert!(items.iter().any(|item| {
+            item.location.slide.is_none()
+                && item.location.field == "resource/res1/title"
+                && item.text == "CourseCraft Guide"
+        }));
+        assert!(items.iter().any(|item| {
+            item.location.slide.as_deref() == Some("s1")
+                && item.location.object.as_deref() == Some("obj1")
+                && item.location.field == "state/foo/extra/bar/text"
+                && item.text == "CourseCraft State"
+        }));
+
+        let res_loc = Location {
+            slide: None,
+            object: None,
+            layer: None,
+            field: "resource/res1/title".to_owned(),
+        };
+        let res_outcome = replace_in_target(
+            string_mut(&mut course, &res_loc).expect("resource title target"),
+            "Guide",
+            "Handbook",
+            true,
+            false,
+            100,
+        );
+        assert_eq!(res_outcome.replaced, 1);
+        assert_eq!(course.resources[0].title, "CourseCraft Handbook");
+
+        let state_loc = Location {
+            slide: Some("s1".to_owned()),
+            object: Some("obj1".to_owned()),
+            layer: None,
+            field: "state/foo/extra/bar/text".to_owned(),
+        };
+        let state_outcome = replace_in_target(
+            string_mut(&mut course, &state_loc).expect("state named foo/extra/bar target"),
+            "State",
+            "Updated",
+            true,
+            false,
+            100,
+        );
+        assert_eq!(state_outcome.replaced, 1);
+        assert_eq!(
+            course.scenes[0].slides[0].objects[0].states[0]
+                .text
+                .as_deref(),
+            Some("CourseCraft Updated")
         );
     }
 }

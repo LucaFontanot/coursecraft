@@ -618,3 +618,130 @@ fn m51_s3_examples_have_no_false_positives() {
         "reference-course should have no unreachable-slide warnings: {ref_warns:?}"
     );
 }
+
+#[test]
+fn m53_b41_bank_draw_jump_reaches_results_slide() {
+    let course = parse_course(serde_json::json!({
+        "schema_version": 1,
+        "id": "c-lg-bank",
+        "title": "Logic Guard Bank",
+        "slide_size": { "w": 1280, "h": 720 },
+        "player": { "show_nav": false, "show_menu": false, "show_seekbar": false },
+        "banks": [{
+            "id": "bank1",
+            "title": "Bank",
+            "slides": [{
+                "id": "q1",
+                "title": "Q1",
+                "objects": [
+                    { "id": "btn_next", "kind": { "type": "button", "label": "Next" }, "frame": { "x": 10, "y": 10, "w": 100, "h": 40 } }
+                ],
+                "triggers": [{
+                    "when": { "event": "click", "object": "btn_next" },
+                    "action": { "action": "jump_to_slide", "target": "next" }
+                }]
+            }]
+        }],
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                { "id": "draw1", "title": "Draw", "draw": { "bank": "bank1", "count": 1 } },
+                { "id": "results", "title": "Results" }
+            ]
+        }]
+    }));
+    let warns = warnings(&course);
+    assert!(
+        !warns
+            .iter()
+            .any(|i| i.message.contains("cannot be reached")),
+        "results slide reached from bank draw must not warn unreachable: {warns:?}"
+    );
+}
+
+#[test]
+fn m53_b41_marker_path_and_state_slide_links_counted_in_map_and_guard() {
+    let course = Course::from_json(
+        r##"{
+        "schema_version": 1,
+        "id": "c-lg-modal-links",
+        "title": "Logic Guard Modal Links",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "layers": [
+                        {
+                            "id": "modal_marker",
+                            "name": "Modal Marker",
+                            "prevent_base_clicks": true,
+                            "objects": [{
+                                "id": "m1",
+                                "frame": { "x": 10, "y": 10, "w": 40, "h": 40 },
+                                "kind": {
+                                    "type": "marker",
+                                    "body": "Go",
+                                    "runs": [{ "text": "Go", "link": { "type": "slide", "slide": "s2" } }]
+                                }
+                            }]
+                        },
+                        {
+                            "id": "modal_path",
+                            "name": "Modal Path",
+                            "prevent_base_clicks": true,
+                            "objects": [{
+                                "id": "p1",
+                                "frame": { "x": 10, "y": 10, "w": 100, "h": 60 },
+                                "kind": {
+                                    "type": "path",
+                                    "points": [{ "x": 0, "y": 0 }, { "x": 100, "y": 0 }, { "x": 100, "y": 60 }],
+                                    "closed": true,
+                                    "outline": { "color": "#000000", "width": 1 },
+                                    "text": {
+                                        "text": "Path",
+                                        "runs": [{ "text": "Path", "link": { "type": "slide", "slide": "s2" } }]
+                                    }
+                                }
+                            }]
+                        },
+                        {
+                            "id": "modal_state",
+                            "name": "Modal State",
+                            "prevent_base_clicks": true,
+                            "objects": [{
+                                "id": "st1",
+                                "frame": { "x": 10, "y": 10, "w": 100, "h": 40 },
+                                "kind": { "type": "text", "text": "Base" },
+                                "states": [{
+                                    "name": "hover",
+                                    "extras": [{
+                                        "id": "ex1",
+                                        "frame": { "x": 0, "y": 0, "w": 50, "h": 20 },
+                                        "kind": {
+                                            "type": "text",
+                                            "text": "Extra",
+                                            "runs": [{ "text": "Extra", "link": { "type": "slide", "slide": "s2" } }]
+                                        }
+                                    }]
+                                }]
+                            }]
+                        }
+                    ]
+                },
+                { "id": "s2", "title": "Slide 2" }
+            ]
+        }]
+    }"##,
+    )
+    .expect("valid test course JSON");
+    let warns = warnings(&course);
+    assert!(
+        !warns.iter().any(|i| i.message.contains("blocks clicks")),
+        "modal layers with Marker/Path/State slide links must be escapable: {warns:?}"
+    );
+}

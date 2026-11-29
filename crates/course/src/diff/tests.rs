@@ -481,3 +481,30 @@ fn diff_reports_added_removed_and_changed_text_styles() {
         "expected changed text style: {changed:#?}"
     );
 }
+
+#[test]
+fn m53_b51_diff_tracks_lms_status_and_groups_poster_and_emphasis() {
+    // last_publish: None vs Some(Auto) produces no spurious diff.
+    let a = hello();
+    let mut b = hello();
+    b.editor.last_publish = Some(crate::PublishSettings {
+        standard: "scorm_1_2".to_owned(),
+        lms_status: crate::LmsStatus::Auto,
+    });
+    assert!(diff(&a, &b).is_empty());
+
+    // Changing lms_status to PassedFailed produces a settings diff.
+    b.editor.last_publish = Some(crate::PublishSettings {
+        standard: "scorm_1_2".to_owned(),
+        lms_status: crate::LmsStatus::PassedFailed,
+    });
+    let lms_changes = sentences(&diff(&a, &b));
+    assert!(
+        lms_changes.iter().any(|s| s.contains("lms status")),
+        "expected lms_status change: {lms_changes:#?}"
+    );
+
+    // part_of / kind_part grouping for poster ("media") and emphasis ("timing or animation").
+    assert_eq!(part_of("kind.poster"), "media");
+    assert_eq!(part_of("emphasis.0.effect"), "timing or animation");
+}

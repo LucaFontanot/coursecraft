@@ -10,7 +10,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Action, CmpOp, Condition, Course, Event, Link, ObjectKind, SlideTarget, Value, ValueSource,
+    Action, CmpOp, Condition, Course, Event, Link, Object, ObjectKind, Slide, SlideTarget,
+    StateExtraKind, TextRun, Value, ValueSource,
 };
 
 /// What an edge means, for colouring and for the CLI's `kind` field.
@@ -65,8 +66,8 @@ pub struct MapEdge {
 pub struct MapSlide {
     pub id: String,
     pub title: String,
-    /// Nothing leads here and this is not an entry slide (the first slide
-    /// or `start_slide`).
+    /// Nothing leads here and this is not the entry slide (`start_slide` when
+    /// valid, otherwise the first slide).
     pub unreachable: bool,
 }
 
@@ -125,85 +126,12 @@ fn build_map_edges(course: &Course) -> (Vec<String>, Vec<MapEdge>) {
     let mut edges: Vec<MapEdge> = Vec::new();
 
     for (index, slide) in course.slides().enumerate() {
-        let from = slide.id.clone();
-        let correct_layer = slide
-            .question
-            .as_ref()
-            .and_then(|question| question.correct_layer.clone());
-        let incorrect_layer = slide
-            .question
-            .as_ref()
-            .and_then(|question| question.incorrect_layer.clone());
-
-        // Triggers on the base layer, then on each layer in order.
-        let owners: Vec<(&str, &Vec<crate::Trigger>)> = std::iter::once(("", &slide.triggers))
-            .chain(
-                slide
-                    .layers
-                    .iter()
-                    .map(|layer| (layer.id.as_str(), &layer.triggers)),
-            )
-            .collect();
-        for (layer_id, triggers) in owners {
-            for trigger in triggers {
-                if trigger.disabled {
-                    continue;
-                }
-                let via = edge_via(
-                    layer_id,
-                    correct_layer.as_deref(),
-                    incorrect_layer.as_deref(),
-                    slide,
-                    &trigger.when,
-                );
-                let condition = trigger.condition.as_ref().map(describe_condition);
-                match &trigger.action {
-                    Action::JumpToSlide { target } => {
-                        if let Some(to) = resolve_target(course, index, target) {
-                            edges.push(MapEdge {
-                                from: from.clone(),
-                                to,
-                                kind: MapEdgeKind::Jump,
-                                via,
-                                condition,
-                            });
-                        }
-                    }
-                    Action::LightboxSlide { slide: target }
-                        if course.play_slide(target).is_some() =>
-                    {
-                        edges.push(MapEdge {
-                            from: from.clone(),
-                            to: target.clone(),
-                            kind: MapEdgeKind::Lightbox,
-                            via,
-                            condition,
-                        });
-                    }
-                    _ => {}
-                }
-            }
-        }
-
-        // Slide links in text runs, on the base layer and every layer.
-        let mut link_objects: Vec<(&crate::Object, Vec<String>)> = Vec::new();
-        for object in &slide.objects {
-            link_objects.push((object, slide_links(object, course)));
-        }
-        for layer in &slide.layers {
-            for object in &layer.objects {
-                link_objects.push((object, slide_links(object, course)));
-            }
-        }
-        for (object, targets) in link_objects {
-            for to in targets {
-                edges.push(MapEdge {
-                    from: from.clone(),
-                    to,
-                    kind: MapEdgeKind::Link,
-                    via: format!("link:{}", object.id),
-                    condition: None,
-                });
+        collect_slide_edges(course, slide, index, &slide.id, false, &mut edges);
+        if let Some(draw) = &slide.draw
+            && let Some(bank) = course.bank(&draw.bank)
+        {
+            for bank_slide in &bank.slides {
+                collect_slide_edges(course, bank_slide, index, &slide.id, true, &mut edges);
             }
         }
     }
@@ -238,6 +166,95 @@ fn build_map_edges(course: &Course) -> (Vec<String>, Vec<MapEdge>) {
     (play_ids, edges)
 }
 
+fn collect_slide_edges(
+    course: &Course,
+    source_slide: &Slide,
+    scene_index: usize,
+    from: &str,
+    scene_only: bool,
+    edges: &mut Vec<MapEdge>,
+) {
+    let correct_layer = source_slide
+        .question
+        .as_ref()
+        .and_then(|question| question.correct_layer.as_deref());
+    let incorrect_layer = source_slide
+        .question
+        .as_ref()
+        .and_then(|question| question.incorrect_layer.as_deref());
+
+    let owners = std::iter::once(("", &source_slide.triggers)).chain(
+        source_slide
+            .layers
+            .iter()
+            .map(|layer| (layer.id.as_str(), &layer.triggers)),
+    );
+    for (layer_id, triggers) in owners {
+        for trigger in triggers {
+            if trigger.disabled {
+                continue;
+            }
+            let via = edge_via(
+                layer_id,
+                correct_layer,
+                incorrect_layer,
+                source_slide,
+                &trigger.when,
+            );
+            let condition = trigger.condition.as_ref().map(describe_condition);
+            match &trigger.action {
+                Action::JumpToSlide { target } => {
+                    if let Some(to) = resolve_target(course, scene_index, target)
+                        && (!scene_only || course.slide_index(&to).is_some())
+                    {
+                        edges.push(MapEdge {
+                            from: from.to_owned(),
+                            to,
+                            kind: MapEdgeKind::Jump,
+                            via,
+                            condition,
+                        });
+                    }
+                }
+                Action::LightboxSlide { slide: target }
+                    if if scene_only {
+                        course.slide_index(target).is_some()
+                    } else {
+                        course.play_slide(target).is_some()
+                    } =>
+                {
+                    edges.push(MapEdge {
+                        from: from.to_owned(),
+                        to: target.clone(),
+                        kind: MapEdgeKind::Lightbox,
+                        via,
+                        condition,
+                    });
+                }
+                _ => {}
+            }
+        }
+    }
+
+    let objects = source_slide
+        .objects
+        .iter()
+        .chain(source_slide.layers.iter().flat_map(|l| l.objects.iter()));
+    for object in objects {
+        for to in slide_links(object, course) {
+            if !scene_only || course.slide_index(&to).is_some() {
+                edges.push(MapEdge {
+                    from: from.to_owned(),
+                    to,
+                    kind: MapEdgeKind::Link,
+                    via: format!("link:{}", object.id),
+                    condition: None,
+                });
+            }
+        }
+    }
+}
+
 /// Reachability: BFS from entry slides (first, or `start_slide`) over
 /// outgoing edges so isolated loops are still marked unreachable.
 fn unreachable_from_edges(
@@ -255,13 +272,12 @@ fn unreachable_from_edges(
     }
     let mut reachable: std::collections::HashSet<&str> = std::collections::HashSet::new();
     let mut queue: std::collections::VecDeque<&str> = std::collections::VecDeque::new();
-    if let Some(first) = play_ids.first()
-        && reachable.insert(first.as_str())
-    {
-        queue.push_back(first.as_str());
-    }
-    if let Some(start) = course.start_slide.as_deref()
-        && course.play_slide(start).is_some()
+    let seed = course
+        .start_slide
+        .as_deref()
+        .filter(|start| course.slide_index(start).is_some())
+        .or_else(|| play_ids.first().map(String::as_str));
+    if let Some(start) = seed
         && reachable.insert(start)
     {
         queue.push_back(start);
@@ -347,10 +363,55 @@ fn edge_via(
     }
 }
 
+/// Visit every slice of [`TextRun`]s owned by an object, including its
+/// `Marker`/`Path` text and any `StateDef`/`StateExtra` text.
+pub(crate) fn visit_object_runs<'a>(object: &'a Object, mut f: impl FnMut(&'a [TextRun])) {
+    match &object.kind {
+        ObjectKind::Text { runs, .. } | ObjectKind::Marker { runs, .. } => f(runs),
+        ObjectKind::Shape {
+            text: Some(shape_text),
+            ..
+        } => f(&shape_text.runs),
+        ObjectKind::Path { path } => {
+            if let Some(shape_text) = &path.text {
+                f(&shape_text.runs);
+            }
+        }
+        ObjectKind::Table { rows, .. } => {
+            for row in rows {
+                for cell in &row.cells {
+                    f(&cell.runs);
+                }
+            }
+        }
+        _ => {}
+    }
+    for state in &object.states {
+        if let Some(runs) = &state.runs {
+            f(runs);
+        }
+        for extra in &state.extras {
+            match &extra.kind {
+                StateExtraKind::Text { runs, .. } => f(runs),
+                StateExtraKind::Shape {
+                    text: Some(shape_text),
+                    ..
+                } => f(&shape_text.runs),
+                StateExtraKind::Path { path } => {
+                    if let Some(shape_text) = &path.text {
+                        f(&shape_text.runs);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 /// Every slide id this object's text links to, in run order.
-fn slide_links(object: &crate::Object, course: &Course) -> Vec<String> {
+fn slide_links(object: &Object, course: &Course) -> Vec<String> {
     let mut targets = Vec::new();
-    let mut from_runs = |runs: &[crate::TextRun]| {
+    visit_object_runs(object, |runs| {
         for run in runs {
             if let Some(Link::Slide { slide }) = &run.link
                 && course.play_slide(slide).is_some()
@@ -358,22 +419,7 @@ fn slide_links(object: &crate::Object, course: &Course) -> Vec<String> {
                 targets.push(slide.clone());
             }
         }
-    };
-    match &object.kind {
-        ObjectKind::Text { runs, .. } => from_runs(runs),
-        ObjectKind::Shape {
-            text: Some(shape_text),
-            ..
-        } => from_runs(&shape_text.runs),
-        ObjectKind::Table { rows, .. } => {
-            for row in rows {
-                for cell in &row.cells {
-                    from_runs(&cell.runs);
-                }
-            }
-        }
-        _ => {}
-    }
+    });
     targets
 }
 
@@ -699,11 +745,11 @@ mod tests {
             vec![false, true, true],
             "only the first slide is reachable"
         );
-        // A start_slide is an entry point even with no incoming edge.
+        // A start_slide is the sole entry point when it names a valid scene slide.
         c.start_slide = Some("s2".to_owned());
         let map = course_map(&c);
         let flags: Vec<bool> = map.scenes[0].slides.iter().map(|s| s.unreachable).collect();
-        assert_eq!(flags, vec![false, false, true]);
+        assert_eq!(flags, vec![true, false, true]);
         // A self jump does not reach an isolated slide from entry.
         if let Some(slide) = c.scenes[0].slides.get_mut(2) {
             slide.triggers.push(Trigger {
@@ -717,8 +763,8 @@ mod tests {
         }
         let map = course_map(&c);
         let flags: Vec<bool> = map.scenes[0].slides.iter().map(|s| s.unreachable).collect();
-        assert_eq!(flags, vec![false, false, true]);
-        // A jump from reachable s2 reaches s3.
+        assert_eq!(flags, vec![true, false, true]);
+        // A jump from reachable s2 reaches s3; s1 stays unreachable.
         if let Some(slide) = c.scenes[0].slides.get_mut(1) {
             slide.triggers.push(Trigger {
                 when: Event::TimelineStarts { layer: None },
@@ -731,7 +777,7 @@ mod tests {
         }
         let map = course_map(&c);
         let flags: Vec<bool> = map.scenes[0].slides.iter().map(|s| s.unreachable).collect();
-        assert_eq!(flags, vec![false, false, false]);
+        assert_eq!(flags, vec![true, false, false]);
     }
 
     #[test]
@@ -929,5 +975,160 @@ mod tests {
         assert_eq!(value["scenes"][0]["slides"][0]["id"], "s1");
         assert_eq!(value["scenes"][0]["slides"][0]["unreachable"], false);
         assert!(value["edges"].is_array());
+    }
+
+    #[test]
+    fn m53_b41_bank_draw_jump_reaches_results_slide() {
+        let c = course(
+            r##"{
+            "schema_version": 1, "id": "map_bank", "title": "Map Bank",
+            "slide_size": { "w": 1280, "h": 720 },
+            "player": { "show_nav": false, "show_menu": false, "show_seekbar": false },
+            "banks": [{
+                "id": "bank1", "title": "Bank",
+                "slides": [{
+                    "id": "q1", "title": "Q1", "duration_ms": 5000,
+                    "objects": [
+                        { "id": "b_next", "kind": { "type": "button", "label": "Next" }, "frame": { "x": 10, "y": 10, "w": 100, "h": 40 } }
+                    ],
+                    "question": {
+                        "kind": "multiple_choice",
+                        "prompt": "Pick one",
+                        "correct_layer": "pass_ly",
+                        "choices": [
+                            { "id": "c1", "text": "Yes", "correct": true },
+                            { "id": "c2", "text": "No", "correct": false }
+                        ]
+                    },
+                    "layers": [{
+                        "id": "pass_ly", "name": "Pass", "duration_ms": 5000,
+                        "triggers": [{
+                            "when": { "event": "click", "object": "b_next" },
+                            "action": { "action": "jump_to_slide", "target": "next" }
+                        }]
+                    }]
+                }]
+            }],
+            "scenes": [{ "id": "sc1", "title": "Scene 1", "slides": [
+                { "id": "draw1", "title": "Draw", "duration_ms": 5000, "draw": { "bank": "bank1", "count": 1 } },
+                { "id": "results", "title": "Results", "duration_ms": 5000 }
+            ] }]
+        }"##,
+        );
+        let map = course_map(&c);
+        assert!(
+            map.edges
+                .iter()
+                .any(|e| e.from == "draw1" && e.to == "results" && e.via == "question_pass"),
+            "expected edge from draw1 to results via question_pass: {:?}",
+            map.edges
+        );
+        assert!(
+            !map.scenes[0].slides[1].unreachable,
+            "results slide should be reachable from bank draw"
+        );
+    }
+
+    #[test]
+    fn m53_b41_start_slide_marks_unreferenced_first_slide_unreachable() {
+        let mut c = course(
+            r##"{
+            "schema_version": 1, "id": "map_start", "title": "Map Start",
+            "slide_size": { "w": 1280, "h": 720 },
+            "player": { "show_nav": false, "show_menu": false, "show_seekbar": false },
+            "start_slide": "s2",
+            "scenes": [{ "id": "sc1", "title": "Scene 1", "slides": [
+                { "id": "s1", "title": "One", "duration_ms": 5000 },
+                { "id": "s2", "title": "Two", "duration_ms": 5000 }
+            ] }]
+        }"##,
+        );
+        let map = course_map(&c);
+        assert!(map.scenes[0].slides[0].unreachable);
+        assert!(!map.scenes[0].slides[1].unreachable);
+
+        // Invalid start_slide falls back to the first scene slide.
+        c.start_slide = Some("missing".to_owned());
+        let map = course_map(&c);
+        assert!(!map.scenes[0].slides[0].unreachable);
+        assert!(map.scenes[0].slides[1].unreachable);
+    }
+
+    #[test]
+    fn m53_b41_marker_path_and_state_slide_links_counted_in_map_and_guard() {
+        let c = course(
+            r##"{
+            "schema_version": 1, "id": "map_links", "title": "Map Links",
+            "slide_size": { "w": 1280, "h": 720 },
+            "player": { "show_nav": false, "show_menu": false, "show_seekbar": false },
+            "scenes": [{ "id": "sc1", "title": "Scene 1", "slides": [
+                {
+                    "id": "s1", "title": "One", "duration_ms": 5000,
+                    "objects": [
+                        {
+                            "id": "m1",
+                            "frame": { "x": 10, "y": 10, "w": 40, "h": 40 },
+                            "kind": {
+                                "type": "marker",
+                                "body": "Go",
+                                "runs": [{ "text": "Go", "link": { "type": "slide", "slide": "s2" } }]
+                            }
+                        },
+                        {
+                            "id": "p1",
+                            "frame": { "x": 60, "y": 10, "w": 100, "h": 60 },
+                            "kind": {
+                                "type": "path",
+                                "points": [{ "x": 0, "y": 0 }, { "x": 100, "y": 0 }, { "x": 100, "y": 60 }],
+                                "closed": true,
+                                "outline": { "color": "#000000", "width": 1 },
+                                "text": {
+                                    "text": "Path",
+                                    "runs": [{ "text": "Path", "link": { "type": "slide", "slide": "s3" } }]
+                                }
+                            }
+                        },
+                        {
+                            "id": "st1",
+                            "frame": { "x": 200, "y": 10, "w": 100, "h": 40 },
+                            "kind": { "type": "text", "text": "Base" },
+                            "states": [{
+                                "name": "hover",
+                                "runs": [{ "text": "State", "link": { "type": "slide", "slide": "s4" } }],
+                                "extras": [{
+                                    "id": "ex1",
+                                    "frame": { "x": 0, "y": 0, "w": 50, "h": 20 },
+                                    "kind": {
+                                        "type": "text",
+                                        "text": "Extra",
+                                        "runs": [{ "text": "Extra", "link": { "type": "slide", "slide": "s5" } }]
+                                    }
+                                }]
+                            }]
+                        }
+                    ]
+                },
+                { "id": "s2", "title": "Two", "duration_ms": 5000 },
+                { "id": "s3", "title": "Three", "duration_ms": 5000 },
+                { "id": "s4", "title": "Four", "duration_ms": 5000 },
+                { "id": "s5", "title": "Five", "duration_ms": 5000 }
+            ] }]
+        }"##,
+        );
+        let map = course_map(&c);
+        for target in ["s2", "s3", "s4", "s5"] {
+            assert!(
+                map.edges
+                    .iter()
+                    .any(|e| e.from == "s1" && e.to == target && e.kind == MapEdgeKind::Link),
+                "missing link edge to {target}: {:?}",
+                map.edges
+            );
+        }
+        assert!(
+            map.scenes[0].slides.iter().all(|s| !s.unreachable),
+            "all linked slides should be reachable: {:?}",
+            map.scenes[0].slides
+        );
     }
 }
