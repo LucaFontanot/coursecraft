@@ -4958,19 +4958,17 @@ impl<'c> Player<'c> {
         self.st.hotspot_markers.clear();
         self.st.drops.clear();
         self.st.last_response = None;
-        let mut prev_id = None;
-        if !self.course.banks.is_empty() {
-            // Run leave steps before replacing `self.slides` so `self.st.slide`
-            // still indexes the old play order.
-            if self.entered {
-                self.note_timeline_completed();
-                self.save_current_slide();
-            }
-            prev_id = (self.entered || self.st.started)
-                .then(|| self.slides.get(self.st.slide).map(|s| s.id.clone()))
-                .flatten();
-            self.entered = false;
+        // Run leave steps before clearing `saved_slides` or replacing `self.slides`
+        // so `self.st.slide` still indexes the current play order and the current slide's
+        // state is saved before question slides are forgotten.
+        if self.entered {
+            self.note_timeline_completed();
+            self.save_current_slide();
         }
+        let prev_id = (self.entered || self.st.started)
+            .then(|| self.slides.get(self.st.slide).map(|s| s.id.clone()))
+            .flatten();
+        self.entered = false;
         // Saved slide state for question slides is forgotten.
         let question_ids: Vec<String> = self
             .slides

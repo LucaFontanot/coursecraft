@@ -14692,3 +14692,186 @@ fn m50_s4_quiz_passing_percent_tracks_course_quiz_setting() {
         "Passing score: 85%"
     );
 }
+
+#[test]
+fn m52_b15_retry_quiz_from_question_slide_clears_feedback_layer() {
+    let course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "m52-b15-single",
+            "title": "M52 B15 Single",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [{
+                    "id": "q1",
+                    "title": "Question 1",
+                    "duration_ms": 5000,
+                    "revisit": "resume",
+                    "objects": [
+                        { "id": "submit", "kind": { "type": "button", "label": "Submit" }, "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 40.0 } }
+                    ],
+                    "layers": [{
+                        "id": "incorrect",
+                        "name": "Incorrect",
+                        "objects": [
+                            { "id": "retry-btn", "kind": { "type": "button", "label": "Retry" }, "frame": { "x": 10.0, "y": 10.0, "w": 80.0, "h": 40.0 } }
+                        ],
+                        "triggers": [{
+                            "when": { "event": "click", "object": "retry-btn" },
+                            "action": { "action": "retry_quiz" }
+                        }]
+                    }],
+                    "question": {
+                        "kind": "multiple_choice",
+                        "prompt": "Pick A",
+                        "choices": [
+                            { "id": "a", "text": "A", "correct": true },
+                            { "id": "b", "text": "B", "correct": false }
+                        ],
+                        "attempts": 1,
+                        "incorrect_layer": "incorrect"
+                    },
+                    "triggers": [{
+                        "when": { "event": "click", "object": "submit" },
+                        "action": { "action": "submit_question" }
+                    }]
+                }]
+            }]
+        }"#,
+    )
+    .expect("valid json");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 1200 });
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit"));
+    assert!(
+        p.state().visible_layers.contains(&"incorrect".to_string()),
+        "incorrect feedback layer should be visible after wrong submit"
+    );
+
+    p.handle(&click("retry-btn"));
+    assert!(
+        !p.state().visible_layers.contains(&"incorrect".to_string()),
+        "incorrect feedback layer must be hidden after RetryQuiz"
+    );
+    assert_eq!(
+        p.state().base.ms,
+        0,
+        "question slide timeline must restart fresh after RetryQuiz"
+    );
+    assert!(
+        !p.state().saved_slides.contains_key("q1"),
+        "question slide saved state must remain cleared"
+    );
+}
+
+#[test]
+fn m52_b15_retry_quiz_from_second_question_clears_all_questions() {
+    let course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "m52-b15-multi",
+            "title": "M52 B15 Multi",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [
+                    {
+                        "id": "q1",
+                        "title": "Question 1",
+                        "duration_ms": 5000,
+                        "revisit": "resume",
+                        "objects": [
+                            { "id": "submit1", "kind": { "type": "button", "label": "Submit" }, "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 40.0 } }
+                        ],
+                        "layers": [{ "id": "incorrect", "name": "Incorrect" }],
+                        "question": {
+                            "kind": "multiple_choice",
+                            "prompt": "Pick A",
+                            "choices": [
+                                { "id": "a", "text": "A", "correct": true },
+                                { "id": "b", "text": "B", "correct": false }
+                            ],
+                            "attempts": 1,
+                            "incorrect_layer": "incorrect"
+                        },
+                        "triggers": [{
+                            "when": { "event": "click", "object": "submit1" },
+                            "action": { "action": "submit_question" }
+                        }]
+                    },
+                    {
+                        "id": "q2",
+                        "title": "Question 2",
+                        "duration_ms": 5000,
+                        "revisit": "resume",
+                        "objects": [
+                            { "id": "submit2", "kind": { "type": "button", "label": "Submit" }, "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 40.0 } }
+                        ],
+                        "layers": [{
+                            "id": "incorrect",
+                            "name": "Incorrect",
+                            "objects": [
+                                { "id": "retry-btn", "kind": { "type": "button", "label": "Retry" }, "frame": { "x": 10.0, "y": 10.0, "w": 80.0, "h": 40.0 } }
+                            ],
+                            "triggers": [{
+                                "when": { "event": "click", "object": "retry-btn" },
+                                "action": { "action": "retry_quiz" }
+                            }]
+                        }],
+                        "question": {
+                            "kind": "multiple_choice",
+                            "prompt": "Pick A",
+                            "choices": [
+                                { "id": "a", "text": "A", "correct": true },
+                                { "id": "b", "text": "B", "correct": false }
+                            ],
+                            "attempts": 1,
+                            "incorrect_layer": "incorrect"
+                        },
+                        "triggers": [{
+                            "when": { "event": "click", "object": "submit2" },
+                            "action": { "action": "submit_question" }
+                        }]
+                    }
+                ]
+            }]
+        }"#,
+    )
+    .expect("valid json");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit1"));
+    assert!(p.state().visible_layers.contains(&"incorrect".to_string()));
+
+    p.handle(&Input::Next);
+    assert_eq!(p.current_slide().map(|s| s.id.as_str()), Some("q2"));
+    p.handle(&Input::Tick { ms: 900 });
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("submit2"));
+    assert!(p.state().visible_layers.contains(&"incorrect".to_string()));
+
+    p.handle(&click("retry-btn"));
+    assert_eq!(p.current_slide().map(|s| s.id.as_str()), Some("q1"));
+    assert!(
+        !p.state().visible_layers.contains(&"incorrect".to_string()),
+        "q1 must enter fresh without incorrect layer"
+    );
+    assert!(
+        !p.state().saved_slides.contains_key("q1") && !p.state().saved_slides.contains_key("q2"),
+        "both q1 and q2 saved states must be cleared"
+    );
+
+    p.handle(&Input::Next);
+    assert_eq!(p.current_slide().map(|s| s.id.as_str()), Some("q2"));
+    assert!(
+        !p.state().visible_layers.contains(&"incorrect".to_string()),
+        "q2 must also enter fresh with incorrect layer hidden"
+    );
+    assert_eq!(p.state().base.ms, 0, "q2 timeline must restart fresh");
+}

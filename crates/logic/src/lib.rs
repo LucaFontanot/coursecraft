@@ -285,25 +285,27 @@ fn sample_timed_anim_fields(
             );
         }
     }
-    // Emphasis plays over whatever the entrance or exit is doing.
-    for e in emphasis {
-        let dur = e.duration_ms.max(1);
-        let end = if reduced {
-            // One pass only, and only effects that change colour or opacity alone.
-            if !effects::emphasis_is_motion_free(&e.effect.id) {
+    // Emphasis plays over whatever the entrance or exit is doing, while the timeline is active.
+    if !timeline_over {
+        for e in emphasis {
+            let dur = e.duration_ms.max(1);
+            let end = if reduced {
+                // One pass only, and only effects that change colour or opacity alone.
+                if !effects::emphasis_is_motion_free(&e.effect.id) {
+                    continue;
+                }
+                e.start_ms.saturating_add(dur)
+            } else {
+                e.end_ms()
+            };
+            if clock_ms < e.start_ms || clock_ms >= end {
                 continue;
             }
-            e.start_ms.saturating_add(dur)
-        } else {
-            e.end_ms()
-        };
-        if clock_ms < e.start_ms || clock_ms >= end {
-            continue;
+            let into_pass = clock_ms.saturating_sub(e.start_ms) % dur;
+            let raw = into_pass as f32 / dur as f32;
+            let over = effects::sample_emphasis_eased(&e.effect, raw, ease(e.easing, raw), frame);
+            anim_sample = anim_sample.then(&over);
         }
-        let into_pass = clock_ms.saturating_sub(e.start_ms) % dur;
-        let raw = into_pass as f32 / dur as f32;
-        let over = effects::sample_emphasis_eased(&e.effect, raw, ease(e.easing, raw), frame);
-        anim_sample = anim_sample.then(&over);
     }
     Some(anim_sample)
 }

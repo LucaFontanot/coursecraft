@@ -330,3 +330,79 @@ fn c11_motion_path_overshoot_and_elastic_run_past_the_end() {
     let b = sample_motion_path(&path(Easing::Overshoot, bent), 850, (0.0, 0.0), frame);
     assert!(b.1 > 100.0 && b.0 == 0.0 && b.1.is_finite(), "bent {b:?}");
 }
+
+#[test]
+fn m52_b14_emphasis_returns_to_rest_when_timeline_ends() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m52-b14",
+        "title": "M52 B14",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 2000,
+                "objects": [
+                    rect_obj(serde_json::json!({
+                        "emphasis": [{
+                            "effect": { "type": "pulse" },
+                            "start_ms": 1500,
+                            "duration_ms": 1000,
+                            "easing": "linear"
+                        }]
+                    })),
+                    {
+                        "id": "m1",
+                        "group": "g",
+                        "kind": { "type": "shape", "shape": "rectangle", "fill": "#00FF00" },
+                        "frame": { "x": 400.0, "y": 200.0, "w": 100.0, "h": 100.0 }
+                    }
+                ],
+                "groups": [{
+                    "id": "g",
+                    "emphasis": [{
+                        "effect": { "type": "blink" },
+                        "start_ms": 1500,
+                        "duration_ms": 1000,
+                        "easing": "linear"
+                    }]
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let course = Course::from_json(&json).expect("valid course");
+    let mut p = started(&course);
+
+    // Mid-emphasis before timeline end: both object and group are animating.
+    let _ = p.handle(&Input::Tick { ms: 1650 });
+    let obj_mid = p.sample_object("o").expect("object visible");
+    assert!(
+        obj_mid.scale.0 > 1.0,
+        "object pulsing mid-emphasis: {obj_mid:?}"
+    );
+    let grp_mid = p.sample_group("g").expect("group visible");
+    assert!(
+        grp_mid.opacity < 1.0,
+        "group blinking mid-emphasis: {grp_mid:?}"
+    );
+
+    // Past slide.duration_ms: emphasis stops cleanly at rest instead of freezing mid-effect.
+    let _ = p.handle(&Input::Tick { ms: 500 });
+    let obj_end = p.sample_object("o").expect("object visible at end");
+    assert_eq!(obj_end.offset, (0.0, 0.0));
+    assert_eq!(obj_end.scale, (1.0, 1.0));
+    assert_eq!(obj_end.rotation_deg, 0.0);
+    assert_eq!(obj_end.opacity, 1.0);
+    assert!(obj_end.tint.is_none());
+
+    let grp_end = p.sample_group("g").expect("group visible at end");
+    assert_eq!(grp_end.offset, (0.0, 0.0));
+    assert_eq!(grp_end.scale, (1.0, 1.0));
+    assert_eq!(grp_end.rotation_deg, 0.0);
+    assert_eq!(grp_end.opacity, 1.0);
+    assert!(grp_end.tint.is_none());
+}
