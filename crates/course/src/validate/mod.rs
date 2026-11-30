@@ -1,0 +1,1590 @@
+//! Course validation. Never panics: every problem becomes an [`Issue`] with a
+//! JSON-pointer-like path so the editor, CLI and agents can point at it.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+
+use serde::Serialize;
+
+use crate::{
+    Course, Object, ObjectKind, QuizTracking, SCHEMA_VERSION, Slide, SlidesViewedTracking,
+    StateExtraKind, ValueKind,
+};
+
+mod objects;
+mod questions;
+mod slides;
+mod triggers;
+
+use objects::{check_paragraphs, is_safe_relative_path};
+use slides::{check_master, check_slide};
+
+/// Conditions nested deeper than this are rejected (and the player refuses them).
+pub const MAX_CONDITION_DEPTH: usize = 32;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Issue {
+    pub severity: Severity,
+    pub path: String,
+    pub message: String,
+    /// The family an unknown-font warning is about, so a host that knows the
+    /// installed fonts (and embeds them at publish) can drop the warning.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+}
+
+#[derive(Clone, Copy)]
+enum PathSeg<'a> {
+    Field(&'static str),
+    Index(usize),
+    Key(&'a str),
+}
+
+pub(super) struct Ctx<'a> {
+    prefix: &'a str,
+    path: Vec<PathSeg<'a>>,
+    pub(super) issues: Vec<Issue>,
+    pub(super) skip_warnings: bool,
+    stop_on_first_error: bool,
+    has_error: bool,
+}
+
+impl<'a> Ctx<'a> {
+    fn new(prefix: &'a str, skip_warnings: bool, stop_on_first_error: bool) -> Self {
+        Self {
+            prefix,
+            path: Vec::with_capacity(12),
+            issues: Vec::new(),
+            skip_warnings,
+            stop_on_first_error,
+            has_error: false,
+        }
+    }
+
+    #[inline]
+    pub(super) fn should_stop(&self) -> bool {
+        self.stop_on_first_error && self.has_error
+    }
+
+    #[inline]
+    pub(super) fn with_field<R>(
+        &mut self,
+        field: &'static str,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        self.path.push(PathSeg::Field(field));
+        let r = f(self);
+        self.path.pop();
+        r
+    }
+
+    #[inline]
+    pub(super) fn with_index<R>(&mut self, index: usize, f: impl FnOnce(&mut Self) -> R) -> R {
+        self.path.push(PathSeg::Index(index));
+        let r = f(self);
+        self.path.pop();
+        r
+    }
+
+    #[inline]
+    pub(super) fn with_field_index<R>(
+        &mut self,
+        field: &'static str,
+        index: usize,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        self.path.push(PathSeg::Field(field));
+        self.path.push(PathSeg::Index(index));
+        let r = f(self);
+        self.path.pop();
+        self.path.pop();
+        r
+    }
+
+    #[inline]
+    pub(super) fn with_key<R>(&mut self, key: &'a str, f: impl FnOnce(&mut Self) -> R) -> R {
+        self.path.push(PathSeg::Key(key));
+        let r = f(self);
+        self.path.pop();
+        r
+    }
+
+    fn materialize_path(&self, suffix: Option<&str>) -> String {
+        let cap = self
+            .prefix
+            .len()
+            .saturating_add(self.path.len().saturating_mul(8))
+            .saturating_add(suffix.map_or(0, |s| s.len().saturating_add(1)));
+        let mut out = String::with_capacity(cap);
+        out.push_str(self.prefix);
+        for seg in &self.path {
+            out.push('/');
+            match *seg {
+                PathSeg::Field(f) => out.push_str(f),
+                PathSeg::Index(i) => {
+                    let _ = write!(out, "{i}");
+                }
+                PathSeg::Key(k) => out.push_str(k),
+            }
+        }
+        if let Some(s) = suffix
+            && !s.is_empty()
+        {
+            if !s.starts_with('/') {
+                out.push('/');
+            }
+            out.push_str(s);
+        }
+        out
+    }
+
+    pub(super) fn err(&mut self, message: impl Into<String>) {
+        if self.should_stop() {
+            return;
+        }
+        self.has_error = true;
+        let path = self.materialize_path(None);
+        self.issues.push(Issue {
+            severity: Severity::Error,
+            path,
+            message: message.into(),
+            font: None,
+        });
+    }
+
+    pub(super) fn err_at(&mut self, suffix: &str, message: impl Into<String>) {
+        if self.should_stop() {
+            return;
+        }
+        self.has_error = true;
+        let path = self.materialize_path(Some(suffix));
+        self.issues.push(Issue {
+            severity: Severity::Error,
+            path,
+            message: message.into(),
+            font: None,
+        });
+    }
+
+    pub(super) fn warn(&mut self, message: impl Into<String>) {
+        if self.skip_warnings || self.should_stop() {
+            return;
+        }
+        let path = self.materialize_path(None);
+        self.issues.push(Issue {
+            severity: Severity::Warning,
+            path,
+            message: message.into(),
+            font: None,
+        });
+    }
+
+    pub(super) fn warn_font_at(&mut self, suffix: &str, family: &str, message: String) {
+        if self.skip_warnings || self.should_stop() {
+            return;
+        }
+        let path = self.materialize_path(Some(suffix));
+        self.issues.push(Issue {
+            severity: Severity::Warning,
+            path,
+            message,
+            font: Some(family.to_owned()),
+        });
+    }
+
+    pub(super) fn warn_at(&mut self, suffix: &str, message: impl Into<String>) {
+        if self.skip_warnings || self.should_stop() {
+            return;
+        }
+        let path = self.materialize_path(Some(suffix));
+        self.issues.push(Issue {
+            severity: Severity::Warning,
+            path,
+            message: message.into(),
+            font: None,
+        });
+    }
+}
+
+pub(super) fn ends_with_ignore_ascii_case(s: &str, suffix: &str) -> bool {
+    let sb = s.as_bytes();
+    let tb = suffix.as_bytes();
+    sb.len()
+        .checked_sub(tb.len())
+        .and_then(|start| sb.get(start..))
+        .is_some_and(|tail| tail.eq_ignore_ascii_case(tb))
+}
+
+pub(crate) fn valid_name(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 128
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+impl Course {
+    /// Check the whole course. An empty list (or warnings only) means the
+    /// player can run it.
+    #[must_use]
+    pub fn validate(&self) -> Vec<Issue> {
+        let mut cx = Ctx::new("", false, false);
+        self.run_validate(&mut cx);
+        cx.issues
+    }
+
+    /// Return the first validation error, skipping warning-only checks and
+    /// stopping as soon as an error is found.
+    #[must_use]
+    pub fn first_error(&self) -> Option<Issue> {
+        let mut cx = Ctx::new("", true, true);
+        self.run_validate(&mut cx);
+        cx.issues.into_iter().next()
+    }
+
+    /// Validate a single slide (scene slide, master, bank slide, or template)
+    /// against `self` for variable names, slide targets, and bank lookups,
+    /// returning the first error if any.
+    #[must_use]
+    pub fn validate_slide_errors(&self, slide: &Slide, path_prefix: &str) -> Option<Issue> {
+        let prefix = path_prefix.trim_end_matches('/');
+        let mut cx = Ctx::new(prefix, true, true);
+        if prefix.starts_with("/masters/") || prefix == "/masters" {
+            if !valid_name(&slide.id) {
+                cx.err(format!(
+                    "master id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                    slide.id
+                ));
+            }
+            if !cx.should_stop() {
+                check_master(self, &mut cx, slide);
+            }
+            return cx.issues.into_iter().next();
+        }
+        if prefix.starts_with("/templates/") || prefix == "/templates" {
+            if !valid_name(&slide.id) {
+                cx.err(format!(
+                    "template id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                    slide.id
+                ));
+            }
+            if !cx.should_stop() && slide.draw.is_some() {
+                cx.err_at(
+                    "draw",
+                    format!("template {:?} must not have draw", slide.id),
+                );
+            }
+            return cx.issues.into_iter().next();
+        }
+        if prefix.starts_with("/banks/") || prefix == "/banks" {
+            if !valid_name(&slide.id) {
+                cx.err(format!(
+                    "slide id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                    slide.id
+                ));
+            }
+            if !cx.should_stop() {
+                check_slide(self, &mut cx, slide);
+            }
+            if !cx.should_stop() {
+                check_bank_slide(&mut cx, slide);
+            }
+            return cx.issues.into_iter().next();
+        }
+        if let Some(rule) = slide
+            .player
+            .as_ref()
+            .and_then(|overrides| overrides.next_requires.as_ref())
+        {
+            cx.with_field("player", |cx| {
+                cx.with_field("next_requires", |cx| check_next_rule(self, cx, rule));
+            });
+        }
+        if !cx.should_stop() && !valid_name(&slide.id) {
+            cx.err(format!(
+                "slide id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                slide.id
+            ));
+        }
+        if !cx.should_stop() {
+            check_slide(self, &mut cx, slide);
+        }
+        if !cx.should_stop()
+            && let Some(draw) = &slide.draw
+        {
+            cx.with_field("draw", |cx| check_single_draw(self, cx, slide, draw));
+            if !cx.should_stop()
+                && let Some(issue) = check_single_slide_draw_total(self, slide, draw)
+            {
+                return Some(issue);
+            }
+        }
+        cx.issues.into_iter().next()
+    }
+
+    fn run_validate<'a>(&'a self, cx: &mut Ctx<'a>) {
+        self.check_header(cx);
+        if cx.should_stop() {
+            return;
+        }
+        self.check_theme(cx);
+        if cx.should_stop() {
+            return;
+        }
+        check_course_fonts(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        check_background_audio(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        check_next_rules(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        if !cx.skip_warnings {
+            check_bar_off_dead_ends(self, cx);
+        }
+        check_resources_and_glossary(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        check_logo(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        check_font_name(self, cx, &self.theme.font, "theme/font");
+        if let Some(heading) = &self.theme.heading_font {
+            check_font_name(self, cx, heading, "theme/heading_font");
+        }
+        check_palette(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        check_text_styles(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        self.check_variables(cx);
+        if cx.should_stop() {
+            return;
+        }
+        let (mut all_slide_ids, slide_count) = self.check_scenes(cx);
+        if cx.should_stop() {
+            return;
+        }
+        check_banks(self, cx, &mut all_slide_ids);
+        if cx.should_stop() {
+            return;
+        }
+        check_draws(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        check_masters_and_templates(self, cx, &all_slide_ids);
+        if cx.should_stop() {
+            return;
+        }
+        if slide_count == 0 {
+            cx.err_at("scenes", "course has no slides");
+            if cx.should_stop() {
+                return;
+            }
+        }
+        check_tracking(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        if !cx.skip_warnings {
+            check_course_results(self, cx);
+            check_unknown_variable_refs(self, cx);
+            if !cx.should_stop() {
+                cx.issues
+                    .extend(crate::logic_guard::check_logic_guard(self));
+            }
+        }
+        if let Some(start) = &self.start_slide
+            && self.slide_index(start).is_none()
+        {
+            cx.err_at(
+                "start_slide",
+                format!("start_slide {start:?} does not exist"),
+            );
+        }
+    }
+
+    fn check_header<'a>(&'a self, cx: &mut Ctx<'a>) {
+        if self.schema_version != SCHEMA_VERSION {
+            cx.err_at(
+                "schema_version",
+                format!(
+                    "unsupported schema_version {} (this build reads {SCHEMA_VERSION})",
+                    self.schema_version
+                ),
+            );
+        }
+        if !valid_name(&self.id) {
+            cx.err_at("id", "course id must be 1-128 chars of [A-Za-z0-9_-]");
+        }
+        if self.title.trim().is_empty() {
+            cx.err_at("title", "course title is empty");
+        }
+        if let Some(lang) = &self.language
+            && !crate::is_language_tag_valid(lang)
+        {
+            cx.err_at(
+                "language",
+                format!(
+                    "language {lang:?} is not a simple BCP 47 tag (letters and digits in hyphen-separated subtags, first subtag 2-8 letters)"
+                ),
+            );
+        }
+        if !cx.skip_warnings && !self.strings.is_empty() {
+            cx.with_field("strings", |cx| {
+                for key in self.strings.keys() {
+                    if !crate::CHROME_STRINGS.iter().any(|(k, _)| k == key) {
+                        cx.with_key(key.as_str(), |cx| {
+                            cx.warn(format!("unknown player string key {key:?}"));
+                        });
+                    }
+                }
+            });
+        }
+        if self.slide_size.w == 0
+            || self.slide_size.h == 0
+            || self.slide_size.w > 8192
+            || self.slide_size.h > 8192
+        {
+            cx.err_at("slide_size", "slide size must be 1..=8192 px on each side");
+        }
+        if let Some(q) = &self.quiz
+            && q.passing_percent > 100
+        {
+            cx.err_at("quiz/passing_percent", "passing_percent must be 0..=100");
+        }
+    }
+
+    fn check_theme(&self, cx: &mut Ctx<'_>) {
+        for (suffix, color) in [
+            ("theme/accent", &self.theme.accent),
+            ("theme/background", &self.theme.background),
+            ("theme/text", &self.theme.text),
+            ("theme/player/bar", &self.theme.player.bar),
+            ("theme/player/bar_text", &self.theme.player.bar_text),
+        ] {
+            if !color.is_valid() {
+                cx.err_at(
+                    suffix,
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", color.0),
+                );
+            }
+        }
+    }
+
+    fn check_variables(&self, cx: &mut Ctx<'_>) {
+        if self.variables.is_empty() {
+            return;
+        }
+        let mut names = BTreeSet::new();
+        cx.with_field("variables", |cx| {
+            for (i, v) in self.variables.iter().enumerate() {
+                cx.with_index(i, |cx| {
+                    if !valid_name(&v.name) {
+                        cx.err(format!(
+                            "variable name {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                            v.name
+                        ));
+                    }
+                    if !names.insert(v.name.as_str()) {
+                        cx.err(format!("duplicate variable {:?}", v.name));
+                    }
+                    if let crate::Value::Number(n) = v.value
+                        && !n.is_finite()
+                    {
+                        cx.err("variable value must be finite");
+                    }
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    }
+
+    fn check_scenes<'a>(&'a self, cx: &mut Ctx<'a>) -> (BTreeSet<&'a str>, usize) {
+        let mut scene_ids = BTreeSet::new();
+        let mut slide_ids = BTreeSet::new();
+        let mut slide_count = 0usize;
+        cx.with_field("scenes", |cx| {
+            for (si, scene) in self.scenes.iter().enumerate() {
+                cx.with_index(si, |cx| {
+                    if !scene_ids.insert(scene.id.as_str()) {
+                        cx.err(format!("duplicate scene id {:?}", scene.id));
+                        if cx.should_stop() {
+                            return;
+                        }
+                    }
+                    // Old files may hold other ids or titles, so these are warnings.
+                    if !cx.skip_warnings {
+                        if !valid_name(&scene.id) {
+                            cx.warn_at(
+                                "id",
+                                format!(
+                                    "scene id {:?} should be 1-128 chars of [A-Za-z0-9_-]",
+                                    scene.id
+                                ),
+                            );
+                        }
+                        if scene.title.trim().is_empty() {
+                            cx.warn_at("title", "scene title is empty");
+                        }
+                    }
+                    cx.with_field("slides", |cx| {
+                        for (li, slide) in scene.slides.iter().enumerate() {
+                            slide_count += 1;
+                            cx.with_index(li, |cx| {
+                                if !valid_name(&slide.id) {
+                                    cx.err(format!(
+                                        "slide id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                                        slide.id
+                                    ));
+                                }
+                                if !slide_ids.insert(slide.id.as_str()) {
+                                    cx.err(format!("duplicate slide id {:?}", slide.id));
+                                }
+                                if !cx.should_stop() {
+                                    check_slide(self, cx, slide);
+                                }
+                            });
+                            if cx.should_stop() {
+                                return;
+                            }
+                        }
+                    });
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+        (slide_ids, slide_count)
+    }
+
+    /// True when validation found no errors (warnings are allowed).
+    #[must_use]
+    pub fn is_playable(&self) -> bool {
+        self.first_error().is_none()
+    }
+}
+
+/// Bounded, unique, clean font faces stored under `fonts/`.
+fn check_course_fonts(course: &Course, cx: &mut Ctx<'_>) {
+    if course.fonts.len() > crate::MAX_FONT_FACES {
+        cx.err_at(
+            "fonts",
+            format!(
+                "a course may register at most {} font faces, found {}",
+                crate::MAX_FONT_FACES,
+                course.fonts.len()
+            ),
+        );
+    }
+    if course.fonts.is_empty() || cx.should_stop() {
+        return;
+    }
+    let mut seen = BTreeSet::new();
+    cx.with_field("fonts", |cx| {
+        for (i, face) in course.fonts.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                let family = face.family.trim();
+                if family.is_empty() {
+                    cx.err_at("family", "font family is empty");
+                } else if family.chars().count() > crate::MAX_FONT_FAMILY_CHARS {
+                    cx.err_at(
+                        "family",
+                        format!(
+                            "font family may be at most {} characters",
+                            crate::MAX_FONT_FAMILY_CHARS
+                        ),
+                    );
+                } else if family.chars().any(char::is_control) {
+                    cx.err_at("family", "font family must not contain control characters");
+                }
+                let key = (family.to_ascii_lowercase(), face.style, face.weight_value());
+                if !seen.insert(key) {
+                    cx.err(format!(
+                        "duplicate font face for family {family:?}, style {:?} and weight {}",
+                        face.style,
+                        face.weight_value()
+                    ));
+                }
+                let src = face.src.trim();
+                if src.is_empty() {
+                    cx.err_at("src", "font src is empty");
+                } else if !is_safe_relative_path(src) {
+                    cx.err_at(
+                        "src",
+                        format!("font src {src:?} must be a safe relative path under media/"),
+                    );
+                } else if !src.starts_with("fonts/") {
+                    cx.err_at("src", format!("font src {src:?} must be under fonts/"));
+                } else if !(ends_with_ignore_ascii_case(src, ".ttf")
+                    || ends_with_ignore_ascii_case(src, ".otf")
+                    || ends_with_ignore_ascii_case(src, ".ttc")
+                    || ends_with_ignore_ascii_case(src, ".otc"))
+                {
+                    cx.err_at(
+                        "src",
+                        format!("font src {src:?} must be a .ttf or .otf file (or .ttc/.otc)"),
+                    );
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+/// The course-wide background track, when one is set.
+fn check_background_audio(course: &Course, cx: &mut Ctx<'_>) {
+    let Some(audio) = &course.background_audio else {
+        return;
+    };
+    let src = audio.src.trim();
+    if src.is_empty() {
+        cx.err_at("background_audio/src", "background audio src is empty");
+    } else if !is_safe_relative_path(src) {
+        cx.err_at(
+            "background_audio/src",
+            format!("background audio src {src:?} must be a safe relative path under media/"),
+        );
+    }
+    if !audio.volume.is_finite() || !(0.0..=1.0).contains(&audio.volume) {
+        cx.err_at(
+            "background_audio/volume",
+            "background audio volume must be finite and within 0.0..=1.0",
+        );
+    }
+}
+
+/// Warn when a font name is neither Inter nor a registered course family.
+pub(super) fn check_font_name(course: &Course, cx: &mut Ctx<'_>, name: &str, suffix: &str) {
+    if cx.skip_warnings {
+        return;
+    }
+    let name = name.trim();
+    if name.is_empty() {
+        cx.warn_at(suffix, "font name is empty; Inter is used instead");
+    } else if !course.has_font_family(name) {
+        cx.warn_font_at(
+            suffix,
+            name,
+            format!("font {name:?} is not Inter or a course font; Inter is used instead"),
+        );
+    }
+}
+
+fn check_palette(course: &Course, cx: &mut Ctx<'_>) {
+    let palette = &course.theme.palette;
+    if palette.len() > crate::MAX_PALETTE_COLORS {
+        cx.err_at(
+            "theme/palette",
+            format!(
+                "a palette holds at most {} colours",
+                crate::MAX_PALETTE_COLORS
+            ),
+        );
+    }
+    if palette.is_empty() || cx.should_stop() {
+        return;
+    }
+    let mut ids = BTreeSet::new();
+    cx.with_field("theme", |cx| {
+        cx.with_field("palette", |cx| {
+            for (i, entry) in palette.iter().enumerate() {
+                cx.with_index(i, |cx| {
+                    if !valid_name(&entry.id) {
+                        cx.err(format!(
+                            "palette id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                            entry.id
+                        ));
+                    }
+                    if !ids.insert(entry.id.as_str()) {
+                        cx.err(format!("duplicate palette id {:?}", entry.id));
+                    }
+                    if entry.name.trim().is_empty() {
+                        cx.err("palette colour name is empty");
+                    }
+                    if !entry.color.is_valid() {
+                        cx.err_at(
+                            "color",
+                            format!("color {:?} is not #RRGGBB or #RRGGBBAA", entry.color.0),
+                        );
+                    }
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    });
+}
+
+fn check_text_styles(course: &Course, cx: &mut Ctx<'_>) {
+    let styles = &course.text_styles;
+    if styles.len() > crate::MAX_TEXT_STYLES {
+        cx.err_at(
+            "text_styles",
+            format!(
+                "a course holds at most {} text styles",
+                crate::MAX_TEXT_STYLES
+            ),
+        );
+    }
+    if styles.is_empty() || cx.should_stop() {
+        return;
+    }
+    let mut ids = BTreeSet::new();
+    cx.with_field("text_styles", |cx| {
+        for (i, named) in styles.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                if !valid_name(&named.id) {
+                    cx.err(format!(
+                        "text style id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                        named.id
+                    ));
+                }
+                if !ids.insert(named.id.as_str()) {
+                    cx.err(format!("duplicate text style id {:?}", named.id));
+                }
+                if named.name.trim().is_empty() {
+                    cx.err("text style name is empty");
+                }
+                if !named.style.color.is_valid() {
+                    cx.err_at(
+                        "style/color",
+                        format!(
+                            "color {:?} is not #RRGGBB or #RRGGBBAA",
+                            named.style.color.0
+                        ),
+                    );
+                }
+                check_font_name(course, cx, &named.style.font, "style/font");
+                if let Some(paragraph) = &named.paragraphs {
+                    check_paragraphs(cx, std::slice::from_ref(paragraph));
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+fn check_masters_and_templates(course: &Course, cx: &mut Ctx<'_>, slide_ids: &BTreeSet<&str>) {
+    let mut master_ids = BTreeSet::new();
+    if !course.masters.is_empty() {
+        cx.with_field("masters", |cx| {
+            for (mi, master) in course.masters.iter().enumerate() {
+                cx.with_index(mi, |cx| {
+                    if !valid_name(&master.id) {
+                        cx.err(format!(
+                            "master id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                            master.id
+                        ));
+                    }
+                    if !master_ids.insert(master.id.as_str()) {
+                        cx.err(format!("duplicate master id {:?}", master.id));
+                    }
+                    if slide_ids.contains(master.id.as_str()) {
+                        cx.err(format!(
+                            "master id {:?} is also a slide id; slide ids are unique across scenes and masters",
+                            master.id
+                        ));
+                    }
+                    if !cx.should_stop() {
+                        check_master(course, cx, master);
+                    }
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    }
+    if cx.should_stop() {
+        return;
+    }
+    if !course.templates.is_empty() {
+        let mut template_ids = BTreeSet::new();
+        cx.with_field("templates", |cx| {
+            for (ti, template) in course.templates.iter().enumerate() {
+                cx.with_index(ti, |cx| {
+                    if !valid_name(&template.id) {
+                        cx.err(format!(
+                            "template id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                            template.id
+                        ));
+                    }
+                    if !template_ids.insert(template.id.as_str()) {
+                        cx.err(format!("duplicate template id {:?}", template.id));
+                    }
+                    if slide_ids.contains(template.id.as_str())
+                        || master_ids.contains(template.id.as_str())
+                    {
+                        cx.err(format!(
+                            "template id {:?} is also a slide or master id; slide ids are unique across scenes, masters and templates",
+                            template.id
+                        ));
+                    }
+                    if template.draw.is_some() {
+                        cx.err_at(
+                            "draw",
+                            format!("template {:?} must not have draw", template.id),
+                        );
+                    }
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    }
+    if cx.skip_warnings || cx.should_stop() {
+        return;
+    }
+    for (si, scene) in course.scenes.iter().enumerate() {
+        for (li, slide) in scene.slides.iter().enumerate() {
+            if let Some(ref master) = slide.master
+                && !master_ids.contains(master.as_str())
+            {
+                cx.with_field_index("scenes", si, |cx| {
+                    cx.with_field_index("slides", li, |cx| {
+                        cx.warn_at(
+                            "master",
+                            format!(
+                                "slide {:?} names master {master:?}, which does not exist; it draws with no master",
+                                slide.id
+                            ),
+                        );
+                    });
+                });
+            }
+        }
+    }
+    for (bi, bank) in course.banks.iter().enumerate() {
+        for (li, slide) in bank.slides.iter().enumerate() {
+            if let Some(ref master) = slide.master
+                && !master_ids.contains(master.as_str())
+            {
+                cx.with_field_index("banks", bi, |cx| {
+                    cx.with_field_index("slides", li, |cx| {
+                        cx.warn_at(
+                            "master",
+                            format!(
+                                "question-bank slide {:?} names master {master:?}, which does not exist; it draws with no master",
+                                slide.id
+                            ),
+                        );
+                    });
+                });
+            }
+        }
+    }
+}
+
+fn check_banks<'a>(course: &'a Course, cx: &mut Ctx<'a>, slide_ids: &mut BTreeSet<&'a str>) {
+    if course.banks.is_empty() {
+        return;
+    }
+    let mut bank_ids = BTreeSet::new();
+    cx.with_field("banks", |cx| {
+        for (bi, bank) in course.banks.iter().enumerate() {
+            cx.with_index(bi, |cx| {
+                if !valid_name(&bank.id) {
+                    cx.err(format!(
+                        "bank id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                        bank.id
+                    ));
+                }
+                if !bank_ids.insert(bank.id.as_str()) {
+                    cx.err(format!("duplicate bank id {:?}", bank.id));
+                }
+                if bank.title.trim().is_empty() {
+                    cx.err_at("title", "bank title is empty");
+                }
+                if cx.should_stop() {
+                    return;
+                }
+                cx.with_field("slides", |cx| {
+                    for (si, slide) in bank.slides.iter().enumerate() {
+                        cx.with_index(si, |cx| {
+                            if !valid_name(&slide.id) {
+                                cx.err(format!(
+                                    "slide id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                                    slide.id
+                                ));
+                            }
+                            if !slide_ids.insert(slide.id.as_str()) {
+                                cx.err(format!("duplicate slide id {:?}", slide.id));
+                            }
+                            if !cx.should_stop() {
+                                check_slide(course, cx, slide);
+                            }
+                            if !cx.should_stop() {
+                                check_bank_slide(cx, slide);
+                            }
+                        });
+                        if cx.should_stop() {
+                            return;
+                        }
+                    }
+                });
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+fn check_bank_slide(cx: &mut Ctx<'_>, slide: &Slide) {
+    if slide.question.is_none() {
+        cx.err_at(
+            "question",
+            format!("bank slide {:?} must have a question", slide.id),
+        );
+    }
+    if slide.draw.is_some() {
+        cx.err_at(
+            "draw",
+            format!("bank slide {:?} must not have draw", slide.id),
+        );
+    }
+}
+
+fn check_single_draw(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, draw: &crate::BankDraw) {
+    let bank = course.bank(&draw.bank);
+    if bank.is_none() {
+        cx.err(format!("draw bank {:?} does not exist", draw.bank));
+    }
+    if slide.question.is_some() {
+        cx.err(format!(
+            "slide {:?} with draw must not have a question",
+            slide.id
+        ));
+    }
+    if draw.count == 0 {
+        cx.err_at("count", "draw count must be at least 1");
+    } else if let Some(bank) = bank {
+        let size = bank.slides.len() as u64;
+        if u64::from(draw.count) > size {
+            cx.err_at(
+                "count",
+                format!(
+                    "draw count {} is more than bank {:?} size {size}",
+                    draw.count, draw.bank
+                ),
+            );
+        }
+    }
+}
+
+fn check_single_slide_draw_total(
+    course: &Course,
+    slide: &Slide,
+    draw: &crate::BankDraw,
+) -> Option<Issue> {
+    let (bi, bank) = course
+        .banks
+        .iter()
+        .enumerate()
+        .find(|(_, b)| b.id == draw.bank)?;
+    let mut total = 0u64;
+    let mut saw_slide = false;
+    for scene in &course.scenes {
+        for s in &scene.slides {
+            let d = if s.id == slide.id {
+                saw_slide = true;
+                slide.draw.as_ref()
+            } else {
+                s.draw.as_ref()
+            };
+            if let Some(d) = d
+                && d.bank == draw.bank
+            {
+                total = total.saturating_add(u64::from(d.count));
+            }
+        }
+    }
+    if !saw_slide {
+        total = total.saturating_add(u64::from(draw.count));
+    }
+    let size = bank.slides.len() as u64;
+    if total > size {
+        Some(Issue {
+            severity: Severity::Error,
+            path: format!("/banks/{bi}"),
+            message: format!(
+                "draw counts from bank {:?} add up to {total}, more than the bank size {size}",
+                bank.id
+            ),
+            font: None,
+        })
+    } else {
+        None
+    }
+}
+
+fn check_draws(course: &Course, cx: &mut Ctx<'_>) {
+    let mut totals: BTreeMap<&str, u64> = BTreeMap::new();
+    for (si, scene) in course.scenes.iter().enumerate() {
+        for (li, slide) in scene.slides.iter().enumerate() {
+            let Some(draw) = &slide.draw else { continue };
+            cx.with_field_index("scenes", si, |cx| {
+                cx.with_field_index("slides", li, |cx| {
+                    cx.with_field("draw", |cx| check_single_draw(course, cx, slide, draw));
+                });
+            });
+            if cx.should_stop() {
+                return;
+            }
+            if draw.count != 0 && course.bank(&draw.bank).is_some() {
+                let total = totals.entry(draw.bank.as_str()).or_insert(0);
+                *total = total.saturating_add(u64::from(draw.count));
+            }
+        }
+    }
+    if !totals.is_empty() {
+        check_draw_totals(course, cx, &totals);
+    }
+}
+
+fn check_draw_totals(course: &Course, cx: &mut Ctx<'_>, totals: &BTreeMap<&str, u64>) {
+    for (bi, bank) in course.banks.iter().enumerate() {
+        let Some(total) = totals.get(bank.id.as_str()) else {
+            continue;
+        };
+        let size = bank.slides.len() as u64;
+        if *total > size {
+            cx.with_field_index("banks", bi, |cx| {
+                cx.err(format!(
+                    "draw counts from bank {:?} add up to {total}, more than the bank size {size}",
+                    bank.id
+                ));
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    }
+}
+
+fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
+    if let Some(sv) = course.tracking.slides_viewed {
+        match sv {
+            SlidesViewedTracking::AtLeast { count: 0 } => {
+                cx.err_at(
+                    "tracking/slides_viewed/count",
+                    "slides_viewed count must be at least 1",
+                );
+            }
+            SlidesViewedTracking::AtLeast { count } => {
+                let total = course.play_slide_count();
+                if total > 0 && (count as usize) > total {
+                    cx.warn_at(
+                        "tracking/slides_viewed/count",
+                        format!(
+                            "slides_viewed count ({count}) exceeds the course slide count ({total}); completion will trigger after viewing all {total} slides"
+                        ),
+                    );
+                }
+            }
+            SlidesViewedTracking::All => {}
+        }
+    }
+
+    if let Some(qt) = &course.tracking.quiz {
+        match qt {
+            QuizTracking { slide: Some(id) } => {
+                if course.slide_index(id).is_none() {
+                    cx.warn_at(
+                        "tracking/quiz/slide",
+                        format!("quiz tracking slide {id:?} does not exist in play order"),
+                    );
+                } else if let Some(slide) = course.play_slide(id)
+                    && !slide.has_submit_results_trigger()
+                    && slide.question.is_none()
+                {
+                    cx.warn_at(
+                        "tracking/quiz/slide",
+                        format!(
+                            "quiz tracking slide {id:?} has no Submit results trigger or question; quiz score will be reported on slide entry"
+                        ),
+                    );
+                }
+            }
+            QuizTracking { slide: None } => {
+                if !course.has_graded_questions() && course.results_slides().next().is_none() {
+                    cx.warn_at(
+                        "tracking/quiz",
+                        "quiz result tracking is enabled, but the course has no graded questions or results slide",
+                    );
+                }
+            }
+        }
+        if course.quiz.is_none() {
+            cx.warn_at(
+                "tracking/quiz",
+                "quiz result tracking is enabled, but no passing score is set in Quiz settings",
+            );
+        }
+    }
+}
+
+fn check_course_results(course: &Course, cx: &mut Ctx<'_>) {
+    if !course.reports_result() {
+        cx.warn_at(
+            "scenes",
+            "this course never reports a result to the LMS: add a Finish button on the last slide",
+        );
+    }
+}
+
+/// Resources and glossary entries: unique valid ids, non-empty text, safe targets.
+fn check_resources_and_glossary(course: &Course, cx: &mut Ctx<'_>) {
+    if !course.resources.is_empty() {
+        let mut ids = BTreeSet::new();
+        cx.with_field("resources", |cx| {
+            for (i, resource) in course.resources.iter().enumerate() {
+                cx.with_index(i, |cx| {
+                    if !valid_name(&resource.id) || !ids.insert(resource.id.as_str()) {
+                        cx.err(format!(
+                            "resource id {:?} is invalid or duplicated",
+                            resource.id
+                        ));
+                    }
+                    if resource.title.trim().is_empty() {
+                        cx.err("resource title is empty");
+                    }
+                    match &resource.target {
+                        crate::ResourceTarget::Url { url } => {
+                            if !crate::is_valid_link_url(url) {
+                                cx.err_at("target", "resource URL must be http, https or mailto");
+                            }
+                        }
+                        crate::ResourceTarget::File { src } => {
+                            if !is_safe_relative_path(src.trim()) {
+                                cx.err_at(
+                                    "target",
+                                    format!("resource file {src:?} must be a safe relative path"),
+                                );
+                            }
+                        }
+                    }
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    }
+    if cx.should_stop() || course.glossary.is_empty() {
+        return;
+    }
+    let mut ids = BTreeSet::new();
+    cx.with_field("glossary", |cx| {
+        for (i, entry) in course.glossary.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                if !valid_name(&entry.id) || !ids.insert(entry.id.as_str()) {
+                    cx.err(format!(
+                        "glossary id {:?} is invalid or duplicated",
+                        entry.id
+                    ));
+                }
+                if entry.term.trim().is_empty() {
+                    cx.err("glossary term is empty");
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+/// The player logo must be a safe path to a picture.
+fn check_logo(course: &Course, cx: &mut Ctx<'_>) {
+    if let Some(logo) = &course.player.logo
+        && !crate::is_image_src(logo)
+    {
+        cx.err_at(
+            "player/logo",
+            format!("player logo {logo:?} must be a safe relative path to an image"),
+        );
+    }
+    if let Some(cover) = &course.player.cover
+        && !crate::is_image_src(cover)
+    {
+        cx.err_at(
+            "player/cover",
+            format!("course image {cover:?} must be a safe relative path to an image"),
+        );
+    }
+}
+
+/// Warn on any non-last slide whose player bar is off and that has no Next,
+/// Jump, or Exit trigger on the slide or its layers.
+fn check_bar_off_dead_ends(course: &Course, cx: &mut Ctx<'_>) {
+    if cx.skip_warnings {
+        return;
+    }
+    let total_slides: usize = course.scenes.iter().map(|s| s.slides.len()).sum();
+    let mut seen = 0usize;
+    for (si, scene) in course.scenes.iter().enumerate() {
+        for (li, slide) in scene.slides.iter().enumerate() {
+            seen += 1;
+            if seen == total_slides {
+                continue;
+            }
+            let show_bar = course.player_for(slide).show_bar;
+            if show_bar || slide_has_forward_trigger(slide) {
+                continue;
+            }
+            let name = if slide.title.is_empty() {
+                slide.id.as_str()
+            } else {
+                slide.title.as_str()
+            };
+            cx.with_field_index("scenes", si, |cx| {
+                cx.with_field_index("slides", li, |cx| {
+                    cx.warn_at(
+                        "player/show_bar",
+                        format!(
+                            "Slide \u{201C}{name}\u{201D} has the player bar turned off and no Next, Jump, or Exit trigger to move forward."
+                        ),
+                    );
+                });
+            });
+        }
+    }
+}
+
+fn slide_has_forward_trigger(slide: &Slide) -> bool {
+    slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .any(|t| {
+            !t.disabled
+                && matches!(
+                    &t.action,
+                    crate::Action::JumpToSlide {
+                        target: crate::SlideTarget::Next
+                            | crate::SlideTarget::Id(_)
+                            | crate::SlideTarget::Scene(_),
+                    } | crate::Action::ExitCourse
+                )
+        })
+}
+
+/// Every "Next unlocks" rule, course-wide and per slide.
+fn check_next_rules(course: &Course, cx: &mut Ctx<'_>) {
+    cx.with_field("player", |cx| {
+        cx.with_field("next_requires", |cx| {
+            check_next_rule(course, cx, &course.player.next_requires);
+        });
+    });
+    if cx.should_stop() {
+        return;
+    }
+    for (si, scene) in course.scenes.iter().enumerate() {
+        for (li, slide) in scene.slides.iter().enumerate() {
+            if let Some(rule) = slide
+                .player
+                .as_ref()
+                .and_then(|overrides| overrides.next_requires.as_ref())
+            {
+                cx.with_field_index("scenes", si, |cx| {
+                    cx.with_field_index("slides", li, |cx| {
+                        cx.with_field("player", |cx| {
+                            cx.with_field("next_requires", |cx| check_next_rule(course, cx, rule));
+                        });
+                    });
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// A "Next unlocks when a variable is true" rule needs a true/false variable.
+fn check_next_rule(course: &Course, cx: &mut Ctx<'_>, rule: &crate::NextRequirement) {
+    let crate::NextRequirement::Variable { name } = rule else {
+        return;
+    };
+    let kind = crate::builtin_variable_kind(name)
+        .or_else(|| course.variable(name).map(|def| def.value.kind()));
+    match kind {
+        None => cx.err(format!("variable {name:?} does not exist")),
+        Some(ValueKind::Bool) => {}
+        Some(other) => cx.err(format!("variable {name:?} is {other:?}, not true/false")),
+    }
+}
+
+fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
+    if cx.skip_warnings || cx.should_stop() {
+        return;
+    }
+    if !course.scenes.is_empty() {
+        cx.with_field("scenes", |cx| {
+            for (si, scene) in course.scenes.iter().enumerate() {
+                cx.with_index(si, |cx| {
+                    cx.with_field("slides", |cx| {
+                        for (li, slide) in scene.slides.iter().enumerate() {
+                            cx.with_index(li, |cx| {
+                                check_slide_unknown_variable_refs(course, cx, slide);
+                            });
+                        }
+                    });
+                });
+            }
+        });
+    }
+    if !course.banks.is_empty() {
+        cx.with_field("banks", |cx| {
+            for (bi, bank) in course.banks.iter().enumerate() {
+                cx.with_index(bi, |cx| {
+                    cx.with_field("slides", |cx| {
+                        for (si, slide) in bank.slides.iter().enumerate() {
+                            cx.with_index(si, |cx| {
+                                check_slide_unknown_variable_refs(course, cx, slide);
+                            });
+                        }
+                    });
+                });
+            }
+        });
+    }
+    if !course.masters.is_empty() {
+        cx.with_field("masters", |cx| {
+            for (mi, master) in course.masters.iter().enumerate() {
+                cx.with_index(mi, |cx| {
+                    check_slide_unknown_variable_refs(course, cx, master);
+                });
+            }
+        });
+    }
+    if !course.templates.is_empty() {
+        cx.with_field("templates", |cx| {
+            for (ti, template) in course.templates.iter().enumerate() {
+                cx.with_index(ti, |cx| {
+                    check_slide_unknown_variable_refs(course, cx, template);
+                });
+            }
+        });
+    }
+}
+
+fn check_slide_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
+    if !slide.objects.is_empty() {
+        cx.with_field("objects", |cx| {
+            for (oi, obj) in slide.objects.iter().enumerate() {
+                cx.with_index(oi, |cx| {
+                    check_object_unknown_variable_refs(course, cx, slide, obj);
+                });
+            }
+        });
+    }
+    if !slide.layers.is_empty() {
+        cx.with_field("layers", |cx| {
+            for (ki, layer) in slide.layers.iter().enumerate() {
+                if !layer.objects.is_empty() {
+                    cx.with_index(ki, |cx| {
+                        cx.with_field("objects", |cx| {
+                            for (oi, obj) in layer.objects.iter().enumerate() {
+                                cx.with_index(oi, |cx| {
+                                    check_object_unknown_variable_refs(course, cx, slide, obj);
+                                });
+                            }
+                        });
+                    });
+                }
+            }
+        });
+    }
+    if let Some(q) = &slide.question {
+        cx.with_field("question", |cx| {
+            check_text_unknown_variable_refs(course, cx, slide, &q.prompt, Some("prompt"));
+            if !q.choices.is_empty() {
+                cx.with_field("choices", |cx| {
+                    for (ci, choice) in q.choices.iter().enumerate() {
+                        cx.with_index(ci, |cx| {
+                            check_text_unknown_variable_refs(course, cx, slide, &choice.text, None);
+                        });
+                    }
+                });
+            }
+            if !q.pairs.is_empty() {
+                cx.with_field("pairs", |cx| {
+                    for (pi, pair) in q.pairs.iter().enumerate() {
+                        cx.with_index(pi, |cx| {
+                            check_text_unknown_variable_refs(course, cx, slide, &pair.left, None);
+                            check_text_unknown_variable_refs(course, cx, slide, &pair.right, None);
+                        });
+                    }
+                });
+            }
+        });
+    }
+}
+
+fn check_object_unknown_variable_refs(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    slide: &Slide,
+    obj: &Object,
+) {
+    match &obj.kind {
+        ObjectKind::Text { text, runs, .. } => {
+            check_rich_text_unknown_variable_refs(course, cx, slide, text, runs);
+        }
+        ObjectKind::Shape {
+            text: Some(shape_text),
+            ..
+        } => {
+            check_rich_text_unknown_variable_refs(
+                course,
+                cx,
+                slide,
+                &shape_text.text,
+                &shape_text.runs,
+            );
+        }
+        ObjectKind::Button { label, .. } => {
+            check_text_unknown_variable_refs(course, cx, slide, label, None);
+        }
+        ObjectKind::Marker {
+            title, body, runs, ..
+        } => {
+            check_text_unknown_variable_refs(course, cx, slide, title, None);
+            check_rich_text_unknown_variable_refs(course, cx, slide, body, runs);
+        }
+        ObjectKind::Table { rows, .. } => {
+            for row in rows {
+                for cell in &row.cells {
+                    check_rich_text_unknown_variable_refs(
+                        course, cx, slide, &cell.text, &cell.runs,
+                    );
+                }
+            }
+        }
+        ObjectKind::Path { path } => {
+            if let Some(shape_text) = &path.text {
+                check_rich_text_unknown_variable_refs(
+                    course,
+                    cx,
+                    slide,
+                    &shape_text.text,
+                    &shape_text.runs,
+                );
+            }
+        }
+        _ => {}
+    }
+
+    for state in &obj.states {
+        if let Some(runs) = &state.runs
+            && !runs.is_empty()
+        {
+            for run in runs {
+                check_text_unknown_variable_refs(course, cx, slide, &run.text, None);
+            }
+        } else if let Some(text) = &state.text {
+            check_text_unknown_variable_refs(course, cx, slide, text, None);
+        }
+        for extra in &state.extras {
+            match &extra.kind {
+                StateExtraKind::Text { text, runs, .. } => {
+                    check_rich_text_unknown_variable_refs(course, cx, slide, text, runs);
+                }
+                StateExtraKind::Shape {
+                    text: Some(shape_text),
+                    ..
+                } => {
+                    check_rich_text_unknown_variable_refs(
+                        course,
+                        cx,
+                        slide,
+                        &shape_text.text,
+                        &shape_text.runs,
+                    );
+                }
+                StateExtraKind::Path { path } => {
+                    if let Some(shape_text) = &path.text {
+                        check_rich_text_unknown_variable_refs(
+                            course,
+                            cx,
+                            slide,
+                            &shape_text.text,
+                            &shape_text.runs,
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+fn check_rich_text_unknown_variable_refs(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    slide: &Slide,
+    text: &str,
+    runs: &[crate::TextRun],
+) {
+    if !runs.is_empty() {
+        for run in runs {
+            check_text_unknown_variable_refs(course, cx, slide, &run.text, None);
+        }
+    } else {
+        check_text_unknown_variable_refs(course, cx, slide, text, None);
+    }
+}
+
+fn check_text_unknown_variable_refs(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    slide: &Slide,
+    text: &str,
+    suffix: Option<&str>,
+) {
+    for span in crate::variable_reference_spans(text) {
+        let Some(name) = text.get(span.start.saturating_add(1)..span.end.saturating_sub(1)) else {
+            continue;
+        };
+        let known = course.variable(name).is_some()
+            || crate::builtin_variable_kind(name).is_some()
+            || crate::is_timer_remaining_variable_on(slide, name);
+        if !known {
+            let message =
+                format!("Text uses %{name}%, but the course has no variable called {name}.");
+            if let Some(s) = suffix {
+                cx.warn_at(s, message);
+            } else {
+                cx.warn(message);
+            }
+        }
+    }
+}

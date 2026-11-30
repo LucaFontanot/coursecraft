@@ -1,0 +1,447 @@
+use std::collections::BTreeSet;
+
+use crate::{Action, Course, Event, Object, ObjectKind, QuestionKind, Scoring, Slide};
+
+use super::objects::check_animations;
+use super::triggers::{check_condition, check_layer_ref};
+use super::{Ctx, valid_name};
+
+pub(super) fn coord_ok(v: f32) -> bool {
+    v.is_finite() && (-100_000.0..=100_000.0).contains(&v)
+}
+
+pub(super) fn extent_ok(v: f32) -> bool {
+    v.is_finite() && v > 0.0 && v <= 100_000.0
+}
+
+fn base_object<'a>(slide: &'a Slide, id: &str) -> Option<&'a Object> {
+    match slide.object(id) {
+        Some((object, None)) => Some(object),
+        _ => None,
+    }
+}
+
+fn check_hotspot(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
+    if !q.choices.is_empty() {
+        cx.err("hotspot must not have choices");
+    }
+    match q.hotspot_image.as_deref() {
+        Some(id) => match base_object(slide, id) {
+            Some(object) if matches!(object.kind, ObjectKind::Image { .. }) => {}
+            Some(_) => cx.err(format!("hotspot_image {id:?} is not an image object")),
+            None => cx.err(format!(
+                "hotspot_image {id:?} must name a base-layer image object"
+            )),
+        },
+        None => cx.err("hotspot_image must name a base-layer image object"),
+    }
+    let n = q.regions.len();
+    if !(1..=20).contains(&n) {
+        cx.err(format!("hotspot needs 1 to 20 regions, found {n}"));
+    }
+    if !q.regions.iter().any(|r| r.correct) {
+        cx.err("hotspot needs at least one correct region");
+    }
+    if cx.should_stop() {
+        return;
+    }
+    let mut ids = BTreeSet::new();
+    for region in &q.regions {
+        if !valid_name(&region.id) {
+            cx.err(format!(
+                "region id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                region.id
+            ));
+        }
+        if !ids.insert(region.id.as_str()) {
+            cx.err(format!("duplicate region id {:?}", region.id));
+        }
+        if !coord_ok(region.x)
+            || !coord_ok(region.y)
+            || !extent_ok(region.w)
+            || !extent_ok(region.h)
+        {
+            cx.err(format!(
+                "region {:?} coordinates must be finite, x and y within ±100000, and w and h greater than 0 and at most 100000",
+                region.id
+            ));
+        }
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if !(1..=10).contains(&q.markers) {
+        cx.err(format!("markers must be 1 to 10, found {}", q.markers));
+    }
+}
+
+fn check_drag_drop(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
+    if !q.choices.is_empty() {
+        cx.err("drag_drop must not have choices");
+    }
+    let n = q.drag_items.len();
+    if !(1..=20).contains(&n) {
+        cx.err(format!("drag_drop needs 1 to 20 drag items, found {n}"));
+    }
+    if cx.should_stop() {
+        return;
+    }
+    let mut items = BTreeSet::new();
+    for drag in &q.drag_items {
+        if !items.insert(drag.item.as_str()) {
+            cx.err(format!("duplicate drag item {:?}", drag.item));
+        }
+        if base_object(slide, &drag.item).is_none() {
+            cx.err(format!(
+                "drag item {:?} is not a base-layer object",
+                drag.item
+            ));
+        }
+        if base_object(slide, &drag.target).is_none() {
+            cx.err(format!(
+                "drag target {:?} is not a base-layer object",
+                drag.target
+            ));
+        }
+        if drag.item == drag.target || q.drag_items.iter().any(|other| other.item == drag.target) {
+            cx.err(format!(
+                "drag item {:?} cannot target itself or another drag item",
+                drag.item
+            ));
+        }
+        if !q.drop_targets.iter().any(|id| id == &drag.target) {
+            cx.err(format!(
+                "drag item {:?} target {:?} is not in drop_targets",
+                drag.item, drag.target
+            ));
+        }
+        if cx.should_stop() {
+            return;
+        }
+    }
+    let t = q.drop_targets.len();
+    if !(1..=20).contains(&t) {
+        cx.err(format!("drop_targets needs 1 to 20 ids, found {t}"));
+    }
+    if cx.should_stop() {
+        return;
+    }
+    let mut targets = BTreeSet::new();
+    for id in &q.drop_targets {
+        if !targets.insert(id.as_str()) {
+            cx.err(format!("duplicate drop target {id:?}"));
+        }
+        if base_object(slide, id).is_none() {
+            cx.err(format!("drop target {id:?} is not a base-layer object"));
+        }
+        if items.contains(id.as_str()) {
+            cx.err(format!(
+                "object {id:?} is both a drag item and a drop target"
+            ));
+        }
+        if cx.should_stop() {
+            return;
+        }
+    }
+}
+
+fn check_scoring(cx: &mut Ctx<'_>, q: &crate::Question) {
+    for (i, c) in q.choices.iter().enumerate() {
+        if !(-1000..=1000).contains(&c.points) {
+            cx.with_field_index("choices", i, |cx| {
+                cx.err_at("points", "choice points must be within -1000..=1000");
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    }
+    match q.scoring {
+        Scoring::PerAnswer => {
+            if !matches!(
+                q.kind,
+                QuestionKind::MultipleChoice
+                    | QuestionKind::MultipleResponse
+                    | QuestionKind::TrueFalse
+            ) {
+                cx.err(
+                    "per_answer scoring is only allowed for multiple_choice, multiple_response and true_false questions",
+                );
+            }
+        }
+        Scoring::Partial => {
+            if !matches!(
+                q.kind,
+                QuestionKind::MultipleResponse
+                    | QuestionKind::Sequence
+                    | QuestionKind::Matching
+                    | QuestionKind::Hotspot
+                    | QuestionKind::DragDrop
+            ) {
+                cx.err(
+                    "partial scoring is only allowed for multiple_response, sequence, matching, hotspot and drag_drop questions",
+                );
+            }
+        }
+        Scoring::AllOrNothing => {}
+    }
+}
+
+fn check_likert(cx: &mut Ctx<'_>, q: &crate::Question) {
+    let n = q.choices.len();
+    if !(2..=11).contains(&n) {
+        cx.err(format!("likert needs 2 to 11 choices, found {n}"));
+    }
+    if q.choices.iter().any(|c| c.correct) {
+        cx.err("likert choices must not be marked correct");
+    }
+}
+
+fn check_text_answer(cx: &mut Ctx<'_>, q: &crate::Question) {
+    if !q.choices.is_empty() {
+        cx.err("short_answer and essay must not have choices");
+    }
+}
+
+fn check_freeform(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
+    match &q.correct_when {
+        Some(condition) => {
+            cx.with_field("correct_when", |cx| {
+                check_condition(course, cx, slide, condition, 1);
+            });
+        }
+        None => cx.err("freeform needs a correct_when condition"),
+    }
+    if cx.should_stop() {
+        return;
+    }
+    if !q.choices.is_empty() {
+        cx.err("freeform must not have choices");
+    }
+    if !q.accepted.is_empty() {
+        cx.err("freeform must not have accepted answers");
+    }
+    if !q.pairs.is_empty() {
+        cx.err("freeform must not have pairs");
+    }
+    if !q.regions.is_empty() {
+        cx.err("freeform must not have regions");
+    }
+    if !q.drag_items.is_empty() {
+        cx.err("freeform must not have drag items");
+    }
+    if !q.drop_targets.is_empty() {
+        cx.err("freeform must not have drop targets");
+    }
+    if q.scoring != Scoring::AllOrNothing {
+        cx.err("freeform scoring must be all_or_nothing");
+    }
+}
+
+pub(super) fn check_question(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
+    let Some(q) = &slide.question else { return };
+    cx.with_field("question", |cx| {
+        let mut ids = BTreeSet::new();
+        for c in &q.choices {
+            if !ids.insert(c.id.as_str()) {
+                cx.err(format!("duplicate choice id {:?}", c.id));
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        }
+        check_scoring(cx, q);
+        if cx.should_stop() {
+            return;
+        }
+        let correct = q.choices.iter().filter(|c| c.correct).count();
+        match q.kind {
+            QuestionKind::MultipleChoice | QuestionKind::MultipleResponse => {
+                if q.choices.len() < 2 {
+                    cx.err("a question needs at least 2 choices");
+                }
+                if q.kind == QuestionKind::MultipleChoice && correct != 1 {
+                    cx.err(format!(
+                        "multiple_choice needs exactly 1 correct choice, found {correct}"
+                    ));
+                }
+                if q.kind == QuestionKind::MultipleResponse && correct == 0 {
+                    cx.err("multiple_response needs at least 1 correct choice");
+                }
+            }
+            QuestionKind::TrueFalse => {
+                if q.choices.len() != 2 {
+                    cx.err(format!(
+                        "true_false needs exactly 2 choices, found {}",
+                        q.choices.len()
+                    ));
+                }
+                if correct != 1 {
+                    cx.err(format!(
+                        "true_false needs exactly 1 correct choice, found {correct}"
+                    ));
+                }
+            }
+            QuestionKind::FillIn => {
+                if !q.choices.is_empty() {
+                    cx.err("fill_in must not have choices");
+                }
+                let n = q.accepted.len();
+                if !(1..=50).contains(&n) {
+                    cx.err(format!("fill_in needs 1 to 50 accepted answers, found {n}"));
+                }
+                if !cx.should_stop() {
+                    for (i, answer) in q.accepted.iter().enumerate() {
+                        let len = answer.trim().chars().count();
+                        if !(1..=500).contains(&len) {
+                            cx.with_field_index("accepted", i, |cx| {
+                                cx.err(
+                                    "accepted answer must be 1 to 500 characters after trimming",
+                                );
+                            });
+                            if cx.should_stop() {
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+            QuestionKind::Sequence => {
+                let n = q.choices.len();
+                if !(2..=20).contains(&n) {
+                    cx.err(format!("sequence needs 2 to 20 choices, found {n}"));
+                }
+                if !cx.skip_warnings {
+                    if q.choices.iter().any(|c| c.correct) {
+                        cx.warn(
+                            "sequence ignores correct flags; list choices in the correct order",
+                        );
+                    }
+                    if q.shuffle {
+                        cx.warn(
+                            "shuffle is ignored for sequence; items are shuffled every attempt",
+                        );
+                    }
+                }
+            }
+            QuestionKind::Matching => check_matching(cx, q),
+            QuestionKind::Hotspot => check_hotspot(cx, slide, q),
+            QuestionKind::DragDrop => check_drag_drop(cx, slide, q),
+            QuestionKind::Likert => check_likert(cx, q),
+            QuestionKind::ShortAnswer | QuestionKind::Essay => check_text_answer(cx, q),
+            QuestionKind::Freeform => check_freeform(course, cx, slide, q),
+        }
+        if cx.should_stop() {
+            return;
+        }
+        if q.kind != QuestionKind::Freeform && q.correct_when.is_some() {
+            cx.err("correct_when is only allowed on freeform questions");
+        }
+        if !cx.should_stop() {
+            check_question_layers(cx, slide, q);
+        }
+        if !cx.skip_warnings && !cx.should_stop() {
+            check_question_submit(cx, slide);
+        }
+    });
+}
+
+fn check_question_layers(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
+    let by_choice = q.choices.iter().filter_map(|c| c.feedback_layer.as_ref());
+    for l in [&q.correct_layer, &q.incorrect_layer]
+        .into_iter()
+        .flatten()
+        .chain(by_choice)
+    {
+        check_layer_ref(cx, slide, l);
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if !cx.skip_warnings
+        && let Some(l) = &q.try_again_layer
+        && slide.layer(l).is_none()
+    {
+        cx.warn(format!(
+            "try_again_layer {l:?} is not on slide {:?}",
+            slide.id
+        ));
+    }
+    if let Some(end) = q.timing.end_ms
+        && end <= q.timing.start_ms
+    {
+        cx.err("question timing end_ms must be after start_ms");
+    }
+    check_animations(cx, q.entrance.as_ref(), None, &[], "a question");
+    if !cx.skip_warnings
+        && let Some(id) = &q.prompt_object
+        && !matches!(slide.object(id), Some((_, None)))
+    {
+        cx.warn(format!(
+            "prompt_object {id:?} is not a base-layer object on slide {:?}",
+            slide.id
+        ));
+    }
+}
+
+fn check_matching(cx: &mut Ctx<'_>, q: &crate::Question) {
+    if !q.choices.is_empty() {
+        cx.err("matching must not have choices");
+    }
+    let n = q.pairs.len();
+    if !(2..=20).contains(&n) {
+        cx.err(format!("matching needs 2 to 20 pairs, found {n}"));
+    }
+    if cx.should_stop() {
+        return;
+    }
+    let mut pair_ids = BTreeSet::new();
+    for pair in &q.pairs {
+        if !valid_name(&pair.id) {
+            cx.err(format!(
+                "pair id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                pair.id
+            ));
+        }
+        if !pair_ids.insert(pair.id.as_str()) {
+            cx.err(format!("duplicate pair id {:?}", pair.id));
+        }
+        if pair.left.is_empty() || pair.right.is_empty() {
+            cx.err(format!(
+                "pair {:?} needs non-empty left and right text",
+                pair.id
+            ));
+        }
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if !cx.skip_warnings && q.shuffle {
+        cx.warn("shuffle is ignored for matching; the right-hand column is shuffled every attempt");
+    }
+}
+
+pub(super) fn check_question_submit(cx: &mut Ctx<'_>, slide: &Slide) {
+    if cx.skip_warnings || cx.should_stop() {
+        return;
+    }
+    let mut has_submit = false;
+    let mut all_from_submit_event = true;
+    for trigger in slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+    {
+        if trigger.action == Action::SubmitQuestion && !trigger.disabled {
+            has_submit = true;
+            if trigger.when != Event::Submit {
+                all_from_submit_event = false;
+            }
+        }
+    }
+    if !has_submit {
+        cx.warn("no trigger runs submit_question, so this question can never be graded");
+    } else if all_from_submit_event {
+        cx.warn("no control on this slide submits the question: add a Submit button");
+    }
+}

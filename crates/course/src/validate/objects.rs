@@ -1,0 +1,2166 @@
+use std::collections::BTreeSet;
+
+use crate::{Course, Object, ObjectKind, ValueKind};
+
+use super::questions::{coord_ok, extent_ok};
+use super::{Ctx, check_font_name, ends_with_ignore_ascii_case, valid_name};
+
+/// Describe what is wrong with an image crop, or `None` when it is a positive
+/// window inside the source picture.
+fn check_crop_values(crop: crate::CropRect) -> Option<&'static str> {
+    let (x, y, w, h) = (crop.x, crop.y, crop.w, crop.h);
+    if ![x, y, w, h].iter().all(|v| v.is_finite()) {
+        return Some("crop values must be finite");
+    }
+    if x < 0.0 || y < 0.0 || x > 1.0 || y > 1.0 || w > 1.0 || h > 1.0 {
+        return Some(
+            "crop must be a window inside the source: x, y, w and h are fractions in 0..=1",
+        );
+    }
+    if w <= 0.0 || h <= 0.0 {
+        return Some("crop w and h must be greater than 0");
+    }
+    if x + w > 1.000_001 || y + h > 1.000_001 {
+        return Some("crop runs past the source: x + w and y + h must be at most 1");
+    }
+    None
+}
+
+fn text_matches_runs(text: &str, runs: &[crate::TextRun]) -> bool {
+    let mut rest = text;
+    for run in runs {
+        let Some(after) = rest.strip_prefix(run.text.as_str()) else {
+            return false;
+        };
+        rest = after;
+    }
+    rest.is_empty()
+}
+
+fn check_text_runs(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    expected_text: Option<&str>,
+    runs: &[crate::TextRun],
+) {
+    if runs.is_empty() {
+        return;
+    }
+    if runs.len() > 1000 {
+        cx.err_at("runs", "text object has more than 1000 runs");
+        if cx.should_stop() {
+            return;
+        }
+    }
+    cx.with_field("runs", |cx| {
+        for (ri, run) in runs.iter().enumerate() {
+            cx.with_index(ri, |cx| {
+                if let Some(ref c) = run.color
+                    && !c.is_valid()
+                {
+                    cx.err_at(
+                        "color",
+                        format!("color {:?} is not #RRGGBB or #RRGGBBAA", c.0),
+                    );
+                }
+                if let Some(ref c) = run.highlight
+                    && !c.is_valid()
+                {
+                    cx.err_at(
+                        "highlight",
+                        format!("highlight {:?} is not #RRGGBB or #RRGGBBAA", c.0),
+                    );
+                }
+                if !cx.skip_warnings
+                    && let Some(font) = &run.font
+                {
+                    check_font_name(course, cx, font, "font");
+                }
+                if let Some(link) = &run.link
+                    && !link.is_valid(course)
+                {
+                    let message = match link {
+                        crate::Link::Url { url } => {
+                            format!("link {url:?} must start with http://, https:// or mailto:")
+                        }
+                        crate::Link::Slide { slide } => {
+                            format!("link target slide {slide:?} does not exist")
+                        }
+                    };
+                    cx.err_at("link", message);
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+    if !cx.skip_warnings
+        && !cx.should_stop()
+        && let Some(text) = expected_text
+        && !text_matches_runs(text, runs)
+    {
+        cx.warn_at("text", "text does not match the concatenation of runs");
+    }
+}
+
+/// Paragraph formatting is bounded; the runtime clamps hostile values, but a
+/// loaded file should say what is wrong.
+pub(super) fn check_paragraphs(cx: &mut Ctx<'_>, paragraphs: &[crate::Paragraph]) {
+    if paragraphs.is_empty() {
+        return;
+    }
+    cx.with_field("paragraphs", |cx| {
+        for (i, paragraph) in paragraphs.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                if paragraph.level > 4 {
+                    cx.err_at("level", "paragraph level must be within 0..=4");
+                }
+                if !paragraph.line_spacing.is_finite()
+                    || !(0.8..=3.0).contains(&paragraph.line_spacing)
+                {
+                    cx.err_at(
+                        "line_spacing",
+                        "line_spacing must be finite and within 0.8..=3",
+                    );
+                }
+                if let Some(height) = paragraph.line_height
+                    && (!height.px().is_finite()
+                        || !(1.0..=crate::LineHeight::MAX).contains(&height.px()))
+                {
+                    cx.err_at(
+                        "line_height",
+                        "line_height must be finite and within 1..=400",
+                    );
+                }
+                for (name, value) in [
+                    ("space_before", paragraph.space_before),
+                    ("space_after", paragraph.space_after),
+                ] {
+                    if !value.is_finite() || !(0.0..=200.0).contains(&value) {
+                        cx.err_at(name, format!("{name} must be finite and within 0..=200"));
+                    }
+                }
+                if let Some(color) = &paragraph.bullet_color
+                    && !color.is_valid()
+                {
+                    cx.err_at("bullet_color", "bullet_color must be a valid hex colour");
+                }
+                if let Some(size) = paragraph.bullet_size
+                    && (!size.is_finite() || !(1.0..=400.0).contains(&size))
+                {
+                    cx.err_at(
+                        "bullet_size",
+                        "bullet_size must be finite and within 1..=400",
+                    );
+                }
+                if paragraph.start_at == Some(0) {
+                    cx.err_at("start_at", "start_at must be at least 1");
+                }
+                if paragraph.start_at.is_some_and(|n| n > 99_999) {
+                    cx.warn_at(
+                        "start_at",
+                        "start_at above 99999 is outside the editor range; Roman numbering falls back to digits above 3999",
+                    );
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+fn check_fill_style(cx: &mut Ctx<'_>, style: &crate::FillStyle) {
+    cx.with_field("fill_style", |cx| match style {
+        crate::FillStyle::Linear { angle, stops } => {
+            if !angle.is_finite() || !(0.0..360.0).contains(angle) {
+                cx.err_at(
+                    "angle",
+                    "gradient angle must be a finite number of degrees in 0..360",
+                );
+            }
+            if !cx.should_stop() {
+                check_gradient_stops(cx, stops);
+            }
+        }
+        crate::FillStyle::Radial { center, stops } => {
+            if !center.iter().all(|value| value.is_finite())
+                || !(0.0..=1.0).contains(&center[0])
+                || !(0.0..=1.0).contains(&center[1])
+            {
+                cx.err_at(
+                    "center",
+                    "radial gradient centre must be finite fractions within 0..=1",
+                );
+            }
+            if !cx.should_stop() {
+                check_gradient_stops(cx, stops);
+            }
+        }
+        crate::FillStyle::Picture { src, .. } => {
+            if src.trim().is_empty() {
+                cx.warn_at(
+                    "src",
+                    "picture fill has no image; the solid fill is drawn instead",
+                );
+            } else if !is_safe_relative_path(src) {
+                cx.err_at(
+                    "src",
+                    format!("picture fill path {src:?} must be a safe relative path"),
+                );
+            }
+        }
+        crate::FillStyle::Pattern { preset, fg, bg } => {
+            if preset.trim().is_empty() {
+                cx.warn_at(
+                    "preset",
+                    "pattern fill has no preset name; falling back to default pattern",
+                );
+            }
+            if !fg.is_valid() {
+                cx.err_at(
+                    "fg",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", fg.0),
+                );
+            }
+            if !bg.is_valid() {
+                cx.err_at(
+                    "bg",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", bg.0),
+                );
+            }
+        }
+    });
+}
+
+fn check_gradient_stops(cx: &mut Ctx<'_>, stops: &[crate::GradientStop]) {
+    if !(2..=crate::MAX_GRADIENT_STOPS).contains(&stops.len()) {
+        cx.err_at(
+            "stops",
+            format!(
+                "a gradient needs 2 to {} stops, found {}",
+                crate::MAX_GRADIENT_STOPS,
+                stops.len()
+            ),
+        );
+    }
+    if stops.is_empty() || cx.should_stop() {
+        return;
+    }
+    cx.with_field("stops", |cx| {
+        for (i, stop) in stops.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                if !stop.color.is_valid() {
+                    cx.err_at(
+                        "color",
+                        format!("color {:?} is not #RRGGBB or #RRGGBBAA", stop.color.0),
+                    );
+                }
+                if !stop.position.is_finite() || !(0.0..=1.0).contains(&stop.position) {
+                    cx.err_at(
+                        "position",
+                        "gradient stop position must be finite and within 0..=1",
+                    );
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+/// An icon's name, path data, colours and background (see course-model.md › Icons).
+fn check_icon(
+    cx: &mut Ctx<'_>,
+    name: &str,
+    path: &str,
+    fill: &crate::Color,
+    outline: Option<&crate::Outline>,
+    background: Option<&crate::IconBackground>,
+) {
+    if name.is_empty()
+        || name.len() > crate::ICON_MAX_NAME
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    {
+        cx.err_at(
+            "name",
+            format!(
+                "icon name must be 1..={} characters of a-z, 0-9 and _",
+                crate::ICON_MAX_NAME
+            ),
+        );
+    }
+    if path.trim().is_empty() || path.len() > crate::ICON_MAX_PATH {
+        cx.err_at(
+            "path",
+            format!(
+                "icon path must be non-empty and at most {} bytes",
+                crate::ICON_MAX_PATH
+            ),
+        );
+    } else if !path
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b" \t\r\n,.-+".contains(&b))
+    {
+        cx.err_at(
+            "path",
+            "icon path may only hold SVG path commands and numbers",
+        );
+    }
+    if !fill.is_valid() {
+        cx.err_at(
+            "fill",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
+        );
+    }
+    if let Some(outline) = outline {
+        cx.with_field("outline", |cx| check_outline(cx, outline));
+    }
+    if let Some(background) = background {
+        cx.with_field("background", |cx| {
+            if !background.fill.is_valid() {
+                cx.err_at(
+                    "fill",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", background.fill.0),
+                );
+            }
+            if !background.padding.is_finite()
+                || !(0.0..=crate::ICON_MAX_PADDING).contains(&background.padding)
+            {
+                cx.err_at(
+                    "padding",
+                    format!(
+                        "icon background padding must be finite and within 0..={}",
+                        crate::ICON_MAX_PADDING
+                    ),
+                );
+            }
+            if let Some(outline) = &background.outline {
+                cx.with_field("outline", |cx| check_outline(cx, outline));
+            }
+        });
+    }
+}
+
+fn check_outline(cx: &mut Ctx<'_>, outline: &crate::Outline) {
+    if !outline.color.is_valid() {
+        cx.err_at(
+            "color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", outline.color.0),
+        );
+    }
+    if !outline.width.is_finite() || !(0.0..=50.0).contains(&outline.width) {
+        cx.err_at("width", "outline width must be finite and within 0..=50");
+    }
+    check_dash_pattern(cx, outline.dash_pattern.as_deref());
+    check_miter_limit(cx, outline.miter_limit);
+}
+
+fn check_shape_outline_and_text(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    shape: crate::ShapeKind,
+    outline: Option<&crate::Outline>,
+    text: Option<&crate::ShapeText>,
+) {
+    if outline.is_none() && text.is_none() {
+        return;
+    }
+    cx.with_field("kind", |cx| {
+        if let Some(outline) = outline {
+            cx.with_field("outline", |cx| {
+                if !crate::shape_allows_text(shape) {
+                    cx.err("line shapes cannot carry an outline");
+                }
+                check_outline(cx, outline);
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+        if let Some(text) = text {
+            cx.with_field("text", |cx| {
+                if !crate::shape_allows_text(shape) {
+                    cx.err("line shapes cannot carry text");
+                }
+                check_shape_text(course, cx, text);
+            });
+        }
+    });
+}
+
+/// The text inside a shape or path: style colour, font, insets, runs and paragraphs.
+fn check_shape_text(course: &Course, cx: &mut Ctx<'_>, text: &crate::ShapeText) {
+    if !text.style.color.is_valid() {
+        cx.err_at(
+            "style/color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", text.style.color.0),
+        );
+    }
+    check_font_name(course, cx, &text.style.font, "style/font");
+    check_insets(cx, text.style.insets.as_ref());
+    if !cx.should_stop() {
+        check_text_runs(course, cx, Some(&text.text), &text.runs);
+    }
+    if !cx.should_stop() {
+        check_paragraphs(cx, &text.paragraphs);
+    }
+}
+
+/// Insets are clamped when drawn, so a stray value is a warning; a value that
+/// is not a number is an error.
+fn check_insets(cx: &mut Ctx<'_>, insets: Option<&crate::TextInsets>) {
+    let Some(insets) = insets else {
+        return;
+    };
+    for (name, value) in [
+        ("left", insets.left),
+        ("top", insets.top),
+        ("right", insets.right),
+        ("bottom", insets.bottom),
+    ] {
+        if !value.is_finite() {
+            cx.err_at(
+                &format!("style/insets/{name}"),
+                format!("inset {name} must be a finite number"),
+            );
+        } else if !cx.skip_warnings && !(0.0..=100_000.0).contains(&value) {
+            cx.warn_at(
+                &format!("style/insets/{name}"),
+                format!("inset {name} is outside 0..=100000 and is clamped when drawn"),
+            );
+        }
+    }
+}
+
+fn check_path(course: &Course, cx: &mut Ctx<'_>, path: &crate::Path) {
+    cx.with_field("kind", |cx| {
+        cx.with_field("path", |cx| {
+            let count = path.points.len();
+            if count < crate::PATH_MIN_POINTS {
+                cx.err_at(
+                    "points",
+                    format!("a path needs at least {} points", crate::PATH_MIN_POINTS),
+                );
+            }
+            if count > crate::PATH_MAX_POINTS {
+                cx.err_at(
+                    "points",
+                    format!("a path may have at most {} points", crate::PATH_MAX_POINTS),
+                );
+            }
+            if !cx.should_stop() && !path.points.is_empty() {
+                cx.with_field("points", |cx| {
+                    for (i, point) in path.points.iter().enumerate() {
+                        if !point.is_valid() {
+                            cx.with_index(i, |cx| {
+                                cx.err("path points must be finite fractions within 0..=1");
+                            });
+                            if cx.should_stop() {
+                                return;
+                            }
+                        }
+                    }
+                });
+            }
+            if cx.should_stop() {
+                return;
+            }
+            if path.fill.is_some() && !path.closed {
+                cx.err_at("fill", "a path may only have a fill when it is closed");
+            }
+            if path.fill_style.is_some() && !path.closed {
+                cx.err_at(
+                    "fill_style",
+                    "a path may only have a fill_style when it is closed",
+                );
+            }
+            if let Some(fill) = &path.fill
+                && !fill.is_valid()
+            {
+                cx.err_at(
+                    "fill",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
+                );
+            }
+            if let Some(fill_style) = &path.fill_style {
+                check_fill_style(cx, fill_style);
+            }
+            cx.with_field("subpaths", |cx| {
+                for (i, sub) in path.subpaths.iter().enumerate() {
+                    cx.with_index(i, |cx| {
+                        if !(crate::PATH_MIN_POINTS..=crate::PATH_MAX_POINTS)
+                            .contains(&sub.points.len())
+                        {
+                            cx.err_at(
+                                "points",
+                                format!(
+                                    "a subpath needs {}..={} points",
+                                    crate::PATH_MIN_POINTS,
+                                    crate::PATH_MAX_POINTS
+                                ),
+                            );
+                        } else if sub.points.iter().any(|point| !point.is_valid()) {
+                            cx.err_at(
+                                "points",
+                                "path points must be finite fractions within 0..=1",
+                            );
+                        }
+                    });
+                    if cx.should_stop() {
+                        return;
+                    }
+                }
+            });
+            if let Some(text) = &path.text {
+                cx.with_field("text", |cx| check_shape_text(course, cx, text));
+            }
+            cx.with_field("outline", |cx| {
+                check_outline(cx, &path.outline);
+            });
+            for (end, glue) in [
+                ("start_glue", &path.start_glue),
+                ("end_glue", &path.end_glue),
+            ] {
+                if let Some(glue) = glue
+                    && glue.object.is_empty()
+                {
+                    cx.with_field(end, |cx| cx.err_at("object", "glue needs an object id"));
+                }
+            }
+        });
+    });
+}
+
+/// The first merged cell (row, column) whose span covers a cell that another
+/// merge owns. Spans past the table edge are reported elsewhere.
+fn overlapping_merge(rows: &[crate::TableRow], columns: usize) -> Option<(usize, usize)> {
+    let owners = crate::table_cell_owners(rows, columns);
+    for (row, line) in rows.iter().enumerate() {
+        for (column, cell) in line.cells.iter().enumerate() {
+            if owners
+                .get(row)
+                .and_then(|o| o.get(column))
+                .copied()
+                .flatten()
+                != Some((row, column))
+            {
+                continue;
+            }
+            let row_end = rows
+                .len()
+                .min(row.saturating_add(usize::from(cell.row_span.max(1))));
+            let column_end = columns.min(column.saturating_add(usize::from(cell.col_span.max(1))));
+            for covered_row in row..row_end {
+                for covered_column in column..column_end {
+                    let owner = owners
+                        .get(covered_row)
+                        .and_then(|o| o.get(covered_column))
+                        .copied()
+                        .flatten();
+                    if owner != Some((row, column)) {
+                        return Some((row, column));
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn check_table_cell(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    index: usize,
+    column: usize,
+    rows_len: usize,
+    cols_len: usize,
+    cell: &crate::TableCell,
+) {
+    if cell.row_span == 0 || cell.col_span == 0 {
+        cx.err("cell spans must be at least 1");
+    }
+    if index.saturating_add(usize::from(cell.row_span)) > rows_len {
+        cx.err_at("row_span", "row span runs past the last row");
+    }
+    if column.saturating_add(usize::from(cell.col_span)) > cols_len {
+        cx.err_at("col_span", "column span runs past the last column");
+    }
+    if let Some(fill) = &cell.fill
+        && !fill.is_valid()
+    {
+        cx.err_at(
+            "fill",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
+        );
+    }
+    if !cell.style.color.is_valid() {
+        cx.err_at(
+            "style/color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", cell.style.color.0),
+        );
+    }
+    check_font_name(course, cx, &cell.style.font, "style/font");
+    for (name, edge) in ["top", "right", "bottom", "left"]
+        .into_iter()
+        .zip(cell.borders.sides())
+    {
+        let Some(outline) = edge else {
+            continue;
+        };
+        cx.with_field("borders", |cx| {
+            cx.with_field(name, |cx| check_table_line(cx, outline));
+        });
+    }
+    if let Some(m) = &cell.margins
+        && ![m.left, m.top, m.right, m.bottom]
+            .iter()
+            .all(|v| v.is_finite() && (0.0..=MAX_CELL_MARGIN).contains(v))
+    {
+        cx.err_at(
+            "margins",
+            format!("cell margins must be finite and within 0..={MAX_CELL_MARGIN}"),
+        );
+    }
+    if !cx.should_stop() {
+        check_text_runs(course, cx, Some(&cell.text), &cell.runs);
+    }
+    if !cx.should_stop() {
+        check_paragraphs(cx, &cell.paragraphs);
+    }
+}
+
+/// Largest cell margin, in slide pixels.
+const MAX_CELL_MARGIN: f32 = 500.0;
+
+/// One table line: a valid colour and a width within `0..=50`.
+fn check_table_line(cx: &mut Ctx<'_>, outline: &crate::Outline) {
+    if !outline.color.is_valid() {
+        cx.err_at(
+            "color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", outline.color.0),
+        );
+    }
+    if !outline.width.is_finite() || !(0.0..=50.0).contains(&outline.width) {
+        cx.err_at("width", "border width must be finite and within 0..=50");
+    }
+    check_dash_pattern(cx, outline.dash_pattern.as_deref());
+}
+
+fn check_table(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    columns: &[f32],
+    rows: &[crate::TableRow],
+    borders: &crate::TableBorders,
+) {
+    cx.with_field("kind", |cx| {
+        if columns.is_empty() || columns.len() > crate::TABLE_MAX_AXIS {
+            cx.err_at(
+                "columns",
+                format!("a table needs 1..={} columns", crate::TABLE_MAX_AXIS),
+            );
+        }
+        if rows.is_empty() || rows.len() > crate::TABLE_MAX_AXIS {
+            cx.err_at(
+                "rows",
+                format!("a table needs 1..={} rows", crate::TABLE_MAX_AXIS),
+            );
+        }
+        if rows.len().saturating_mul(columns.len()) > crate::TABLE_MAX_CELLS {
+            cx.err(format!(
+                "a table may have at most {} cells",
+                crate::TABLE_MAX_CELLS
+            ));
+        }
+        let sum = |values: &[f32]| -> f32 { values.iter().copied().sum() };
+        if !columns
+            .iter()
+            .all(|value| value.is_finite() && *value > 0.0)
+            || (sum(columns) - 1.0).abs() > 0.01
+        {
+            cx.err_at(
+                "columns",
+                "column widths must be finite fractions summing to 1",
+            );
+        }
+        if cx.should_stop() {
+            return;
+        }
+        if !cx.skip_warnings
+            && rows.iter().all(|row| row.cells.len() == columns.len())
+            && let Some((row, column)) = overlapping_merge(rows, columns.len())
+        {
+            cx.warn_at(
+                "rows",
+                format!(
+                    "the merged cell at row {row}, column {column} overlaps another merged cell"
+                ),
+            );
+        }
+        cx.with_field("rows", |cx| {
+            for (index, row) in rows.iter().enumerate() {
+                cx.with_index(index, |cx| {
+                    if !row.height.is_finite() || row.height <= 0.0 {
+                        cx.err_at("height", "row height must be a finite fraction above 0");
+                    }
+                    if row.cells.len() != columns.len() {
+                        cx.err_at(
+                            "cells",
+                            format!(
+                                "row {index} has {} cells but the table has {} columns",
+                                row.cells.len(),
+                                columns.len()
+                            ),
+                        );
+                    }
+                    if cx.should_stop() {
+                        return;
+                    }
+                    cx.with_field("cells", |cx| {
+                        for (column, cell) in row.cells.iter().enumerate() {
+                            cx.with_index(column, |cx| {
+                                check_table_cell(
+                                    course,
+                                    cx,
+                                    index,
+                                    column,
+                                    rows.len(),
+                                    columns.len(),
+                                    cell,
+                                );
+                            });
+                            if cx.should_stop() {
+                                return;
+                            }
+                        }
+                    });
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+        if cx.should_stop() {
+            return;
+        }
+        if row_heights_sum(rows)
+            && (rows.iter().map(|row| row.height).sum::<f32>() - 1.0).abs() > 0.01
+        {
+            cx.err_at("rows", "row heights must be finite fractions summing to 1");
+        }
+        if borders.outer.is_some() || borders.inner.is_some() {
+            cx.with_field("borders", |cx| {
+                for (name, outline) in [("outer", &borders.outer), ("inner", &borders.inner)] {
+                    let Some(outline) = outline else {
+                        continue;
+                    };
+                    cx.with_field(name, |cx| {
+                        if !outline.color.is_valid() {
+                            cx.err_at(
+                                "color",
+                                format!("color {:?} is not #RRGGBB or #RRGGBBAA", outline.color.0),
+                            );
+                        }
+                        if !outline.width.is_finite() || !(0.0..=50.0).contains(&outline.width) {
+                            cx.err_at("width", "border width must be finite and within 0..=50");
+                        }
+                        check_dash_pattern(cx, outline.dash_pattern.as_deref());
+                        check_miter_limit(cx, outline.miter_limit);
+                    });
+                    if cx.should_stop() {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+}
+
+fn check_miter_limit(cx: &mut Ctx<'_>, limit: Option<f32>) {
+    let Some(limit) = limit else {
+        return;
+    };
+    if !limit.is_finite() || !(1.0..=100.0).contains(&limit) {
+        cx.err_at(
+            "miter_limit",
+            "miter limit must be finite and within 1..=100",
+        );
+    }
+}
+
+fn check_dash_pattern(cx: &mut Ctx<'_>, pattern: Option<&[f32]>) {
+    let Some(pattern) = pattern else {
+        return;
+    };
+    if pattern.is_empty() || pattern.len() > 32 || pattern.len() % 2 != 0 {
+        cx.err_at(
+            "dash_pattern",
+            "dash_pattern must have an even number of entries between 2 and 32",
+        );
+        return;
+    }
+    if pattern
+        .iter()
+        .any(|v| !v.is_finite() || *v <= 0.0 || *v > 100.0)
+    {
+        cx.err_at(
+            "dash_pattern",
+            "dash_pattern entries must be finite and within (0, 100]",
+        );
+    }
+}
+
+/// True when every row height is finite and positive, so the sum warning is
+/// only useful when each row can be measured.
+fn row_heights_sum(rows: &[crate::TableRow]) -> bool {
+    !rows.is_empty()
+        && rows
+            .iter()
+            .all(|row| row.height.is_finite() && row.height > 0.0)
+}
+
+fn check_shadow(cx: &mut Ctx<'_>, shadow: &crate::Shadow) {
+    if !shadow.color.is_valid() {
+        cx.err_at(
+            "color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", shadow.color.0),
+        );
+    }
+    if ![shadow.offset_x, shadow.offset_y]
+        .iter()
+        .all(|v| v.is_finite())
+        || !(-200.0..=200.0).contains(&shadow.offset_x)
+        || !(-200.0..=200.0).contains(&shadow.offset_y)
+    {
+        cx.err("shadow offsets must be finite and within -200..=200");
+    }
+    if !shadow.blur.is_finite() || !(0.0..=100.0).contains(&shadow.blur) {
+        cx.err_at("blur", "shadow blur must be finite and within 0..=100");
+    }
+}
+
+fn check_glow(cx: &mut Ctx<'_>, glow: &crate::Glow) {
+    if !glow.color.is_valid() {
+        cx.err_at(
+            "color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", glow.color.0),
+        );
+    }
+    if !glow.size.is_finite() || !(0.0..=100.0).contains(&glow.size) {
+        cx.err_at("size", "glow size must be finite and within 0..=100");
+    }
+}
+
+fn check_object_effects(cx: &mut Ctx<'_>, o: &Object) {
+    if !o.opacity.is_finite() || !(0.0..=1.0).contains(&o.opacity) {
+        cx.err_at("opacity", "opacity must be a finite number in 0..=1");
+    }
+    if let Some(shadow) = &o.shadow {
+        cx.with_field("shadow", |cx| check_shadow(cx, shadow));
+    }
+    if let Some(glow) = &o.glow {
+        cx.with_field("glow", |cx| check_glow(cx, glow));
+    }
+}
+
+fn check_input_variable(course: &Course, cx: &mut Ctx<'_>, variable: &str, kind: ValueKind) {
+    match course.variable(variable) {
+        None => cx.err_at(
+            "kind/variable",
+            format!("input variable {variable:?} does not exist"),
+        ),
+        Some(def) if def.value.kind() != kind => cx.err_at(
+            "kind/variable",
+            format!(
+                "input variable {variable:?} is {:?}, but this input needs {kind:?}",
+                def.value.kind()
+            ),
+        ),
+        Some(_) => {}
+    }
+}
+
+fn check_input_object(course: &Course, cx: &mut Ctx<'_>, kind: &ObjectKind) {
+    match kind {
+        ObjectKind::TextEntry {
+            variable,
+            max_chars,
+            ..
+        } => {
+            check_input_variable(course, cx, variable, ValueKind::Text);
+            if *max_chars > crate::MAX_INPUT_CHARS {
+                cx.err_at(
+                    "kind/max_chars",
+                    format!(
+                        "text entry max_chars must be at most {}",
+                        crate::MAX_INPUT_CHARS
+                    ),
+                );
+            }
+        }
+        ObjectKind::Slider {
+            variable,
+            min,
+            max,
+            step,
+            ..
+        }
+        | ObjectKind::Dial {
+            variable,
+            min,
+            max,
+            step,
+            ..
+        } => {
+            check_input_variable(course, cx, variable, ValueKind::Number);
+            if !min.is_finite() || !max.is_finite() || min >= max {
+                cx.err_at(
+                    "kind",
+                    "slider/dial min and max must be finite and min must be less than max",
+                );
+            }
+            if !step.is_finite() || *step < 0.0 {
+                cx.err_at(
+                    "kind/step",
+                    "slider/dial step must be finite and at least 0",
+                );
+            }
+            if let ObjectKind::Dial {
+                start_angle,
+                end_angle,
+                ..
+            } = kind
+                && (!start_angle.is_finite()
+                    || !end_angle.is_finite()
+                    || !(-360.0..=360.0).contains(start_angle)
+                    || !(-360.0..=360.0).contains(end_angle)
+                    || start_angle >= end_angle)
+            {
+                cx.err_at(
+                    "kind",
+                    "dial angles must be finite, within -360..=360, and start_angle must be less than end_angle",
+                );
+            }
+        }
+        ObjectKind::ProgressMeter {
+            variable, min, max, ..
+        } => {
+            check_input_variable(course, cx, variable, ValueKind::Number);
+            if !min.is_finite() || !max.is_finite() || min >= max {
+                cx.err_at(
+                    "kind",
+                    "progress meter min and max must be finite and min must be less than max",
+                );
+            }
+        }
+        ObjectKind::Checkbox { variable, .. } => {
+            check_input_variable(course, cx, variable, ValueKind::Bool);
+        }
+        ObjectKind::RadioGroup { variable, options } => {
+            check_input_variable(course, cx, variable, ValueKind::Text);
+            if !(crate::MIN_RADIO_OPTIONS..=crate::MAX_RADIO_OPTIONS).contains(&options.len()) {
+                cx.err_at(
+                    "kind/options",
+                    format!(
+                        "a radio group needs {} to {} options",
+                        crate::MIN_RADIO_OPTIONS,
+                        crate::MAX_RADIO_OPTIONS
+                    ),
+                );
+            }
+            if cx.should_stop() {
+                return;
+            }
+            let mut values = BTreeSet::new();
+            cx.with_field("kind", |cx| {
+                cx.with_field("options", |cx| {
+                    for (i, option) in options.iter().enumerate() {
+                        if option.value.trim().is_empty() {
+                            cx.with_index(i, |cx| {
+                                cx.err_at("value", "radio option values must not be empty");
+                            });
+                        } else if !values.insert(option.value.as_str()) {
+                            cx.with_index(i, |cx| {
+                                cx.err_at(
+                                    "value",
+                                    format!("duplicate radio option value {:?}", option.value),
+                                );
+                            });
+                        }
+                        if cx.should_stop() {
+                            return;
+                        }
+                    }
+                });
+            });
+        }
+        _ => {}
+    }
+}
+
+fn format_secs(ms: u32) -> String {
+    if ms.is_multiple_of(1000) {
+        format!("{}", ms / 1000)
+    } else {
+        let s = format!("{:.3}", f64::from(ms) / 1000.0);
+        s.trim_end_matches('0').trim_end_matches('.').to_owned()
+    }
+}
+
+fn check_timer_object(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    id: &str,
+    duration_ms: u32,
+    timeline_ms: u32,
+    style: &crate::TextStyle,
+) {
+    if !(1..=crate::MAX_TIMER_DURATION_MS).contains(&duration_ms) {
+        cx.err_at(
+            "kind/duration_ms",
+            format!(
+                "timer duration_ms must be 1..={}",
+                crate::MAX_TIMER_DURATION_MS
+            ),
+        );
+    } else if !cx.skip_warnings && duration_ms > timeline_ms {
+        cx.warn_at(
+            "kind/duration_ms",
+            format!(
+                "Timer '{id}' runs {} s but its timeline ends at {} s, so it will stop early and never reach its end.",
+                format_secs(duration_ms),
+                format_secs(timeline_ms),
+            ),
+        );
+    }
+    if !style.color.is_valid() {
+        cx.err_at(
+            "kind/style/color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
+        );
+    }
+    if !style.size.is_finite() || style.size <= 0.0 || style.size > 400.0 {
+        cx.err_at(
+            "kind/style/size",
+            "timer text size must be finite and within 0..=400",
+        );
+    }
+    check_font_name(course, cx, &style.font, "kind/style/font");
+}
+
+fn check_marker_object(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    body: &str,
+    runs: &[crate::TextRun],
+    paragraphs: &[crate::Paragraph],
+    color: Option<&crate::Color>,
+) {
+    if let Some(color) = color
+        && !color.is_valid()
+    {
+        cx.err_at(
+            "kind/color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", color.0),
+        );
+    }
+    if !cx.should_stop() && (!runs.is_empty() || !paragraphs.is_empty()) {
+        cx.with_field("kind", |cx| {
+            check_text_runs(course, cx, Some(body), runs);
+            if !cx.should_stop() {
+                check_paragraphs(cx, paragraphs);
+            }
+        });
+    }
+}
+
+fn check_scroll_panel_object(cx: &mut Ctx<'_>, content_height: f32, frame_height: f32) {
+    if !content_height.is_finite()
+        || content_height < 0.0
+        || content_height > crate::MAX_SCROLL_CONTENT_HEIGHT
+    {
+        cx.err_at(
+            "kind/content_height",
+            format!(
+                "scroll panel content_height must be finite and within 0..={}",
+                crate::MAX_SCROLL_CONTENT_HEIGHT
+            ),
+        );
+    } else if content_height + 0.5 < frame_height {
+        cx.err_at(
+            "kind/content_height",
+            "scroll panel content_height must be at least the panel's frame height",
+        );
+    }
+}
+
+fn check_web_source(cx: &mut Ctx<'_>, source: &crate::WebSource) {
+    match source {
+        crate::WebSource::Url { url } => {
+            if !crate::is_valid_web_url(url) {
+                cx.err_at(
+                    "kind/source/url",
+                    format!("web URL {url:?} must start with https:// and name a host"),
+                );
+            }
+        }
+        crate::WebSource::Folder { path, entry } => {
+            if !crate::is_valid_web_folder_path(path) {
+                cx.err_at(
+                    "kind/source/path",
+                    format!(
+                        "web folder path {path:?} must be a safe relative path under media/web/"
+                    ),
+                );
+            }
+            if !crate::is_valid_web_entry(entry) {
+                cx.err_at(
+                    "kind/source/entry",
+                    format!(
+                        "web folder entry {entry:?} must be a safe relative file inside the folder"
+                    ),
+                );
+            }
+        }
+    }
+}
+
+fn check_captions(cx: &mut Ctx<'_>, captions: Option<&str>, object_id: &str) {
+    let Some(path) = captions else {
+        return;
+    };
+    if path.trim().is_empty() {
+        cx.err_at(
+            "kind/captions",
+            format!("captions path for object {object_id:?} is empty"),
+        );
+    } else if !is_safe_relative_path(path) {
+        cx.err_at(
+            "kind/captions",
+            format!(
+                "captions path {path:?} for object {object_id:?} must be a safe relative path under media/"
+            ),
+        );
+    } else if !ends_with_ignore_ascii_case(path, ".vtt") {
+        cx.err_at(
+            "kind/captions",
+            format!("captions path {path:?} for object {object_id:?} must end in .vtt"),
+        );
+    }
+}
+
+fn check_media_options(cx: &mut Ctx<'_>, volume: f32, trim: Option<&crate::Trim>) {
+    if !volume.is_finite() || !(0.0..=1.0).contains(&volume) {
+        cx.err_at("kind/volume", "volume must be finite and within 0.0..=1.0");
+    }
+    let Some(trim) = trim else {
+        return;
+    };
+    if trim.start_ms > crate::MAX_TRIM_MS {
+        cx.err_at(
+            "kind/trim/start_ms",
+            format!("trim start must be at most {} ms", crate::MAX_TRIM_MS),
+        );
+    }
+    if let Some(end_ms) = trim.end_ms {
+        if end_ms > crate::MAX_TRIM_MS {
+            cx.err_at(
+                "kind/trim/end_ms",
+                format!("trim end must be at most {} ms", crate::MAX_TRIM_MS),
+            );
+        }
+        if end_ms <= trim.start_ms {
+            cx.err_at("kind/trim/end_ms", "trim end must be after its start");
+        }
+    }
+}
+
+fn check_cues(cx: &mut Ctx<'_>, cues: &[crate::Cue], timeline_ms: u32) {
+    if cues.is_empty() {
+        return;
+    }
+    if cues.len() > crate::MAX_CUES {
+        cx.err_at(
+            "kind/cues",
+            format!("at most {} cues are allowed", crate::MAX_CUES),
+        );
+        if cx.should_stop() {
+            return;
+        }
+    }
+    let mut seen = BTreeSet::new();
+    cx.with_field("kind", |cx| {
+        cx.with_field("cues", |cx| {
+            for (i, cue) in cues.iter().enumerate() {
+                cx.with_index(i, |cx| {
+                    if cue.id.is_empty() {
+                        cx.err_at("id", "cue id is empty");
+                    } else if !seen.insert(cue.id.as_str()) {
+                        cx.err_at("id", format!("duplicate cue id {:?}", cue.id));
+                    }
+                    if cue.name.trim().is_empty() {
+                        cx.err_at("name", "cue name is empty");
+                    }
+                    if !cue.at_ms.is_finite() || cue.at_ms < 0.0 {
+                        cx.err_at("at_ms", "cue at_ms must be finite and at least 0");
+                    } else if cue.at_ms > f64::from(timeline_ms) {
+                        cx.err_at(
+                            "at_ms",
+                            format!(
+                                "cue at {} ms is past the slide or layer timeline duration of {timeline_ms} ms; lengthen the timeline first",
+                                cue.at_ms
+                            ),
+                        );
+                    }
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    });
+}
+
+fn object_completely_outside_slide(frame: crate::Rect, rotation: f32, slide: crate::Size) -> bool {
+    if ![frame.x, frame.y, frame.w, frame.h, rotation]
+        .iter()
+        .all(|v| v.is_finite())
+        || frame.w < 0.0
+        || frame.h < 0.0
+    {
+        return false;
+    }
+    let sw = slide.w as f32;
+    let sh = slide.h as f32;
+    let cx = frame.x + frame.w * 0.5;
+    let cy = frame.y + frame.h * 0.5;
+    let hw = frame.w * 0.5;
+    let hh = frame.h * 0.5;
+    let (sin, cos) = rotation.to_radians().sin_cos();
+    let corners = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)];
+    let mut min_x = f32::INFINITY;
+    let mut max_x = f32::NEG_INFINITY;
+    let mut min_y = f32::INFINITY;
+    let mut max_y = f32::NEG_INFINITY;
+    for (lx, ly) in corners {
+        let x = cx + lx * cos - ly * sin;
+        let y = cy + lx * sin + ly * cos;
+        min_x = min_x.min(x);
+        max_x = max_x.max(x);
+        min_y = min_y.min(y);
+        max_y = max_y.max(y);
+    }
+    max_x <= 0.0 || min_x >= sw || max_y <= 0.0 || min_y >= sh
+}
+
+pub(super) fn check_object(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    o: &Object,
+    timeline_ms: u32,
+    slide_id: &str,
+) {
+    let f = o.frame;
+    if ![f.x, f.y, f.w, f.h].iter().all(|v| v.is_finite()) || f.w < 0.0 || f.h < 0.0 {
+        cx.err_at("frame", "frame values must be finite and w/h non-negative");
+    }
+    if f.w > crate::MAX_OBJECT_FRAME_SIZE || f.h > crate::MAX_OBJECT_FRAME_SIZE {
+        cx.err_at(
+            "frame",
+            format!(
+                "frame width and height must be at most {} px",
+                crate::MAX_OBJECT_FRAME_SIZE
+            ),
+        );
+    }
+    if !o.rotation.is_finite() || !(0.0..360.0).contains(&o.rotation) {
+        cx.err_at(
+            "rotation",
+            "rotation must be a finite number of degrees in 0..360",
+        );
+    }
+    if !cx.skip_warnings
+        && !matches!(o.kind, ObjectKind::Audio { .. })
+        && o.panel.is_none()
+        && object_completely_outside_slide(f, o.rotation, course.slide_size)
+    {
+        let label = if o.name.trim().is_empty() {
+            o.id.as_str()
+        } else {
+            o.name.as_str()
+        };
+        let sw = course.slide_size.w;
+        let sh = course.slide_size.h;
+        cx.warn_at(
+            "frame",
+            format!("object {label:?} lies outside the {sw}×{sh} slide"),
+        );
+    }
+    check_object_effects(cx, o);
+    if let Some(end) = o.timing.end_ms
+        && end <= o.timing.start_ms
+    {
+        cx.err_at("timing", "end_ms must be after start_ms");
+    }
+    if !cx.skip_warnings && o.timing.start_ms > timeline_ms {
+        cx.warn_at(
+            "timing",
+            "object starts after its timeline ends and will never appear",
+        );
+    }
+    if cx.should_stop() {
+        return;
+    }
+    check_object_kind(course, cx, o, timeline_ms);
+    if cx.should_stop() {
+        return;
+    }
+    check_object_states(course, cx, o);
+    if cx.should_stop() {
+        return;
+    }
+    check_object_animations(cx, o);
+    check_animation_windows(cx, o, timeline_ms, slide_id);
+    if cx.should_stop() {
+        return;
+    }
+    check_object_motion_paths(cx, o);
+}
+
+/// A media path must stay inside the course package. A bad path is a warning,
+/// because old files may hold one and still open.
+fn check_media_src(cx: &mut Ctx<'_>, src: &str) {
+    if !cx.skip_warnings && !src.trim().is_empty() && !is_safe_relative_path(src) {
+        cx.warn_at(
+            "kind/src",
+            format!("media path {src:?} must be a safe relative path inside the course"),
+        );
+    }
+}
+
+fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms: u32) {
+    match &o.kind {
+        ObjectKind::Shape { fill, .. } | ObjectKind::Button { fill, .. } if !fill.is_valid() => {
+            cx.err_at(
+                "kind/fill",
+                format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
+            );
+        }
+        ObjectKind::Text {
+            text,
+            style,
+            runs,
+            paragraphs,
+            text_style,
+            outline,
+            ..
+        } => {
+            if let Some(outline) = outline {
+                cx.with_field("kind", |cx| {
+                    cx.with_field("outline", |cx| check_outline(cx, outline));
+                });
+            }
+            cx.with_field("kind", |cx| check_insets(cx, style.insets.as_ref()));
+            if !cx.skip_warnings
+                && let Some(id) = text_style
+                && !course.text_styles.iter().any(|named| &named.id == id)
+                && !crate::is_builtin_text_style(id)
+            {
+                cx.warn_at(
+                    "kind/text_style",
+                    format!("text style {id:?} does not exist; the box keeps its own look"),
+                );
+            }
+            if !style.color.is_valid() {
+                cx.err_at(
+                    "kind/style/color",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
+                );
+            }
+            check_font_name(course, cx, &style.font, "kind/style/font");
+            if !cx.should_stop() && (!runs.is_empty() || !paragraphs.is_empty()) {
+                cx.with_field("kind", |cx| {
+                    check_text_runs(course, cx, Some(text), runs);
+                    if !cx.should_stop() {
+                        check_paragraphs(cx, paragraphs);
+                    }
+                });
+            }
+        }
+        ObjectKind::Shape {
+            shape,
+            fill: _,
+            fill_style,
+            outline,
+            text,
+            adjust: _,
+        } => {
+            if let Some(fill_style) = fill_style {
+                check_fill_style(cx, fill_style);
+            }
+            if !cx.should_stop() {
+                check_shape_outline_and_text(course, cx, *shape, outline.as_ref(), text.as_ref());
+            }
+        }
+        ObjectKind::Image {
+            src, crop, outline, ..
+        } => {
+            if let Some(outline) = outline {
+                cx.with_field("kind", |cx| {
+                    cx.with_field("outline", |cx| check_outline(cx, outline));
+                });
+            }
+            if let Some(crop) = crop
+                && let Some(message) = check_crop_values(*crop)
+            {
+                cx.err_at("kind/crop", message);
+            }
+            if src.trim().is_empty() {
+                cx.err_at("kind/src", "media src is empty");
+            }
+            check_media_src(cx, src);
+        }
+        ObjectKind::Video {
+            src,
+            poster,
+            cues,
+            captions,
+            volume,
+            trim,
+            ..
+        } => {
+            if src.trim().is_empty() {
+                cx.err_at("kind/src", "media src is empty");
+            }
+            check_media_src(cx, src);
+            if let Some(poster) = poster
+                && !crate::is_image_src(poster)
+            {
+                cx.err_at(
+                    "kind/poster",
+                    format!("video poster {poster:?} must be a safe relative path to an image"),
+                );
+            }
+            if !cx.should_stop() {
+                check_cues(cx, cues, timeline_ms);
+            }
+            if !cx.should_stop() {
+                check_captions(cx, captions.as_deref(), &o.id);
+            }
+            if !cx.should_stop() {
+                check_media_options(cx, *volume, trim.as_ref());
+            }
+        }
+        ObjectKind::Lottie { src, speed, .. } => {
+            if src.trim().is_empty() {
+                cx.err_at("kind/src", "media src is empty");
+            }
+            check_media_src(cx, src);
+            if !speed.is_finite()
+                || !(crate::LOTTIE_MIN_SPEED..=crate::LOTTIE_MAX_SPEED).contains(speed)
+            {
+                cx.err_at(
+                    "kind/speed",
+                    "Lottie speed must be finite and within 0.1..=4",
+                );
+            }
+        }
+        ObjectKind::Web { source, .. } => check_web_source(cx, source),
+        ObjectKind::TextEntry { .. }
+        | ObjectKind::Slider { .. }
+        | ObjectKind::Dial { .. }
+        | ObjectKind::Checkbox { .. }
+        | ObjectKind::RadioGroup { .. }
+        | ObjectKind::ProgressMeter { .. } => check_input_object(course, cx, &o.kind),
+        ObjectKind::Timer {
+            duration_ms, style, ..
+        } => check_timer_object(course, cx, &o.id, *duration_ms, timeline_ms, style),
+        ObjectKind::Marker {
+            body,
+            runs,
+            paragraphs,
+            color,
+            ..
+        } => check_marker_object(course, cx, body, runs, paragraphs, color.as_ref()),
+        ObjectKind::ScrollPanel { content_height, .. } => {
+            check_scroll_panel_object(cx, *content_height, o.frame.h)
+        }
+        ObjectKind::Icon {
+            name,
+            path,
+            fill,
+            outline,
+            background,
+            ..
+        } => {
+            cx.with_field("kind", |cx| {
+                check_icon(cx, name, path, fill, outline.as_ref(), background.as_ref());
+            });
+        }
+        ObjectKind::Path { path } => {
+            check_path(course, cx, path);
+        }
+        ObjectKind::Table {
+            columns,
+            rows,
+            borders,
+            style,
+            ..
+        } => {
+            check_table(course, cx, columns, rows, borders);
+            if let Some(style) = style
+                && !style.color.is_valid()
+            {
+                cx.err_at(
+                    "kind/style/color",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
+                );
+            }
+        }
+        ObjectKind::Button { fill_style, .. } => {
+            if let Some(fill_style) = fill_style {
+                check_fill_style(cx, fill_style);
+            }
+        }
+        ObjectKind::Audio {
+            src,
+            captions,
+            volume,
+            trim,
+            ..
+        } => {
+            if src.trim().is_empty() {
+                cx.err_at("kind/src", "media src is empty");
+            }
+            check_media_src(cx, src);
+            if !cx.should_stop() {
+                check_captions(cx, captions.as_deref(), &o.id);
+            }
+            if !cx.should_stop() {
+                check_media_options(cx, *volume, trim.as_ref());
+            }
+        }
+    }
+}
+
+fn check_object_states(course: &Course, cx: &mut Ctx<'_>, o: &Object) {
+    if !cx.skip_warnings && o.states.len() > crate::MAX_STATES_PER_OBJECT {
+        cx.warn_at(
+            "states",
+            format!(
+                "object has {} states; at most {} are recommended",
+                o.states.len(),
+                crate::MAX_STATES_PER_OBJECT
+            ),
+        );
+    }
+    if !o.states.is_empty() {
+        let mut seen = BTreeSet::new();
+        cx.with_field("states", |cx| {
+            for (i, s) in o.states.iter().enumerate() {
+                cx.with_index(i, |cx| {
+                    if s.name == "normal" {
+                        cx.err("`normal` is the object's own appearance; don't redefine it");
+                    } else if !cx.skip_warnings {
+                        if s.name == "hidden" {
+                            cx.warn("`hidden` is built in and needs no state definition");
+                        } else if s.name.trim().is_empty() {
+                            cx.warn("state name is empty");
+                        } else if s.name.chars().count() > crate::MAX_STATE_NAME_CHARS {
+                            cx.warn(format!(
+                                "state name {:?} is longer than {} characters",
+                                s.name,
+                                crate::MAX_STATE_NAME_CHARS
+                            ));
+                        }
+                    }
+                    if !seen.insert(s.name.as_str()) {
+                        cx.err(format!("duplicate state {:?}", s.name));
+                    }
+                    if let Some(c) = &s.fill
+                        && !c.is_valid()
+                    {
+                        cx.err_at(
+                            "fill",
+                            format!("color {:?} is not #RRGGBB or #RRGGBBAA", c.0),
+                        );
+                    }
+                    if !cx.skip_warnings
+                        && let Some(src) = &s.src
+                    {
+                        let obj_label = if o.name.trim().is_empty() {
+                            o.id.as_str()
+                        } else {
+                            o.name.as_str()
+                        };
+                        if src.trim().is_empty() {
+                            cx.warn_at(
+                                "src",
+                                format!(
+                                    "State \u{201C}{}\u{201D} on \u{201C}{obj_label}\u{201D} has an empty image path; the base image will be used.",
+                                    s.name
+                                ),
+                            );
+                        } else {
+                            if !matches!(
+                                o.kind,
+                                ObjectKind::Image { .. }
+                                    | ObjectKind::Video { .. }
+                                    | ObjectKind::Audio { .. }
+                                    | ObjectKind::Lottie { .. }
+                            ) {
+                                cx.warn_at(
+                                    "src",
+                                    format!(
+                                        "State \u{201C}{}\u{201D} on \u{201C}{obj_label}\u{201D} sets a file, which only applies to image, video, audio and Lottie objects.",
+                                        s.name
+                                    ),
+                                );
+                            }
+                            if !is_safe_relative_path(src) {
+                                cx.warn_at(
+                                    "src",
+                                    format!(
+                                        "State \u{201C}{}\u{201D} on \u{201C}{obj_label}\u{201D} points at a file outside the course. Choose the image again from the state card.",
+                                        s.name
+                                    ),
+                                );
+                            }
+                        }
+                    }
+                    if !cx.should_stop() {
+                        check_state_widened_overrides(course, cx, s);
+                    }
+                    if !cx.should_stop() {
+                        check_state_extras(course, cx, &s.extras);
+                    }
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    }
+    if !cx.should_stop() && !o.has_state(&o.initial_state) {
+        cx.err_at(
+            "initial_state",
+            format!("state {:?} is not defined on this object", o.initial_state),
+        );
+    }
+}
+
+fn check_state_widened_overrides(course: &Course, cx: &mut Ctx<'_>, s: &crate::StateDef) {
+    for (field, is_set, is_clear) in [
+        ("fill_style", s.fill_style.is_some(), s.clear_fill_style),
+        ("outline", s.outline.is_some(), s.clear_outline),
+        ("shadow", s.shadow.is_some(), s.clear_shadow),
+        ("glow", s.glow.is_some(), s.clear_glow),
+        ("crop", s.crop.is_some(), s.clear_crop),
+        ("image_shape", s.image_shape.is_some(), s.clear_image_shape),
+    ] {
+        if is_set && is_clear {
+            cx.err_at(
+                field,
+                format!("state cannot both set {field} and clear_{field}"),
+            );
+            if cx.should_stop() {
+                return;
+            }
+        }
+    }
+    if let Some(fill_style) = &s.fill_style {
+        check_fill_style(cx, fill_style);
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if let Some(outline) = &s.outline {
+        cx.with_field("outline", |cx| check_outline(cx, outline));
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if let Some(ts) = &s.text_style {
+        if !ts.color.is_valid() {
+            cx.err_at(
+                "text_style/color",
+                format!("color {:?} is not #RRGGBB or #RRGGBBAA", ts.color.0),
+            );
+        }
+        check_font_name(course, cx, &ts.font, "text_style/font");
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if let Some(runs) = &s.runs {
+        check_text_runs(course, cx, s.text.as_deref(), runs);
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if let Some(paragraphs) = &s.paragraphs {
+        check_paragraphs(cx, paragraphs);
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if let Some(opacity) = s.opacity
+        && (!opacity.is_finite() || !(0.0..=1.0).contains(&opacity))
+    {
+        cx.err_at("opacity", "opacity must be a finite number in 0..=1");
+    }
+    if let Some(shadow) = &s.shadow {
+        cx.with_field("shadow", |cx| check_shadow(cx, shadow));
+    }
+    if let Some(glow) = &s.glow {
+        cx.with_field("glow", |cx| check_glow(cx, glow));
+    }
+    if let Some(crop) = s.crop
+        && let Some(msg) = check_crop_values(crop)
+    {
+        cx.err_at("crop", msg);
+    }
+    if let Some(rotation) = s.rotation
+        && (!rotation.is_finite() || !(0.0..360.0).contains(&rotation))
+    {
+        cx.err_at(
+            "rotation",
+            "rotation must be a finite number of degrees in 0..360",
+        );
+    }
+}
+
+fn check_state_extra_kind(course: &Course, cx: &mut Ctx<'_>, kind: &crate::StateExtraKind) {
+    match kind {
+        crate::StateExtraKind::Shape {
+            shape,
+            fill,
+            fill_style,
+            outline,
+            text,
+            adjust: _,
+        } => {
+            if !fill.is_valid() {
+                cx.err_at(
+                    "kind/fill",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
+                );
+            }
+            if !cx.should_stop()
+                && let Some(fs) = fill_style
+            {
+                check_fill_style(cx, fs);
+            }
+            if !cx.should_stop() {
+                check_shape_outline_and_text(course, cx, *shape, outline.as_ref(), text.as_ref());
+            }
+        }
+        crate::StateExtraKind::Image {
+            src,
+            alt: _,
+            crop,
+            outline,
+            shape: _,
+        } => {
+            if src.trim().is_empty() {
+                cx.err_at("kind/src", "media src is empty");
+            } else if !is_safe_relative_path(src) {
+                cx.err_at(
+                    "kind/src",
+                    format!("media src {src:?} must be a safe relative path"),
+                );
+            }
+            if let Some(crop) = crop
+                && let Some(message) = check_crop_values(*crop)
+            {
+                cx.err_at("kind/crop", message);
+            }
+            if !cx.should_stop()
+                && let Some(outline) = outline
+            {
+                cx.with_field("kind", |cx| {
+                    cx.with_field("outline", |cx| check_outline(cx, outline));
+                });
+            }
+        }
+        crate::StateExtraKind::Text {
+            text,
+            style,
+            runs,
+            paragraphs,
+            autofit: _,
+            outline,
+            point_text: _,
+        } => {
+            if !style.color.is_valid() {
+                cx.err_at(
+                    "kind/style/color",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
+                );
+            }
+            check_font_name(course, cx, &style.font, "kind/style/font");
+            if !cx.should_stop()
+                && (!runs.is_empty() || !paragraphs.is_empty() || outline.is_some())
+            {
+                cx.with_field("kind", |cx| {
+                    check_text_runs(course, cx, Some(text), runs);
+                    if !cx.should_stop() {
+                        check_paragraphs(cx, paragraphs);
+                    }
+                    if !cx.should_stop()
+                        && let Some(outline) = outline
+                    {
+                        cx.with_field("outline", |cx| check_outline(cx, outline));
+                    }
+                });
+            }
+        }
+        crate::StateExtraKind::Path { path } => {
+            check_path(course, cx, path);
+            if path.connector.is_some() {
+                cx.err_at(
+                    "kind/path/connector",
+                    "state extra paths cannot be connectors",
+                );
+            }
+            if path.start_glue.is_some() || path.end_glue.is_some() {
+                cx.err_at(
+                    "kind/path/glue",
+                    "state extra paths cannot have connector glue",
+                );
+            }
+        }
+    }
+}
+
+fn check_state_extras(course: &Course, cx: &mut Ctx<'_>, extras: &[crate::StateExtra]) {
+    if extras.is_empty() {
+        return;
+    }
+    if extras.len() > crate::MAX_STATE_EXTRAS {
+        cx.err_at(
+            "extras",
+            format!(
+                "a state may have at most {} extras (found {})",
+                crate::MAX_STATE_EXTRAS,
+                extras.len()
+            ),
+        );
+        if cx.should_stop() {
+            return;
+        }
+    }
+    let mut seen_ids = BTreeSet::new();
+    cx.with_field("extras", |cx| {
+        for (ei, extra) in extras.iter().enumerate() {
+            cx.with_index(ei, |cx| {
+                if !valid_name(&extra.id) {
+                    cx.err_at(
+                        "id",
+                        format!(
+                            "extra id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                            extra.id
+                        ),
+                    );
+                }
+                if !seen_ids.insert(extra.id.as_str()) {
+                    cx.err_at("id", format!("duplicate extra id {:?}", extra.id));
+                }
+                if !coord_ok(extra.frame.x)
+                    || !coord_ok(extra.frame.y)
+                    || !extent_ok(extra.frame.w)
+                    || !extent_ok(extra.frame.h)
+                {
+                    cx.err_at(
+                        "frame",
+                        "extra frame coordinates must be finite, x and y within ±100000, and w and h greater than 0 and at most 100000",
+                    );
+                }
+                if !extra.opacity.is_finite() || !(0.0..=1.0).contains(&extra.opacity) {
+                    cx.err_at("opacity", "opacity must be a finite number in 0..=1");
+                }
+                if !extra.rotation.is_finite() || !(0.0..360.0).contains(&extra.rotation) {
+                    cx.err_at(
+                        "rotation",
+                        "rotation must be a finite number of degrees in 0..360",
+                    );
+                }
+                if let Some(shadow) = &extra.shadow {
+                    cx.with_field("shadow", |cx| check_shadow(cx, shadow));
+                }
+                if let Some(glow) = &extra.glow {
+                    cx.with_field("glow", |cx| check_glow(cx, glow));
+                }
+                if !cx.should_stop() {
+                    check_state_extra_kind(course, cx, &extra.kind);
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+pub(super) fn check_animations(
+    cx: &mut Ctx<'_>,
+    entrance: Option<&crate::Animation>,
+    exit: Option<&crate::Animation>,
+    emphasis: &[crate::Emphasis],
+    subject: &str,
+) {
+    for (which, anim) in [("entrance", entrance), ("exit", exit)] {
+        if let Some(anim) = anim {
+            check_anim_effect(cx, which, &anim.effect);
+            if anim.duration_ms == 0 || anim.duration_ms > 60000 {
+                cx.err_at(
+                    &format!("{which}/duration_ms"),
+                    "animation duration_ms must be 1..=60000",
+                );
+            }
+        }
+    }
+    if emphasis.len() > crate::MAX_EMPHASIS_PER_OBJECT {
+        cx.err_at(
+            "emphasis",
+            format!(
+                "{subject} has at most {} emphasis animations",
+                crate::MAX_EMPHASIS_PER_OBJECT
+            ),
+        );
+    }
+    for (i, e) in emphasis.iter().enumerate() {
+        if e.effect.def().is_none() {
+            cx.warn_at(
+                &format!("emphasis/{i}/effect/type"),
+                format!(
+                    "unknown emphasis effect `{}`; it plays as `{}`",
+                    e.effect.id,
+                    crate::FALLBACK_EMPHASIS
+                ),
+            );
+        }
+        if e.duration_ms == 0 || e.duration_ms > 60000 {
+            cx.err_at(
+                &format!("emphasis/{i}/duration_ms"),
+                "emphasis duration_ms must be 1..=60000",
+            );
+        }
+        if e.repeat == 0 || e.repeat > crate::MAX_EMPHASIS_REPEAT {
+            cx.err_at(
+                &format!("emphasis/{i}/repeat"),
+                format!("emphasis repeat must be 1..={}", crate::MAX_EMPHASIS_REPEAT),
+            );
+        }
+    }
+}
+
+fn check_object_animations(cx: &mut Ctx<'_>, o: &Object) {
+    check_animations(
+        cx,
+        o.entrance.as_ref(),
+        o.exit.as_ref(),
+        &o.emphasis,
+        "an object",
+    );
+}
+
+/// Warn about animations that the object's or group's time window or the timeline cuts off. The
+/// window runs from `timing.start_ms` to `timing.end_ms`, or to the timeline's end. An entrance
+/// plays from the start, an exit over `[end - duration, end)`, an emphasis over its own span and
+/// only while visible.
+pub(super) fn check_anim_windows(
+    cx: &mut Ctx<'_>,
+    who: &str,
+    timing: &crate::Timing,
+    entrance: Option<&crate::Animation>,
+    exit: Option<&crate::Animation>,
+    emphasis: &[crate::Emphasis],
+    timeline_ms: u32,
+) {
+    if cx.skip_warnings {
+        return;
+    }
+    let start = timing.start_ms;
+    let end = timing.end_ms.map_or(timeline_ms, |e| e.min(timeline_ms));
+    if start >= end {
+        return;
+    }
+    if let Some(a) = entrance
+        && start.saturating_add(a.duration_ms) > end
+    {
+        cx.warn_at(
+            "entrance",
+            format!(
+                "{who}: the {} ms entrance animation does not finish before the window ends at {end} ms",
+                a.duration_ms
+            ),
+        );
+    }
+    if let Some(a) = exit
+        && end.saturating_sub(a.duration_ms) < start
+    {
+        cx.warn_at(
+            "exit",
+            format!(
+                "{who}: the {} ms exit animation does not fit in the window of {start} to {end} ms",
+                a.duration_ms
+            ),
+        );
+    }
+    for (i, e) in emphasis.iter().enumerate() {
+        if e.start_ms < start || e.end_ms() > end {
+            cx.warn_at(
+                &format!("emphasis/{i}"),
+                format!(
+                    "{who}: emphasis {i} plays from {} to {} ms, outside the window of {start} to {end} ms",
+                    e.start_ms,
+                    e.end_ms()
+                ),
+            );
+        }
+    }
+}
+
+fn check_animation_windows(cx: &mut Ctx<'_>, o: &Object, timeline_ms: u32, slide_id: &str) {
+    let who = if slide_id.is_empty() {
+        format!("object {:?}", o.id)
+    } else {
+        format!("object {:?} on slide {slide_id:?}", o.id)
+    };
+    check_anim_windows(
+        cx,
+        &who,
+        &o.timing,
+        o.entrance.as_ref(),
+        o.exit.as_ref(),
+        &o.emphasis,
+        timeline_ms,
+    );
+}
+
+/// Unknown effect ids and options the effect does not take are warnings: the file still
+/// plays (an unknown effect as a fade, an extra option ignored).
+fn check_anim_effect(cx: &mut Ctx<'_>, which: &str, effect: &crate::AnimEffect) {
+    let Some(def) = effect.def() else {
+        cx.warn_at(
+            &format!("{which}/effect/type"),
+            format!(
+                "unknown animation effect `{}`; it plays as `{}`",
+                effect.id,
+                crate::FALLBACK_EFFECT
+            ),
+        );
+        return;
+    };
+    for (field, message) in def.option_problems(effect) {
+        cx.warn_at(
+            &format!("{which}/effect/{field}"),
+            format!("{message}; it plays with the default"),
+        );
+    }
+}
+
+/// The same rule package paths use: no absolute paths, drive letters, URL
+/// schemes, backslashes, control characters, or `.`/`..` segments.
+pub(super) fn is_safe_relative_path(path: &str) -> bool {
+    if path.is_empty()
+        || path.starts_with('/')
+        || path.contains('\\')
+        || path.contains(':')
+        || path.contains('"')
+    {
+        return false;
+    }
+    if path.chars().any(char::is_control) {
+        return false;
+    }
+    for segment in path.split('/') {
+        if segment.is_empty() || segment == "." || segment == ".." {
+            return false;
+        }
+    }
+    true
+}
+
+fn check_object_motion_paths(cx: &mut Ctx<'_>, o: &Object) {
+    if o.motion_paths.is_empty() {
+        return;
+    }
+    cx.with_field("motion_paths", |cx| {
+        if o.motion_paths.len() > 20 {
+            cx.err("object has more than 20 motion paths");
+            if cx.should_stop() {
+                return;
+            }
+        }
+        let mut path_ids = BTreeSet::new();
+        for (i, path) in o.motion_paths.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                if !valid_name(&path.id) {
+                    cx.err_at(
+                        "id",
+                        format!("path id {:?} must be 1-128 chars of [A-Za-z0-9_-]", path.id),
+                    );
+                }
+                if !path_ids.insert(path.id.as_str()) {
+                    cx.err_at(
+                        "id",
+                        format!(
+                            "duplicate motion path id {:?} on object {:?}",
+                            path.id, o.id
+                        ),
+                    );
+                }
+                if path.duration_ms == 0 || path.duration_ms > 60000 {
+                    cx.err_at("duration_ms", "motion path duration_ms must be 1..=60000");
+                }
+                if path.points.len() < 2 || path.points.len() > 100 {
+                    cx.err_at("points", "motion path must have 2..=100 points");
+                }
+                if !cx.should_stop() && !path.points.is_empty() {
+                    cx.with_field("points", |cx| {
+                        for (pi, pt) in path.points.iter().enumerate() {
+                            if !pt.x.is_finite()
+                                || !pt.y.is_finite()
+                                || pt.x < -100_000.0
+                                || pt.x > 100_000.0
+                                || pt.y < -100_000.0
+                                || pt.y > 100_000.0
+                            {
+                                cx.with_index(pi, |cx| {
+                                    cx.err(
+                                        "path coordinates must be finite and within -100000..=100000",
+                                    );
+                                });
+                                if cx.should_stop() {
+                                    return;
+                                }
+                            }
+                        }
+                    });
+                }
+                if !cx.skip_warnings
+                    && !cx.should_stop()
+                    && path.relative
+                    && let Some(first) = path.points.first()
+                    && (first.x != 0.0 || first.y != 0.0)
+                    // A path that ends at {0,0} brings the object in to where it sits.
+                    && path.points.last().is_none_or(|l| l.x != 0.0 || l.y != 0.0)
+                    && first.x.is_finite()
+                    && first.y.is_finite()
+                {
+                    cx.warn_at("points/0", "relative motion path should start or end at {0,0}");
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}

@@ -1,0 +1,762 @@
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::{
+    Action, Course, Event, Group, Object, ObjectKind, QuestionKind, Slide, StateExtraKind,
+};
+
+use super::objects::{check_anim_windows, check_animations, check_object};
+use super::questions::check_question;
+use super::triggers::check_trigger;
+use super::{Ctx, valid_name};
+
+pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
+    if slide.duration_ms > crate::MAX_TIMELINE_DURATION_MS {
+        cx.err_at(
+            "duration_ms",
+            format!(
+                "slide duration_ms must be at most {}",
+                crate::MAX_TIMELINE_DURATION_MS
+            ),
+        );
+    }
+    if let Some(ref bg) = slide.background
+        && !bg.is_valid()
+    {
+        cx.err_at(
+            "background",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", bg.0),
+        );
+    }
+    if let Some(ref tr) = slide.transition {
+        if tr.duration_ms == 0 || tr.duration_ms > 60000 {
+            cx.err_at(
+                "transition/duration_ms",
+                "transition duration_ms must be 1..=60000",
+            );
+        }
+        if let crate::TransitionEffect::Clock { spokes } = tr.effect
+            && !matches!(spokes, 1 | 2 | 3 | 4 | 8)
+        {
+            cx.err_at(
+                "transition/spokes",
+                format!("clock transition spokes must be 1, 2, 3, 4, or 8 (got {spokes})"),
+            );
+        }
+    }
+    if cx.should_stop() {
+        return;
+    }
+    let mut ids = BTreeSet::new();
+    for id in slide
+        .objects
+        .iter()
+        .map(|o| o.id.as_str())
+        .chain(slide.layers.iter().map(|l| l.id.as_str()))
+        .chain(
+            slide
+                .layers
+                .iter()
+                .flat_map(|l| l.objects.iter().map(|o| o.id.as_str())),
+        )
+    {
+        if !valid_name(id) {
+            cx.err(format!(
+                "object/layer id {id:?} must be 1-128 chars of [A-Za-z0-9_-]"
+            ));
+        }
+        if !ids.insert(id) {
+            cx.err(format!(
+                "duplicate object/layer id {id:?} on slide {:?}",
+                slide.id
+            ));
+        }
+        if cx.should_stop() {
+            return;
+        }
+    }
+    if !slide.objects.is_empty() {
+        cx.with_field("objects", |cx| {
+            for (i, o) in slide.objects.iter().enumerate() {
+                cx.with_index(i, |cx| {
+                    check_object(course, cx, o, slide.duration_ms, &slide.id)
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+            if !cx.skip_warnings {
+                check_group_members(cx, &slide.objects);
+            }
+            check_panel_members(cx, &slide.objects);
+        });
+    }
+    if cx.should_stop() {
+        return;
+    }
+    if !slide.groups.is_empty() {
+        cx.with_field("groups", |cx| {
+            check_groups_list(
+                cx,
+                slide,
+                &slide.objects,
+                &slide.groups,
+                &mut ids,
+                false,
+                slide.duration_ms,
+            );
+        });
+    }
+    if cx.should_stop() {
+        return;
+    }
+    check_slide_draggable_objects(cx, slide);
+    if cx.should_stop() {
+        return;
+    }
+    if !slide.triggers.is_empty() {
+        cx.with_field("triggers", |cx| {
+            for (i, t) in slide.triggers.iter().enumerate() {
+                cx.with_index(i, |cx| check_trigger(course, cx, slide, None, t));
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        });
+    }
+    if cx.should_stop() {
+        return;
+    }
+    check_slide_cues(cx, &slide.cue_points);
+    if cx.should_stop() {
+        return;
+    }
+    check_slide_layers(course, cx, slide, &mut ids);
+    if cx.should_stop() {
+        return;
+    }
+    check_question(course, cx, slide);
+    if cx.skip_warnings || cx.should_stop() {
+        return;
+    }
+    if slide.revisit == crate::RevisitMode::Auto
+        && slide_changes_states_from_timeline_or_media(slide)
+    {
+        cx.warn_at(
+            "revisit",
+            format!(
+                "Slide \u{201C}{}\u{201D} changes object states from its timeline or media, but revisiting keeps old states while the timeline restarts. Set When revisiting to Reset to start fresh.",
+                slide.title
+            ),
+        );
+    }
+    if slide_has_unsupported_script(slide) {
+        cx.warn(
+            "text uses characters the bundled Inter font has no glyphs for; right-to-left and complex shaping are not supported",
+        );
+    }
+}
+
+fn check_slide_layers<'a>(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    slide: &'a Slide,
+    ids: &mut BTreeSet<&'a str>,
+) {
+    if slide.layers.is_empty() {
+        return;
+    }
+    cx.with_field("layers", |cx| {
+        for (li, layer) in slide.layers.iter().enumerate() {
+            cx.with_index(li, |cx| {
+                if layer.duration_ms > crate::MAX_TIMELINE_DURATION_MS {
+                    cx.err_at(
+                        "duration_ms",
+                        format!(
+                            "layer duration_ms must be at most {}",
+                            crate::MAX_TIMELINE_DURATION_MS
+                        ),
+                    );
+                }
+                if !cx.should_stop() && !layer.objects.is_empty() {
+                    cx.with_field("objects", |cx| {
+                        for (i, o) in layer.objects.iter().enumerate() {
+                            cx.with_index(i, |cx| {
+                                check_object(course, cx, o, layer.duration_ms, &slide.id)
+                            });
+                            if cx.should_stop() {
+                                return;
+                            }
+                        }
+                        if !cx.skip_warnings {
+                            check_group_members(cx, &layer.objects);
+                        }
+                        check_panel_members(cx, &layer.objects);
+                    });
+                }
+                if !cx.should_stop() && !layer.groups.is_empty() {
+                    cx.with_field("groups", |cx| {
+                        check_groups_list(
+                            cx,
+                            slide,
+                            &layer.objects,
+                            &layer.groups,
+                            ids,
+                            false,
+                            layer.duration_ms,
+                        );
+                    });
+                }
+                if !cx.should_stop() && !layer.triggers.is_empty() {
+                    cx.with_field("triggers", |cx| {
+                        for (i, t) in layer.triggers.iter().enumerate() {
+                            cx.with_index(i, |cx| check_trigger(course, cx, slide, Some(layer), t));
+                            if cx.should_stop() {
+                                return;
+                            }
+                        }
+                    });
+                }
+                if !cx.should_stop() {
+                    check_slide_cues(cx, &layer.cue_points);
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+fn check_slide_cues(cx: &mut Ctx<'_>, cues: &[crate::SlideCue]) {
+    if cues.is_empty() {
+        return;
+    }
+    if cues.len() > crate::MAX_CUES {
+        cx.err_at(
+            "cue_points",
+            format!("at most {} cue points are allowed", crate::MAX_CUES),
+        );
+        if cx.should_stop() {
+            return;
+        }
+    }
+    let mut seen = BTreeSet::new();
+    cx.with_field("cue_points", |cx| {
+        for (i, cue) in cues.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                if !valid_name(&cue.id) {
+                    cx.err_at(
+                        "id",
+                        format!("cue id {:?} must be 1-128 chars of [A-Za-z0-9_-]", cue.id),
+                    );
+                } else if !seen.insert(cue.id.as_str()) {
+                    cx.err_at("id", format!("duplicate cue id {:?}", cue.id));
+                }
+                if cue.name.trim().is_empty() {
+                    cx.err_at("name", "cue name is empty");
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+fn slide_changes_states_from_timeline_or_media(slide: &Slide) -> bool {
+    slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .any(|t| {
+            !t.disabled
+                && matches!(
+                    t.when,
+                    Event::TimelineStarts { .. }
+                        | Event::TimelineEnds { .. }
+                        | Event::TimelineReaches { .. }
+                        | Event::CueReached { .. }
+                        | Event::MediaEnds { .. }
+                )
+                && matches!(t.action, Action::ChangeState { .. })
+        })
+}
+
+fn master_label(master: &Slide) -> String {
+    if master.title.trim().is_empty() {
+        format!("master {:?}", master.id)
+    } else {
+        format!("master {:?} ({:?})", master.id, master.title)
+    }
+}
+
+/// Check a slide master. A master is a slide for authoring, but it must never
+/// carry play-time behaviour: no triggers, layers or question, and no audio or
+/// video. Its objects get the same checks as a slide's, named with the master.
+pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
+    if !master.triggers.is_empty() {
+        let label = master_label(master);
+        cx.err_at("triggers", format!("{label} must not have triggers"));
+    }
+    if !master.layers.is_empty() {
+        let label = master_label(master);
+        cx.err_at("layers", format!("{label} must not have layers"));
+    }
+    if master.question.is_some() {
+        let label = master_label(master);
+        cx.err_at("question", format!("{label} must not have a question"));
+    }
+    if master.draw.is_some() {
+        let label = master_label(master);
+        cx.err_at("draw", format!("{label} must not have draw"));
+    }
+    if cx.should_stop() {
+        return;
+    }
+    if !master.objects.is_empty() {
+        cx.with_field("objects", |cx| {
+            for (i, object) in master.objects.iter().enumerate() {
+                if matches!(
+                    object.kind,
+                    ObjectKind::Audio { .. } | ObjectKind::Video { .. } | ObjectKind::Lottie { .. }
+                ) {
+                    let label = master_label(master);
+                    cx.with_index(i, |cx| {
+                        cx.err_at(
+                            "kind",
+                            format!(
+                                "{label} must not hold audio or video (or Lottie) object {:?}",
+                                object.id
+                            ),
+                        );
+                    });
+                    if cx.should_stop() {
+                        return;
+                    }
+                }
+                if !cx.skip_warnings && !object.states.is_empty() {
+                    let label = master_label(master);
+                    cx.with_index(i, |cx| {
+                        cx.warn_at(
+                            "states",
+                            format!(
+                                "{label}: master objects do not have states (object {:?})",
+                                object.id
+                            ),
+                        );
+                    });
+                }
+            }
+        });
+    }
+    if cx.should_stop() {
+        return;
+    }
+    if let Some(ref bg) = master.background
+        && !bg.is_valid()
+    {
+        cx.err_at(
+            "background",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", bg.0),
+        );
+    }
+    if cx.should_stop() {
+        return;
+    }
+    let mut ids = BTreeSet::new();
+    for id in master
+        .objects
+        .iter()
+        .map(|o| o.id.as_str())
+        .chain(master.layers.iter().map(|l| l.id.as_str()))
+        .chain(
+            master
+                .layers
+                .iter()
+                .flat_map(|l| l.objects.iter().map(|o| o.id.as_str())),
+        )
+    {
+        if !valid_name(id) {
+            let label = master_label(master);
+            cx.err(format!(
+                "{label}: object/layer id {id:?} must be 1-128 chars of [A-Za-z0-9_-]"
+            ));
+        }
+        if !ids.insert(id) {
+            let label = master_label(master);
+            cx.err(format!("{label}: duplicate object/layer id {id:?}"));
+        }
+        if cx.should_stop() {
+            return;
+        }
+    }
+    // Run the ordinary object and group checks, then name the master in every new message.
+    let first_new = cx.issues.len();
+    if !master.objects.is_empty() {
+        cx.with_field("objects", |cx| {
+            for (i, o) in master.objects.iter().enumerate() {
+                cx.with_index(i, |cx| check_object(course, cx, o, master.duration_ms, ""));
+                if cx.should_stop() {
+                    return;
+                }
+            }
+            if !cx.skip_warnings {
+                check_group_members(cx, &master.objects);
+            }
+            check_panel_members(cx, &master.objects);
+        });
+    }
+    if !cx.should_stop() && !master.groups.is_empty() {
+        cx.with_field("groups", |cx| {
+            check_groups_list(
+                cx,
+                master,
+                &master.objects,
+                &master.groups,
+                &mut ids,
+                true,
+                master.duration_ms,
+            );
+        });
+    }
+    if cx.issues.len() > first_new {
+        let label = master_label(master);
+        for issue in cx.issues.get_mut(first_new..).into_iter().flatten() {
+            if !issue.message.starts_with(&label) {
+                issue.message = format!("{label}: {}", issue.message);
+            }
+        }
+    }
+    if !cx.skip_warnings && !cx.should_stop() && slide_has_unsupported_script(master) {
+        let label = master_label(master);
+        cx.warn(format!(
+            "{label}: text uses characters the bundled Inter font has no glyphs for; right-to-left and complex shaping are not supported"
+        ));
+    }
+}
+
+/// True when any learner-visible string on `slide` uses a script the bundled
+/// font cannot draw.
+pub(super) fn slide_has_unsupported_script(slide: &Slide) -> bool {
+    let bad = |s: &str| s.chars().any(crate::script_unsupported);
+    if bad(&slide.title) || bad(&slide.notes) {
+        return true;
+    }
+    let object_bad = |o: &Object| {
+        if let Some(description) = &o.description
+            && bad(description)
+        {
+            return true;
+        }
+        (match &o.kind {
+            ObjectKind::Text { text, runs, .. } => {
+                bad(text) || runs.iter().any(|run| bad(&run.text))
+            }
+            ObjectKind::Button { label, .. } => bad(label),
+            ObjectKind::Image { alt, .. } => bad(alt),
+            ObjectKind::Shape { text, .. } => text
+                .as_ref()
+                .is_some_and(|text| bad(&text.text) || text.runs.iter().any(|run| bad(&run.text))),
+            ObjectKind::Table { rows, .. } => rows.iter().any(|row| {
+                row.cells
+                    .iter()
+                    .any(|cell| bad(&cell.text) || cell.runs.iter().any(|run| bad(&run.text)))
+            }),
+            ObjectKind::TextEntry { placeholder, .. } => bad(placeholder),
+            ObjectKind::Checkbox { label, .. } => bad(label),
+            ObjectKind::RadioGroup { options, .. } => {
+                options.iter().any(|option| bad(&option.label))
+            }
+            ObjectKind::Marker {
+                title, body, runs, ..
+            } => bad(title) || bad(body) || runs.iter().any(|run| bad(&run.text)),
+            ObjectKind::Audio { .. }
+            | ObjectKind::Video { .. }
+            | ObjectKind::Lottie { .. }
+            | ObjectKind::Web { .. }
+            | ObjectKind::Slider { .. }
+            | ObjectKind::Dial { .. }
+            | ObjectKind::ScrollPanel { .. }
+            | ObjectKind::Timer { .. }
+            | ObjectKind::ProgressMeter { .. }
+            | ObjectKind::Path { .. }
+            | ObjectKind::Icon { .. } => false,
+        }) || o.states.iter().any(|state| {
+            state.text.as_deref().is_some_and(bad)
+                || state
+                    .runs
+                    .as_deref()
+                    .is_some_and(|runs| runs.iter().any(|run| bad(&run.text)))
+                || state.extras.iter().any(|extra| match &extra.kind {
+                    StateExtraKind::Text { text, runs, .. } => {
+                        bad(text) || runs.iter().any(|run| bad(&run.text))
+                    }
+                    StateExtraKind::Shape { text: Some(t), .. } => {
+                        bad(&t.text) || t.runs.iter().any(|run| bad(&run.text))
+                    }
+                    StateExtraKind::Image { alt, .. } => bad(alt),
+                    StateExtraKind::Shape { text: None, .. } | StateExtraKind::Path { .. } => false,
+                })
+        })
+    };
+    if slide.objects.iter().any(object_bad)
+        || slide
+            .layers
+            .iter()
+            .flat_map(|layer| layer.objects.iter())
+            .any(object_bad)
+    {
+        return true;
+    }
+    slide.question.as_ref().is_some_and(|question| {
+        bad(&question.prompt)
+            || question.choices.iter().any(|choice| bad(&choice.text))
+            || question.accepted.iter().any(|answer| bad(answer))
+            || question
+                .pairs
+                .iter()
+                .any(|pair| bad(&pair.left) || bad(&pair.right))
+    })
+}
+
+/// Validate explicit [`Group`] records on a slide base layer or slide layer.
+fn check_groups_list<'a>(
+    cx: &mut Ctx<'_>,
+    slide: &'a Slide,
+    owner_objects: &[Object],
+    groups: &'a [Group],
+    ids: &mut BTreeSet<&'a str>,
+    is_master: bool,
+    timeline_ms: u32,
+) {
+    for (gi, g) in groups.iter().enumerate() {
+        cx.with_index(gi, |cx| {
+            if !valid_name(&g.id) {
+                cx.err_at(
+                    "id",
+                    format!("group id {:?} must be 1-128 chars of [A-Za-z0-9_-]", g.id),
+                );
+            }
+            if !ids.insert(g.id.as_str()) {
+                cx.err_at(
+                    "id",
+                    format!(
+                        "group id {:?} is duplicated or collides with an object or layer id on slide {:?}",
+                        g.id, slide.id
+                    ),
+                );
+            }
+            if cx.should_stop() {
+                return;
+            }
+            let members: Vec<&Object> = owner_objects
+                .iter()
+                .filter(|o| o.group.as_deref() == Some(g.id.as_str()))
+                .collect();
+            if members.is_empty() {
+                cx.err(format!(
+                    "group {:?} has no member objects on this layer",
+                    g.id
+                ));
+                if cx.should_stop() {
+                    return;
+                }
+            }
+            check_animations(
+                cx,
+                g.entrance.as_ref(),
+                g.exit.as_ref(),
+                &g.emphasis,
+                "a group",
+            );
+            if !members.is_empty() {
+                let mut start_ms = u32::MAX;
+                let mut end_ms: Option<u32> = Some(0);
+                for m in &members {
+                    start_ms = start_ms.min(m.timing.start_ms);
+                    end_ms = match (end_ms, m.timing.end_ms) {
+                        (Some(cur), Some(e)) => Some(cur.max(e)),
+                        _ => None,
+                    };
+                }
+                let timing = crate::Timing { start_ms, end_ms };
+                let who = if is_master || slide.id.is_empty() {
+                    format!("group {:?}", g.id)
+                } else {
+                    format!("group {:?} on slide {:?}", g.id, slide.id)
+                };
+                check_anim_windows(
+                    cx,
+                    &who,
+                    &timing,
+                    g.entrance.as_ref(),
+                    g.exit.as_ref(),
+                    &g.emphasis,
+                    timeline_ms,
+                );
+            }
+            if cx.should_stop() {
+                return;
+            }
+            if !g.interactive {
+                return;
+            }
+            if is_master {
+                let label = master_label(slide);
+                cx.err_at(
+                    "interactive",
+                    format!("{label} must not have interactive group {:?}", g.id),
+                );
+                if cx.should_stop() {
+                    return;
+                }
+            }
+            for member in &members {
+                if crate::is_disallowed_interactive_group_member(member, slide.question.as_ref()) {
+                    cx.err(format!(
+                        "interactive group {:?} cannot contain object {:?} (inputs, scrolling panels, web, media, markers, tables, draggable objects, and question items are not allowed)",
+                        g.id, member.id
+                    ));
+                    if cx.should_stop() {
+                        return;
+                    }
+                }
+            }
+            if !slide.group_has_state(&g.id, &g.initial_state) {
+                cx.err_at(
+                    "initial_state",
+                    format!(
+                        "initial_state {:?} is not defined on any member of interactive group {:?}",
+                        g.initial_state, g.id
+                    ),
+                );
+            }
+        });
+        if cx.should_stop() {
+            return;
+        }
+    }
+}
+
+/// Warn when a group id has only one member on this layer.
+fn check_group_members(cx: &mut Ctx<'_>, objects: &[Object]) {
+    if cx.skip_warnings {
+        return;
+    }
+    let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for (index, object) in objects.iter().enumerate() {
+        if let Some(group) = object.group.as_deref() {
+            let entry = counts.entry(group).or_insert((0, index));
+            entry.0 = entry.0.saturating_add(1);
+        }
+    }
+    for (group, (count, index)) in counts {
+        if count == 1 {
+            cx.with_index(index, |cx| {
+                cx.warn(format!("group {group:?} has only one member on this layer"));
+            });
+        }
+    }
+}
+
+/// Check that every `panel` link names a scrolling panel on the same layer,
+/// and that no panel sits inside another panel.
+fn check_panel_members(cx: &mut Ctx<'_>, objects: &[Object]) {
+    for (index, object) in objects.iter().enumerate() {
+        let Some(panel_id) = object.panel.as_deref() else {
+            continue;
+        };
+        cx.with_index(index, |cx| {
+            if matches!(object.kind, ObjectKind::ScrollPanel { .. }) {
+                cx.err_at(
+                    "panel",
+                    "a scrolling panel cannot be inside another scrolling panel",
+                );
+                return;
+            }
+            match objects.iter().find(|candidate| candidate.id == panel_id) {
+                None => cx.err_at(
+                    "panel",
+                    format!("panel {panel_id:?} is not a scrolling panel on this layer"),
+                ),
+                Some(panel) if !matches!(panel.kind, ObjectKind::ScrollPanel { .. }) => cx.err_at(
+                    "panel",
+                    format!("object {panel_id:?} is not a scrolling panel"),
+                ),
+                Some(_) => {}
+            }
+        });
+        if cx.should_stop() {
+            return;
+        }
+    }
+}
+
+fn check_draggable_object(cx: &mut Ctx<'_>, slide: &Slide, o: &Object) {
+    let Some(drag) = &o.drag else { return };
+    if slide.question.as_ref().is_some_and(|q| match q.kind {
+        QuestionKind::Hotspot => q.hotspot_image.as_deref() == Some(&o.id),
+        QuestionKind::DragDrop => {
+            q.drag_items.iter().any(|d| d.item == o.id) || q.drop_targets.iter().any(|t| t == &o.id)
+        }
+        QuestionKind::MultipleChoice
+        | QuestionKind::MultipleResponse
+        | QuestionKind::TrueFalse
+        | QuestionKind::FillIn
+        | QuestionKind::Sequence
+        | QuestionKind::Matching
+        | QuestionKind::Likert
+        | QuestionKind::ShortAnswer
+        | QuestionKind::Essay
+        | QuestionKind::Freeform => false,
+    }) {
+        cx.err_at(
+            "drag",
+            format!(
+                "draggable spec is not allowed on question widget {:?}",
+                o.id
+            ),
+        );
+    }
+    if cx.should_stop() || drag.targets.is_empty() {
+        return;
+    }
+    for (ti, target_id) in drag.targets.iter().enumerate() {
+        if slide.object(target_id).is_none() {
+            cx.with_field("drag", |cx| {
+                cx.with_field_index("targets", ti, |cx| {
+                    cx.err(format!(
+                        "target {target_id:?} is not on slide {:?}",
+                        slide.id
+                    ));
+                });
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    }
+}
+
+fn check_slide_draggable_objects(cx: &mut Ctx<'_>, slide: &Slide) {
+    for (i, o) in slide.objects.iter().enumerate() {
+        if o.drag.is_some() {
+            cx.with_field_index("objects", i, |cx| check_draggable_object(cx, slide, o));
+            if cx.should_stop() {
+                return;
+            }
+        }
+    }
+    for (li, layer) in slide.layers.iter().enumerate() {
+        for (i, o) in layer.objects.iter().enumerate() {
+            if o.drag.is_some() {
+                cx.with_field_index("layers", li, |cx| {
+                    cx.with_field_index("objects", i, |cx| check_draggable_object(cx, slide, o));
+                });
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        }
+    }
+}
