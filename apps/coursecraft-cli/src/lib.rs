@@ -2378,7 +2378,7 @@ fn run_validate(course: &Path, out: &mut impl std::io::Write) -> Res<ExitCode> {
 fn run(cli: Cli) -> Res<ExitCode> {
     match cli.cmd {
         Cmd::New { out, title } => {
-            let course = Session::blank(&title).course;
+            let course = Session::new_course(&title).course;
             if is_ccraft_path(&out) {
                 write_ccraft_archive(&out, &course, &Vec::<(String, Vec<u8>)>::new())?;
             } else {

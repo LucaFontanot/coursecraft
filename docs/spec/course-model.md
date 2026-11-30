@@ -42,7 +42,7 @@ Course
 ├─ fonts[]?         {family, style: regular|bold|italic|bold_italic, src} (omitted when empty)
 ├─ background_audio? {src, volume=0.5, loop=true} (omitted when unset)
 ├─ start_slide?     slide id (default: first slide)
-├─ editor?          {last_publish?: {standard, lms_status?="auto", image_quality?}} (omitted when default)
+├─ editor?          {last_publish?: {standard, lms_status?="auto", output?, image_quality? (legacy)}} (omitted when default)
 ├─ scenes[] {id, title}
    └─ slides[] {id, title, duration_ms=5000, background?, transition?, notes?, master?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
@@ -766,11 +766,39 @@ Any breaking change bumps `SCHEMA_VERSION` and ships a migration in `coursecraft
 
 ## Editor publish settings
 
-`editor.last_publish` is optional and omitted when unset. It stores `{standard, lms_status?, image_quality?}`:
+`editor.last_publish` is optional and omitted when unset. It stores `{standard, lms_status?, output?, image_quality?}`:
 
 - `standard`: last chosen publish target (`"scorm12"`, `"scorm2004"`, `"cmi5"`, `"xapi"`, `"lti"`, `"web"`).
 - `lms_status` (optional, default `"auto"`, omitted when default): how SCORM 1.2 maps runtime completion (`Passed`, `Failed`, `Completed`, `Incomplete`) to `cmi.core.lesson_status` (`"auto"`, `"auto_keep_completed"`, `"passed_incomplete"`, `"passed_failed"`, `"completed_incomplete"`, `"completed_failed"`). `"auto"` lets a failed quiz show as `failed` even after `completed`; `"auto_keep_completed"` reports the same values but keeps a reported `completed` (see `docs/spec/triggers.md`). Ignored by SCORM 2004, cmi5, xAPI, LTI, and Web.
-- `image_quality` (optional, `10..=100`, omitted when unset): publish re-encodes every `.jpg` / `.jpeg` picture the player draws (slide, layer, state and master pictures, the logo and the course image) at this JPEG quality, and keeps a picture's original bytes when it does not decode, is larger than 40 megapixels, or the result would not be smaller. Resource files are downloads and always keep their bytes; other picture formats, video and audio are copied as they are. Unset keeps every file as it is.
+- `output` (optional, omitted when unset): the output quality publish writes pictures, video and audio at. Described below.
+- `image_quality` (legacy: read, never written; `10..=100`): the JPEG quality older files re-encoded pictures at. When `output` is unset, it loads as a Custom `output` with `pictures` `{"codec": "jpeg", "quality": <image_quality>, "max_side": "original"}` and video and audio `original`. Setting `output` (with `course.set_publish_settings`) drops it.
+
+### Output quality
+
+`editor.last_publish.output` holds every output setting; every object rejects unknown fields and every enum is `snake_case`:
+
+```json
+{
+  "preset": "high",
+  "pictures": { "codec": "jpeg", "quality": 90, "max_side": { "slide_times": 2 } },
+  "video": { "codec": "h264", "quality": "high", "max_height": 1080 },
+  "audio": { "codec": "aac", "bitrate_kbps": 160, "channels": "keep", "sample_rate": null }
+}
+```
+
+- `preset`: `"original"`, `"high"`, `"standard"`, `"light"` or `"custom"` (the values match no named preset).
+- `pictures.codec`: `"original"` (keep each picture's format), `"jpeg"` (pictures with transparency become WebP instead), `"webp"` (lossy, keeps transparency) or `"png"`. `quality` `1..=100` (ignored by PNG and Original). `max_side`: `"original"` (no resize) or `{"slide_times": n}`, the longest side at most `n` times the slide's longest side.
+- `video.codec`: `"original"`, `"h264"` (MP4), `"vp9"` (WebM) or `"av1"` (MP4). `quality`: `"low"`, `"medium"` or `"high"`. `max_height` in pixels, `1..=4320`, or `null` to keep the height.
+- `audio.codec`: `"original"`, `"aac"` (M4A), `"mp3"` or `"opus"` (Ogg). `bitrate_kbps` for all channels together, `8..=512`. `channels`: `"keep"`, `"mono_when_voice"` (mono when every channel carries the same signal) or `"mono"`. `sample_rate` in Hz, `8000..=192000`, or `null` to keep the rate.
+
+| Preset | Pictures | Video | Audio |
+|---|---|---|---|
+| Original | as is | as is | as is |
+| High | JPEG 90, longest side ≤ 2× slide | H.264 1080p, high | AAC 160 kbit/s stereo |
+| Standard | JPEG 80, ≤ 2× slide | H.264 720p, medium | AAC 96 kbit/s, mono when the voice is mono |
+| Light | WebP 70, ≤ 1× slide | H.264 540p, low | AAC 64 kbit/s mono, 32 kHz |
+
+Unset `output` (and no legacy `image_quality`) means Original, so a course saved before output quality existed publishes as it did. New courses (File › New, `coursecraft-cli new`, MCP `--create`) start with `last_publish` = `{"standard": "scorm12", "output": <High>}`. Resource files are downloads and always keep their bytes. A re-encode that is not smaller ships the original file.
 
 ## Player layout and course image
 

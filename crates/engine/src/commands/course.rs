@@ -301,17 +301,26 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
         },
         Some(_) => return Err(bad(C, "`image_quality`: expected integer or null")),
     };
-    if standard.is_none() && lms_status.is_none() && image_quality.is_none() {
+    let output = match map.get("output") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(v) => {
+            let q: coursecraft_codecs::OutputQuality =
+                serde_json::from_value(v.clone()).map_err(|e| bad(C, format!("`output`: {e}")))?;
+            check_output_quality(C, &q)?;
+            Some(Some(q))
+        }
+    };
+    if standard.is_none() && lms_status.is_none() && image_quality.is_none() && output.is_none() {
         return Err(bad(
             C,
-            "provide `standard`, `lms_status` and/or `image_quality`",
+            "provide `standard`, `lms_status`, `image_quality` and/or `output`",
         ));
     }
     let mut settings = s.course.editor.last_publish.clone().unwrap_or_else(|| {
         coursecraft_course::PublishSettings {
             standard: "scorm12".to_string(),
-            lms_status: coursecraft_course::LmsStatus::Auto,
-            image_quality: None,
+            ..Default::default()
         }
     });
     if let Some(std) = standard {
@@ -323,9 +332,46 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
     if let Some(quality) = image_quality {
         settings.image_quality = quality;
     }
+    if let Some(output) = output {
+        settings.set_output(output);
+    }
     s.course.editor.last_publish = Some(settings.clone());
     keep_valid(s, was_valid)?;
     Ok(json!({ "last_publish": settings }))
+}
+
+/// Refuses output settings publish cannot honour: a lossy picture quality outside
+/// 1..=100, an audio bit rate outside 8..=512 kbit/s, a sample rate outside
+/// 8000..=192000 Hz, a video height outside 1..=4320, or a slide multiple of 0.
+fn check_output_quality(cmd: &str, q: &coursecraft_codecs::OutputQuality) -> Result<()> {
+    if !(1..=100).contains(&q.pictures.quality) {
+        return Err(bad(cmd, "`output.pictures.quality` must be 1..=100"));
+    }
+    if q.pictures.max_side == coursecraft_codecs::MaxSide::SlideTimes(0) {
+        return Err(bad(
+            cmd,
+            "`output.pictures.max_side.slide_times` must be 1 or more",
+        ));
+    }
+    if !(8..=512).contains(&q.audio.bitrate_kbps) {
+        return Err(bad(cmd, "`output.audio.bitrate_kbps` must be 8..=512"));
+    }
+    if q.audio
+        .sample_rate
+        .is_some_and(|r| !(8_000..=192_000).contains(&r))
+    {
+        return Err(bad(
+            cmd,
+            "`output.audio.sample_rate` must be 8000..=192000 or null",
+        ));
+    }
+    if q.video.max_height.is_some_and(|h| !(1..=4320).contains(&h)) {
+        return Err(bad(
+            cmd,
+            "`output.video.max_height` must be 1..=4320 or null",
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
