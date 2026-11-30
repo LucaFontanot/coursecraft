@@ -70,15 +70,18 @@ pub fn read_request(stream: &mut TcpStream) -> Result<Request, ReadError> {
         if buffer.len() >= MAX_HEADER_BYTES {
             return Err(ReadError::TooLarge);
         }
-        let read = stream.read(&mut chunk).map_err(ReadError::Io)?;
+        let room = MAX_HEADER_BYTES.saturating_sub(buffer.len());
+        let to_read = room.min(chunk.len());
+        let Some(buf) = chunk.get_mut(..to_read) else {
+            return Err(ReadError::TooLarge);
+        };
+        let read = stream.read(buf).map_err(ReadError::Io)?;
         if read == 0 {
             return Err(ReadError::BadRequest(
                 "connection closed before headers".into(),
             ));
         }
-        let room = MAX_HEADER_BYTES.saturating_sub(buffer.len());
-        let take = read.min(room);
-        let Some(part) = chunk.get(..take) else {
+        let Some(part) = chunk.get(..read) else {
             return Err(ReadError::TooLarge);
         };
         buffer.extend_from_slice(part);
@@ -241,18 +244,20 @@ impl Response {
     }
 
     /// Set the launch session cookie.
-    pub fn set_session_cookie(&mut self, value: &str) {
+    pub fn set_session_cookie(&mut self, value: &str, path: &str) {
         self.headers.push((
             "Set-Cookie".into(),
-            format!("cc_lti={value}; Path=/; HttpOnly; Secure; SameSite=None"),
+            format!("cc_lti={value}; Path={path}; HttpOnly; Secure; SameSite=None; Partitioned"),
         ));
     }
 
     /// Set the short-lived OIDC state binding cookie.
-    pub fn set_state_cookie(&mut self, value: &str) {
+    pub fn set_state_cookie(&mut self, value: &str, path: &str) {
         self.headers.push((
             "Set-Cookie".into(),
-            format!("cc_lti_state={value}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=None"),
+            format!(
+                "cc_lti_state={value}; Path={path}; Max-Age=600; HttpOnly; Secure; SameSite=None; Partitioned"
+            ),
         ));
     }
 

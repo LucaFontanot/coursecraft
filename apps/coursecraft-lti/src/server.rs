@@ -48,9 +48,9 @@ struct CachedToken {
     expires: Instant,
 }
 
-struct Session {
-    launch: Launch,
-    created: Instant,
+pub(crate) struct Session {
+    pub(crate) launch: Launch,
+    pub(crate) created: Instant,
 }
 
 struct JwksCache {
@@ -272,7 +272,10 @@ fn login(shared: &Shared, request: &Request) -> Response {
         );
     }
     let mut response = Response::redirect(&url);
-    response.set_state_cookie(&state_cookie_value(&state));
+    response.set_state_cookie(
+        &state_cookie_value(&state),
+        &cookie_path(&shared.cfg.tool_url),
+    );
     response
 }
 
@@ -335,27 +338,40 @@ fn launch(shared: &Shared, request: &Request) -> Response {
     let learner_name = launch.name.clone();
     {
         let mut sessions = lock(&shared.sessions);
-        sessions.retain(|_, session| session.created + SESSION_TTL > now);
-        while sessions.len() >= MAX_SESSIONS {
-            let Some(first) = sessions.keys().next().cloned() else {
-                break;
-            };
-            sessions.remove(&first);
-        }
-        sessions.insert(
-            id.clone(),
-            Session {
-                launch,
-                created: now,
-            },
-        );
+        insert_session(&mut sessions, id.clone(), launch, now);
     }
     let mut response = Response::redirect(&launch_location(
         &shared.cfg.tool_url,
         learner_name.as_deref(),
     ));
-    response.set_session_cookie(&id);
+    response.set_session_cookie(&id, &cookie_path(&shared.cfg.tool_url));
     response
+}
+
+pub(crate) fn insert_session(
+    sessions: &mut BTreeMap<String, Session>,
+    id: String,
+    launch: Launch,
+    now: Instant,
+) {
+    sessions.retain(|_, session| session.created + SESSION_TTL > now);
+    while sessions.len() >= MAX_SESSIONS {
+        let Some(oldest) = sessions
+            .iter()
+            .min_by_key(|(_, session)| session.created)
+            .map(|(k, _)| k.clone())
+        else {
+            break;
+        };
+        sessions.remove(&oldest);
+    }
+    sessions.insert(
+        id,
+        Session {
+            launch,
+            created: now,
+        },
+    );
 }
 
 fn state_cookie_value(state: &str) -> String {
@@ -367,13 +383,26 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-fn launch_location(tool_url: &str, name: Option<&str>) -> String {
+fn tool_path_prefix(tool_url: &str) -> &str {
     let after_scheme = tool_url
         .split_once("://")
         .map_or(tool_url, |(_, rest)| rest);
     let raw_path = after_scheme.split_once('/').map_or("", |(_, path)| path);
     let path = raw_path.split(['?', '#']).next().unwrap_or("");
-    let prefix = path.trim_matches('/');
+    path.trim_matches('/')
+}
+
+fn cookie_path(tool_url: &str) -> String {
+    let prefix = tool_path_prefix(tool_url);
+    if prefix.is_empty() {
+        "/".to_string()
+    } else {
+        format!("/{prefix}")
+    }
+}
+
+fn launch_location(tool_url: &str, name: Option<&str>) -> String {
+    let prefix = tool_path_prefix(tool_url);
     let base = if prefix.is_empty() {
         "/course/index.html".to_string()
     } else {

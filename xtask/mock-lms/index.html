@@ -297,8 +297,8 @@
     }
 
     function callEngine(method, arg0, arg1, shouldPersist) {
-      const a0 = arg0 === undefined || arg0 === null ? "" : String(arg0);
-      const a1 = arg1 === undefined || arg1 === null ? "" : String(arg1);
+      const a0 = String(arg0);
+      const a1 = String(arg1);
       const res = engine.dispatch(method, a0, a1);
       if (shouldPersist) persist();
       console.log("[mock-lms] " + method + "(" + JSON.stringify(a0) +

@@ -414,10 +414,9 @@ impl coursecraft_render::MediaSource for DiskCliMedia {
         if !coursecraft_format::is_safe_relative_path(src) {
             return coursecraft_render::MediaFetch::Missing;
         }
-        let p = self.0.join(src);
-        match std::fs::read(&p) {
-            Ok(bytes) => coursecraft_render::MediaFetch::Ready(bytes.into()),
-            Err(_) => coursecraft_render::MediaFetch::Missing,
+        match read_media_file(&self.0, src) {
+            Some(bytes) => coursecraft_render::MediaFetch::Ready(bytes.into()),
+            None => coursecraft_render::MediaFetch::Missing,
         }
     }
 }
@@ -532,6 +531,13 @@ fn hash_media_dir(
     let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     for entry in entries {
         let entry = entry.map_err(|e| format!("{}: {e}", dir.display()))?;
+        if entry
+            .file_name()
+            .to_str()
+            .is_some_and(|name| name == ".DS_Store" || name.ends_with(".ccraft-tmp"))
+        {
+            continue;
+        }
         let path = entry.path();
         let kind = entry
             .file_type()
@@ -577,7 +583,10 @@ fn load_with_media(p: &Path) -> Res<(Course, Option<coursecraft_course::MediaHas
     };
     let media_dir = folder.join("media");
     if !media_dir.is_dir() {
-        return Ok((course, None));
+        return Ok((
+            course,
+            p.is_dir().then(coursecraft_course::MediaHashes::new),
+        ));
     }
     let mut hashes = coursecraft_course::MediaHashes::new();
     hash_media_dir(&media_dir, &media_dir, 0, &mut hashes)?;
@@ -1309,6 +1318,105 @@ fn resolve_player_dir_in(player: Option<PathBuf>, cwd: &Path, exe: Option<&Path>
         "missing --player <folder> and no built player found at target/player-dist; build it with `cargo xtask build-player`"
             .to_string(),
     )
+}
+
+fn build_manifest_xml(course: &Path) -> Res<String> {
+    use coursecraft_course::{
+        MediaOwner, MediaRole, MediaScope, SlideContainer, visit_course_media,
+    };
+
+    let course_path = course_file(course);
+    let (c, archive_media): (Course, Option<MediaMap>) = if is_ccraft_path(&course_path) {
+        let project = open_ccraft_file(&course_path)?;
+        let map = project
+            .media
+            .into_iter()
+            .map(|(name, bytes)| (name, std::sync::Arc::from(bytes)))
+            .collect();
+        (project.course, Some(map))
+    } else {
+        (load(&course_path)?, None)
+    };
+
+    let course_dir = course_path.parent().unwrap_or_else(|| Path::new("."));
+    let course_dir = if course_dir.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        course_dir
+    };
+    let media_dir = course_dir.join("media");
+
+    let mut files = vec!["course.json".to_string()];
+    visit_course_media(&c, MediaScope::Publishable, &mut |r| {
+        if matches!(
+            r.owner,
+            MediaOwner::Object {
+                container: SlideContainer::Master,
+                layer: Some(_),
+                ..
+            }
+        ) {
+            return;
+        }
+        if r.role == MediaRole::WebFolder {
+            if !coursecraft_format::is_safe_relative_path(r.src) {
+                return;
+            }
+            let folder_files = match &archive_media {
+                Some(map) => {
+                    let prefix = format!("{}/", r.src.trim_end_matches('/'));
+                    let mut entries: Vec<(String, std::sync::Arc<[u8]>)> = map
+                        .iter()
+                        .filter(|(name, _)| name.starts_with(&prefix))
+                        .map(|(name, bytes)| (name.clone(), std::sync::Arc::clone(bytes)))
+                        .collect();
+                    entries.sort_by(|a, b| a.0.cmp(&b.0));
+                    (!entries.is_empty()).then_some(entries)
+                }
+                None => collect_web_folder_files(&media_dir, r.src),
+            };
+            if let Some(entries) = folder_files {
+                for (name, _) in entries {
+                    files.push(format!("media/{name}"));
+                }
+            }
+            return;
+        }
+        if r.src.is_empty()
+            && matches!(
+                r.role,
+                MediaRole::VideoPoster
+                    | MediaRole::PictureFill
+                    | MediaRole::StateImage
+                    | MediaRole::StateExtraImage
+            )
+        {
+            return;
+        }
+        if r.src.starts_with("http://") || r.src.starts_with("https://") {
+            return;
+        }
+        if coursecraft_format::is_safe_relative_path(r.src) {
+            files.push(format!("media/{}", r.src));
+        }
+    });
+    files.sort();
+    files.dedup();
+
+    let mastery_score = if c.tracking.slides_viewed.is_some() && c.tracking.quiz.is_none() {
+        None
+    } else {
+        c.quiz.map(|q| q.passing_percent)
+    };
+
+    let spec = coursecraft_scorm::ManifestSpec {
+        identifier: format!("coursecraft.{}", c.id),
+        title: c.title.clone(),
+        launch: "index.html".into(),
+        files,
+        mastery_score,
+    };
+    coursecraft_scorm::manifest_scorm12(&spec).map_err(|e| e.to_string())
 }
 
 fn run_publish(
@@ -2273,18 +2381,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Manifest { course } => {
-            let c = load(&course)?;
-            let spec = coursecraft_scorm::ManifestSpec {
-                identifier: format!("coursecraft.{}", c.id),
-                title: c.title.clone(),
-                launch: "index.html".into(),
-                files: vec!["course.json".into()],
-                mastery_score: c.quiz.map(|q| q.passing_percent),
-            };
-            print!(
-                "{}",
-                coursecraft_scorm::manifest_scorm12(&spec).map_err(|e| e.to_string())?
-            );
+            print!("{}", build_manifest_xml(&course)?);
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Publish {

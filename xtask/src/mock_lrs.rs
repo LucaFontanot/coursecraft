@@ -207,7 +207,8 @@ fn launch(store: &mut LrsStore, request: &Request) -> Response {
     let course = match params.get("course").map(String::as_str) {
         Some("showcase") => "showcase",
         Some("hello") => "hello",
-        _ => return Response::text(400, "course must be showcase or hello"),
+        Some("reference") => "reference",
+        _ => return Response::text(400, "course must be showcase, hello or reference"),
     };
     let mode = params.get("mode").map(String::as_str).unwrap_or("Normal");
     if !matches!(mode, "Normal" | "Browse" | "Review") {
@@ -417,7 +418,7 @@ fn xapi(store: &mut LrsStore, request: &Request, rest: &str) -> Response {
 }
 
 fn static_file(store: &LrsStore, path: &str) -> Response {
-    let decoded = percent_decode(path);
+    let decoded = percent_decode_path(path);
     let Some(relative) = decoded.strip_prefix('/') else {
         return Response::text(404, "Not Found");
     };
@@ -450,18 +451,25 @@ fn content_type(path: &str) -> Option<&'static str> {
     let (_, extension) = path.rsplit_once('.')?;
     match extension.to_ascii_lowercase().as_str() {
         "html" => Some("text/html; charset=utf-8"),
-        "js" => Some("text/javascript; charset=utf-8"),
+        "js" | "mjs" => Some("text/javascript; charset=utf-8"),
         "wasm" => Some("application/wasm"),
         "json" => Some("application/json"),
         "css" => Some("text/css; charset=utf-8"),
         "xml" => Some("application/xml"),
+        "txt" => Some("text/plain; charset=utf-8"),
         "png" => Some("image/png"),
-        "jpg" => Some("image/jpeg"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "webp" => Some("image/webp"),
+        "gif" => Some("image/gif"),
         "svg" => Some("image/svg+xml"),
         "mp3" => Some("audio/mpeg"),
+        "wav" => Some("audio/wav"),
+        "m4a" => Some("audio/mp4"),
         "mp4" => Some("video/mp4"),
         "vtt" => Some("text/vtt; charset=utf-8"),
         "woff2" => Some("font/woff2"),
+        "ttf" => Some("font/ttf"),
+        "otf" => Some("font/otf"),
         _ => None,
     }
 }
@@ -474,21 +482,29 @@ fn query_map(query: &str) -> BTreeMap<String, String> {
             continue;
         }
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-        let key = percent_decode(key);
+        let key = percent_decode_query(key);
         if key.is_empty() {
             continue;
         }
-        out.insert(key, percent_decode(value));
+        out.insert(key, percent_decode_query(value));
     }
     out
 }
 
-fn percent_decode(input: &str) -> String {
+fn percent_decode_path(input: &str) -> String {
+    percent_decode(input, false)
+}
+
+fn percent_decode_query(input: &str) -> String {
+    percent_decode(input, true)
+}
+
+fn percent_decode(input: &str, plus_as_space: bool) -> String {
     let bytes = input.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut index = 0;
     while let Some(byte) = bytes.get(index).copied() {
-        if byte == b'+' {
+        if plus_as_space && byte == b'+' {
             out.push(b' ');
             index += 1;
         } else if byte == b'%' {

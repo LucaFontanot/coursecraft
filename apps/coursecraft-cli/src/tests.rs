@@ -2486,3 +2486,119 @@ fn m51_s7_simulate_output_deterministic_on_hello_course() {
     assert!(text.contains("\"slide_entered\""));
     assert!(text.contains("\"score\""));
 }
+
+#[test]
+fn m53_b45_diff_detects_removed_last_media_and_skips_junk_files() {
+    let dir = scratch_dir("test-m53-b45-diff");
+    let course = Course::from_json(HELLO_JSON).expect("hello");
+    let one = dir.join("one.ccraft");
+    std::fs::write(
+        &one,
+        save_project(&course, &[("a.png".into(), vec![1, 2, 3])]).expect("save"),
+    )
+    .expect("write one");
+
+    let empty_folder = dir.join("empty.ccraft-folder");
+    std::fs::create_dir_all(&empty_folder).expect("mkdir empty folder");
+    std::fs::write(empty_folder.join("course.json"), HELLO_JSON).expect("write course");
+    let (text, differs) = crate::diff_output(&one, &empty_folder, false).expect("diff");
+    assert!(differs, "removing last media file must be reported");
+    assert!(text.contains("media file \"a.png\" removed"), "{text}");
+
+    let junk_folder = dir.join("junk.ccraft-folder");
+    std::fs::create_dir_all(junk_folder.join("media")).expect("mkdir media");
+    std::fs::write(junk_folder.join("course.json"), HELLO_JSON).expect("write course");
+    std::fs::write(junk_folder.join("media/a.png"), [1, 2, 3]).expect("write a.png");
+    std::fs::write(junk_folder.join("media/.DS_Store"), b"junk").expect("write ds_store");
+    std::fs::write(junk_folder.join("media/tmp.ccraft-tmp"), b"tmp").expect("write tmp");
+    let (text, differs) = crate::diff_output(&one, &junk_folder, false).expect("diff");
+    assert!(!differs, "junk files must be ignored: {text}");
+}
+
+#[test]
+fn m53_b45_manifest_lists_media_and_omits_mastery_for_slides_viewed() {
+    let dir = scratch_dir("test-m53-b45-manifest");
+    let folder = dir.join("course.ccraft-folder");
+    std::fs::create_dir_all(folder.join("media/web/widget")).expect("mkdir media/web/widget");
+    std::fs::write(folder.join("media/pic.png"), b"png").expect("write pic");
+    std::fs::write(folder.join("media/web/widget/index.html"), b"<html></html>")
+        .expect("write web");
+
+    let mut course_json: serde_json::Value =
+        serde_json::from_str(HELLO_JSON).expect("parse hello json");
+    let web_kind = serde_json::to_value(coursecraft_course::ObjectKind::Web {
+        source: coursecraft_course::WebSource::Folder {
+            path: "web/widget".into(),
+            entry: "index.html".into(),
+        },
+    })
+    .expect("web kind");
+    course_json["scenes"][0]["slides"][0]["objects"]
+        .as_array_mut()
+        .expect("objects")
+        .extend([
+            serde_json::json!({
+                "id": "img-1",
+                "kind": { "type": "image", "src": "pic.png" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0 }
+            }),
+            serde_json::json!({
+                "id": "web-1",
+                "kind": web_kind,
+                "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0 }
+            }),
+        ]);
+    course_json["quiz"] = serde_json::json!({ "passing_percent": 80 });
+    course_json["tracking"] = serde_json::to_value(coursecraft_course::TrackingSettings {
+        slides_viewed: Some(coursecraft_course::SlidesViewedTracking::All),
+        quiz: None,
+    })
+    .expect("tracking");
+    std::fs::write(
+        folder.join("course.json"),
+        serde_json::to_string_pretty(&course_json).expect("serialize"),
+    )
+    .expect("write course.json");
+
+    let xml = crate::build_manifest_xml(&folder).expect("build manifest");
+    assert!(xml.contains("media/pic.png"), "{xml}");
+    assert!(xml.contains("media/web/widget/index.html"), "{xml}");
+    assert!(
+        !xml.contains("adlcp:masteryscore"),
+        "slides_viewed without quiz tracking must omit masteryscore: {xml}"
+    );
+
+    course_json["tracking"] = serde_json::to_value(coursecraft_course::TrackingSettings {
+        slides_viewed: None,
+        quiz: Some(coursecraft_course::QuizTracking::default()),
+    })
+    .expect("tracking");
+    std::fs::write(
+        folder.join("course.json"),
+        serde_json::to_string_pretty(&course_json).expect("serialize"),
+    )
+    .expect("write course.json");
+    let xml_with_quiz = crate::build_manifest_xml(&folder).expect("build manifest with quiz");
+    assert!(
+        xml_with_quiz.contains("<adlcp:masteryscore>80</adlcp:masteryscore>"),
+        "{xml_with_quiz}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn m53_b45_disk_cli_media_blocks_symlink_escape() {
+    use coursecraft_render::{MediaFetch, MediaSource};
+
+    let dir = scratch_dir("test-m53-b45-symlink");
+    let outside = dir.join("outside");
+    let media = dir.join("media");
+    std::fs::create_dir_all(&outside).expect("mkdir outside");
+    std::fs::create_dir_all(&media).expect("mkdir media");
+    let secret = outside.join("secret.png");
+    std::fs::write(&secret, b"SECRET").expect("write secret");
+    std::os::unix::fs::symlink(&secret, media.join("escape.png")).expect("symlink");
+
+    let source = crate::DiskCliMedia(media);
+    assert!(matches!(source.get("escape.png"), MediaFetch::Missing));
+}

@@ -2022,3 +2022,120 @@ fn m52_b09_course_refuses_symlink_outside_course_dir() {
         "secret file contents must never be returned"
     );
 }
+
+#[test]
+fn m53_b47_large_headers_preserve_body_bytes() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let addr = listener.local_addr().expect("addr");
+
+    let pad_line = format!("X-Pad: {}\r\n", "a".repeat(1000));
+    let mut raw = String::from("POST /lti/launch HTTP/1.1\r\nHost: localhost\r\n");
+    for _ in 0..61 {
+        raw.push_str(&pad_line);
+    }
+    let body = "state=1&id_token=2";
+    raw.push_str(&format!("Content-Length: {}\r\n\r\n{body}", body.len()));
+    assert!(raw.len() > 60 * 1024);
+
+    let handle = std::thread::spawn(move || {
+        let mut client = TcpStream::connect(addr).expect("connect");
+        client.write_all(raw.as_bytes()).expect("write_all");
+    });
+
+    let (mut server_stream, _) = listener.accept().expect("accept");
+    let req = read_request(&mut server_stream).expect("read_request");
+    handle.join().expect("join");
+    assert_eq!(req.body, body.as_bytes());
+}
+
+#[test]
+fn m53_b47_cookies_include_partitioned_and_prefix_path() {
+    let jwks = coursecraft_lti::tool_jwks(&base_config()).expect("tool jwks");
+    let platform =
+        start_platform(move |_| Response::file(jwks.clone().into_bytes(), "application/json"));
+    let mut cfg = config_with(
+        &format!("http://{}/jwks", platform.addr),
+        "https://platform.example/token",
+    );
+    cfg.tool_url = "https://tool.example/sub/app".into();
+    let server = start_server(cfg, temp_course_dir());
+
+    let (state, nonce, state_cookie, set_state_cookie) = login_with_cookie(&server);
+    assert!(
+        set_state_cookie.contains("Path=/sub/app"),
+        "{set_state_cookie}"
+    );
+    assert!(
+        set_state_cookie.contains("Partitioned"),
+        "{set_state_cookie}"
+    );
+
+    let token = platform_token(&nonce);
+    let body = format!("state={}&id_token={}", encode(&state), encode(&token));
+    let (status, headers, _) = request(
+        server.addr,
+        "POST",
+        "/lti/launch",
+        &[
+            ("Content-Type", "application/x-www-form-urlencoded"),
+            ("Cookie", &state_cookie),
+        ],
+        &body,
+    );
+    assert_eq!(status, 302);
+    let session_cookie = headers.get("set-cookie").expect("session cookie");
+    assert!(session_cookie.contains("Path=/sub/app"), "{session_cookie}");
+    assert!(session_cookie.contains("Partitioned"), "{session_cookie}");
+}
+
+#[test]
+fn m53_b47_session_table_evicts_oldest_session() {
+    use std::collections::BTreeMap;
+    use std::time::Instant;
+
+    let base_launch = Launch {
+        subject: "user-1".into(),
+        name: None,
+        context_id: None,
+        resource_link_id: "link-1".into(),
+        roles: Vec::new(),
+        ags: None,
+        deployment_id: DEPLOYMENT_ID.into(),
+    };
+    let now = Instant::now();
+    let mut sessions = BTreeMap::new();
+    for i in 0..10_000usize {
+        let key = if i == 5_000 {
+            "oldest".to_string()
+        } else {
+            format!("s-{i:05}")
+        };
+        let created = if i == 5_000 {
+            now
+        } else {
+            now + Duration::from_secs(10 + i as u64)
+        };
+        sessions.insert(
+            key,
+            crate::server::Session {
+                launch: base_launch.clone(),
+                created,
+            },
+        );
+    }
+
+    let insert_at = now + Duration::from_secs(20_000);
+    crate::server::insert_session(&mut sessions, "newest".into(), base_launch, insert_at);
+    assert!(
+        !sessions.contains_key("oldest"),
+        "oldest session must be evicted"
+    );
+    assert!(
+        sessions.contains_key("newest"),
+        "new session must be inserted"
+    );
+    assert!(
+        sessions.contains_key("s-00000"),
+        "newer session must remain"
+    );
+}

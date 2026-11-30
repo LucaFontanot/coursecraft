@@ -818,3 +818,31 @@ fn xapi_package_paths_are_static_files_not_lrs_requests() {
     let statements = request("GET", "/xapi/statements", "");
     assert_eq!(handle(&mut store, &statements).status, 400);
 }
+
+#[test]
+fn m53_b57_mock_lrs_serves_wav_reference_course_and_literal_plus_path() {
+    let dir = std::env::temp_dir().join(format!("cc-mock-lrs-b57-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    std::fs::write(dir.join("a+b.wav"), b"RIFF").expect("write wav");
+
+    let mut store = LrsStore::new(8091, dir.clone());
+
+    let file_res = handle(&mut store, &request("GET", "/a+b.wav", ""));
+    assert_eq!(file_res.status, 200);
+    assert_eq!(file_res.body, b"RIFF");
+    let ct = file_res
+        .headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("Content-Type"))
+        .map(|(_, v)| v.as_str());
+    assert_eq!(ct, Some("audio/wav"));
+
+    let launch_res = handle(
+        &mut store,
+        &launch_request("cmi5", "reference", "Normal", None, false),
+    );
+    assert_eq!(launch_res.status, 200);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
