@@ -83,6 +83,15 @@ impl DesktopMediaSource {
         };
         lock.entries.len()
     }
+
+    #[cfg(test)]
+    fn is_cached(&self, src: &str) -> bool {
+        let lock = match self.cache.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        lock.entries.get(src).is_some_and(|e| e.data.is_some())
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -553,15 +562,20 @@ mod tests {
 
         let source = DesktopMediaSource::with_limits(&course_path, 100, 60);
 
-        // 1. Read three 45-byte files with a 100-byte cache limit; LRU (a.bin) is evicted.
+        // 1. Read three 45-byte files with a 100-byte cache limit; re-reading a.bin
+        // refreshes its recency so b.bin is the LRU entry evicted when c.bin arrives.
         assert!(matches!(source.get("a.bin"), MediaFetch::Ready(_)));
         assert!(matches!(source.get("b.bin"), MediaFetch::Ready(_)));
+        assert!(matches!(source.get("a.bin"), MediaFetch::Ready(_)));
         assert_eq!(source.cached_bytes(), 90);
 
         assert!(matches!(source.get("c.bin"), MediaFetch::Ready(_)));
         assert!(source.cached_bytes() <= 100);
         assert_eq!(source.cached_bytes(), 90);
         assert_eq!(source.cached_len(), 2);
+        assert!(source.is_cached("a.bin"));
+        assert!(!source.is_cached("b.bin"));
+        assert!(source.is_cached("c.bin"));
 
         // 2. Read an 80-byte file (> max_entry_bytes = 60); returns Ready without caching.
         match source.get("big.bin") {
@@ -570,6 +584,7 @@ mod tests {
         }
         assert!(source.cached_bytes() <= 100);
         assert_eq!(source.cached_bytes(), 90);
+        assert!(!source.is_cached("big.bin"));
 
         // 3. Symlink inside media/ pointing outside media/ must be blocked.
         #[cfg(unix)]

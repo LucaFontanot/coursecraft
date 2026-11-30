@@ -2453,6 +2453,14 @@ mod tests {
         assert!(matches!(view, Some(MediaView::Ready { .. })));
         assert_eq!(cache.total_bytes(), expected_bytes);
 
+        // Touching the cached video on a later frame refreshes its idle timer.
+        for _ in 0..(VIDEO_IDLE_FRAMES / 2) {
+            cache.begin_frame();
+        }
+        let hit = cache.video_texture(&ctx, "vid1", &frame);
+        assert!(matches!(hit, Some(MediaView::Ready { .. })));
+        assert_eq!(cache.total_bytes(), expected_bytes);
+
         // Advance VIDEO_IDLE_FRAMES without touching vid1; it should still be retained.
         for _ in 0..VIDEO_IDLE_FRAMES {
             cache.begin_frame();
