@@ -127,7 +127,7 @@ A group record in `slide.groups` or `layer.groups` with `interactive: true` turn
 
 A run may carry a URL or a slide link. The renderer draws it underlined in the theme accent (unless the run sets its own colour) and reports a press on it as `Input::LinkClicked { object, link }`. The runtime applies the same reachability rules as a click (visible layer, timing window, `hidden`/`disabled`, `prevent_base_clicks`, `hide_base_objects`). A link on a disabled object or under a preventing layer is ignored silently.
 
-`link_clicked` does **not** fire the object's `click` event, built-in selected/visited states or any other trigger. A URL link emits `Effect::OpenUrl`; a slide link performs the same jump as `jump_to_slide`. Links join the keyboard focus order immediately after their object and are announced as links in the access tree. An invalid URL or a slide that no longer exists emits a `warning` and changes nothing.
+`link_clicked` does **not** fire the object's `click` event, built-in selected/visited states or any other trigger. A URL link emits `Effect::OpenUrl`; a slide link performs the same jump as `jump_to_slide`. Links join the keyboard focus order immediately after their object and are announced as links in the access tree. Links resolve the active runtime state's `runs`/`text` overrides on text, text-capable shape, and path objects (while state extras and marker cards do not create standalone link targets, per `ST-13` and Markers). An invalid URL or a slide that no longer exists emits a `warning` and changes nothing.
 
 ## Timelines
 

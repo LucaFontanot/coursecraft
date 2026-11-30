@@ -16334,3 +16334,258 @@ fn m55b_b39_4_show_layer_hide_other_layers_resets_try_again_choices() {
         "hiding try_again via hide_other_layers must clear selected choices"
     );
 }
+
+#[test]
+fn m55b_b39_5_active_state_runs_override_links_on_text_and_shape() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-5-state-links",
+            "title": "B39.5 State Links",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [
+                        {
+                            "id": "txt1",
+                            "kind": { "type": "text", "text": "Plain base" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 200.0, "h": 40.0 },
+                            "states": [{
+                                "name": "linked",
+                                "runs": [{
+                                    "text": "Open",
+                                    "link": { "type": "url", "url": "https://example.com/txt" }
+                                }]
+                            }]
+                        },
+                        {
+                            "id": "shp1",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#EEEEEE" },
+                            "frame": { "x": 100.0, "y": 160.0, "w": 200.0, "h": 40.0 },
+                            "states": [{
+                                "name": "linked",
+                                "runs": [{
+                                    "text": "Shape link",
+                                    "link": { "type": "url", "url": "https://example.com/shp" }
+                                }]
+                            }]
+                        },
+                        {
+                            "id": "btn_go",
+                            "kind": { "type": "button", "label": "Go" },
+                            "frame": { "x": 400.0, "y": 100.0, "w": 80.0, "h": 40.0 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "change_state", "object": "txt1", "state": "linked" },
+                            "when": { "event": "click", "object": "btn_go" }
+                        },
+                        {
+                            "action": { "action": "change_state", "object": "shp1", "state": "linked" },
+                            "when": { "event": "click", "object": "btn_go" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    assert!(p.object_links("txt1").is_empty());
+    assert!(p.object_links("shp1").is_empty());
+    assert!(p.link_objects().is_empty());
+
+    p.handle(&Input::Click {
+        object: "btn_go".into(),
+    });
+    assert_eq!(
+        p.object_links("txt1"),
+        vec![coursecraft_course::Link::Url {
+            url: "https://example.com/txt".into()
+        }]
+    );
+    assert_eq!(
+        p.object_links("shp1"),
+        vec![coursecraft_course::Link::Url {
+            url: "https://example.com/shp".into()
+        }]
+    );
+    assert_eq!(
+        p.link_objects(),
+        vec![
+            (
+                "txt1".into(),
+                vec![coursecraft_course::Link::Url {
+                    url: "https://example.com/txt".into()
+                }]
+            ),
+            (
+                "shp1".into(),
+                vec![coursecraft_course::Link::Url {
+                    url: "https://example.com/shp".into()
+                }]
+            ),
+        ]
+    );
+}
+
+#[test]
+fn m55b_b39_5_active_state_plain_text_or_empty_runs_clears_base_links() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-5-clear-links",
+            "title": "B39.5 Clear Links",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [
+                        {
+                            "id": "txt1",
+                            "kind": {
+                                "type": "text",
+                                "text": "Base",
+                                "runs": [{
+                                    "text": "Base link",
+                                    "link": { "type": "url", "url": "https://example.com/base" }
+                                }]
+                            },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 200.0, "h": 40.0 },
+                            "states": [
+                                { "name": "plain", "text": "Plain" },
+                                { "name": "cleared", "runs": [] }
+                            ]
+                        },
+                        {
+                            "id": "btn_plain",
+                            "kind": { "type": "button", "label": "Plain" },
+                            "frame": { "x": 400.0, "y": 100.0, "w": 80.0, "h": 40.0 }
+                        },
+                        {
+                            "id": "btn_cleared",
+                            "kind": { "type": "button", "label": "Cleared" },
+                            "frame": { "x": 400.0, "y": 160.0, "w": 80.0, "h": 40.0 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "change_state", "object": "txt1", "state": "plain" },
+                            "when": { "event": "click", "object": "btn_plain" }
+                        },
+                        {
+                            "action": { "action": "change_state", "object": "txt1", "state": "cleared" },
+                            "when": { "event": "click", "object": "btn_cleared" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    assert_eq!(p.object_links("txt1").len(), 1);
+    assert_eq!(p.link_objects().len(), 1);
+
+    p.handle(&Input::Click {
+        object: "btn_plain".into(),
+    });
+    assert!(p.object_links("txt1").is_empty());
+    assert!(p.link_objects().is_empty());
+
+    p.handle(&Input::Click {
+        object: "btn_cleared".into(),
+    });
+    assert!(p.object_links("txt1").is_empty());
+    assert!(p.link_objects().is_empty());
+}
+
+#[test]
+fn m55b_b39_5_path_text_links_exposed_and_follow_state_overrides() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-5-path-links",
+            "title": "B39.5 Path Links",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [
+                        {
+                            "id": "p1",
+                            "kind": {
+                                "type": "path",
+                                "points": [{ "x": 0.0, "y": 0.0 }, { "x": 1.0, "y": 1.0 }],
+                                "outline": { "color": "#000000", "width": 2.0, "dash": "solid" },
+                                "text": {
+                                    "text": "Path link",
+                                    "runs": [{
+                                        "text": "Path link",
+                                        "link": { "type": "url", "url": "https://example.com/path" }
+                                    }]
+                                }
+                            },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 200.0, "h": 60.0 },
+                            "states": [
+                                { "name": "plain", "text": "No link" }
+                            ]
+                        },
+                        {
+                            "id": "btn_plain",
+                            "kind": { "type": "button", "label": "Plain" },
+                            "frame": { "x": 400.0, "y": 100.0, "w": 80.0, "h": 40.0 }
+                        }
+                    ],
+                    "triggers": [{
+                        "action": { "action": "change_state", "object": "p1", "state": "plain" },
+                        "when": { "event": "click", "object": "btn_plain" }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    assert_eq!(
+        p.object_links("p1"),
+        vec![coursecraft_course::Link::Url {
+            url: "https://example.com/path".into()
+        }]
+    );
+    assert_eq!(
+        p.link_objects(),
+        vec![(
+            "p1".into(),
+            vec![coursecraft_course::Link::Url {
+                url: "https://example.com/path".into()
+            }]
+        )]
+    );
+
+    p.handle(&Input::Click {
+        object: "btn_plain".into(),
+    });
+    assert!(p.object_links("p1").is_empty());
+    assert!(p.link_objects().is_empty());
+}

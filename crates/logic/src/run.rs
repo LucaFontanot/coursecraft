@@ -144,17 +144,7 @@ fn object_visible_end_ms(obj: &coursecraft_course::Object, duration_ms: u32) -> 
         .or_else(|| obj.exit.is_some().then_some(duration_ms))
 }
 
-/// Links carried by an object's text, in run order. Adjacent runs with the same
-/// link are one target, so a link split by formatting is still one tab stop.
-fn object_links(object: &coursecraft_course::Object) -> Vec<Link> {
-    let runs: &[coursecraft_course::TextRun] = match &object.kind {
-        ObjectKind::Text { runs, .. } => runs,
-        ObjectKind::Shape {
-            text: Some(text), ..
-        } => &text.runs,
-        _ => return Vec::new(),
-    };
-    let mut out: Vec<Link> = Vec::new();
+fn push_run_links(runs: &[coursecraft_course::TextRun], out: &mut Vec<Link>) {
     for run in runs {
         let Some(link) = &run.link else {
             continue;
@@ -163,6 +153,50 @@ fn object_links(object: &coursecraft_course::Object) -> Vec<Link> {
             continue;
         }
         out.push(link.clone());
+    }
+}
+
+fn effective_state_runs<'a>(
+    base_runs: &'a [coursecraft_course::TextRun],
+    state: Option<&'a coursecraft_course::StateDef>,
+) -> &'a [coursecraft_course::TextRun] {
+    let Some(st) = state else {
+        return base_runs;
+    };
+    if let Some(runs) = &st.runs {
+        if runs.is_empty() {
+            &[]
+        } else {
+            runs.as_slice()
+        }
+    } else if st.text.is_some() {
+        &[]
+    } else {
+        base_runs
+    }
+}
+
+/// Links carried by an object's text, in run order. Adjacent runs with the same
+/// link are one target, so a link split by formatting is still one tab stop.
+fn object_links(object: &coursecraft_course::Object, active_state: Option<&str>) -> Vec<Link> {
+    let state = active_state
+        .filter(|&name| name != "normal")
+        .and_then(|name| object.states.iter().find(|s| s.name == name));
+    let mut out: Vec<Link> = Vec::new();
+    match &object.kind {
+        ObjectKind::Text { runs, .. } => {
+            push_run_links(effective_state_runs(runs, state), &mut out);
+        }
+        ObjectKind::Shape { shape, text, .. } if coursecraft_course::shape_allows_text(*shape) => {
+            let base_runs = text.as_ref().map_or(&[][..], |t| t.runs.as_slice());
+            push_run_links(effective_state_runs(base_runs, state), &mut out);
+        }
+        ObjectKind::Path { path } => {
+            if let Some(text) = &path.text {
+                push_run_links(effective_state_runs(&text.runs, state), &mut out);
+            }
+        }
+        _ => {}
     }
     out
 }
@@ -3299,7 +3333,7 @@ impl<'c> Player<'c> {
             ) {
                 return;
             }
-            let links = object_links(obj);
+            let links = object_links(obj, self.object_state(&obj.id));
             if !links.is_empty() {
                 out.push((obj.id.clone(), links));
             }
@@ -3326,7 +3360,7 @@ impl<'c> Player<'c> {
         let Some((obj, _)) = slide.object(object) else {
             return Vec::new();
         };
-        object_links(obj)
+        object_links(obj, self.object_state(&obj.id))
     }
 
     /// Objects on the current slide that a click reaches right now and that
