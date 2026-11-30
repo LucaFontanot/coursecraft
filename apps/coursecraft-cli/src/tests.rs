@@ -2641,12 +2641,36 @@ fn m54_i11_publish_out_dir_removes_stale_files_across_standard_switch() {
     assert!(out_dir.join("imsmanifest.xml").is_file());
     assert!(!out_dir.join("coursecraft-package.json").exists());
 
-    // 2) Switch to Web -> coursecraft-package.json present, stale imsmanifest.xml removed
+    // Seed a stale nested file in a subdirectory and (on Unix) a symlink to an external folder.
+    let stale_subdir = out_dir.join("old-assets");
+    std::fs::create_dir_all(&stale_subdir).expect("mkdir stale_subdir");
+    std::fs::write(stale_subdir.join("stale.wasm"), b"old wasm").expect("write stale.wasm");
+    #[cfg(unix)]
+    let outside_precious = {
+        let outside = scratch.join("outside-target");
+        std::fs::create_dir_all(&outside).expect("mkdir outside");
+        let precious = outside.join("precious.txt");
+        std::fs::write(&precious, b"do not delete").expect("write precious");
+        std::os::unix::fs::symlink(&outside, out_dir.join("linked-dir"))
+            .expect("create symlink inside out_dir");
+        precious
+    };
+
+    // 2) Switch to Web -> coursecraft-package.json present, stale files & empty subdirs removed
     publish_with(StandardArg::Web, &out_dir);
     assert!(out_dir.join("coursecraft-package.json").is_file());
     assert!(
         !out_dir.join("imsmanifest.xml").exists(),
         "stale imsmanifest.xml should be removed when switching to web"
+    );
+    assert!(
+        !stale_subdir.exists(),
+        "emptied stale subdirectory should be pruned"
+    );
+    #[cfg(unix)]
+    assert!(
+        outside_precious.is_file(),
+        "prune must never follow symlinks outside out_dir"
     );
 
     // 3) Switch back to SCORM 1.2 -> imsmanifest.xml back, stale coursecraft-package.json removed
@@ -2696,9 +2720,31 @@ fn m54_i11_publish_zip_writes_atomically_without_leaving_temp_files() {
 
     let archive_bytes = std::fs::read(&zip_out).expect("read zip");
     let mut archive =
-        zip::ZipArchive::new(std::io::Cursor::new(archive_bytes)).expect("open valid zip");
+        zip::ZipArchive::new(std::io::Cursor::new(archive_bytes.clone())).expect("open valid zip");
     assert!(archive.by_name("coursecraft-package.json").is_ok());
     assert!(archive.by_name("index.html").is_ok());
+
+    // A mid-write zip failure (after writing an initial entry) must preserve the
+    // previous valid archive intact and remove the sibling temp file.
+    let bad_files = vec![
+        coursecraft_publish::PackageFile {
+            path: "ok.txt".to_owned(),
+            bytes: std::sync::Arc::from(b"written first".as_slice()),
+        },
+        coursecraft_publish::PackageFile {
+            path: "a".repeat(70_000),
+            bytes: std::sync::Arc::from(b"fails zip 16-bit name limit".as_slice()),
+        },
+    ];
+    assert!(
+        crate::write_zip_atomic(&zip_out, &bad_files).is_err(),
+        "overlong zip entry name should fail mid-write"
+    );
+    assert_eq!(
+        std::fs::read(&zip_out).expect("read preserved zip"),
+        archive_bytes,
+        "failed zip publish must not truncate or corrupt the existing archive"
+    );
 
     let leftovers: Vec<_> = std::fs::read_dir(&scratch)
         .expect("read scratch")

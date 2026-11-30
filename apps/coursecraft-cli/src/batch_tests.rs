@@ -419,6 +419,12 @@ fn m54_i19_write_ccraft_archive_and_batch_stream_and_verify() {
     assert_eq!(opened_after.course.title, "Renamed");
     assert_eq!(opened_after.media, media);
 
+    // A failed streaming save must preserve the previous archive and clean up its temp file.
+    let saved_bytes = std::fs::read(&archive_path).unwrap();
+    let bad_media = vec![("../escape.png".to_owned(), PNG.to_vec())];
+    assert!(crate::write_ccraft_archive(&archive_path, &course, &bad_media).is_err());
+    assert_eq!(std::fs::read(&archive_path).unwrap(), saved_bytes);
+
     let leftovers: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()
         .filter_map(|e| e.ok())
