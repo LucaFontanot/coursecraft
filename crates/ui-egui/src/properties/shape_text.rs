@@ -1,0 +1,4043 @@
+use super::{
+    LABEL_COL_WIDTH, PropertiesState, StateEditCtx, add_drag_left, color_swatch_picker,
+    color_to_hex, default_shape_text_style, finish, flush_state_extra_pending_edits, inspector_row,
+    inspector_row_state, inspector_section_header, inspector_separator, is_committed,
+    patch_state_action, prepare, route_text_set_to_state, show_color_field,
+};
+use crate::Editor;
+use coursecraft_course::{
+    Align, Autofit, Color, ListKind, ObjectKind, Paragraph, ShapeKind, TextRun, TextStyle, VAlign,
+    paragraphs_for,
+};
+use coursecraft_render::parse_color;
+use egui::{Color32, DragValue, FontId, Rect, RichText, Sense, TextEdit, Ui, vec2};
+use serde_json::Value as Json;
+
+/// Pending style overrides toggled while a caret (with no selection) is active.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PendingCaretStyle {
+    pub slide: String,
+    pub object: String,
+    pub cell: Option<(usize, usize)>,
+    pub cursor: usize,
+    pub patch: coursecraft_course::TextRunPatch,
+}
+
+/// The run that typing at `cursor_char` would inherit: at `0`, the first
+/// non-empty run; otherwise the run containing the character before the caret.
+/// The weight text draws at in `range` (an empty range reads the run at the
+/// caret); `None` where it is mixed.
+pub(crate) fn weight_for_range(
+    runs: &[TextRun],
+    style: &TextStyle,
+    range: (usize, usize),
+) -> Option<u16> {
+    let of = |run: Option<&TextRun>| match run {
+        Some(r) => coursecraft_course::effective_weight(
+            r.bold.unwrap_or(style.bold),
+            coursecraft_course::run_weight(style, r),
+        ),
+        None => coursecraft_course::effective_weight(style.bold, style.weight),
+    };
+    let (start, end) = (range.0.min(range.1), range.0.max(range.1));
+    if runs.is_empty() {
+        return Some(of(None));
+    }
+    if start == end {
+        return Some(of(run_at_caret(runs, start)));
+    }
+    let mut offset = 0usize;
+    let mut found: Option<u16> = None;
+    for run in runs {
+        let run_start = offset;
+        offset = offset.saturating_add(run.text.chars().count());
+        if offset <= start || run_start >= end {
+            continue;
+        }
+        let w = of(Some(run));
+        match found {
+            None => found = Some(w),
+            Some(f) if f != w => return None,
+            Some(_) => {}
+        }
+    }
+    found.or(Some(of(None)))
+}
+
+/// Font weights and their names, lightest first.
+pub(crate) const WEIGHTS: [(u16, &str); 9] = [
+    (100, "Thin"),
+    (200, "Extra Light"),
+    (300, "Light"),
+    (400, "Regular"),
+    (500, "Medium"),
+    (600, "Semibold"),
+    (700, "Bold"),
+    (800, "Extra Bold"),
+    (900, "Black"),
+];
+
+/// The name of a weight, with its number (`Light (300)`).
+pub(crate) fn weight_label(weight: u16) -> String {
+    let name = WEIGHTS
+        .iter()
+        .find(|(w, _)| *w == weight)
+        .map_or("", |(_, name)| tl!(name));
+    craft_i18n::fmt(
+        tl!("{name} ({weight})"),
+        &[("name", name), ("weight", &weight.to_string())],
+    )
+}
+
+/// A weight picker listing the weights `family` has (all nine when they are not
+/// known here), each drawn in that weight. Returns the weight picked.
+pub(crate) fn weight_combo(
+    ui: &mut Ui,
+    id_prefix: &str,
+    family: &str,
+    italic: bool,
+    current: Option<u16>,
+) -> Option<u16> {
+    let mut offered = coursecraft_render::font_weights(ui.ctx(), family, italic);
+    if offered.is_empty() {
+        offered = WEIGHTS.iter().map(|(w, _)| *w).collect();
+    }
+    if let Some(c) = current
+        && !offered.contains(&c)
+    {
+        offered.push(c);
+        offered.sort_unstable();
+    }
+    let shown = current.map_or_else(|| tl!("Mixed").to_owned(), weight_label);
+    let mut picked = None;
+    crate::widgets::styled_combo(ui, ("prop_font_weight", id_prefix), 120.0)
+        .selected_text(shown)
+        .show_ui(ui, |ui| {
+            for w in offered {
+                let font = coursecraft_render::slide_font_weighted(
+                    ui.ctx(),
+                    Some(family),
+                    w,
+                    italic,
+                    ui.text_style_height(&egui::TextStyle::Body),
+                );
+                let label = RichText::new(weight_label(w)).font(font);
+                if ui.selectable_label(current == Some(w), label).clicked() {
+                    picked = Some(w);
+                }
+            }
+        });
+    picked.filter(|w| current != Some(*w))
+}
+
+pub(crate) fn run_at_caret(runs: &[TextRun], cursor_char: usize) -> Option<&TextRun> {
+    if cursor_char == 0 {
+        return runs.iter().find(|r| !r.text.is_empty());
+    }
+    let target = cursor_char - 1;
+    let mut offset = 0usize;
+    let mut last = None;
+    for run in runs.iter().filter(|r| !r.text.is_empty()) {
+        let len = run.text.chars().count();
+        let next = offset.saturating_add(len);
+        if target < next {
+            return Some(run);
+        }
+        offset = next;
+        last = Some(run);
+    }
+    last
+}
+
+/// Strikethrough, baseline and letter spacing in effect at the cursor.
+fn effects_at_cursor(
+    runs: &[TextRun],
+    style: &TextStyle,
+    cursor_char: usize,
+) -> (bool, coursecraft_course::Baseline, f32) {
+    let Some(run) = run_at_caret(runs, cursor_char) else {
+        return (style.strikethrough, style.baseline, style.letter_spacing);
+    };
+    (
+        run.strikethrough.unwrap_or(style.strikethrough),
+        run.baseline.unwrap_or(style.baseline),
+        run.letter_spacing.unwrap_or(style.letter_spacing),
+    )
+}
+
+pub(crate) fn style_at_cursor(
+    runs: &[TextRun],
+    style: &TextStyle,
+    cursor_char: usize,
+) -> (bool, bool, bool, f32, String) {
+    let Some(found_run) = run_at_caret(runs, cursor_char) else {
+        return (
+            style.bold,
+            style.italic,
+            style.underline,
+            style.size,
+            style.color.0.clone(),
+        );
+    };
+
+    (
+        found_run.bold.unwrap_or(style.bold),
+        found_run.italic.unwrap_or(style.italic),
+        found_run.underline.unwrap_or(style.underline),
+        found_run.size.unwrap_or(style.size),
+        found_run
+            .color
+            .as_ref()
+            .map_or_else(|| style.color.0.clone(), |c| c.0.clone()),
+    )
+}
+
+/// Effective `(bold, italic, underline, size, color)` for a character range
+/// `[start, end)`. A boolean style is `true` only if every selected character
+/// has it; neighbours outside `[start, end)` never count.
+pub(crate) fn style_for_range(
+    runs: &[TextRun],
+    style: &TextStyle,
+    range: (usize, usize),
+) -> (bool, bool, bool, f32, String) {
+    let (start, end) = (range.0.min(range.1), range.0.max(range.1));
+    if start == end {
+        return style_at_cursor(runs, style, start);
+    }
+    if runs.is_empty() {
+        return (
+            style.bold,
+            style.italic,
+            style.underline,
+            style.size,
+            style.color.0.clone(),
+        );
+    }
+    let mut offset = 0usize;
+    let mut any = false;
+    let mut all_bold = true;
+    let mut all_italic = true;
+    let mut all_underline = true;
+    let mut first_size = None;
+    let mut first_color = None;
+    for run in runs {
+        let len = run.text.chars().count();
+        let run_start = offset;
+        let run_end = offset.saturating_add(len);
+        offset = run_end;
+        if run_end <= start || run_start >= end {
+            continue;
+        }
+        any = true;
+        all_bold &= run.bold.unwrap_or(style.bold);
+        all_italic &= run.italic.unwrap_or(style.italic);
+        all_underline &= run.underline.unwrap_or(style.underline);
+        if first_size.is_none() {
+            first_size = Some(run.size.unwrap_or(style.size));
+        }
+        if first_color.is_none() {
+            first_color = Some(
+                run.color
+                    .as_ref()
+                    .map_or_else(|| style.color.0.clone(), |c| c.0.clone()),
+            );
+        }
+    }
+    if !any {
+        return style_at_cursor(runs, style, start);
+    }
+    (
+        all_bold,
+        all_italic,
+        all_underline,
+        first_size.unwrap_or(style.size),
+        first_color.unwrap_or_else(|| style.color.0.clone()),
+    )
+}
+
+fn tri_bool(all_true: bool, any_true: bool) -> Option<bool> {
+    if all_true {
+        Some(true)
+    } else if any_true {
+        None
+    } else {
+        Some(false)
+    }
+}
+
+/// Tri-state `(bold, italic, underline)` for a character range `[start, end)`.
+/// Returns `Some(true)` if all selected chars have the style, `Some(false)` if
+/// none do, and `None` (Mixed) when runs disagree.
+pub(crate) fn style_tri_for_range(
+    runs: &[TextRun],
+    style: &TextStyle,
+    range: (usize, usize),
+) -> (Option<bool>, Option<bool>, Option<bool>) {
+    let (start, end) = (range.0.min(range.1), range.0.max(range.1));
+    if start == end {
+        let (b, i, u, _, _) = style_at_cursor(runs, style, start);
+        return (Some(b), Some(i), Some(u));
+    }
+    if runs.is_empty() {
+        return (Some(style.bold), Some(style.italic), Some(style.underline));
+    }
+    let mut offset = 0usize;
+    let mut any = false;
+    let (mut all_b, mut any_b) = (true, false);
+    let (mut all_i, mut any_i) = (true, false);
+    let (mut all_u, mut any_u) = (true, false);
+    for run in runs {
+        let len = run.text.chars().count();
+        let run_start = offset;
+        let run_end = offset.saturating_add(len);
+        offset = run_end;
+        if run_end <= start || run_start >= end {
+            continue;
+        }
+        any = true;
+        let b = run.bold.unwrap_or(style.bold);
+        let i = run.italic.unwrap_or(style.italic);
+        let u = run.underline.unwrap_or(style.underline);
+        all_b &= b;
+        any_b |= b;
+        all_i &= i;
+        any_i |= i;
+        all_u &= u;
+        any_u |= u;
+    }
+    if !any {
+        let (b, i, u, _, _) = style_at_cursor(runs, style, start);
+        return (Some(b), Some(i), Some(u));
+    }
+    (
+        tri_bool(all_b, any_b),
+        tri_bool(all_i, any_i),
+        tri_bool(all_u, any_u),
+    )
+}
+
+/// Tri-state `(strikethrough, superscript, subscript)` for `[start, end)`.
+pub(crate) fn effects_tri_for_range(
+    runs: &[TextRun],
+    style: &TextStyle,
+    range: (usize, usize),
+) -> (Option<bool>, Option<bool>, Option<bool>) {
+    let (start, end) = (range.0.min(range.1), range.0.max(range.1));
+    if start == end {
+        let (st, base, _) = effects_at_cursor(runs, style, start);
+        return (
+            Some(st),
+            Some(base == coursecraft_course::Baseline::Superscript),
+            Some(base == coursecraft_course::Baseline::Subscript),
+        );
+    }
+    if runs.is_empty() {
+        return (
+            Some(style.strikethrough),
+            Some(style.baseline == coursecraft_course::Baseline::Superscript),
+            Some(style.baseline == coursecraft_course::Baseline::Subscript),
+        );
+    }
+    let mut offset = 0usize;
+    let mut any = false;
+    let (mut all_s, mut any_s) = (true, false);
+    let (mut all_sup, mut any_sup) = (true, false);
+    let (mut all_sub, mut any_sub) = (true, false);
+    for run in runs {
+        let len = run.text.chars().count();
+        let run_start = offset;
+        let run_end = offset.saturating_add(len);
+        offset = run_end;
+        if run_end <= start || run_start >= end {
+            continue;
+        }
+        any = true;
+        let s = run.strikethrough.unwrap_or(style.strikethrough);
+        let b = run.baseline.unwrap_or(style.baseline);
+        let is_sup = b == coursecraft_course::Baseline::Superscript;
+        let is_sub = b == coursecraft_course::Baseline::Subscript;
+        all_s &= s;
+        any_s |= s;
+        all_sup &= is_sup;
+        any_sup |= is_sup;
+        all_sub &= is_sub;
+        any_sub |= is_sub;
+    }
+    if !any {
+        let (st, base, _) = effects_at_cursor(runs, style, start);
+        return (
+            Some(st),
+            Some(base == coursecraft_course::Baseline::Superscript),
+            Some(base == coursecraft_course::Baseline::Subscript),
+        );
+    }
+    (
+        tri_bool(all_s, any_s),
+        tri_bool(all_sup, any_sup),
+        tri_bool(all_sub, any_sub),
+    )
+}
+
+/// Effective `(strikethrough, common_baseline, letter_spacing)` for `[start, end)`.
+/// `common_baseline` is `Some(b)` only when every selected character has `b`.
+fn effects_for_range(
+    runs: &[TextRun],
+    style: &TextStyle,
+    range: (usize, usize),
+) -> (bool, Option<coursecraft_course::Baseline>, f32) {
+    let (start, end) = (range.0.min(range.1), range.0.max(range.1));
+    if start == end {
+        let (strike, base, spacing) = effects_at_cursor(runs, style, start);
+        return (strike, Some(base), spacing);
+    }
+    if runs.is_empty() {
+        return (
+            style.strikethrough,
+            Some(style.baseline),
+            style.letter_spacing,
+        );
+    }
+    let mut offset = 0usize;
+    let mut any = false;
+    let mut all_strike = true;
+    let mut common_baseline: Option<Option<coursecraft_course::Baseline>> = None;
+    let mut first_spacing = None;
+    for run in runs {
+        let len = run.text.chars().count();
+        let run_start = offset;
+        let run_end = offset.saturating_add(len);
+        offset = run_end;
+        if run_end <= start || run_start >= end {
+            continue;
+        }
+        any = true;
+        all_strike &= run.strikethrough.unwrap_or(style.strikethrough);
+        let b = run.baseline.unwrap_or(style.baseline);
+        common_baseline = match common_baseline {
+            None => Some(Some(b)),
+            Some(Some(prev)) if prev == b => Some(Some(prev)),
+            _ => Some(None),
+        };
+        if first_spacing.is_none() {
+            first_spacing = Some(run.letter_spacing.unwrap_or(style.letter_spacing));
+        }
+    }
+    if !any {
+        let (strike, base, spacing) = effects_at_cursor(runs, style, start);
+        return (strike, Some(base), spacing);
+    }
+    (
+        all_strike,
+        common_baseline.flatten(),
+        first_spacing.unwrap_or(style.letter_spacing),
+    )
+}
+
+/// The font named by the run at `cursor_char`, if any.
+pub(crate) fn font_at_cursor(runs: &[TextRun], cursor_char: usize) -> Option<String> {
+    run_at_caret(runs, cursor_char)
+        .and_then(|run| run.font.clone())
+        .or_else(|| runs.iter().rev().find_map(|run| run.font.clone()))
+}
+
+/// The link on the run at `cursor_char`, if any.
+fn link_at_char(runs: &[TextRun], cursor_char: usize) -> Option<coursecraft_course::Link> {
+    run_at_caret(runs, cursor_char)
+        .and_then(|run| run.link.clone())
+        .or_else(|| runs.iter().rev().find_map(|run| run.link.clone()))
+}
+
+pub fn show_text_panel(editor: &mut Editor, ui: &mut Ui) {
+    prepare(editor, ui);
+    let mut actions_to_run: Vec<(&'static str, Json)> = Vec::new();
+    let avail_w = ui.available_width();
+    egui::ScrollArea::vertical()
+        .id_salt("text_panel_scroll")
+        .max_width(avail_w)
+        // In a floating window the space is whatever the window is sized to.
+        .max_height(ui.available_height())
+        // A launcher's jump to a section lands at once, not over several frames.
+        .animated(false)
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.add_space(coursecraft_render::PANEL_MARGIN);
+            let inner_w = (avail_w - 2.0 * coursecraft_render::PANEL_MARGIN).max(40.0);
+            egui::Frame::NONE
+                .inner_margin(egui::Margin::symmetric(
+                    coursecraft_render::PANEL_MARGIN as i8,
+                    0,
+                ))
+                .show(ui, |ui| {
+                    ui.set_max_width(inner_w);
+                    ui.spacing_mut().text_edit_width = ui
+                        .spacing()
+                        .text_edit_width
+                        .min((inner_w - LABEL_COL_WIDTH - 16.0).max(40.0));
+                    text_panel_sections(editor, ui, &mut actions_to_run);
+                });
+            ui.add_space(coursecraft_render::PANEL_MARGIN);
+        });
+    let mut synced_inline_text = None;
+    if !actions_to_run.is_empty()
+        && let Some(edit) = editor.ui.inline_edit.as_ref().filter(|e| {
+            e.state_name.is_none() && e.extra_id.is_none() && !e.is_button && e.buffer != e.original
+        })
+        && actions_to_run.iter().any(|(cmd, params)| {
+            *cmd != "text.set"
+                && params.get("slide").and_then(Json::as_str) == Some(edit.slide.as_str())
+                && params.get("object").and_then(Json::as_str) == Some(edit.object.as_str())
+        })
+    {
+        let mut params = serde_json::json!({
+            "slide": edit.slide,
+            "object": edit.object,
+            "text": edit.buffer,
+        });
+        if let Some((row, column)) = edit.cell {
+            params["row"] = serde_json::json!(row);
+            params["column"] = serde_json::json!(column);
+        }
+        actions_to_run.insert(0, ("text.set", params));
+        synced_inline_text = Some(edit.buffer.clone());
+    }
+    finish(editor, actions_to_run);
+    if let (Some(buf), Some(edit)) = (synced_inline_text, editor.ui.inline_edit.as_mut()) {
+        edit.original = buf;
+    }
+}
+
+/// The text the Text panel edits, with any state being edited applied.
+struct TextTarget<'a> {
+    style: std::borrow::Cow<'a, TextStyle>,
+    runs: &'a [TextRun],
+    paragraphs: &'a [Paragraph],
+    text: &'a str,
+    autofit: Option<Autofit>,
+    /// True for a point-text object (width fits content, no fixed wrap width).
+    point_text: bool,
+    /// Shape text that has no text yet: the paragraph controls wait for some.
+    empty_shape: bool,
+}
+
+/// A row for a setting that is not built yet: drawn disabled with its reason.
+fn not_yet_row(ui: &mut Ui, label: &str, feature: &str) {
+    inspector_row(ui, label, |ui| {
+        ui.add_enabled_ui(false, |ui| ui.label(tl!("Not available yet")))
+            .response
+            .on_disabled_hover_text(format!("{} {feature}", tl!("Not available yet:")));
+    });
+}
+
+fn text_panel_sections(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    use crate::panels::{Section, section_header};
+    use std::borrow::Cow;
+
+    let focus = &mut editor.ui.panels;
+    let props = &mut editor.ui.properties;
+    let lists = &editor.ui.properties_lists;
+    let system_fonts = editor.ui.system_fonts.as_deref();
+    let mut font_requests: Vec<crate::EditorRequest> = Vec::new();
+    let mut action_to_run: Option<(&'static str, Json)> = None;
+
+    let slide = editor.session.course.slide(&editor.selection.slide);
+    let obj = if editor.selection.is_multi() {
+        None
+    } else {
+        slide.and_then(|slide| {
+            editor
+                .selection
+                .object
+                .as_ref()
+                .and_then(|id| slide.object(id))
+                .map(|(obj, _)| obj)
+        })
+    };
+    let state = obj.and_then(|obj| {
+        editor
+            .ui
+            .editing_state
+            .as_ref()
+            .filter(|s| s.slide_id == editor.selection.slide && s.object_id == obj.id)
+            .and_then(|s| obj.states.iter().find(|st| st.name == s.state_name))
+    });
+    let state_ctx = match (slide, obj, state) {
+        (Some(slide), Some(obj), Some(state)) => Some(StateEditCtx {
+            slide_id: &slide.id,
+            object_id: &obj.id,
+            state_name: &state.name,
+            state,
+        }),
+        _ => None,
+    };
+    let target = obj.and_then(|obj| match &obj.kind {
+        ObjectKind::Text {
+            text,
+            style,
+            runs,
+            paragraphs,
+            autofit,
+            point_text,
+            ..
+        } => {
+            let mut eff = state
+                .and_then(|s| s.text_style.as_ref())
+                .unwrap_or(style)
+                .clone();
+            if let Some(state) = state
+                && state.text_style.is_none()
+                && let Some(c) = &state.fill
+            {
+                eff.color = c.clone();
+            }
+            Some(TextTarget {
+                style: Cow::Owned(eff),
+                runs: state.and_then(|s| s.runs.as_deref()).unwrap_or(runs),
+                paragraphs: state
+                    .and_then(|s| s.paragraphs.as_deref())
+                    .unwrap_or(paragraphs),
+                text: state.and_then(|s| s.text.as_deref()).unwrap_or(text),
+                autofit: Some(state.and_then(|s| s.autofit).unwrap_or(*autofit)),
+                point_text: *point_text,
+                empty_shape: false,
+            })
+        }
+        ObjectKind::Shape {
+            shape, fill, text, ..
+        } if coursecraft_course::shape_allows_text(*shape) => {
+            let fill = state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
+            let (base, runs, paragraphs, body, autofit): (Cow<'_, TextStyle>, _, _, &str, _) =
+                match text {
+                    Some(t) => (
+                        Cow::Borrowed(&t.style),
+                        t.runs.as_slice(),
+                        t.paragraphs.as_slice(),
+                        t.text.as_str(),
+                        Some(t.autofit),
+                    ),
+                    None => (
+                        Cow::Owned(default_shape_text_style(fill)),
+                        &[][..],
+                        &[][..],
+                        "",
+                        None,
+                    ),
+                };
+            Some(TextTarget {
+                style: match state.and_then(|s| s.text_style.as_ref()) {
+                    Some(style) => Cow::Borrowed(style),
+                    None => base.clone(),
+                },
+                runs: state.and_then(|s| s.runs.as_deref()).unwrap_or(runs),
+                paragraphs: state
+                    .and_then(|s| s.paragraphs.as_deref())
+                    .unwrap_or(paragraphs),
+                text: state.and_then(|s| s.text.as_deref()).unwrap_or(body),
+                autofit: state.and_then(|s| s.autofit).or(autofit),
+                point_text: false,
+                empty_shape: text.is_none(),
+            })
+        }
+        _ => None,
+    });
+    let route = |action: (&'static str, Json), target: &TextTarget<'_>| match &state_ctx {
+        Some(ctx) => {
+            let view = crate::state_text_route::StateTextView {
+                style: &target.style,
+                runs: target.runs,
+                paragraphs: target.paragraphs,
+                text: target.text,
+            };
+            route_text_set_to_state(action, ctx, &view)
+        }
+        None => action,
+    };
+
+    if target.is_none() {
+        ui.add_space(4.0);
+        ui.label(
+            RichText::new(tl!(
+                "Select a text box, or a shape that holds text, to change its text."
+            ))
+            .color(coursecraft_render::palette(ui.ctx()).text_secondary),
+        );
+    }
+    // The ids keep this panel's text box apart from the Format inspector's,
+    // which may be on screen at the same time.
+    let prefix = if obj.is_some_and(|o| matches!(o.kind, ObjectKind::Shape { .. })) {
+        "shape@text_panel"
+    } else {
+        "text@text_panel"
+    };
+
+    section_header(focus, ui, Section::Font);
+    if let (Some(target), Some(slide), Some(obj)) = (&target, slide, obj) {
+        {
+            if let Some(action) = show_text_controls(
+                ui,
+                props,
+                &slide.id,
+                &obj.id,
+                &target.style,
+                target.runs,
+                target.text,
+                prefix,
+                &lists.font_families,
+                None,
+                target.autofit,
+                target.point_text,
+                false,
+                system_fonts,
+                &mut font_requests,
+            ) {
+                action_to_run = Some(route(action, target));
+            }
+        }
+    }
+    not_yet_row(ui, tl!("Caps"), tl!("all caps and small caps"));
+    not_yet_row(ui, tl!("Underline"), tl!("underline styles"));
+
+    section_header(focus, ui, Section::Paragraph);
+    match (&target, slide, obj) {
+        (Some(target), Some(slide), Some(obj)) if !target.empty_shape => {
+            if let Some(action) = show_paragraph_controls(
+                ui,
+                props,
+                &slide.id,
+                &obj.id,
+                target.runs,
+                target.paragraphs,
+                &lists.slides,
+                target.text,
+                prefix,
+                None,
+                true,
+            ) {
+                action_to_run = Some(route(action, target));
+            }
+        }
+        (Some(_), _, _) => {
+            ui.label(
+                RichText::new(tl!("Type some text first."))
+                    .color(coursecraft_render::palette(ui.ctx()).text_secondary),
+            );
+        }
+        _ => {}
+    }
+    not_yet_row(ui, tl!("Tab stops"), tl!("tab stops"));
+
+    section_header(focus, ui, Section::TextBox);
+    if let (Some(target), Some(slide), Some(obj)) = (&target, slide, obj)
+        && let Some(action) = show_text_box_controls(
+            ui,
+            &slide.id,
+            &obj.id,
+            &target.style,
+            prefix,
+            target.autofit,
+            target.point_text,
+        )
+    {
+        action_to_run = Some(route(action, target));
+    }
+    not_yet_row(ui, tl!("Columns"), tl!("text columns"));
+
+    editor.pending_requests.append(&mut font_requests);
+    if let Some(action) = action_to_run {
+        actions_to_run.push(action);
+    }
+}
+
+pub(super) fn show_state_extras_list(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    session: &crate::StateEditSession,
+    state: &coursecraft_course::StateDef,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    let p = coursecraft_render::palette(ui.ctx());
+    let len = state.extras.len();
+    for (idx, extra) in state.extras.iter().enumerate() {
+        let is_selected = session.selected_extra.as_deref() == Some(extra.id.as_str());
+        let kind_tag = match &extra.kind {
+            coursecraft_course::StateExtraKind::Shape { .. } => "Shape",
+            coursecraft_course::StateExtraKind::Image { .. } => "Image",
+            coursecraft_course::StateExtraKind::Text { .. } => "Text",
+            coursecraft_course::StateExtraKind::Path { .. } => "Path",
+        };
+        let label = if extra.name.trim().is_empty() {
+            format!("{} ({kind_tag})", extra.id)
+        } else {
+            format!("{} ({kind_tag})", extra.name)
+        };
+        ui.horizontal(|ui| {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let del_resp = ui
+                    .add(egui::Button::new("×").min_size(egui::vec2(24.0, 24.0)))
+                    .on_hover_text("Delete extra");
+                if del_resp.clicked() {
+                    actions_to_run.push((
+                        "object.state_delete_extra",
+                        serde_json::json!({
+                            "slide": session.slide_id,
+                            "object": session.object_id,
+                            "state": session.state_name,
+                            "extra": extra.id,
+                        }),
+                    ));
+                    if is_selected && let Some(active) = editor.ui.editing_state.as_mut() {
+                        active.selected_extra = None;
+                    }
+                }
+
+                let down_resp = ui
+                    .add_enabled(
+                        idx + 1 < len,
+                        egui::Button::new("↓").min_size(egui::vec2(24.0, 24.0)),
+                    )
+                    .on_hover_text("Move forward")
+                    .on_disabled_hover_text("Already last");
+                if down_resp.clicked() {
+                    actions_to_run.push((
+                        "object.state_reorder_extra",
+                        serde_json::json!({
+                            "slide": session.slide_id,
+                            "object": session.object_id,
+                            "state": session.state_name,
+                            "extra": extra.id,
+                            "index": idx + 1,
+                        }),
+                    ));
+                }
+
+                let up_resp = ui
+                    .add_enabled(
+                        idx > 0,
+                        egui::Button::new("↑").min_size(egui::vec2(24.0, 24.0)),
+                    )
+                    .on_hover_text("Move backward")
+                    .on_disabled_hover_text("Already first");
+                if up_resp.clicked() {
+                    actions_to_run.push((
+                        "object.state_reorder_extra",
+                        serde_json::json!({
+                            "slide": session.slide_id,
+                            "object": session.object_id,
+                            "state": session.state_name,
+                            "extra": extra.id,
+                            "index": idx - 1,
+                        }),
+                    ));
+                }
+
+                let row_w = ui.available_width().max(32.0);
+                let sel_resp = ui.add_sized(
+                    [row_w, coursecraft_render::CONTROL_COMPACT],
+                    egui::Button::selectable(is_selected, label),
+                );
+                if sel_resp.clicked()
+                    && let Some(active) = editor.ui.editing_state.as_mut()
+                {
+                    active.selected_extra = Some(extra.id.clone());
+                }
+            });
+        });
+    }
+    if session.selected_extra.is_some() {
+        ui.add_space(4.0);
+        if ui
+            .add(
+                egui::Button::new(RichText::new("Edit parent").color(p.accent_text))
+                    .frame(false)
+                    .min_size(egui::vec2(24.0, 24.0)),
+            )
+            .clicked()
+            && let Some(active) = editor.ui.editing_state.as_mut()
+        {
+            active.selected_extra = None;
+        }
+    }
+}
+
+/// Format inspector routed to a selected `StateExtra` via `object.state_update_extra`.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show_state_extra_properties(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    slide_id: &str,
+    object_id: &str,
+    state_name: &str,
+    extra: &coursecraft_course::StateExtra,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    let mut replace_image_requested = false;
+    let rev = editor.session.revision;
+    let extra_changed = {
+        let props = &editor.ui.properties;
+        props.extra_cache_key.0 != rev
+            || props.extra_cache_key.1 != slide_id
+            || props.extra_cache_key.2 != object_id
+            || props.extra_cache_key.3 != state_name
+            || props.extra_cache_key.4 != extra.id
+    };
+    if extra_changed {
+        if editor.ui.properties.extra_cache_key.0 == rev
+            && !editor.ui.properties.extra_cache_key.1.is_empty()
+        {
+            flush_state_extra_pending_edits(editor);
+        }
+        let rev = editor.session.revision;
+        let props = &mut editor.ui.properties;
+        props.extra_cache_key = (
+            rev,
+            slide_id.to_owned(),
+            object_id.to_owned(),
+            state_name.to_owned(),
+            extra.id.clone(),
+        );
+        props.extra_name = extra.name.clone();
+        props.extra_x = extra.frame.x;
+        props.extra_y = extra.frame.y;
+        props.extra_w = extra.frame.w;
+        props.extra_h = extra.frame.h;
+        props.extra_rotation = extra.rotation;
+        props.extra_opacity = extra.opacity;
+        props.extra_text = match &extra.kind {
+            coursecraft_course::StateExtraKind::Text { text, .. } => text.clone(),
+            coursecraft_course::StateExtraKind::Shape { text: Some(t), .. } => t.text.clone(),
+            _ => String::new(),
+        };
+        props.extra_alt = match &extra.kind {
+            coursecraft_course::StateExtraKind::Image { alt, .. } => alt.clone(),
+            _ => String::new(),
+        };
+    }
+    let props = &mut editor.ui.properties;
+
+    let push_patch = |patch: Json, actions_to_run: &mut Vec<(&'static str, Json)>| {
+        actions_to_run.push((
+            "object.state_update_extra",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": object_id,
+                "state": state_name,
+                "extra": extra.id,
+                "patch": patch,
+            }),
+        ));
+    };
+
+    inspector_row(ui, "ID", |ui| {
+        ui.label(RichText::new(&extra.id).monospace().strong());
+    });
+
+    inspector_row(ui, "Name", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let r = ui.add_sized(
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
+            TextEdit::singleline(&mut props.extra_name).id_salt("prop_extra_name"),
+        );
+        if is_committed(&r, ui) && props.extra_name != extra.name {
+            push_patch(
+                serde_json::json!({ "name": props.extra_name.trim() }),
+                actions_to_run,
+            );
+        }
+    });
+
+    inspector_row(ui, "Opacity", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let r = ui.add_sized(
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
+            egui::Slider::new(&mut props.extra_opacity, 0.0..=1.0)
+                .custom_formatter(|v, _| format!("{:.0}%", v * 100.0)),
+        );
+        let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if r.drag_stopped() || r.lost_focus() || enter {
+            let op = coursecraft_course::clamp_opacity(props.extra_opacity);
+            props.extra_opacity = op;
+            if (op - extra.opacity).abs() > 1e-4 {
+                push_patch(serde_json::json!({ "opacity": op }), actions_to_run);
+            }
+        }
+    });
+
+    inspector_separator(ui);
+    inspector_section_header(ui, "Position & size");
+
+    let mut frame_changed = false;
+    inspector_row(ui, "X / Y", |ui| {
+        let w = ((ui.available_width() - 8.0) * 0.5).max(30.0);
+        let rx = ui.add_sized(
+            [w, coursecraft_render::CONTROL_COMPACT],
+            egui::DragValue::new(&mut props.extra_x)
+                .speed(1.0)
+                .prefix("X ")
+                .suffix(" px"),
+        );
+        let ry = ui.add_sized(
+            [w, coursecraft_render::CONTROL_COMPACT],
+            egui::DragValue::new(&mut props.extra_y)
+                .speed(1.0)
+                .prefix("Y ")
+                .suffix(" px"),
+        );
+        if rx.drag_stopped() || rx.lost_focus() || ry.drag_stopped() || ry.lost_focus() {
+            frame_changed = true;
+        }
+    });
+    inspector_row(ui, "W / H", |ui| {
+        let w = ((ui.available_width() - 8.0) * 0.5).max(30.0);
+        let rw = ui.add_sized(
+            [w, coursecraft_render::CONTROL_COMPACT],
+            egui::DragValue::new(&mut props.extra_w)
+                .speed(1.0)
+                .range(1.0..=10000.0)
+                .prefix("W ")
+                .suffix(" px"),
+        );
+        let rh = ui.add_sized(
+            [w, coursecraft_render::CONTROL_COMPACT],
+            egui::DragValue::new(&mut props.extra_h)
+                .speed(1.0)
+                .range(1.0..=10000.0)
+                .prefix("H ")
+                .suffix(" px"),
+        );
+        if rw.drag_stopped() || rw.lost_focus() || rh.drag_stopped() || rh.lost_focus() {
+            frame_changed = true;
+        }
+    });
+    if frame_changed {
+        let new_frame = coursecraft_course::Rect {
+            x: props.extra_x,
+            y: props.extra_y,
+            w: props.extra_w.max(1.0),
+            h: props.extra_h.max(1.0),
+        };
+        if new_frame != extra.frame {
+            push_patch(serde_json::json!({ "frame": new_frame }), actions_to_run);
+        }
+    }
+
+    inspector_row(ui, "Rotation", |ui| {
+        let r = ui.add_sized(
+            [72.0, coursecraft_render::CONTROL_COMPACT],
+            egui::DragValue::new(&mut props.extra_rotation)
+                .speed(1.0)
+                .suffix("°"),
+        );
+        if (r.drag_stopped() || r.lost_focus())
+            && (props.extra_rotation - extra.rotation).abs() > 1e-3
+        {
+            push_patch(
+                serde_json::json!({ "rotation": props.extra_rotation }),
+                actions_to_run,
+            );
+        }
+        let mut fh = extra.flip_h;
+        if ui
+            .selectable_label(fh, "Flip H")
+            .on_hover_text("Flip horizontally")
+            .clicked()
+        {
+            fh = !fh;
+            push_patch(serde_json::json!({ "flip_h": fh }), actions_to_run);
+        }
+        let mut fv = extra.flip_v;
+        if ui
+            .selectable_label(fv, "Flip V")
+            .on_hover_text("Flip vertically")
+            .clicked()
+        {
+            fv = !fv;
+            push_patch(serde_json::json!({ "flip_v": fv }), actions_to_run);
+        }
+    });
+
+    inspector_separator(ui);
+    match &extra.kind {
+        coursecraft_course::StateExtraKind::Shape {
+            shape,
+            fill,
+            outline,
+            text,
+            ..
+        } => {
+            inspector_section_header(ui, "Shape");
+            inspector_row(ui, "Fill", |ui| {
+                let mut c = fill.0.clone();
+                if color_swatch_picker(ui, &mut c, "extra_shape_fill", 20.0, 4) {
+                    let mut new_kind = extra.kind.clone();
+                    if let coursecraft_course::StateExtraKind::Shape {
+                        fill: ref mut f, ..
+                    } = new_kind
+                    {
+                        *f = Color(c);
+                    }
+                    push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                }
+            });
+            let mut has_outline = outline.is_some();
+            inspector_row(ui, "Outline", |ui| {
+                if ui.checkbox(&mut has_outline, "Enabled").changed() {
+                    let mut new_kind = extra.kind.clone();
+                    if let coursecraft_course::StateExtraKind::Shape {
+                        outline: ref mut out,
+                        ..
+                    } = new_kind
+                    {
+                        *out = if has_outline {
+                            Some(coursecraft_course::Outline {
+                                color: Color("#222222".to_owned()),
+                                width: 2.0,
+                                dash: coursecraft_course::DashStyle::Solid,
+                                dash_pattern: None,
+                                join: coursecraft_course::LineJoin::Miter,
+                                miter_limit: None,
+                            })
+                        } else {
+                            None
+                        };
+                    }
+                    push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                }
+                if let Some(out) = outline {
+                    let mut c = out.color.0.clone();
+                    if color_swatch_picker(ui, &mut c, "extra_shape_outline", 20.0, 4) {
+                        let mut new_kind = extra.kind.clone();
+                        if let coursecraft_course::StateExtraKind::Shape {
+                            outline: Some(ref mut o),
+                            ..
+                        } = new_kind
+                        {
+                            o.color = Color(c);
+                        }
+                        push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                    }
+                }
+            });
+            if coursecraft_course::shape_allows_text(*shape) {
+                inspector_row(ui, "Text", |ui| {
+                    let rem_w = ui.available_width().max(30.0);
+                    let r = ui.add_sized(
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        TextEdit::singleline(&mut props.extra_text)
+                            .id_salt("prop_extra_shape_text"),
+                    );
+                    let cur = text.as_ref().map_or("", |t| t.text.as_str());
+                    if is_committed(&r, ui) && props.extra_text != cur {
+                        let fill_color = fill.clone();
+                        let mut new_kind = extra.kind.clone();
+                        if let coursecraft_course::StateExtraKind::Shape {
+                            text: ref mut st, ..
+                        } = new_kind
+                        {
+                            let entry = st.get_or_insert_with(|| coursecraft_course::ShapeText {
+                                text: String::new(),
+                                style: default_shape_text_style(&fill_color),
+                                runs: Vec::new(),
+                                paragraphs: Vec::new(),
+                                autofit: coursecraft_course::Autofit::None,
+                            });
+                            entry.text = props.extra_text.clone();
+                            entry.runs.clear();
+                        }
+                        push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                    }
+                });
+            }
+        }
+        coursecraft_course::StateExtraKind::Text { text, style, .. } => {
+            inspector_section_header(ui, "Text");
+            inspector_row(ui, "Text", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let r = ui.add_sized(
+                    [rem_w, 56.0],
+                    TextEdit::multiline(&mut props.extra_text).id_salt("prop_extra_text_body"),
+                );
+                if is_committed(&r, ui) && props.extra_text != *text {
+                    let mut new_kind = extra.kind.clone();
+                    if let coursecraft_course::StateExtraKind::Text {
+                        text: ref mut t,
+                        runs: ref mut rns,
+                        ..
+                    } = new_kind
+                    {
+                        *t = props.extra_text.clone();
+                        rns.clear();
+                    }
+                    push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                }
+            });
+            inspector_row(ui, "Color", |ui| {
+                let mut c = style.color.0.clone();
+                if color_swatch_picker(ui, &mut c, "extra_text_color", 20.0, 4) {
+                    let mut new_kind = extra.kind.clone();
+                    if let coursecraft_course::StateExtraKind::Text {
+                        style: ref mut st, ..
+                    } = new_kind
+                    {
+                        st.color = Color(c);
+                    }
+                    push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                }
+            });
+        }
+        coursecraft_course::StateExtraKind::Image { src, alt, .. } => {
+            inspector_section_header(ui, "Image");
+            inspector_row(ui, "File", |ui| {
+                let name = src.rsplit('/').next().unwrap_or(src);
+                ui.label(name).on_hover_text(src);
+                if ui
+                    .add(egui::Button::new("Replace…").min_size(egui::vec2(24.0, 24.0)))
+                    .clicked()
+                {
+                    replace_image_requested = true;
+                }
+            });
+            inspector_row(ui, "Alt text", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let r = ui.add_sized(
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    TextEdit::singleline(&mut props.extra_alt).id_salt("prop_extra_alt"),
+                );
+                if is_committed(&r, ui) && props.extra_alt != *alt {
+                    let mut new_kind = extra.kind.clone();
+                    if let coursecraft_course::StateExtraKind::Image { alt: ref mut a, .. } =
+                        new_kind
+                    {
+                        *a = props.extra_alt.clone();
+                    }
+                    push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                }
+            });
+        }
+        coursecraft_course::StateExtraKind::Path { path } => {
+            inspector_section_header(ui, "Path");
+            inspector_row(ui, "Stroke", |ui| {
+                let mut c = path.outline.color.0.clone();
+                if color_swatch_picker(ui, &mut c, "extra_path_stroke", 20.0, 4) {
+                    let mut new_kind = extra.kind.clone();
+                    if let coursecraft_course::StateExtraKind::Path { path: ref mut pt } = new_kind
+                    {
+                        pt.outline.color = Color(c);
+                    }
+                    push_patch(serde_json::json!({ "kind": new_kind }), actions_to_run);
+                }
+            });
+        }
+    }
+
+    inspector_separator(ui);
+    inspector_section_header(ui, "Effects");
+    let mut has_shadow = extra.shadow.is_some();
+    inspector_row(ui, "Shadow", |ui| {
+        if ui.checkbox(&mut has_shadow, "Enabled").changed() {
+            let val = if has_shadow {
+                serde_json::json!({ "color": "#00000044", "offset_x": 0.0, "offset_y": 4.0, "blur": 8.0 })
+            } else {
+                Json::Null
+            };
+            push_patch(serde_json::json!({ "shadow": val }), actions_to_run);
+        }
+    });
+    let mut has_glow = extra.glow.is_some();
+    inspector_row(ui, "Glow", |ui| {
+        if ui.checkbox(&mut has_glow, "Enabled").changed() {
+            let val = if has_glow {
+                serde_json::json!({ "color": "#1166CC88", "size": 8.0 })
+            } else {
+                Json::Null
+            };
+            push_patch(serde_json::json!({ "glow": val }), actions_to_run);
+        }
+    });
+    if replace_image_requested {
+        editor.pending_image_pick = Some(crate::PendingImagePick::StateExtraReplace {
+            slide: slide_id.to_owned(),
+            object: object_id.to_owned(),
+            state: state_name.to_owned(),
+            extra: extra.id.clone(),
+        });
+        editor.request(crate::EditorRequest::PickImage);
+    }
+}
+
+fn show_autofit_row(
+    ui: &mut Ui,
+    slide_id: &str,
+    obj_id: &str,
+    id_prefix: &str,
+    autofit: Autofit,
+) -> Option<(&'static str, Json)> {
+    let mut action_to_run = None;
+    let allow_grow = !id_prefix.starts_with("shape");
+    inspector_row(ui, tl!("Autofit"), |ui| {
+        let selected = match autofit {
+            Autofit::None => tl!("Off"),
+            Autofit::Shrink => tl!("Shrink text on overflow"),
+            Autofit::Grow => tl!("Resize box to fit text"),
+        };
+        let mut chosen = None;
+        let rem_w = ui.available_width().max(30.0);
+        crate::widgets::styled_combo(ui, ("autofit", id_prefix, obj_id), rem_w)
+            .selected_text(selected)
+            .show_ui(ui, |ui| {
+                if ui
+                    .selectable_label(autofit == Autofit::None, tl!("Off"))
+                    .clicked()
+                {
+                    chosen = Some(Autofit::None);
+                }
+                if ui
+                    .selectable_label(autofit == Autofit::Shrink, tl!("Shrink text on overflow"))
+                    .clicked()
+                {
+                    chosen = Some(Autofit::Shrink);
+                }
+                if allow_grow
+                    && ui
+                        .selectable_label(autofit == Autofit::Grow, tl!("Resize box to fit text"))
+                        .clicked()
+                {
+                    chosen = Some(Autofit::Grow);
+                }
+            });
+        if let Some(value) = chosen
+            && value != autofit
+        {
+            let autofit_str = match value {
+                Autofit::None => "none",
+                Autofit::Shrink => "shrink",
+                Autofit::Grow => "grow",
+            };
+            action_to_run = Some((
+                "object.set_autofit",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": obj_id,
+                    "autofit": autofit_str,
+                }),
+            ));
+        }
+    });
+    action_to_run
+}
+
+fn show_text_box_rows(
+    ui: &mut Ui,
+    slide_id: &str,
+    obj_id: &str,
+    style: &TextStyle,
+    point_text: bool,
+) -> Option<(&'static str, Json)> {
+    let mut action_to_run = None;
+    inspector_row(ui, tl!("VAlign"), |ui| {
+        let cur_valign = style.valign;
+        for (valign, name) in [
+            (VAlign::Top, "top"),
+            (VAlign::Middle, "middle"),
+            (VAlign::Bottom, "bottom"),
+        ] {
+            let label = match valign {
+                VAlign::Top => tl!("Top"),
+                VAlign::Middle => tl!("Middle"),
+                VAlign::Bottom => tl!("Bottom"),
+            };
+            if ui.selectable_label(cur_valign == valign, label).clicked() && cur_valign != valign {
+                action_to_run = Some((
+                    "text.set_paragraph",
+                    serde_json::json!({ "slide": slide_id, "object": obj_id, "valign": name }),
+                ));
+            }
+        }
+    });
+
+    inspector_row(ui, tl!("Wrap"), |ui| {
+        let mut wrap = style.wrap;
+        let resp = ui.checkbox(&mut wrap, tl!("Wrap text"));
+        let resp = if point_text {
+            resp.on_hover_text(tl!(
+                "Fits width to text. Turn on wrap or drag a side handle for fixed width."
+            ))
+        } else {
+            resp
+        };
+        if resp.changed() {
+            action_to_run = Some((
+                "text.set_paragraph",
+                serde_json::json!({ "slide": slide_id, "object": obj_id, "wrap": wrap }),
+            ));
+        }
+    });
+
+    inspector_row(ui, tl!("Direction"), |ui| {
+        let cur_dir = style.direction;
+        for (dir, name, label) in [
+            (
+                coursecraft_course::TextDirection::Horizontal,
+                "horizontal",
+                tl!("Horiz"),
+            ),
+            (
+                coursecraft_course::TextDirection::Vertical,
+                "vertical",
+                tl!("Vert 90"),
+            ),
+            (
+                coursecraft_course::TextDirection::Vertical270,
+                "vertical270",
+                tl!("Vert 270"),
+            ),
+        ] {
+            if ui.selectable_label(cur_dir == dir, label).clicked() && cur_dir != dir {
+                action_to_run = Some((
+                    "text.set_paragraph",
+                    serde_json::json!({ "slide": slide_id, "object": obj_id, "direction": name }),
+                ));
+            }
+        }
+    });
+
+    inspector_row(ui, tl!("Insets"), |ui| {
+        let mut ins = style.insets.unwrap_or_default();
+        let mut changed = false;
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            for pair in [
+                [("L", &mut ins.left), ("T", &mut ins.top)],
+                [("R", &mut ins.right), ("B", &mut ins.bottom)],
+            ] {
+                ui.horizontal(|ui| {
+                    for (label, val) in pair {
+                        ui.label(label);
+                        // The insets come from the document every frame: edit a buffer and
+                        // commit once, so a drag or a typed number is one undo step.
+                        let id = ui.make_persistent_id(("prop_text_inset", obj_id, label));
+                        let (_, committed) = crate::grid_panel::committed_drag(ui, id, *val, |d| {
+                            d.speed(0.5)
+                                .range(0.0..=200.0)
+                                .max_decimals(1)
+                                .suffix(" px")
+                        });
+                        if let Some(v) = committed {
+                            *val = v;
+                            changed = true;
+                        }
+                    }
+                });
+            }
+        });
+        if changed {
+            action_to_run = Some((
+                "text.set_paragraph",
+                serde_json::json!({ "slide": slide_id, "object": obj_id, "insets": ins }),
+            ));
+        }
+    });
+    action_to_run
+}
+
+pub(super) fn show_text_box_controls(
+    ui: &mut Ui,
+    slide_id: &str,
+    obj_id: &str,
+    style: &TextStyle,
+    id_prefix: &str,
+    autofit: Option<Autofit>,
+    point_text: bool,
+) -> Option<(&'static str, Json)> {
+    let mut action_to_run = None;
+    if let Some(autofit) = autofit
+        && let Some(action) = show_autofit_row(ui, slide_id, obj_id, id_prefix, autofit)
+    {
+        action_to_run = Some(action);
+    }
+    if let Some(action) = show_text_box_rows(ui, slide_id, obj_id, style, point_text) {
+        action_to_run = Some(action);
+    }
+    action_to_run
+}
+
+/// Overrides the toolbar's tri-states (bold, italic, underline, strike, super, sub)
+/// with what a pending caret style sets.
+fn apply_pending_tri(
+    patch: &coursecraft_course::TextRunPatch,
+    [bold, italic, underline, strike, sup, sub]: [&mut Option<bool>; 6],
+) {
+    if let Some(b) = patch.bold {
+        *bold = Some(b);
+    }
+    if let Some(it) = patch.italic {
+        *italic = Some(it);
+    }
+    if let Some(u) = patch.underline {
+        *underline = Some(u);
+    }
+    if let Some(st) = patch.strikethrough {
+        *strike = Some(st);
+    }
+    if let Some(base) = patch.baseline {
+        *sup = Some(base == coursecraft_course::Baseline::Superscript);
+        *sub = Some(base == coursecraft_course::Baseline::Subscript);
+    }
+}
+
+/// A pending-caret-style setter: `(props, caret, patch edit)`.
+type SetPending<'a> =
+    dyn Fn(&mut PropertiesState, usize, &dyn Fn(&mut coursecraft_course::TextRunPatch)) + 'a;
+
+/// The Text panel row with the Shadow toggle, the highlight swatch and No Color.
+/// Returns the command to run for a range; at a caret it records a pending style instead.
+fn show_shadow_highlight_row(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    (tri_shadow, run_highlight): (Option<bool>, Option<String>),
+    caret: Option<usize>,
+    char_range: (usize, usize),
+    (slide_id, obj_id): (&str, &str),
+    set_pending: &SetPending<'_>,
+) -> Option<(&'static str, serde_json::Value)> {
+    let mut action_to_run = None;
+    inspector_row(ui, "Highlight", |ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        if crate::widgets::mixed_toggle(ui, "Sh", tri_shadow, "Text shadow").clicked() {
+            let next = tri_shadow != Some(true);
+            if let Some(pos) = caret {
+                set_pending(props, pos, &|p| p.shadow = Some(next));
+            } else {
+                action_to_run = Some((
+                    "text.style_range",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": obj_id,
+                        "start": char_range.0,
+                        "end": char_range.1,
+                        "shadow": next,
+                    }),
+                ));
+            }
+        }
+        let mut hex = run_highlight.clone().unwrap_or_default();
+        let picked = color_swatch_picker(ui, &mut hex, "prop_run_highlight", 18.0, 4);
+        let none = ui
+            .add_enabled(
+                run_highlight.is_some(),
+                egui::Button::new(tl!("No Color")).small(),
+            )
+            .on_disabled_hover_text(tl!("The text has no highlight."))
+            .clicked();
+        let next: Option<Option<String>> = if none {
+            Some(None)
+        } else if picked && parse_color(&Color(hex.trim().to_owned())).is_some() {
+            Some(Some(hex.trim().to_owned()))
+        } else {
+            None
+        };
+        if let Some(next) = next {
+            if let Some(pos) = caret {
+                set_pending(props, pos, &|p| {
+                    p.highlight = Some(next.clone().map(Color));
+                });
+            } else {
+                action_to_run = Some((
+                    "text.style_range",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": obj_id,
+                        "start": char_range.0,
+                        "end": char_range.1,
+                        "highlight": next,
+                    }),
+                ));
+            }
+        }
+    });
+    action_to_run
+}
+
+/// The shadow state and highlight colour the text controls show: from the runs in `range`,
+/// overridden by a pending caret style at `caret`.
+fn shadow_and_highlight(
+    runs: &[TextRun],
+    range: (usize, usize),
+    caret: Option<usize>,
+    props: &PropertiesState,
+    slide_id: &str,
+    obj_id: &str,
+    cell: Option<(usize, usize)>,
+) -> (Option<bool>, Option<String>) {
+    let mut tri_shadow = crate::text_format::shadow_for_range(runs, range);
+    let mut run_highlight = crate::text_format::highlight_for_range(runs, range);
+    if let Some(pos) = caret
+        && let Some(pending) = props.pending_caret_style.as_ref().filter(|p| {
+            p.slide == slide_id && p.object == obj_id && p.cell == cell && p.cursor == pos
+        })
+    {
+        tri_shadow = pending.patch.shadow.or(tri_shadow);
+        if let Some(highlight) = &pending.patch.highlight {
+            run_highlight = highlight.as_ref().map(|c| c.0.clone());
+        }
+    }
+    (tri_shadow, run_highlight)
+}
+
+/// Turns a font-picker choice in the text controls into the command to run (or a request).
+fn font_pick_action(
+    picked: crate::font_picker::FontPickerAction,
+    shown_font: &str,
+    slide_id: &str,
+    obj_id: &str,
+    char_range: (usize, usize),
+    props: &mut PropertiesState,
+    font_requests: &mut Vec<crate::EditorRequest>,
+) -> Option<(&'static str, serde_json::Value)> {
+    let params = |name: &str| {
+        serde_json::json!({
+            "slide": slide_id,
+            "object": obj_id,
+            "start": char_range.0,
+            "end": char_range.1,
+            "font": name,
+        })
+    };
+    match picked {
+        crate::font_picker::FontPickerAction::PickCourseOrRecent(name) => {
+            (shown_font != name).then(|| ("text.style_range", params(&name)))
+        }
+        crate::font_picker::FontPickerAction::PickSystem(name) => {
+            font_requests.push(crate::EditorRequest::AddSystemFont {
+                apply: Some(("text.style_range".to_owned(), params(&name))),
+                family: name,
+            });
+            None
+        }
+        crate::font_picker::FontPickerAction::AddFont => {
+            props.add_font_requested = true;
+            None
+        }
+    }
+}
+
+/// The Text panel controls, shared by text objects and shape text.
+///
+/// `current_text` is the text being edited and `id_prefix` keeps the text box's
+/// egui state separate for different owners. The caller applies the returned
+/// command after the panel finishes drawing.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show_text_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide_id: &str,
+    obj_id: &str,
+    style: &TextStyle,
+    runs: &[TextRun],
+    current_text: &str,
+    id_prefix: &str,
+    font_families: &[String],
+    cell: Option<(usize, usize)>,
+    autofit: Option<Autofit>,
+    point_text: bool,
+    include_box_controls: bool,
+    system_fonts: Option<&[crate::SystemFontChoice]>,
+    font_requests: &mut Vec<crate::EditorRequest>,
+) -> Option<(&'static str, Json)> {
+    let mut action_to_run = None;
+    let text_edit_id = egui::Id::unique(("prop_text_body", id_prefix));
+    let text_edit_state = egui::TextEdit::load_state(ui.ctx(), text_edit_id);
+    let cursor_range = text_edit_state.as_ref().and_then(|s| s.cursor.char_range());
+    let text_edit_has_focus = ui.ctx().memory(|m| m.has_focus(text_edit_id));
+    enum TextStyleTarget {
+        Selection(usize, usize),
+        Caret(usize),
+        WholeObject,
+    }
+    let target = if let Some(cr) = cursor_range
+        && !cr.is_empty()
+    {
+        let sorted = cr.as_sorted_char_range();
+        TextStyleTarget::Selection(sorted.start.0, sorted.end.0)
+    } else if let Some((_, _, inline_range, inline_cursor)) = props
+        .inline_selection
+        .as_ref()
+        .filter(|(s, o, _, _)| s == slide_id && o == obj_id)
+    {
+        if let Some((s, e)) = inline_range
+            && s != e
+        {
+            TextStyleTarget::Selection((*s).min(*e), (*s).max(*e))
+        } else {
+            TextStyleTarget::Caret(*inline_cursor)
+        }
+    } else if let Some(cr) = cursor_range
+        && text_edit_has_focus
+    {
+        TextStyleTarget::Caret(cr.primary.index.0)
+    } else {
+        TextStyleTarget::WholeObject
+    };
+
+    let (char_range, cursor_pos): ((usize, usize), usize) = match target {
+        TextStyleTarget::Selection(s, e) => ((s, e), s),
+        TextStyleTarget::Caret(pos) => ((0, 0), pos),
+        TextStyleTarget::WholeObject => ((0, 0), 0),
+    };
+
+    let total_chars = current_text.chars().count();
+    let (eff_bold, eff_italic, eff_underline, eff_size, eff_color) = match target {
+        TextStyleTarget::Selection(s, e) => style_for_range(runs, style, (s, e)),
+        TextStyleTarget::Caret(pos) => style_at_cursor(runs, style, pos),
+        TextStyleTarget::WholeObject => style_for_range(runs, style, (0, total_chars)),
+    };
+    let (eff_strike, eff_baseline, eff_spacing) = match target {
+        TextStyleTarget::Selection(s, e) => effects_for_range(runs, style, (s, e)),
+        TextStyleTarget::Caret(pos) => {
+            let (st, base, sp) = effects_at_cursor(runs, style, pos);
+            (st, Some(base), sp)
+        }
+        TextStyleTarget::WholeObject => effects_for_range(runs, style, (0, total_chars)),
+    };
+    let (mut tri_bold, mut tri_italic, mut tri_underline) = match target {
+        TextStyleTarget::Selection(s, e) => style_tri_for_range(runs, style, (s, e)),
+        TextStyleTarget::Caret(_) => (Some(eff_bold), Some(eff_italic), Some(eff_underline)),
+        TextStyleTarget::WholeObject => style_tri_for_range(runs, style, (0, total_chars)),
+    };
+    let (mut tri_strike, mut tri_super, mut tri_sub) = match target {
+        TextStyleTarget::Selection(s, e) => effects_tri_for_range(runs, style, (s, e)),
+        TextStyleTarget::Caret(_) => (
+            Some(eff_strike),
+            Some(eff_baseline == Some(coursecraft_course::Baseline::Superscript)),
+            Some(eff_baseline == Some(coursecraft_course::Baseline::Subscript)),
+        ),
+        TextStyleTarget::WholeObject => effects_tri_for_range(runs, style, (0, total_chars)),
+    };
+
+    if let TextStyleTarget::Caret(pos) = target {
+        let matches_pending = props.pending_caret_style.as_ref().is_some_and(|p| {
+            p.slide == slide_id && p.object == obj_id && p.cell == cell && p.cursor == pos
+        });
+        if matches_pending {
+            if let Some(pending) = &props.pending_caret_style {
+                apply_pending_tri(
+                    &pending.patch,
+                    [
+                        &mut tri_bold,
+                        &mut tri_italic,
+                        &mut tri_underline,
+                        &mut tri_strike,
+                        &mut tri_super,
+                        &mut tri_sub,
+                    ],
+                );
+            }
+        } else if props
+            .pending_caret_style
+            .as_ref()
+            .is_some_and(|p| p.slide == slide_id && p.object == obj_id && p.cell == cell)
+        {
+            props.pending_caret_style = None;
+        }
+    } else if props
+        .pending_caret_style
+        .as_ref()
+        .is_some_and(|p| p.slide == slide_id && p.object == obj_id && p.cell == cell)
+    {
+        props.pending_caret_style = None;
+    }
+
+    // Font picker: Inter plus every course family, each name drawn in its own
+    // face. "Add font…" opens the same picker the File menu uses.
+    let current_font = font_at_cursor(runs, cursor_pos).unwrap_or_else(|| style.font.clone());
+    let shown_font = crate::font_picker::displayed_font(&current_font);
+    inspector_row(ui, "Font", |ui| {
+        if let Some(picked) = crate::font_picker::show_font_picker(
+            ui,
+            id_prefix,
+            &shown_font,
+            font_families,
+            &mut props.recent_fonts,
+            system_fonts,
+            &mut props.system_fonts_list_requested,
+            &mut props.system_font_search,
+            font_requests,
+        ) && let Some(action) = font_pick_action(
+            picked,
+            &shown_font,
+            slide_id,
+            obj_id,
+            char_range,
+            props,
+            font_requests,
+        ) {
+            action_to_run = Some(action);
+        }
+    });
+
+    let weight_range = match target {
+        TextStyleTarget::Selection(s, e) => (s, e),
+        TextStyleTarget::Caret(pos) => (pos, pos),
+        TextStyleTarget::WholeObject => (0, total_chars),
+    };
+    let mut weight_now = weight_for_range(runs, style, weight_range);
+    if let TextStyleTarget::Caret(pos) = target
+        && let Some(pending) = props.pending_caret_style.as_ref().filter(|p| {
+            p.slide == slide_id && p.object == obj_id && p.cell == cell && p.cursor == pos
+        })
+        && let Some(w) = pending.patch.weight
+    {
+        weight_now = Some(w.unwrap_or(if tri_bold == Some(true) { 700 } else { 400 }));
+    }
+    inspector_row(ui, "Weight", |ui| {
+        if let Some(w) = weight_combo(
+            ui,
+            id_prefix,
+            &current_font,
+            tri_italic == Some(true),
+            weight_now,
+        ) {
+            if let TextStyleTarget::Caret(pos) = target {
+                let entry = props
+                    .pending_caret_style
+                    .get_or_insert_with(|| PendingCaretStyle {
+                        slide: slide_id.to_owned(),
+                        object: obj_id.to_owned(),
+                        cell,
+                        cursor: pos,
+                        patch: coursecraft_course::TextRunPatch::default(),
+                    });
+                entry.slide = slide_id.to_owned();
+                entry.object = obj_id.to_owned();
+                entry.cell = cell;
+                entry.cursor = pos;
+                entry.patch.weight = Some(Some(w));
+                entry.patch.bold = Some(w >= 600);
+            } else {
+                action_to_run = Some((
+                    "text.style_range",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": obj_id,
+                        "start": char_range.0,
+                        "end": char_range.1,
+                        "weight": w,
+                        "bold": w >= 600,
+                    }),
+                ));
+            }
+        }
+    });
+
+    if include_box_controls
+        && let Some(autofit) = autofit
+        && let Some(action) = show_autofit_row(ui, slide_id, obj_id, id_prefix, autofit)
+    {
+        action_to_run = Some(action);
+    }
+
+    // Formatting toolbar
+    let set_pending =
+        |props: &mut PropertiesState,
+         pos: usize,
+         apply: &dyn Fn(&mut coursecraft_course::TextRunPatch)| {
+            let entry = props
+                .pending_caret_style
+                .get_or_insert_with(|| PendingCaretStyle {
+                    slide: slide_id.to_owned(),
+                    object: obj_id.to_owned(),
+                    cell,
+                    cursor: pos,
+                    patch: coursecraft_course::TextRunPatch::default(),
+                });
+            entry.slide = slide_id.to_owned();
+            entry.object = obj_id.to_owned();
+            entry.cell = cell;
+            entry.cursor = pos;
+            apply(&mut entry.patch);
+        };
+    inspector_row(ui, "Style", |ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let bold_tip = crate::menu::tooltip_with_shortcut(
+            ui.ctx(),
+            "Bold",
+            Some(crate::shortcuts::shortcut_for_action(
+                crate::shortcuts::ShortcutAction::Bold,
+            )),
+        );
+        if crate::widgets::mixed_toggle(ui, RichText::new("B").strong(), tri_bold, &bold_tip)
+            .clicked()
+        {
+            let next = tri_bold != Some(true);
+            if let TextStyleTarget::Caret(pos) = target {
+                set_pending(props, pos, &|p| {
+                    p.bold = Some(next);
+                    p.weight = Some(None);
+                });
+            } else {
+                action_to_run = Some((
+                    "text.style_range",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": obj_id,
+                        "start": char_range.0,
+                        "end": char_range.1,
+                        "bold": next,
+                        "weight": null,
+                    }),
+                ));
+            }
+        }
+        let italic_tip = crate::menu::tooltip_with_shortcut(
+            ui.ctx(),
+            "Italic",
+            Some(crate::shortcuts::shortcut_for_action(
+                crate::shortcuts::ShortcutAction::Italic,
+            )),
+        );
+        if crate::widgets::mixed_toggle(ui, RichText::new("I").italics(), tri_italic, &italic_tip)
+            .clicked()
+        {
+            let next = tri_italic != Some(true);
+            if let TextStyleTarget::Caret(pos) = target {
+                set_pending(props, pos, &|p| p.italic = Some(next));
+            } else {
+                action_to_run = Some((
+                    "text.style_range",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": obj_id,
+                        "start": char_range.0,
+                        "end": char_range.1,
+                        "italic": next,
+                    }),
+                ));
+            }
+        }
+        let underline_tip = crate::menu::tooltip_with_shortcut(
+            ui.ctx(),
+            "Underline",
+            Some(crate::shortcuts::shortcut_for_action(
+                crate::shortcuts::ShortcutAction::Underline,
+            )),
+        );
+        if crate::widgets::mixed_toggle(
+            ui,
+            RichText::new("U").underline(),
+            tri_underline,
+            &underline_tip,
+        )
+        .clicked()
+        {
+            let next = tri_underline != Some(true);
+            if let TextStyleTarget::Caret(pos) = target {
+                set_pending(props, pos, &|p| p.underline = Some(next));
+            } else {
+                action_to_run = Some((
+                    "text.style_range",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": obj_id,
+                        "start": char_range.0,
+                        "end": char_range.1,
+                        "underline": next,
+                    }),
+                ));
+            }
+        }
+
+        if crate::widgets::mixed_toggle(
+            ui,
+            RichText::new("S").strikethrough(),
+            tri_strike,
+            "Strikethrough",
+        )
+        .clicked()
+        {
+            let next = tri_strike != Some(true);
+            if let TextStyleTarget::Caret(pos) = target {
+                set_pending(props, pos, &|p| p.strikethrough = Some(next));
+            } else {
+                action_to_run = Some((
+                    "text.style_range",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": obj_id,
+                        "start": char_range.0,
+                        "end": char_range.1,
+                        "strikethrough": next,
+                    }),
+                ));
+            }
+        }
+        for (label, tip, tri_val, target_base) in [
+            (
+                "x\u{b2}",
+                "Superscript",
+                tri_super,
+                coursecraft_course::Baseline::Superscript,
+            ),
+            (
+                "x\u{2082}",
+                "Subscript",
+                tri_sub,
+                coursecraft_course::Baseline::Subscript,
+            ),
+        ] {
+            if crate::widgets::mixed_toggle(ui, label, tri_val, tip).clicked() {
+                let next = if tri_val == Some(true) {
+                    coursecraft_course::Baseline::Normal
+                } else {
+                    target_base
+                };
+                if let TextStyleTarget::Caret(pos) = target {
+                    set_pending(props, pos, &|p| p.baseline = Some(next));
+                } else {
+                    action_to_run = Some((
+                        "text.style_range",
+                        serde_json::json!({
+                            "slide": slide_id,
+                            "object": obj_id,
+                            "start": char_range.0,
+                            "end": char_range.1,
+                            "baseline": next,
+                        }),
+                    ));
+                }
+            }
+        }
+    });
+
+    // The size sits on its own row: seven controls do not fit one row of the panel.
+    inspector_row(ui, "Font size", |ui| {
+        if props.text_size_seen.is_nan() || (eff_size - props.text_size_seen).abs() > 0.001 {
+            props.text_size = eff_size;
+            props.text_size_seen = eff_size;
+        }
+        let rem_w = ui.available_width();
+        let r_size = add_drag_left(
+            ui,
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
+            DragValue::new(&mut props.text_size)
+                .speed(1.0)
+                .range(1.0..=200.0)
+                .suffix(" pt"),
+        );
+        let enter_size = r_size.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if (r_size.drag_stopped() || r_size.lost_focus() || enter_size)
+            && props.text_size.is_finite()
+            && props.text_size > 0.0
+            && (props.text_size - eff_size).abs() > 0.01
+        {
+            action_to_run = Some((
+                "text.style_range",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": obj_id,
+                    "start": char_range.0,
+                    "end": char_range.1,
+                    "size": props.text_size,
+                }),
+            ));
+        }
+    });
+
+    inspector_row(ui, "Spacing", |ui| {
+        if props.text_letter_spacing_seen.is_nan()
+            || (eff_spacing - props.text_letter_spacing_seen).abs() > 0.0001
+        {
+            props.text_letter_spacing = eff_spacing;
+            props.text_letter_spacing_seen = eff_spacing;
+        }
+        let r = ui.add(
+            DragValue::new(&mut props.text_letter_spacing)
+                .speed(0.1)
+                .range(
+                    coursecraft_course::MIN_LETTER_SPACING..=coursecraft_course::MAX_LETTER_SPACING,
+                )
+                .suffix(" pt"),
+        );
+        let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if (r.drag_stopped() || r.lost_focus() || enter)
+            && props.text_letter_spacing.is_finite()
+            && (props.text_letter_spacing - eff_spacing).abs() > 0.001
+        {
+            action_to_run = Some((
+                "text.style_range",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": obj_id,
+                    "start": char_range.0,
+                    "end": char_range.1,
+                    "letter_spacing": props.text_letter_spacing,
+                }),
+            ));
+        }
+    });
+
+    // Shadow and highlight, from the runs under the selection or caret.
+    let shadow_range = match target {
+        TextStyleTarget::Selection(s, e) => (s, e),
+        TextStyleTarget::Caret(pos) => (pos, pos),
+        TextStyleTarget::WholeObject => (0, total_chars),
+    };
+    let caret = match target {
+        TextStyleTarget::Caret(pos) => Some(pos),
+        _ => None,
+    };
+    let (tri_shadow, run_highlight) =
+        shadow_and_highlight(runs, shadow_range, caret, props, slide_id, obj_id, cell);
+    // One row holds both: the highlight swatch with No Color, and the shadow toggle.
+    // The Text panel shows it; the Format inspector keeps its shorter list.
+    if !include_box_controls
+        && let Some(action) = show_shadow_highlight_row(
+            ui,
+            props,
+            (tri_shadow, run_highlight),
+            caret,
+            char_range,
+            (slide_id, obj_id),
+            &set_pending,
+        )
+    {
+        action_to_run = Some(action);
+    }
+
+    let mut col_val = eff_color.clone();
+    let (cr, valid_color) = show_color_field(ui, "Color", &mut col_val, "prop_run_color");
+    props.color_rect = Some(cr.rect);
+    if is_committed(&cr, ui) && valid_color && col_val.trim() != eff_color.as_str() {
+        action_to_run = Some((
+            "text.style_range",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": obj_id,
+                "start": char_range.0,
+                "end": char_range.1,
+                "color": col_val.trim(),
+            }),
+        ));
+    }
+
+    // Paragraph alignment
+    inspector_row(ui, "Align", |ui| {
+        ui.spacing_mut().button_padding.x = 2.0;
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let cur_align = style.align;
+        for (align, name) in [
+            (Align::Left, "left"),
+            (Align::Center, "center"),
+            (Align::Right, "right"),
+            (Align::Justify, "justify"),
+        ] {
+            let label = match align {
+                Align::Left => "Left",
+                Align::Center => "Center",
+                Align::Right => "Right",
+                Align::Justify => "Justify",
+            };
+            if ui.selectable_label(cur_align == align, label).clicked() && cur_align != align {
+                action_to_run = Some((
+                    "text.set_paragraph",
+                    serde_json::json!({ "slide": slide_id, "object": obj_id, "align": name }),
+                ));
+            }
+        }
+    });
+
+    if include_box_controls
+        && let Some(action) = show_text_box_rows(ui, slide_id, obj_id, style, point_text)
+    {
+        action_to_run = Some(action);
+    }
+
+    inspector_row(ui, "Text content", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let output = TextEdit::multiline(&mut props.text_body)
+            .id(text_edit_id)
+            .desired_rows(3)
+            .min_size(vec2(rem_w, 60.0))
+            .show(ui);
+        if !props.spell_words.is_empty() {
+            let words = crate::spell_check::underline_rects(
+                &output.galley,
+                output.galley_pos,
+                &props.text_body,
+                &props.spell_words,
+            );
+            crate::spell_check::spell_underlines(
+                ui.painter(),
+                &output.galley,
+                output.galley_pos,
+                &props.text_body,
+                &props.spell_words,
+                crate::spell_check::squiggle_color(ui.ctx()),
+            );
+            let secondary = ui.input(|i| {
+                i.pointer.secondary_pressed()
+                    || i.pointer.secondary_clicked()
+                    || i.pointer.secondary_released()
+            });
+            if secondary {
+                props.spell_menu_pos =
+                    ui.input(|i| i.pointer.press_origin().or_else(|| i.pointer.latest_pos()));
+            } else if !output.response.context_menu_opened() {
+                props.spell_menu_pos = None;
+            }
+            if let Some(click_pos) = props.spell_menu_pos {
+                let mut choice = crate::spell_check::WordMenuOutcome::default();
+                let _ = output.response.context_menu(|menu_ui| {
+                    choice = crate::spell_check::show_word_menu(
+                        menu_ui,
+                        click_pos,
+                        &words,
+                        &props.spell_suggestions,
+                    );
+                });
+                let (changed, added, ignored) =
+                    crate::spell_check::apply_word_menu(choice, &mut props.text_body);
+                if changed {
+                    action_to_run = Some((
+                        "text.set",
+                        serde_json::json!({
+                            "slide": slide_id,
+                            "object": obj_id,
+                            "text": props.text_body,
+                        }),
+                    ));
+                }
+                props.spell_add.extend(added);
+                props.spell_ignore.extend(ignored);
+            }
+        }
+        let r = &output.response;
+        if (r.lost_focus() || r.changed())
+            && props.text_body != current_text
+            && action_to_run.is_none()
+        {
+            action_to_run = Some((
+                "text.set",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": obj_id,
+                    "text": props.text_body,
+                }),
+            ));
+        }
+    });
+
+    if let (Some((row, column)), Some((_, params))) = (cell, action_to_run.as_mut())
+        && let Some(map) = params.as_object_mut()
+    {
+        map.insert("row".to_owned(), serde_json::json!(row));
+        map.insert("column".to_owned(), serde_json::json!(column));
+    }
+    action_to_run
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show_paragraph_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide_id: &str,
+    obj_id: &str,
+    runs: &[TextRun],
+    paragraphs: &[Paragraph],
+    slides: &[(String, String)],
+    current_text: &str,
+    id_prefix: &str,
+    cell: Option<(usize, usize)>,
+    full: bool,
+) -> Option<(&'static str, Json)> {
+    let mut action_to_run = None;
+    let text_edit_id = egui::Id::unique(("prop_text_body", id_prefix));
+    let text_edit_state = egui::TextEdit::load_state(ui.ctx(), text_edit_id);
+    let cursor_range = text_edit_state.as_ref().and_then(|s| s.cursor.char_range());
+    let (char_range, cursor_pos): ((usize, usize), usize) = if let Some(cr) = cursor_range
+        && !cr.is_empty()
+    {
+        let sorted = cr.as_sorted_char_range();
+        ((sorted.start.0, sorted.end.0), sorted.start.0)
+    } else if let Some((_, _, inline_range, inline_cursor)) = props
+        .inline_selection
+        .as_ref()
+        .filter(|(s, o, _, _)| s == slide_id && o == obj_id)
+    {
+        (inline_range.unwrap_or((0, 0)), *inline_cursor)
+    } else if let Some(cr) = cursor_range {
+        ((0, 0), cr.primary.index.0)
+    } else {
+        ((0, 0), 0)
+    };
+    let (para_start, para_end) = if cursor_range.is_some() {
+        coursecraft_course::text::paragraph_range_at(current_text, char_range.0, char_range.1)
+    } else {
+        (0, coursecraft_course::text::paragraph_count(current_text))
+    };
+    let paragraph_styles = paragraphs_for(current_text, paragraphs);
+    let current_paragraph = paragraph_styles
+        .get(para_start)
+        .cloned()
+        .unwrap_or_default();
+    let link_range = if cursor_range.is_some() {
+        (char_range.0, char_range.1)
+    } else {
+        (0, 0)
+    };
+    let current_link = link_at_char(runs, cursor_pos);
+
+    let paragraph_base = || {
+        serde_json::json!({
+            "slide": slide_id,
+            "object": obj_id,
+            "start": para_start,
+            "end": para_end,
+        })
+    };
+
+    inspector_row(ui, "Lists", |ui| {
+        for (kind, label) in [
+            (ListKind::Bullet, "Bullets"),
+            (ListKind::Number, "Numbering"),
+        ] {
+            if ui
+                .selectable_label(current_paragraph.list == kind, label)
+                .clicked()
+            {
+                let list = if current_paragraph.list == kind {
+                    "none"
+                } else if kind == ListKind::Bullet {
+                    "bullet"
+                } else {
+                    "number"
+                };
+                let mut params = paragraph_base();
+                params["list"] = serde_json::json!(list);
+                action_to_run = Some(("text.set_paragraphs", params));
+            }
+        }
+    });
+
+    inspector_row(ui, "Indent", |ui| {
+        let level = current_paragraph.level.min(4);
+        if ui
+            .add_enabled(level > 0, egui::Button::new("Decrease"))
+            .on_hover_text("Decrease indent")
+            .on_disabled_hover_text("Already at minimum indent")
+            .clicked()
+        {
+            let mut params = paragraph_base();
+            params["level"] = serde_json::json!(level.saturating_sub(1));
+            action_to_run = Some(("text.set_paragraphs", params));
+        }
+        if ui
+            .add_enabled(level < 4, egui::Button::new("Increase"))
+            .on_hover_text("Increase indent")
+            .on_disabled_hover_text("Already at maximum indent")
+            .clicked()
+        {
+            let mut params = paragraph_base();
+            params["level"] = serde_json::json!(level + 1);
+            action_to_run = Some(("text.set_paragraphs", params));
+        }
+    });
+
+    inspector_row(ui, "Spacing", |ui| {
+        let current = current_paragraph.line_spacing;
+        if props.line_spacing_seen.is_nan() || (current - props.line_spacing_seen).abs() > 0.001 {
+            props.line_spacing_custom = current;
+            props.line_spacing_seen = current;
+        }
+        let id = egui::Id::unique(("line_spacing", id_prefix, obj_id));
+        let mut chosen = None;
+        let mut popup_was_drawn = false;
+        let rem_w = ui.available_width().max(30.0);
+        crate::widgets::styled_combo(ui, id, rem_w)
+            .selected_text(format!("{current:.2}x"))
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .show_ui(ui, |ui| {
+                popup_was_drawn = true;
+                for value in [1.0_f32, 1.15, 1.5, 2.0] {
+                    if ui
+                        .selectable_label((current - value).abs() < 0.001, format!("{value}x"))
+                        .clicked()
+                    {
+                        chosen = Some(value);
+                        props.line_spacing_editing = false;
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                let response = ui.add(
+                    DragValue::new(&mut props.line_spacing_custom)
+                        .speed(0.05)
+                        .range(0.8..=3.0)
+                        .prefix("custom ")
+                        .suffix("×"),
+                );
+                if response.has_focus() || response.changed() || response.dragged() {
+                    props.line_spacing_editing = true;
+                }
+                let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if (response.drag_stopped() || response.lost_focus() || enter)
+                    && props.line_spacing_custom.is_finite()
+                    && (props.line_spacing_custom - current).abs() > 0.001
+                {
+                    chosen = Some(props.line_spacing_custom);
+                    props.line_spacing_editing = false;
+                    ui.close();
+                }
+            });
+        if chosen.is_none() && props.line_spacing_editing && !popup_was_drawn {
+            props.line_spacing_editing = false;
+            if props.line_spacing_custom.is_finite()
+                && (props.line_spacing_custom - current).abs() > 0.001
+            {
+                chosen = Some(props.line_spacing_custom);
+            }
+        }
+        if let Some(value) = chosen {
+            let mut params = paragraph_base();
+            params["line_spacing"] = serde_json::json!(value);
+            action_to_run = Some(("text.set_paragraphs", params));
+        }
+    });
+
+    if full {
+        let before = current_paragraph.space_before;
+        let after = current_paragraph.space_after;
+        for (label, key, value) in [
+            ("Space before", "space_before", before),
+            ("Space after", "space_after", after),
+        ] {
+            let (buf, seen) = if key == "space_before" {
+                (&mut props.space_before, &mut props.space_before_seen)
+            } else {
+                (&mut props.space_after, &mut props.space_after_seen)
+            };
+            if seen.is_nan() || (value - *seen).abs() > 0.001 {
+                *buf = value;
+                *seen = value;
+            }
+            inspector_row(ui, tl!(label), |ui| {
+                let r = ui.add(
+                    DragValue::new(buf)
+                        .speed(0.5)
+                        .range(0.0..=200.0)
+                        .suffix(" px"),
+                );
+                let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if (r.drag_stopped() || r.lost_focus() || enter)
+                    && buf.is_finite()
+                    && (*buf - value).abs() > 0.001
+                {
+                    let mut params = paragraph_base();
+                    params[key] = serde_json::json!(*buf);
+                    action_to_run = Some(("text.set_paragraphs", params));
+                }
+            });
+        }
+    }
+
+    inspector_row(ui, "Link", |ui| {
+        if ui.button("Link…").clicked() {
+            props.link_dialog_open = true;
+            props.link_use_slide = false;
+            props.link_url.clear();
+            props.link_slide.clear();
+            match &current_link {
+                Some(coursecraft_course::Link::Url { url }) => {
+                    props.link_url = url.clone();
+                }
+                Some(coursecraft_course::Link::Slide { slide }) => {
+                    props.link_use_slide = true;
+                    props.link_slide = slide.clone();
+                }
+                None => {}
+            }
+        }
+    });
+
+    if props.link_dialog_open {
+        let mut close = false;
+        let mut apply = false;
+        let mut remove = false;
+        crate::dialog::Dialog::new("Link")
+            .id(egui::Id::unique(("link_dialog", id_prefix, obj_id)))
+            .show(ui.ctx(), |ui| {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut props.link_use_slide, false, "URL");
+                    ui.selectable_value(&mut props.link_use_slide, true, "Slide");
+                });
+                if props.link_use_slide {
+                    let chosen = slides
+                        .iter()
+                        .find(|(id, _)| id == &props.link_slide)
+                        .map(|(_, title)| title.clone())
+                        .unwrap_or_else(|| "Choose a slide…".to_owned());
+                    crate::widgets::styled_combo(ui, ("link_slide_pick", id_prefix, obj_id), 180.0)
+                        .selected_text(chosen)
+                        .show_ui(ui, |ui| {
+                            for (id, title) in slides {
+                                ui.selectable_value(&mut props.link_slide, id.clone(), title);
+                            }
+                        });
+                } else {
+                    ui.add(
+                        TextEdit::singleline(&mut props.link_url)
+                            .hint_text("https://example.com")
+                            .desired_width(240.0),
+                    );
+                }
+                ui.horizontal(|ui| {
+                    if ui.button("Apply").clicked() {
+                        apply = true;
+                    }
+                    if ui.button("Remove link").clicked() {
+                        remove = true;
+                    }
+                    if ui.button("Cancel").clicked() {
+                        close = true;
+                    }
+                });
+            });
+        if apply {
+            let link = if props.link_use_slide {
+                serde_json::json!({ "type": "slide", "slide": props.link_slide })
+            } else {
+                serde_json::json!({ "type": "url", "url": props.link_url.trim() })
+            };
+            action_to_run = Some((
+                "text.set_link",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": obj_id,
+                    "start": link_range.0,
+                    "end": link_range.1,
+                    "link": link,
+                }),
+            ));
+            props.link_dialog_open = false;
+        } else if remove {
+            action_to_run = Some((
+                "text.set_link",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": obj_id,
+                    "start": link_range.0,
+                    "end": link_range.1,
+                    "link": null,
+                }),
+            ));
+            props.link_dialog_open = false;
+        } else if close {
+            props.link_dialog_open = false;
+        }
+    }
+
+    if let (Some((row, column)), Some((_, params))) = (cell, action_to_run.as_mut())
+        && let Some(map) = params.as_object_mut()
+    {
+        map.insert("row".to_owned(), serde_json::json!(row));
+        map.insert("column".to_owned(), serde_json::json!(column));
+    }
+    action_to_run
+}
+
+#[allow(clippy::cognitive_complexity)]
+pub(super) fn default_gradient_stops(solid: &str) -> Vec<coursecraft_course::GradientStop> {
+    let start = if solid.trim().is_empty() {
+        "#D0D7DE"
+    } else {
+        solid.trim()
+    };
+    vec![
+        coursecraft_course::GradientStop {
+            color: Color(start.to_owned()),
+            position: 0.0,
+        },
+        coursecraft_course::GradientStop {
+            color: Color("#FFFFFF".to_owned()),
+            position: 1.0,
+        },
+    ]
+}
+
+pub(super) fn fill_style_kind(style: &Option<coursecraft_course::FillStyle>) -> &'static str {
+    match style {
+        None => "Solid",
+        Some(coursecraft_course::FillStyle::Linear { .. }) => "Linear gradient",
+        Some(coursecraft_course::FillStyle::Radial { .. }) => "Radial gradient",
+        Some(coursecraft_course::FillStyle::Picture { .. }) => "Picture",
+        Some(coursecraft_course::FillStyle::Pattern { .. }) => "Pattern",
+    }
+}
+
+pub(super) fn fill_style_json(style: &Option<coursecraft_course::FillStyle>) -> Json {
+    style
+        .as_ref()
+        .and_then(|style| serde_json::to_value(style).ok())
+        .unwrap_or(Json::Null)
+}
+
+/// Fill-type picker, gradient stop editor and picture chooser for shapes and buttons.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show_fill_style_editor(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    solid: &str,
+    slide_id: &str,
+    object_id: &str,
+    media_names: &[String],
+    state_ctx: Option<&StateEditCtx<'_>>,
+    base_fill_style_some: bool,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let mut changed = false;
+    let mut live_changed = false;
+    let mut next_style: Option<coursecraft_course::FillStyle> = props.fill_style.clone();
+
+    let fill_style_overridden =
+        state_ctx.is_some_and(|ctx| ctx.state.fill_style.is_some() || ctx.state.clear_fill_style);
+    inspector_row_state(
+        ui,
+        "Fill type",
+        state_ctx,
+        fill_style_overridden,
+        "Fill style",
+        serde_json::json!({ "fill_style": null, "clear_fill_style": false }),
+        actions,
+        |ui| {
+            let rem_w = ui.available_width().max(30.0);
+            let current = fill_style_kind(&props.fill_style);
+            crate::widgets::styled_combo(ui, "prop_fill_type", rem_w)
+                .selected_text(current)
+                .show_ui(ui, |ui| {
+                    for label in ["Solid", "Linear gradient", "Radial gradient", "Picture"] {
+                        if ui.selectable_label(current == label, label).clicked()
+                            && current != label
+                        {
+                            next_style = match label {
+                                "Solid" => None,
+                                "Linear gradient" => Some(coursecraft_course::FillStyle::Linear {
+                                    angle: 0.0,
+                                    stops: default_gradient_stops(solid),
+                                }),
+                                "Radial gradient" => Some(coursecraft_course::FillStyle::Radial {
+                                    center: [0.5, 0.5],
+                                    stops: default_gradient_stops(solid),
+                                }),
+                                _ => {
+                                    let first = media_names
+                                        .iter()
+                                        .find(|name| coursecraft_course::is_image_src(name))
+                                        .cloned();
+                                    match first {
+                                        Some(src) => Some(coursecraft_course::FillStyle::Picture {
+                                            src,
+                                            mode: coursecraft_course::PictureFillMode::Stretch,
+                                            tile_scale: [1.0, 1.0],
+                                        }),
+                                        None => {
+                                            // No picture in the course yet: go straight to the
+                                            // file picker. The fill changes when a file arrives,
+                                            // so cancelling the picker leaves it as it was.
+                                            props.pick_picture_fill = true;
+                                            continue;
+                                        }
+                                    }
+                                }
+                            };
+                            changed = true;
+                        }
+                    }
+                });
+        },
+    );
+
+    match &mut next_style {
+        Some(coursecraft_course::FillStyle::Linear { angle, stops }) => {
+            inspector_row(ui, "Angle", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let r = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(angle)
+                        .speed(1.0)
+                        .range(0.0..=360.0)
+                        .suffix("°"),
+                );
+                let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if r.changed() {
+                    live_changed = true;
+                }
+                if r.drag_stopped() || r.lost_focus() || enter {
+                    changed = true;
+                }
+            });
+            show_gradient_stops(
+                ui,
+                stops,
+                &mut changed,
+                &mut live_changed,
+                &mut props.fill_add_stop_rect,
+            );
+        }
+        Some(coursecraft_course::FillStyle::Radial { center, stops }) => {
+            inspector_row(ui, "Centre X", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let r = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(&mut center[0]).speed(0.01).range(0.0..=1.0),
+                );
+                let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if r.changed() {
+                    live_changed = true;
+                }
+                if r.drag_stopped() || r.lost_focus() || enter {
+                    changed = true;
+                }
+            });
+            inspector_row(ui, "Centre Y", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let r = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(&mut center[1]).speed(0.01).range(0.0..=1.0),
+                );
+                let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if r.changed() {
+                    live_changed = true;
+                }
+                if r.drag_stopped() || r.lost_focus() || enter {
+                    changed = true;
+                }
+            });
+            show_gradient_stops(
+                ui,
+                stops,
+                &mut changed,
+                &mut live_changed,
+                &mut props.fill_add_stop_rect,
+            );
+        }
+        Some(coursecraft_course::FillStyle::Picture { src, mode, .. }) => {
+            inspector_row(ui, "Image", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let selected = if src.is_empty() {
+                    "Choose an image".to_owned()
+                } else {
+                    src.clone()
+                };
+                crate::widgets::styled_combo(ui, "prop_picture_src", rem_w)
+                    .selected_text(selected)
+                    .show_ui(ui, |ui| {
+                        if ui.selectable_label(false, "Choose a file…").clicked() {
+                            props.pick_picture_fill = true;
+                        }
+                        let pictures: Vec<&String> = media_names
+                            .iter()
+                            .filter(|name| coursecraft_course::is_image_src(name))
+                            .collect();
+                        if !pictures.is_empty() {
+                            ui.separator();
+                        }
+                        for name in pictures {
+                            if ui.selectable_label(src == name, name).clicked() && src != name {
+                                *src = name.clone();
+                                changed = true;
+                            }
+                        }
+                    });
+            });
+            inspector_row(ui, "Picture fit", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                crate::widgets::styled_combo(ui, "prop_picture_mode", rem_w)
+                    .selected_text(match mode {
+                        coursecraft_course::PictureFillMode::Stretch => "Stretch",
+                        coursecraft_course::PictureFillMode::Fill => "Fill",
+                        coursecraft_course::PictureFillMode::Tile => "Tile",
+                    })
+                    .show_ui(ui, |ui| {
+                        for (value, label) in [
+                            (coursecraft_course::PictureFillMode::Stretch, "Stretch"),
+                            (coursecraft_course::PictureFillMode::Fill, "Fill"),
+                            (coursecraft_course::PictureFillMode::Tile, "Tile"),
+                        ] {
+                            if ui.selectable_label(*mode == value, label).clicked()
+                                && *mode != value
+                            {
+                                *mode = value;
+                                changed = true;
+                            }
+                        }
+                    });
+            });
+        }
+        Some(coursecraft_course::FillStyle::Pattern { preset, .. }) => {
+            inspector_row(ui, "Pattern", |ui| {
+                ui.label(preset.as_str());
+            });
+        }
+        None => {}
+    }
+
+    if changed {
+        if let Some(
+            coursecraft_course::FillStyle::Linear { stops, .. }
+            | coursecraft_course::FillStyle::Radial { stops, .. },
+        ) = &mut next_style
+        {
+            stops.sort_by(|a, b| a.position.total_cmp(&b.position));
+        }
+        props.fill_style = next_style;
+        if let Some(ctx) = state_ctx {
+            let patch = match &props.fill_style {
+                Some(_) => serde_json::json!({
+                    "fill_style": fill_style_json(&props.fill_style),
+                }),
+                None if base_fill_style_some => serde_json::json!({
+                    "clear_fill_style": true,
+                }),
+                None => serde_json::json!({
+                    "fill_style": null,
+                    "clear_fill_style": false,
+                }),
+            };
+            actions.push(patch_state_action(ctx, patch));
+        } else {
+            actions.push((
+                "object.set_fill_style",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "fill_style": fill_style_json(&props.fill_style),
+                }),
+            ));
+        }
+    } else if live_changed {
+        props.fill_style = next_style;
+    }
+}
+
+/// Choose a position in `0.0..=1.0` for a newly added gradient stop by splitting
+/// the largest open gap between existing stops (or the `[0.0, 1.0]` endpoints).
+fn next_gradient_stop_position(stops: &[coursecraft_course::GradientStop]) -> f32 {
+    if stops.is_empty() {
+        return 0.5;
+    }
+    let mut positions: Vec<f32> = stops.iter().map(|s| s.position.clamp(0.0, 1.0)).collect();
+    positions.sort_by(f32::total_cmp);
+
+    let mut best_pos = 0.5;
+    let mut best_gap = -1.0_f32;
+    let mut consider = |a: f32, b: f32| {
+        let gap = b - a;
+        if gap > best_gap {
+            best_gap = gap;
+            best_pos = ((a + b) * 0.5).clamp(0.0, 1.0);
+        }
+    };
+    if let Some(&first) = positions.first() {
+        consider(0.0, first);
+    }
+    for pair in positions.windows(2) {
+        if let (Some(&a), Some(&b)) = (pair.first(), pair.get(1)) {
+            consider(a, b);
+        }
+    }
+    if let Some(&last) = positions.last() {
+        consider(last, 1.0);
+    }
+    best_pos
+}
+
+fn gradient_stop_row<R>(ui: &mut Ui, label: &str, add_contents: impl FnOnce(&mut Ui) -> R) -> R {
+    use egui::text::{LayoutJob, TextWrapping};
+    let p = coursecraft_render::palette(ui.ctx());
+    let row_h = coursecraft_render::CONTROL_COMPACT;
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_width(), row_h),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            let (label_rect, _) = ui.allocate_exact_size(vec2(56.0, row_h), Sense::hover());
+            if ui.is_rect_visible(label_rect) {
+                let mut job = LayoutJob::simple_singleline(
+                    label.to_owned(),
+                    FontId::proportional(coursecraft_render::SIZE_BODY),
+                    p.text_secondary,
+                );
+                job.wrap = TextWrapping::truncate_at_width(label_rect.width());
+                let galley = ui.painter().layout_job(job);
+                let pos = egui::pos2(
+                    label_rect.min.x,
+                    label_rect.center().y - galley.size().y * 0.5,
+                );
+                ui.painter().galley(pos, galley, p.text_secondary);
+            }
+            add_contents(ui)
+        },
+    )
+    .inner
+}
+
+fn show_gradient_stops(
+    ui: &mut Ui,
+    stops: &mut Vec<coursecraft_course::GradientStop>,
+    changed: &mut bool,
+    live_changed: &mut bool,
+    add_stop_rect: &mut Option<Rect>,
+) {
+    let mut remove: Option<usize> = None;
+    let mut move_up: Option<usize> = None;
+    let mut move_down: Option<usize> = None;
+    let mut add = false;
+    let len = stops.len();
+    let can_remove = len > 2;
+    for i in 0..len {
+        let Some(stop) = stops.get_mut(i) else {
+            continue;
+        };
+        ui.push_id(("fill_stop", i), |ui| {
+            gradient_stop_row(ui, &format!("Colour {}", i + 1), |ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                ui.spacing_mut().button_padding = vec2(3.0, 1.0);
+                // Leave room for the position field, move up/down buttons and
+                // optional remove button, so the whole row stays inside the panel.
+                let reserve = 44.0 + 36.0 + if can_remove { 18.0 } else { 0.0 };
+                let field_w = (ui.available_width() - reserve).max(40.0);
+                let (color_response, valid) = ui
+                    .allocate_ui_with_layout(
+                        vec2(field_w, coursecraft_render::CONTROL_COMPACT),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| show_color_field(ui, "", &mut stop.color.0, "prop_stop_color"),
+                    )
+                    .inner;
+                if is_committed(&color_response, ui) && valid {
+                    *changed = true;
+                }
+                let mut percent = stop.position * 100.0;
+                let response = ui
+                    .add_sized(
+                        [42.0, coursecraft_render::CONTROL_COMPACT],
+                        DragValue::new(&mut percent)
+                            .speed(1.0)
+                            .range(0.0..=100.0)
+                            .suffix("%"),
+                    )
+                    .on_hover_text("Where this colour sits along the gradient");
+                let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if response.changed() {
+                    stop.position = (percent / 100.0).clamp(0.0, 1.0);
+                    *live_changed = true;
+                }
+                if response.drag_stopped() || response.lost_focus() || enter {
+                    stop.position = (percent / 100.0).clamp(0.0, 1.0);
+                    *changed = true;
+                }
+                if ui
+                    .add_enabled(i > 0, egui::Button::new("↑").small())
+                    .on_hover_text("Move colour up")
+                    .on_disabled_hover_text("Already first colour")
+                    .clicked()
+                {
+                    move_up = Some(i);
+                }
+                if ui
+                    .add_enabled(i + 1 < len, egui::Button::new("↓").small())
+                    .on_hover_text("Move colour down")
+                    .on_disabled_hover_text("Already last colour")
+                    .clicked()
+                {
+                    move_down = Some(i);
+                }
+                if can_remove
+                    && ui
+                        .small_button("×")
+                        .on_hover_text("Remove this colour")
+                        .clicked()
+                {
+                    remove = Some(i);
+                }
+            });
+        });
+    }
+    if let Some(i) = move_up
+        && i > 0
+        && i < stops.len()
+    {
+        let (left, right) = stops.split_at_mut(i);
+        std::mem::swap(&mut left[i - 1].color, &mut right[0].color);
+        *changed = true;
+    }
+    if let Some(i) = move_down
+        && i + 1 < stops.len()
+    {
+        let (left, right) = stops.split_at_mut(i + 1);
+        std::mem::swap(&mut left[i].color, &mut right[0].color);
+        *changed = true;
+    }
+    if let Some(index) = remove
+        && stops.len() > 2
+    {
+        stops.remove(index);
+        *changed = true;
+    }
+    if stops.len() < coursecraft_course::MAX_GRADIENT_STOPS {
+        let response = ui.button("Add colour");
+        *add_stop_rect = Some(response.rect);
+        if response.clicked() {
+            add = true;
+        }
+    }
+    if add && stops.len() < coursecraft_course::MAX_GRADIENT_STOPS {
+        let position = next_gradient_stop_position(stops);
+        let color = stops
+            .last()
+            .map_or_else(|| Color("#D0D7DE".to_owned()), |last| last.color.clone());
+        stops.push(coursecraft_course::GradientStop { color, position });
+        *changed = true;
+    }
+}
+
+fn alpha_to_percent(alpha: u8) -> f32 {
+    (f32::from(alpha) / 255.0 * 100.0).round()
+}
+
+fn set_color_alpha_percent(color: &mut Color, percent: f32) -> u8 {
+    let c = parse_color(color).unwrap_or(Color32::BLACK);
+    let a = (percent.clamp(0.0, 100.0) / 100.0 * 255.0).round() as u8;
+    color.0 = color_to_hex(Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a));
+    a
+}
+
+fn apply_color_alpha(color: &mut Color, alpha: u8) {
+    if let Some(c) = parse_color(color) {
+        color.0 = color_to_hex(Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha));
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum EffectsHiddenReason {
+    Visible,
+    NoFillOrOutline,
+    NoFill,
+}
+
+fn effective_fill_style<'a>(
+    base: Option<&'a coursecraft_course::FillStyle>,
+    state: Option<&'a coursecraft_course::StateDef>,
+) -> Option<&'a coursecraft_course::FillStyle> {
+    match state {
+        Some(s) if s.fill_style.is_some() => s.fill_style.as_ref(),
+        // ST-05: solid `fill` without `fill_style` suppresses the base `fill_style`.
+        Some(s) if s.clear_fill_style || s.fill.is_some() => None,
+        _ => base,
+    }
+}
+
+fn fill_style_visible(style: &coursecraft_course::FillStyle) -> bool {
+    match style {
+        coursecraft_course::FillStyle::Linear { stops, .. }
+        | coursecraft_course::FillStyle::Radial { stops, .. } => {
+            stops
+                .iter()
+                .take(coursecraft_course::MAX_GRADIENT_STOPS)
+                .filter(|stop| parse_color(&stop.color).is_some())
+                .count()
+                >= 2
+        }
+        coursecraft_course::FillStyle::Picture { src, .. } => !src.trim().is_empty(),
+        coursecraft_course::FillStyle::Pattern { .. } => true,
+    }
+}
+
+fn outline_visible(outline: &coursecraft_course::Outline) -> bool {
+    outline.width.is_finite()
+        && outline.width > 0.0
+        && outline.width <= 50.0
+        && parse_color(&outline.color).is_some_and(|c| c.a() > 0)
+}
+
+pub(super) fn effects_hidden_reason(
+    obj: &coursecraft_course::Object,
+    state_ctx: Option<&StateEditCtx<'_>>,
+) -> EffectsHiddenReason {
+    let state = state_ctx.map(|ctx| ctx.state);
+    match &obj.kind {
+        ObjectKind::Shape {
+            shape,
+            fill,
+            fill_style,
+            outline,
+            ..
+        } => {
+            let eff_fill = state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
+            let eff_fill_style = effective_fill_style(fill_style.as_ref(), state);
+            let eff_outline = if !coursecraft_course::shape_allows_text(*shape) {
+                None
+            } else {
+                match state {
+                    Some(s) if s.outline.is_some() => s.outline.as_ref(),
+                    Some(s) if s.clear_outline => None,
+                    _ => outline.as_ref(),
+                }
+            };
+            let has_fill = eff_fill_style.is_some_and(fill_style_visible)
+                || parse_color(eff_fill).is_some_and(|c| c.a() > 0);
+            let has_outline = eff_outline.is_some_and(outline_visible);
+            if !has_fill && !has_outline {
+                EffectsHiddenReason::NoFillOrOutline
+            } else {
+                EffectsHiddenReason::Visible
+            }
+        }
+        ObjectKind::Button {
+            fill, fill_style, ..
+        } => {
+            let eff_fill = state.and_then(|s| s.fill.as_ref()).unwrap_or(fill);
+            let eff_fill_style = effective_fill_style(fill_style.as_ref(), state);
+            let has_fill = eff_fill_style.is_some_and(fill_style_visible)
+                || parse_color(eff_fill).is_some_and(|c| c.a() > 0);
+            if !has_fill {
+                EffectsHiddenReason::NoFill
+            } else {
+                EffectsHiddenReason::Visible
+            }
+        }
+        ObjectKind::Path { path } => {
+            let eff_fill = state.and_then(|s| s.fill.as_ref()).or(path.fill.as_ref());
+            let eff_fill_style = effective_fill_style(path.fill_style.as_ref(), state);
+            let eff_outline = match state {
+                Some(s) if s.outline.is_some() => s.outline.as_ref(),
+                Some(s) if s.clear_outline => None,
+                _ => Some(&path.outline),
+            };
+            let has_fill = path.closed
+                && (eff_fill_style.is_some_and(fill_style_visible)
+                    || eff_fill.is_some_and(|f| parse_color(f).is_some_and(|c| c.a() > 0)));
+            let has_outline = eff_outline.is_some_and(outline_visible);
+            if !has_fill && !has_outline {
+                EffectsHiddenReason::NoFillOrOutline
+            } else {
+                EffectsHiddenReason::Visible
+            }
+        }
+        _ => EffectsHiddenReason::Visible,
+    }
+}
+
+/// Shadow and glow toggles with their values.
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+pub(super) fn show_effect_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide_id: &str,
+    object_id: &str,
+    state_ctx: Option<&StateEditCtx<'_>>,
+    base_shadow_some: bool,
+    base_glow_some: bool,
+    hidden_reason: EffectsHiddenReason,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let mut shadow_changed = false;
+    let mut glow_changed = false;
+    inspector_separator(ui);
+    inspector_section_header(ui, "Effects");
+
+    let shadow_overridden =
+        state_ctx.is_some_and(|ctx| ctx.state.shadow.is_some() || ctx.state.clear_shadow);
+    let mut draw_shadow = |ui: &mut Ui| {
+        inspector_row_state(
+            ui,
+            "Shadow",
+            state_ctx,
+            shadow_overridden,
+            "Shadow",
+            serde_json::json!({ "shadow": null, "clear_shadow": false }),
+            actions,
+            |ui| {
+                if ui.checkbox(&mut props.shadow_enabled, "").changed() {
+                    shadow_changed = true;
+                }
+            },
+        );
+        if props.shadow_enabled {
+            inspector_row(ui, "Colour", |ui| {
+                let (response, valid) =
+                    show_color_field(ui, "", &mut props.shadow.color.0, "prop_shadow_color");
+                if is_committed(&response, ui) && valid {
+                    apply_color_alpha(&mut props.shadow.color, props.shadow_alpha);
+                    shadow_changed = true;
+                }
+            });
+            inspector_row(ui, "Opacity", |ui| {
+                let mut opacity_pct = alpha_to_percent(props.shadow_alpha);
+                let rem_w = ui.available_width().max(30.0);
+                let response = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(&mut opacity_pct)
+                        .speed(1.0)
+                        .range(0.0..=100.0)
+                        .fixed_decimals(0)
+                        .suffix(" %"),
+                );
+                if response.changed() {
+                    props.shadow_alpha =
+                        set_color_alpha_percent(&mut props.shadow.color, opacity_pct);
+                }
+                let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if response.drag_stopped() || response.lost_focus() || enter {
+                    shadow_changed = true;
+                }
+            });
+            for (label, value, range) in [
+                ("Offset X", &mut props.shadow.offset_x, -200.0..=200.0),
+                ("Offset Y", &mut props.shadow.offset_y, -200.0..=200.0),
+                ("Blur", &mut props.shadow.blur, 0.0..=100.0),
+            ] {
+                inspector_row(ui, label, |ui| {
+                    let rem_w = ui.available_width().max(30.0);
+                    let response = add_drag_left(
+                        ui,
+                        [rem_w, coursecraft_render::CONTROL_COMPACT],
+                        DragValue::new(value).speed(0.5).range(range).suffix(" px"),
+                    );
+                    let enter =
+                        response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if response.drag_stopped() || response.lost_focus() || enter {
+                        shadow_changed = true;
+                    }
+                });
+            }
+        }
+    };
+    let shadow_note = match hidden_reason {
+        EffectsHiddenReason::NoFillOrOutline => {
+            Some(tl!("Add a fill or outline to see the shadow."))
+        }
+        EffectsHiddenReason::NoFill => Some(tl!("Add a fill to see the shadow.")),
+        EffectsHiddenReason::Visible => None,
+    };
+    if let Some(note) = shadow_note {
+        ui.scope(|ui| {
+            ui.multiply_opacity(0.6);
+            draw_shadow(ui);
+        });
+        let p = coursecraft_render::palette(ui.ctx());
+        ui.add(
+            egui::Label::new(
+                RichText::new(note)
+                    .size(coursecraft_render::SIZE_CAPTION)
+                    .color(p.text_secondary),
+            )
+            .wrap(),
+        );
+    } else {
+        draw_shadow(ui);
+    }
+
+    let glow_overridden =
+        state_ctx.is_some_and(|ctx| ctx.state.glow.is_some() || ctx.state.clear_glow);
+    let mut draw_glow = |ui: &mut Ui| {
+        inspector_row_state(
+            ui,
+            "Glow",
+            state_ctx,
+            glow_overridden,
+            "Glow",
+            serde_json::json!({ "glow": null, "clear_glow": false }),
+            actions,
+            |ui| {
+                if ui.checkbox(&mut props.glow_enabled, "").changed() {
+                    glow_changed = true;
+                }
+            },
+        );
+        if props.glow_enabled {
+            inspector_row(ui, "Colour", |ui| {
+                let (response, valid) =
+                    show_color_field(ui, "", &mut props.glow.color.0, "prop_glow_color");
+                if is_committed(&response, ui) && valid {
+                    apply_color_alpha(&mut props.glow.color, props.glow_alpha);
+                    glow_changed = true;
+                }
+            });
+            inspector_row(ui, "Opacity", |ui| {
+                let mut opacity_pct = alpha_to_percent(props.glow_alpha);
+                let rem_w = ui.available_width().max(30.0);
+                let response = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(&mut opacity_pct)
+                        .speed(1.0)
+                        .range(0.0..=100.0)
+                        .fixed_decimals(0)
+                        .suffix(" %"),
+                );
+                if response.changed() {
+                    props.glow_alpha = set_color_alpha_percent(&mut props.glow.color, opacity_pct);
+                }
+                let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if response.drag_stopped() || response.lost_focus() || enter {
+                    glow_changed = true;
+                }
+            });
+            inspector_row(ui, "Size", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let response = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(&mut props.glow.size)
+                        .speed(0.5)
+                        .range(0.0..=100.0)
+                        .suffix(" px"),
+                );
+                let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if response.drag_stopped() || response.lost_focus() || enter {
+                    glow_changed = true;
+                }
+            });
+        }
+    };
+    let glow_note = match hidden_reason {
+        EffectsHiddenReason::NoFillOrOutline => Some(tl!("Add a fill or outline to see the glow.")),
+        EffectsHiddenReason::NoFill => Some(tl!("Add a fill to see the glow.")),
+        EffectsHiddenReason::Visible => None,
+    };
+    if let Some(note) = glow_note {
+        ui.scope(|ui| {
+            ui.multiply_opacity(0.6);
+            draw_glow(ui);
+        });
+        let p = coursecraft_render::palette(ui.ctx());
+        ui.add(
+            egui::Label::new(
+                RichText::new(note)
+                    .size(coursecraft_render::SIZE_CAPTION)
+                    .color(p.text_secondary),
+            )
+            .wrap(),
+        );
+    } else {
+        draw_glow(ui);
+    }
+
+    if shadow_changed {
+        if let Some(ctx) = state_ctx {
+            let patch = if props.shadow_enabled {
+                serde_json::json!({
+                    "shadow": serde_json::to_value(&props.shadow).unwrap_or(Json::Null),
+                })
+            } else if base_shadow_some {
+                serde_json::json!({ "clear_shadow": true })
+            } else {
+                serde_json::json!({ "shadow": null, "clear_shadow": false })
+            };
+            actions.push(patch_state_action(ctx, patch));
+        } else {
+            let shadow = if props.shadow_enabled {
+                serde_json::to_value(&props.shadow).unwrap_or(Json::Null)
+            } else {
+                Json::Null
+            };
+            actions.push((
+                "object.set_shadow",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "shadow": shadow,
+                }),
+            ));
+        }
+    }
+    if glow_changed {
+        if let Some(ctx) = state_ctx {
+            let patch = if props.glow_enabled {
+                serde_json::json!({
+                    "glow": serde_json::to_value(&props.glow).unwrap_or(Json::Null),
+                })
+            } else if base_glow_some {
+                serde_json::json!({ "clear_glow": true })
+            } else {
+                serde_json::json!({ "glow": null, "clear_glow": false })
+            };
+            actions.push(patch_state_action(ctx, patch));
+        } else {
+            let glow = if props.glow_enabled {
+                serde_json::to_value(&props.glow).unwrap_or(Json::Null)
+            } else {
+                Json::Null
+            };
+            actions.push((
+                "object.set_glow",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "glow": glow,
+                }),
+            ));
+        }
+    }
+}
+
+pub fn show_shape_style_panel(editor: &mut Editor, ui: &mut Ui) {
+    prepare(editor, ui);
+    let mut actions_to_run: Vec<(&'static str, Json)> = Vec::new();
+    let avail_w = ui.available_width();
+    egui::ScrollArea::vertical()
+        .id_salt("shape_style_panel_scroll")
+        .max_width(avail_w)
+        .max_height(ui.available_height())
+        .animated(false)
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            egui::Frame::NONE
+                .inner_margin(egui::Margin::same(coursecraft_render::PANEL_MARGIN as i8))
+                .show(ui, |ui| {
+                    shape_style_sections(editor, ui, &mut actions_to_run)
+                });
+        });
+    finish(editor, actions_to_run);
+}
+
+fn shape_style_sections(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    use crate::panels::{Section, section_header};
+    let focus = &mut editor.ui.panels;
+    let props = &mut editor.ui.properties;
+    let lists = &editor.ui.properties_lists;
+    let slide = editor.session.course.slide(&editor.selection.slide);
+    let obj = if editor.selection.is_multi() {
+        None
+    } else {
+        slide.and_then(|slide| {
+            editor
+                .selection
+                .object
+                .as_ref()
+                .and_then(|id| slide.object(id))
+                .map(|(obj, _)| obj)
+        })
+    };
+    let (Some(slide), Some(obj)) = (slide, obj) else {
+        section_header(focus, ui, Section::Fill);
+        ui.label(
+            RichText::new(tl!("Select one object to style it."))
+                .color(coursecraft_render::palette(ui.ctx()).text_secondary),
+        );
+        return;
+    };
+    let state = editor
+        .ui
+        .editing_state
+        .as_ref()
+        .filter(|s| s.slide_id == editor.selection.slide && s.object_id == obj.id)
+        .and_then(|s| obj.states.iter().find(|st| st.name == s.state_name));
+    let state_ctx = state.map(|state| StateEditCtx {
+        slide_id: &slide.id,
+        object_id: &obj.id,
+        state_name: &state.name,
+        state,
+    });
+    let state_ctx_ref = state_ctx.as_ref();
+    let mut action_to_run: Option<(&'static str, Json)> = None;
+    match &obj.kind {
+        ObjectKind::Shape {
+            shape,
+            fill,
+            outline,
+            ..
+        } => {
+            section_header(focus, ui, Section::Fill);
+            shape_fill_rows(
+                ui,
+                props,
+                slide,
+                obj,
+                shape,
+                fill,
+                state_ctx_ref,
+                &lists.media_names,
+                actions_to_run,
+                &mut action_to_run,
+            );
+            inspector_separator(ui);
+            section_header(focus, ui, Section::Outline);
+            shape_outline_rows(
+                ui,
+                props,
+                slide,
+                obj,
+                shape,
+                fill,
+                outline,
+                state_ctx_ref,
+                actions_to_run,
+                &mut action_to_run,
+            );
+        }
+        _ => {
+            section_header(focus, ui, Section::Fill);
+            ui.label(
+                RichText::new(tl!(
+                    "Fill and outline are for shapes; the Format panel styles this object."
+                ))
+                .color(coursecraft_render::palette(ui.ctx()).text_secondary),
+            );
+        }
+    }
+    // Draws its own Effects heading.
+    show_effect_controls(
+        ui,
+        props,
+        &slide.id,
+        &obj.id,
+        state_ctx_ref,
+        obj.shadow.is_some(),
+        obj.glow.is_some(),
+        effects_hidden_reason(obj, state_ctx_ref),
+        actions_to_run,
+    );
+    if let Some(action) = action_to_run {
+        actions_to_run.push(action);
+    }
+}
+
+/// A shape's Fill rows: the fill on or off, its colour, and the fill style
+/// (gradient, picture). Shared by the Format inspector and the Shape Style panel.
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+pub(super) fn shape_fill_rows(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    shape: &ShapeKind,
+    fill: &Color,
+    state_ctx_ref: Option<&StateEditCtx<'_>>,
+    media_names: &[String],
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+    action_to_run: &mut Option<(&'static str, Json)>,
+) {
+    let base_kind = serde_json::to_value(&obj.kind).unwrap_or(Json::Null);
+    let kind_with = |shape: ShapeKind, fill: &str| -> Json {
+        let mut kind = base_kind.clone();
+        kind["shape"] = serde_json::json!(shape);
+        kind["fill"] = serde_json::json!(fill);
+        kind
+    };
+    let eff_fill = state_ctx_ref
+        .and_then(|ctx| ctx.state.fill.as_ref())
+        .unwrap_or(fill);
+    let has_fill = eff_fill.0 != "#00000000";
+    let fill_overridden = state_ctx_ref.is_some_and(|ctx| ctx.state.fill.is_some());
+    inspector_row_state(
+        ui,
+        "Fill",
+        state_ctx_ref,
+        fill_overridden,
+        "Fill",
+        serde_json::json!({ "fill": null }),
+        actions_to_run,
+        |ui| {
+            let mut checked = has_fill;
+            if ui.checkbox(&mut checked, "").changed() {
+                let base_fill_style = match &obj.kind {
+                    ObjectKind::Shape { fill_style, .. } => fill_style.clone(),
+                    _ => None,
+                };
+                let state_name = state_ctx_ref.map(|ctx| ctx.state_name);
+                if !checked {
+                    let current_fill_style = if state_ctx_ref.is_some() {
+                        props.fill_style.clone()
+                    } else {
+                        base_fill_style
+                    };
+                    props.remember_fill(
+                        &slide.id,
+                        &obj.id,
+                        state_name,
+                        &eff_fill.0,
+                        current_fill_style,
+                    );
+                    props.shape_fill = "#00000000".to_owned();
+                    props.fill_style = None;
+                    if let Some(ctx) = state_ctx_ref {
+                        *action_to_run = Some(patch_state_action(
+                            ctx,
+                            serde_json::json!({
+                                "fill": "#00000000",
+                                "fill_style": null,
+                                "clear_fill_style": false,
+                            }),
+                        ));
+                    } else {
+                        let mut kind = kind_with(*shape, "#00000000");
+                        kind["fill_style"] = Json::Null;
+                        *action_to_run = Some((
+                            "object.update",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "kind": kind,
+                            }),
+                        ));
+                    }
+                } else {
+                    let (next_color, next_style) = props.restore_fill(
+                        &slide.id,
+                        &obj.id,
+                        state_name,
+                        &props.shape_fill,
+                        "#D0D7DE",
+                    );
+                    props.shape_fill = next_color.clone();
+                    props.fill_style = next_style.clone();
+                    if let Some(ctx) = state_ctx_ref {
+                        *action_to_run = Some(patch_state_action(
+                            ctx,
+                            serde_json::json!({
+                                "fill": next_color,
+                                "fill_style": fill_style_json(&next_style),
+                                "clear_fill_style": false,
+                            }),
+                        ));
+                    } else {
+                        let mut kind = kind_with(*shape, &next_color);
+                        kind["fill_style"] = fill_style_json(&next_style);
+                        *action_to_run = Some((
+                            "object.update",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "kind": kind,
+                            }),
+                        ));
+                    }
+                }
+            }
+            if has_fill {
+                let (cr, valid_color) =
+                    show_color_field(ui, "", &mut props.shape_fill, "prop_shape_fill");
+                props.color_rect = Some(cr.rect);
+                if is_committed(&cr, ui) && valid_color && props.shape_fill.trim() != eff_fill.0 {
+                    if let Some(ctx) = state_ctx_ref {
+                        *action_to_run = Some(patch_state_action(
+                            ctx,
+                            serde_json::json!({ "fill": props.shape_fill.trim() }),
+                        ));
+                    } else {
+                        *action_to_run = Some((
+                            "object.update",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "kind": kind_with(*shape, props.shape_fill.trim()),
+                            }),
+                        ));
+                    }
+                }
+            }
+        },
+    );
+
+    if has_fill {
+        let base_fill_style_some = matches!(
+            &obj.kind,
+            ObjectKind::Shape {
+                fill_style: Some(_),
+                ..
+            }
+        );
+        show_fill_style_editor(
+            ui,
+            props,
+            &eff_fill.0,
+            &slide.id,
+            &obj.id,
+            media_names,
+            state_ctx_ref,
+            base_fill_style_some,
+            actions_to_run,
+        );
+    }
+}
+
+/// A shape's Outline rows: on or off, colour, width, dash and corners. Shared
+/// by the Format inspector and the Shape Style panel.
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+pub(super) fn shape_outline_rows(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    shape: &ShapeKind,
+    fill: &Color,
+    outline: &Option<coursecraft_course::Outline>,
+    state_ctx_ref: Option<&StateEditCtx<'_>>,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+    action_to_run: &mut Option<(&'static str, Json)>,
+) {
+    let base_kind = serde_json::to_value(&obj.kind).unwrap_or(Json::Null);
+    let kind_with = |shape: ShapeKind, fill: &str| -> Json {
+        let mut kind = base_kind.clone();
+        kind["shape"] = serde_json::json!(shape);
+        kind["fill"] = serde_json::json!(fill);
+        kind
+    };
+    let shape_outline_overridden =
+        state_ctx_ref.is_some_and(|ctx| ctx.state.outline.is_some() || ctx.state.clear_outline);
+    let build_shape_outline = |props: &PropertiesState| {
+        outline_json(
+            &props.shape_outline_color,
+            props.shape_outline_width,
+            props.shape_outline_dash,
+            &props.shape_outline_dash_pattern,
+            props.shape_outline_join,
+        )
+    };
+    inspector_row_state(
+        ui,
+        "Outline",
+        state_ctx_ref,
+        shape_outline_overridden,
+        "Outline",
+        serde_json::json!({ "outline": null, "clear_outline": false }),
+        actions_to_run,
+        |ui| {
+            let mut has_outline = props.shape_outline_enabled;
+            if ui.checkbox(&mut has_outline, "").changed() {
+                props.shape_outline_enabled = has_outline;
+                if let Some(ctx) = state_ctx_ref {
+                    let patch = if has_outline {
+                        serde_json::json!({ "outline": build_shape_outline(props) })
+                    } else if outline.is_some() {
+                        serde_json::json!({ "clear_outline": true })
+                    } else {
+                        serde_json::json!({ "outline": null, "clear_outline": false })
+                    };
+                    *action_to_run = Some(patch_state_action(ctx, patch));
+                } else {
+                    let out_json = if has_outline {
+                        build_shape_outline(props)
+                    } else {
+                        Json::Null
+                    };
+                    let mut kind = kind_with(*shape, &fill.0);
+                    kind["outline"] = out_json;
+                    *action_to_run = Some((
+                        "object.update",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "kind": kind,
+                        }),
+                    ));
+                }
+            }
+        },
+    );
+
+    if props.shape_outline_enabled {
+        inspector_row(ui, "Colour", |ui| {
+            let (cr, valid_color) = show_color_field(
+                ui,
+                "",
+                &mut props.shape_outline_color,
+                "prop_shape_outline_color",
+            );
+            props.color_rect = Some(cr.rect);
+            if is_committed(&cr, ui) && valid_color {
+                if let Some(ctx) = state_ctx_ref {
+                    *action_to_run = Some(patch_state_action(
+                        ctx,
+                        serde_json::json!({ "outline": build_shape_outline(props) }),
+                    ));
+                } else {
+                    let mut kind = kind_with(*shape, &fill.0);
+                    kind["outline"] = build_shape_outline(props);
+                    *action_to_run = Some((
+                        "object.update",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "kind": kind,
+                        }),
+                    ));
+                }
+            }
+        });
+
+        inspector_row(ui, "Width", |ui| {
+            let rem_w = ui.available_width().max(30.0);
+            let r = add_drag_left(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                DragValue::new(&mut props.shape_outline_width)
+                    .speed(0.25)
+                    .range(0.0..=50.0)
+                    .suffix(" px"),
+            );
+            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if (r.drag_stopped() || r.lost_focus() || enter)
+                && props.shape_outline_width.is_finite()
+                && (0.0..=50.0).contains(&props.shape_outline_width)
+            {
+                if let Some(ctx) = state_ctx_ref {
+                    *action_to_run = Some(patch_state_action(
+                        ctx,
+                        serde_json::json!({ "outline": build_shape_outline(props) }),
+                    ));
+                } else {
+                    let mut kind = kind_with(*shape, &fill.0);
+                    kind["outline"] = build_shape_outline(props);
+                    *action_to_run = Some((
+                        "object.update",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "kind": kind,
+                        }),
+                    ));
+                }
+            }
+        });
+
+        if show_dash_controls(
+            ui,
+            "prop_shape_outline",
+            &mut props.shape_outline_dash,
+            &mut props.shape_outline_dash_pattern,
+            &mut props.shape_outline_dash_length,
+            &mut props.shape_outline_gap,
+        ) {
+            if let Some(ctx) = state_ctx_ref {
+                *action_to_run = Some(patch_state_action(
+                    ctx,
+                    serde_json::json!({ "outline": build_shape_outline(props) }),
+                ));
+            } else {
+                let mut kind = kind_with(*shape, &fill.0);
+                kind["outline"] = build_shape_outline(props);
+                *action_to_run = Some((
+                    "object.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "kind": kind,
+                    }),
+                ));
+            }
+        }
+        if show_corners_control(ui, "prop_shape_outline", &mut props.shape_outline_join) {
+            if let Some(ctx) = state_ctx_ref {
+                *action_to_run = Some(patch_state_action(
+                    ctx,
+                    serde_json::json!({ "outline": build_shape_outline(props) }),
+                ));
+            } else {
+                *action_to_run = Some((
+                    "object.set_outline_join",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "object": obj.id,
+                        "join": props.shape_outline_join,
+                    }),
+                ));
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn sync_dash_fields(
+    outline: &coursecraft_course::Outline,
+    dash: &mut coursecraft_course::DashStyle,
+    pattern: &mut Option<Vec<f32>>,
+    dash_len: &mut f32,
+    gap: &mut f32,
+) {
+    *dash = outline.dash;
+    *pattern = outline.dash_pattern.clone();
+    let effective = outline.effective_dash_pattern();
+    *dash_len = effective.first().copied().unwrap_or(3.0);
+    *gap = effective.get(1).copied().unwrap_or(2.0);
+}
+
+pub(super) fn outline_json(
+    color: &str,
+    width: f32,
+    dash: coursecraft_course::DashStyle,
+    dash_pattern: &Option<Vec<f32>>,
+    join: coursecraft_course::LineJoin,
+) -> Json {
+    let mut obj = match dash_pattern {
+        Some(pattern) => serde_json::json!({
+            "color": color.trim(),
+            "width": width,
+            "dash": dash,
+            "dash_pattern": pattern,
+        }),
+        None => serde_json::json!({
+            "color": color.trim(),
+            "width": width,
+            "dash": dash,
+        }),
+    };
+    if !join.is_default() {
+        obj["join"] = serde_json::json!(join);
+    }
+    obj
+}
+
+pub(super) fn show_corners_control(
+    ui: &mut Ui,
+    id_prefix: &str,
+    join: &mut coursecraft_course::LineJoin,
+) -> bool {
+    let mut changed = false;
+    inspector_row(ui, "Corners", |ui| {
+        let label = match *join {
+            coursecraft_course::LineJoin::Miter => "Sharp",
+            coursecraft_course::LineJoin::Round => "Round",
+            coursecraft_course::LineJoin::Bevel => "Bevel",
+        };
+        let rem_w = ui.available_width().max(30.0);
+        crate::widgets::styled_combo(ui, format!("{id_prefix}_corners"), rem_w)
+            .selected_text(label)
+            .show_ui(ui, |ui| {
+                for (choice, choice_label) in [
+                    (coursecraft_course::LineJoin::Miter, "Sharp"),
+                    (coursecraft_course::LineJoin::Round, "Round"),
+                    (coursecraft_course::LineJoin::Bevel, "Bevel"),
+                ] {
+                    if ui.selectable_value(join, choice, choice_label).clicked() {
+                        changed = true;
+                    }
+                }
+            });
+    });
+    changed
+}
+
+pub(super) fn show_dash_controls(
+    ui: &mut Ui,
+    id_prefix: &str,
+    dash: &mut coursecraft_course::DashStyle,
+    dash_pattern: &mut Option<Vec<f32>>,
+    dash_len: &mut f32,
+    gap: &mut f32,
+) -> bool {
+    let mut changed = false;
+    inspector_row(ui, "Dash", |ui| {
+        let label = match *dash {
+            coursecraft_course::DashStyle::Solid => "Solid",
+            coursecraft_course::DashStyle::Dash => "Dash",
+            coursecraft_course::DashStyle::Dot => "Dot",
+            coursecraft_course::DashStyle::DashDot => "Dash-dot",
+            coursecraft_course::DashStyle::Custom => "Custom",
+        };
+        let rem_w = ui.available_width().max(30.0);
+        crate::widgets::styled_combo(ui, format!("{id_prefix}_dash"), rem_w)
+            .selected_text(label)
+            .show_ui(ui, |ui| {
+                for (choice, choice_label) in [
+                    (coursecraft_course::DashStyle::Solid, "Solid"),
+                    (coursecraft_course::DashStyle::Dash, "Dash"),
+                    (coursecraft_course::DashStyle::Dot, "Dot"),
+                    (coursecraft_course::DashStyle::DashDot, "Dash-dot"),
+                    (coursecraft_course::DashStyle::Custom, "Custom"),
+                ] {
+                    if ui.selectable_value(dash, choice, choice_label).clicked() {
+                        if choice == coursecraft_course::DashStyle::Custom {
+                            if dash_pattern.is_none() {
+                                *dash_pattern = Some(vec![*dash_len, *gap]);
+                            }
+                        } else {
+                            *dash_pattern = None;
+                            let def = choice.default_pattern();
+                            if def.len() >= 2 {
+                                *dash_len = def[0];
+                                *gap = def[1];
+                            }
+                        }
+                        changed = true;
+                    }
+                }
+            });
+    });
+
+    if *dash != coursecraft_course::DashStyle::Solid {
+        let mut spacing_committed = false;
+        for (label, value) in [("Dash length", &mut *dash_len), ("Gap", &mut *gap)] {
+            inspector_row(ui, label, |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let r = add_drag_left(
+                    ui,
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    DragValue::new(value)
+                        .speed(0.1)
+                        .range(0.2..=50.0)
+                        .suffix("×"),
+                );
+                let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if (r.drag_stopped() || r.lost_focus() || enter)
+                    && value.is_finite()
+                    && (0.2..=50.0).contains(value)
+                {
+                    spacing_committed = true;
+                }
+            });
+        }
+        if spacing_committed {
+            let d = dash_len.clamp(0.2, 50.0);
+            let g = gap.clamp(0.2, 50.0);
+            *dash_pattern = if *dash == coursecraft_course::DashStyle::DashDot {
+                let dot = dash_pattern
+                    .as_ref()
+                    .and_then(|p| p.get(2).copied())
+                    .unwrap_or(1.0);
+                Some(vec![d, g, dot, g])
+            } else {
+                Some(vec![d, g])
+            };
+            changed = true;
+        }
+    }
+    changed
+}
+
+fn line_end_label(end: coursecraft_course::LineEnd) -> &'static str {
+    match end {
+        coursecraft_course::LineEnd::None => "None",
+        coursecraft_course::LineEnd::Arrow => "Arrow",
+        coursecraft_course::LineEnd::OpenArrow => "Open arrow",
+        coursecraft_course::LineEnd::Dot => "Dot",
+        coursecraft_course::LineEnd::Diamond => "Diamond",
+    }
+}
+
+pub(super) fn show_line_end_combo(ui: &mut Ui, id: &str, value: &mut coursecraft_course::LineEnd) {
+    let rem_w = ui.available_width().max(30.0);
+    crate::widgets::styled_combo(ui, id, rem_w)
+        .selected_text(line_end_label(*value))
+        .show_ui(ui, |ui| {
+            for end in [
+                coursecraft_course::LineEnd::None,
+                coursecraft_course::LineEnd::Arrow,
+                coursecraft_course::LineEnd::OpenArrow,
+                coursecraft_course::LineEnd::Dot,
+                coursecraft_course::LineEnd::Diamond,
+            ] {
+                ui.selectable_value(value, end, line_end_label(end));
+            }
+        });
+}
