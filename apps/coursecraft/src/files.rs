@@ -2,7 +2,7 @@
 
 use coursecraft_course::{Course, media_references};
 use coursecraft_engine::Session;
-use coursecraft_format::{FolderRecord, is_safe_relative_path, open_project_from};
+use coursecraft_format::{FolderRecord, is_safe_relative_path};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -542,9 +542,12 @@ pub fn open_from(path: &Path) -> Result<LoadedCourse, String> {
         let media = read_sibling_media(path, &course)?;
         Ok((course, media))
     } else {
-        let file = std::fs::File::open(path).map_err(|e| format!("Failed to read file: {e}"))?;
-        let reader = std::io::BufReader::with_capacity(256 * 1024, file);
-        let proj = open_project_from(reader).map_err(|e| damaged(e.to_string()))?;
+        let proj = coursecraft_format::open_ccraft_file(path).map_err(|e| match e {
+            coursecraft_format::FormatError::Zip(msg) if !path.exists() => {
+                format!("Failed to read file: {msg}")
+            }
+            other => damaged(other.to_string()),
+        })?;
         Ok((proj.course, proj.media))
     }
 }
@@ -582,13 +585,12 @@ fn read_sibling_media(path: &Path, course: &Course) -> Result<Vec<MediaItem>, St
     let mut media: Vec<MediaItem> = files
         .into_iter()
         .filter_map(|src| {
-            let file = media_dir.join(&src).canonicalize().ok()?;
-            // Don't follow links outside the media folder or read special files.
-            if !file.starts_with(&media_dir) || !file.is_file() {
-                return None;
-            }
-            let bytes = std::fs::read(file).ok()?;
-            Some((src, bytes))
+            coursecraft_format::read_contained_media(
+                &media_dir,
+                &src,
+                coursecraft_format::MAX_ENTRY_BYTES,
+            )
+            .map(|bytes| (src, bytes))
         })
         .collect();
     for folder in folders {
