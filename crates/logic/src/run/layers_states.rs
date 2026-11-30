@@ -1,0 +1,274 @@
+use std::collections::BTreeMap;
+
+use coursecraft_course::{Event, RevisitMode, Slide};
+
+use super::{Queue, warn};
+use crate::{Clock, Effect, Player};
+
+pub(super) fn seed_slide_states(slide: &Slide, states: &mut BTreeMap<String, String>) {
+    for obj in slide
+        .objects
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.objects.iter()))
+    {
+        states.insert(obj.id.clone(), obj.initial_state.clone());
+    }
+    for group in slide
+        .groups
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.groups.iter()))
+        .filter(|g| g.interactive)
+    {
+        states.insert(group.id.clone(), group.initial_state.clone());
+    }
+}
+
+impl<'c> Player<'c> {
+    /// Save one layer's clock so `revisit: resume` can continue from it.
+    pub(super) fn save_layer_clock(&mut self, id: &str) {
+        let Some(slide) = self.slide() else { return };
+        let slide_id = slide.id.clone();
+        let Some(clock) = self.st.layer_clocks.get(id).copied() else {
+            return;
+        };
+        self.st
+            .saved_slides
+            .entry(slide_id)
+            .or_default()
+            .layer_clocks
+            .insert(id.to_owned(), clock);
+    }
+
+    fn reset_layer_states(&mut self, layer_id: &str) {
+        let Some(slide) = self.slide() else { return };
+        let Some(layer) = slide.layer(layer_id) else {
+            return;
+        };
+        let initial: Vec<(String, String)> = layer
+            .objects
+            .iter()
+            .map(|obj| (obj.id.clone(), obj.initial_state.clone()))
+            .chain(
+                layer
+                    .groups
+                    .iter()
+                    .filter(|g| g.interactive)
+                    .map(|g| (g.id.clone(), g.initial_state.clone())),
+            )
+            .collect();
+        let states = self.st.object_states.entry(slide.id.clone()).or_default();
+        for (id, state) in initial {
+            states.insert(id, state);
+        }
+    }
+
+    pub(super) fn show_layer(&mut self, id: &str, q: &mut Queue, out: &mut Vec<Effect>) {
+        let Some(layer) = self.layer(id) else {
+            warn(out, format!("layer {id:?} is not on this slide"));
+            return;
+        };
+        if self.st.visible_layers.iter().any(|l| l == id) {
+            return;
+        }
+        let saved_clock = self
+            .slide()
+            .and_then(|slide| self.st.saved_slides.get(&slide.id))
+            .and_then(|saved| saved.layer_clocks.get(id))
+            .copied();
+        let was_base_paused = self.base_timeline_is_paused();
+        if layer.hide_other_layers {
+            for other in std::mem::take(&mut self.st.visible_layers) {
+                self.save_layer_clock(&other);
+                self.st.layer_clocks.remove(&other);
+                self.stop_layer_media(&other, out);
+                out.push(Effect::LayerHidden {
+                    layer: other.clone(),
+                });
+                self.clear_try_again_if_needed(&other, out);
+            }
+            self.clear_stale_marker();
+        }
+        // `slide.layers` runs back to front, and visible layers stay in that
+        // authored order however they were shown. Insert this id in its place
+        // instead of appending it in show order.
+        let authored: Vec<String> = self
+            .slide()
+            .map(|slide| slide.layers.iter().map(|layer| layer.id.clone()).collect())
+            .unwrap_or_default();
+        let position = authored.iter().position(|layer| layer == id);
+        let at = position
+            .map(|position| {
+                self.st
+                    .visible_layers
+                    .iter()
+                    .filter(|other| {
+                        authored
+                            .iter()
+                            .position(|layer| layer == *other)
+                            .is_none_or(|index| index < position)
+                    })
+                    .count()
+            })
+            .unwrap_or(self.st.visible_layers.len());
+        let mut clock = Clock::default();
+        match layer.revisit {
+            RevisitMode::Auto => {}
+            RevisitMode::Reset => self.reset_layer_states(id),
+            RevisitMode::Resume => {
+                // A layer that hides itself at the end would otherwise come back
+                // already ended and never hide again, so it starts over instead.
+                if let Some(saved) = saved_clock
+                    && !(saved.ended && layer.hide_when_timeline_ends)
+                {
+                    clock = saved;
+                }
+            }
+        }
+        self.st.visible_layers.insert(at, id.to_owned());
+        self.st.layer_clocks.insert(id.to_owned(), clock);
+        self.clear_stale_marker();
+        self.seed_cues(layer.objects.iter());
+        out.push(Effect::LayerShown {
+            layer: id.to_owned(),
+        });
+        self.update_base_media_pause_state(was_base_paused, out);
+        // A resumed clock past 0 must not replay start cues or autoplay that
+        // are behind the learner. Ticking on crosses later cues normally.
+        if clock.ms == 0 {
+            self.autoplay(&layer.objects, 0, layer.duration_ms, out);
+            self.push(
+                q,
+                Event::TimelineStarts {
+                    layer: Some(id.to_owned()),
+                },
+            );
+        }
+    }
+
+    pub(super) fn hide_layer(&mut self, id: &str, out: &mut Vec<Effect>) {
+        let before = self.st.visible_layers.len();
+        let was_base_paused = self.base_timeline_is_paused();
+        self.st.visible_layers.retain(|l| l != id);
+        if self.st.visible_layers.len() != before {
+            self.save_layer_clock(id);
+            self.st.layer_clocks.remove(id);
+            self.stop_layer_media(id, out);
+            self.clear_stale_marker();
+            out.push(Effect::LayerHidden {
+                layer: id.to_owned(),
+            });
+            self.update_base_media_pause_state(was_base_paused, out);
+            self.clear_try_again_if_needed(id, out);
+        }
+    }
+
+    pub(super) fn clear_try_again_if_needed(&mut self, id: &str, out: &mut Vec<Effect>) {
+        if let Some(slide) = self.slide()
+            && !self.question_locked_on_slide(slide)
+            && slide
+                .question
+                .as_ref()
+                .and_then(|q| q.try_again_layer.as_deref())
+                == Some(id)
+        {
+            self.st.selected.clear();
+            self.st.text_entry.clear();
+            self.st.matches.clear();
+            self.st.hotspot_markers.clear();
+            for item in self.st.drops.keys() {
+                self.st.object_offsets.remove(item);
+            }
+            self.st.drops.clear();
+            // Drag items leave their drop states with their targets.
+            let slide_id = slide.id.clone();
+            if let Some(states) = self.st.object_states.get_mut(&slide_id) {
+                let mut reset: Vec<String> = states
+                    .iter()
+                    .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
+                    .map(|(o, _)| o.clone())
+                    .collect();
+                reset.sort();
+                for object in reset {
+                    states.insert(object.clone(), "normal".to_owned());
+                    out.push(Effect::StateChanged {
+                        object,
+                        state: "normal".to_owned(),
+                    });
+                }
+            }
+        }
+    }
+
+    /// Silently clear `marker_open` if the open marker is no longer live or is
+    /// disabled, so Escape is never captured by an invisible or disabled marker.
+    pub(super) fn clear_stale_marker(&mut self) {
+        if let Some(open) = self.st.marker_open.clone()
+            && (!self.object_is_live(&open) || self.object_state(&open) == Some("disabled"))
+        {
+            self.st.marker_open = None;
+        }
+    }
+
+    pub(super) fn set_state(
+        &mut self,
+        object: &str,
+        state: &str,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) {
+        let Some(slide) = self.slide() else { return };
+        if let Some((group, _)) = slide
+            .interactive_group(object)
+            .or_else(|| slide.interactive_group_of_object(object))
+        {
+            if !slide.group_has_state(&group.id, state) {
+                warn(out, format!("group {:?} has no state {state:?}", group.id));
+                return;
+            }
+            let group_id = group.id.clone();
+            let states = self.st.object_states.entry(slide.id.clone()).or_default();
+            if states.get(&group_id).map(String::as_str) == Some(state) {
+                return;
+            }
+            states.insert(group_id.clone(), state.to_owned());
+            self.clear_stale_marker();
+            out.push(Effect::StateChanged {
+                object: group_id.clone(),
+                state: state.to_owned(),
+            });
+            self.push(
+                q,
+                Event::StateChanges {
+                    object: group_id,
+                    to: Some(state.to_owned()),
+                },
+            );
+            return;
+        }
+        let Some((obj, _)) = slide.object(object) else {
+            warn(out, format!("object {object:?} is not on this slide"));
+            return;
+        };
+        if !obj.has_state(state) {
+            warn(out, format!("object {object:?} has no state {state:?}"));
+            return;
+        }
+        let states = self.st.object_states.entry(slide.id.clone()).or_default();
+        if states.get(object).map(String::as_str) == Some(state) {
+            return;
+        }
+        states.insert(object.to_owned(), state.to_owned());
+        self.clear_stale_marker();
+        out.push(Effect::StateChanged {
+            object: object.to_owned(),
+            state: state.to_owned(),
+        });
+        self.push(
+            q,
+            Event::StateChanges {
+                object: object.to_owned(),
+                to: Some(state.to_owned()),
+            },
+        );
+    }
+}

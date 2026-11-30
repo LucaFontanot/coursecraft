@@ -1,0 +1,1058 @@
+use coursecraft_course::{CompletionStatus, Event, QuestionKind, Scoring, Slide};
+
+use super::{Queue, warn};
+use crate::{Answer, Effect, LearnerResponse, Player};
+
+impl<'c> Player<'c> {
+    pub(super) fn question_locked_on_slide(&self, slide: &Slide) -> bool {
+        self.question_locked_on(slide)
+    }
+
+    pub(super) fn select_choice(&mut self, choice: &str, q: &mut Queue, out: &mut Vec<Effect>) {
+        let Some(slide) = self.slide() else { return };
+        let Some(question) = &slide.question else {
+            warn(out, "this slide has no question");
+            return;
+        };
+        if !self.question_on_screen(question) {
+            warn(out, "the question's choices are not on screen yet");
+            return;
+        }
+        if !is_choice_kind(question.kind) {
+            warn(out, "select_choice does not apply to this question");
+            return;
+        }
+        if !question.choices.iter().any(|c| c.id == choice) {
+            warn(out, format!("choice {choice:?} does not exist"));
+            return;
+        }
+        if self.question_locked_on_slide(slide) {
+            warn(out, "this question is already answered");
+            return;
+        }
+        if question.kind == QuestionKind::MultipleResponse {
+            let selected = if self.st.selected.remove(choice) {
+                false
+            } else {
+                self.st.selected.insert(choice.to_owned());
+                true
+            };
+            out.push(Effect::ChoiceSelected {
+                choice: choice.to_owned(),
+                selected,
+            });
+            if selected {
+                self.push(
+                    q,
+                    Event::ChoiceSelected {
+                        choice: Some(choice.to_owned()),
+                    },
+                );
+            }
+            return;
+        }
+        for prev in std::mem::take(&mut self.st.selected) {
+            if prev != choice {
+                out.push(Effect::ChoiceSelected {
+                    choice: prev,
+                    selected: false,
+                });
+            }
+        }
+        self.st.selected.insert(choice.to_owned());
+        out.push(Effect::ChoiceSelected {
+            choice: choice.to_owned(),
+            selected: true,
+        });
+        self.push(
+            q,
+            Event::ChoiceSelected {
+                choice: Some(choice.to_owned()),
+            },
+        );
+    }
+
+    /// Whether the question's answer rows are inside their timing window on the
+    /// base timeline, so the learner can see and pick them.
+    fn question_on_screen(&self, question: &coursecraft_course::Question) -> bool {
+        let at = self.st.base.ms;
+        at >= question.timing.start_ms && question.timing.end_ms.is_none_or(|end| at < end)
+    }
+
+    pub(super) fn text_entered(&mut self, text: &str, out: &mut Vec<Effect>) {
+        let Some(slide) = self.slide() else { return };
+        let Some(question) = &slide.question else {
+            warn(out, "this slide has no question");
+            return;
+        };
+        if question.kind != QuestionKind::FillIn
+            && question.kind != QuestionKind::ShortAnswer
+            && question.kind != QuestionKind::Essay
+        {
+            warn(out, "text_entered does not apply to this question");
+            return;
+        }
+        if self.question_locked_on_slide(slide) {
+            warn(out, "this question is already answered");
+            return;
+        }
+        let cap = if question.kind == QuestionKind::ShortAnswer {
+            SHORT_ANSWER_CAP
+        } else {
+            TEXT_CAP
+        };
+        let text = cap_chars(text, cap);
+        self.st.text_entry = text.clone();
+        out.push(Effect::TextEntryChanged { text });
+    }
+
+    pub(super) fn sequence_moved(&mut self, choice: &str, to: usize, out: &mut Vec<Effect>) {
+        let Some(slide) = self.slide() else { return };
+        let Some(question) = &slide.question else {
+            warn(out, "this slide has no question");
+            return;
+        };
+        if question.kind != QuestionKind::Sequence {
+            warn(out, "sequence_moved does not apply to this question");
+            return;
+        }
+        if !self.st.sequence.iter().any(|id| id == choice) {
+            warn(out, format!("choice {choice:?} does not exist"));
+            return;
+        }
+        if self.question_locked_on_slide(slide) {
+            warn(out, "this question is already answered");
+            return;
+        }
+        move_item(&mut self.st.sequence, choice, to);
+        out.push(Effect::SequenceChanged {
+            order: self.st.sequence.clone(),
+        });
+    }
+
+    pub(super) fn match_selected(
+        &mut self,
+        left: &str,
+        right: Option<&str>,
+        out: &mut Vec<Effect>,
+    ) {
+        let Some(slide) = self.slide() else { return };
+        let Some(question) = &slide.question else {
+            warn(out, "this slide has no question");
+            return;
+        };
+        if question.kind != QuestionKind::Matching {
+            warn(out, "match_selected does not apply to this question");
+            return;
+        }
+        if !question.pairs.iter().any(|p| p.id == left) {
+            warn(out, format!("pair {left:?} does not exist"));
+            return;
+        }
+        if let Some(right_id) = right
+            && !question.pairs.iter().any(|p| p.id == right_id)
+        {
+            warn(out, format!("pair {right_id:?} does not exist"));
+            return;
+        }
+        if self.question_locked_on_slide(slide) {
+            warn(out, "this question is already answered");
+            return;
+        }
+        match right {
+            Some(right_id) => {
+                self.st.matches.insert(left.to_owned(), right_id.to_owned());
+            }
+            None => {
+                self.st.matches.remove(left);
+            }
+        }
+        out.push(Effect::MatchChanged {
+            left: left.to_owned(),
+            right: right.map(str::to_owned),
+        });
+    }
+
+    pub(super) fn hotspot_clicked(&mut self, x: f32, y: f32, out: &mut Vec<Effect>) {
+        let Some(slide) = self.slide() else { return };
+        let Some(question) = &slide.question else {
+            warn(out, "this slide has no question");
+            return;
+        };
+        if question.kind != QuestionKind::Hotspot {
+            warn(out, "hotspot_clicked does not apply to this question");
+            return;
+        }
+        if self.question_locked_on_slide(slide) {
+            warn(out, "this question is already answered");
+            return;
+        }
+        if !(1..=10).contains(&question.markers) {
+            warn(out, "markers must be 1 to 10");
+            return;
+        }
+        if !x.is_finite() || !y.is_finite() {
+            warn(out, "hotspot coordinates must be finite");
+            return;
+        }
+        let Some(image_id) = question.hotspot_image.clone() else {
+            warn(out, "hotspot image is not set");
+            return;
+        };
+        let Some((object, layer)) = slide.object(&image_id) else {
+            warn(out, "hotspot image is not on this slide");
+            return;
+        };
+        if layer.is_some() {
+            warn(out, "hotspot image is not a base-layer object");
+            return;
+        }
+        let Some(sample) = self.sample_object(&image_id) else {
+            warn(out, "hotspot image is not on screen");
+            return;
+        };
+        if !point_in_sampled_frame(object.frame, sample.offset, sample.scale, x, y) {
+            warn(out, "click is outside the hotspot image");
+            return;
+        }
+        let limit = question.markers as usize;
+        if limit == 1 {
+            self.st.hotspot_markers.clear();
+        } else if self.st.hotspot_markers.len() >= limit {
+            self.st.hotspot_markers.remove(0);
+        }
+        self.st.hotspot_markers.push((x, y));
+        out.push(Effect::HotspotMarked {
+            markers: self.st.hotspot_markers.clone(),
+        });
+    }
+
+    pub(super) fn seed_sequence(&mut self, slide: &Slide) {
+        let Some(question) = &slide.question else {
+            return;
+        };
+        if question.kind != QuestionKind::Sequence {
+            return;
+        }
+        let ids: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+        let attempt = self
+            .st
+            .answers
+            .get(&slide.id)
+            .map(|a| a.attempts)
+            .unwrap_or(0);
+        self.st.sequence = sequence_order(&ids, seed_for(&slide.id, attempt));
+    }
+
+    pub(super) fn grade(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
+        let Some(slide) = self.slide() else { return };
+        let Some(question) = &slide.question else {
+            warn(out, "submit_question on a slide without a question");
+            return;
+        };
+        if self.question_locked_on_slide(slide) {
+            warn(out, "this question is already answered");
+            return;
+        }
+        let verdict = if question.kind == QuestionKind::Freeform {
+            GradeCheck::Graded(
+                question
+                    .correct_when
+                    .as_ref()
+                    .is_some_and(|condition| self.eval(condition, 0)),
+            )
+        } else {
+            grade_answer(
+                question,
+                &self.st.selected,
+                &self.st.text_entry,
+                &self.st.sequence,
+                &self.st.matches,
+                &self.st.hotspot_markers,
+                &self.st.drops,
+            )
+        };
+        let correct = match verdict {
+            GradeCheck::Required => {
+                out.push(Effect::AnswerRequired);
+                return;
+            }
+            GradeCheck::Graded(correct) => correct,
+        };
+        // Capture the submitted answer before any shuffle or reset. The effect
+        // stream is unchanged; hosts read it from the player state.
+        self.st.last_response = Some(learner_response(
+            question,
+            correct,
+            &self.st.selected,
+            &self.st.text_entry,
+            &self.st.sequence,
+            &self.st.matches,
+            &self.st.hotspot_markers,
+            &self.st.drops,
+        ));
+        let kind = question.kind;
+        let limit = question.attempts;
+        let choice_ids: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+        let slide_id = slide.id.clone();
+        let prev = self.st.answers.get(&slide_id).map_or(0, |a| a.attempts);
+        let attempts = prev.saturating_add(1);
+        let still_open = !correct && (limit == 0 || attempts < limit);
+        let feedback = choice_feedback(question, &self.st.selected).or_else(|| {
+            if correct {
+                question.correct_layer.clone()
+            } else if still_open && question.try_again_layer.is_some() {
+                question.try_again_layer.clone()
+            } else {
+                question.incorrect_layer.clone()
+            }
+        });
+        let points = awarded_points(
+            question,
+            correct,
+            &self.st.selected,
+            &self.st.sequence,
+            &self.st.matches,
+            &self.st.hotspot_markers,
+            &self.st.drops,
+        );
+        self.st.answers.insert(
+            slide_id.clone(),
+            Answer {
+                correct,
+                attempts,
+                points,
+            },
+        );
+        // Snapshot the submitted answer state for answer review, before any
+        // sequence reshuffle below. Re-grading replaces the snapshot.
+        self.st.review_answers.insert(
+            slide_id.clone(),
+            crate::AnswerSnapshot {
+                selected: self.st.selected.clone(),
+                text_entry: self.st.text_entry.clone(),
+                sequence: self.st.sequence.clone(),
+                matches: self.st.matches.clone(),
+                hotspot_markers: self.st.hotspot_markers.clone(),
+                drops: self.st.drops.clone(),
+                drop_offsets: self
+                    .st
+                    .drops
+                    .keys()
+                    .filter_map(|item| {
+                        self.st
+                            .object_offsets
+                            .get(item)
+                            .map(|offset| (item.clone(), *offset))
+                    })
+                    .collect(),
+            },
+        );
+        let attempts_left = (limit != 0).then(|| limit.saturating_sub(attempts));
+        out.push(Effect::QuestionAnswered {
+            slide: slide_id.clone(),
+            correct,
+            points,
+            attempts_left,
+        });
+        if kind == QuestionKind::Sequence && still_open {
+            self.st.sequence = sequence_order(&choice_ids, seed_for(&slide_id, attempts));
+        }
+        if kind == QuestionKind::DragDrop && question.drop_states_on_submit {
+            let placed: Vec<(String, bool)> = question
+                .drag_items
+                .iter()
+                .filter_map(|d| {
+                    self.st
+                        .drops
+                        .get(&d.item)
+                        .map(|t| (d.item.clone(), *t == d.target))
+                })
+                .collect();
+            for (item, on_own) in placed {
+                self.set_drop_state(&item, Some(on_own), q, out);
+            }
+        }
+        if let Some(layer) = feedback {
+            self.show_layer(&layer, q, out);
+        }
+    }
+
+    pub(super) fn results(&mut self, out: &mut Vec<Effect>) {
+        self.st.quiz_attempts = self.st.quiz_attempts.saturating_add(1);
+        let (raw, max) = self.score_points_and_max();
+        // No questions at all counts as 100%.
+        let percent = raw
+            .saturating_mul(100)
+            .checked_div(max)
+            .map_or(100, |p| p.min(100));
+        let percent = u8::try_from(percent).unwrap_or(100);
+        let status = match self.course.quiz {
+            Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
+            Some(_) => CompletionStatus::Failed,
+            None => CompletionStatus::Completed,
+        };
+        let clamp = |v: u64| u32::try_from(v).unwrap_or(u32::MAX);
+        out.push(Effect::Score {
+            raw: clamp(raw),
+            max: clamp(max),
+            percent,
+            status,
+        });
+        out.push(Effect::Completion { status });
+    }
+
+    /// Whether `slide` holds a question the quiz covers: any question but a practice
+    /// one, or any question at all when every question is practice (`quiz` is
+    /// [`Self::has_quiz_questions`]). Practice questions stay out of retry and review.
+    fn in_quiz(slide: &Slide, quiz: bool) -> bool {
+        slide
+            .question
+            .as_ref()
+            .is_some_and(|q| !quiz || !q.practice)
+    }
+
+    /// Whether the course has a question that is not practice, in a scene or a bank.
+    fn has_quiz_questions(&self) -> bool {
+        self.course
+            .slides()
+            .chain(self.course.banks.iter().flat_map(|b| b.slides.iter()))
+            .any(|s| s.question.as_ref().is_some_and(|q| !q.practice))
+    }
+
+    /// First play-order slide with a quiz question that has been answered.
+    fn first_answered_question(&self) -> Option<usize> {
+        let graded = self.has_quiz_questions();
+        self.slides
+            .iter()
+            .position(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
+    }
+
+    pub(super) fn retry_quiz(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
+        // Check first: with no question anywhere, warn and do nothing (or hit preview boundary).
+        if !self.slides.iter().any(|s| s.question.is_some()) {
+            if self.preview_subset.is_some() {
+                self.preview_boundary_hit = true;
+            } else {
+                warn(out, "retry_quiz on a course without any question");
+            }
+            return;
+        }
+        self.close_lightbox(false, out);
+        let graded = self.has_quiz_questions();
+        let course = self.course;
+        // Answers to questions outside the quiz (practice) are kept.
+        let keep = |id: &String| {
+            course
+                .play_slide(id)
+                .is_some_and(|s| s.question.is_some() && !Self::in_quiz(s, graded))
+        };
+        let was_reviewing = self.st.reviewing_from.is_some();
+        self.st.reviewing_from = None;
+        self.st.answers.retain(|id, _| keep(id));
+        self.st.review_answers.retain(|id, _| keep(id));
+        self.st.selected.clear();
+        self.st.text_entry.clear();
+        self.st.sequence.clear();
+        self.st.matches.clear();
+        self.st.hotspot_markers.clear();
+        self.st.drops.clear();
+        self.st.last_response = None;
+        // Run leave steps before clearing `saved_slides` or replacing `self.slides`
+        // so `self.st.slide` still indexes the current play order and the current slide's
+        // state is saved before question slides are forgotten.
+        if self.entered {
+            self.note_timeline_completed();
+            self.save_current_slide();
+        }
+        let prev_id = (self.entered || self.st.started)
+            .then(|| self.slides.get(self.st.slide).map(|s| s.id.clone()))
+            .flatten();
+        self.entered = false;
+        // Saved slide state for question slides is forgotten.
+        let question_ids: Vec<String> = self
+            .slides
+            .iter()
+            .filter(|s| Self::in_quiz(s, graded))
+            .map(|s| s.id.clone())
+            .collect();
+        for id in &question_ids {
+            self.st.saved_slides.remove(id);
+        }
+        if !self.course.banks.is_empty() {
+            let new_seed = seed_for(&self.st.draw_seed.to_string(), self.st.quiz_attempts) as u32;
+            self.st.draw_seed = new_seed;
+            let mut new_slides = crate::draw::play_order(self.course, new_seed);
+            if let Some(ref subset) = self.preview_subset {
+                new_slides.retain(|s| subset.iter().any(|id| id == &s.id));
+            }
+            if !new_slides.is_empty() {
+                self.slides = new_slides;
+            }
+        }
+        if was_reviewing {
+            out.push(Effect::ReviewChanged { reviewing: false });
+        }
+        if let Some(idx) = self.slides.iter().position(|s| Self::in_quiz(s, graded)) {
+            if let Some(prev) = prev_id {
+                if self.slides.get(idx).is_some_and(|next| next.id != prev) {
+                    if self.st.visit_history.len() >= 50 {
+                        self.st.visit_history.remove(0);
+                    }
+                    self.st.visit_history.push(prev);
+                }
+                self.enter_slide_inner(idx, false, q, out);
+            } else {
+                self.enter_slide(idx, q, out);
+            }
+        } else if self.preview_subset.is_some() {
+            self.preview_boundary_hit = true;
+        } else {
+            warn(out, "retry_quiz on a course without any question");
+        }
+    }
+
+    pub(super) fn review_quiz(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
+        if self.st.reviewing_from.is_some() {
+            warn(out, "already reviewing answers");
+            return;
+        }
+        let Some(idx) = self.first_answered_question() else {
+            if self.preview_subset.is_some() {
+                self.preview_boundary_hit = true;
+            } else {
+                warn(out, "review_quiz with nothing answered");
+            }
+            return;
+        };
+        self.close_lightbox(false, out);
+        let Some(current) = self.slide() else {
+            warn(out, "review_quiz with no slide showing");
+            return;
+        };
+        self.st.reviewing_from = Some(current.id.clone());
+        self.enter_slide(idx, q, out);
+        out.push(Effect::ReviewChanged { reviewing: true });
+    }
+
+    pub(super) fn exit_review(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
+        let Some(from) = self.st.reviewing_from.take() else {
+            warn(out, "exit_review while not reviewing");
+            return;
+        };
+        self.close_lightbox(false, out);
+        let idx = self.slide_position(&from);
+        out.push(Effect::ReviewChanged { reviewing: false });
+        match idx {
+            Some(idx) => self.enter_slide(idx, q, out),
+            None if self.preview_subset.is_some() => {
+                self.preview_boundary_hit = true;
+            }
+            None => warn(out, format!("review return slide {from:?} does not exist")),
+        }
+    }
+
+    /// Player Next/Previous while reviewing. Returns true when handled.
+    pub(super) fn review_nav(
+        &mut self,
+        forward: bool,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) -> bool {
+        if self.st.reviewing_from.is_none() {
+            return false;
+        }
+        let cur = self.st.slide;
+        let graded = self.has_quiz_questions();
+        let reviewed = |i: usize| {
+            self.slides
+                .get(i)
+                .is_some_and(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
+        };
+        let target = if forward {
+            (cur.saturating_add(1)..self.slides.len()).find(|&i| reviewed(i))
+        } else {
+            (0..cur).rev().find(|&i| reviewed(i))
+        };
+        match target {
+            Some(idx) => {
+                self.enter_slide(idx, q, out);
+            }
+            None if forward => {
+                self.exit_review(q, out);
+            }
+            None if self.preview_subset.is_some() => {
+                self.preview_boundary_hit = true;
+            }
+            None => {}
+        }
+        true
+    }
+}
+
+const TEXT_CAP: usize = 2000;
+const SHORT_ANSWER_CAP: usize = 250;
+
+/// The layer the one selected choice shows when submitted (feedback by choice),
+/// for multiple choice and true/false.
+pub(super) fn choice_feedback(
+    question: &coursecraft_course::Question,
+    selected: &std::collections::BTreeSet<String>,
+) -> Option<String> {
+    if !matches!(
+        question.kind,
+        QuestionKind::MultipleChoice | QuestionKind::TrueFalse
+    ) || selected.len() != 1
+    {
+        return None;
+    }
+    let id = selected.iter().next()?;
+    question
+        .choices
+        .iter()
+        .find(|c| &c.id == id)
+        .and_then(|c| c.feedback_layer.clone())
+}
+
+fn is_choice_kind(kind: QuestionKind) -> bool {
+    matches!(
+        kind,
+        QuestionKind::MultipleChoice
+            | QuestionKind::MultipleResponse
+            | QuestionKind::TrueFalse
+            | QuestionKind::Likert
+    )
+}
+
+fn cap_chars(text: &str, max_chars: usize) -> String {
+    let mut out = String::new();
+    for (i, ch) in text.chars().enumerate() {
+        if i >= max_chars {
+            break;
+        }
+        out.push(ch);
+    }
+    out
+}
+
+/// FNV-1a 64 over the slide id's UTF-8 bytes followed by `attempt` as little-endian `u32`.
+pub(crate) fn seed_for(slide_id: &str, attempt: u32) -> u64 {
+    const OFFSET: u64 = 14_695_981_039_346_656_037;
+    const PRIME: u64 = 1_099_511_628_211;
+    let mut hash = OFFSET;
+    for b in slide_id.as_bytes() {
+        hash ^= u64::from(*b);
+        hash = hash.wrapping_mul(PRIME);
+    }
+    for b in attempt.to_le_bytes() {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(PRIME);
+    }
+    hash
+}
+
+struct SplitMix64(u64);
+
+impl SplitMix64 {
+    fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+}
+
+/// Fisher–Yates shuffle. `ids` stays in its original order; the result is a new vec.
+pub(crate) fn shuffled_ids(ids: &[String], seed: u64) -> Vec<String> {
+    let mut order = ids.to_vec();
+    let n = order.len();
+    if n < 2 {
+        return order;
+    }
+    let mut rng = SplitMix64(seed);
+    for i in (1..n).rev() {
+        let span = (i as u64).saturating_add(1);
+        let j = usize::try_from(rng.next_u64() % span.max(1)).unwrap_or(i);
+        if j < order.len() && i < order.len() {
+            order.swap(i, j);
+        }
+    }
+    order
+}
+
+/// Shuffled sequence order that is never the authored order when there are at least two items.
+pub(crate) fn sequence_order(ids: &[String], seed: u64) -> Vec<String> {
+    let mut order = shuffled_ids(ids, seed);
+    if order.len() >= 2
+        && order == ids
+        && let Some(first) = order.first().cloned()
+    {
+        order.remove(0);
+        order.push(first);
+    }
+    order
+}
+
+fn move_item(order: &mut Vec<String>, choice: &str, to: usize) {
+    let Some(from) = order.iter().position(|id| id == choice) else {
+        return;
+    };
+    let Some(id) = order.get(from).cloned() else {
+        return;
+    };
+    order.remove(from);
+    let dest = to.min(order.len());
+    order.insert(dest, id);
+}
+
+enum GradeCheck {
+    Required,
+    Graded(bool),
+}
+
+fn answers_equal(entry: &str, accepted: &str, case_sensitive: bool) -> bool {
+    if case_sensitive {
+        entry == accepted
+    } else {
+        entry.to_lowercase() == accepted.to_lowercase()
+    }
+}
+
+fn point_in_sampled_frame(
+    frame: coursecraft_course::Rect,
+    offset: (f32, f32),
+    scale: (f32, f32),
+    x: f32,
+    y: f32,
+) -> bool {
+    if !x.is_finite()
+        || !y.is_finite()
+        || !frame.x.is_finite()
+        || !frame.y.is_finite()
+        || !frame.w.is_finite()
+        || !frame.h.is_finite()
+        || !offset.0.is_finite()
+        || !offset.1.is_finite()
+        || !scale.0.is_finite()
+        || !scale.1.is_finite()
+        || frame.w < 0.0
+        || frame.h < 0.0
+        || scale.0 < 0.0
+        || scale.1 < 0.0
+    {
+        return false;
+    }
+    let cx = frame.x + offset.0 + frame.w * 0.5;
+    let cy = frame.y + offset.1 + frame.h * 0.5;
+    let hw = (frame.w * scale.0 * 0.5).abs();
+    let hh = (frame.h * scale.1 * 0.5).abs();
+    x >= cx - hw && x <= cx + hw && y >= cy - hh && y <= cy + hh
+}
+
+fn point_in_region(region: &coursecraft_course::HotspotRegion, px: f32, py: f32) -> bool {
+    if !px.is_finite()
+        || !py.is_finite()
+        || !region.x.is_finite()
+        || !region.y.is_finite()
+        || !region.w.is_finite()
+        || !region.h.is_finite()
+    {
+        return false;
+    }
+    match region.shape {
+        coursecraft_course::HotspotShape::Rect => {
+            px >= region.x
+                && px <= region.x + region.w
+                && py >= region.y
+                && py <= region.y + region.h
+        }
+        coursecraft_course::HotspotShape::Ellipse => {
+            let rx = region.w * 0.5;
+            let ry = region.h * 0.5;
+            if rx <= 0.0 || ry <= 0.0 {
+                return false;
+            }
+            let nx = (px - (region.x + rx)) / rx;
+            let ny = (py - (region.y + ry)) / ry;
+            nx * nx + ny * ny <= 1.0
+        }
+    }
+}
+
+/// Snapshot what the learner submitted, in the course's authored order where
+/// one exists. Called only for a graded answer (never for `AnswerRequired`).
+#[allow(clippy::too_many_arguments)]
+fn learner_response(
+    question: &coursecraft_course::Question,
+    correct: bool,
+    selected: &std::collections::BTreeSet<String>,
+    text_entry: &str,
+    sequence: &[String],
+    matches: &std::collections::BTreeMap<String, String>,
+    markers: &[(f32, f32)],
+    drops: &std::collections::BTreeMap<String, String>,
+) -> LearnerResponse {
+    match question.kind {
+        QuestionKind::MultipleChoice
+        | QuestionKind::MultipleResponse
+        | QuestionKind::TrueFalse
+        | QuestionKind::Likert => LearnerResponse::Choices(
+            question
+                .choices
+                .iter()
+                .filter(|c| selected.contains(&c.id))
+                .map(|c| c.id.clone())
+                .collect(),
+        ),
+        QuestionKind::FillIn | QuestionKind::ShortAnswer | QuestionKind::Essay => {
+            LearnerResponse::Text(text_entry.trim().to_owned())
+        }
+        QuestionKind::Sequence => LearnerResponse::Sequence(sequence.to_vec()),
+        QuestionKind::Matching => LearnerResponse::Pairs(
+            question
+                .pairs
+                .iter()
+                .filter_map(|p| {
+                    matches
+                        .get(&p.id)
+                        .map(|right| (p.id.clone(), right.clone()))
+                })
+                .collect(),
+        ),
+        QuestionKind::Hotspot => {
+            let mut regions = Vec::new();
+            for region in &question.regions {
+                let hit = markers.iter().any(|(x, y)| point_in_region(region, *x, *y));
+                if hit && !regions.contains(&region.id) {
+                    regions.push(region.id.clone());
+                }
+            }
+            LearnerResponse::Regions(regions)
+        }
+        QuestionKind::DragDrop => LearnerResponse::Pairs(
+            question
+                .drag_items
+                .iter()
+                .filter_map(|d| {
+                    drops
+                        .get(&d.item)
+                        .map(|target| (d.item.clone(), target.clone()))
+                })
+                .collect(),
+        ),
+        QuestionKind::Freeform => {
+            LearnerResponse::Text(if correct { "correct" } else { "incorrect" }.to_owned())
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn awarded_points(
+    question: &coursecraft_course::Question,
+    correct: bool,
+    selected: &std::collections::BTreeSet<String>,
+    sequence: &[String],
+    matches: &std::collections::BTreeMap<String, String>,
+    markers: &[(f32, f32)],
+    drops: &std::collections::BTreeMap<String, String>,
+) -> u32 {
+    if question.is_survey() {
+        return 0;
+    }
+    match question.scoring {
+        Scoring::AllOrNothing => {
+            if correct {
+                question.points
+            } else {
+                0
+            }
+        }
+        Scoring::PerAnswer => {
+            let mut total: i64 = 0;
+            for id in selected {
+                if let Some(choice) = question.choices.iter().find(|c| c.id == *id) {
+                    total = total.saturating_add(i64::from(choice.points));
+                }
+            }
+            let max = i64::from(question.max_points());
+            let clamped = total.clamp(0, max);
+            u32::try_from(clamped).unwrap_or(0)
+        }
+        Scoring::Partial => {
+            if correct {
+                return question.points;
+            }
+            let (right_raw, total_raw) = match question.kind {
+                QuestionKind::MultipleResponse => {
+                    let selected_correct = question
+                        .choices
+                        .iter()
+                        .filter(|c| c.correct && selected.contains(&c.id))
+                        .count() as i64;
+                    let selected_wrong = question
+                        .choices
+                        .iter()
+                        .filter(|c| !c.correct && selected.contains(&c.id))
+                        .count() as i64;
+                    let right = selected_correct.saturating_sub(selected_wrong);
+                    let total = question.choices.iter().filter(|c| c.correct).count() as i64;
+                    (right, total)
+                }
+                QuestionKind::Sequence => {
+                    let authored: Vec<&str> =
+                        question.choices.iter().map(|c| c.id.as_str()).collect();
+                    let mut right: i64 = 0;
+                    for (i, id) in sequence.iter().enumerate() {
+                        if authored.get(i).copied() == Some(id.as_str()) {
+                            right = right.saturating_add(1);
+                        }
+                    }
+                    let total = question.choices.len() as i64;
+                    (right, total)
+                }
+                QuestionKind::Matching => {
+                    let mut right: i64 = 0;
+                    for p in &question.pairs {
+                        if matches.get(p.id.as_str()).map(String::as_str) == Some(p.id.as_str()) {
+                            right = right.saturating_add(1);
+                        }
+                    }
+                    let total = question.pairs.len() as i64;
+                    (right, total)
+                }
+                QuestionKind::Hotspot => {
+                    let mut right: i64 = 0;
+                    for (x, y) in markers {
+                        let inside = question
+                            .regions
+                            .iter()
+                            .any(|r| r.correct && point_in_region(r, *x, *y));
+                        if inside {
+                            right = right.saturating_add(1);
+                        }
+                    }
+                    let total = markers.len() as i64;
+                    (right, total)
+                }
+                QuestionKind::DragDrop => {
+                    let mut right: i64 = 0;
+                    for drag in &question.drag_items {
+                        if drops.get(&drag.item).map(String::as_str) == Some(drag.target.as_str()) {
+                            right = right.saturating_add(1);
+                        }
+                    }
+                    let total = question.drag_items.len() as i64;
+                    (right, total)
+                }
+                _ => (0, 0),
+            };
+            let right = right_raw.max(0);
+            if total_raw <= 0 {
+                return 0;
+            }
+            let points = i64::from(question.points);
+            let result = points
+                .saturating_mul(right)
+                .checked_div(total_raw)
+                .unwrap_or(0);
+            let result = result.max(0);
+            u32::try_from(result).unwrap_or(u32::MAX)
+        }
+    }
+}
+
+fn grade_answer(
+    question: &coursecraft_course::Question,
+    selected: &std::collections::BTreeSet<String>,
+    text_entry: &str,
+    sequence: &[String],
+    matches: &std::collections::BTreeMap<String, String>,
+    markers: &[(f32, f32)],
+    drops: &std::collections::BTreeMap<String, String>,
+) -> GradeCheck {
+    match question.kind {
+        QuestionKind::MultipleChoice | QuestionKind::MultipleResponse | QuestionKind::TrueFalse => {
+            if selected.is_empty() {
+                GradeCheck::Required
+            } else {
+                let correct = question
+                    .choices
+                    .iter()
+                    .all(|c| c.correct == selected.contains(&c.id));
+                GradeCheck::Graded(correct)
+            }
+        }
+        QuestionKind::FillIn => {
+            let entry = text_entry.trim();
+            if entry.is_empty() {
+                GradeCheck::Required
+            } else {
+                let correct = question
+                    .accepted
+                    .iter()
+                    .any(|answer| answers_equal(entry, answer.trim(), question.case_sensitive));
+                GradeCheck::Graded(correct)
+            }
+        }
+        QuestionKind::Sequence => {
+            let authored: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
+            let current: Vec<&str> = sequence.iter().map(String::as_str).collect();
+            GradeCheck::Graded(authored == current)
+        }
+        QuestionKind::Matching => {
+            let complete = question
+                .pairs
+                .iter()
+                .all(|p| matches.contains_key(p.id.as_str()));
+            if !complete {
+                GradeCheck::Required
+            } else {
+                let correct = question
+                    .pairs
+                    .iter()
+                    .all(|p| matches.get(p.id.as_str()).map(String::as_str) == Some(p.id.as_str()));
+                GradeCheck::Graded(correct)
+            }
+        }
+        QuestionKind::Hotspot => {
+            if markers.is_empty() {
+                GradeCheck::Required
+            } else {
+                let correct = markers.iter().all(|(x, y)| {
+                    question
+                        .regions
+                        .iter()
+                        .any(|region| region.correct && point_in_region(region, *x, *y))
+                });
+                GradeCheck::Graded(correct)
+            }
+        }
+        QuestionKind::DragDrop => {
+            if drops.is_empty() {
+                GradeCheck::Required
+            } else {
+                let correct = question.drag_items.iter().all(|drag| {
+                    drops.get(&drag.item).map(String::as_str) == Some(drag.target.as_str())
+                });
+                GradeCheck::Graded(correct)
+            }
+        }
+        QuestionKind::Likert => {
+            if selected.is_empty() {
+                GradeCheck::Required
+            } else {
+                GradeCheck::Graded(true)
+            }
+        }
+        QuestionKind::ShortAnswer | QuestionKind::Essay => {
+            if text_entry.trim().is_empty() {
+                GradeCheck::Required
+            } else {
+                GradeCheck::Graded(true)
+            }
+        }
+        // Graded in `grade`, which has the player state the condition needs.
+        QuestionKind::Freeform => GradeCheck::Graded(false),
+    }
+}
