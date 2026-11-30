@@ -107,12 +107,12 @@ pub fn save_ccraft_atomic<B: AsRef<[u8]>>(
         std::fs::create_dir_all(parent)?;
     }
     let tmp = sibling_temp_path(target, "output.ccraft");
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)?;
     let result = (|| -> Result<(), SaveCcraftError> {
         {
-            let file = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&tmp)?;
             let mut buf = std::io::BufWriter::with_capacity(256 * 1024, file);
             save_project_to(course, media, &mut buf).map_err(SaveCcraftError::Save)?;
             buf.flush()?;
@@ -160,7 +160,7 @@ pub fn write_sibling_media<B: AsRef<[u8]>>(
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."))
         .join("media");
-    for (name, bytes) in media {
+    for (name, _) in media {
         let dest = media_dir.join(name);
         let mut walk = media_dir.clone();
         let mut linked = media_dir.is_symlink();
@@ -174,6 +174,9 @@ pub fn write_sibling_media<B: AsRef<[u8]>>(
                 dest.display()
             )));
         }
+    }
+    for (name, bytes) in media {
+        let dest = media_dir.join(name);
         if std::fs::read(&dest).is_ok_and(|old| old == bytes.as_ref()) {
             continue;
         }
@@ -520,6 +523,44 @@ mod tests {
         assert_eq!(opened_json.course.title, "M55a Test");
         assert_eq!(opened_json.media, media);
         assert!(opened_json.record.is_none());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn m55a_m02_write_sibling_media_refuses_symlink_before_writing_any_file() {
+        let dir = temp_dir("write_symlink");
+        let media_dir = dir.join("media");
+        std::fs::create_dir_all(&media_dir).expect("create media_dir");
+        let outside = dir.join("victim.txt");
+        std::fs::write(&outside, b"ORIGINAL").expect("write victim");
+        let link_path = media_dir.join("b.png");
+        if std::os::unix::fs::symlink(&outside, &link_path).is_err() {
+            let _ = std::fs::remove_dir_all(&dir);
+            return;
+        }
+
+        let target = dir.join("course.json");
+        let course = sample_course_with_image("b.png");
+        let media = vec![
+            ("a.png".to_owned(), b"FIRST".to_vec()),
+            ("b.png".to_owned(), b"OVERWRITE".to_vec()),
+        ];
+
+        let err = write_course_json_atomic(&target, &course, &media)
+            .expect_err("symlinked media target must fail");
+        assert!(matches!(err, FormatError::UnsafePath(_)), "{err:?}");
+        assert!(
+            !media_dir.join("a.png").exists(),
+            "earlier media entry must not be written when a later entry hits a symlink"
+        );
+        assert!(!target.exists(), "course.json must not be written on error");
+        assert_eq!(
+            std::fs::read(&outside).expect("read victim"),
+            b"ORIGINAL",
+            "symlink target must remain untouched"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

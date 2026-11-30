@@ -942,3 +942,27 @@ fn m54_i15_validate_includes_undrawable_char_warnings() {
         "expected undrawable char warning in {issues:?}"
     );
 }
+
+#[test]
+fn m55a_m02_headless_json_save_io_error_has_no_zip_prefix() {
+    let scratch = scratch_dir("m55a-m02-json-io-err");
+    let mut host = HeadlessHost::new(Session::blank("Json Save Error"), None);
+    host.media_source
+        .set_in_memory(&[("pic.png".to_owned(), b"PNG".to_vec())]);
+    // Block the sibling media/ directory with a regular file to trigger an I/O error.
+    let out = scratch.join("out");
+    std::fs::create_dir_all(&out).expect("create out");
+    std::fs::write(out.join("media"), b"blocking file").expect("write media blocker");
+    let err = host
+        .save(Some(&out.join("course.json")))
+        .expect_err("save must fail when media is blocked by a file");
+    match err {
+        crate::HostError::Io(msg) => {
+            assert!(
+                !msg.contains("zip error:"),
+                "bare .json save error must not claim a zip error: {msg}"
+            );
+        }
+        other => panic!("expected HostError::Io, got {other:?}"),
+    }
+}

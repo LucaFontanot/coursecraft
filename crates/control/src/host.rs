@@ -519,13 +519,14 @@ impl ControlHost for HeadlessHost {
                     .map_err(|e| match e {
                         coursecraft_format::FormatError::CourseJson(msg) => HostError::Engine(msg),
                         coursecraft_format::FormatError::UnsafePath(msg)
-                            if !coursecraft_format::is_safe_relative_path(&msg)
-                                && !msg.contains("refusing to write through a link") =>
+                            if msg.ends_with(": refusing to write through a link") =>
                         {
-                            HostError::Io(format!(
-                                "media name {msg:?} is not a safe path, nothing was marked saved"
-                            ))
+                            HostError::Io(msg)
                         }
+                        coursecraft_format::FormatError::UnsafePath(msg) => HostError::Io(format!(
+                            "media name {msg:?} is not a safe path, nothing was marked saved"
+                        )),
+                        coursecraft_format::FormatError::Zip(msg) => HostError::Io(msg),
                         other => HostError::Io(other.to_string()),
                     })?;
                 self.media_source.set_in_memory(&media);
