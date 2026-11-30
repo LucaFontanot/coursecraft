@@ -1122,4 +1122,95 @@ mod tests {
             "expected non-background pixels in forced layer render"
         );
     }
+
+    #[test]
+    fn m54_i07_forced_layer_keeps_base_objects_when_unrequested_trigger_layer_hides_base() {
+        let course: Course = serde_json::from_str(
+            r##"{
+            "schema_version": 1,
+            "id": "m54_i07_base_hidden",
+            "title": "Forced Layer Base Visibility",
+            "slide_size": { "w": 800, "h": 600 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene 1",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 1000,
+                    "background": "#FFFFFF",
+                    "objects": [{
+                        "id": "base-box",
+                        "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" },
+                        "frame": { "x": 20, "y": 20, "w": 100, "h": 100 }
+                    }],
+                    "layers": [
+                        {
+                            "id": "modal",
+                            "name": "Modal",
+                            "duration_ms": 1000,
+                            "hide_base_objects": true,
+                            "objects": [{
+                                "id": "modal-box",
+                                "kind": { "type": "shape", "shape": "rectangle", "fill": "#00FF00" },
+                                "frame": { "x": 150, "y": 20, "w": 100, "h": 100 }
+                            }]
+                        },
+                        {
+                            "id": "feedback",
+                            "name": "Feedback",
+                            "duration_ms": 1000,
+                            "hide_base_objects": false,
+                            "objects": [{
+                                "id": "fb-box",
+                                "kind": { "type": "shape", "shape": "rectangle", "fill": "#0000FF" },
+                                "frame": { "x": 300, "y": 20, "w": 100, "h": 100 }
+                            }]
+                        }
+                    ],
+                    "triggers": [{
+                        "action": { "action": "show_layer", "layer": "modal" },
+                        "when": { "event": "timeline_starts" }
+                    }]
+                }]
+            }]
+        }"##,
+        )
+        .expect("valid course");
+
+        let mut player = Player::new(&course).expect("player");
+        player.handle(&Input::Start);
+        assert!(
+            player.base_objects_hidden(),
+            "trigger-opened modal layer hides base objects in live state"
+        );
+
+        let has_obj = |items: &[crate::compose::DrawItem], id: &str| {
+            items
+                .iter()
+                .any(|i| matches!(&i.hit, crate::compose::Hit::Object(oid) if oid == id))
+        };
+
+        // Forcing `feedback` (hide_base_objects: false) must still draw base objects
+        // even though the unrequested `modal` layer has hide_base_objects: true.
+        let fb_items = compose_with_layers(&player, Some(&["feedback".to_owned()]));
+        assert!(has_obj(&fb_items, "base-box"), "base-box should be drawn");
+        assert!(has_obj(&fb_items, "fb-box"), "fb-box should be drawn");
+        assert!(
+            !has_obj(&fb_items, "modal-box"),
+            "unrequested modal-box must not be drawn"
+        );
+
+        // Forcing `modal` (hide_base_objects: true) hides base objects.
+        let modal_items = compose_with_layers(&player, Some(&["modal".to_owned()]));
+        assert!(
+            !has_obj(&modal_items, "base-box"),
+            "base-box should be hidden by forced modal layer"
+        );
+        assert!(
+            has_obj(&modal_items, "modal-box"),
+            "modal-box should be drawn"
+        );
+        assert!(!has_obj(&modal_items, "fb-box"), "fb-box must not be drawn");
+    }
 }

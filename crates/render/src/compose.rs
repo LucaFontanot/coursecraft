@@ -3023,6 +3023,7 @@ fn active_group_anim(
     player: &Player<'_>,
     slide: &Slide,
     obj: &Object,
+    ignore_player_base_hidden: bool,
     cache: &mut std::collections::HashMap<String, Option<Option<std::sync::Arc<GroupAnim>>>>,
 ) -> Option<Option<std::sync::Arc<GroupAnim>>> {
     let Some((group, layer_id)) = slide.group_of_object(&obj.id) else {
@@ -3034,7 +3035,25 @@ fn active_group_anim(
     if let Some(cached) = cache.get(&group.id) {
         return cached.clone();
     }
-    let Some(sample) = player.sample_group(&group.id) else {
+    let sample = if ignore_player_base_hidden && layer_id.is_none() {
+        slide
+            .group_timing(&group.id, None)
+            .zip(slide.group_frame(&group.id, None))
+            .and_then(|(timing, frame)| {
+                coursecraft_logic::sample_group_animation_reduced(
+                    group,
+                    timing,
+                    frame,
+                    player.state().base.ms,
+                    slide.duration_ms,
+                    player.course().slide_size,
+                    player.reduced_motion(),
+                )
+            })
+    } else {
+        player.sample_group(&group.id)
+    };
+    let Some(sample) = sample else {
         cache.insert(group.id.clone(), None);
         return None;
     };
@@ -3062,11 +3081,99 @@ fn active_group_anim(
     Some(Some(ga))
 }
 
+/// Sample a base-layer object, bypassing `player.base_objects_hidden()` when
+/// forced-layer rendering overrides which layers are active.
+fn sample_base_object(
+    player: &Player<'_>,
+    slide: &Slide,
+    obj: &Object,
+    ignore_player_base_hidden: bool,
+) -> Option<coursecraft_logic::ObjectSample> {
+    if !ignore_player_base_hidden {
+        return player.sample_object(&obj.id);
+    }
+    let anim_sample = coursecraft_logic::sample_timed_animation_reduced(
+        obj,
+        player.state().base.ms,
+        slide.duration_ms,
+        player.course().slide_size,
+        player.reduced_motion(),
+    )?;
+    let motion_offset = if let Some(running) = player.state().running_paths.get(&obj.id) {
+        coursecraft_logic::sample_motion_path(
+            &running.path,
+            running.elapsed_ms,
+            running.from,
+            obj.frame,
+        )
+    } else {
+        player
+            .state()
+            .object_offsets
+            .get(&obj.id)
+            .copied()
+            .unwrap_or((0.0, 0.0))
+    };
+    let drag_pos = player
+        .state()
+        .object_positions
+        .get(&obj.id)
+        .copied()
+        .unwrap_or((0.0, 0.0));
+    Some(coursecraft_logic::ObjectSample {
+        offset: (
+            anim_sample.offset.0 + motion_offset.0 + drag_pos.0,
+            anim_sample.offset.1 + motion_offset.1 + drag_pos.1,
+        ),
+        ..anim_sample
+    })
+}
+
+fn sample_base_object_parts(
+    player: &Player<'_>,
+    slide: &Slide,
+    obj: &Object,
+    whole: &coursecraft_logic::ObjectSample,
+    parts: usize,
+    ignore_player_base_hidden: bool,
+) -> Option<Vec<coursecraft_logic::ObjectSample>> {
+    if !ignore_player_base_hidden {
+        return player.sample_object_parts(&obj.id, parts);
+    }
+    let reduced = player.reduced_motion();
+    let own = coursecraft_logic::sample_timed_animation_reduced(
+        obj,
+        player.state().base.ms,
+        slide.duration_ms,
+        player.course().slide_size,
+        reduced,
+    )?;
+    let extra = (whole.offset.0 - own.offset.0, whole.offset.1 - own.offset.1);
+    let sampled = coursecraft_logic::sample_timed_parts_reduced(
+        obj,
+        player.state().base.ms,
+        slide.duration_ms,
+        player.course().slide_size,
+        parts,
+        reduced,
+    )?;
+    Some(
+        sampled
+            .into_iter()
+            .map(|s| coursecraft_logic::ObjectSample {
+                offset: (s.offset.0 + extra.0, s.offset.1 + extra.1),
+                ..s
+            })
+            .collect(),
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn push_base_items(
     player: &Player<'_>,
     slide: &Slide,
     base_hidden: bool,
+    ignore_player_base_hidden: bool,
     hovered: Option<&str>,
     pressed: Option<&str>,
     items: &mut Vec<DrawItem>,
@@ -3086,10 +3193,12 @@ fn push_base_items(
         if !is_visible_at(&obj.timing, base_clock_ms) {
             continue;
         }
-        let Some(ga) = active_group_anim(player, slide, obj, group_cache) else {
+        let Some(ga) =
+            active_group_anim(player, slide, obj, ignore_player_base_hidden, group_cache)
+        else {
             continue;
         };
-        let Some(sample) = player.sample_object(&obj.id) else {
+        let Some(sample) = sample_base_object(player, slide, obj, ignore_player_base_hidden) else {
             continue;
         };
         if sample.opacity <= 0.0 {
@@ -3129,7 +3238,16 @@ fn push_base_items(
                 &mut obj_items,
                 coursecraft_logic::plays_in_parts(obj),
                 &sample,
-                |n| player.sample_object_parts(&obj.id, n),
+                |n| {
+                    sample_base_object_parts(
+                        player,
+                        slide,
+                        obj,
+                        &sample,
+                        n,
+                        ignore_player_base_hidden,
+                    )
+                },
             );
             if ga.is_some() {
                 for item in &mut obj_items {
@@ -3187,7 +3305,7 @@ fn push_layer_items(
             if current_state == "hidden" || !is_visible_at(&obj.timing, layer_clock_ms) {
                 continue;
             }
-            let ga = match active_group_anim(player, slide, obj, group_cache) {
+            let ga = match active_group_anim(player, slide, obj, false, group_cache) {
                 Some(ga) => ga,
                 None if forced_layers.is_some() && !is_visible => None,
                 None => continue,
@@ -3411,10 +3529,13 @@ fn compose_inner(
 
     // 2. Base objects
     let mut group_cache = std::collections::HashMap::new();
+    let ignore_player_base_hidden =
+        forced_layers.is_some() && !base_hidden && player.base_objects_hidden();
     push_base_items(
         player,
         slide,
         base_hidden,
+        ignore_player_base_hidden,
         hovered,
         pressed,
         &mut items,
