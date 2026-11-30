@@ -2,13 +2,28 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.8.1
 
-- CourseCraft web player now loads media, resources, and web object folders whose file names contain spaces, `#`, `%`, `?`, or accented characters.
-- SCORM 1.2 and SCORM 2004 manifests now percent-encode spaces, special characters, and non-English file names in `href` attributes while keeping zip file names unchanged.
-- Folder web objects now run in a locked-down iframe by default, with a "Trust this content" option in the Inspector and an informational note in Publish when untrusted folder web objects are present.
-- Runtime fixes: exited groups no longer accept drops or intersections, fading-in objects count for slide-start intersections, intersections update after drag misses, layer timeline ends, and seeks, and hiding layers resets try-again answers and clears stale open markers.
-- Links inside active object states, path labels, and table cells are now reachable by keyboard (Tab) and screen readers with focus rings.
+Safer web objects, uploads that strict LMSs accept, and fixes to how the player handles groups, layers, markers and keyboard links. Under the hood, a big tidy-up of the code (about 2,000 fewer lines and smaller files) with no change to what you see.
+
+**Publishing and the web player**
+- File names with spaces, `#`, `%`, `?` or accented letters now work everywhere: SCORM packages list them in a form strict LMSs accept, and the web player loads them. Zip file names stay exactly as you named them.
+
+**Web objects**
+- Web objects made from a folder of HTML now run locked down by default, so they can't reach the learner's LMS session or change scores. If one needs saved progress or modern scripts, tick **Trust this content** in the Inspector (only for content you made or trust). The Publish dialog lists folder web objects that run locked down.
+
+**Player**
+- Groups that have finished their exit animation no longer catch drops, hotspot clicks or overlap triggers.
+- An object that fades in on top of another now fires its "touching" trigger at the start of the slide, as the rules say.
+- "Touching" triggers now also update after a drop that misses, when a layer hides at the end of its timeline, and when the learner seeks along the timeline.
+- Hiding a layer resets a "try again" layer's answers, and Escape keeps working after a marker's layer hides.
+- Tab and screen readers now reach links inside table cells, in an object's changed state, and on text along a path, each with a visible focus ring.
+
+**Under the hood**
+- Removed unused code and merged duplicated code; split the largest source files into smaller parts. Two small bugs found on the way are fixed: the package checker now rejects paths like `C:foo`, and a trigger check now spots timer variables.
+
+**Downloads**
+- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
 
 ## 0.8.0
 
