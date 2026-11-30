@@ -12,8 +12,6 @@ use egui::{
 };
 use serde_json::Value as Json;
 
-pub const LAYERS_STRIP_HEIGHT: f32 = 0.0;
-
 /// Zoom level for the canvas display.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum ZoomLevel {

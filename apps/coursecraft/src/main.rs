@@ -35,8 +35,6 @@ pub mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod recent_previews;
 #[cfg(not(target_arch = "wasm32"))]
-pub mod system_fonts;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod template_library;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod updates;

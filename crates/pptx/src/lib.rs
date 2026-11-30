@@ -145,8 +145,6 @@ pub enum SkipKind {
     ShapeAdjustment,
     /// Scheme colors mapped to default light grey.
     SchemeColor,
-    /// Aspect ratio differs from 16:9 (letterboxed).
-    AspectRatioMismatch,
 }
 
 impl std::fmt::Display for SkipKind {
@@ -171,7 +169,6 @@ impl std::fmt::Display for SkipKind {
             Self::RotationOrFlip => write!(f, "Rotation/flip"),
             Self::ShapeAdjustment => write!(f, "Shape adjustment"),
             Self::SchemeColor => write!(f, "Scheme colour"),
-            Self::AspectRatioMismatch => write!(f, "Aspect ratio mismatch"),
         }
     }
 }
@@ -312,7 +309,6 @@ impl ImportReport {
                         "scheme colours"
                     }
                 }
-                SkipKind::AspectRatioMismatch => "aspect ratio letterbox",
             };
             let slide_list: Vec<String> = slides.into_iter().map(|s| s.to_string()).collect();
             let slide_word = if count == 1 { "slide" } else { "slides" };
@@ -736,16 +732,11 @@ fn parse_relationships(
     Ok(map)
 }
 
-/// Safe relative scale and letterboxing transform.
+/// Safe relative scale transform.
 #[derive(Debug, Clone, Copy)]
 struct SlideLayout {
     slide_size: coursecraft_course::Size,
     scale: f64,
-    offset_x: f64,
-    offset_y: f64,
-    aspect_ratio_mismatch: bool,
-    cx: f64,
-    cy: f64,
 }
 
 impl SlideLayout {
@@ -775,11 +766,6 @@ impl SlideLayout {
         Self {
             slide_size: coursecraft_course::Size { w, h },
             scale,
-            offset_x: 0.0,
-            offset_y: 0.0,
-            aspect_ratio_mismatch: false,
-            cx: valid_cx,
-            cy: valid_cy,
         }
     }
 
@@ -789,8 +775,8 @@ impl SlideLayout {
     }
 
     fn to_slide_px(self, x: f64, y: f64, w: f64, h: f64) -> Rect {
-        let px_x = (x * self.scale + self.offset_x) as f32;
-        let px_y = (y * self.scale + self.offset_y) as f32;
+        let px_x = (x * self.scale) as f32;
+        let px_y = (y * self.scale) as f32;
         let px_w = (w * self.scale) as f32;
         let px_h = (h * self.scale) as f32;
         Rect {
@@ -1255,16 +1241,6 @@ pub fn import_pptx_with_limits(
     }
 
     let mut report = ImportReport::default();
-    if layout.aspect_ratio_mismatch {
-        report.items.push(ReportItem {
-            slide: 1,
-            kind: SkipKind::AspectRatioMismatch,
-            note: format!(
-                "Presentation aspect ratio ({:.0}x{:.0} EMU) differs from 16:9; letterboxed",
-                layout.cx, layout.cy
-            ),
-        });
-    }
 
     let mut imported_slides: Vec<Slide> = Vec::new();
     let mut imported_media: Vec<(String, Vec<u8>)> = Vec::new();

@@ -17,7 +17,6 @@
 pub mod autopilot;
 mod commands;
 mod connectors;
-#[allow(dead_code)]
 mod delta;
 pub mod pretend_lms;
 mod slide_size;

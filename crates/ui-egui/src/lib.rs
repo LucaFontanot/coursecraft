@@ -409,8 +409,8 @@ pub use ai_settings::{
 pub use alt_text::{AltTextState, show_alt_text_window};
 pub use audio_ai::{CaptionsState, SpeechState, show_captions_window, show_speech_window};
 pub use canvas::{
-    CanvasDrag, DragOp, LAYERS_STRIP_HEIGHT, PlacementDrag, ResizeHandle, ZoomLevel,
-    canvas_fit_rect, canvas_rect, object_screen_rect, show_canvas_and_layers,
+    CanvasDrag, DragOp, PlacementDrag, ResizeHandle, ZoomLevel, canvas_fit_rect, canvas_rect,
+    object_screen_rect, show_canvas_and_layers,
 };
 pub use coach::show_coach_marks;
 pub use course_map::{CourseMapState, MapDrag, show_course_map};
@@ -468,7 +468,7 @@ pub use spell_check::{
     SpelledWord, SpellingIssue, SpellingState, WordMenuOutcome, WordRects, spell_underlines,
     underline_rects,
 };
-pub use states::{SUGGESTED_STATE_NAMES, StateEditBuffer, StatesState, show_states_section};
+pub use states::{SUGGESTED_STATE_NAMES, StateEditBuffer, StatesState};
 pub use status::{STATUS_BAR_HEIGHT, navigate_to_issue_path, show_status_bar};
 pub use theme_dialog::{ThemeDialogState, show_theme_dialog_window};
 pub use timeline::{

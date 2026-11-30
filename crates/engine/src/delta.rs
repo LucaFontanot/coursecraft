@@ -41,6 +41,7 @@ pub(crate) enum SlideLoc {
 
 impl SlideLoc {
     /// Locate a slide by id across scenes, masters, templates, and banks.
+    #[cfg(test)]
     #[must_use]
     pub(crate) fn find(course: &Course, slide_id: &str) -> Option<Self> {
         for (scene_idx, scene) in course.scenes.iter().enumerate() {
