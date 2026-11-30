@@ -2297,13 +2297,15 @@ impl Editor {
         self.ui.timeline.pending_delete_cue = None;
         self.audio_waveforms.clear();
         self.audio_durations.clear();
-        match self.video_durations.lock() {
-            Ok(mut map) => map.clear(),
-            Err(poisoned) => poisoned.into_inner().clear(),
-        }
+        // Replace the Arc so any in-flight video duration probe from the previous project
+        // cannot write stale durations into the new project's map.
+        self.video_durations =
+            std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new()));
         self.ui.last_seen_revision = u64::MAX;
         self.ui.last_error = None;
         self.ui.error_history.clear();
+        self.ui.audit_findings.clear();
+        self.ui.audit_manual_checks.clear();
         self.ui.show_error_history_window = false;
         self.ui.pptx_import_report = None;
         self.ui.show_export_translation = false;
@@ -2342,6 +2344,8 @@ impl Editor {
         self.ui.spell_check = spell_check::SpellingState::default();
         self.ui.spell_ignored.clear();
         self.ui.spell_ignored_at.clear();
+        self.spell_cache.clear_entries();
+        self.spell_version = self.spell_version.wrapping_add(1);
         self.ui.spell_inline_debug.clear();
         self.ui.spell_inline_rects.clear();
         self.ui.spell_menu_pos = None;
@@ -2439,7 +2443,11 @@ impl Editor {
         self.ui.applied_cache_profile = None;
         self.ui.publish.open = false;
         self.ui.publish.phase = PublishPhase::Idle;
+        self.ui.publish.progress = None;
         self.ui.publish.status = None;
+        self.ui.publish.embedded_fonts.clear();
+        self.ui.publish.font_warnings.clear();
+        self.ui.publish.pending_save_fonts.clear();
         publish::clear_autopilot_results(self);
         self.ui.show_export_video = false;
         self.ui.export_job = None;

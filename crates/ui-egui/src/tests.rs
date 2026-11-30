@@ -3738,6 +3738,104 @@ fn m54_i01_replace_course_clears_versions_video_durations_and_font_facts() {
 }
 
 #[test]
+fn m54_i01_replace_course_invalidates_spell_cache_video_probe_publish_and_audit() {
+    let course1 = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course1);
+
+    // 1. Ignore a misspelled word and populate spell_cache with the empty result.
+    harness.editor.ui.prefs.spell_check_as_you_type = true;
+    assert!(
+        !harness.editor.spell_words("xyzzybadword").is_empty(),
+        "sanity check: speller flags xyzzybadword before ignore"
+    );
+    harness.editor.ignore_spell_word("xyzzybadword");
+    assert!(
+        harness.editor.spell_words("xyzzybadword").is_empty(),
+        "ignored word cached as clean"
+    );
+
+    // 2. Simulate an in-flight background video duration probe holding the old Arc.
+    let stale_video_cache = std::sync::Arc::clone(&harness.editor.video_durations);
+
+    // 3. Populate per-project publish state and audit findings (plus session publish standard).
+    harness.editor.ui.publish.standard = crate::PublishStandard::Cmi5;
+    harness.editor.ui.publish.progress = Some(0.5);
+    harness
+        .editor
+        .ui
+        .publish
+        .embedded_fonts
+        .push("Inter".into());
+    harness
+        .editor
+        .ui
+        .publish
+        .font_warnings
+        .push("Missing font".into());
+    harness.editor.ui.publish.pending_save_fonts.push((
+        coursecraft_course::FontFace {
+            family: "Inter".into(),
+            style: crate::FontStyle::Regular,
+            src: "media/inter.ttf".into(),
+        },
+        std::sync::Arc::from([0u8, 1, 2]),
+    ));
+    harness
+        .editor
+        .ui
+        .audit_findings
+        .push(crate::AuditFindingSummary {
+            severity: "warning".into(),
+            check: "alt-text".into(),
+            criterion: "1.1.1".into(),
+            slide: Some("s1".into()),
+            object: Some("img1".into()),
+            message: "Missing alt text".into(),
+            fix: "Add alt text".into(),
+        });
+    harness
+        .editor
+        .ui
+        .audit_manual_checks
+        .push("Check colour contrast".into());
+
+    let course2 = Session::blank("Blank Course").course;
+    harness.editor.replace_course(course2);
+
+    // Late write from the previous project's video probe must not pollute the new project.
+    stale_video_cache
+        .lock()
+        .expect("stale video_durations lock")
+        .insert("clip.mp4".into(), Some(99_000));
+    assert!(
+        harness
+            .editor
+            .video_durations
+            .lock()
+            .expect("new video_durations lock")
+            .is_empty()
+    );
+
+    // Spell cache must be invalidated so previously ignored words are flagged again.
+    assert!(
+        !harness.editor.spell_words("xyzzybadword").is_empty(),
+        "spell_cache must be invalidated when spell_ignored is cleared"
+    );
+
+    // Per-project publish fields and audit findings must be cleared; standard stays.
+    assert_eq!(
+        harness.editor.ui.publish.standard,
+        crate::PublishStandard::Cmi5
+    );
+    assert!(harness.editor.ui.publish.progress.is_none());
+    assert!(harness.editor.ui.publish.embedded_fonts.is_empty());
+    assert!(harness.editor.ui.publish.font_warnings.is_empty());
+    assert!(harness.editor.ui.publish.pending_save_fonts.is_empty());
+    assert!(harness.editor.ui.audit_findings.is_empty());
+    assert!(harness.editor.ui.audit_manual_checks.is_empty());
+}
+
+#[test]
 fn file_ops_disabled_on_web_flag() {
     let course = Course::from_json(COURSE_JSON).expect("valid course");
     let mut harness = TestHarness::new(course);
