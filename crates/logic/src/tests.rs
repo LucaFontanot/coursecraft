@@ -15699,3 +15699,325 @@ fn m55b_b39_2_hidden_and_delayed_objects_still_do_not_intersect() {
     assert_eq!(p.variable("delayed_hits"), Some(&Value::Number(1.0)));
     assert_eq!(p.variable("layer_hits"), Some(&Value::Number(0.0)));
 }
+
+#[test]
+fn m55b_b39_3_drag_dropped_miss_and_return_if_wrong_recompute_intersections() {
+    let make_course = |return_if_wrong: bool| {
+        Course::from_json(
+            &serde_json::json!({
+                "schema_version": 1,
+                "id": "b39-3-drag",
+                "title": "B39.3 Drag Miss",
+                "slide_size": { "w": 1280, "h": 720 },
+                "variables": [
+                    { "name": "entered", "value": 0 },
+                    { "name": "exited", "value": 0 }
+                ],
+                "scenes": [{
+                    "id": "sc1",
+                    "title": "Scene",
+                    "slides": [{
+                        "id": "s1",
+                        "title": "Slide",
+                        "objects": [
+                            {
+                                "id": "item1",
+                                "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                                "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 }
+                            },
+                            {
+                                "id": "t1",
+                                "kind": { "type": "shape", "shape": "rectangle", "fill": "#223344" },
+                                "frame": { "x": 200.0, "y": 0.0, "w": 80.0, "h": 80.0 }
+                            },
+                            {
+                                "id": "t2",
+                                "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                                "frame": { "x": 400.0, "y": 0.0, "w": 80.0, "h": 80.0 }
+                            },
+                            {
+                                "id": "s1",
+                                "kind": { "type": "shape", "shape": "rectangle", "fill": "#445566" },
+                                "frame": { "x": 200.0, "y": 0.0, "w": 80.0, "h": 80.0 }
+                            }
+                        ],
+                        "question": {
+                            "kind": "drag_drop",
+                            "prompt": "Drag item1 to t1.",
+                            "choices": [],
+                            "drag_items": [
+                                { "item": "item1", "target": "t1" }
+                            ],
+                            "drop_targets": ["t1", "t2"],
+                            "return_if_wrong": return_if_wrong,
+                            "points": 10,
+                            "attempts": 2
+                        },
+                        "triggers": [
+                            {
+                                "action": { "action": "set_variable", "variable": "entered", "op": "add", "value": 1 },
+                                "when": { "event": "objects_intersect", "a": "item1", "b": "s1" }
+                            },
+                            {
+                                "action": { "action": "set_variable", "variable": "exited", "op": "add", "value": 1 },
+                                "when": { "event": "objects_stop_intersecting", "a": "item1", "b": "s1" }
+                            }
+                        ]
+                    }]
+                }]
+            })
+            .to_string(),
+        )
+        .expect("valid course")
+    };
+
+    // Miss (target: None) sends item1 home and fires objects_stop_intersecting.
+    let c_miss = make_course(false);
+    let mut p = Player::new(&c_miss).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::DragDropped {
+        item: "item1".into(),
+        target: Some("t1".into()),
+        x: 200.0,
+        y: 0.0,
+    });
+    assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(0.0)));
+
+    p.handle(&Input::DragDropped {
+        item: "item1".into(),
+        target: None,
+        x: 10.0,
+        y: 10.0,
+    });
+    assert_eq!(p.variable("exited"), Some(&Value::Number(1.0)));
+
+    // return_if_wrong: dropping on wrong target t2 sends item1 home and fires objects_stop_intersecting.
+    let c_wrong = make_course(true);
+    let mut p = Player::new(&c_wrong).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::DragDropped {
+        item: "item1".into(),
+        target: Some("t1".into()),
+        x: 200.0,
+        y: 0.0,
+    });
+    assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(0.0)));
+
+    p.handle(&Input::DragDropped {
+        item: "item1".into(),
+        target: Some("t2".into()),
+        x: 400.0,
+        y: 0.0,
+    });
+    assert_eq!(p.variable("exited"), Some(&Value::Number(1.0)));
+}
+
+#[test]
+fn m55b_b39_3_hide_when_timeline_ends_recomputes_intersections() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-3-layer-hide",
+            "title": "B39.3 Layer Hide",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [
+                { "name": "entered", "value": 0 },
+                { "name": "exited", "value": 0 }
+            ],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 3000,
+                    "objects": [
+                        {
+                            "id": "base_a",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 }
+                        }
+                    ],
+                    "layers": [
+                        {
+                            "id": "l1",
+                            "name": "Timed Layer",
+                            "duration_ms": 1000,
+                            "hide_when_timeline_ends": true,
+                            "objects": [
+                                {
+                                    "id": "layer_obj",
+                                    "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                                    "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 }
+                                }
+                            ]
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "show_layer", "layer": "l1" },
+                            "when": { "event": "timeline_starts" }
+                        },
+                        {
+                            "action": { "action": "set_variable", "variable": "entered", "op": "add", "value": 1 },
+                            "when": { "event": "objects_intersect", "a": "base_a", "b": "layer_obj" }
+                        },
+                        {
+                            "action": { "action": "set_variable", "variable": "exited", "op": "add", "value": 1 },
+                            "when": { "event": "objects_stop_intersecting", "a": "base_a", "b": "layer_obj" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(0.0)));
+
+    p.handle(&Input::Tick { ms: 1000 });
+    assert_eq!(p.variable("exited"), Some(&Value::Number(1.0)));
+}
+
+#[test]
+fn m55b_b39_3_player_seek_across_timing_boundary_recomputes_intersections() {
+    let base_course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-3-seek-base",
+            "title": "B39.3 Seek Base",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [
+                { "name": "entered", "value": 0 },
+                { "name": "exited", "value": 0 }
+            ],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 4000,
+                    "objects": [
+                        {
+                            "id": "a",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 }
+                        },
+                        {
+                            "id": "b",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 },
+                            "timing": { "start_ms": 1000, "end_ms": 3000 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "set_variable", "variable": "entered", "op": "add", "value": 1 },
+                            "when": { "event": "objects_intersect", "a": "a", "b": "b" }
+                        },
+                        {
+                            "action": { "action": "set_variable", "variable": "exited", "op": "add", "value": 1 },
+                            "when": { "event": "objects_stop_intersecting", "a": "a", "b": "b" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&base_course).expect("player");
+    p.handle(&Input::Start);
+    assert_eq!(p.variable("entered"), Some(&Value::Number(0.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(0.0)));
+
+    p.handle(&Input::PlayerSeek { ms: 1500 });
+    assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(0.0)));
+
+    p.handle(&Input::PlayerSeek { ms: 500 });
+    assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(1.0)));
+
+    // Also verify seek_layer across a layer object's timing boundary.
+    let layer_course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-3-seek-layer",
+            "title": "B39.3 Seek Layer",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [
+                { "name": "entered", "value": 0 },
+                { "name": "exited", "value": 0 }
+            ],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 4000,
+                    "objects": [],
+                    "layers": [
+                        {
+                            "id": "l1",
+                            "name": "Seekable Layer",
+                            "duration_ms": 3000,
+                            "allow_seek": "yes",
+                            "objects": [
+                                {
+                                    "id": "la",
+                                    "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                                    "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 }
+                                },
+                                {
+                                    "id": "lb",
+                                    "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                                    "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 },
+                                    "timing": { "start_ms": 1000, "end_ms": 2500 }
+                                }
+                            ]
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "show_layer", "layer": "l1" },
+                            "when": { "event": "timeline_starts" }
+                        },
+                        {
+                            "action": { "action": "set_variable", "variable": "entered", "op": "add", "value": 1 },
+                            "when": { "event": "objects_intersect", "a": "la", "b": "lb" }
+                        },
+                        {
+                            "action": { "action": "set_variable", "variable": "exited", "op": "add", "value": 1 },
+                            "when": { "event": "objects_stop_intersecting", "a": "la", "b": "lb" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&layer_course).expect("player");
+    p.handle(&Input::Start);
+    assert_eq!(p.variable("entered"), Some(&Value::Number(0.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(0.0)));
+
+    p.handle(&Input::PlayerSeek { ms: 1500 });
+    assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(0.0)));
+
+    p.handle(&Input::PlayerSeek { ms: 500 });
+    assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(1.0)));
+}

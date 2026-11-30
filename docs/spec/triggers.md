@@ -254,7 +254,7 @@ Keyboard follows drag-and-drop questions: on a focused draggable object, Space o
 
 `objects_intersect {a, b}` fires when two objects' frames start to overlap; `objects_stop_intersecting {a, b}` fires when they stop. Trigger matching treats `(a, b)` and `(b, a)` as the same pair.
 
-- Frames are computed by the runtime after every clock tick, motion-path move, state change (including one made by a trigger action), layer show or hide and drag drop, and after each event the runtime processes, using each object's current position including motion-path and drag offsets.
+- Frames are computed by the runtime after every clock tick, timeline seek, motion-path move, state change (including one made by a trigger action), layer show or hide and drag drop, and after each event the runtime processes, using each object's current position including motion-path and drag offsets.
 - Objects start "not intersecting" on slide entry, so a pair that is already overlapping fires `objects_intersect` once at slide start. Events fire once per transition, not every frame.
 - Hidden objects never intersect. An object is hidden when its state is `hidden`, when it is outside its timing window or exit animation, when it is on a hidden layer, or when a visible layer has `hide_base_objects`.
 - Intersection pairs are runtime-only, reset on slide entry and never written to `suspend_data`.

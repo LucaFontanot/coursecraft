@@ -1004,6 +1004,7 @@ impl<'c> Player<'c> {
                 && !self.st.exited
             {
                 self.hide_layer(&layer, out);
+                self.check_intersections(q);
             }
         }
     }
@@ -4207,6 +4208,7 @@ impl<'c> Player<'c> {
         if self.st.epoch != epoch || self.st.exited {
             return; // a cue jumped to another slide; this seek belongs to the old one
         }
+        self.check_intersections(q);
         // Run the events the seek crossed first: a jump or exit among them ends this seek.
         self.process(q, out, trace);
         if self.st.epoch != epoch || self.st.exited {
@@ -4280,6 +4282,7 @@ impl<'c> Player<'c> {
             return;
         }
         self.st.layer_clocks.insert(id.to_owned(), next);
+        self.check_intersections(q);
         // Run the events the seek crossed first: a jump, exit or hide among them ends this seek.
         self.process(q, out, trace);
         if self.st.epoch != epoch
@@ -4801,6 +4804,7 @@ impl<'c> Player<'c> {
                 target: target_id,
             },
         );
+        self.check_intersections(q);
     }
 
     fn send_home(&mut self, item: &str, q: &mut Queue, out: &mut Vec<Effect>) {
@@ -4812,6 +4816,7 @@ impl<'c> Player<'c> {
             offset: (0.0, 0.0),
         });
         self.set_drop_state(item, None, q, out);
+        self.check_intersections(q);
     }
 
     /// A drag item's built-in drop state: `drop_correct` or `drop_incorrect` once it
