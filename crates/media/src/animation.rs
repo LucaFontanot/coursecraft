@@ -129,6 +129,10 @@ pub fn decode_animation(bytes: &[u8], limits: &Limits) -> Result<Option<Animatio
     }
 
     // Validate the canvas before the decoder allocates a frame.
+    // `max_alloc` below is a cumulative budget: craft-image-codecs refuses the
+    // next frame once frame size × frames decoded would pass it, so all frames
+    // together stay within MAX_ANIMATION_BYTES during decoding. The frame-count
+    // check after decoding is policy, not the memory bound.
     let (width, height) = checked_size(bytes, limits)?;
     let opts = DecodeOptions {
         limits: craft_image_codecs::Limits::new(
