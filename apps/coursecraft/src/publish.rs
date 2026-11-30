@@ -341,7 +341,9 @@ impl PublishWorker {
                 );
                 let finish = match result {
                     Ok(outcome) => PublishFinish::Done(outcome),
-                    Err(_) if is_cancelled() => PublishFinish::Cancelled,
+                    // Only a cancel the job itself reported; a real error raised after the
+                    // author pressed Cancel still shows as an error.
+                    Err(message) if message == CANCELLED_MESSAGE => PublishFinish::Cancelled,
                     Err(message) => PublishFinish::Failed(message),
                 };
                 let _ = tx.send(finish);
@@ -399,6 +401,9 @@ pub(crate) fn progress_info(report: &PublishProgress) -> coursecraft_ui_egui::Pu
     }
 }
 
+/// The message a cancelled publish returns, which the worker tells apart from real errors.
+const CANCELLED_MESSAGE: &str = "Publishing was cancelled.";
+
 fn readable_error(error: PublishError) -> String {
     match error {
         PublishError::MissingMedia { object, src } => format!(
@@ -410,7 +415,7 @@ fn readable_error(error: PublishError) -> String {
         PublishError::UnsafePath { object, src } => format!(
             "The path '{src}' used by object {object} can't be included in a published package."
         ),
-        PublishError::Cancelled => "Publishing was cancelled.".to_string(),
+        PublishError::Cancelled => CANCELLED_MESSAGE.to_string(),
         other => format!("Couldn't build the package: {other}"),
     }
 }

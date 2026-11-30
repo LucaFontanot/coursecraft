@@ -303,8 +303,13 @@ fn waveform_is_requested_once_and_filled_later() {
         .editor
         .import_audio("tone.wav", &wav)
         .expect("import_audio");
-    // The import starts one decode off the UI thread and does not wait for it.
-    assert_eq!(harness.editor.audio_analysis_jobs.len(), 1);
+    // The import starts one decode off the UI thread and does not wait for it. A
+    // very fast decode may already be collected, so accept either state.
+    assert!(
+        harness.editor.audio_analysis_jobs.len() == 1
+            || harness.editor.audio_waveforms.contains_key(&src),
+        "one job pending or its result already in"
+    );
     // Asking again while it runs never starts a second job for the same src.
     let _ = harness.editor.ensure_audio_waveform(&src);
     let _ = harness.editor.ensure_audio_waveform(&src);

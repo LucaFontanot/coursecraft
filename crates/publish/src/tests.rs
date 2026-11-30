@@ -4353,23 +4353,6 @@ pub(crate) fn noisy_jpeg(quality: u8) -> Vec<u8> {
 }
 
 #[test]
-fn recompress_jpeg_makes_a_picture_smaller_or_keeps_it() {
-    let original = noisy_jpeg(100);
-    let smaller = recompress_jpeg(&original, 30).expect("re-encoded");
-    assert!(smaller.len() < original.len());
-    assert!(
-        coursecraft_media::decode_image(&smaller, &coursecraft_media::Limits::default()).is_ok(),
-        "still a picture"
-    );
-    // Re-encoding a low-quality picture at a high quality would grow it: keep it.
-    let low = noisy_jpeg(20);
-    assert!(recompress_jpeg(&low, 100).is_none());
-    // Hostile bytes never panic and are kept.
-    assert!(recompress_jpeg(b"not a jpeg", 50).is_none());
-    assert!(recompress_jpeg(&[0xFF, 0xD8, 0xFF], 50).is_none());
-}
-
-#[test]
 fn publish_reencodes_slide_jpegs_at_the_chosen_quality_but_not_resource_files() {
     let mut course = minimal_course("Quality");
     let picture: Object = serde_json::from_value(serde_json::json!({

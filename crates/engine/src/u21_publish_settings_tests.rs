@@ -54,64 +54,18 @@ fn course_set_publish_settings_rejects_empty_params() {
 }
 
 #[test]
-fn course_set_publish_settings_sets_and_clears_image_quality() {
+fn legacy_image_quality_argument_is_not_accepted() {
     let mut session = Session::new(hello_course());
-    session
-        .execute(
-            "course.set_publish_settings",
-            &json!({ "image_quality": 60 }),
-        )
-        .expect("set quality");
-    let saved = session.course.editor.last_publish.clone().expect("saved");
-    assert_eq!(saved.image_quality, Some(60));
-    assert_eq!(saved.standard, "scorm12", "the standard keeps its default");
-
-    for bad in [json!(5), json!(101), json!("high"), json!(-1)] {
-        assert!(
-            session
-                .execute(
-                    "course.set_publish_settings",
-                    &json!({ "image_quality": bad })
-                )
-                .is_err(),
-            "{bad} must be refused"
-        );
-    }
-    assert_eq!(
+    assert!(
         session
-            .course
-            .editor
-            .last_publish
-            .as_ref()
-            .and_then(|p| p.image_quality),
-        Some(60)
+            .execute(
+                "course.set_publish_settings",
+                &json!({ "image_quality": 60 }),
+            )
+            .is_err(),
+        "picture quality is set through `output` now"
     );
-
-    session
-        .execute(
-            "course.set_publish_settings",
-            &json!({ "image_quality": null }),
-        )
-        .expect("clear quality");
-    assert_eq!(
-        session
-            .course
-            .editor
-            .last_publish
-            .as_ref()
-            .and_then(|p| p.image_quality),
-        None
-    );
-    session.undo().expect("undo");
-    assert_eq!(
-        session
-            .course
-            .editor
-            .last_publish
-            .as_ref()
-            .and_then(|p| p.image_quality),
-        Some(60)
-    );
+    assert!(session.course.editor.last_publish.is_none());
 }
 
 #[test]
@@ -219,12 +173,12 @@ fn set_publish_settings_output_round_trips_and_undoes() {
 fn set_output_clears_legacy_image_quality() {
     use coursecraft_codecs::{OutputQuality, Preset};
     let mut session = Session::new(hello_course());
-    session
-        .execute(
-            "course.set_publish_settings",
-            &json!({ "image_quality": 60 }),
-        )
-        .expect("legacy quality");
+    // An older file may still carry the legacy field.
+    session.course.editor.last_publish = Some(coursecraft_course::PublishSettings {
+        standard: "scorm12".into(),
+        image_quality: Some(60),
+        ..Default::default()
+    });
     let high = serde_json::to_value(OutputQuality::preset(Preset::High)).expect("json");
     session
         .execute("course.set_publish_settings", &json!({ "output": high }))

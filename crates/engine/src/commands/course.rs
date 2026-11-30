@@ -288,19 +288,6 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
     let map = obj(C, p)?;
     let standard: Option<String> = opt(C, p, "standard")?;
     let lms_status: Option<coursecraft_course::LmsStatus> = opt(C, p, "lms_status")?;
-    let image_quality = match map.get("image_quality") {
-        None => None,
-        Some(Json::Null) => Some(None),
-        Some(Json::Number(n)) => match n.as_u64() {
-            Some(q) if (u64::from(coursecraft_course::MIN_IMAGE_QUALITY)..=100).contains(&q) => {
-                #[allow(clippy::cast_possible_truncation)]
-                let q = q as u8;
-                Some(Some(q))
-            }
-            _ => return Err(bad(C, "`image_quality` must be an integer 10..=100")),
-        },
-        Some(_) => return Err(bad(C, "`image_quality`: expected integer or null")),
-    };
     let output = match map.get("output") {
         None => None,
         Some(Json::Null) => Some(None),
@@ -311,11 +298,8 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
             Some(Some(q))
         }
     };
-    if standard.is_none() && lms_status.is_none() && image_quality.is_none() && output.is_none() {
-        return Err(bad(
-            C,
-            "provide `standard`, `lms_status`, `image_quality` and/or `output`",
-        ));
+    if standard.is_none() && lms_status.is_none() && output.is_none() {
+        return Err(bad(C, "provide `standard`, `lms_status` and/or `output`"));
     }
     let mut settings = s.course.editor.last_publish.clone().unwrap_or_else(|| {
         coursecraft_course::PublishSettings {
@@ -328,9 +312,6 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
     }
     if let Some(status) = lms_status {
         settings.lms_status = status;
-    }
-    if let Some(quality) = image_quality {
-        settings.image_quality = quality;
     }
     if let Some(output) = output {
         settings.set_output(output);

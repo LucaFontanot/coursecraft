@@ -732,27 +732,6 @@ fn new_media_name(
     })
 }
 
-/// Re-encode a JPEG at `quality` (clamped to `MIN_IMAGE_QUALITY..=100`).
-/// `None` when the picture is not a JPEG, does not decode, is larger than
-/// [`coursecraft_media::MAX_REENCODE_PIXELS`], or the result is not smaller
-/// than the original, so publish keeps the original bytes.
-#[must_use]
-pub fn recompress_jpeg(bytes: &[u8], quality: u8) -> Option<Vec<u8>> {
-    if coursecraft_media::sniff_picture_format(bytes)
-        != Some(coursecraft_media::PictureFormat::Jpeg)
-    {
-        return None;
-    }
-    let quality = quality.clamp(coursecraft_course::MIN_IMAGE_QUALITY, 100);
-    coursecraft_media::reencode_picture(
-        bytes,
-        coursecraft_media::PictureTarget::Jpeg,
-        quality,
-        None,
-    )
-    .map(|picture| picture.bytes)
-}
-
 /// Pack package files into a deterministic SCORM 1.2 zip archive.
 ///
 /// Text is deflated; pictures, video, audio and fonts, which are already
