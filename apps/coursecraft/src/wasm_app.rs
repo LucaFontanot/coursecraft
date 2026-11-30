@@ -272,7 +272,7 @@ impl EditorApp {
     ) {
         match action {
             web_state::WebPendingAction::New => {
-                let course = Session::blank("Untitled course").course;
+                let course = Session::new_course("Untitled course").course;
                 self.editor.replace_course(course);
                 self.web_unsaved.reset_for_new(self.editor.session.revision);
             }

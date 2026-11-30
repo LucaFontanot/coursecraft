@@ -115,6 +115,143 @@ fn course_set_publish_settings_sets_and_clears_image_quality() {
 }
 
 #[test]
+fn new_course_defaults_to_high() {
+    use coursecraft_codecs::{OutputQuality, Preset};
+    let session = Session::new_course("New");
+    assert!(
+        Session::blank("Fixture")
+            .course
+            .editor
+            .last_publish
+            .is_none(),
+        "the blank fixture stays Original"
+    );
+    let lp = session
+        .course
+        .editor
+        .last_publish
+        .as_ref()
+        .expect("new courses carry publish settings");
+    assert_eq!(lp.output, Some(OutputQuality::preset(Preset::High)));
+    assert_eq!(lp.image_quality, None);
+    assert_eq!(lp.standard, "scorm12");
+    let json = session.course.to_json().expect("json");
+    let back = Course::from_json(&json).expect("reload");
+    assert_eq!(
+        back.editor
+            .last_publish
+            .map(|p| p.effective_output().preset),
+        Some(Preset::High)
+    );
+    // A loaded course without settings stays Original.
+    assert!(hello_course().editor.last_publish.is_none());
+}
+
+#[test]
+fn set_publish_settings_output_round_trips_and_undoes() {
+    use coursecraft_codecs::{OutputQuality, Preset};
+    let mut session = Session::new(hello_course());
+    let standard = serde_json::to_value(OutputQuality::preset(Preset::Standard)).expect("json");
+    let res = session
+        .execute(
+            "course.set_publish_settings",
+            &json!({ "output": standard }),
+        )
+        .expect("set output");
+    assert_eq!(res["last_publish"]["output"], standard);
+    let lp = session.course.editor.last_publish.clone().expect("saved");
+    assert_eq!(lp.output, Some(OutputQuality::preset(Preset::Standard)));
+    assert_eq!(lp.effective_output().matched_preset(), Preset::Standard);
+
+    let reloaded = Course::from_json(&session.course.to_json().expect("json")).expect("reload");
+    assert_eq!(reloaded.editor.last_publish, Some(lp));
+
+    let pictures_q0 = json!({ "preset": "custom",
+        "pictures": { "codec": "jpeg", "quality": 0, "max_side": "original" },
+        "video": { "codec": "original", "quality": "high", "max_height": null },
+        "audio": { "codec": "original", "bitrate_kbps": 160, "channels": "keep", "sample_rate": null } });
+    let audio_0k = json!({ "preset": "custom",
+        "pictures": { "codec": "jpeg", "quality": 80, "max_side": "original" },
+        "video": { "codec": "original", "quality": "high", "max_height": null },
+        "audio": { "codec": "aac", "bitrate_kbps": 0, "channels": "keep", "sample_rate": null } });
+    for bad in [
+        json!("high"),
+        json!({ "preset": "high" }),
+        pictures_q0,
+        audio_0k,
+    ] {
+        assert!(
+            session
+                .execute("course.set_publish_settings", &json!({ "output": bad }))
+                .is_err(),
+            "{bad} must be refused"
+        );
+    }
+
+    session.undo().expect("undo");
+    assert!(session.course.editor.last_publish.is_none());
+    session.redo().expect("redo");
+    assert_eq!(
+        session
+            .course
+            .editor
+            .last_publish
+            .as_ref()
+            .and_then(|p| p.output),
+        Some(OutputQuality::preset(Preset::Standard))
+    );
+
+    session
+        .execute("course.set_publish_settings", &json!({ "output": null }))
+        .expect("clear output");
+    assert_eq!(
+        session
+            .course
+            .editor
+            .last_publish
+            .as_ref()
+            .map(coursecraft_course::PublishSettings::effective_output),
+        Some(OutputQuality::default())
+    );
+}
+
+#[test]
+fn set_output_clears_legacy_image_quality() {
+    use coursecraft_codecs::{OutputQuality, Preset};
+    let mut session = Session::new(hello_course());
+    session
+        .execute(
+            "course.set_publish_settings",
+            &json!({ "image_quality": 60 }),
+        )
+        .expect("legacy quality");
+    let high = serde_json::to_value(OutputQuality::preset(Preset::High)).expect("json");
+    session
+        .execute("course.set_publish_settings", &json!({ "output": high }))
+        .expect("set output");
+    let lp = session.course.editor.last_publish.clone().expect("saved");
+    assert_eq!(lp.image_quality, None);
+    assert!(
+        !session
+            .course
+            .to_json()
+            .expect("json")
+            .contains("image_quality"),
+        "new files never write image_quality"
+    );
+    session.undo().expect("undo");
+    assert_eq!(
+        session
+            .course
+            .editor
+            .last_publish
+            .as_ref()
+            .and_then(|p| p.image_quality),
+        Some(60)
+    );
+}
+
+#[test]
 fn course_set_player_sets_the_course_image_and_layout() {
     let mut session = Session::new(hello_course());
     session

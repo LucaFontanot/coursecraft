@@ -2308,6 +2308,7 @@ fn course_with_lms_status(lms_status: coursecraft_course::LmsStatus) -> Course {
         standard: "scorm12".to_string(),
         lms_status,
         image_quality: None,
+        output: None,
     });
     course
 }

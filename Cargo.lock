@@ -1080,6 +1080,7 @@ dependencies = [
 name = "coursecraft-course"
 version = "0.8.1"
 dependencies = [
+ "coursecraft-codecs",
  "serde",
  "serde_json",
 ]
@@ -1088,6 +1089,7 @@ dependencies = [
 name = "coursecraft-engine"
 version = "0.8.1"
 dependencies = [
+ "coursecraft-codecs",
  "coursecraft-course",
  "coursecraft-format",
  "coursecraft-icons",

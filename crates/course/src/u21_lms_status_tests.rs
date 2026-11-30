@@ -33,6 +33,7 @@ fn publish_settings_round_trips_every_lms_status_variant() {
             standard: "scorm12".to_string(),
             lms_status: variant,
             image_quality: None,
+            output: None,
         };
         let json = serde_json::to_string(&settings).expect("serialize");
         if variant == LmsStatus::Auto {
@@ -58,5 +59,78 @@ fn old_course_json_without_lms_status_round_trips_unchanged() {
     assert!(
         !reserialized.contains("lms_status"),
         "hello-course without lms_status must not gain lms_status: {reserialized}"
+    );
+}
+
+#[test]
+fn old_image_quality_loads_as_custom_jpeg() {
+    use coursecraft_codecs::{MaxSide, OutputQuality, PictureCodec, Preset};
+    let settings: PublishSettings =
+        serde_json::from_str(r#"{"standard":"scorm12","image_quality":60}"#).expect("load");
+    assert_eq!(settings.output, None);
+    let q = settings.effective_output();
+    assert_eq!(q.preset, Preset::Custom);
+    assert_eq!(q.pictures.codec, PictureCodec::Jpeg);
+    assert_eq!(q.pictures.quality, 60);
+    assert_eq!(q.pictures.max_side, MaxSide::Original);
+    assert_eq!(q.video, OutputQuality::default().video);
+    assert_eq!(q.audio, OutputQuality::default().audio);
+}
+
+#[test]
+fn missing_output_is_original() {
+    use coursecraft_codecs::{OutputQuality, Preset};
+    let settings: PublishSettings =
+        serde_json::from_str(r#"{"standard":"scorm12"}"#).expect("load");
+    assert_eq!(settings.effective_output(), OutputQuality::default());
+    assert_eq!(settings.effective_output().preset, Preset::Original);
+    // A course saved with no publish settings at all stays Original too.
+    let course = Course::from_json(hello_json()).expect("hello");
+    assert!(course.editor.last_publish.is_none());
+    assert_eq!(
+        PublishSettings::default().effective_output(),
+        OutputQuality::default()
+    );
+}
+
+#[test]
+fn output_omitted_when_none() {
+    let settings = PublishSettings {
+        standard: "web".to_string(),
+        ..PublishSettings::default()
+    };
+    let json = serde_json::to_string(&settings).expect("serialize");
+    assert!(!json.contains("output"), "{json}");
+    assert!(!json.contains("image_quality"), "{json}");
+}
+
+#[test]
+fn output_round_trips_and_wins_over_legacy_quality() {
+    use coursecraft_codecs::{OutputQuality, Preset};
+    let mut settings = PublishSettings {
+        image_quality: Some(40),
+        ..PublishSettings::new_course()
+    };
+    assert_eq!(
+        settings.effective_output(),
+        OutputQuality::preset(Preset::High),
+        "output wins over the legacy quality"
+    );
+    settings.set_output(Some(OutputQuality::preset(Preset::Light)));
+    assert_eq!(
+        settings.image_quality, None,
+        "setting output drops the legacy field"
+    );
+    let json = serde_json::to_string(&settings).expect("serialize");
+    assert!(json.contains(r#""preset":"light""#), "{json}");
+    assert!(!json.contains("image_quality"), "{json}");
+    let back: PublishSettings = serde_json::from_str(&json).expect("reload");
+    assert_eq!(back, settings);
+    assert!(
+        serde_json::from_str::<PublishSettings>(
+            r#"{"standard":"web","output":{"preset":"high","pictures":{"codec":"jpeg","quality":90,"max_side":"original","typo":1},"video":{"codec":"original","quality":"high","max_height":null},"audio":{"codec":"original","bitrate_kbps":160,"channels":"keep","sample_rate":null}}}"#
+        )
+        .is_err(),
+        "unknown fields inside output are refused"
     );
 }

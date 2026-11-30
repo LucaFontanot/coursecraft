@@ -162,7 +162,7 @@ static REGISTRY: &[Command] = &[
         label: "Publish settings",
         menu: "",
         shortcut: None,
-        params: r#"{"standard"?: string, "lms_status"?: "auto"|"auto_keep_completed"|"passed_incomplete"|"passed_failed"|"completed_incomplete"|"completed_failed", "image_quality"?: 10..=100|null}"#,
+        params: r#"{"standard"?: string, "lms_status"?: "auto"|"auto_keep_completed"|"passed_incomplete"|"passed_failed"|"completed_incomplete"|"completed_failed", "image_quality"?: 10..=100|null, "output"?: OutputQuality|null}"#,
         mutates: true,
         scope: UndoScope::CourseHeader,
         slide_validation: false,
