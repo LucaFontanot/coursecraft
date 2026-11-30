@@ -946,7 +946,7 @@ fn test_import_pptx_replaces_project_with_untitled_dirty() {
 }
 
 #[test]
-fn opening_a_story_project_imports_it_as_a_new_unsaved_course() {
+fn opening_a_story_project_is_refused_while_import_is_off_and_the_importer_still_works() {
     let dir = scratch_dir("test-app-open-story");
     let story_path = dir.join("Old Course.story");
     let file = std::fs::File::create(&story_path).unwrap();
@@ -976,7 +976,20 @@ fn opening_a_story_project_imports_it_as_a_new_unsaved_course() {
     app.project.path = Some(dir.join("existing.ccraft"));
     app.project.saved_revision = app.editor.session.revision;
 
-    app.initiate_open(story_path);
+    // File > Open refuses while .story import is switched off.
+    let title_before = app.editor.session.course.title.clone();
+    app.initiate_open(story_path.clone());
+    assert_eq!(app.project.path, Some(dir.join("existing.ccraft")));
+    assert_eq!(app.editor.session.course.title, title_before);
+    assert!(matches!(
+        &app.editor.ui.document.state,
+        coursecraft_ui_egui::DocumentRequestState::Failed(msg)
+            if msg == coursecraft_story::IMPORT_UNAVAILABLE
+    ));
+
+    // The importer itself still works, for when it is switched on.
+    let bytes = std::fs::read(&story_path).unwrap();
+    app.finish_import_story(&bytes, "Old Course");
 
     assert_eq!(
         app.project.path, None,
