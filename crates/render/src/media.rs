@@ -423,6 +423,7 @@ pub struct MediaCache {
     anim_gpu_bytes: u64,
     anim_cpu_bytes: u64,
     svg_bytes: u64,
+    video_bytes: u64,
     frame: u64,
     use_counter: u64,
     picture_uses: HashMap<String, PictureUse>,
@@ -453,9 +454,15 @@ struct PictureUse {
     frame: u64,
 }
 
+/// Frames a video texture can remain untouched before being pruned from `MediaCache::video`.
+const VIDEO_IDLE_FRAMES: u64 = 120;
+
 struct VideoTextureEntry {
     handle: TextureHandle,
     size: [u32; 2],
+    bytes: u64,
+    /// `MediaCache::frame` on which this entry was last touched.
+    last_used_frame: u64,
     /// Identity of the last uploaded frame (same allocation = same frame). A `Weak`
     /// keeps the allocation reserved, so a later frame can never reuse its address
     /// and be mistaken for it. The pixel data is freed with the last `Arc`.
@@ -482,6 +489,7 @@ impl Default for MediaCache {
             anim_gpu_bytes: 0,
             anim_cpu_bytes: 0,
             svg_bytes: 0,
+            video_bytes: 0,
             frame: 0,
             use_counter: 0,
             picture_uses: HashMap::new(),
@@ -514,6 +522,21 @@ impl MediaCache {
             self.arc_hashes
                 .retain(|_, entry| entry.weak.strong_count() > 0);
         }
+        self.prune_stale_videos();
+    }
+
+    fn prune_stale_videos(&mut self) {
+        if self.video.is_empty() {
+            return;
+        }
+        let current_frame = self.frame;
+        self.video.retain(|_, entry| {
+            let keep = current_frame.saturating_sub(entry.last_used_frame) <= VIDEO_IDLE_FRAMES;
+            if !keep {
+                self.video_bytes = self.video_bytes.saturating_sub(entry.bytes);
+            }
+            keep
+        });
     }
 
     /// Set the unified memory ceiling in bytes across decoded pictures, uploaded
@@ -575,13 +598,14 @@ impl MediaCache {
     }
 
     /// Total bytes held across picture textures, uploaded animation frames,
-    /// SVG raster textures, and decoded animation CPU frame buffers.
+    /// SVG raster textures, decoded animation CPU frame buffers, and video textures.
     #[must_use]
     pub fn total_bytes(&self) -> u64 {
         self.still_bytes
             .saturating_add(self.anim_gpu_bytes)
             .saturating_add(self.svg_bytes)
             .saturating_add(self.anim_cpu_bytes)
+            .saturating_add(self.video_bytes)
     }
 
     fn tier_for_target(&self, target_px: (u32, u32)) -> DecodeTier {
@@ -1581,7 +1605,13 @@ impl MediaCache {
             kept
         });
         self.lottie.retain(|key, _| keep(key.as_str()));
-        self.video.retain(|key, _| keep(key.as_str()));
+        self.video.retain(|key, entry| {
+            let kept = keep(key.as_str());
+            if !kept {
+                self.video_bytes = self.video_bytes.saturating_sub(entry.bytes);
+            }
+            kept
+        });
         self.arc_hashes
             .retain(|_, entry| entry.weak.strong_count() > 0);
     }
@@ -1621,6 +1651,7 @@ impl MediaCache {
         }
         let size = [width, height];
         let frame_weak = Arc::downgrade(frame);
+        let current_frame = self.frame;
         let needs_load = self
             .video
             .get(object)
@@ -1630,21 +1661,29 @@ impl MediaCache {
                 ColorImage::from_rgba_unmultiplied([width as usize, height as usize], &frame.rgba);
             let key = format!("video:{object}");
             let handle = ctx.load_texture(key, color, TextureOptions::LINEAR);
-            self.video.insert(
+            if let Some(old) = self.video.insert(
                 object.to_string(),
                 VideoTextureEntry {
                     handle,
                     size,
+                    bytes: expected,
+                    last_used_frame: current_frame,
                     last_frame: frame_weak,
                 },
-            );
-        } else if let Some(entry) = self.video.get_mut(object)
-            && !Weak::ptr_eq(&entry.last_frame, &frame_weak)
-        {
-            let color =
-                ColorImage::from_rgba_unmultiplied([width as usize, height as usize], &frame.rgba);
-            entry.handle.set(color, TextureOptions::LINEAR);
-            entry.last_frame = frame_weak;
+            ) {
+                self.video_bytes = self.video_bytes.saturating_sub(old.bytes);
+            }
+            self.video_bytes = self.video_bytes.saturating_add(expected);
+        } else if let Some(entry) = self.video.get_mut(object) {
+            entry.last_used_frame = current_frame;
+            if !Weak::ptr_eq(&entry.last_frame, &frame_weak) {
+                let color = ColorImage::from_rgba_unmultiplied(
+                    [width as usize, height as usize],
+                    &frame.rgba,
+                );
+                entry.handle.set(color, TextureOptions::LINEAR);
+                entry.last_frame = frame_weak;
+            }
         }
         self.video.get(object).map(|entry| MediaView::Ready {
             texture: &entry.handle,
@@ -2394,5 +2433,36 @@ mod tests {
             "retain_slice must prune dropped Arc weak entries so buffers are not pinned"
         );
         assert_eq!(cache.arc_hashes.len(), 2);
+    }
+
+    #[test]
+    fn m54_i18_video_textures_counted_in_total_bytes_and_pruned_when_idle() {
+        let ctx = Context::default();
+        let mut cache = MediaCache::default();
+        assert_eq!(cache.total_bytes(), 0);
+
+        let frame = Arc::new(coursecraft_playback::VideoFrame {
+            pts_ms: 0,
+            width: 32,
+            height: 16,
+            rgba: vec![255u8; 32 * 16 * 4],
+        });
+        let expected_bytes = 32u64 * 16 * 4;
+
+        let view = cache.video_texture(&ctx, "vid1", &frame);
+        assert!(matches!(view, Some(MediaView::Ready { .. })));
+        assert_eq!(cache.total_bytes(), expected_bytes);
+
+        // Advance VIDEO_IDLE_FRAMES without touching vid1; it should still be retained.
+        for _ in 0..VIDEO_IDLE_FRAMES {
+            cache.begin_frame();
+        }
+        assert_eq!(cache.total_bytes(), expected_bytes);
+        assert_eq!(cache.video.len(), 1);
+
+        // One more frame exceeds VIDEO_IDLE_FRAMES and prunes the idle video texture.
+        cache.begin_frame();
+        assert_eq!(cache.video.len(), 0);
+        assert_eq!(cache.total_bytes(), 0);
     }
 }

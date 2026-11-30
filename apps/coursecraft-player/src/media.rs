@@ -12,23 +12,76 @@ use std::sync::Mutex;
 
 use coursecraft_render::{MediaFetch, MediaSource};
 
+/// Maximum raw bytes kept in the desktop media cache before evicting LRU entries (64 MiB).
+#[cfg(not(target_arch = "wasm32"))]
+pub const MAX_DESKTOP_CACHE_BYTES: usize = 64 * 1024 * 1024;
+
+/// Maximum size of a single file cached in RAM by [`DesktopMediaSource`] (16 MiB).
+#[cfg(not(target_arch = "wasm32"))]
+pub const MAX_DESKTOP_ENTRY_BYTES: usize = 16 * 1024 * 1024;
+
+#[cfg(not(target_arch = "wasm32"))]
+struct DesktopCacheEntry {
+    data: Option<Arc<[u8]>>,
+    last_used: u64,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
+struct DesktopCacheState {
+    entries: HashMap<String, DesktopCacheEntry>,
+    total_bytes: usize,
+    tick: u64,
+}
+
 /// Desktop media source that loads files from `<course dir>/media/<src>` lazily on request.
 #[cfg(not(target_arch = "wasm32"))]
 pub struct DesktopMediaSource {
     media_dir: PathBuf,
-    cache: Mutex<HashMap<String, Option<Arc<[u8]>>>>,
+    max_cache_bytes: usize,
+    max_entry_bytes: usize,
+    cache: Mutex<DesktopCacheState>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl DesktopMediaSource {
     /// Create a new desktop media source rooted at the parent directory of `course_path`.
     pub fn new(course_path: &Path) -> Self {
+        Self::with_limits(
+            course_path,
+            MAX_DESKTOP_CACHE_BYTES,
+            MAX_DESKTOP_ENTRY_BYTES,
+        )
+    }
+
+    /// Create a desktop media source with explicit cache byte limits (primarily for testing).
+    pub fn with_limits(course_path: &Path, max_cache_bytes: usize, max_entry_bytes: usize) -> Self {
         let parent = course_path.parent().unwrap_or_else(|| Path::new("."));
         let media_dir = parent.join("media");
         Self {
             media_dir,
-            cache: Mutex::new(HashMap::new()),
+            max_cache_bytes,
+            max_entry_bytes,
+            cache: Mutex::new(DesktopCacheState::default()),
         }
+    }
+
+    #[cfg(test)]
+    fn cached_bytes(&self) -> usize {
+        let lock = match self.cache.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        lock.total_bytes
+    }
+
+    #[cfg(test)]
+    fn cached_len(&self) -> usize {
+        let lock = match self.cache.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        lock.entries.len()
     }
 }
 
@@ -44,22 +97,106 @@ impl MediaSource for DesktopMediaSource {
             Err(poisoned) => poisoned.into_inner(),
         };
 
-        if let Some(entry) = lock.get(src) {
-            return match entry {
-                Some(bytes) => MediaFetch::Ready(Arc::clone(bytes)),
-                None => MediaFetch::Missing,
-            };
+        if lock.entries.contains_key(src) {
+            lock.tick = lock.tick.saturating_add(1);
+            let tick = lock.tick;
+            if let Some(entry) = lock.entries.get_mut(src) {
+                entry.last_used = tick;
+                return match &entry.data {
+                    Some(bytes) => MediaFetch::Ready(Arc::clone(bytes)),
+                    None => MediaFetch::Missing,
+                };
+            }
         }
 
         let full_path = self.media_dir.join(src);
-        match std::fs::read(&full_path) {
+        let Ok(canonical_media_dir) = std::fs::canonicalize(&self.media_dir) else {
+            lock.tick = lock.tick.saturating_add(1);
+            let tick = lock.tick;
+            lock.entries.insert(
+                src.to_string(),
+                DesktopCacheEntry {
+                    data: None,
+                    last_used: tick,
+                },
+            );
+            return MediaFetch::Missing;
+        };
+        let Ok(canonical_file) = std::fs::canonicalize(&full_path) else {
+            lock.tick = lock.tick.saturating_add(1);
+            let tick = lock.tick;
+            lock.entries.insert(
+                src.to_string(),
+                DesktopCacheEntry {
+                    data: None,
+                    last_used: tick,
+                },
+            );
+            return MediaFetch::Missing;
+        };
+        if !canonical_file.starts_with(&canonical_media_dir) {
+            lock.tick = lock.tick.saturating_add(1);
+            let tick = lock.tick;
+            lock.entries.insert(
+                src.to_string(),
+                DesktopCacheEntry {
+                    data: None,
+                    last_used: tick,
+                },
+            );
+            return MediaFetch::Missing;
+        }
+
+        let is_oversized = std::fs::metadata(&canonical_file)
+            .ok()
+            .is_some_and(|meta| meta.len() > self.max_entry_bytes as u64);
+
+        match std::fs::read(&canonical_file) {
             Ok(bytes) => {
                 let arc: Arc<[u8]> = bytes.into();
-                lock.insert(src.to_string(), Some(Arc::clone(&arc)));
+                if !is_oversized
+                    && arc.len() <= self.max_entry_bytes
+                    && arc.len() <= self.max_cache_bytes
+                {
+                    lock.tick = lock.tick.saturating_add(1);
+                    let tick = lock.tick;
+                    lock.total_bytes = lock.total_bytes.saturating_add(arc.len());
+                    lock.entries.insert(
+                        src.to_string(),
+                        DesktopCacheEntry {
+                            data: Some(Arc::clone(&arc)),
+                            last_used: tick,
+                        },
+                    );
+                    while lock.total_bytes > self.max_cache_bytes {
+                        let lru_key = lock
+                            .entries
+                            .iter()
+                            .filter(|(_, entry)| entry.data.is_some())
+                            .min_by_key(|(_, entry)| entry.last_used)
+                            .map(|(k, _)| k.clone());
+                        let Some(evict_key) = lru_key else {
+                            break;
+                        };
+                        if let Some(removed) = lock.entries.remove(&evict_key)
+                            && let Some(removed_bytes) = removed.data
+                        {
+                            lock.total_bytes = lock.total_bytes.saturating_sub(removed_bytes.len());
+                        }
+                    }
+                }
                 MediaFetch::Ready(arc)
             }
             Err(_) => {
-                lock.insert(src.to_string(), None);
+                lock.tick = lock.tick.saturating_add(1);
+                let tick = lock.tick;
+                lock.entries.insert(
+                    src.to_string(),
+                    DesktopCacheEntry {
+                        data: None,
+                        last_used: tick,
+                    },
+                );
                 MediaFetch::Missing
             }
         }
@@ -385,5 +522,63 @@ impl MediaSource for WebMediaSource {
             Self::maybe_start_next(&self.state, &self.ctx);
         }
         fetch
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+
+    struct TempDirGuard(PathBuf);
+
+    impl Drop for TempDirGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn m54_i18_desktop_media_source_evicts_lru_skips_oversized_and_blocks_symlink_escape() {
+        let base = std::env::temp_dir().join(format!("coursecraft_m54_i18_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let media_dir = base.join("media");
+        std::fs::create_dir_all(&media_dir).expect("create media dir");
+        let _guard = TempDirGuard(base.clone());
+
+        let course_path = base.join("course.json");
+        std::fs::write(media_dir.join("a.bin"), vec![1u8; 45]).expect("write a");
+        std::fs::write(media_dir.join("b.bin"), vec![2u8; 45]).expect("write b");
+        std::fs::write(media_dir.join("c.bin"), vec![3u8; 45]).expect("write c");
+        std::fs::write(media_dir.join("big.bin"), vec![4u8; 80]).expect("write big");
+
+        let source = DesktopMediaSource::with_limits(&course_path, 100, 60);
+
+        // 1. Read three 45-byte files with a 100-byte cache limit; LRU (a.bin) is evicted.
+        assert!(matches!(source.get("a.bin"), MediaFetch::Ready(_)));
+        assert!(matches!(source.get("b.bin"), MediaFetch::Ready(_)));
+        assert_eq!(source.cached_bytes(), 90);
+
+        assert!(matches!(source.get("c.bin"), MediaFetch::Ready(_)));
+        assert!(source.cached_bytes() <= 100);
+        assert_eq!(source.cached_bytes(), 90);
+        assert_eq!(source.cached_len(), 2);
+
+        // 2. Read an 80-byte file (> max_entry_bytes = 60); returns Ready without caching.
+        match source.get("big.bin") {
+            MediaFetch::Ready(bytes) => assert_eq!(bytes.len(), 80),
+            other => panic!("expected Ready for oversized file, got {other:?}"),
+        }
+        assert!(source.cached_bytes() <= 100);
+        assert_eq!(source.cached_bytes(), 90);
+
+        // 3. Symlink inside media/ pointing outside media/ must be blocked.
+        #[cfg(unix)]
+        {
+            let secret = base.join("secret.txt");
+            std::fs::write(&secret, b"outside-media").expect("write secret");
+            let link = media_dir.join("escape.txt");
+            std::os::unix::fs::symlink(&secret, &link).expect("create symlink");
+            assert!(matches!(source.get("escape.txt"), MediaFetch::Missing));
+        }
     }
 }

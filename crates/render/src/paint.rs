@@ -943,6 +943,25 @@ fn pattern_pixel(preset: &str, x: usize, y: usize, n: usize) -> bool {
     }
 }
 
+const MAX_PATTERN_TILES: usize = 32;
+
+#[derive(Clone)]
+struct PatternTileEntry {
+    preset: String,
+    fg: [u8; 4],
+    bg: [u8; 4],
+    handle: egui::TextureHandle,
+}
+
+#[derive(Clone, Default)]
+struct PatternTileCache {
+    entries: Vec<PatternTileEntry>,
+}
+
+fn pattern_tile_cache_id() -> egui::Id {
+    egui::Id::unique("cc_patt_tile_cache")
+}
+
 fn pattern_tile_texture(
     ctx: &egui::Context,
     preset: &str,
@@ -954,8 +973,20 @@ fn pattern_tile_texture(
     } else {
         16usize
     };
-    let key = egui::Id::unique(("cc_patt_tile", preset, fg.to_array(), bg.to_array()));
-    if let Some(handle) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
+    let fg_arr = fg.to_array();
+    let bg_arr = bg.to_array();
+    let cache_id = pattern_tile_cache_id();
+    if let Some(handle) = ctx.data_mut(|d| {
+        let cache = d.get_temp_mut_or_default::<PatternTileCache>(cache_id);
+        let pos = cache
+            .entries
+            .iter()
+            .position(|e| e.preset == preset && e.fg == fg_arr && e.bg == bg_arr)?;
+        let entry = cache.entries.remove(pos);
+        let handle = entry.handle.clone();
+        cache.entries.push(entry);
+        Some(handle)
+    }) {
         return (handle, n as f32);
     }
     let mut pixels = Vec::with_capacity(n * n);
@@ -980,7 +1011,25 @@ fn pattern_tile_texture(
         ..Default::default()
     };
     let handle = ctx.load_texture(format!("patt_{preset}"), image, opts);
-    ctx.data_mut(|d| d.insert_temp(key, handle.clone()));
+    ctx.data_mut(|d| {
+        let cache = d.get_temp_mut_or_default::<PatternTileCache>(cache_id);
+        if let Some(pos) = cache
+            .entries
+            .iter()
+            .position(|e| e.preset == preset && e.fg == fg_arr && e.bg == bg_arr)
+        {
+            drop(cache.entries.remove(pos));
+        }
+        cache.entries.push(PatternTileEntry {
+            preset: preset.to_owned(),
+            fg: fg_arr,
+            bg: bg_arr,
+            handle: handle.clone(),
+        });
+        while cache.entries.len() > MAX_PATTERN_TILES {
+            drop(cache.entries.remove(0));
+        }
+    });
     (handle, n as f32)
 }
 
@@ -5648,5 +5697,24 @@ mod marker_card_tests {
             }
         });
         out.drop_without_applying_deltas();
+    }
+
+    #[test]
+    fn m54_i18_pattern_tile_cache_is_bounded() {
+        let ctx = egui::Context::default();
+        for i in 0..50u8 {
+            let fg = Color32::from_rgb(i, i.wrapping_mul(3), 10);
+            let bg = Color32::from_rgb(255 - i, 20, 30);
+            let _ = pattern_tile_texture(&ctx, "dotGrid", fg, bg);
+        }
+        let count = ctx.data(|d| {
+            d.get_temp::<PatternTileCache>(pattern_tile_cache_id())
+                .map_or(0, |c| c.entries.len())
+        });
+        assert!(
+            count <= MAX_PATTERN_TILES,
+            "pattern tile cache grew to {count}, exceeding MAX_PATTERN_TILES ({MAX_PATTERN_TILES})"
+        );
+        assert_eq!(count, MAX_PATTERN_TILES);
     }
 }
