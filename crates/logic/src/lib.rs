@@ -2515,9 +2515,6 @@ impl<'c> Player<'c> {
             return None;
         }
         let sample = self.sample_object(object_id)?;
-        if sample.opacity <= 0.0 {
-            return None;
-        }
         let cx = obj.frame.x + sample.offset.0 + obj.frame.w * 0.5;
         let cy = obj.frame.y + sample.offset.1 + obj.frame.h * 0.5;
         let w = (obj.frame.w * sample.scale.0).abs();

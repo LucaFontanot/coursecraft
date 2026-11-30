@@ -15557,3 +15557,145 @@ fn m55b_b39_1_objects_stop_intersecting_fires_when_group_exit_completes() {
     p.handle(&Input::Tick { ms: 2000 });
     assert_eq!(p.variable("exited"), Some(&Value::Number(1.0)));
 }
+
+#[test]
+fn m55b_b39_2_fade_in_overlapping_objects_fire_intersect_at_slide_start() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-2-fade",
+            "title": "B39.2 Fade Intersect",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [
+                { "name": "hits", "value": 0 }
+            ],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 2000,
+                    "objects": [
+                        {
+                            "id": "a",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 },
+                            "entrance": { "effect": { "type": "fade" }, "duration_ms": 500, "easing": "linear" }
+                        },
+                        {
+                            "id": "b",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                            "frame": { "x": 120.0, "y": 120.0, "w": 80.0, "h": 80.0 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "set_variable", "variable": "hits", "op": "add", "value": 1 },
+                            "when": { "event": "objects_intersect", "a": "a", "b": "b" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    assert_eq!(p.sample_object("a").expect("a sampled at t=0").opacity, 0.0);
+    assert_eq!(p.variable("hits"), Some(&Value::Number(1.0)));
+
+    // Ticking into the fade-in must not fire a duplicate objects_intersect.
+    p.handle(&Input::Tick { ms: 250 });
+    p.handle(&Input::Tick { ms: 250 });
+    assert_eq!(p.variable("hits"), Some(&Value::Number(1.0)));
+}
+
+#[test]
+fn m55b_b39_2_hidden_and_delayed_objects_still_do_not_intersect() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-2-hidden",
+            "title": "B39.2 Hidden And Delayed",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [
+                { "name": "hidden_hits", "value": 0 },
+                { "name": "delayed_hits", "value": 0 },
+                { "name": "layer_hits", "value": 0 }
+            ],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 3000,
+                    "objects": [
+                        {
+                            "id": "base",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 }
+                        },
+                        {
+                            "id": "hidden_obj",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 },
+                            "initial_state": "hidden"
+                        },
+                        {
+                            "id": "delayed_obj",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#556677" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 },
+                            "timing": { "start_ms": 1000 }
+                        }
+                    ],
+                    "layers": [
+                        {
+                            "id": "l1",
+                            "name": "Hidden Layer",
+                            "objects": [
+                                {
+                                    "id": "layer_obj",
+                                    "kind": { "type": "shape", "shape": "rectangle", "fill": "#778899" },
+                                    "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 }
+                                }
+                            ]
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "set_variable", "variable": "hidden_hits", "op": "add", "value": 1 },
+                            "when": { "event": "objects_intersect", "a": "base", "b": "hidden_obj" }
+                        },
+                        {
+                            "action": { "action": "set_variable", "variable": "delayed_hits", "op": "add", "value": 1 },
+                            "when": { "event": "objects_intersect", "a": "base", "b": "delayed_obj" }
+                        },
+                        {
+                            "action": { "action": "set_variable", "variable": "layer_hits", "op": "add", "value": 1 },
+                            "when": { "event": "objects_intersect", "a": "base", "b": "layer_obj" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    assert_eq!(p.variable("hidden_hits"), Some(&Value::Number(0.0)));
+    assert_eq!(p.variable("delayed_hits"), Some(&Value::Number(0.0)));
+    assert_eq!(p.variable("layer_hits"), Some(&Value::Number(0.0)));
+
+    // Tick to 1000 ms: delayed_obj enters its timing window and intersects once;
+    // hidden_obj and layer_obj (on hidden layer) still do not intersect.
+    p.handle(&Input::Tick { ms: 1000 });
+    assert_eq!(p.variable("hidden_hits"), Some(&Value::Number(0.0)));
+    assert_eq!(p.variable("delayed_hits"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("layer_hits"), Some(&Value::Number(0.0)));
+}
