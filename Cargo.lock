@@ -1357,6 +1357,7 @@ name = "coursecraft-ui-egui"
 version = "0.8.1"
 dependencies = [
  "coursecraft-ai",
+ "coursecraft-codecs",
  "coursecraft-course",
  "coursecraft-engine",
  "coursecraft-format",
@@ -1364,6 +1365,7 @@ dependencies = [
  "coursecraft-logic",
  "coursecraft-media",
  "coursecraft-playback",
+ "coursecraft-publish",
  "coursecraft-render",
  "coursecraft-spell",
  "craft-i18n",

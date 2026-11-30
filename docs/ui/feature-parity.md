@@ -21,11 +21,11 @@
 | Interactivity | 13 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 19 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
-| Player, preview, publish | 18 | 4 | 6 | 2 |
+| Player, preview, publish | 19 | 4 | 5 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **145** | **35** | **45** | **12** |
+| **Total** | **146** | **35** | **44** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -242,7 +242,7 @@ Counted from the tables below; recount when a row changes.
 | Player colours light/dark, accent from theme | Theme dialog › Player chrome: Dark and Light presets (`theme.player.mode`, ground, menu, end card) with a matching bar; bar and bar text colours stay free; accent from the theme | ✅ | — |
 | Player layouts: classic, fixed side menu (phones fall back to classic) | `course.set_player {layout}` (Course settings › Player layout) | ✅ | — |
 | Course image behind the Play button before the course starts | `course.set_player {cover}` (Course settings › General, Add… picks a file) | ✅ | — |
-| Publish quality: JPEG pictures | `course.set_publish_settings {image_quality}` (Course settings › General › Output quality) | ✅ | — |
+| Publish quality: pictures (Original, JPEG, WebP, PNG; quality; longest side) with presets Original, High, Standard, Light, Custom and a package size estimate | `course.set_publish_settings {output}` (Course settings › General › Output quality) | ✅ | — |
 | Navigation modes (free, restricted, locked) | `course.set_player` (Course settings › Menu access) | ✅ | — |
 | Slides that override a course player setting, named under it, with Use on all slides | Course settings; `course.clear_slide_player_overrides` | ✅ | — |
 | Preview slide, scene, selected slides, course | preview popup | ✅ | — |
@@ -263,7 +263,7 @@ Counted from the tables below; recount when a row changes.
 | Logic Guard pre-flight checks and one-click fixes | Check Course (`status.rs`) and Publish pre-flight (`publish.rs`) | ✅ | M51 |
 | Course Autopilot automated learner proof (pass, fail, resume, bank draws) | Publish › Test course (`publish.rs`), `coursecraft-cli prove`, MCP `prove` | ✅ | M51 |
 | Swipe in player | — | ⛔ | M41 |
-| Publish quality setting: video and audio | — (copied as they are; drawn as "Original files") | ⛔ | M43 |
+| Publish quality setting: video (H.264, VP9, AV1; quality; max resolution) and audio (AAC, MP3, Opus; bitrate; channels; sample rate) | `course.set_publish_settings {output}` (Course settings › General › Output quality; the web editor draws the video row disabled: video re-encodes in the desktop app and the CLI) | ✅ | M43 |
 | Report to external LRS alongside LMS | | ⛔ verify | M43 |
 | Share for review with comments | — | 🚫 | — |
 | Hosted cloud delivery | — | — | — |

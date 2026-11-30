@@ -1,6 +1,9 @@
 //! Course settings window: a tabbed dialog for the course (General), the
 //! player's layout and controls, quiz grading, LMS tracking and resources.
 
+#[path = "course_settings_output.rs"]
+pub mod output;
+
 use crate::dialog::{Dialog, Form};
 use coursecraft_course::{
     Course, NavMode, NextRequirement, PlayerLayout, PlayerOverrideField, SeekbarBehaviour,
@@ -493,10 +496,10 @@ pub struct CourseSettingsState {
     pub tab: CourseSettingsTab,
     pub cover: Option<String>,
     pub layout: PlayerLayout,
-    /// Whether publish re-encodes JPEG pictures.
-    pub recompress_images: bool,
-    /// The JPEG quality publish uses when `recompress_images` is on.
-    pub image_quality: u8,
+    /// What publish writes for pictures, video and audio (Output quality).
+    pub output: coursecraft_codecs::OutputQuality,
+    /// The package size estimate shown under the preset.
+    pub estimate: output::EstimateCache,
     pub title: String,
     pub id: String,
     pub language: String,
@@ -547,13 +550,12 @@ impl CourseSettingsState {
         self.logo = course.player.logo.clone();
         self.cover = course.player.cover.clone();
         self.layout = course.player.layout;
-        let quality = course
+        self.output = course
             .editor
             .last_publish
             .as_ref()
-            .and_then(|p| p.image_quality);
-        self.recompress_images = quality.is_some();
-        self.image_quality = quality.unwrap_or(DEFAULT_IMAGE_QUALITY);
+            .map(coursecraft_course::PublishSettings::effective_output)
+            .unwrap_or_default();
         self.resources.sync(course);
         self.navigation = course.player.navigation;
         self.next_requires = course.player.next_requires.clone();
@@ -576,9 +578,6 @@ impl CourseSettingsState {
         }
     }
 }
-
-/// The JPEG quality offered when the author turns re-encoding on.
-const DEFAULT_IMAGE_QUALITY: u8 = 80;
 
 /// Render the Course Settings modal window dialog.
 pub fn show_course_settings_window(editor: &mut crate::Editor, ctx: &egui::Context) {
@@ -605,7 +604,7 @@ pub fn show_course_settings_window(editor: &mut crate::Editor, ctx: &egui::Conte
     let mut logo_choice: Option<ImageChoice> = None;
     let mut cover_choice: Option<ImageChoice> = None;
     let mut update_layout = false;
-    let mut update_quality = false;
+    let mut new_output: Option<coursecraft_codecs::OutputQuality> = None;
     if editor.ui.course_settings.open_resources {
         editor.ui.course_settings.tab = CourseSettingsTab::Resources;
     }
@@ -643,9 +642,10 @@ pub fn show_course_settings_window(editor: &mut crate::Editor, ctx: &egui::Conte
                         "Next unlocks",
                         "Passing score",
                         "Volume",
-                        "Pictures",
-                        "Video",
-                        "Audio",
+                        crate::tl!("Preset"),
+                        crate::tl!("Pictures"),
+                        crate::tl!("Video"),
+                        crate::tl!("Audio"),
                     ],
                 );
                 match editor.ui.course_settings.tab {
@@ -809,48 +809,7 @@ pub fn show_course_settings_window(editor: &mut crate::Editor, ctx: &egui::Conte
 
                         ui.add_space(8.0);
                         ui.separator();
-                        ui.heading(crate::tl!("Output quality"));
-                        form.row(ui, "Pictures", |ui, rem_w| {
-                            ui.horizontal(|ui| {
-                                if ui
-                                    .checkbox(
-                                        &mut editor.ui.course_settings.recompress_images,
-                                        crate::tl!("Re-encode JPEG"),
-                                    )
-                                    .on_hover_text(crate::tl!(
-                                        "Publish saves JPEG pictures again at this quality, and keeps a picture as it is when that would not make it smaller."
-                                    ))
-                                    .changed()
-                                {
-                                    update_quality = true;
-                                }
-                                // The quality only matters while re-encoding is on.
-                                if editor.ui.course_settings.recompress_images {
-                                    let response = ui.add_sized(
-                                        [
-                                            (rem_w - 140.0).max(80.0),
-                                            coursecraft_render::CONTROL_COMPACT,
-                                        ],
-                                        egui::Slider::new(
-                                            &mut editor.ui.course_settings.image_quality,
-                                            coursecraft_course::MIN_IMAGE_QUALITY..=100,
-                                        )
-                                        .suffix("%"),
-                                    );
-                                    if response.drag_stopped() || response.lost_focus() {
-                                        update_quality = true;
-                                    }
-                                }
-                            });
-                        });
-                        for label in ["Video", "Audio"] {
-                            form.row(ui, label, |ui, _| {
-                                ui.label(crate::tl!("Original files"))
-                                    .on_hover_text(crate::tl!(
-                                        "Publish copies video and audio files as they are; re-encoding them is not built yet."
-                                    ));
-                            });
-                        }
+                        new_output = output::output_quality_section(ui, &form, editor);
                     }
                     CourseSettingsTab::Layout => {
                         if let Some(layout) = layout_picker(ui, editor.ui.course_settings.layout) {
@@ -1253,24 +1212,13 @@ pub fn show_course_settings_window(editor: &mut crate::Editor, ctx: &egui::Conte
             serde_json::json!({ "layout": editor.ui.course_settings.layout }),
         );
     }
-    if update_quality {
-        let quality = editor
-            .ui
-            .course_settings
-            .recompress_images
-            .then_some(editor.ui.course_settings.image_quality);
-        if quality
-            != editor
-                .session
-                .course
-                .editor
-                .last_publish
-                .as_ref()
-                .and_then(|p| p.image_quality)
-        {
+    if let Some(q) = new_output {
+        let current = editor.session.course.editor.last_publish.as_ref();
+        let same = current.is_some_and(|p| p.output == Some(q));
+        if !same && let Ok(value) = serde_json::to_value(q) {
             editor.run(
                 "course.set_publish_settings",
-                serde_json::json!({ "image_quality": quality }),
+                serde_json::json!({ "output": value }),
             );
         }
     }
