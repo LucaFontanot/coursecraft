@@ -2607,3 +2607,103 @@ fn m53_b45_disk_cli_media_blocks_symlink_escape() {
         MediaFetch::Ready(bytes) if bytes.as_ref() == b"INSIDE"
     ));
 }
+
+#[test]
+fn m54_i11_publish_out_dir_removes_stale_files_across_standard_switch() {
+    let scratch = scratch_dir("test-m54-i11-stale-out-dir");
+    let course_path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase/course.json");
+    let player_dir = scratch.join("fake-player");
+    std::fs::create_dir_all(&player_dir).expect("create fake player dir");
+    std::fs::write(
+        player_dir.join("index.html"),
+        "<!doctype html><html></html>",
+    )
+    .expect("write fake index.html");
+
+    let out_dir = scratch.join("package");
+    let publish_with = |standard: StandardArg, target_dir: &Path| {
+        let code = run(Cli {
+            cmd: Cmd::Publish {
+                course: course_path.clone(),
+                player: Some(player_dir.clone()),
+                out: None,
+                out_dir: Some(target_dir.to_path_buf()),
+                standard,
+            },
+        })
+        .expect("run publish");
+        assert_eq!(code, ExitCode::SUCCESS);
+    };
+
+    // 1) SCORM 1.2 -> imsmanifest.xml present
+    publish_with(StandardArg::Scorm12, &out_dir);
+    assert!(out_dir.join("imsmanifest.xml").is_file());
+    assert!(!out_dir.join("coursecraft-package.json").exists());
+
+    // 2) Switch to Web -> coursecraft-package.json present, stale imsmanifest.xml removed
+    publish_with(StandardArg::Web, &out_dir);
+    assert!(out_dir.join("coursecraft-package.json").is_file());
+    assert!(
+        !out_dir.join("imsmanifest.xml").exists(),
+        "stale imsmanifest.xml should be removed when switching to web"
+    );
+
+    // 3) Switch back to SCORM 1.2 -> imsmanifest.xml back, stale coursecraft-package.json removed
+    publish_with(StandardArg::Scorm12, &out_dir);
+    assert!(out_dir.join("imsmanifest.xml").is_file());
+    assert!(
+        !out_dir.join("coursecraft-package.json").exists(),
+        "stale coursecraft-package.json should be removed when switching back to scorm12"
+    );
+
+    // 4) Unrelated directory without a previous CourseCraft package marker is NOT wiped
+    let unrelated = scratch.join("unrelated");
+    std::fs::create_dir_all(&unrelated).expect("mkdir unrelated");
+    std::fs::write(unrelated.join("keep.txt"), b"keep me").expect("write keep.txt");
+    publish_with(StandardArg::Web, &unrelated);
+    assert!(unrelated.join("keep.txt").is_file());
+    assert!(unrelated.join("coursecraft-package.json").is_file());
+}
+
+#[test]
+fn m54_i11_publish_zip_writes_atomically_without_leaving_temp_files() {
+    let scratch = scratch_dir("test-m54-i11-atomic-zip");
+    let course_path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase/course.json");
+    let player_dir = scratch.join("fake-player");
+    std::fs::create_dir_all(&player_dir).expect("create fake player dir");
+    std::fs::write(
+        player_dir.join("index.html"),
+        "<!doctype html><html></html>",
+    )
+    .expect("write fake index.html");
+
+    let zip_out = scratch.join("out.zip");
+    std::fs::write(&zip_out, b"corrupt-previous-zip").expect("seed existing zip");
+
+    let code = run(Cli {
+        cmd: Cmd::Publish {
+            course: course_path,
+            player: Some(player_dir),
+            out: Some(zip_out.clone()),
+            out_dir: None,
+            standard: StandardArg::Web,
+        },
+    })
+    .expect("run publish zip");
+    assert_eq!(code, ExitCode::SUCCESS);
+
+    let archive_bytes = std::fs::read(&zip_out).expect("read zip");
+    let mut archive =
+        zip::ZipArchive::new(std::io::Cursor::new(archive_bytes)).expect("open valid zip");
+    assert!(archive.by_name("coursecraft-package.json").is_ok());
+    assert!(archive.by_name("index.html").is_ok());
+
+    let leftovers: Vec<_> = std::fs::read_dir(&scratch)
+        .expect("read scratch")
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().contains(".tmp-"))
+        .collect();
+    assert!(leftovers.is_empty(), "leftover temp files: {leftovers:?}");
+}

@@ -8,7 +8,6 @@
 use std::borrow::Cow;
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -18,7 +17,7 @@ use coursecraft_engine::Session;
 use coursecraft_format::{FolderRecord, fnv1a64};
 use coursecraft_publish::{
     PackageFile, PackageInput, PackageStandard, auto_embed_fonts,
-    build_package_standard_with_folders, zip_package_to,
+    build_package_standard_with_folders,
 };
 use coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex;
 
@@ -448,33 +447,9 @@ fn dry_run_text(old: &Loaded, edited: &Edited) -> String {
 
 // ----------------------------------------------------------------- writing
 
-/// Write a `.ccraft` the way the app does: temp file, check it opens again,
-/// rename over the old one.
-fn write_ccraft_safely(path: &Path, bytes: &[u8]) -> Res<()> {
-    let name = path
-        .file_name()
-        .map_or_else(|| "course".into(), |n| n.to_string_lossy().into_owned());
-    let temp = path.with_file_name(format!(".{name}.batch-tmp"));
-    let result = (|| {
-        std::fs::write(&temp, bytes).map_err(|e| format!("{}: {e}", temp.display()))?;
-        let file = std::fs::File::open(&temp).map_err(|e| format!("{}: {e}", temp.display()))?;
-        coursecraft_format::verify_project(std::io::BufReader::new(file))
-            .map_err(|e| format!("the saved file could not be opened again ({e})"))?;
-        std::fs::rename(&temp, path).map_err(|e| format!("{}: {e}", path.display()))
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&temp);
-    }
-    result
-}
-
 fn save_in_place(path: &Path, loaded: Loaded, edited: &Edited) -> Res<()> {
     match loaded.source {
-        Source::Ccraft => {
-            let bytes = coursecraft_format::save_project(&edited.course, &edited.media)
-                .map_err(|e| format!("save error: {e}"))?;
-            write_ccraft_safely(path, &bytes)
-        }
+        Source::Ccraft => crate::write_ccraft_archive(path, &edited.course, &edited.media),
         Source::Folder => {
             let dir = if path.is_dir() {
                 path.to_path_buf()
@@ -505,11 +480,7 @@ fn save_to_dir(out_dir: &Path, name: &str, loaded: &Loaded, edited: &Edited) -> 
     std::fs::create_dir_all(out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
     let target = out_dir.join(name);
     match loaded.source {
-        Source::Ccraft => {
-            let bytes = coursecraft_format::save_project(&edited.course, &edited.media)
-                .map_err(|e| format!("save error: {e}"))?;
-            write_ccraft_safely(&target, &bytes)
-        }
+        Source::Ccraft => crate::write_ccraft_archive(&target, &edited.course, &edited.media),
         Source::Folder | Source::JsonFile => {
             write_course_output(&target, &edited.course, &edited.media)
         }
@@ -606,15 +577,7 @@ fn write_publish(package: Option<(PathBuf, Vec<PackageFile>)>) -> Res<()> {
     let Some((target, files)) = package else {
         return Ok(());
     };
-    if let Some(dir) = target.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    }
-    let file = std::fs::File::create(&target).map_err(|e| format!("{}: {e}", target.display()))?;
-    let mut writer = std::io::BufWriter::with_capacity(256 * 1024, file);
-    zip_package_to(&files, &mut writer).map_err(|e| format!("zip error: {e}"))?;
-    writer
-        .flush()
-        .map_err(|e| format!("{}: {e}", target.display()))
+    crate::write_zip_atomic(&target, &files).map(|_| ())
 }
 
 // -------------------------------------------------------------- one course

@@ -360,3 +360,69 @@ fn m52_b20_main_with_args_help_returns_without_process_exit() {
     let code = crate::main_with_args(["coursecraft-cli".into(), "--help".into()]);
     assert_eq!(code, std::process::ExitCode::SUCCESS);
 }
+
+#[test]
+fn m54_i11_publish_zip_batch_writes_atomically_without_leaving_temp_files() {
+    let dir = scratch("m54-i11-batch-zip");
+    let a = make(&dir, "a.ccraft", &[]);
+    let player_dir = dir.join("fake-player");
+    std::fs::create_dir_all(&player_dir).unwrap();
+    std::fs::write(
+        player_dir.join("index.html"),
+        "<!doctype html><html></html>",
+    )
+    .unwrap();
+
+    let pub_dir = dir.join("published");
+    std::fs::create_dir_all(&pub_dir).unwrap();
+    let target_zip = pub_dir.join("a.zip");
+    std::fs::write(&target_zip, b"stale-zip").unwrap();
+
+    let mut job = args(script(&dir, RENAME), vec![a]);
+    job.in_place = true;
+    job.publish = Some(crate::StandardArg::Web);
+    job.publish_dir = Some(pub_dir.clone());
+    job.player = Some(player_dir);
+    assert!(!failed(run_batch(&job).unwrap()));
+
+    let bytes = std::fs::read(&target_zip).unwrap();
+    let mut archive = coursecraft_pptx::zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    assert!(archive.by_name("coursecraft-package.json").is_ok());
+
+    let leftovers: Vec<_> = std::fs::read_dir(&pub_dir)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().contains(".tmp-"))
+        .collect();
+    assert!(leftovers.is_empty(), "leftover temp files: {leftovers:?}");
+}
+
+#[test]
+fn m54_i19_write_ccraft_archive_and_batch_stream_and_verify() {
+    let dir = scratch("m54-i19-stream-ccraft");
+    let course = Course::from_json(HELLO).unwrap();
+    let media = vec![("pic.png".to_owned(), PNG.to_vec())];
+
+    let archive_path = dir.join("course.ccraft");
+    std::fs::write(&archive_path, b"corrupt-previous-ccraft").unwrap();
+    crate::write_ccraft_archive(&archive_path, &course, &media).unwrap();
+
+    let opened = open_project(&std::fs::read(&archive_path).unwrap()).unwrap();
+    assert_eq!(opened.course.title, course.title);
+    assert_eq!(opened.media, media);
+
+    let mut job = args(script(&dir, RENAME), vec![archive_path.clone()]);
+    job.in_place = true;
+    assert!(!failed(run_batch(&job).unwrap()));
+
+    let opened_after = open_project(&std::fs::read(&archive_path).unwrap()).unwrap();
+    assert_eq!(opened_after.course.title, "Renamed");
+    assert_eq!(opened_after.media, media);
+
+    let leftovers: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().contains(".tmp-"))
+        .collect();
+    assert!(leftovers.is_empty(), "leftover temp files: {leftovers:?}");
+}

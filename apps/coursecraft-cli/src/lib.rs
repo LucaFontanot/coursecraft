@@ -1542,6 +1542,11 @@ fn run_publish(
     }
 
     if let Some(dir) = &out_dir {
+        if dir.is_dir() && is_previous_publish_dir(dir) {
+            let new_paths: std::collections::HashSet<&str> =
+                files.iter().map(|f| f.path.as_str()).collect();
+            prune_stale_publish_files(dir, "", &new_paths)?;
+        }
         for file in &files {
             let dest = dir.join(&file.path);
             if let Some(parent) = dest.parent() {
@@ -1553,17 +1558,7 @@ fn run_publish(
     }
 
     let zip_len = if let Some(zip_path) = &out {
-        if let Some(parent) = zip_path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-        }
-        let file =
-            std::fs::File::create(zip_path).map_err(|e| format!("{}: {e}", zip_path.display()))?;
-        let mut writer = std::io::BufWriter::with_capacity(256 * 1024, file);
-        zip_package_to(&files, &mut writer).map_err(|e| format!("zip error: {e}"))?;
-        std::io::Write::flush(&mut writer).map_err(|e| format!("{}: {e}", zip_path.display()))?;
-        std::fs::metadata(zip_path).map_or(0, |m| m.len())
+        write_zip_atomic(zip_path, &files)?
     } else {
         0
     };
@@ -1796,6 +1791,94 @@ fn run_export_docx(
     }
 }
 
+static TEMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn sibling_temp_path(target: &Path, fallback: &str) -> PathBuf {
+    let name = target
+        .file_name()
+        .map_or_else(|| fallback.into(), |n| n.to_string_lossy().into_owned());
+    let seq = TEMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    target.with_file_name(format!(".{name}.tmp-{}-{seq}", std::process::id()))
+}
+
+fn is_previous_publish_dir(dir: &Path) -> bool {
+    dir.join("coursecraft-package.json").is_file()
+        || (dir.join("course.json").is_file()
+            && (dir.join("imsmanifest.xml").is_file()
+                || dir.join("tincan.xml").is_file()
+                || dir.join("cmi5.xml").is_file()
+                || dir.join("index.html").is_file()))
+}
+
+fn prune_stale_publish_files(
+    dir: &Path,
+    prefix: &str,
+    new_paths: &std::collections::HashSet<&str>,
+) -> Res<()> {
+    let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("{}: {e}", dir.display()))?;
+        let ft = entry
+            .file_type()
+            .map_err(|e| format!("{}: {e}", entry.path().display()))?;
+        if ft.is_symlink() {
+            continue;
+        }
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let rel = if prefix.is_empty() {
+            name
+        } else {
+            format!("{prefix}/{name}")
+        };
+        if ft.is_dir() {
+            prune_stale_publish_files(&path, &rel, new_paths)?;
+            let is_empty = std::fs::read_dir(&path)
+                .map_err(|e| format!("{}: {e}", path.display()))?
+                .next()
+                .is_none();
+            if is_empty {
+                std::fs::remove_dir(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+        } else if ft.is_file() && !new_paths.contains(rel.as_str()) {
+            std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Write a published package zip atomically through a sibling temp file,
+/// syncing to disk before renaming over `target`.
+pub(crate) fn write_zip_atomic(target: &Path, files: &[PackageFile]) -> Res<u64> {
+    if let Some(parent) = target.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+    }
+    let tmp = sibling_temp_path(target, "package.zip");
+    let result = (|| -> Res<u64> {
+        let len = {
+            let file =
+                std::fs::File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
+            let mut writer = std::io::BufWriter::with_capacity(256 * 1024, file);
+            zip_package_to(files, &mut writer).map_err(|e| format!("zip error: {e}"))?;
+            std::io::Write::flush(&mut writer).map_err(|e| format!("{}: {e}", tmp.display()))?;
+            let file = writer
+                .into_inner()
+                .map_err(|e| format!("{}: {}", tmp.display(), e.error()))?;
+            file.sync_all()
+                .map_err(|e| format!("{}: {e}", tmp.display()))?;
+            file.metadata().map_or(0, |m| m.len())
+        };
+        std::fs::rename(&tmp, target).map_err(|e| format!("{}: {e}", target.display()))?;
+        Ok(len)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
+}
+
 /// Write `bytes` to `path` through a temporary file and a rename, creating the
 /// parent folder. A failed write leaves any existing file as it was.
 fn write_file_atomic(path: &Path, bytes: &[u8]) -> Res<()> {
@@ -1804,10 +1887,7 @@ fn write_file_atomic(path: &Path, bytes: &[u8]) -> Res<()> {
     {
         std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
-    let name = path
-        .file_name()
-        .map_or_else(|| "output".into(), |n| n.to_string_lossy().into_owned());
-    let tmp = path.with_file_name(format!(".{name}.tmp-{}", std::process::id()));
+    let tmp = sibling_temp_path(path, "output");
     let result = std::fs::write(&tmp, bytes)
         .and_then(|()| std::fs::rename(&tmp, path))
         .map_err(|e| format!("{}: {e}", path.display()));
@@ -1817,18 +1897,45 @@ fn write_file_atomic(path: &Path, bytes: &[u8]) -> Res<()> {
     result
 }
 
-/// Write a `.ccraft` archive, checking that it opens again before it replaces
-/// anything.
-fn write_ccraft_archive<B: AsRef<[u8]>>(
+/// Stream a `.ccraft` archive to a sibling temp file, sync and verify that it
+/// opens again, then rename it into place.
+pub(crate) fn write_ccraft_archive<B: AsRef<[u8]>>(
     out: &Path,
     course: &Course,
     media: &[(String, B)],
 ) -> Res<()> {
-    let bytes = coursecraft_format::save_project(course, media)
-        .map_err(|e| format!("save project error: {e}"))?;
-    coursecraft_format::verify_project(std::io::Cursor::new(&bytes))
-        .map_err(|e| format!("the saved file could not be opened again ({e})"))?;
-    write_file_atomic(out, &bytes)
+    if let Some(parent) = out.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+    }
+    let tmp = sibling_temp_path(out, "output.ccraft");
+    let result = (|| -> Res<()> {
+        {
+            let file =
+                std::fs::File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
+            let mut buf = std::io::BufWriter::new(file);
+            coursecraft_format::save_project_to(course, media, &mut buf)
+                .map_err(|e| format!("save project error: {e}"))?;
+            std::io::Write::flush(&mut buf).map_err(|e| format!("{}: {e}", tmp.display()))?;
+            let file = buf
+                .into_inner()
+                .map_err(|e| format!("{}: {}", tmp.display(), e.error()))?;
+            file.sync_all()
+                .map_err(|e| format!("{}: {e}", tmp.display()))?;
+        }
+        {
+            let file = std::fs::File::open(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
+            coursecraft_format::verify_project(std::io::BufReader::new(file))
+                .map_err(|e| format!("the saved file could not be opened again ({e})"))?;
+        }
+        std::fs::rename(&tmp, out).map_err(|e| format!("{}: {e}", out.display()))?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
 }
 
 /// Write `course.json` text and, when the course has media, the media into the
