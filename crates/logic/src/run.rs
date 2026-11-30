@@ -196,6 +196,25 @@ fn object_links(object: &coursecraft_course::Object, active_state: Option<&str>)
                 push_run_links(effective_state_runs(&text.runs, state), &mut out);
             }
         }
+        ObjectKind::Table { columns, rows, .. } => {
+            if columns.is_empty() || rows.is_empty() {
+                return Vec::new();
+            }
+            let owners = coursecraft_course::table_cell_owners(rows, columns.len());
+            for (row_index, row) in rows.iter().enumerate() {
+                for (column, cell) in row.cells.iter().enumerate() {
+                    let owner = owners
+                        .get(row_index)
+                        .and_then(|line| line.get(column))
+                        .copied()
+                        .flatten();
+                    if owner != Some((row_index, column)) {
+                        continue;
+                    }
+                    push_run_links(&cell.runs, &mut out);
+                }
+            }
+        }
         _ => {}
     }
     out

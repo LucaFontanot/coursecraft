@@ -16589,3 +16589,81 @@ fn m55b_b39_5_path_text_links_exposed_and_follow_state_overrides() {
     assert!(p.object_links("p1").is_empty());
     assert!(p.link_objects().is_empty());
 }
+
+#[test]
+fn m55b_b39_5_table_cell_links_row_major_and_skips_covered_cells() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-5-table-links",
+            "title": "B39.5 Table Links",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "tbl",
+                        "kind": {
+                            "type": "table",
+                            "columns": [0.5, 0.5],
+                            "rows": [
+                                {
+                                    "height": 0.5,
+                                    "cells": [
+                                        {
+                                            "text": "Link A",
+                                            "col_span": 2,
+                                            "runs": [{
+                                                "text": "Link A",
+                                                "link": { "type": "url", "url": "https://example.com/a" }
+                                            }]
+                                        },
+                                        {
+                                            "text": "Stale B",
+                                            "runs": [{
+                                                "text": "Stale B",
+                                                "link": { "type": "url", "url": "https://example.com/stale" }
+                                            }]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "height": 0.5,
+                                    "cells": [
+                                        { "text": "Plain" },
+                                        {
+                                            "text": "Link C",
+                                            "runs": [{
+                                                "text": "Link C",
+                                                "link": { "type": "url", "url": "https://example.com/c" }
+                                            }]
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    let expected = vec![
+        coursecraft_course::Link::Url {
+            url: "https://example.com/a".into(),
+        },
+        coursecraft_course::Link::Url {
+            url: "https://example.com/c".into(),
+        },
+    ];
+    assert_eq!(p.object_links("tbl"), expected);
+    assert_eq!(p.link_objects(), vec![("tbl".into(), expected)]);
+}
