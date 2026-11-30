@@ -2799,7 +2799,11 @@ pub enum ObjectKind {
         poster: Option<String>,
     },
     /// A web page shown as an iframe in the published course.
-    Web { source: WebSource },
+    Web {
+        source: WebSource,
+        #[serde(default, skip_serializing_if = "is_false")]
+        trusted: bool,
+    },
     /// A field the learner types text into. Writes a text variable on commit.
     TextEntry {
         variable: String,

@@ -2530,6 +2530,7 @@ fn m53_b45_manifest_lists_media_and_omits_mastery_for_slides_viewed() {
             path: "web/widget".into(),
             entry: "index.html".into(),
         },
+        trusted: false,
     })
     .expect("web kind");
     course_json["scenes"][0]["slides"][0]["objects"]

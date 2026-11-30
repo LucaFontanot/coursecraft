@@ -340,6 +340,7 @@ icon.insert          -                        -          {"slide": id, "layer"?:
 icon.set             -                        -          {"slide": id, "object"?: id, "objects"?: id[], "name"?: string, "style"?: "filled"|"outlined"|"round"|"sharp", "fill"?: color, "outline"?: Outline|null, "background"?: IconBackground|null}
 icon.search          -                        -          {"query"?: string, "category"?: string, "limit"?: number}
 object.set_web_source -                       -          {"slide": id, "object"?: id, "objects"?: id[], "source": WebSource}
+object.set_web_trusted -                      -          {"slide": id, "object"?: id, "objects"?: id[], "trusted": bool}
 object.set_input     -                        -          {"slide": id, "object"?: id, "objects"?: id[], "patch": {variable?, placeholder?, multiline?, max_chars?, min?, max?, step?, orientation?, start_angle?, end_angle?, label?, options?}}
 object.set_marker    -                        -          {"slide": id, "object"?: id, "objects"?: id[], "patch": {title?, body?, runs?, paragraphs?, icon?, color?}}
 object.set_panel     -                        -          {"slide": id, "object"?: id, "objects"?: id[], "panel": id|null}
@@ -514,7 +515,7 @@ A `web` object takes a URL or a media folder:
 { "type": "web", "source": { "type": "folder", "path": "web/site", "entry": "index.html" } }
 ```
 
-The URL must be `https://` with a host. A folder lives under `media/web/<name>/`; `entry` defaults to `index.html` and must be a safe relative file inside it. Publishing copies the folder, so missing-media checks and `.ccraft` saves cover it. Change the source with `object.set_web_source {"slide", "object"|"objects", "source": WebSource}` (one undo step). The published web player shows an iframe; the canvas, desktop player and renders show a placeholder. See [course-model.md](spec/course-model.md#web-objects).
+The URL must be `https://` with a host. A folder lives under `media/web/<name>/`; `entry` defaults to `index.html` and must be a safe relative file inside it. Publishing copies the folder, so missing-media checks and `.ccraft` saves cover it. Change the source with `object.set_web_source {"slide", "object"|"objects", "source": WebSource}` (one undo step), and toggle same-origin trust on folder web objects with `object.set_web_trusted {"slide", "object"|"objects", "trusted": bool}` (one undo step). The published web player shows an iframe; the canvas, desktop player and renders show a placeholder. See [course-model.md](spec/course-model.md#web-objects).
 
 Input objects (`text_entry`, `slider`, `dial`, `checkbox`, `radio_group`) edit their properties with `object.set_input {"slide", "object"|"objects", "patch": {...}}` (one undo step). The patch carries only the kind's own fields: `variable`, `placeholder`/`multiline`/`max_chars`, `min`/`max`/`step`/`orientation` or `start_angle`/`end_angle`, `label`, or `options: [{label, value}]`. Use `variable.add` first when the input needs a new variable; the inspector's "New variable…" does both in one batch. See [course-model.md](spec/course-model.md#input-objects).
 

@@ -2344,14 +2344,70 @@ pub(super) fn object_set_web_source(s: &mut Session, p: &Json) -> Result<Json> {
         let slide = slide_mut(s, &sid)?;
         for id in &ids {
             let object = find_object_mut(slide, id)?;
-            let ObjectKind::Web { source: current } = &mut object.kind else {
+            let ObjectKind::Web {
+                source: current,
+                trusted,
+            } = &mut object.kind
+            else {
                 if single {
                     return Err(bad(C, format!("object {id:?} is not a web object")));
                 }
                 continue;
             };
             if *current != source {
+                let same_folder = matches!(
+                    (&*current, &source),
+                    (
+                        WebSource::Folder { path: old_path, .. },
+                        WebSource::Folder { path: new_path, .. },
+                    ) if old_path == new_path
+                );
                 *current = source.clone();
+                if !same_folder {
+                    *trusted = false;
+                }
+                changed += 1;
+            }
+        }
+    }
+    if changed == 0 {
+        s.skip_undo = true;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(json!({ "changed": changed }))
+}
+
+pub(super) fn object_set_web_trusted(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "object.set_web_trusted";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let ids = object_or_objects_param(C, p)?;
+    let single = p.get("objects").is_none();
+    let value: bool = req(C, p, "trusted")?;
+    let mut changed = 0;
+    {
+        let slide = slide_mut(s, &sid)?;
+        for id in &ids {
+            let object = find_object_mut(slide, id)?;
+            let ObjectKind::Web { source, trusted } = &mut object.kind else {
+                if single {
+                    return Err(bad(C, format!("object {id:?} is not a web object")));
+                }
+                continue;
+            };
+            if matches!(source, WebSource::Url { .. }) {
+                if single {
+                    return Err(bad(
+                        C,
+                        format!(
+                            "object {id:?} uses a URL source; trust applies only to folder web objects"
+                        ),
+                    ));
+                }
+                continue;
+            }
+            if *trusted != value {
+                *trusted = value;
                 changed += 1;
             }
         }

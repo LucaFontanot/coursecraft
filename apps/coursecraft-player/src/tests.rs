@@ -2865,3 +2865,30 @@ fn m54_i06_web_object_key_distinguishes_same_id_across_slides() {
     assert_eq!(k1, ("s1".to_owned(), "web_1".to_owned()));
     assert_eq!(k2, ("s2".to_owned(), "web_1".to_owned()));
 }
+
+#[test]
+fn m55b_b42_web_object_sandbox_policy() {
+    let folder = coursecraft_course::WebSource::Folder {
+        path: "web/site".into(),
+        entry: "index.html".into(),
+    };
+    let url = coursecraft_course::WebSource::Url {
+        url: "https://example.com".into(),
+    };
+    assert_eq!(
+        crate::web_object_sandbox(&folder, false),
+        "allow-scripts allow-forms allow-popups"
+    );
+    assert_eq!(
+        crate::web_object_sandbox(&folder, true),
+        "allow-scripts allow-same-origin allow-forms allow-popups"
+    );
+    assert_eq!(
+        crate::web_object_sandbox(&url, false),
+        "allow-scripts allow-same-origin allow-forms allow-popups"
+    );
+    assert_eq!(
+        crate::web_object_sandbox(&url, true),
+        "allow-scripts allow-same-origin allow-forms allow-popups"
+    );
+}

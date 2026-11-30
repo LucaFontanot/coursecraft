@@ -1126,6 +1126,17 @@ static REGISTRY: &[Command] = &[
         run: object::object_set_web_source,
     },
     Command {
+        id: "object.set_web_trusted",
+        label: "Set web trust",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object"?: id, "objects"?: id[], "trusted": bool}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: object::object_set_web_trusted,
+    },
+    Command {
         id: "object.set_input",
         label: "Set input",
         menu: "",

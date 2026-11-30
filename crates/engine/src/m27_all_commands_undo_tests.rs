@@ -543,10 +543,28 @@ fn fixture_session() -> Session {
             source: coursecraft_course::WebSource::Url {
                 url: "https://example.com".into(),
             },
+            trusted: false,
         },
         Rect {
             x: 520.0,
             y: 210.0,
+            w: 120.0,
+            h: 90.0,
+        },
+    );
+
+    let obj_web_folder = base_object(
+        "obj_web_folder",
+        ObjectKind::Web {
+            source: coursecraft_course::WebSource::Folder {
+                path: "web/site".into(),
+                entry: "index.html".into(),
+            },
+            trusted: false,
+        },
+        Rect {
+            x: 520.0,
+            y: 310.0,
             w: 120.0,
             h: 90.0,
         },
@@ -671,9 +689,27 @@ fn fixture_session() -> Session {
 
     let s1 = &mut c.scenes[0].slides[0];
     s1.objects = vec![
-        obj_shape, obj_shape2, obj_shape3, obj_g1, obj_g2, obj_text, obj_pic, obj_video,
-        obj_lottie, obj_web, obj_input, obj_marker, obj_scroll, obj_timer, obj_meter, obj_path,
-        obj_table, obj_ig1, obj_ig2, obj_icon,
+        obj_shape,
+        obj_shape2,
+        obj_shape3,
+        obj_g1,
+        obj_g2,
+        obj_text,
+        obj_pic,
+        obj_video,
+        obj_lottie,
+        obj_web,
+        obj_web_folder,
+        obj_input,
+        obj_marker,
+        obj_scroll,
+        obj_timer,
+        obj_meter,
+        obj_path,
+        obj_table,
+        obj_ig1,
+        obj_ig2,
+        obj_icon,
     ];
     s1.groups = vec![Group {
         id: "grp_btn".into(),
@@ -1258,6 +1294,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "object.set_web_source",
             json!({ "slide": "slide1", "object": "obj_web", "source": { "type": "url", "url": "https://example.org" } }),
+        ),
+        (
+            "object.set_web_trusted",
+            json!({ "slide": "slide1", "object": "obj_web_folder", "trusted": true }),
         ),
         (
             "object.set_input",

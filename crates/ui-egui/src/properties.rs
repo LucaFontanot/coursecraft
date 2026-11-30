@@ -1044,7 +1044,7 @@ impl PropertiesState {
                     self.lottie_autoplay = *autoplay;
                     self.lottie_speed = *speed;
                 }
-                ObjectKind::Web { source } => match source {
+                ObjectKind::Web { source, .. } => match source {
                     coursecraft_course::WebSource::Url { url } => {
                         self.web_is_url = true;
                         self.web_url = url.clone();
@@ -3242,7 +3242,7 @@ fn collect_interactive_kind_edits(
 ) {
     let state_name: Option<&str> = None;
     match &obj.kind {
-        ObjectKind::Web { source } => {
+        ObjectKind::Web { source, .. } => {
             if state_name.is_none() {
                 if props.web_is_url {
                     let url = props.web_url.trim();
@@ -11276,7 +11276,7 @@ fn show_object_properties(
                 actions_to_run,
             );
         }
-        ObjectKind::Web { source } => {
+        ObjectKind::Web { source, .. } => {
             let p = coursecraft_render::palette(ui.ctx());
             inspector_row(ui, "Source", |ui| {
                 ui.horizontal(|ui| {
