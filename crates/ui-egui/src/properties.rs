@@ -11276,7 +11276,7 @@ fn show_object_properties(
                 actions_to_run,
             );
         }
-        ObjectKind::Web { source, .. } => {
+        ObjectKind::Web { source, trusted } => {
             let p = coursecraft_render::palette(ui.ctx());
             inspector_row(ui, "Source", |ui| {
                 ui.horizontal(|ui| {
@@ -11332,6 +11332,25 @@ fn show_object_properties(
                         commit_web_folder(props, &slide.id, &obj.id, source, &mut action_to_run);
                     }
                 });
+            }
+            if matches!(source, coursecraft_course::WebSource::Folder { .. }) {
+                ui.add_space(coursecraft_render::SPACE_SM);
+                let mut is_trusted = *trusted;
+                let cb = ui
+                    .checkbox(&mut is_trusted, tl!("Trust this content"))
+                    .on_hover_text(tl!(
+                        "Allows saved progress, browser storage, and modern module scripts. The content can also read the learner's LMS session and change scores, so only tick this for content you made or trust."
+                    ));
+                if cb.changed() {
+                    action_to_run = Some((
+                        "object.set_web_trusted",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "trusted": is_trusted,
+                        }),
+                    ));
+                }
             }
         }
         ObjectKind::Timer { .. } => {

@@ -8607,6 +8607,103 @@ fn missing_media_blocks_publishing_and_is_listed_in_danger_colour() {
     );
 }
 
+#[test]
+fn m55b_b42_publish_note_lists_untrusted_folder_web_objects_and_clears_when_trusted() {
+    let mut course = Course::from_json(COURSE_JSON).expect("valid course");
+    let make_web = |id: &str, name: &str, folder: Option<&str>| -> Object {
+        let source = match folder {
+            Some(path) => {
+                serde_json::json!({ "type": "folder", "path": path, "entry": "index.html" })
+            }
+            None => serde_json::json!({ "type": "url", "url": "https://example.com" }),
+        };
+        serde_json::from_value(serde_json::json!({
+            "id": id,
+            "name": name,
+            "kind": { "type": "web", "source": source },
+            "frame": { "x": 0.0, "y": 0.0, "w": 200.0, "h": 150.0 },
+        }))
+        .expect("web object")
+    };
+
+    course
+        .slide_mut("s-intro")
+        .expect("s-intro")
+        .objects
+        .push(make_web("web-scene", "Scene Widget", Some("web/scene")));
+    course
+        .slide_mut("s-intro")
+        .expect("s-intro")
+        .objects
+        .push(make_web("web-url", "External URL", None));
+
+    let mut master_slide = course.slide("s-intro").expect("s-intro").clone();
+    master_slide.id = "m-1".to_owned();
+    master_slide.title = "Main Master".to_owned();
+    master_slide.objects = vec![make_web("web-master", "Master Widget", Some("web/master"))];
+    course.masters.push(master_slide);
+
+    let mut bank_slide = course.slide("s-intro").expect("s-intro").clone();
+    bank_slide.id = "b-1".to_owned();
+    bank_slide.title = "Bank Q1".to_owned();
+    bank_slide.objects = vec![make_web("web-bank", "Bank Widget", Some("web/bank"))];
+    course.banks.push(coursecraft_course::QuestionBank {
+        id: "bank-1".to_owned(),
+        title: "Bank 1".to_owned(),
+        slides: vec![bank_slide],
+    });
+
+    let mut template_slide = course.slide("s-intro").expect("s-intro").clone();
+    template_slide.id = "t-1".to_owned();
+    template_slide.title = "Template Slide".to_owned();
+    template_slide.objects = vec![make_web("web-tpl", "Template Widget", Some("web/tpl"))];
+    course.templates.push(template_slide);
+
+    let listed = crate::publish::untrusted_folder_web_objects(&course);
+    assert_eq!(
+        listed,
+        vec![
+            ("Welcome".to_owned(), "Scene Widget".to_owned()),
+            ("Main Master".to_owned(), "Master Widget".to_owned()),
+            ("Bank Q1".to_owned(), "Bank Widget".to_owned()),
+        ]
+    );
+
+    let mut harness = TestHarness::new(course);
+    harness.editor.open_publish_dialog();
+    harness.idle_frame();
+    assert!(
+        harness
+            .find_text("Scene Widget (Welcome): runs locked down. Tick \"Trust this content\" if it needs saved progress.")
+            .is_some(),
+        "publish dialog should show the untrusted folder note"
+    );
+
+    harness
+        .editor
+        .run(
+            "object.set_web_trusted",
+            serde_json::json!({ "slide": "s-intro", "object": "web-scene", "trusted": true }),
+        )
+        .expect("trust web-scene");
+    assert_eq!(
+        crate::publish::untrusted_folder_web_objects(&harness.editor.session.course),
+        vec![
+            ("Main Master".to_owned(), "Master Widget".to_owned()),
+            ("Bank Q1".to_owned(), "Bank Widget".to_owned()),
+        ]
+    );
+
+    harness
+        .editor
+        .run("edit.undo", serde_json::json!({}))
+        .expect("undo trust");
+    assert_eq!(
+        crate::publish::untrusted_folder_web_objects(&harness.editor.session.course).len(),
+        3
+    );
+}
+
 fn image_object(src: &str) -> Object {
     Object {
         id: format!("image-{}", src.replace('.', "-")),
