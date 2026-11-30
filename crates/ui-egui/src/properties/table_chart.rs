@@ -1,0 +1,355 @@
+use super::{
+    PropertiesState, inspector_row, inspector_section_header, inspector_separator, is_committed,
+    show_color_field, show_paragraph_controls, show_text_controls,
+};
+use egui::{DragValue, RichText, Ui};
+use serde_json::Value as Json;
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show_table_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide_id: &str,
+    object_id: &str,
+    columns: &[f32],
+    rows: &[coursecraft_course::TableRow],
+    borders: &coursecraft_course::TableBorders,
+    header_row: bool,
+    selected_cell: Option<(usize, usize)>,
+    font_families: &[String],
+    slides: &[(String, String)],
+    actions: &mut Vec<(&'static str, Json)>,
+    system_fonts: Option<&[crate::SystemFontChoice]>,
+    font_requests: &mut Vec<crate::EditorRequest>,
+) {
+    if props.table_cell != selected_cell {
+        props.table_cell = selected_cell;
+        if let Some((row, column)) = selected_cell
+            && let Some(cell) = rows.get(row).and_then(|line| line.cells.get(column))
+        {
+            props.text_body = cell.text.clone();
+            props.text_size = cell.style.size;
+            props.text_color = cell.style.color.0.clone();
+            props.text_bold = cell.style.bold;
+            props.text_italic = cell.style.italic;
+            props.text_underline = cell.style.underline;
+            props.text_align = cell.style.align;
+            props.text_valign = cell.valign;
+            props.table_cell_fill = cell
+                .fill
+                .as_ref()
+                .map_or_else(|| "#FFFFFF".into(), |fill| fill.0.clone());
+        }
+    }
+
+    inspector_row(ui, "Header row", |ui| {
+        let mut checked = header_row;
+        if ui.checkbox(&mut checked, "").changed() {
+            actions.push((
+                "table.set_header_row",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "header_row": checked,
+                }),
+            ));
+        }
+    });
+
+    inspector_separator(ui);
+    inspector_section_header(ui, "Rows");
+    let row = selected_cell.map(|(row, _)| row).unwrap_or(rows.len());
+    inspector_row(ui, "Row", |ui| {
+        ui.label(format!(
+            "{} of {}",
+            row.saturating_add(1).min(rows.len().max(1)),
+            rows.len()
+        ));
+    });
+    ui.horizontal_wrapped(|ui| {
+        if ui.button("Insert above").clicked() {
+            actions.push((
+                "table.insert_row",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "index": row.min(rows.len()),
+                }),
+            ));
+        }
+        if ui.button("Insert below").clicked() {
+            actions.push((
+                "table.insert_row",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "index": row.saturating_add(1).min(rows.len()),
+                }),
+            ));
+        }
+        if ui
+            .add_enabled(rows.len() > 1, egui::Button::new("Delete row"))
+            .on_disabled_hover_text("A table must have at least one row")
+            .clicked()
+        {
+            actions.push((
+                "table.delete_row",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "index": row.min(rows.len().saturating_sub(1)),
+                }),
+            ));
+        }
+    });
+
+    inspector_separator(ui);
+    inspector_section_header(ui, "Columns");
+    let column = selected_cell
+        .map(|(_, column)| column)
+        .unwrap_or(columns.len());
+    inspector_row(ui, "Column", |ui| {
+        ui.label(format!(
+            "{} of {}",
+            column.saturating_add(1).min(columns.len().max(1)),
+            columns.len()
+        ));
+    });
+    ui.horizontal_wrapped(|ui| {
+        if ui.button("Insert left").clicked() {
+            actions.push((
+                "table.insert_column",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "index": column.min(columns.len()),
+                }),
+            ));
+        }
+        if ui.button("Insert right").clicked() {
+            actions.push((
+                "table.insert_column",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "index": column.saturating_add(1).min(columns.len()),
+                }),
+            ));
+        }
+        if ui
+            .add_enabled(columns.len() > 1, egui::Button::new("Delete column"))
+            .on_disabled_hover_text("A table must have at least one column")
+            .clicked()
+        {
+            actions.push((
+                "table.delete_column",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "index": column.min(columns.len().saturating_sub(1)),
+                }),
+            ));
+        }
+    });
+
+    inspector_separator(ui);
+    if let Some((row, column)) = selected_cell
+        && let Some(cell) = rows.get(row).and_then(|line| line.cells.get(column))
+    {
+        inspector_section_header(ui, "Cell");
+        inspector_row(ui, "Fill", |ui| {
+            let (response, valid_color) =
+                show_color_field(ui, "", &mut props.table_cell_fill, "prop_table_cell_fill");
+            props.color_rect = Some(response.rect);
+            if is_committed(&response, ui) && valid_color {
+                actions.push((
+                    "table.set_cell",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "row": row,
+                        "column": column,
+                        "fill": props.table_cell_fill.trim(),
+                    }),
+                ));
+            }
+        });
+        if let Some(action) = show_text_controls(
+            ui,
+            props,
+            slide_id,
+            object_id,
+            &cell.style,
+            &cell.runs,
+            &cell.text,
+            "table_cell",
+            font_families,
+            Some((row, column)),
+            None,
+            false,
+            true,
+            system_fonts,
+            font_requests,
+        ) {
+            actions.push(action);
+        }
+        if let Some(action) = show_paragraph_controls(
+            ui,
+            props,
+            slide_id,
+            object_id,
+            &cell.runs,
+            &cell.paragraphs,
+            slides,
+            &cell.text,
+            "table_cell",
+            Some((row, column)),
+            false,
+        ) {
+            actions.push(action);
+        }
+    } else {
+        inspector_row(ui, "Cell", |ui| {
+            ui.label(
+                RichText::new("Click a cell to edit its text and fill")
+                    .color(coursecraft_render::palette(ui.ctx()).text_secondary)
+                    .size(coursecraft_render::SIZE_SMALL),
+            );
+        });
+    }
+
+    inspector_separator(ui);
+    inspector_section_header(ui, "Borders");
+    let border_json = |enabled: bool, color: &str, width: f32| -> Json {
+        if enabled {
+            serde_json::json!({ "color": color.trim(), "width": width })
+        } else {
+            Json::Null
+        }
+    };
+    inspector_row(ui, "Outer", |ui| {
+        if ui.checkbox(&mut props.table_outer_enabled, "").changed() {
+            actions.push((
+                "table.set_borders",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "outer": border_json(
+                        props.table_outer_enabled,
+                        &props.table_outer_color,
+                        props.table_outer_width,
+                    ),
+                }),
+            ));
+        }
+        if props.table_outer_enabled {
+            let (response, valid_color) = show_color_field(
+                ui,
+                "",
+                &mut props.table_outer_color,
+                "prop_table_outer_color",
+            );
+            props.color_rect = Some(response.rect);
+            if is_committed(&response, ui) && valid_color {
+                actions.push((
+                    "table.set_borders",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "outer": {
+                            "color": props.table_outer_color.trim(),
+                            "width": props.table_outer_width,
+                        },
+                    }),
+                ));
+            }
+        }
+    });
+    if props.table_outer_enabled {
+        inspector_row(ui, "Outer width", |ui| {
+            let response = ui.add(
+                DragValue::new(&mut props.table_outer_width)
+                    .speed(0.25)
+                    .range(0.0..=50.0)
+                    .suffix(" px"),
+            );
+            let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if response.drag_stopped() || response.lost_focus() || enter {
+                actions.push((
+                    "table.set_borders",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "outer": {
+                            "color": props.table_outer_color.trim(),
+                            "width": props.table_outer_width,
+                        },
+                    }),
+                ));
+            }
+        });
+    }
+    inspector_row(ui, "Inner", |ui| {
+        if ui.checkbox(&mut props.table_inner_enabled, "").changed() {
+            actions.push((
+                "table.set_borders",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "inner": border_json(
+                        props.table_inner_enabled,
+                        &props.table_inner_color,
+                        props.table_inner_width,
+                    ),
+                }),
+            ));
+        }
+        if props.table_inner_enabled {
+            let (response, valid_color) = show_color_field(
+                ui,
+                "",
+                &mut props.table_inner_color,
+                "prop_table_inner_color",
+            );
+            props.color_rect = Some(response.rect);
+            if is_committed(&response, ui) && valid_color {
+                actions.push((
+                    "table.set_borders",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "inner": {
+                            "color": props.table_inner_color.trim(),
+                            "width": props.table_inner_width,
+                        },
+                    }),
+                ));
+            }
+        }
+    });
+    if props.table_inner_enabled {
+        inspector_row(ui, "Inner width", |ui| {
+            let response = ui.add(
+                DragValue::new(&mut props.table_inner_width)
+                    .speed(0.25)
+                    .range(0.0..=50.0)
+                    .suffix(" px"),
+            );
+            let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if response.drag_stopped() || response.lost_focus() || enter {
+                actions.push((
+                    "table.set_borders",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "inner": {
+                            "color": props.table_inner_color.trim(),
+                            "width": props.table_inner_width,
+                        },
+                    }),
+                ));
+            }
+        });
+    }
+    let _ = borders;
+}

@@ -1,0 +1,1111 @@
+use super::{
+    PropertiesState, inspector_row, inspector_section_header, inspector_separator, is_committed,
+    show_color_field,
+};
+use coursecraft_course::{Align, Course, ObjectKind, TimerFormat, VAlign};
+use egui::{DragValue, RichText, TextEdit, Ui, vec2};
+use serde_json::Value as Json;
+
+pub(super) fn show_drag_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide: &coursecraft_course::Slide,
+    obj: &coursecraft_course::Object,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    // Question widgets are not allowed to be draggable
+    let is_question_widget = slide.question.as_ref().is_some_and(|q| match q.kind {
+        coursecraft_course::QuestionKind::Hotspot => q.hotspot_image.as_deref() == Some(&obj.id),
+        coursecraft_course::QuestionKind::DragDrop => {
+            q.drag_items.iter().any(|d| d.item == obj.id)
+                || q.drop_targets.iter().any(|t| t == &obj.id)
+        }
+        _ => false,
+    });
+    if is_question_widget {
+        return;
+    }
+
+    let mut drag_changed = false;
+    inspector_separator(ui);
+    inspector_section_header(ui, "Draggable");
+
+    inspector_row(ui, "Draggable", |ui| {
+        let response = ui.checkbox(&mut props.drag_enabled, "");
+        props.drag_toggle_rect = Some(response.rect);
+        if response.changed() {
+            drag_changed = true;
+        }
+    });
+
+    if props.drag_enabled {
+        inspector_row(ui, "Snap to center", |ui| {
+            if ui.checkbox(&mut props.drag.snap, "").changed() {
+                drag_changed = true;
+            }
+        });
+        inspector_row(ui, "Return on miss", |ui| {
+            if ui.checkbox(&mut props.drag.return_on_miss, "").changed() {
+                drag_changed = true;
+            }
+        });
+
+        // Target list with available objects on the slide.
+        inspector_row(ui, "Targets", |ui| {
+            ui.vertical(|ui| {
+                for candidate in slide
+                    .objects
+                    .iter()
+                    .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
+                {
+                    if candidate.id == obj.id {
+                        continue;
+                    }
+                    let mut is_target = props.drag.targets.iter().any(|t| t == &candidate.id);
+                    let label = if candidate.name.is_empty() {
+                        candidate.id.clone()
+                    } else {
+                        format!("{} ({})", candidate.name, candidate.id)
+                    };
+                    if ui.checkbox(&mut is_target, label).changed() {
+                        if is_target {
+                            if !props.drag.targets.iter().any(|t| t == &candidate.id) {
+                                props.drag.targets.push(candidate.id.clone());
+                            }
+                        } else {
+                            props.drag.targets.retain(|t| t != &candidate.id);
+                        }
+                        drag_changed = true;
+                    }
+                }
+            });
+        });
+    }
+
+    if drag_changed {
+        let drag_val = if props.drag_enabled {
+            serde_json::to_value(&props.drag).unwrap_or(Json::Null)
+        } else {
+            Json::Null
+        };
+        actions.push((
+            "object.set_drag",
+            serde_json::json!({
+                "slide": slide.id,
+                "object": obj.id,
+                "drag": drag_val,
+            }),
+        ));
+    }
+}
+
+#[allow(clippy::cognitive_complexity)]
+/// Build the `object.set_input` patch for an input's current inspector buffers.
+pub(crate) fn input_patch(kind: &ObjectKind, props: &PropertiesState) -> Json {
+    match kind {
+        ObjectKind::TextEntry { .. } => serde_json::json!({
+            "variable": props.input_variable,
+            "placeholder": props.input_placeholder,
+            "multiline": props.input_multiline,
+            "max_chars": props.input_max_chars,
+        }),
+        ObjectKind::Slider { .. } => serde_json::json!({
+            "variable": props.input_variable,
+            "min": props.input_min,
+            "max": props.input_max,
+            "step": props.input_step,
+            "orientation": props.input_orientation,
+        }),
+        ObjectKind::Dial { .. } => serde_json::json!({
+            "variable": props.input_variable,
+            "min": props.input_min,
+            "max": props.input_max,
+            "step": props.input_step,
+            "start_angle": props.input_start_angle,
+            "end_angle": props.input_end_angle,
+        }),
+        ObjectKind::Checkbox { .. } => serde_json::json!({
+            "variable": props.input_variable,
+            "label": props.input_label,
+        }),
+        ObjectKind::RadioGroup { .. } => serde_json::json!({
+            "variable": props.input_variable,
+            "options": props.input_options,
+        }),
+        _ => Json::Null,
+    }
+}
+
+fn unique_input_variable_name(course: &Course, kind: &ObjectKind, object_name: &str) -> String {
+    let base: String = object_name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let base = if base.trim_matches('_').is_empty() {
+        match kind {
+            ObjectKind::TextEntry { .. } => "text_entry",
+            ObjectKind::Slider { .. } => "slider",
+            ObjectKind::Dial { .. } => "dial",
+            ObjectKind::Checkbox { .. } => "checkbox",
+            ObjectKind::RadioGroup { .. } => "radio",
+            _ => "input",
+        }
+        .to_owned()
+    } else {
+        base
+    };
+    if course.variable(&base).is_none() {
+        return base;
+    }
+    (2u64..)
+        .map(|n| format!("{base}{n}"))
+        .find(|name| course.variable(name).is_none())
+        .unwrap_or_else(|| format!("{base}2"))
+}
+
+fn default_input_value(kind: &ObjectKind) -> coursecraft_course::Value {
+    match kind {
+        ObjectKind::Slider { min, .. } | ObjectKind::Dial { min, .. } => {
+            coursecraft_course::Value::Number(*min)
+        }
+        ObjectKind::Checkbox { .. } => coursecraft_course::Value::Bool(false),
+        _ => coursecraft_course::Value::Text(String::new()),
+    }
+}
+
+fn commit_input_patch(
+    props: &PropertiesState,
+    kind: &ObjectKind,
+    slide_id: &str,
+    object_id: &str,
+    action_to_run: &mut Option<(&'static str, Json)>,
+) {
+    *action_to_run = Some((
+        "object.set_input",
+        serde_json::json!({
+            "slide": slide_id,
+            "object": object_id,
+            "patch": input_patch(kind, props),
+        }),
+    ));
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show_input_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    course: &Course,
+    slide_id: &str,
+    object_id: &str,
+    object_name: &str,
+    kind: &ObjectKind,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let required = kind
+        .input_variable()
+        .map(|(_, value_kind)| value_kind)
+        .unwrap_or(coursecraft_course::ValueKind::Text);
+    let mut action_to_run: Option<(&'static str, Json)> = None;
+    let mut create_variable = false;
+
+    inspector_row(ui, "Variable", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let label = if props.input_variable.is_empty() {
+            "Choose…".to_owned()
+        } else {
+            props.input_variable.clone()
+        };
+        let combo = crate::widgets::styled_combo(ui, "prop_input_variable", rem_w)
+            .selected_text(label)
+            .show_ui(ui, |ui| {
+                for variable in &course.variables {
+                    if variable.value.kind() != required {
+                        continue;
+                    }
+                    if ui
+                        .selectable_value(
+                            &mut props.input_variable,
+                            variable.name.clone(),
+                            &variable.name,
+                        )
+                        .clicked()
+                    {
+                        commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                    }
+                }
+                ui.separator();
+                if ui.button("New variable…").clicked() {
+                    create_variable = true;
+                }
+            });
+        props.input_variable_rect = Some(combo.response.rect);
+    });
+    if create_variable {
+        let name = unique_input_variable_name(course, kind, object_name);
+        let value = default_input_value(kind);
+        let mut patch = input_patch(kind, props);
+        patch["variable"] = Json::String(name.clone());
+        actions.push((
+            "variable.add",
+            serde_json::json!({ "name": name, "value": value }),
+        ));
+        actions.push((
+            "object.set_input",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": object_id,
+                "patch": patch,
+            }),
+        ));
+        props.input_variable = name;
+    }
+
+    match kind {
+        ObjectKind::TextEntry { .. } => {
+            inspector_row(ui, "Placeholder", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let r = ui.add_sized(
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    TextEdit::singleline(&mut props.input_placeholder)
+                        .id_salt("prop_input_placeholder"),
+                );
+                if is_committed(&r, ui) {
+                    commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                }
+            });
+            inspector_row(ui, "Multiline", |ui| {
+                if ui.checkbox(&mut props.input_multiline, "").changed() {
+                    commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                }
+            });
+            inspector_row(ui, "Max chars", |ui| {
+                let r = ui.add(
+                    DragValue::new(&mut props.input_max_chars)
+                        .speed(1.0)
+                        .range(0..=coursecraft_course::MAX_INPUT_CHARS),
+                );
+                if crate::grid_panel::drag_committed(ui, &r) {
+                    commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                }
+            });
+        }
+        ObjectKind::Slider { .. } => {
+            show_number_range(ui, props, kind, slide_id, object_id, &mut action_to_run);
+            inspector_row(ui, "Direction", |ui| {
+                ui.horizontal(|ui| {
+                    if ui
+                        .selectable_value(
+                            &mut props.input_orientation,
+                            coursecraft_course::Orientation::Horizontal,
+                            "Horizontal",
+                        )
+                        .clicked()
+                    {
+                        commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                    }
+                    if ui
+                        .selectable_value(
+                            &mut props.input_orientation,
+                            coursecraft_course::Orientation::Vertical,
+                            "Vertical",
+                        )
+                        .clicked()
+                    {
+                        commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                    }
+                });
+            });
+        }
+        ObjectKind::Dial { .. } => {
+            show_number_range(ui, props, kind, slide_id, object_id, &mut action_to_run);
+            inspector_row(ui, "Start angle", |ui| {
+                let r = ui.add(
+                    DragValue::new(&mut props.input_start_angle)
+                        .speed(1.0)
+                        .range(-360.0..=360.0)
+                        .suffix("°"),
+                );
+                if crate::grid_panel::drag_committed(ui, &r) {
+                    commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                }
+            });
+            inspector_row(ui, "End angle", |ui| {
+                let r = ui.add(
+                    DragValue::new(&mut props.input_end_angle)
+                        .speed(1.0)
+                        .range(-360.0..=360.0)
+                        .suffix("°"),
+                );
+                if crate::grid_panel::drag_committed(ui, &r) {
+                    commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                }
+            });
+        }
+        ObjectKind::Checkbox { .. } => {
+            inspector_row(ui, "Label", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                let r = ui.add_sized(
+                    [rem_w, coursecraft_render::CONTROL_COMPACT],
+                    TextEdit::singleline(&mut props.input_label).id_salt("prop_input_label"),
+                );
+                if is_committed(&r, ui) {
+                    commit_input_patch(props, kind, slide_id, object_id, &mut action_to_run);
+                }
+            });
+        }
+        ObjectKind::RadioGroup { .. } => {
+            show_radio_options(ui, props, kind, slide_id, object_id, &mut action_to_run);
+        }
+        _ => {}
+    }
+    if let Some(action) = action_to_run {
+        actions.push(action);
+    }
+}
+
+pub(super) fn show_marker_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide_id: &str,
+    object_id: &str,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    inspector_row(ui, "Title", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let r = ui.add_sized(
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
+            TextEdit::singleline(&mut props.marker_title).id_salt("prop_marker_title"),
+        );
+        props.marker_title_rect = Some(r.rect);
+        if is_committed(&r, ui) {
+            actions.push((
+                "object.set_marker",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "patch": { "title": props.marker_title },
+                }),
+            ));
+        }
+    });
+    inspector_row(ui, "Body", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let r = ui.add_sized(
+            [rem_w, coursecraft_render::CONTROL_COMPACT * 2.0],
+            TextEdit::multiline(&mut props.marker_body).id_salt("prop_marker_body"),
+        );
+        if r.lost_focus() {
+            actions.push((
+                "object.set_marker",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "patch": { "body": props.marker_body },
+                }),
+            ));
+        }
+    });
+    inspector_row(ui, "Icon", |ui| {
+        props.marker_icon_rects.clear();
+        ui.horizontal_wrapped(|ui| {
+            for (icon, label) in [
+                (coursecraft_course::MarkerIcon::Info, "Info"),
+                (coursecraft_course::MarkerIcon::Plus, "Plus"),
+                (coursecraft_course::MarkerIcon::Question, "Question"),
+                (coursecraft_course::MarkerIcon::Star, "Star"),
+                (coursecraft_course::MarkerIcon::Pin, "Pin"),
+            ] {
+                let selected = props.marker_icon == icon;
+                let response = ui.selectable_label(selected, label);
+                props.marker_icon_rects.push(response.rect);
+                if response.clicked() {
+                    props.marker_icon = icon;
+                    let icon = serde_json::to_value(icon).unwrap_or(Json::Null);
+                    actions.push((
+                        "object.set_marker",
+                        serde_json::json!({
+                            "slide": slide_id,
+                            "object": object_id,
+                            "patch": { "icon": icon },
+                        }),
+                    ));
+                }
+            }
+        });
+    });
+    inspector_row(ui, "Theme colour", |ui| {
+        if ui
+            .checkbox(&mut props.marker_use_theme_color, "Use theme accent")
+            .changed()
+        {
+            let color = if props.marker_use_theme_color {
+                Json::Null
+            } else {
+                Json::String(props.marker_color.clone())
+            };
+            actions.push((
+                "object.set_marker",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "patch": { "color": color },
+                }),
+            ));
+        }
+    });
+    if !props.marker_use_theme_color {
+        let (response, valid) =
+            show_color_field(ui, "Colour", &mut props.marker_color, "prop_marker_color");
+        if is_committed(&response, ui) && valid {
+            actions.push((
+                "object.set_marker",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "patch": { "color": props.marker_color },
+                }),
+            ));
+        }
+    }
+}
+
+/// The `object.set_timer` patch for a timer's current inspector buffers.
+pub(crate) fn timer_patch(props: &PropertiesState) -> Json {
+    serde_json::json!({
+        "duration_ms": props.timer_duration_ms,
+        "format": props.timer_format,
+        "autostart": props.timer_autostart,
+        "style": {
+            "font": props.timer_font,
+            "size": props.text_size,
+            "color": props.text_color,
+            "bold": props.text_bold,
+            "italic": props.text_italic,
+            "underline": props.text_underline,
+            "align": props.text_align,
+            "valign": props.text_valign,
+        },
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show_timer_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    course: &Course,
+    slide_id: &str,
+    object_id: &str,
+    font_families: &[String],
+    system_fonts: Option<&[crate::SystemFontChoice]>,
+    font_requests: &mut Vec<crate::EditorRequest>,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let mut action_to_run: Option<(&'static str, Json)> = None;
+    let commit = |props: &PropertiesState| -> (&'static str, Json) {
+        (
+            "object.set_timer",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": object_id,
+                "patch": timer_patch(props),
+            }),
+        )
+    };
+    inspector_row(ui, "Duration", |ui| {
+        let r = ui.add(
+            DragValue::new(&mut props.timer_duration_ms)
+                .speed(100.0)
+                .range(1..=coursecraft_course::MAX_TIMER_DURATION_MS)
+                .suffix(" ms"),
+        );
+        props.timer_duration_rect = Some(r.rect);
+        let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if r.drag_stopped() || r.lost_focus() || enter {
+            action_to_run = Some(commit(props));
+        }
+    });
+    inspector_row(ui, "Format", |ui| {
+        ui.horizontal(|ui| {
+            if ui
+                .selectable_value(&mut props.timer_format, TimerFormat::MmSs, "mm:ss")
+                .clicked()
+            {
+                action_to_run = Some(commit(props));
+            }
+            if ui
+                .selectable_value(&mut props.timer_format, TimerFormat::Seconds, "Seconds")
+                .clicked()
+            {
+                action_to_run = Some(commit(props));
+            }
+            if ui
+                .selectable_value(&mut props.timer_format, TimerFormat::Hidden, "Hidden")
+                .clicked()
+            {
+                action_to_run = Some(commit(props));
+            }
+        });
+    });
+    inspector_row(ui, "Autostart", |ui| {
+        if ui.checkbox(&mut props.timer_autostart, "").changed() {
+            action_to_run = Some(commit(props));
+        }
+    });
+    inspector_row(ui, "Font", |ui| {
+        let shown = crate::font_picker::displayed_font(&props.timer_font);
+        if let Some(picked) = crate::font_picker::show_font_picker(
+            ui,
+            "timer",
+            &shown,
+            font_families,
+            &mut props.recent_fonts,
+            system_fonts,
+            &mut props.system_fonts_list_requested,
+            &mut props.system_font_search,
+            font_requests,
+        ) {
+            match picked {
+                crate::font_picker::FontPickerAction::PickCourseOrRecent(name) => {
+                    if shown != name {
+                        props.timer_font = name;
+                        action_to_run = Some(commit(props));
+                    }
+                }
+                crate::font_picker::FontPickerAction::PickSystem(name) => {
+                    props.timer_font = name.clone();
+                    action_to_run = Some(commit(props));
+                    font_requests.push(crate::EditorRequest::AddSystemFont {
+                        family: name,
+                        apply: None,
+                    });
+                }
+                crate::font_picker::FontPickerAction::AddFont => {
+                    props.add_font_requested = true;
+                }
+            }
+        }
+    });
+    inspector_row(ui, "Style", |ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let bold_tip = crate::menu::tooltip_with_shortcut(
+            ui.ctx(),
+            "Bold",
+            Some(crate::shortcuts::shortcut_for_action(
+                crate::shortcuts::ShortcutAction::Bold,
+            )),
+        );
+        if crate::widgets::mixed_toggle(
+            ui,
+            RichText::new("B").strong(),
+            Some(props.text_bold),
+            &bold_tip,
+        )
+        .clicked()
+        {
+            props.text_bold = !props.text_bold;
+            action_to_run = Some(commit(props));
+        }
+        let italic_tip = crate::menu::tooltip_with_shortcut(
+            ui.ctx(),
+            "Italic",
+            Some(crate::shortcuts::shortcut_for_action(
+                crate::shortcuts::ShortcutAction::Italic,
+            )),
+        );
+        if crate::widgets::mixed_toggle(
+            ui,
+            RichText::new("I").italics(),
+            Some(props.text_italic),
+            &italic_tip,
+        )
+        .clicked()
+        {
+            props.text_italic = !props.text_italic;
+            action_to_run = Some(commit(props));
+        }
+        let underline_tip = crate::menu::tooltip_with_shortcut(
+            ui.ctx(),
+            "Underline",
+            Some(crate::shortcuts::shortcut_for_action(
+                crate::shortcuts::ShortcutAction::Underline,
+            )),
+        );
+        if crate::widgets::mixed_toggle(
+            ui,
+            RichText::new("U").underline(),
+            Some(props.text_underline),
+            &underline_tip,
+        )
+        .clicked()
+        {
+            props.text_underline = !props.text_underline;
+            action_to_run = Some(commit(props));
+        }
+        ui.label("Size");
+        let r = ui.add(
+            DragValue::new(&mut props.text_size)
+                .speed(1.0)
+                .range(1.0..=400.0)
+                .suffix(" pt"),
+        );
+        let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if r.drag_stopped() || r.lost_focus() || enter {
+            action_to_run = Some(commit(props));
+        }
+    });
+    let (cr, valid_color) =
+        show_color_field(ui, "Color", &mut props.text_color, "prop_timer_color");
+    props.color_rect = Some(cr.rect);
+    if is_committed(&cr, ui) && valid_color {
+        action_to_run = Some(commit(props));
+    }
+    inspector_row(ui, "Align", |ui| {
+        ui.horizontal(|ui| {
+            for (align, name) in [
+                (Align::Left, "Left"),
+                (Align::Center, "Center"),
+                (Align::Right, "Right"),
+            ] {
+                if ui
+                    .selectable_value(&mut props.text_align, align, name)
+                    .clicked()
+                {
+                    action_to_run = Some(commit(props));
+                }
+            }
+        });
+    });
+    inspector_row(ui, tl!("Vertical align"), |ui| {
+        ui.horizontal(|ui| {
+            for (valign, name) in [
+                (VAlign::Top, "Top"),
+                (VAlign::Middle, "Middle"),
+                (VAlign::Bottom, "Bottom"),
+            ] {
+                if ui
+                    .selectable_value(&mut props.text_valign, valign, name)
+                    .clicked()
+                {
+                    action_to_run = Some(commit(props));
+                }
+            }
+        });
+    });
+    let _ = course;
+    if let Some(action) = action_to_run {
+        actions.push(action);
+    }
+}
+
+/// The `object.set_meter` patch for a meter's current inspector buffers.
+pub(crate) fn meter_patch(props: &PropertiesState) -> Json {
+    serde_json::json!({
+        "variable": props.input_variable,
+        "min": props.input_min,
+        "max": props.input_max,
+        "style": props.meter_style,
+        "show_value": props.meter_show_value,
+    })
+}
+
+pub(super) fn show_meter_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    course: &Course,
+    slide_id: &str,
+    object_id: &str,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    let mut action_to_run: Option<(&'static str, Json)> = None;
+    let commit = |props: &PropertiesState| -> (&'static str, Json) {
+        (
+            "object.set_meter",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": object_id,
+                "patch": meter_patch(props),
+            }),
+        )
+    };
+    let mut create_variable = false;
+    inspector_row(ui, "Variable", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let label = if props.input_variable.is_empty() {
+            "Choose…".to_owned()
+        } else {
+            props.input_variable.clone()
+        };
+        let combo = crate::widgets::styled_combo(ui, "prop_meter_variable", rem_w)
+            .selected_text(label)
+            .show_ui(ui, |ui| {
+                for variable in &course.variables {
+                    if variable.value.kind() != coursecraft_course::ValueKind::Number {
+                        continue;
+                    }
+                    if ui
+                        .selectable_value(
+                            &mut props.input_variable,
+                            variable.name.clone(),
+                            &variable.name,
+                        )
+                        .clicked()
+                    {
+                        action_to_run = Some(commit(props));
+                    }
+                }
+                ui.separator();
+                if ui.button("New variable…").clicked() {
+                    create_variable = true;
+                }
+            });
+        props.input_variable_rect = Some(combo.response.rect);
+    });
+    if create_variable {
+        let name = unique_input_variable_name(
+            course,
+            &ObjectKind::ProgressMeter {
+                variable: String::new(),
+                min: 0.0,
+                max: 100.0,
+                style: coursecraft_course::MeterStyle::Bar,
+                show_value: false,
+            },
+            "Progress meter",
+        );
+        let mut patch = meter_patch(props);
+        patch["variable"] = Json::String(name.clone());
+        actions.push((
+            "variable.add",
+            serde_json::json!({ "name": name, "value": 0.0 }),
+        ));
+        actions.push((
+            "object.set_meter",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": object_id,
+                "patch": patch,
+            }),
+        ));
+        props.input_variable = name;
+    }
+    inspector_row(ui, "Min", |ui| {
+        let r = ui.add(DragValue::new(&mut props.input_min).speed(1.0));
+        let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if r.drag_stopped() || r.lost_focus() || enter {
+            action_to_run = Some(commit(props));
+        }
+    });
+    inspector_row(ui, "Max", |ui| {
+        let r = ui.add(DragValue::new(&mut props.input_max).speed(1.0));
+        let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if r.drag_stopped() || r.lost_focus() || enter {
+            action_to_run = Some(commit(props));
+        }
+    });
+    inspector_row(ui, "Style", |ui| {
+        ui.horizontal(|ui| {
+            if ui
+                .selectable_value(
+                    &mut props.meter_style,
+                    coursecraft_course::MeterStyle::Bar,
+                    "Bar",
+                )
+                .clicked()
+            {
+                action_to_run = Some(commit(props));
+            }
+            if ui
+                .selectable_value(
+                    &mut props.meter_style,
+                    coursecraft_course::MeterStyle::Ring,
+                    "Ring",
+                )
+                .clicked()
+            {
+                action_to_run = Some(commit(props));
+            }
+        });
+    });
+    inspector_row(ui, "Show value", |ui| {
+        if ui.checkbox(&mut props.meter_show_value, "").changed() {
+            action_to_run = Some(commit(props));
+        }
+    });
+    if let Some(action) = action_to_run {
+        actions.push(action);
+    }
+}
+
+pub(super) fn show_scroll_panel_controls(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide_id: &str,
+    object_id: &str,
+    frame_height: f32,
+    fit_height: f32,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    inspector_row(ui, "Content height", |ui| {
+        let lo = coursecraft_course::safe_clamp(
+            frame_height,
+            0.0,
+            coursecraft_course::MAX_SCROLL_CONTENT_HEIGHT,
+        );
+        let r = ui.add(
+            DragValue::new(&mut props.scroll_content_height)
+                .speed(1.0)
+                .range(lo..=coursecraft_course::MAX_SCROLL_CONTENT_HEIGHT)
+                .suffix(" px"),
+        );
+        props.scroll_content_height_rect = Some(r.rect);
+        if crate::grid_panel::drag_committed(ui, &r) {
+            actions.push((
+                "object.set_scroll_panel",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "patch": { "content_height": props.scroll_content_height },
+                }),
+            ));
+        }
+    });
+    inspector_row(ui, "Scrollbar", |ui| {
+        if ui
+            .checkbox(&mut props.scroll_bar_visible, "Show scrollbar")
+            .changed()
+        {
+            actions.push((
+                "object.set_scroll_panel",
+                serde_json::json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "patch": { "bar": if props.scroll_bar_visible { "visible" } else { "hidden" } },
+                }),
+            ));
+        }
+    });
+    if ui.button("Fit to content").clicked() {
+        let height = coursecraft_course::safe_clamp(
+            fit_height,
+            frame_height.max(0.0),
+            coursecraft_course::MAX_SCROLL_CONTENT_HEIGHT,
+        );
+        props.scroll_content_height = height;
+        actions.push((
+            "object.set_scroll_panel",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": object_id,
+                "patch": { "content_height": height },
+            }),
+        ));
+    }
+}
+
+pub(super) fn show_panel_picker(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    panels: &[(String, String)],
+    slide_id: &str,
+    object_id: &str,
+    object_kind: &ObjectKind,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    if matches!(object_kind, ObjectKind::ScrollPanel { .. }) {
+        return;
+    }
+    if panels.is_empty() && props.panel_target.is_empty() {
+        return;
+    }
+    let before = props.panel_target.clone();
+    inspector_row(ui, "Inside panel", |ui| {
+        let label = if props.panel_target.is_empty() {
+            "(None)".to_owned()
+        } else {
+            panels
+                .iter()
+                .find(|(id, _)| id == &props.panel_target)
+                .map_or_else(|| props.panel_target.clone(), |(_, name)| name.clone())
+        };
+        let rem_w = ui.available_width().max(30.0);
+        let combo = crate::widgets::styled_combo(ui, "prop_panel_target", rem_w)
+            .selected_text(label)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut props.panel_target, String::new(), "(None)");
+                for (id, name) in panels {
+                    ui.selectable_value(&mut props.panel_target, id.clone(), name);
+                }
+            });
+        props.panel_target_rect = Some(combo.response.rect);
+    });
+    if props.panel_target != before {
+        let panel = if props.panel_target.is_empty() {
+            Json::Null
+        } else {
+            Json::String(props.panel_target.clone())
+        };
+        actions.push((
+            "object.set_panel",
+            serde_json::json!({
+                "slide": slide_id,
+                "object": object_id,
+                "panel": panel,
+            }),
+        ));
+    }
+}
+
+fn show_number_range(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    kind: &ObjectKind,
+    slide_id: &str,
+    object_id: &str,
+    action_to_run: &mut Option<(&'static str, Json)>,
+) {
+    inspector_row(ui, "Min", |ui| {
+        let r = ui.add(DragValue::new(&mut props.input_min).speed(0.1));
+        if crate::grid_panel::drag_committed(ui, &r) {
+            commit_input_patch(props, kind, slide_id, object_id, action_to_run);
+        }
+    });
+    inspector_row(ui, "Max", |ui| {
+        let r = ui.add(DragValue::new(&mut props.input_max).speed(0.1));
+        if crate::grid_panel::drag_committed(ui, &r) {
+            commit_input_patch(props, kind, slide_id, object_id, action_to_run);
+        }
+    });
+    inspector_row(ui, "Step", |ui| {
+        let r = ui.add(
+            DragValue::new(&mut props.input_step)
+                .speed(0.1)
+                .range(0.0..=1_000_000.0),
+        );
+        if crate::grid_panel::drag_committed(ui, &r) {
+            commit_input_patch(props, kind, slide_id, object_id, action_to_run);
+        }
+    });
+}
+
+fn show_radio_options(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    kind: &ObjectKind,
+    slide_id: &str,
+    object_id: &str,
+    action_to_run: &mut Option<(&'static str, Json)>,
+) {
+    let mut remove: Option<usize> = None;
+    let mut move_up: Option<usize> = None;
+    let mut move_down: Option<usize> = None;
+    let mut edited = false;
+    props.input_option_rects.clear();
+    inspector_section_header(ui, "Options");
+    let count = props.input_options.len();
+    for (index, option) in props.input_options.iter_mut().enumerate() {
+        // Laid out from the right: the buttons and the value field take their
+        // size first and the label field fills what is left, so the row (and
+        // with it the whole panel) never grows past the panel's edge.
+        let row_w = ui.available_width();
+        ui.allocate_ui_with_layout(
+            vec2(row_w, coursecraft_render::CONTROL_COMPACT),
+            egui::Layout::right_to_left(egui::Align::Center),
+            |ui| {
+                if ui
+                    .add_enabled(
+                        count > coursecraft_course::MIN_RADIO_OPTIONS,
+                        egui::Button::new("✕").small(),
+                    )
+                    .on_hover_text("Remove option")
+                    .on_disabled_hover_text("At least two options are required")
+                    .clicked()
+                {
+                    remove = Some(index);
+                }
+                if ui
+                    .add_enabled(index + 1 < count, egui::Button::new("↓").small())
+                    .on_hover_text("Move down")
+                    .on_disabled_hover_text("Already last option")
+                    .clicked()
+                {
+                    move_down = Some(index);
+                }
+                if ui
+                    .add_enabled(index > 0, egui::Button::new("↑").small())
+                    .on_hover_text("Move up")
+                    .on_disabled_hover_text("Already first option")
+                    .clicked()
+                {
+                    move_up = Some(index);
+                }
+                let value_w = (ui.available_width() * 0.4).clamp(64.0, 100.0);
+                let value = ui.add_sized(
+                    [value_w, coursecraft_render::CONTROL_COMPACT],
+                    TextEdit::singleline(&mut option.value)
+                        .id_salt(("prop_input_option_value", index))
+                        .hint_text("Value"),
+                );
+                let label_w = ui.available_width().max(40.0);
+                let label = ui.add_sized(
+                    [label_w, coursecraft_render::CONTROL_COMPACT],
+                    TextEdit::singleline(&mut option.label)
+                        .id_salt(("prop_input_option_label", index))
+                        .hint_text("Label"),
+                );
+                props.input_option_rects.push(label.rect);
+                if label.lost_focus() || value.lost_focus() {
+                    edited = true;
+                }
+            },
+        );
+    }
+    // The closure above may have changed the number of options; edit after it.
+    if let Some(index) = move_up {
+        props.input_options.swap(index, index.saturating_sub(1));
+    }
+    if let Some(index) = move_down
+        && index + 1 < props.input_options.len()
+    {
+        props.input_options.swap(index, index + 1);
+    }
+    if let Some(index) = remove
+        && props.input_options.len() > coursecraft_course::MIN_RADIO_OPTIONS
+    {
+        props.input_options.remove(index);
+    }
+    if edited || move_up.is_some() || move_down.is_some() || remove.is_some() {
+        commit_input_patch(props, kind, slide_id, object_id, action_to_run);
+    }
+    if ui
+        .add_enabled(
+            props.input_options.len() < coursecraft_course::MAX_RADIO_OPTIONS,
+            egui::Button::new("+ Add option"),
+        )
+        .on_disabled_hover_text("Maximum number of options reached")
+        .clicked()
+    {
+        let mut n = props.input_options.len() + 1;
+        let value = loop {
+            let candidate = format!("option{n}");
+            if !props
+                .input_options
+                .iter()
+                .any(|option| option.value == candidate)
+            {
+                break candidate;
+            }
+            n += 1;
+        };
+        props.input_options.push(coursecraft_course::RadioOption {
+            label: format!("Option {n}"),
+            value,
+        });
+        commit_input_patch(props, kind, slide_id, object_id, action_to_run);
+    }
+}

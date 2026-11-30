@@ -1,0 +1,1493 @@
+use super::{
+    PropertiesState, add_drag_left, finish, inspector_row, inspector_section_header,
+    inspector_separator, is_committed, prepare, show_color_field, show_paired_numeric_row,
+};
+use crate::Editor;
+use coursecraft_course::{AnimEffect, Easing, RevisitMode};
+use egui::{CornerRadius, DragValue, RichText, Stroke, TextEdit, Ui, vec2};
+use serde_json::Value as Json;
+
+/// One Entrance or Exit card of the Animate panel (`anim_panel`): a change sets
+/// `action_to_run` to the `object.set_animation` call for `obj_id`.
+#[allow(clippy::too_many_arguments)]
+fn show_anim_row(
+    ui: &mut Ui,
+    title: &str,
+    which: &'static str,
+    effect_str: &mut String,
+    fx: &mut AnimEffect,
+    duration_ms: &mut u32,
+    easing: &mut Easing,
+    (sequence, has_text): (&mut coursecraft_course::Sequence, bool),
+    slide_id: &str,
+    obj_id: &str,
+    action_to_run: &mut Option<(&'static str, Json)>,
+    pv: &mut crate::anim_preview::PreviewState,
+    preview: &mut Option<crate::anim_panel::PanelPreview>,
+) {
+    inspector_section_header(ui, title);
+    let changed = crate::anim_panel::show_card(
+        ui,
+        which,
+        crate::anim_panel::CardState {
+            effect: effect_str,
+            fx,
+            duration_ms,
+            easing,
+            sequence: has_text.then_some(&mut *sequence),
+        },
+        pv,
+        preview,
+    );
+    if changed {
+        *action_to_run = Some(with_sequence(
+            animation_command(
+                which,
+                effect_str,
+                fx,
+                *duration_ms,
+                *easing,
+                slide_id,
+                obj_id,
+            ),
+            *sequence,
+        ));
+        if pv.auto && effect_str.as_str() != "none" {
+            *preview = Some(crate::anim_panel::PanelPreview::Play);
+        }
+    }
+}
+
+/// Start the canvas preview a card asked for, on the selected objects.
+fn run_card_preview(
+    editor: &mut Editor,
+    ctx: &egui::Context,
+    exit: bool,
+    preview: Option<crate::anim_panel::PanelPreview>,
+) {
+    let slide = editor.selection.slide.clone();
+    let ids = editor.selection.ids();
+    apply_card_preview(
+        &mut editor.ui.anim_preview,
+        &editor.ui.properties,
+        (&slide, ids),
+        ctx,
+        exit,
+        preview,
+    );
+}
+
+/// [`run_card_preview`] on borrowed parts of the editor.
+fn apply_card_preview(
+    pv: &mut crate::anim_preview::PreviewState,
+    props: &PropertiesState,
+    (slide, ids): (&str, Vec<String>),
+    ctx: &egui::Context,
+    exit: bool,
+    preview: Option<crate::anim_panel::PanelPreview>,
+) {
+    apply_card_preview_for(pv, props, (slide, ids, None), ctx, exit, preview);
+}
+
+fn apply_card_preview_for(
+    pv: &mut crate::anim_preview::PreviewState,
+    props: &PropertiesState,
+    (slide, ids, group): (&str, Vec<String>, Option<&str>),
+    ctx: &egui::Context,
+    exit: bool,
+    preview: Option<crate::anim_panel::PanelPreview>,
+) {
+    let Some(preview) = preview else {
+        return;
+    };
+    let (effect, fx, duration_ms, easing) = if exit {
+        (
+            &props.exit_effect,
+            &props.exit_fx,
+            props.exit_duration_ms,
+            props.exit_easing,
+        )
+    } else {
+        (
+            &props.entrance_effect,
+            &props.entrance_fx,
+            props.entrance_duration_ms,
+            props.entrance_easing,
+        )
+    };
+    let slot = crate::anim_preview::Slot::of_exit(exit);
+    match preview {
+        crate::anim_panel::PanelPreview::Play => {
+            if effect.as_str() == "none" {
+                return;
+            }
+            let sequence = if exit {
+                props.exit_sequence
+            } else {
+                props.entrance_sequence
+            };
+            let animation = coursecraft_course::Animation {
+                effect: fx.switched_to(effect),
+                duration_ms,
+                easing,
+                sequence,
+            };
+            if let Some(gid) = group {
+                pv.play_group(slide, ids, gid.to_owned(), slot, animation);
+            } else {
+                pv.play(slide, ids, slot, animation);
+            }
+        }
+        crate::anim_panel::PanelPreview::Hover(hovered) => {
+            let duration = if effect.as_str() == "none" {
+                hovered.def().map_or(500, |d| d.default_duration_ms)
+            } else {
+                duration_ms
+            };
+            if let Some(gid) = group {
+                pv.hover_group(
+                    slide,
+                    ids,
+                    gid.to_owned(),
+                    slot,
+                    hovered,
+                    duration,
+                    easing,
+                    ctx.cumulative_pass_nr(),
+                );
+            } else {
+                pv.hover(
+                    slide,
+                    ids,
+                    slot,
+                    hovered,
+                    duration,
+                    easing,
+                    ctx.cumulative_pass_nr(),
+                );
+            }
+        }
+    }
+}
+
+/// `cmd` (an `object.set_animation` call) with the animation's text `sequence` set.
+pub(crate) fn with_sequence(
+    mut cmd: (&'static str, Json),
+    sequence: coursecraft_course::Sequence,
+) -> (&'static str, Json) {
+    if !sequence.is_as_one()
+        && let Some(anim) = cmd.1.get_mut("animation").and_then(Json::as_object_mut)
+    {
+        anim.insert("sequence".to_owned(), serde_json::json!(sequence));
+    }
+    cmd
+}
+
+/// The `object.set_animation` call for one row of the Animations section.
+///
+/// The engine stores an [`coursecraft_course::Animation`]: the effect (with
+/// its options) nested under `effect`, plus duration and easing. `none`
+/// clears the animation.
+pub(crate) fn animation_command(
+    which: &'static str,
+    effect: &str,
+    options: &AnimEffect,
+    duration_ms: u32,
+    easing: Easing,
+    slide_id: &str,
+    obj_id: &str,
+) -> (&'static str, Json) {
+    let animation = if effect == "none" {
+        Json::Null
+    } else {
+        // The chosen effect with every option of `options` it also takes.
+        serde_json::json!({
+            "effect": options.switched_to(effect),
+            "duration_ms": duration_ms.clamp(1, 60_000),
+            "easing": easing,
+        })
+    };
+    (
+        "object.set_animation",
+        serde_json::json!({
+            "slide": slide_id,
+            "object": obj_id,
+            "which": which,
+            "animation": animation,
+        }),
+    )
+}
+
+pub(super) fn show_animate_tab(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    let p = coursecraft_render::palette(ui.ctx());
+    let state_edit_locked = editor.ui.editing_state.is_some();
+    if state_edit_locked {
+        ui.label(RichText::new(crate::STATE_LOCK_TOOLTIP).color(p.text_secondary));
+        ui.add_space(6.0);
+    }
+
+    ui.add_enabled_ui(!state_edit_locked, |ui| {
+        let selected_group = editor.selected_group_for_animation();
+        if let Some(gid) = selected_group {
+            show_group_animations_section(editor, ui, &gid, actions_to_run);
+        } else if editor.selection.is_multi() {
+            let slide_id = editor.selection.slide.clone();
+            let ids = editor.selection.ids();
+            auto_preview_toggle(ui, &mut editor.ui.anim_preview.auto);
+            let props = &mut editor.ui.properties;
+            let pv = &mut editor.ui.anim_preview;
+            let mut entrance_action: Option<(&'static str, Json)> = None;
+            let mut exit_action: Option<(&'static str, Json)> = None;
+            let (mut entrance_preview, mut exit_preview) = (None, None);
+            show_anim_row(
+                ui,
+                "Entrance animation",
+                "entrance",
+                &mut props.entrance_effect,
+                &mut props.entrance_fx,
+                &mut props.entrance_duration_ms,
+                &mut props.entrance_easing,
+                (&mut props.entrance_sequence, true),
+                &slide_id,
+                "",
+                &mut entrance_action,
+                pv,
+                &mut entrance_preview,
+            );
+            inspector_separator(ui);
+            show_anim_row(
+                ui,
+                "Exit animation",
+                "exit",
+                &mut props.exit_effect,
+                &mut props.exit_fx,
+                &mut props.exit_duration_ms,
+                &mut props.exit_easing,
+                (&mut props.exit_sequence, true),
+                &slide_id,
+                "",
+                &mut exit_action,
+                pv,
+                &mut exit_preview,
+            );
+            run_card_preview(editor, ui.ctx(), false, entrance_preview);
+            run_card_preview(editor, ui.ctx(), true, exit_preview);
+            let props = &mut editor.ui.properties;
+            if entrance_action.is_some() {
+                for id in &ids {
+                    actions_to_run.push(with_sequence(
+                        animation_command(
+                            "entrance",
+                            &props.entrance_effect,
+                            &props.entrance_fx,
+                            props.entrance_duration_ms,
+                            props.entrance_easing,
+                            &slide_id,
+                            id,
+                        ),
+                        props.entrance_sequence,
+                    ));
+                }
+            }
+            if exit_action.is_some() {
+                for id in &ids {
+                    actions_to_run.push(with_sequence(
+                        animation_command(
+                            "exit",
+                            &props.exit_effect,
+                            &props.exit_fx,
+                            props.exit_duration_ms,
+                            props.exit_easing,
+                            &slide_id,
+                            id,
+                        ),
+                        props.exit_sequence,
+                    ));
+                }
+            }
+        } else if editor.selection.object.is_some() {
+            show_animations_section(editor, ui, actions_to_run);
+        } else {
+            ui.vertical_centered(|ui| {
+                ui.add_space(8.0);
+                ui.label(
+                    RichText::new("Select an object to animate it")
+                        .color(p.text_secondary)
+                        .size(coursecraft_render::SIZE_BODY),
+                );
+                ui.add_space(8.0);
+            });
+        }
+
+        if !editor.ui.master_view {
+            inspector_separator(ui);
+            inspector_section_header(ui, "Transition");
+            if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
+                let mut action = None;
+                show_transition_section(&mut editor.ui.properties, slide, ui, &mut action);
+                if let Some(act) = action {
+                    actions_to_run.push(act);
+                }
+            }
+        }
+    })
+    .response
+    .on_disabled_hover_text(crate::STATE_LOCK_TOOLTIP);
+}
+
+pub(super) fn show_slide_tab(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    let slide_id = editor.selection.slide.clone();
+    let Some(is_master) = editor
+        .session
+        .course
+        .slide(&slide_id)
+        .map(|slide| editor.session.course.master(&slide.id).is_some())
+    else {
+        ui.label("No slide selected");
+        return;
+    };
+
+    if !is_master {
+        let masters = editor.session.course.masters.clone();
+        if masters.is_empty() {
+            inspector_row(ui, "Master", |ui| {
+                if crate::quiet_button(ui, "Create a master", crate::QuietTone::Accent, true)
+                    .clicked()
+                {
+                    editor.enter_master_view();
+                }
+            });
+        } else {
+            let current = editor
+                .session
+                .course
+                .slide(&slide_id)
+                .and_then(|slide| slide.master.clone());
+            let selected_label = current
+                .as_deref()
+                .and_then(|id| editor.session.course.master(id))
+                .map(|master| master.title.clone())
+                .unwrap_or_else(|| "None".to_owned());
+            let mut set_to: Option<Option<String>> = None;
+            let mut hovered_master: Option<Option<String>> = None;
+            inspector_row(ui, "Master", |ui| {
+                let rem_w = ui.available_width().max(30.0);
+                crate::widgets::styled_combo(ui, "prop_master", rem_w)
+                    .selected_text(selected_label)
+                    .show_ui(ui, |ui| {
+                        let none_resp = ui.selectable_label(current.is_none(), "None");
+                        if none_resp.hovered() {
+                            hovered_master = Some(None);
+                        }
+                        if none_resp.clicked() {
+                            set_to = Some(None);
+                            ui.close();
+                        }
+                        for master in &masters {
+                            let resp = ui.selectable_label(
+                                current.as_deref() == Some(master.id.as_str()),
+                                &master.title,
+                            );
+                            if resp.hovered() {
+                                hovered_master = Some(Some(master.id.clone()));
+                            }
+                            if resp.clicked() {
+                                set_to = Some(Some(master.id.clone()));
+                                ui.close();
+                            }
+                        }
+                    });
+            });
+            if let Some(master) = set_to {
+                editor.ui.hover_preview.clear();
+                actions_to_run.push((
+                    "slide.set_master",
+                    serde_json::json!({ "slides": [slide_id], "master": master }),
+                ));
+            } else if let Some(master_id) = hovered_master {
+                let rev = editor.session.revision;
+                let slide_key = editor.selection.slide.clone();
+                editor.ui.hover_preview.hover(
+                    ui.ctx(),
+                    crate::hover_preview::HoverTarget::SlideLayout(master_id),
+                    rev,
+                    &slide_key,
+                );
+            }
+        }
+        inspector_separator(ui);
+    }
+
+    let has_question = editor
+        .session
+        .course
+        .slide(&slide_id)
+        .is_some_and(|slide| slide.question.is_some());
+    if has_question {
+        inspector_section_header(ui, "Question");
+        crate::question::show_question_section(editor, ui, actions_to_run);
+        inspector_separator(ui);
+    }
+
+    let Some(slide) = editor.session.course.slide(&slide_id) else {
+        ui.label("No slide selected");
+        return;
+    };
+
+    // A draw slide edits its bank and count here (through draw.update).
+    if let Some(draw) = slide.draw.clone() {
+        inspector_section_header(ui, "Draw");
+        let banks = editor.session.course.banks.clone();
+        let current_label = banks
+            .iter()
+            .find(|bank| bank.id == draw.bank)
+            .map(|bank| bank.title.clone())
+            .unwrap_or_else(|| draw.bank.clone());
+        let bank_size = banks
+            .iter()
+            .find(|bank| bank.id == draw.bank)
+            .map_or(0, |bank| bank.slides.len());
+        let mut set_bank: Option<String> = None;
+        inspector_row(ui, "Bank", |ui| {
+            let rem_w = ui.available_width().max(30.0);
+            crate::widgets::styled_combo(ui, "prop_draw_bank", rem_w)
+                .selected_text(current_label)
+                .show_ui(ui, |ui| {
+                    for bank in &banks {
+                        if ui
+                            .selectable_label(draw.bank == bank.id, &bank.title)
+                            .clicked()
+                        {
+                            set_bank = Some(bank.id.clone());
+                            ui.close();
+                        }
+                    }
+                });
+        });
+        if let Some(bank_id) = set_bank {
+            actions_to_run.push((
+                "draw.update",
+                serde_json::json!({ "slide": slide_id, "bank": bank_id }),
+            ));
+        }
+        // The widget clamps the count to the bank's size.
+        let max_count = bank_size.max(1) as u32;
+        let mut count_rect = None;
+        inspector_row(ui, "Count", |ui| {
+            let id = ui.make_persistent_id("prop_draw_count");
+            let (resp, committed) = crate::grid_panel::committed_drag(ui, id, draw.count, |d| {
+                d.speed(1.0).range(1..=max_count)
+            });
+            count_rect = Some(resp.rect);
+            if let Some(count) = committed {
+                actions_to_run.push((
+                    "draw.update",
+                    serde_json::json!({ "slide": slide_id, "count": count }),
+                ));
+            }
+        });
+        if let Some(rect) = count_rect {
+            editor.ui.properties.draw_count_rect = Some(rect);
+        }
+        inspector_separator(ui);
+    }
+
+    // The pinned inspector header already reads "Slide"; don't repeat it as a caption.
+    let mut narrate_requested = false;
+    let bool_names = crate::course_settings::bool_variable_names(&editor.session.course);
+    let show_notes = !crate::panels::is_shown(editor, crate::dock::Panel::Notes);
+    if let Some(act) = show_slide_properties(
+        &mut editor.ui.properties,
+        slide,
+        ui,
+        is_master,
+        &mut narrate_requested,
+        &bool_names,
+        show_notes,
+    ) {
+        actions_to_run.push(act);
+    }
+    if narrate_requested {
+        editor.open_narration_from_notes(&slide_id);
+    }
+}
+
+pub(super) fn show_course_tab(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    // The pinned inspector header already reads "Course"; don't repeat it as a caption.
+    let title = editor.session.course.title.clone();
+    let slide_count = editor.session.course.slides().count();
+    let quiz = editor.session.course.quiz;
+
+    inspector_row(ui, "Title", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let r = ui.add_sized(
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
+            TextEdit::singleline(&mut editor.ui.properties.course_title)
+                .id_salt("course_inspector_title"),
+        );
+        let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if (r.lost_focus() || enter) && editor.ui.properties.course_title.trim() != title.as_str() {
+            actions_to_run.push((
+                "course.update",
+                serde_json::json!({ "title": editor.ui.properties.course_title.trim() }),
+            ));
+        }
+    });
+    inspector_row(ui, "Slides", |ui| {
+        ui.label(format!("{slide_count} slides"));
+    });
+    let slide_size = editor.session.course.slide_size;
+    let ratio = crate::slide_size_dialog::format_aspect_ratio(slide_size.w, slide_size.h);
+    inspector_row(ui, "Slide size", |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(format!("{} × {} px ({ratio})", slide_size.w, slide_size.h));
+            if ui.button("Change…").clicked() {
+                editor.open_slide_size_dialog();
+            }
+        });
+    });
+    if let Some(q) = quiz {
+        inspector_row(ui, "Pass mark", |ui| {
+            ui.label(format!("{}%", q.passing_percent));
+        });
+    }
+    inspector_row(ui, tl!("Tracking"), |ui| {
+        ui.add(
+            egui::Label::new(crate::tracking_ui::tracking_summary(&editor.session.course)).wrap(),
+        );
+    });
+
+    inspector_separator(ui);
+    ui.horizontal(|ui| {
+        if ui.button("Course settings…").clicked() {
+            editor.ui.show_course_settings_window = true;
+        }
+        if ui.button("Theme…").clicked() {
+            editor.ui.show_theme_window = true;
+        }
+    });
+}
+
+pub(super) fn show_slide_properties(
+    props: &mut PropertiesState,
+    slide: &coursecraft_course::Slide,
+    ui: &mut Ui,
+    is_master: bool,
+    narrate_requested: &mut bool,
+    bool_names: &[String],
+    show_notes: bool,
+) -> Option<(&'static str, Json)> {
+    let mut action_to_run = None;
+
+    inspector_row(ui, "Slide title", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        let r = ui.add_sized(
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
+            TextEdit::singleline(&mut props.slide_title)
+                .desired_width(rem_w)
+                .id_salt("prop_slide_title"),
+        );
+        props.slide_title_rect = Some(r.rect);
+        if is_committed(&r, ui)
+            && !props.slide_title.trim().is_empty()
+            && props.slide_title.trim() != slide.title
+        {
+            action_to_run = Some((
+                "slide.update",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "title": props.slide_title.trim(),
+                }),
+            ));
+        }
+    });
+
+    if !is_master {
+        inspector_row(ui, "Duration", |ui| {
+            let rem_w = ui.available_width().max(30.0);
+            let r = add_drag_left(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                DragValue::new(&mut props.slide_duration_ms)
+                    .speed(50.0)
+                    .range(100..=86_400_000)
+                    .suffix(" ms"),
+            );
+            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if (r.drag_stopped() || r.lost_focus() || enter)
+                && props.slide_duration_ms != slide.duration_ms
+            {
+                action_to_run = Some((
+                    "slide.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "duration_ms": props.slide_duration_ms,
+                    }),
+                ));
+            }
+        });
+
+        inspector_row(ui, "When revisiting", |ui| {
+            let label = match props.slide_revisit {
+                RevisitMode::Auto => "Automatic",
+                RevisitMode::Reset => "Start over",
+                RevisitMode::Resume => "Resume where it left off",
+            };
+            let mut chosen = props.slide_revisit;
+            let rem_w = ui.available_width().max(90.0);
+            crate::widgets::styled_combo(ui, "prop_slide_revisit", rem_w)
+                .selected_text(label)
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut chosen, RevisitMode::Auto, "Automatic");
+                    ui.selectable_value(&mut chosen, RevisitMode::Reset, "Start over");
+                    ui.selectable_value(
+                        &mut chosen,
+                        RevisitMode::Resume,
+                        "Resume where it left off",
+                    );
+                });
+            if chosen != props.slide_revisit {
+                props.slide_revisit = chosen;
+                let value = match chosen {
+                    RevisitMode::Auto => "auto",
+                    RevisitMode::Reset => "reset",
+                    RevisitMode::Resume => "resume",
+                };
+                action_to_run = Some((
+                    "slide.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "revisit": value,
+                    }),
+                ));
+            }
+        });
+
+        inspector_row(ui, "", |ui| {
+            let mut hide = slide.hide_from_menu;
+            let resp = ui
+                .checkbox(&mut hide, tl!("Hide slide from navigation"))
+                .on_hover_text(tl!(
+                    "Leaves the slide out of the player's slide menu; it still plays in order"
+                ));
+            if resp.changed() {
+                action_to_run = Some((
+                    "slide.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "hide_from_menu": hide,
+                    }),
+                ));
+            }
+        });
+    }
+
+    inspector_row(ui, "Background", |ui| {
+        let (cr, valid_color) =
+            show_color_field(ui, "", &mut props.slide_background, "prop_slide_bg");
+        if is_committed(&cr, ui)
+            && valid_color
+            && slide.background.as_ref().map(|c| c.0.as_str())
+                != Some(props.slide_background.trim())
+        {
+            action_to_run = Some((
+                "slide.set_background",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "background": props.slide_background.trim(),
+                }),
+            ));
+        }
+    });
+    // On its own row: beside the colour field it overflows the panel.
+    if slide.background.is_some() {
+        inspector_row(ui, "", |ui| {
+            if ui.button("Use theme").clicked() {
+                action_to_run = Some((
+                    "slide.set_background",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "background": serde_json::Value::Null,
+                    }),
+                ));
+            }
+        });
+    }
+
+    if !is_master {
+        inspector_row(ui, "Next unlocks", |ui| {
+            let current = slide
+                .player
+                .as_ref()
+                .and_then(|overrides| overrides.next_requires.as_ref());
+            if let Some(choice) = crate::course_settings::next_rule_editor(
+                ui,
+                "prop_slide_next",
+                current,
+                true,
+                true,
+                bool_names,
+            ) {
+                action_to_run = Some((
+                    "slide.set_player_overrides",
+                    serde_json::json!({ "slide": slide.id, "next_requires": choice }),
+                ));
+            }
+        });
+        let overrides = slide.player.clone().unwrap_or_default();
+        ui.label(RichText::new("Player on this slide").strong());
+        for (key, label, value, on_label, off_label) in [
+            ("show_bar", "Player bar", overrides.show_bar, "On", "Off"),
+            (
+                "show_nav",
+                "Navigation buttons",
+                overrides.show_nav,
+                "Show",
+                "Hide",
+            ),
+            (
+                "show_seekbar",
+                "Seekbar",
+                overrides.show_seekbar,
+                "Show",
+                "Hide",
+            ),
+            (
+                "show_menu",
+                "Slide menu",
+                overrides.show_menu,
+                "Show",
+                "Hide",
+            ),
+        ] {
+            inspector_row(ui, label, |ui| {
+                if let Some(choice) =
+                    tri_state_combo(ui, ("prop_slide_player", key), value, on_label, off_label)
+                {
+                    action_to_run = Some((
+                        "slide.set_player_overrides",
+                        serde_json::json!({ "slide": slide.id, key: choice }),
+                    ));
+                }
+            });
+        }
+        // With the Notes panel open the notes live there instead of duplicating them here.
+        if show_notes && let Some(act) = notes_editor(ui, props, slide, narrate_requested, 52.0) {
+            action_to_run = Some(act);
+        }
+    }
+
+    action_to_run
+}
+
+/// The slide's notes, full width: a "Notes" caption with Narrate…, then the
+/// text, at least `height` tall. Shared by the Slide inspector and the Notes panel.
+fn notes_editor(
+    ui: &mut Ui,
+    props: &mut PropertiesState,
+    slide: &coursecraft_course::Slide,
+    narrate_requested: &mut bool,
+    height: f32,
+) -> Option<(&'static str, Json)> {
+    let p = coursecraft_render::palette(ui.ctx());
+    ui.horizontal(|ui| {
+        ui.label(coursecraft_render::body(tl!("Notes")).color(p.text_secondary));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if crate::quiet_button(ui, tl!("Narrate…"), crate::QuietTone::Accent, true).clicked()
+            {
+                *narrate_requested = true;
+            }
+        });
+    });
+    let r = ui.add_sized(
+        [ui.available_width(), height.max(52.0)],
+        TextEdit::multiline(&mut props.slide_notes)
+            .id_salt("prop_slide_notes")
+            .desired_rows(3),
+    );
+    (is_committed(&r, ui) && props.slide_notes != slide.notes).then(|| {
+        (
+            "slide.update",
+            serde_json::json!({
+                "slide": slide.id,
+                "notes": props.slide_notes.trim(),
+            }),
+        )
+    })
+}
+
+/// The Notes dock panel: the current slide's notes, filling the panel.
+pub fn show_notes_panel(editor: &mut Editor, ui: &mut Ui) {
+    prepare(editor, ui);
+    let slide_id = editor.selection.slide.clone();
+    let Some(slide) = editor.session.course.slide(&slide_id) else {
+        ui.add_space(8.0);
+        ui.label(tl!("Select a slide to write its notes."));
+        return;
+    };
+    let mut actions_to_run = Vec::new();
+    let mut narrate_requested = false;
+    egui::Frame::NONE
+        .inner_margin(egui::Margin::same(coursecraft_render::PANEL_MARGIN as i8))
+        .show(ui, |ui| {
+            let height = ui.available_height() - 28.0;
+            if let Some(act) = notes_editor(
+                ui,
+                &mut editor.ui.properties,
+                slide,
+                &mut narrate_requested,
+                height,
+            ) {
+                actions_to_run.push(act);
+            }
+        });
+    if narrate_requested {
+        editor.open_narration_from_notes(&slide_id);
+    }
+    finish(editor, actions_to_run);
+}
+
+/// "Course default / <on_label> / <off_label>". Returns the new choice (`None` clears it).
+fn tri_state_combo(
+    ui: &mut Ui,
+    id_salt: (&str, &str),
+    value: Option<bool>,
+    on_label: &str,
+    off_label: &str,
+) -> Option<Option<bool>> {
+    let label = match value {
+        None => "Course default",
+        Some(true) => on_label,
+        Some(false) => off_label,
+    };
+    let mut chosen = None;
+    let rem_w = ui.available_width().max(90.0);
+    crate::widgets::styled_combo(ui, id_salt, rem_w)
+        .selected_text(label)
+        .show_ui(ui, |ui| {
+            for (option, text) in [
+                (None, "Course default"),
+                (Some(true), on_label),
+                (Some(false), off_label),
+            ] {
+                if ui.selectable_label(value == option, text).clicked() && value != option {
+                    chosen = Some(option);
+                }
+            }
+        });
+    chosen
+}
+
+fn show_transition_section(
+    props: &mut PropertiesState,
+    slide: &coursecraft_course::Slide,
+    ui: &mut Ui,
+    action_to_run: &mut Option<(&'static str, Json)>,
+) {
+    let mut trans_changed = false;
+    let label = coursecraft_course::transition_def(&props.slide_transition_effect)
+        .map_or("None", |d| d.label);
+    inspector_row(ui, "Effect", |ui| {
+        let rem_w = ui.available_width().max(30.0);
+        crate::widgets::styled_combo(ui, "slide_transition_combo", rem_w)
+            .selected_text(crate::tl!(label))
+            .show_ui(ui, |ui| {
+                let ids = std::iter::once(("none", "None")).chain(
+                    coursecraft_course::TRANSITIONS
+                        .iter()
+                        .map(|d| (d.id, d.label)),
+                );
+                for (id, name) in ids {
+                    if ui
+                        .selectable_value(
+                            &mut props.slide_transition_effect,
+                            id.to_owned(),
+                            crate::tl!(name),
+                        )
+                        .clicked()
+                    {
+                        trans_changed = true;
+                    }
+                }
+            });
+    });
+
+    let def = coursecraft_course::transition_def(&props.slide_transition_effect);
+    if let Some(def) = def {
+        // Options follow the effect: keep the ones the new one also takes.
+        match def.options_like {
+            Some(like) if props.slide_transition_fx.id != like => {
+                props.slide_transition_fx = if props.slide_transition_fx.id.is_empty() {
+                    AnimEffect::new(like)
+                } else {
+                    props.slide_transition_fx.switched_to(like)
+                };
+            }
+            None => props.slide_transition_fx = AnimEffect::default(),
+            _ => {}
+        }
+        inspector_row(ui, "Duration", |ui| {
+            let rem_w = ui.available_width().max(30.0);
+            let r = add_drag_left(
+                ui,
+                [rem_w, coursecraft_render::CONTROL_COMPACT],
+                DragValue::new(&mut props.slide_transition_duration_ms)
+                    .speed(50.0)
+                    .range(1..=60000)
+                    .suffix(" ms"),
+            );
+            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if r.drag_stopped() || r.lost_focus() || enter {
+                trans_changed = true;
+            }
+        });
+        if def.options_like.is_some() {
+            trans_changed |=
+                crate::anim_panel::option_rows(ui, false, &mut props.slide_transition_fx);
+        }
+    }
+
+    if trans_changed {
+        let trans_json = def
+            .and_then(|d| {
+                let fx = d.options_like.map(|_| &props.slide_transition_fx);
+                coursecraft_course::TransitionEffect::from_parts(d.id, fx)
+            })
+            .map_or(Json::Null, |effect| {
+                serde_json::to_value(coursecraft_course::Transition {
+                    effect,
+                    duration_ms: props.slide_transition_duration_ms,
+                })
+                .unwrap_or(Json::Null)
+            });
+        *action_to_run = Some((
+            "slide.set_transition",
+            serde_json::json!({
+                "slide": slide.id,
+                "transition": trans_json,
+            }),
+        ));
+    }
+}
+
+/// The Auto-preview switch at the top of the Animate panel.
+fn auto_preview_toggle(ui: &mut Ui, auto: &mut bool) {
+    ui.checkbox(auto, crate::tl!("Auto-preview"))
+        .on_hover_text(crate::tl!(
+            "Play an animation on the canvas when you pick it or hover over an effect"
+        ));
+    ui.add_space(6.0);
+}
+
+pub fn show_animations_section(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
+        return;
+    };
+    let Some(ref obj_id) = editor.selection.object else {
+        return;
+    };
+    let Some((obj, _)) = slide.object(obj_id) else {
+        return;
+    };
+
+    auto_preview_toggle(ui, &mut editor.ui.anim_preview.auto);
+    let editor_playhead = editor.ui.timeline.playhead_ms;
+    // By paragraph and by letter only mean something for objects with text.
+    let has_text = match &obj.kind {
+        coursecraft_course::ObjectKind::Text { .. } => true,
+        coursecraft_course::ObjectKind::Shape { text, .. } => text.is_some(),
+        _ => false,
+    };
+    let selected_ids = editor.selection.ids();
+    let props = &mut editor.ui.properties;
+    let pv = &mut editor.ui.anim_preview;
+    let mut action_to_run: Option<(&'static str, Json)> = None;
+    let (mut entrance_preview, mut exit_preview) = (None, None);
+
+    show_anim_row(
+        ui,
+        "Entrance animation",
+        "entrance",
+        &mut props.entrance_effect,
+        &mut props.entrance_fx,
+        &mut props.entrance_duration_ms,
+        &mut props.entrance_easing,
+        (&mut props.entrance_sequence, has_text),
+        &slide.id,
+        &obj.id,
+        &mut action_to_run,
+        pv,
+        &mut entrance_preview,
+    );
+    inspector_separator(ui);
+    inspector_section_header(ui, "Emphasis");
+    let playhead = editor_playhead;
+    let emphasis_start =
+        if playhead >= obj.timing.start_ms && obj.timing.end_ms.is_none_or(|end| playhead < end) {
+            playhead
+        } else {
+            obj.timing.start_ms
+        };
+    let mut emphasis_requests = Vec::new();
+    crate::anim_panel::show_emphasis_card(
+        ui,
+        &obj.emphasis,
+        emphasis_start,
+        &mut emphasis_requests,
+    );
+    inspector_separator(ui);
+    show_anim_row(
+        ui,
+        "Exit animation",
+        "exit",
+        &mut props.exit_effect,
+        &mut props.exit_fx,
+        &mut props.exit_duration_ms,
+        &mut props.exit_easing,
+        (&mut props.exit_sequence, has_text),
+        &slide.id,
+        &obj.id,
+        &mut action_to_run,
+        pv,
+        &mut exit_preview,
+    );
+    if !editor.ui.master_view {
+        inspector_separator(ui);
+        inspector_section_header(ui, "Motion paths");
+        if crate::quiet_button(ui, "+ Add motion path", crate::QuietTone::Accent, true).clicked() {
+            action_to_run = Some((
+                "object.add_motion_path",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": obj.id,
+                }),
+            ));
+        }
+
+        let p = coursecraft_render::palette(ui.ctx());
+        for path in &obj.motion_paths {
+            ui.add_space(coursecraft_render::SPACE_MD);
+            let card_margin = coursecraft_render::SPACE_MD;
+            let card_w = ui.available_width();
+            egui::Frame::NONE
+                .fill(p.raised)
+                .stroke(Stroke::new(1.0, p.border))
+                .corner_radius(CornerRadius::same(coursecraft_render::RADIUS_MD as u8))
+                .inner_margin(egui::Margin::same(card_margin as i8))
+                .show(ui, |ui| {
+                    ui.set_width((card_w - 2.0 * (card_margin + 1.0)).max(60.0));
+
+                    // Path: name on the left, quiet delete on the right.
+                    inspector_row(ui, "Path", |ui| {
+                        ui.label(RichText::new(&path.id).monospace());
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if crate::widgets::icon_button_danger(
+                                ui,
+                                coursecraft_render::Icon::Trash,
+                                true,
+                                "Delete motion path",
+                            )
+                            .clicked()
+                            {
+                                action_to_run = Some((
+                                    "object.remove_motion_path",
+                                    serde_json::json!({
+                                        "slide": slide.id,
+                                        "object": obj.id,
+                                        "path": path.id,
+                                    }),
+                                ));
+                            }
+                        });
+                    });
+
+                    // Relative: checkbox.
+                    inspector_row(ui, "Relative", |ui| {
+                        let mut rel = path.relative;
+                        if ui.checkbox(&mut rel, "").changed() && rel != path.relative {
+                            action_to_run = Some((
+                                "object.update_motion_path",
+                                serde_json::json!({
+                                    "slide": slide.id,
+                                    "object": obj.id,
+                                    "path": path.id,
+                                    "relative": rel,
+                                }),
+                            ));
+                        }
+                    });
+
+                    // Duration: drag value and easing combo on one row.
+                    inspector_row(ui, "Duration", |ui| {
+                        let dur_id = ui.make_persistent_id(("mp_duration", path.id.as_str()));
+                        let (_, committed_dur) = ui
+                            .allocate_ui_with_layout(
+                                vec2(64.0, coursecraft_render::CONTROL_COMPACT),
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    crate::grid_panel::committed_drag(
+                                        ui,
+                                        dur_id,
+                                        path.duration_ms,
+                                        |d| d.speed(50.0).range(1..=60000).suffix(" ms"),
+                                    )
+                                },
+                            )
+                            .inner;
+                        if let Some(dur) = committed_dur {
+                            action_to_run = Some((
+                                "object.update_motion_path",
+                                serde_json::json!({
+                                    "slide": slide.id,
+                                    "object": obj.id,
+                                    "path": path.id,
+                                    "duration_ms": dur,
+                                }),
+                            ));
+                        }
+
+                        let mut ease = path.easing;
+                        let ease_label = crate::tl!(ease.label());
+                        let rem_w = ui.available_width().max(30.0);
+                        crate::widgets::styled_combo(ui, format!("mp_easing_{}", path.id), rem_w)
+                            .selected_text(ease_label)
+                            .show_ui(ui, |ui| {
+                                for val in Easing::ALL {
+                                    let l = crate::tl!(val.label());
+                                    if ui.selectable_value(&mut ease, val, l).clicked()
+                                        && val != path.easing
+                                    {
+                                        action_to_run = Some((
+                                            "object.update_motion_path",
+                                            serde_json::json!({
+                                                "slide": slide.id,
+                                                "object": obj.id,
+                                                "path": path.id,
+                                                "easing": val,
+                                            }),
+                                        ));
+                                    }
+                                }
+                            });
+                    });
+
+                    // One row per point, with paired X/Y halves.
+                    let mut points_changed = false;
+                    let mut updated_points = path.points.clone();
+                    for (pt_idx, pt) in updated_points.iter_mut().enumerate() {
+                        let ((rx, enter_x), (ry, enter_y)) = show_paired_numeric_row(
+                            ui,
+                            &format!("Point {}", pt_idx + 1),
+                            "X",
+                            &mut pt.x,
+                            1.0,
+                            "Y",
+                            &mut pt.y,
+                            1.0,
+                        );
+                        if rx.drag_stopped()
+                            || rx.lost_focus()
+                            || ry.drag_stopped()
+                            || ry.lost_focus()
+                            || enter_x
+                            || enter_y
+                        {
+                            points_changed = true;
+                        }
+                    }
+                    if points_changed && updated_points != path.points {
+                        action_to_run = Some((
+                            "object.update_motion_path",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "path": path.id,
+                                "points": updated_points,
+                            }),
+                        ));
+                    }
+                });
+        }
+    }
+
+    let ctx = ui.ctx().clone();
+    apply_card_preview(
+        pv,
+        props,
+        (&slide.id, selected_ids.clone()),
+        &ctx,
+        false,
+        entrance_preview,
+    );
+    apply_card_preview(
+        pv,
+        props,
+        (&slide.id, selected_ids.clone()),
+        &ctx,
+        true,
+        exit_preview,
+    );
+    for request in emphasis_requests {
+        use crate::anim_panel::EmphasisRequest as R;
+        match request {
+            R::Add(e) => {
+                if pv.auto {
+                    pv.play_emphasis(&slide.id, selected_ids.clone(), e.clone());
+                }
+                actions_to_run.push((
+                    "object.add_emphasis",
+                    serde_json::json!({
+                        "slide": slide.id, "object": obj.id, "effect": e.effect.id,
+                        "start_ms": e.start_ms,
+                    }),
+                ));
+            }
+            R::Set(index, e) => {
+                if pv.auto {
+                    pv.play_emphasis(&slide.id, selected_ids.clone(), e.clone());
+                }
+                actions_to_run.push((
+                    "object.set_emphasis",
+                    serde_json::json!({
+                        "slide": slide.id, "object": obj.id, "index": index, "emphasis": e,
+                    }),
+                ));
+            }
+            R::Remove(index) => actions_to_run.push((
+                "object.remove_emphasis",
+                serde_json::json!({ "slide": slide.id, "object": obj.id, "index": index }),
+            )),
+            R::Play(index) => {
+                if let Some(e) = obj.emphasis.get(index) {
+                    pv.play_emphasis(&slide.id, selected_ids.clone(), e.clone());
+                }
+            }
+            R::Hover(effect) => {
+                pv.hover_emphasis(
+                    &slide.id,
+                    selected_ids.clone(),
+                    &effect,
+                    ctx.cumulative_pass_nr(),
+                );
+            }
+        }
+    }
+
+    if let Some(act) = action_to_run
+        && !animation_unchanged(&act, obj)
+    {
+        actions_to_run.push(act);
+    }
+}
+
+/// Animate inspector for a selected whole group: edits the `Group` record directly.
+pub(super) fn show_group_animations_section(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    gid: &str,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
+        return;
+    };
+    let (group_opt, owner) = match slide.group(gid) {
+        Some((group, owner)) => (Some(group), owner),
+        None => (None, editor.selection.layer.as_deref()),
+    };
+    let slide_id = slide.id.clone();
+    let group_entrance = group_opt.and_then(|g| g.entrance.clone());
+    let group_exit = group_opt.and_then(|g| g.exit.clone());
+    let group_emphasis = group_opt.map_or_else(Vec::new, |g| g.emphasis.clone());
+    let editor_playhead = editor.ui.timeline.playhead_ms;
+    let emphasis_start = slide.group_timing(gid, owner).map_or(editor_playhead, |t| {
+        if editor_playhead >= t.start_ms && t.end_ms.is_none_or(|end| editor_playhead < end) {
+            editor_playhead
+        } else {
+            t.start_ms
+        }
+    });
+
+    inspector_section_header(ui, tl!("Group animation"));
+    auto_preview_toggle(ui, &mut editor.ui.anim_preview.auto);
+    let selected_ids = editor.selection.ids();
+    let props = &mut editor.ui.properties;
+    let pv = &mut editor.ui.anim_preview;
+    let mut action_to_run: Option<(&'static str, Json)> = None;
+    let (mut entrance_preview, mut exit_preview) = (None, None);
+
+    show_anim_row(
+        ui,
+        tl!("Entrance animation"),
+        "entrance",
+        &mut props.entrance_effect,
+        &mut props.entrance_fx,
+        &mut props.entrance_duration_ms,
+        &mut props.entrance_easing,
+        (&mut props.entrance_sequence, false),
+        &slide_id,
+        gid,
+        &mut action_to_run,
+        pv,
+        &mut entrance_preview,
+    );
+    inspector_separator(ui);
+    inspector_section_header(ui, tl!("Emphasis"));
+    let mut emphasis_requests = Vec::new();
+    crate::anim_panel::show_emphasis_card(
+        ui,
+        &group_emphasis,
+        emphasis_start,
+        &mut emphasis_requests,
+    );
+    inspector_separator(ui);
+    show_anim_row(
+        ui,
+        tl!("Exit animation"),
+        "exit",
+        &mut props.exit_effect,
+        &mut props.exit_fx,
+        &mut props.exit_duration_ms,
+        &mut props.exit_easing,
+        (&mut props.exit_sequence, false),
+        &slide_id,
+        gid,
+        &mut action_to_run,
+        pv,
+        &mut exit_preview,
+    );
+
+    let ctx = ui.ctx().clone();
+    apply_card_preview_for(
+        pv,
+        props,
+        (&slide_id, selected_ids.clone(), Some(gid)),
+        &ctx,
+        false,
+        entrance_preview,
+    );
+    apply_card_preview_for(
+        pv,
+        props,
+        (&slide_id, selected_ids.clone(), Some(gid)),
+        &ctx,
+        true,
+        exit_preview,
+    );
+    for request in emphasis_requests {
+        use crate::anim_panel::EmphasisRequest as R;
+        match request {
+            R::Add(e) => {
+                if pv.auto {
+                    pv.play_group_emphasis(
+                        &slide_id,
+                        selected_ids.clone(),
+                        gid.to_owned(),
+                        e.clone(),
+                    );
+                }
+                actions_to_run.push((
+                    "object.add_emphasis",
+                    serde_json::json!({
+                        "slide": slide_id, "object": gid, "effect": e.effect.id,
+                        "start_ms": e.start_ms,
+                    }),
+                ));
+            }
+            R::Set(index, e) => {
+                if pv.auto {
+                    pv.play_group_emphasis(
+                        &slide_id,
+                        selected_ids.clone(),
+                        gid.to_owned(),
+                        e.clone(),
+                    );
+                }
+                actions_to_run.push((
+                    "object.set_emphasis",
+                    serde_json::json!({
+                        "slide": slide_id, "object": gid, "index": index, "emphasis": e,
+                    }),
+                ));
+            }
+            R::Remove(index) => actions_to_run.push((
+                "object.remove_emphasis",
+                serde_json::json!({ "slide": slide_id, "object": gid, "index": index }),
+            )),
+            R::Play(index) => {
+                if let Some(e) = group_emphasis.get(index) {
+                    pv.play_group_emphasis(
+                        &slide_id,
+                        selected_ids.clone(),
+                        gid.to_owned(),
+                        e.clone(),
+                    );
+                }
+            }
+            R::Hover(effect) => {
+                pv.hover_group_emphasis(
+                    &slide_id,
+                    selected_ids.clone(),
+                    gid.to_owned(),
+                    &effect,
+                    ctx.cumulative_pass_nr(),
+                );
+            }
+        }
+    }
+
+    if let Some(act) = action_to_run
+        && !anim_slots_unchanged(&act, &group_entrance, &group_exit)
+    {
+        actions_to_run.push(act);
+    }
+}
+
+/// Whether `act` is an `object.set_animation` that would store what `obj`
+/// already has (a combo re-picking its value, a duration field losing focus
+/// unchanged). Running it would add an undo step that changes nothing.
+pub(crate) fn animation_unchanged(
+    act: &(&'static str, Json),
+    obj: &coursecraft_course::Object,
+) -> bool {
+    anim_slots_unchanged(act, &obj.entrance, &obj.exit)
+}
+
+fn anim_slots_unchanged(
+    act: &(&'static str, Json),
+    entrance: &Option<coursecraft_course::Animation>,
+    exit: &Option<coursecraft_course::Animation>,
+) -> bool {
+    let (cmd, params) = act;
+    if *cmd != "object.set_animation" {
+        return false;
+    }
+    let stored = match params.get("which").and_then(Json::as_str) {
+        Some("entrance") => entrance,
+        Some("exit") => exit,
+        _ => return false,
+    };
+    let wanted: Option<coursecraft_course::Animation> = match params.get("animation") {
+        Some(Json::Null) | None => None,
+        Some(value) => match serde_json::from_value(value.clone()) {
+            Ok(animation) => Some(animation),
+            Err(_) => return false,
+        },
+    };
+    &wanted == stored
+}
