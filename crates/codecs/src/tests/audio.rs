@@ -15,7 +15,7 @@ fn wav(rate: u32, channels: &[Vec<f32>]) -> Vec<u8> {
     v.extend_from_slice(&1u16.to_le_bytes());
     v.extend_from_slice(&ch.to_le_bytes());
     v.extend_from_slice(&rate.to_le_bytes());
-    v.extend_from_slice(&(rate * u32::from(ch) * 2).to_le_bytes());
+    v.extend_from_slice(&(rate.wrapping_mul(u32::from(ch) * 2)).to_le_bytes());
     v.extend_from_slice(&(ch * 2).to_le_bytes());
     v.extend_from_slice(&16u16.to_le_bytes());
     v.extend_from_slice(b"data");
@@ -162,7 +162,8 @@ fn resamples_to_32k() {
             channels: vec![sine],
         },
         32_000,
-    );
+    )
+    .unwrap();
     assert_eq!(down.sample_rate, 32_000);
     let ch = &down.channels[0];
     assert_eq!(ch.len(), 32_000);
@@ -195,4 +196,28 @@ fn undecodable_media_ships_as_is() {
     let mut truncated = wav(44_100, &[tone(44_100, 0.5, 440.0, 11)]);
     truncated.truncate(100);
     let _ = reencode_audio(&truncated, Some("wav"), &settings(AudioCodec::Mp3, 64));
+}
+
+#[test]
+fn hostile_sample_rate_is_rejected() {
+    // A WAV header claiming 4 GHz: refused before any filter table is built.
+    let input = wav(4_000_000_000, &[tone(44_100, 0.1, 440.0, 12)]);
+    assert!(decode_pcm(&input, Some("wav")).is_err());
+    for codec in [AudioCodec::Aac, AudioCodec::Mp3, AudioCodec::Opus] {
+        let s = AudioSettings {
+            sample_rate: Some(32_000),
+            ..settings(codec, 64)
+        };
+        assert!(reencode_audio(&input, Some("wav"), &s).is_none());
+    }
+    // The resampler refuses extreme ratios either way, whatever the buffer holds.
+    let buf = |rate| AudioBuffer {
+        sample_rate: rate,
+        channels: vec![vec![0.0; 16]],
+    };
+    assert!(resample(&buf(4_000_000_000), 48_000).is_err());
+    assert!(resample(&buf(1), 48_000).is_err());
+    assert!(resample(&buf(48_000), 0).is_err());
+    assert!(resample(&buf(384_000), 24_000).is_ok());
+    assert!(resample(&buf(8_000), 96_000).is_ok());
 }

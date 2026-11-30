@@ -16,6 +16,10 @@ pub const MAX_DECODE_SECS: u64 = 60 * 60;
 /// header cannot raise it.
 const LIMIT_RATE: u64 = 192_000;
 const LIMIT_CHANNELS: u64 = 8;
+/// The highest sample rate a decoded buffer may have; anything above is refused as hostile.
+pub const MAX_SAMPLE_RATE: u32 = 384_000;
+/// The most channels a decoded buffer may have.
+pub const MAX_CHANNELS: usize = 8;
 /// Ogg serial number of the streams written here (any value is valid for a single stream).
 const OGG_SERIAL: u32 = 0x4343_4F50;
 /// Opus works at 48 kHz.
@@ -30,9 +34,12 @@ pub enum CodecError {
     /// The Opus encoder refused the input or the settings.
     #[error("opus encode failed: {0}")]
     Opus(String),
-    /// The input decoded to nothing usable (no channels, no sample rate).
+    /// The input decoded to nothing usable.
     #[error("no audio: {0}")]
     Empty(&'static str),
+    /// A sample rate, channel count or rate conversion outside the limits.
+    #[error("unsupported audio: {0}")]
+    Unsupported(String),
 }
 
 /// Decoded audio.
@@ -74,13 +81,28 @@ fn decode_buffer(
         ext_hint,
         &DecodeOptions::default().with_max_samples(limit),
     )?;
-    if buf.sample_rate == 0 {
-        return Err(CodecError::Empty("sample rate is 0"));
+    check_shape(&buf)?;
+    Ok((info, buf))
+}
+
+/// Refuses a buffer whose sample rate or channel count no real sound has.
+fn check_shape(buf: &AudioBuffer) -> Result<(), CodecError> {
+    if !(1..=MAX_SAMPLE_RATE).contains(&buf.sample_rate) {
+        return Err(CodecError::Unsupported(format!(
+            "sample rate {} Hz",
+            buf.sample_rate
+        )));
     }
-    if buf.channels.is_empty() || buf.frames() == 0 {
+    if buf.channels.is_empty() || buf.channels.len() > MAX_CHANNELS {
+        return Err(CodecError::Unsupported(format!(
+            "{} channels",
+            buf.channels.len()
+        )));
+    }
+    if buf.frames() == 0 {
         return Err(CodecError::Empty("no samples"));
     }
-    Ok((info, buf))
+    Ok(())
 }
 
 /// Re-encodes a sound for publish. `None` means "ship the original": the settings keep it as it
@@ -126,7 +148,7 @@ fn encode(buf: &AudioBuffer, codec: AudioCodec, s: &AudioSettings) -> Result<Enc
         AudioCodec::Mp3 => encode_file(buf, EncodeFormat::Mp3, wanted, bps, 2),
         AudioCodec::Opus => {
             let buf = keep_channels(buf, 2);
-            let buf = resample(&buf, OPUS_RATE);
+            let buf = resample(&buf, OPUS_RATE)?;
             Ok(Encoded {
                 bytes: encode_ogg_opus(&buf, bps)?,
                 ext: "opus",
@@ -144,7 +166,7 @@ fn encode_file(
 ) -> Result<Encoded, CodecError> {
     let buf = keep_channels(buf, max_channels);
     let rate = supported_rate(format, wanted);
-    let buf = resample(&buf, rate);
+    let buf = resample(&buf, rate)?;
     let bytes = craft_audio::encode(&buf, &EncodeOptions::new(format).with_bitrate(bps))?;
     Ok(Encoded {
         bytes,
@@ -272,25 +294,35 @@ pub fn encode_ogg_opus(buf: &AudioBuffer, bitrate_bps: u32) -> Result<Vec<u8>, C
 const SINC_ZERO_CROSSINGS: f64 = 16.0;
 /// Filter phases kept in the table; finer phases are rounded to the nearest of these.
 const MAX_PHASES: u64 = 1024;
+/// The largest rate change either way: 16 covers 8 kHz to 96 kHz, 384 kHz to 24 kHz.
+pub const MAX_RATE_RATIO: u64 = 16;
+/// The most coefficients a filter table holds (1024 phases of 2 × 16 × 16 taps).
+const MAX_TABLE_LEN: usize = 1 << 19;
 
-/// Resamples `buf` to `rate` with a linear-phase windowed-sinc (Blackman) low-pass filter.
-pub fn resample(buf: &AudioBuffer, rate: u32) -> AudioBuffer {
+/// Resamples `buf` to `rate` with a linear-phase windowed-sinc (Blackman) low-pass filter. A
+/// rate of 0, or a change of more than [`MAX_RATE_RATIO`] either way, is refused.
+pub fn resample(buf: &AudioBuffer, rate: u32) -> Result<AudioBuffer, CodecError> {
     let from = buf.sample_rate;
-    if from == rate || from == 0 || rate == 0 {
-        return buf.clone();
+    if from == rate {
+        return Ok(buf.clone());
+    }
+    if from == 0 || rate == 0 {
+        return Err(CodecError::Unsupported(format!(
+            "resample {from} Hz to {rate} Hz"
+        )));
     }
     let g = gcd(u64::from(from), u64::from(rate));
     let (up, down) = (u64::from(rate) / g, u64::from(from) / g);
-    let filter = Filter::new(up, down);
+    let filter = Filter::new(up, down)?;
     let channels = buf
         .channels
         .iter()
         .map(|c| filter.run(c, up, down))
         .collect();
-    AudioBuffer {
+    Ok(AudioBuffer {
         sample_rate: rate,
         channels,
-    }
+    })
 }
 
 fn gcd(mut a: u64, mut b: u64) -> u64 {
@@ -308,12 +340,26 @@ struct Filter {
 }
 
 impl Filter {
-    fn new(up: u64, down: u64) -> Self {
+    fn new(up: u64, down: u64) -> Result<Self, CodecError> {
+        if up == 0
+            || down == 0
+            || up > down.saturating_mul(MAX_RATE_RATIO)
+            || down > up.saturating_mul(MAX_RATE_RATIO)
+        {
+            return Err(CodecError::Unsupported(format!("rate change {up}/{down}")));
+        }
+        // At least 1/MAX_RATE_RATIO, from the check above.
         let cutoff = (up as f64 / down as f64).min(1.0);
         let half_width = SINC_ZERO_CROSSINGS / cutoff;
         let half = half_width.ceil() as usize;
         let phases = up.min(MAX_PHASES);
-        let mut table = Vec::with_capacity(phases as usize * 2 * half);
+        let len = (phases as usize).saturating_mul(2).saturating_mul(half);
+        if len > MAX_TABLE_LEN {
+            return Err(CodecError::Unsupported(format!(
+                "filter of {len} coefficients"
+            )));
+        }
+        let mut table = Vec::with_capacity(len);
         for p in 0..phases {
             let frac = p as f64 / phases as f64;
             let row: Vec<f64> = (0..2 * half)
@@ -327,11 +373,11 @@ impl Filter {
             let norm = if sum.abs() > 1e-12 { sum } else { 1.0 };
             table.extend(row.iter().map(|c| (c / norm) as f32));
         }
-        Self {
+        Ok(Self {
             phases,
             half,
             table,
-        }
+        })
     }
 
     fn run(&self, input: &[f32], up: u64, down: u64) -> Vec<f32> {
