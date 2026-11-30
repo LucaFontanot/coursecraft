@@ -84,6 +84,35 @@ fn optional_nullable_str_param(
     }
 }
 
+fn optional_str_array_param(
+    p_map: &serde_json::Map<String, Json>,
+    key: &str,
+    id: &Json,
+) -> Result<Vec<String>, Json> {
+    match p_map.get(key) {
+        None | Some(Json::Null) => Ok(Vec::new()),
+        Some(Json::Array(arr)) => {
+            let mut out = Vec::with_capacity(arr.len());
+            for item in arr {
+                let Some(s) = item.as_str() else {
+                    return Err(error(
+                        id.clone(),
+                        CODE_INVALID_PARAMS,
+                        &format!("{key} entries must be strings"),
+                    ));
+                };
+                out.push(s.to_string());
+            }
+            Ok(out)
+        }
+        Some(_) => Err(error(
+            id.clone(),
+            CODE_INVALID_PARAMS,
+            &format!("{key} must be an array of strings"),
+        )),
+    }
+}
+
 /// Pure method dispatch over a [`ControlHost`].
 ///
 /// Handles JSON-RPC 2.0 framing, token authorization, method execution, and error code translation.
@@ -420,14 +449,10 @@ fn handle_render_slide(
         Err(e) => return e,
     };
 
-    let mut layers = Vec::new();
-    if let Some(layers_val) = p_map.get("layers").and_then(Json::as_array) {
-        for l in layers_val {
-            if let Some(s) = l.as_str() {
-                layers.push(s.to_string());
-            }
-        }
-    }
+    let layers = match optional_str_array_param(p_map, "layers", id) {
+        Ok(l) => l,
+        Err(e) => return e,
+    };
 
     let at_ms = match p_map.get("at_ms") {
         None | Some(Json::Null) => None,
@@ -443,7 +468,10 @@ fn handle_render_slide(
         }
     };
 
-    let path_opt = p_map.get("path").and_then(Json::as_str);
+    let path_opt = match optional_str_param(p_map, "path", id) {
+        Ok(p) => p,
+        Err(e) => return e,
+    };
 
     let opts = coursecraft_render::RenderOptions {
         width,

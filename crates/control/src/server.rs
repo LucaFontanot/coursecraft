@@ -245,14 +245,19 @@ fn handle_connection(
                 match reply_rx.recv() {
                     Ok(reply) => {
                         if !authenticated {
-                            let is_unauthorized = reply
+                            let err_code = reply
                                 .get("error")
                                 .and_then(|e| e.get("code"))
-                                .and_then(Json::as_i64)
-                                == Some(i64::from(crate::dispatch::CODE_UNAUTHORIZED));
-                            if !is_unauthorized {
+                                .and_then(Json::as_i64);
+                            let pre_auth_rejected = matches!(
+                                err_code,
+                                Some(c)
+                                    if c == i64::from(crate::dispatch::CODE_UNAUTHORIZED)
+                                        || c == i64::from(crate::dispatch::CODE_INVALID_REQUEST)
+                            );
+                            if !pre_auth_rejected {
                                 authenticated = true;
-                                let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
+                                let _ = reader.get_ref().set_read_timeout(Some(READ_TIMEOUT));
                             }
                         }
                         let mut out = match serde_json::to_string(&reply) {
@@ -393,15 +398,15 @@ fn write_discovery_file(
     let text = serde_json::to_string_pretty(&data)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
 
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut file = opts.open(&tmp)?;
     let res = (|| -> Result<(), std::io::Error> {
-        let mut opts = std::fs::OpenOptions::new();
-        opts.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut file = opts.open(&tmp)?;
         file.write_all(text.as_bytes())?;
         file.flush()?;
         file.sync_all()?;
@@ -608,20 +613,62 @@ mod tests {
         }
 
         // Connect and stay idle without authenticating; server should close after PRE_AUTH_READ_TIMEOUT (5s).
-        let mut stream =
+        let mut idle_stream =
             TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], server.port()))).expect("connect");
-        stream
+        idle_stream
             .set_read_timeout(Some(Duration::from_secs(10)))
             .expect("set read timeout");
 
+        // Also verify an unauthenticated invalid JSON-RPC request (-32600, checked before token
+        // verification) does NOT upgrade the connection to the 600s authenticated timeout.
+        let mut invalid_req_stream =
+            TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], server.port())))
+                .expect("connect invalid_req");
+        invalid_req_stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .expect("set invalid_req read timeout");
+        invalid_req_stream
+            .write_all(b"{}\n")
+            .expect("write invalid request");
+        invalid_req_stream.flush().expect("flush invalid request");
+
+        let mut host = crate::HeadlessHost::new(coursecraft_engine::Session::blank("Auth"), None);
+        let poll_deadline = std::time::Instant::now() + Duration::from_secs(2);
+        while server.poll(&mut host) == 0 {
+            assert!(
+                std::time::Instant::now() < poll_deadline,
+                "timed out waiting for server to receive invalid request"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        let mut invalid_reader = BufReader::new(invalid_req_stream);
+        let mut err_line = String::new();
+        invalid_reader
+            .read_line(&mut err_line)
+            .expect("read invalid request reply");
+        let err_json: Json = serde_json::from_str(&err_line).expect("parse reply");
+        assert_eq!(
+            err_json["error"]["code"],
+            i64::from(crate::dispatch::CODE_INVALID_REQUEST)
+        );
+
         let start = std::time::Instant::now();
         let mut response = String::new();
-        let bytes_read = stream
+        let bytes_read = idle_stream
             .read_to_string(&mut response)
             .expect("idle pre-auth connection should close cleanly");
+        let mut invalid_tail = String::new();
+        let tail_bytes = invalid_reader
+            .read_to_string(&mut invalid_tail)
+            .expect("unauthenticated invalid-request connection should still time out after 5s");
         let elapsed = start.elapsed();
 
         assert_eq!(bytes_read, 0, "unexpected error payload: {response:?}");
+        assert_eq!(
+            tail_bytes, 0,
+            "unexpected trailing payload after invalid request timeout: {invalid_tail:?}"
+        );
         assert!(
             elapsed < Duration::from_secs(10),
             "pre-auth idle connection took too long to close: {elapsed:?}"

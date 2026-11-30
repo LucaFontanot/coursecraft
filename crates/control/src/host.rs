@@ -181,12 +181,12 @@ fn write_file_atomic(target: &Path, bytes: &[u8]) -> Result<(), HostError> {
         .unwrap_or("file");
     let counter = HOST_TMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = target.with_file_name(format!("{file_name}.tmp-{}-{counter}", std::process::id()));
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)
+        .map_err(|e| HostError::Io(e.to_string()))?;
     let res = (|| -> Result<(), HostError> {
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)
-            .map_err(|e| HostError::Io(e.to_string()))?;
         std::io::Write::write_all(&mut file, bytes).map_err(|e| HostError::Io(e.to_string()))?;
         std::io::Write::flush(&mut file).map_err(|e| HostError::Io(e.to_string()))?;
         file.sync_all().map_err(|e| HostError::Io(e.to_string()))?;
@@ -666,6 +666,7 @@ impl ControlHost for HeadlessHost {
                 let media = self.collect_media_for_save()?;
                 write_sibling_media(&target, &media)?;
                 write_file_atomic(&target, format!("{json_text}\n").as_bytes())?;
+                self.media_source.set_in_memory(&media);
             }
         }
 

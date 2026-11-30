@@ -728,7 +728,7 @@ fn m53_b43_mcp_file_save_and_tools_reject_mistyped_params_without_overwriting() 
 
     let mut host = HeadlessHost::open_path(&course_path).expect("open_path");
 
-    // Direct dispatch check: mistyped path returns -32602.
+    // Direct dispatch checks: mistyped file.save path and render.slide path return -32602.
     let dispatch_resp = coursecraft_control::dispatch(
         &mut host,
         &json!({
@@ -740,6 +740,17 @@ fn m53_b43_mcp_file_save_and_tools_reject_mistyped_params_without_overwriting() 
         "",
     );
     assert_eq!(dispatch_resp["error"]["code"], -32602);
+    let render_path_resp = coursecraft_control::dispatch(
+        &mut host,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "render.slide",
+            "params": { "path": 123 }
+        }),
+        "",
+    );
+    assert_eq!(render_path_resp["error"]["code"], -32602);
 
     // Modify title in memory, then call MCP tools with mistyped args.
     let messages = vec![
@@ -815,10 +826,64 @@ fn m53_b43_mcp_file_save_and_tools_reject_mistyped_params_without_overwriting() 
                 "arguments": { "at_ms": "now" }
             }
         }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {
+                "name": "render_preview",
+                "arguments": { "layers": "layer1" }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "tools/call",
+            "params": {
+                "name": "render_preview",
+                "arguments": { "layers": [123] }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "tools/call",
+            "params": {
+                "name": "simulate",
+                "arguments": { "inputs": [], "start_slide": 123 }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "tools/call",
+            "params": {
+                "name": "selection_set",
+                "arguments": { "slide": 123 }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 13,
+            "method": "tools/call",
+            "params": {
+                "name": "selection_set",
+                "arguments": { "layer": 123 }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 14,
+            "method": "tools/call",
+            "params": {
+                "name": "selection_set",
+                "arguments": { "object": 123 }
+            }
+        }),
     ];
 
     let responses = run_mcp_exchange(&messages, &mut host);
-    assert_eq!(responses.len(), 8);
+    assert_eq!(responses.len(), 14);
     assert_ne!(responses[0]["result"]["isError"], true);
     for (idx, resp) in responses.iter().enumerate().skip(1) {
         assert_eq!(
@@ -833,6 +898,14 @@ fn m53_b43_mcp_file_save_and_tools_reject_mistyped_params_without_overwriting() 
     let on_disk_text = std::fs::read_to_string(&course_path).expect("read course.json");
     let on_disk_course = Course::from_json(&on_disk_text).expect("parse course.json");
     assert_eq!(on_disk_course.title, "Initial Title");
+
+    // Verify serve() rejects lines exceeding the 16 MiB cap.
+    let mut big_line = vec![b'a'; 16 * 1024 * 1024 + 64];
+    big_line.push(b'\n');
+    let mut out = Vec::new();
+    let err = crate::serve(std::io::Cursor::new(big_line), &mut out, &mut host)
+        .expect_err("oversized MCP line must be rejected");
+    assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
 
     let _ = std::fs::remove_dir_all(&dir);
 }
