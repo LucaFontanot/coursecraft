@@ -947,7 +947,7 @@ pub fn pick_open_file() -> Option<PathBuf> {
                 "CourseCraft Project (*.ccraft, *.json)",
                 &["ccraft", "json"],
             )
-            .add_filter("Storyline Project (*.story)", &["story"])
+            .add_filter("Storyline Project, experimental (*.story)", &["story"])
     } else {
         dialog.add_filter(
             "CourseCraft Project (*.ccraft, *.json)",

@@ -2866,9 +2866,8 @@ fn m54_i16_bad_cli_flags_return_exit_code_2() {
 }
 
 #[test]
-fn import_story_refuses_while_story_import_is_switched_off() {
-    const { assert!(!coursecraft_story::IMPORT_ENABLED) };
-    let dir = scratch_dir("import-story-switched-off");
+fn import_story_refuses_a_damaged_project_and_writes_nothing() {
+    let dir = scratch_dir("import-story-damaged");
     let project = dir.join("demo.story");
     let out = dir.join("demo.ccraft");
     std::fs::write(&project, b"PK not really a project").expect("write project");

@@ -201,7 +201,7 @@ enum Cmd {
         standard: StandardArg,
     },
     /// Import a Storyline (.story) project into a .ccraft project or a folder
-    /// (not available yet: switched off until a later version).
+    /// (experimental: partial support).
     #[command(name = "import-story")]
     ImportStory {
         project: PathBuf,
@@ -2220,6 +2220,7 @@ fn run_import_story(project: PathBuf, out: PathBuf) -> Res<ExitCode> {
     let imported = coursecraft_story::import_story(&bytes, title)
         .map_err(|e| format!("{}: {e}", project.display()))?;
     write_imported(&imported.course, &imported.media, &out)?;
+    println!("{}", coursecraft_story::EXPERIMENTAL_NOTE);
     for note in &imported.report.notes {
         println!("{note}");
     }

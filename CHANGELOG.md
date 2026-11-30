@@ -4,7 +4,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## 0.8.0
 
-Over 70 bug fixes and improvements from a full code review, plus a big contribution from Luca: icons, table styles, font weights, new animations, a sidebar player layout, and video that works on every platform, Linux included.
+Over 70 bug fixes and improvements from a full code review, plus a big contribution from Luca: experimental Storyline (.story) import, icons, table styles, font weights, new animations, a sidebar player layout, and video that works on every platform, Linux included.
 
 **New from Luca** (thanks to Luca for this whole set)
 - Insert › Icons: a searchable library of Material Design icons you can recolour and resize.
@@ -20,7 +20,7 @@ Over 70 bug fixes and improvements from a full code review, plus a big contribut
 - LMS reports show readable answers (the answer text instead of "c1"), how long each answer took, and when it was given.
 - Video now plays and exports on every platform, including Linux, without relying on the system's video tools.
 - Shadows and glows fade properly with their object's transparency, and long text in an SVG can no longer slow it down.
-- Luca also built an importer for Storyline (.story) projects. It's included but switched off for now, until a legal check is done; it will be turned on in a later version.
+- **Open Storyline (.story) projects (experimental).** File › Open or drag a .story file in, and CourseCraft turns it into a new course. Support is partial, so things will break: curved motion paths, drag-and-drop questions, captions, cue points and a few triggers don't come across yet, and some effects play as a simple fade. After each import a report lists what was left out, so check your slides before you publish.
 
 **Fixes from the code review**
 - Saving: folder projects with non-English file names save correctly, and failed saves never damage the open project.

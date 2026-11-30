@@ -2835,8 +2835,11 @@ impl EditorApp {
                 // Not saved yet: closing prompts, and Save asks where to write the .ccraft.
                 self.project.saved_revision = u64::MAX;
                 self.reset_autosaver();
-                self.editor
-                    .set_import_report(imported.report.summary_text());
+                self.editor.set_import_report(format!(
+                    "{}\n\n{}",
+                    coursecraft_story::EXPERIMENTAL_NOTE,
+                    imported.report.summary_text()
+                ));
             }
             Err(e) => {
                 let msg = format!("Failed to import Storyline project: {e}");

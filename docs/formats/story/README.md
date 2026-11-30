@@ -5,8 +5,8 @@ can one day **open and import** such a project and, ideally, **save one back**. 
 our own analysis of files saved by the application, in our own words.
 
 Status: **import built, export planned.** `coursecraft-story` reads a `.story` project into a
-course plus media (File › Open, drag and drop, `coursecraft-cli import-story`, all switched off in
-releases until the legal check: `coursecraft_story::IMPORT_ENABLED`); see
+course plus media (File › Open, drag and drop, `coursecraft-cli import-story`, experimental since
+0.8.0, `coursecraft_story::IMPORT_ENABLED`); see
 [importer.md](importer.md). Writing `.story` is not built. A legal check
 (`docs/contributing.md`) is still due before a release ships either direction.
 

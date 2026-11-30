@@ -114,7 +114,7 @@ Run `coursecraft-cli <command> --help` for every option. A `<course>` is a `cour
 | `export-pdf <course> -o <file.pdf> [--layers] [--no-notes] [--no-text] [--width 1600]` | Export a PDF for review: one page per slide with its picture, notes and text |
 | `export-docx <course> -o <file.docx> [--layers] [--no-notes] [--no-text] [--width 1600]` | Export a Word document for review: one page per slide with its picture, notes and text |
 | `import-pptx <deck> -o <out>` | Import a PowerPoint file |
-| `import-story <project.story> -o <out>` | Not available yet: switched off until the legal check (`docs/contributing.md`) and refuses with an error. When on, it imports a Storyline project into a `.ccraft` file or a project folder and lists what was left out |
+| `import-story <project.story> -o <out>` | Experimental: import a Storyline project into a `.ccraft` file or a project folder, and list what was left out (partial support) |
 | `import-questions <course> <file.csv> -o <out> [--bank <name>]` | Add quiz questions from a spreadsheet; see `examples/questions.csv`. `<out>` is a `.ccraft`, a `.json` (media goes into `media/` beside it) or a project folder, and is never the input |
 | `export-xliff <course> --target-language <tag> -o <file>` | Export strings for translation |
 | `import-xliff <course> <file> -o <out>` | Apply a translation to a copy. `<out>` is a `.ccraft`, a `.json` (media goes into `media/` beside it) or a project folder. The command refuses an `<out>` that is the input course or its folder |

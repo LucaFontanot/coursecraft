@@ -29,14 +29,16 @@
 )]
 
 /// Whether `.story` import is offered to people: File › Open, drag and drop and
-/// `coursecraft-cli import-story`. It stays off until the legal check in
-/// `docs/contributing.md` is done; the importer, its tests and the xtask tools
-/// still build and run.
-pub const IMPORT_ENABLED: bool = false;
+/// `coursecraft-cli import-story`. On since 0.8.0 as an experimental feature
+/// (owner decision, 2026-11-30); set it to `false` to switch every way in off.
+pub const IMPORT_ENABLED: bool = true;
 
 /// What people are told when they try to open a `.story` file while
 /// [`IMPORT_ENABLED`] is off.
 pub const IMPORT_UNAVAILABLE: &str = "Opening Storyline (.story) projects isn't available yet. It will be switched on in a later version.";
+
+/// The first line of every `.story` import report: the import is partial.
+pub const EXPERIMENTAL_NOTE: &str = "Experimental: Storyline import is partial, so some things won't come across or may look different. Check the list below and your slides before you publish.";
 
 pub mod census;
 mod hash;

@@ -554,7 +554,7 @@ rebuilt Animations panel; live preview on the canvas.
 
 ## `.story` import parity (M56–M65, planned)
 
-Renumbered from M52–M61 at the 0.8.0 merge, since M52–M54 (code review fixes) and M55 (refactor, on hold) were taken. The importer ships switched off until the legal check (`docs/contributing.md`).
+Renumbered from M52–M61 at the 0.8.0 merge, since M52–M54 (code review fixes) and M55 (refactor, on hold) were taken. The importer ships as experimental from 0.8.0 (owner decision); `.story` export still waits for the legal check (`docs/contributing.md`).
 
 Analysis of 2026-11-29: what the `.story` importer leaves out and why. Sources: the importer's
 mapping and "left out" list (`docs/formats/story/importer.md`), the Features table of every
@@ -776,6 +776,6 @@ and several kinds and quiz options have no place in the model yet.
 
 Rarely used in practice; revisit only once the core is complete and stable.
 
-- `.story` export (interop only; needs the legal check in `contributing.md`). Import is built (`coursecraft-story`, File › Open and `import-story`) and switched off until that check; what it covers: `docs/formats/story/knowledge-roadmap.md`; what it still needs: "`.story` import parity (M56–M65)" above.
+- `.story` export (interop only; needs the legal check in `contributing.md`). Import is built (`coursecraft-story`, File › Open and `import-story`) and experimental since 0.8.0; what it covers: `docs/formats/story/knowledge-roadmap.md`; what it still needs: "`.story` import parity (M56–M65)" above.
 - Screen recording, characters, 360° images, review/comment workflow.
 - A free content library of templates, interactions and illustrations.
