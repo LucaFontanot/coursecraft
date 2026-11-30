@@ -4,6 +4,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+- CourseCraft web player now loads media, resources, and web object folders whose file names contain spaces, `#`, `%`, `?`, or accented characters.
 - SCORM 1.2 and SCORM 2004 manifests now percent-encode spaces, special characters, and non-English file names in `href` attributes while keeping zip file names unchanged.
 - Folder web objects now run in a locked-down iframe by default, with a "Trust this content" option in the Inspector and an informational note in Publish when untrusted folder web objects are present.
 - Runtime fixes: exited groups no longer accept drops or intersections, fading-in objects count for slide-start intersections, intersections update after drag misses, layer timeline ends, and seeks, and hiding layers resets try-again answers and clears stale open markers.
