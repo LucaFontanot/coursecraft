@@ -605,3 +605,53 @@ fn m53_b35_shape_quick_style_fill_line_and_font_refs_apply_when_sppr_omits_them(
         other => panic!("expected Shape with explicit noFill, got {other:?}"),
     }
 }
+
+#[test]
+fn m53_b35_custom_geometry_quick_style_resolves_fill_outline_and_theme_font() {
+    let slide1 = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <p:cSld><p:spTree>
+    <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="2" name="CustomQuick"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+      <p:spPr>
+        <a:xfrm><a:off x="0" y="0"/><a:ext cx="1828800" cy="914400"/></a:xfrm>
+        <a:custGeom>
+          <a:pathLst>
+            <a:path w="100" h="100">
+              <a:moveTo><a:pt x="0" y="0"/></a:moveTo>
+              <a:lnTo><a:pt x="100" y="0"/></a:lnTo>
+              <a:lnTo><a:pt x="100" y="100"/></a:lnTo>
+              <a:close/>
+            </a:path>
+          </a:pathLst>
+        </a:custGeom>
+      </p:spPr>
+      <p:style>
+        <a:lnRef idx="2"><a:schemeClr val="accent2"/></a:lnRef>
+        <a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef>
+        <a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef>
+      </p:style>
+      <p:txBody><a:bodyPr/><a:p><a:r><a:t>Freeform</a:t></a:r></a:p></p:txBody>
+    </p:sp>
+  </p:spTree></p:cSld>
+</p:sld>"#;
+    let bytes = build_pptx_custom(&[slide1], &[], None, None, None, &[]);
+    let imp = import_pptx(&bytes, "CustQuickStyle").expect("import");
+    let objs = &imp.course.scenes[0].slides[0].objects;
+    match &objs[0].kind {
+        ObjectKind::Path { path } => {
+            assert_eq!(path.fill.as_ref().map(|c| c.0.as_str()), Some("#E91E63"));
+            assert_eq!(path.outline.color.0, "#00BCD4");
+            let text = path.text.as_ref().expect("path text");
+            assert_eq!(text.style.font, "Arial");
+            assert_eq!(text.style.color.0, "#FFFFFF");
+            assert_eq!(text.runs[0].font.as_deref(), Some("Arial"));
+            assert_eq!(
+                text.runs[0].color.as_ref().map(|c| c.0.as_str()),
+                Some("#FFFFFF")
+            );
+        }
+        other => panic!("expected Path, got {other:?}"),
+    }
+}

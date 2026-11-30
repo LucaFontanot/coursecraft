@@ -1885,6 +1885,11 @@ fn resolve_theme_font_tokens(slides: &mut [Slide], major: Option<&str>, minor: O
         }
         ObjectKind::Shape {
             text: Some(text), ..
+        }
+        | ObjectKind::Path {
+            path: Path {
+                text: Some(text), ..
+            },
         } => {
             if let Some(replacement) = resolve_str(&text.style.font) {
                 text.style.font = replacement;
@@ -1942,6 +1947,11 @@ fn collect_slide_fonts(slide: &Slide, fonts: &mut HashSet<String>) {
         }
         ObjectKind::Shape {
             text: Some(text), ..
+        }
+        | ObjectKind::Path {
+            path: Path {
+                text: Some(text), ..
+            },
         } => {
             push_name(&text.style.font);
             for run in &text.runs {
@@ -4208,6 +4218,7 @@ fn custom_geometry_paths(
     sp_pr: &XmlNode,
     frame: Rect,
     text_info: &ExtractedText,
+    shape_style: &ShapeStyle,
     cx: &mut SlideContext<'_, '_>,
 ) -> Vec<Path> {
     let Some(path_lst) = sp_pr.child("custGeom").and_then(|c| c.child("pathLst")) else {
@@ -4231,12 +4242,19 @@ fn custom_geometry_paths(
                 })
             })
         });
+    let has_explicit_fill = sp_pr.child("noFill").is_some()
+        || sp_pr.child("solidFill").is_some()
+        || sp_pr.child("gradFill").is_some()
+        || sp_pr.child("blipFill").is_some()
+        || sp_pr.child("pattFill").is_some();
     let solid = if sp_pr.child("noFill").is_some() {
         None
-    } else {
+    } else if has_explicit_fill {
         solid_fill(sp_pr, cx.theme)
+    } else {
+        shape_style.fill_color.clone()
     };
-    let outline = path_outline(sp_pr, *cx.layout, cx.theme);
+    let outline = resolve_path_outline(Some(sp_pr), shape_style, *cx.layout, cx.theme);
     let ln = sp_pr.child("ln");
     let start_end = line_end_from(ln, "headEnd");
     let end_end = line_end_from(ln, "tailEnd");
@@ -4651,7 +4669,7 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
 
     // `a:custGeom/a:pathLst` becomes drawn path(s) with all subpaths, curves, fills and text.
     if sp_pr.child("custGeom").is_some() {
-        let paths = custom_geometry_paths(sp_pr, frame, &text_info, cx);
+        let paths = custom_geometry_paths(sp_pr, frame, &text_info, &shape_style, cx);
         if paths.is_empty() {
             cx.tracker.report_skip(
                 SkipKind::CustomGeometry,
