@@ -465,7 +465,21 @@ fn build_package_entries(
         .map(coursecraft_course::PublishSettings::effective_output)
         .unwrap_or_default();
     let slide_long_side = course.slide_size.w.max(course.slide_size.h);
-    let role_of = |src: &str| usage.get(src).and_then(|u| u.transcode_role(&quality));
+    // A file inside a web folder belongs to that web object and always ships as it is.
+    let web_prefixes: Vec<String> = web_folders
+        .iter()
+        .map(|w| format!("media/{}/", w.to_ascii_lowercase()))
+        .collect();
+    let in_web_folder = |src: &str| {
+        let path = format!("media/{src}").to_ascii_lowercase();
+        web_prefixes.iter().any(|w| path.starts_with(w.as_str()))
+    };
+    let role_of = |src: &str| {
+        if in_web_folder(src) {
+            return None;
+        }
+        usage.get(src).and_then(|u| u.transcode_role(&quality))
+    };
     let work_bytes: f64 = entries
         .iter()
         .filter(|e| role_of(e.src).is_some())
@@ -491,10 +505,6 @@ fn build_package_entries(
                 .iter()
                 .map(|e| format!("media/{}", e.src).to_ascii_lowercase()),
         )
-        .collect();
-    let web_prefixes: Vec<String> = web_folders
-        .iter()
-        .map(|w| format!("media/{}/", w.to_ascii_lowercase()))
         .collect();
     let mut renamed: HashMap<String, String> = HashMap::new();
     let default_transcoder = DefaultTranscoder;
@@ -561,10 +571,17 @@ fn build_package_entries(
         let resource = usage.get(entry.src).is_some_and(|u| u.resource);
         let new_src = if transcode::same_extension(entry.src, encoded.ext) && !resource {
             entry.src.to_owned()
-        } else {
-            let name = new_media_name(entry.src, encoded.ext, &mut taken, &web_prefixes);
+        } else if let Some(name) = new_media_name(entry.src, encoded.ext, &mut taken, &web_prefixes)
+        {
             renamed.insert(entry.src.to_owned(), name.clone());
             name
+        } else {
+            // No free name: the original ships under its own path.
+            files.push(PackageFile {
+                path: format!("media/{}", entry.src),
+                bytes: entry.bytes,
+            });
+            continue;
         };
         if resource {
             files.push(PackageFile {
@@ -701,13 +718,14 @@ fn build_package_entries(
 }
 
 /// A free media path for `src` re-encoded as `ext`: not a package path in `taken` (lower case,
-/// with `media/`) and not inside a web folder. The package path is added to `taken`.
+/// with `media/`) and not inside a web folder. The package path is added to `taken`. `None`
+/// when no free name is found within a bounded number of tries.
 fn new_media_name(
     src: &str,
     ext: &str,
     taken: &mut HashSet<String>,
     web_prefixes: &[String],
-) -> String {
+) -> Option<String> {
     transcode::unique_name(src, ext, |candidate| {
         let path = format!("media/{candidate}").to_ascii_lowercase();
         !web_prefixes.iter().any(|w| path.starts_with(w.as_str())) && taken.insert(path)

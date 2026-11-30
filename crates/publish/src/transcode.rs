@@ -184,8 +184,13 @@ pub(crate) fn same_extension(src: &str, ext: &str) -> bool {
 }
 
 /// A new media path for `src` written as `ext`: same folder and stem with the new extension, or
-/// with `-cc`, `-cc2`, … before it until `free` accepts the name.
-pub(crate) fn unique_name(src: &str, ext: &str, mut free: impl FnMut(&str) -> bool) -> String {
+/// with `-cc`, `-cc2`, … before it until `free` accepts the name. `None` after
+/// [`MAX_RENAME_ATTEMPTS`] refused names, so the original ships.
+pub(crate) fn unique_name(
+    src: &str,
+    ext: &str,
+    mut free: impl FnMut(&str) -> bool,
+) -> Option<String> {
     let (dir, name) = match src.rsplit_once('/') {
         Some((dir, name)) => (format!("{dir}/"), name),
         None => (String::new(), src),
@@ -194,19 +199,17 @@ pub(crate) fn unique_name(src: &str, ext: &str, mut free: impl FnMut(&str) -> bo
         Some((stem, _)) if !stem.is_empty() => stem,
         _ => name,
     };
-    let mut n: u64 = 1;
-    loop {
-        let candidate = match n {
+    (1..=MAX_RENAME_ATTEMPTS)
+        .map(|n| match n {
             1 => format!("{dir}{stem}.{ext}"),
             2 => format!("{dir}{stem}-cc.{ext}"),
             _ => format!("{dir}{stem}-cc{}.{ext}", n - 1),
-        };
-        if free(&candidate) || n == u64::MAX {
-            return candidate;
-        }
-        n = n.saturating_add(1);
-    }
+        })
+        .find(|candidate| free(candidate))
 }
+
+/// Names [`unique_name`] tries before giving up.
+pub(crate) const MAX_RENAME_ATTEMPTS: u32 = 64;
 
 /// The `course.json` keys that hold a media path the player draws or plays, from
 /// [`coursecraft_course::visit_course_media`]: `src` (objects, states, state extras, picture

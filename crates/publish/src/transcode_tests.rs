@@ -579,3 +579,65 @@ fn cached_transcoder_second_publish_hits_cache() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn rename_inside_web_folder_terminates_and_ships_original() {
+    // Every candidate refused: a bounded search that gives up.
+    assert_eq!(transcode::unique_name("a/b.png", "jpg", |_| false), None);
+    let mut tries = 0;
+    let _ = transcode::unique_name("b.png", "jpg", |_| {
+        tries += 1;
+        false
+    });
+    assert_eq!(tries, transcode::MAX_RENAME_ATTEMPTS);
+
+    // A picture inside a web object's folder is never re-encoded or renamed.
+    let mut course = minimal_course("Web");
+    let slide = &mut course.scenes[0].slides[0];
+    slide.objects.push(object(serde_json::json!({
+        "id": "w1",
+        "kind": {
+            "type": "web",
+            "source": { "type": "folder", "path": "web/site", "entry": "index.html" }
+        },
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 100 }
+    })));
+    slide.objects.push(image("i1", "web/site/pic.png"));
+    with_output(&mut course, high());
+    let png = noisy_png();
+    let media = media_of(&[("web/site/pic.png", png.clone())]);
+    let json = course.to_json().expect("json");
+    let resolve = |src: &str| media.get(src).cloned();
+    let player = fake_player();
+    let input = PackageInput {
+        course: &course,
+        course_json: &json,
+        player_files: &player,
+        media: &resolve,
+        transcoder: None,
+        progress: None,
+        cancel: None,
+    };
+    let folder = |path: &str| {
+        (path == "web/site").then(|| {
+            vec![(
+                "web/site/index.html".to_owned(),
+                Arc::from(b"<html></html>".as_slice()),
+            )]
+        })
+    };
+    let files =
+        build_package_standard_with_folders(&input, PackageStandard::Web, &folder).expect("builds");
+    assert_eq!(
+        file(&files, "media/web/site/pic.png")
+            .expect("original")
+            .bytes
+            .as_ref(),
+        png.as_slice()
+    );
+    assert!(!files.iter().any(|f| f.path.ends_with(".jpg")));
+    assert_eq!(
+        file(&files, "course.json").expect("json").bytes.as_ref(),
+        json.as_bytes()
+    );
+}
