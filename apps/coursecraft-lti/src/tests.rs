@@ -2033,13 +2033,23 @@ fn m53_b47_large_headers_preserve_body_bytes() {
     for _ in 0..61 {
         raw.push_str(&pad_line);
     }
-    let body = "state=1&id_token=2";
-    raw.push_str(&format!("Content-Length: {}\r\n\r\n{body}", body.len()));
-    assert!(raw.len() > 60 * 1024);
+    let body = format!("state=1&id_token={}", "b".repeat(8000));
+    raw.push_str(&format!("Content-Length: {}\r\n\r\n", body.len()));
+    let headers_len = raw.len();
+    raw.push_str(&body);
+    assert!(headers_len > 60 * 1024 && headers_len < 64 * 1024);
+    assert!(raw.len() > 64 * 1024);
 
     let handle = std::thread::spawn(move || {
         let mut client = TcpStream::connect(addr).expect("connect");
-        client.write_all(raw.as_bytes()).expect("write_all");
+        client.set_nodelay(true).expect("nodelay");
+        let raw_bytes = raw.as_bytes();
+        // Force a non-chunk-aligned initial read so the read crossing the header/body
+        // boundary hits `room < chunk.len()` past MAX_HEADER_BYTES.
+        client.write_all(&raw_bytes[..100]).expect("write prefix");
+        std::thread::sleep(Duration::from_millis(20));
+        client.write_all(&raw_bytes[100..]).expect("write rest");
+        let _ = client.shutdown(std::net::Shutdown::Write);
     });
 
     let (mut server_stream, _) = listener.accept().expect("accept");
@@ -2106,7 +2116,8 @@ fn m53_b47_session_table_evicts_oldest_session() {
     let mut sessions = BTreeMap::new();
     for i in 0..10_000usize {
         let key = if i == 5_000 {
-            "oldest".to_string()
+            // Sorts after `s-*` in BTreeMap so `keys().next()` would evict the wrong entry.
+            "z-oldest".to_string()
         } else {
             format!("s-{i:05}")
         };
@@ -2127,7 +2138,7 @@ fn m53_b47_session_table_evicts_oldest_session() {
     let insert_at = now + Duration::from_secs(20_000);
     crate::server::insert_session(&mut sessions, "newest".into(), base_launch, insert_at);
     assert!(
-        !sessions.contains_key("oldest"),
+        !sessions.contains_key("z-oldest"),
         "oldest session must be evicted"
     );
     assert!(

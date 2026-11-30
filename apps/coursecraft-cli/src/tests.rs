@@ -2598,7 +2598,12 @@ fn m53_b45_disk_cli_media_blocks_symlink_escape() {
     let secret = outside.join("secret.png");
     std::fs::write(&secret, b"SECRET").expect("write secret");
     std::os::unix::fs::symlink(&secret, media.join("escape.png")).expect("symlink");
+    std::fs::write(media.join("inside.png"), b"INSIDE").expect("write inside");
 
     let source = crate::DiskCliMedia(media);
     assert!(matches!(source.get("escape.png"), MediaFetch::Missing));
+    assert!(matches!(
+        source.get("inside.png"),
+        MediaFetch::Ready(bytes) if bytes.as_ref() == b"INSIDE"
+    ));
 }
