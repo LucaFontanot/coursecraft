@@ -1726,33 +1726,12 @@ impl Preview {
                                     match Player::resume(course, resumed_state.clone()) {
                                         Ok(mut resumed_player) => {
                                             if !resumed_player.state().started {
-                                                let mut effects = handle_player_input(
+                                                let effects = handle_player_input(
                                                     &mut resumed_player,
                                                     &Input::Start,
                                                     (*show_why).then_some((course, why_entries)),
                                                 );
                                                 record_effects(&effects, log, ended, Some(ctx));
-                                                queue_prints(
-                                                    &effects,
-                                                    &resumed_player,
-                                                    &NoMedia,
-                                                    &mut self.requests,
-                                                );
-                                                let mut queue: std::collections::VecDeque<Input> =
-                                                    media_driver
-                                                        .apply(&resumed_player, &effects, None)
-                                                        .into();
-                                                feed_inputs(
-                                                    media_driver,
-                                                    &mut resumed_player,
-                                                    &mut queue,
-                                                    None,
-                                                    log,
-                                                    ended,
-                                                    Some(ctx),
-                                                    (*show_why).then_some((course, why_entries)),
-                                                    (*show_lms).then_some(&mut effects),
-                                                );
                                                 if *show_lms
                                                     && !effects.is_empty()
                                                     && let Some(session) = lms_session.as_mut()
@@ -1764,6 +1743,7 @@ impl Preview {
                                                         *lms_elapsed_ms,
                                                     );
                                                 }
+                                                frame_effects.extend(effects);
                                             }
                                             self.play_plan = Some(resumed_player.play_plan());
                                             self.state = Some(resumed_player.into_state());

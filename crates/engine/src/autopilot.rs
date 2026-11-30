@@ -1567,9 +1567,14 @@ mod tests {
                             "frame": { "x": 40, "y": 160, "w": 120, "h": 40 }
                         },
                         {
+                            "id": "btn-show-hide-zero",
+                            "kind": { "type": "button", "label": "HideZero" },
+                            "frame": { "x": 40, "y": 220, "w": 120, "h": 40 }
+                        },
+                        {
                             "id": "btn-show-timed",
                             "kind": { "type": "button", "label": "Timed" },
-                            "frame": { "x": 40, "y": 220, "w": 120, "h": 40 }
+                            "frame": { "x": 40, "y": 280, "w": 120, "h": 40 }
                         }
                     ],
                     "triggers": [
@@ -1590,8 +1595,16 @@ mod tests {
                             "action": { "action": "show_layer", "layer": "layer-hide-end" }
                         },
                         {
-                            "when": { "event": "click", "object": "btn-show-timed" },
+                            "when": { "event": "click", "object": "btn-show-hide-zero" },
                             "action": { "action": "hide_layer", "layer": "layer-hide-end" }
+                        },
+                        {
+                            "when": { "event": "click", "object": "btn-show-hide-zero" },
+                            "action": { "action": "show_layer", "layer": "layer-hide-zero" }
+                        },
+                        {
+                            "when": { "event": "click", "object": "btn-show-timed" },
+                            "action": { "action": "hide_layer", "layer": "layer-hide-zero" }
                         },
                         {
                             "when": { "event": "click", "object": "btn-show-timed" },
@@ -1615,6 +1628,14 @@ mod tests {
                             "id": "layer-hide-end",
                             "name": "Hide End Layer",
                             "duration_ms": 2000,
+                            "pause_base_timeline": true,
+                            "hide_when_timeline_ends": true
+                        },
+                        {
+                            "id": "layer-hide-zero",
+                            "name": "Hide Zero Layer",
+                            "duration_ms": 0,
+                            "pause_base_timeline": true,
                             "hide_when_timeline_ends": true
                         },
                         {
@@ -1652,13 +1673,19 @@ mod tests {
         });
         assert!(!has_timed_trigger(&player, slide));
 
-        // Visible layer with hide_when_timeline_ends and duration_ms > 0 -> true.
+        // Visible layer with pause_base_timeline + hide_when_timeline_ends and duration_ms > 0 -> true.
         let _ = player.handle(&Input::Click {
             object: "btn-show-hide-end".to_owned(),
         });
         assert!(has_timed_trigger(&player, slide));
 
-        // Visible layer with TimelineEnds trigger -> true.
+        // Visible layer with pause_base_timeline + hide_when_timeline_ends and duration_ms == 0 -> false.
+        let _ = player.handle(&Input::Click {
+            object: "btn-show-hide-zero".to_owned(),
+        });
+        assert!(!has_timed_trigger(&player, slide));
+
+        // Visible layer with pause_base_timeline + TimelineEnds trigger -> true.
         let _ = player.handle(&Input::Click {
             object: "btn-show-timed".to_owned(),
         });

@@ -513,3 +513,61 @@ fn m51_s6_format_picker_combobox_switches_standard() {
     assert_eq!(preview.lms_standard, LmsTestStandard::Scorm2004);
     assert!(harness.find_text("unknown").is_some());
 }
+
+#[test]
+fn m54_i12_preview_close_and_reopen_dispatches_start_and_fires_entry_effects() {
+    let json = r##"{
+        "schema_version": 1,
+        "id": "m54-i12-preview-reopen-start",
+        "title": "Reopen Start Effects",
+        "slide_size": { "w": 1280, "h": 720 },
+        "variables": [
+            { "name": "EntryCount", "value": 0 }
+        ],
+        "scenes": [
+            {
+                "id": "sc-1",
+                "title": "Main",
+                "slides": [
+                    {
+                        "id": "s-1",
+                        "title": "Slide 1",
+                        "duration_ms": 5000,
+                        "objects": [],
+                        "triggers": [
+                            {
+                                "when": { "event": "timeline_starts" },
+                                "action": { "action": "set_variable", "variable": "EntryCount", "op": "add", "value": 1 }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }"##;
+    let course = Course::from_json(json).expect("valid reopen-start course");
+    let mut harness = TestHarness::new_with_size(course.clone(), (1280.0, 800.0));
+    open_preview(&mut harness);
+
+    harness.press(Key::F6, Modifiers::NONE);
+    harness.idle_frame();
+
+    let btn_pos = harness
+        .find_text("Close and reopen")
+        .expect("Close and reopen button");
+    harness.click_at(btn_pos);
+    harness.idle_frame();
+
+    let preview = harness.editor.preview.as_ref().expect("preview open");
+    let state = preview.state.as_ref().expect("resumed state").clone();
+    assert!(
+        state.started,
+        "Preview close_and_reopen must dispatch Input::Start on the reopened player"
+    );
+    let player = Player::resume(&course, state).expect("resumed player");
+    assert_eq!(
+        player.variable("EntryCount"),
+        Some(&Value::Number(2.0)),
+        "expected timeline_starts trigger to fire again when reopened"
+    );
+}

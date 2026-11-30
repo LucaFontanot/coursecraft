@@ -348,7 +348,9 @@ fn m54_i12_close_and_reopen_returns_unstarted_state_for_both_resume_and_fresh() 
         "expected unstarted state when resuming"
     );
 
-    // Case 2: no suspend_data saved (plan.resume is None, e.g. oversized SCORM 1.2 suspend_data)
+    // Case 2: no suspend_data saved at all (plan.resume is None — timeline_starts writes an
+    // oversized variable on the very first Input::Start so SCORM 1.2's 4096-char suspend_data
+    // is never written).
     let mut no_resume_course = hello_course();
     no_resume_course.variables.push(VariableDef {
         name: "huge_notes".to_owned(),
@@ -362,7 +364,7 @@ fn m54_i12_close_and_reopen_returns_unstarted_state_for_both_resume_and_fresh() 
         payload.push(ch);
     }
     let trigger: Trigger = serde_json::from_value(serde_json::json!({
-        "when": { "event": "click", "object": "btn-start" },
+        "when": { "event": "timeline_starts" },
         "action": { "action": "set_variable", "variable": "huge_notes", "op": "assign", "value": payload }
     }))
     .expect("valid trigger");
@@ -375,11 +377,29 @@ fn m54_i12_close_and_reopen_returns_unstarted_state_for_both_resume_and_fresh() 
         LmsTestStandard::Scorm12,
         &halfway_inputs(),
     );
-    let (fresh_state, _) = fresh_session
+    let (fresh_state, fresh_res) = fresh_session
         .close_and_reopen(&no_resume_course, &fresh_player, 2000)
         .expect("close_and_reopen without resume");
     assert!(
+        !fresh_res.ok,
+        "expected resume mismatch when no suspend_data was saved"
+    );
+    assert!(
+        fresh_state.visited.is_empty(),
+        "expected fresh Player::new state (plan.resume == None), got visited {:?}",
+        fresh_state.visited
+    );
+    assert!(
         !fresh_state.started,
         "expected unstarted state when starting fresh (plan.resume is None)"
+    );
+    let mut fresh_reopened =
+        Player::resume(&no_resume_course, fresh_state).expect("resume fresh unstarted state");
+    let start_effects = fresh_reopened.handle(&Input::Start);
+    assert!(
+        start_effects
+            .iter()
+            .any(|e| matches!(e, coursecraft_logic::Effect::SlideEntered { .. })),
+        "expected SlideEntered effect when caller dispatches Input::Start: {start_effects:?}"
     );
 }

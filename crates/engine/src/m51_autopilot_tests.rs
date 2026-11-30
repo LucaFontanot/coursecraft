@@ -439,6 +439,7 @@ fn m54_i09_autopilot_reports_bank_slide_title_and_manual_notes() {
         "title": "Bank Title & Manual Notes",
         "slide_size": { "w": 1280, "h": 720 },
         "player": { "show_nav": false },
+        "variables": [{ "name": "done", "value": false }],
         "scenes": [{
             "id": "sc1",
             "title": "Main",
@@ -454,60 +455,93 @@ fn m54_i09_autopilot_reports_bank_slide_title_and_manual_notes() {
                 }
             ]
         }],
-        "banks": [{
-            "id": "bank1",
-            "title": "Bank 1",
-            "slides": [{
-                "id": "bq1",
-                "title": "Bank Q1",
-                "question": {
-                    "kind": "multiple_choice",
-                    "prompt": "Pick A",
-                    "choices": [
-                        { "id": "a", "text": "A", "correct": true },
-                        { "id": "b", "text": "B" }
-                    ]
-                },
-                "objects": [{
-                    "id": "btn-blocked",
-                    "kind": { "type": "button", "label": "Next" },
-                    "frame": { "x": 80, "y": 80, "w": 160, "h": 48 },
-                    "states": [{ "name": "disabled", "fill": "#B0B0B0" }],
-                    "initial_state": "disabled"
-                }],
-                "triggers": [
-                    {
-                        "action": { "action": "run_javascript", "code": "void 0;" },
-                        "when": { "event": "timeline_starts" }
+        "banks": [
+            {
+                "id": "bank1",
+                "title": "Bank 1",
+                "slides": [{
+                    "id": "bq1",
+                    "title": "Bank Q1",
+                    "question": {
+                        "kind": "multiple_choice",
+                        "prompt": "Pick A",
+                        "choices": [
+                            { "id": "a", "text": "A", "correct": true },
+                            { "id": "b", "text": "B" }
+                        ]
                     },
-                    {
-                        "action": { "action": "jump_to_slide", "target": "next" },
-                        "when": { "event": "click", "object": "btn-blocked" }
+                    "objects": [{
+                        "id": "btn-blocked",
+                        "kind": { "type": "button", "label": "Next" },
+                        "frame": { "x": 80, "y": 80, "w": 160, "h": 48 },
+                        "states": [{ "name": "disabled", "fill": "#B0B0B0" }],
+                        "initial_state": "disabled"
+                    }],
+                    "triggers": [
+                        {
+                            "action": { "action": "run_javascript", "code": "void 0;" },
+                            "when": { "event": "click", "object": "btn-blocked" }
+                        },
+                        {
+                            "action": { "action": "jump_to_slide", "target": "next" },
+                            "when": { "event": "click", "object": "btn-blocked" }
+                        }
+                    ]
+                }]
+            },
+            {
+                "id": "bank2",
+                "title": "Undrawn Bank",
+                "slides": [{
+                    "id": "bq2",
+                    "title": "Bank Freeform",
+                    "question": {
+                        "kind": "freeform",
+                        "prompt": "Custom interaction",
+                        "choices": [],
+                        "correct_when": { "compare": { "variable": "done", "op": "eq", "value": true } }
                     }
-                ]
-            }]
-        }]
+                }]
+            }
+        ]
     }))
     .expect("parse bank-title-notes");
 
-    let report =
-        prove_course(&course, AutopilotOptions::default()).expect("prove bank-title-notes");
+    // Cap steps at 1 so `step_active_learner` hits the step-cap path (`current_slide_id_title`)
+    // while sitting on drawn bank slide `bq1` (instead of `Decision::Stuck`).
+    let opts = AutopilotOptions {
+        max_steps_per_learner: 1,
+        ..AutopilotOptions::default()
+    };
+    let report = prove_course(&course, opts).expect("prove bank-title-notes");
     assert!(!report.passed);
     assert!(
-        report
-            .stuck_slides
-            .iter()
-            .any(|s| s.slide_id == "bq1" && s.slide_title == "Bank Q1"),
-        "expected bq1 with title 'Bank Q1' in stuck_slides: {:?}",
+        report.stuck_slides.iter().any(|s| s.slide_id == "bq1"
+            && s.slide_title == "Bank Q1"
+            && s.reason.contains("step cap")),
+        "expected bq1 step-cap stuck slide with title 'Bank Q1': {:?}",
         report.stuck_slides
     );
+    // Neither trigger on bq1 (disabled button) nor undrawn bank2 runs at runtime, so both notes
+    // must come from `scan_course_manual_tests` scanning `course.banks`.
     assert!(
         report
             .manual_tests
             .iter()
             .any(|n| n.slide_id.as_deref() == Some("bq1")
-                && n.slide_title.as_deref() == Some("Bank Q1")),
-        "expected bq1 manual test note with title 'Bank Q1': {:?}",
+                && n.slide_title.as_deref() == Some("Bank Q1")
+                && n.reason.contains("Run JavaScript")),
+        "expected bq1 RunJavaScript manual note with title 'Bank Q1': {:?}",
+        report.manual_tests
+    );
+    assert!(
+        report
+            .manual_tests
+            .iter()
+            .any(|n| n.slide_id.as_deref() == Some("bq2")
+                && n.slide_title.as_deref() == Some("Bank Freeform")
+                && n.reason.contains("Freeform")),
+        "expected bq2 Freeform manual note with title 'Bank Freeform': {:?}",
         report.manual_tests
     );
 }
