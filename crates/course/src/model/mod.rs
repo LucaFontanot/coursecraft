@@ -1,0 +1,57 @@
+//! Serde types for `course.json`. See `docs/spec/course-model.md`.
+
+mod objects;
+mod questions;
+mod theme;
+mod triggers;
+mod types;
+
+pub use objects::{
+    Align, AnimEffect, Animation, Autofit, CellBorders, ConnectorStyle, Cue,
+    DEFAULT_TIMER_DURATION_MS, DashStyle, Direction, DragSpec, Easing, Emphasis, EmphasisEffect,
+    FillStyle, Glow, Glue, GradientStop, ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH,
+    ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
+    LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, LineEnd, LineHeight, LineJoin, Link, ListKind, MAX_CUES,
+    MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_GRADIENT_STOPS, MAX_INPUT_CHARS,
+    MAX_OBJECT_FRAME_SIZE, MAX_RADIO_OPTIONS, MAX_SCROLL_CONTENT_HEIGHT, MAX_STATE_EXTRAS,
+    MAX_STATE_NAME_CHARS, MAX_STATES_PER_OBJECT, MAX_TIMELINE_DURATION_MS, MAX_TIMER_DURATION_MS,
+    MAX_TRIM_MS, MIN_RADIO_OPTIONS, MarkerIcon, MeterStyle, MotionPath, NumberScheme, Object,
+    ObjectKind, Orientation, Outline, PATH_MAX_POINTS, PATH_MIN_POINTS, Paragraph, Path, PathPoint,
+    PathStyle, PathSubpath, PictureFillMode, Point, RadioOption, RevealShape, ScrollBar, Sequence,
+    Shadow, ShapeKind, ShapeText, StateDef, StateExtra, StateExtraKind, TABLE_CELL_MARGIN,
+    TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TableBorders, TableCell, TablePreset,
+    TableRow, TableStyle, TextRun, TimerFormat, Timing, Trim, VAlign, WEB_DEFAULT_ENTRY,
+    WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, clamp_lottie_speed, clamp_opacity, clamp_panel_offset,
+    d500, d1000, format_timer_text, icon_fill, icon_padding, is_image_src, is_safe_media_path,
+    is_timer_remaining_variable_on, is_valid_link_url, is_valid_web_entry,
+    is_valid_web_folder_path, is_valid_web_url, normalize_rotation, normalize_table_fractions,
+    path_frame_and_points, safe_clamp, safe_clamp_ord, snap_to_step, sort_and_repair_cues,
+    table_cell_is_visible, table_cell_owners, table_fraction_offsets,
+    timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable,
+    web_folder_within_caps,
+};
+pub use questions::{
+    Choice, DragItem, HotspotRegion, HotspotShape, MatchPair, Question, QuestionKind, Scoring,
+};
+pub use theme::{
+    Baseline, ChromeMode, Color, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, MAX_LETTER_SPACING,
+    MAX_PALETTE_COLORS, MAX_TEXT_STYLES, MIN_LETTER_SPACING, NamedTextStyle, PaletteColor,
+    PlayerTheme, TextDirection, TextInsets, TextStyle, Theme, clamp_letter_spacing,
+    default_accent_color, default_background_color, default_bar_color, default_bar_text_color,
+    default_theme_font, default_theme_text_color, effective_weight, nearest_weight,
+    normalize_weight, run_weight,
+};
+pub use triggers::{
+    Action, CmpOp, CompletionStatus, Condition, Event, MAX_JAVASCRIPT_BYTES, SlideTarget,
+    TimelineTarget, Trigger, ValueSource, VarOp,
+};
+pub use types::{
+    BACKGROUND_AUDIO_ID, BUILTIN_STATES, BackgroundAudio, BankDraw, BaseSlideView, CHROME_STRINGS,
+    Course, CropRect, EditorSettings, FontFace, FontStyle, GlossaryEntry, Group, Guide, Layer,
+    LmsStatus, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MIN_IMAGE_QUALITY, NavMode, NextRequirement,
+    PlayerLayout, PlayerSettings, PublishSettings, QuestionBank, QuizSettings, QuizTracking, Rect,
+    Resource, ResourceTarget, RevisitMode, SCHEMA_VERSION, Scene, SeekMode, SeekbarBehaviour, Size,
+    Slide, SlideCue, SlidePlayerOverrides, SlidesViewedTracking, TrackingSettings, Transition,
+    TransitionEffect, VALID_TRIGGER_KEYS, Value, ValueKind, VariableDef, fill,
+    is_language_tag_valid, is_valid_trigger_key, script_unsupported,
+};

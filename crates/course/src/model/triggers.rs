@@ -1,0 +1,324 @@
+//! Triggers, events, actions, and conditions.
+
+use serde::{Deserialize, Serialize};
+
+use super::types::{Value, is_false, yes};
+
+// ---------------------------------------------------------------- triggers
+
+/// "Do `action` when `when` happens, if `condition` holds."
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Trigger {
+    pub action: Action,
+    pub when: Event,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<Condition>,
+    /// Never fires and never evaluates its condition. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub disabled: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Event {
+    /// A timeline starts. `layer: None` = the slide's base timeline.
+    TimelineStarts {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        layer: Option<String>,
+    },
+    TimelineEnds {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        layer: Option<String>,
+    },
+    TimelineReaches {
+        #[serde(default)]
+        ms: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        layer: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cue: Option<String>,
+    },
+    Click {
+        object: String,
+    },
+    HoverStart {
+        object: String,
+    },
+    HoverEnd {
+        object: String,
+    },
+    VariableChanges {
+        variable: String,
+    },
+    /// An object's state changes; `to: None` = any change.
+    StateChanges {
+        object: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<String>,
+    },
+    MediaEnds {
+        object: String,
+    },
+    /// Playback crossed a video object's cue point going forward.
+    CueReached {
+        object: String,
+        cue: String,
+    },
+    KeyPressed {
+        key: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        object: Option<String>,
+    },
+    /// The learner dropped a draggable object on a target.
+    DroppedOn {
+        object: String,
+        target: String,
+    },
+    /// Two objects' frames overlap.
+    ObjectsIntersect {
+        a: String,
+        b: String,
+    },
+    /// Two objects' frames stop overlapping.
+    ObjectsStopIntersecting {
+        a: String,
+        b: String,
+    },
+    /// The learner presses Submit on a question slide.
+    Submit,
+    /// The learner selects one of the slide question's choices (multiple choice,
+    /// multiple response, true/false, Likert). `choice: None` = any choice.
+    /// Clearing a choice does not fire it.
+    ChoiceSelected {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        choice: Option<String>,
+    },
+    /// An object's entrance animation or motion path finishes.
+    AnimationCompletes {
+        object: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        path: Option<String>,
+    },
+    /// A marker's label opened.
+    MarkerOpened {
+        object: String,
+    },
+    /// A marker's label closed.
+    MarkerClosed {
+        object: String,
+    },
+    /// A timer's countdown reached zero.
+    TimerEnds {
+        timer: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Action {
+    JumpToSlide {
+        target: SlideTarget,
+    },
+    ShowLayer {
+        layer: String,
+    },
+    /// `layer: None` = the layer that owns this trigger.
+    HideLayer {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        layer: Option<String>,
+    },
+    ChangeState {
+        object: String,
+        state: String,
+    },
+    SetVariable {
+        variable: String,
+        #[serde(default)]
+        op: VarOp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<ValueSource>,
+    },
+    PlayMedia {
+        object: String,
+    },
+    PauseMedia {
+        object: String,
+    },
+    StopMedia {
+        object: String,
+    },
+    MoveOnPath {
+        object: String,
+        path: String,
+    },
+    /// Pause a timeline: the trigger owner's (its layer, or the base slide) unless
+    /// `timeline` names another one on the same slide.
+    PauseTimeline {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeline: Option<TimelineTarget>,
+    },
+    /// Resume a timeline, chosen as for [`Action::PauseTimeline { timeline: None }`].
+    ResumeTimeline {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeline: Option<TimelineTarget>,
+    },
+    /// Grade the current slide's question.
+    SubmitQuestion,
+    /// Compute the quiz score and report pass/fail.
+    SubmitResults,
+    /// Clear all graded answers and start the quiz again.
+    RetryQuiz,
+    /// Walk the answered questions with the learner's answers restored.
+    ReviewQuiz,
+    /// Leave answer review and return to where review started.
+    ExitReview,
+    /// Ask the host to print the current slide.
+    PrintSlide,
+    CompleteCourse {
+        status: CompletionStatus,
+    },
+    ExitCourse,
+    OpenUrl {
+        url: String,
+    },
+    /// Run code in the published web player. Other hosts ignore it.
+    #[serde(rename = "run_javascript")]
+    RunJavaScript {
+        code: String,
+    },
+    /// Show `slide` over the current slide in a lightbox.
+    LightboxSlide {
+        slide: String,
+    },
+    /// Close the open lightbox, if there is one.
+    CloseLightbox,
+    /// Start a timer's countdown (no effect on an ended timer).
+    StartTimer {
+        timer: String,
+    },
+    /// Pause a timer's countdown, keeping its remaining time.
+    PauseTimer {
+        timer: String,
+    },
+    /// Return a timer to its full duration, stopped.
+    ResetTimer {
+        timer: String,
+    },
+}
+
+/// Most bytes a `run_javascript` action may carry (64 KiB).
+pub const MAX_JAVASCRIPT_BYTES: usize = 64 * 1024;
+
+/// The timeline a `pause_timeline` or `resume_timeline` action names: `"slide"` for the
+/// base slide's, or `{"layer": id}` for a layer's on the same slide.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimelineTarget {
+    /// The base slide's timeline, also from a trigger on a layer.
+    Slide,
+    /// A layer's timeline, by id.
+    Layer(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SlideTarget {
+    Next,
+    Previous,
+    LastVisited,
+    Id(String),
+    Scene(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VarOp {
+    #[default]
+    Assign,
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    /// Flip a boolean; `value` is ignored.
+    Toggle,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CompletionStatus {
+    Passed,
+    Failed,
+    Completed,
+    Incomplete,
+}
+
+/// Right-hand side of a `set_variable` action or `compare` condition: either a
+/// literal [`Value`] or a reference to another variable.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ValueSource {
+    Constant(Value),
+    Variable { variable: String },
+}
+
+impl ValueSource {
+    #[must_use]
+    pub fn as_constant(&self) -> Option<&Value> {
+        match self {
+            Self::Constant(v) => Some(v),
+            Self::Variable { .. } => None,
+        }
+    }
+
+    #[must_use]
+    pub fn as_variable(&self) -> Option<&str> {
+        match self {
+            Self::Constant(_) => None,
+            Self::Variable { variable } => Some(variable.as_str()),
+        }
+    }
+}
+
+impl From<Value> for ValueSource {
+    fn from(v: Value) -> Self {
+        Self::Constant(v)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Condition {
+    All(Vec<Condition>),
+    Any(Vec<Condition>),
+    Not(Box<Condition>),
+    Compare {
+        variable: String,
+        op: CmpOp,
+        value: ValueSource,
+    },
+    ObjectState {
+        object: String,
+        state: String,
+        /// `false` = "is not in state".
+        #[serde(default = "yes")]
+        is: bool,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CmpOp {
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    /// Text contains (case-sensitive).
+    Contains,
+    /// Text equals (case-insensitive).
+    EqIgnoreCase,
+    /// Text contains (case-insensitive).
+    ContainsIgnoreCase,
+}

@@ -1,0 +1,1286 @@
+//! Course-level types, settings, variables, and slide/layer structure.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use super::objects::{
+    Animation, Direction, Emphasis, InOut, Object, Orientation, RevealShape, d500, half_volume,
+    is_half_volume, is_normal_state, normal_state,
+};
+use super::questions::Question;
+use super::theme::{
+    Color, NamedTextStyle, Theme, deserialize_weight, effective_weight, is_default_theme,
+};
+use super::triggers::Trigger;
+
+/// Version of the `course.json` schema this build reads and writes.
+pub const SCHEMA_VERSION: u32 = 1;
+
+/// Every learner-facing string the player paints itself, with its English
+/// default. A course can override any of them in [`Course::strings`].
+///
+/// Placeholders use `{name}` and are filled with [`fill`]. The keys are stable
+/// because XLIFF unit ids are `chrome/{key}`.
+pub const CHROME_STRINGS: &[(&str, &str)] = &[
+    ("play", "Play"),
+    ("pause", "Pause"),
+    ("replaySlide", "Replay slide"),
+    ("mute", "Mute"),
+    ("unmute", "Unmute"),
+    ("slidePosition", "Slide position"),
+    ("volume", "Volume"),
+    ("playTooltip", "Play (Space)"),
+    ("pauseTooltip", "Pause (Space)"),
+    ("captionsTooltip", "Captions (C)"),
+    ("outlineTooltip", "Outline (M)"),
+    ("previousTooltip", "Previous (←)"),
+    ("nextTooltip", "Next (→)"),
+    ("nextLockedTooltip", "Complete this slide to continue"),
+    ("locked", "locked"),
+    ("playbackSpeed", "Playback speed"),
+    ("speedValue", "{n} times"),
+    ("fullScreen", "Full screen"),
+    ("exitFullScreen", "Exit full screen"),
+    ("tabMenu", "Menu"),
+    ("tabResources", "Resources"),
+    ("tabGlossary", "Glossary"),
+    ("tabTranscript", "Transcript"),
+    ("glossarySearch", "Search the glossary"),
+    ("transcriptEmpty", "This slide has no transcript."),
+    ("closeOutlineTooltip", "Close outline (Esc)"),
+    ("courseComplete", "Course complete"),
+    ("closeWindow", "You can close this window."),
+    ("loading", "Loading"),
+    ("startCourse", "Play"),
+    ("fillInPlaceholder", "Type your answer"),
+    ("choosePlaceholder", "Choose…"),
+    ("captions", "Captions"),
+    ("courseOutline", "Course outline"),
+    ("previousSlide", "Previous slide"),
+    ("nextSlide", "Next slide"),
+    ("closeOutline", "Close outline"),
+    ("closeLightbox", "Close lightbox"),
+    ("lightbox", "Lightbox"),
+    ("placeMarker", "Place a marker on the image"),
+    ("placeMarkerHint", "Use the arrow keys, then press Enter."),
+    ("markersPlaced", "{n} placed"),
+    (
+        "dragHint",
+        "Press Space to pick up, arrows to choose a target, Space to drop.",
+    ),
+    (
+        "sequenceMove",
+        "Move \"{text}\" {direction}, position {n} of {m}",
+    ),
+    ("directionUp", "up"),
+    ("directionDown", "down"),
+    ("dragOnTarget", "{label}, on {target}"),
+    ("pickedUp", "Picked up {item}"),
+    ("itemOver", "{item} over {target}"),
+    ("itemDropped", "{item} dropped on {target}"),
+    ("slideAnnouncement", "Slide {n} of {m}: {title}"),
+    ("answerRequired", "Please answer the question"),
+    (
+        "reportingLost",
+        "Your progress isn't being saved. To keep your results, close this and reopen the course from your LMS.",
+    ),
+    ("dismissNotice", "Dismiss"),
+    ("reviewing", "Reviewing answers"),
+    ("reviewQuestion", "Question {n} of {total}"),
+    ("reviewCorrect", "Correct"),
+    ("reviewIncorrect", "Incorrect"),
+    ("reviewPoints", "{points} of {max} points"),
+    ("correctAnswer", "Correct answer: {answer}"),
+    ("exitReview", "Exit review"),
+    ("markCorrect", "Correct"),
+    ("markIncorrect", "Incorrect"),
+    ("markMissed", "Correct answer"),
+    ("printBlocked", "Allow pop-ups to print this page."),
+    ("printTitle", "Certificate"),
+    ("startOver", "Start over"),
+];
+
+/// Fill `{name}` placeholders in a chrome string.
+///
+/// Unknown placeholders are left untouched. The output is capped so hostile
+/// values cannot grow it without bound.
+#[must_use]
+pub fn fill(template: &str, args: &[(&str, &str)]) -> String {
+    const MAX_LEN: usize = 65_536;
+    let mut out = String::with_capacity(template.len().min(MAX_LEN));
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        if out.len() >= MAX_LEN {
+            return out;
+        }
+        let Some(after_open) = rest.get(open.saturating_add(1)..) else {
+            break;
+        };
+        let Some(close) = after_open.find('}') else {
+            break;
+        };
+        let prefix = rest.get(..open).unwrap_or_default();
+        if !push_capped(&mut out, prefix, MAX_LEN) {
+            return out;
+        }
+        let name = after_open.get(..close).unwrap_or_default();
+        match args.iter().find(|(key, _)| *key == name) {
+            Some((_, value)) => {
+                if !push_capped(&mut out, value, MAX_LEN) {
+                    return out;
+                }
+            }
+            None => {
+                let end = open.saturating_add(close).saturating_add(2);
+                let original = rest.get(open..end).unwrap_or_default();
+                if !push_capped(&mut out, original, MAX_LEN) {
+                    return out;
+                }
+            }
+        }
+        rest = after_open
+            .get(close.saturating_add(1)..)
+            .unwrap_or_default();
+    }
+    let _ = push_capped(&mut out, rest, MAX_LEN);
+    out
+}
+
+fn push_capped(out: &mut String, text: &str, max: usize) -> bool {
+    let room = max.saturating_sub(out.len());
+    if room == 0 {
+        return false;
+    }
+    if text.len() <= room {
+        out.push_str(text);
+        true
+    } else {
+        let mut end = room;
+        while end > 0 && !text.is_char_boundary(end) {
+            end = end.saturating_sub(1);
+        }
+        out.push_str(text.get(..end).unwrap_or_default());
+        out.len() < max
+    }
+}
+
+/// Whether a BCP 47 language tag has the simple shape CourseCraft accepts:
+/// hyphen-separated alphanumeric subtags whose first subtag is 2–8 letters.
+#[must_use]
+pub fn is_language_tag_valid(tag: &str) -> bool {
+    if tag.is_empty() || tag.len() > 64 {
+        return false;
+    }
+    let mut parts = tag.split('-');
+    let Some(first) = parts.next() else {
+        return false;
+    };
+    if !(2..=8).contains(&first.chars().count()) || !first.chars().all(|c| c.is_ascii_alphabetic())
+    {
+        return false;
+    }
+    parts.all(|part| {
+        (1..=8).contains(&part.chars().count()) && part.chars().all(|c| c.is_ascii_alphanumeric())
+    })
+}
+
+/// Whether the bundled Inter font lacks glyphs for `c`.
+///
+/// Inter covers Latin, Greek and Cyrillic. CJK, Arabic, Hebrew, Indic and the
+/// other blocks listed here are reported so validation can warn instead of
+/// silently painting empty boxes.
+#[must_use]
+pub fn script_unsupported(c: char) -> bool {
+    let c = c as u32;
+    matches!(
+        c,
+        0x0530..=0x058F   // Armenian
+            | 0x0590..=0x05FF // Hebrew
+            | 0x0600..=0x06FF // Arabic
+            | 0x0700..=0x074F // Syriac
+            | 0x0750..=0x077F // Arabic Supplement
+            | 0x0780..=0x07BF // Thaana
+            | 0x07C0..=0x07FF // NKo
+            | 0x0800..=0x083F // Samaritan
+            | 0x0840..=0x085F // Mandaic
+            | 0x0860..=0x086F // Syriac Supplement
+            | 0x08A0..=0x08FF // Arabic Extended-A
+            | 0x0900..=0x0DFF // Indic scripts
+            | 0x0E00..=0x0E7F // Thai
+            | 0x0E80..=0x0EFF // Lao
+            | 0x0F00..=0x0FFF // Tibetan
+            | 0x1000..=0x109F // Myanmar
+            | 0x10A0..=0x10FF // Georgian
+            | 0x1100..=0x11FF // Hangul Jamo
+            | 0x1200..=0x137F // Ethiopic
+            | 0x1380..=0x139F // Ethiopic Supplement
+            | 0x13A0..=0x13FF // Cherokee
+            | 0x1400..=0x167F // Unified Canadian Aboriginal Syllabics
+            | 0x1680..=0x169F // Ogham
+            | 0x16A0..=0x16FF // Runic
+            | 0x1700..=0x171F // Tagalog
+            | 0x1720..=0x173F // Hanunoo
+            | 0x1740..=0x175F // Buhid
+            | 0x1760..=0x177F // Tagbanwa
+            | 0x1780..=0x17FF // Khmer
+            | 0x1800..=0x18AF // Mongolian
+            | 0x1A00..=0x1AAF // Buginese
+            | 0x1B00..=0x1B7F // Balinese
+            | 0x1B80..=0x1BBF // Sundanese
+            | 0x1C00..=0x1C4F // Lepcha
+            | 0x2E80..=0x2FFF // CJK radicals and punctuation
+            | 0x3000..=0x303F // CJK symbols and punctuation
+            | 0x3040..=0x309F // Hiragana
+            | 0x30A0..=0x30FF // Katakana
+            | 0x3100..=0x312F // Bopomofo
+            | 0x3130..=0x318F // Hangul Compatibility Jamo
+            | 0x31A0..=0x31BF // Bopomofo Extended
+            | 0x31F0..=0x31FF // Katakana Phonetic Extensions
+            | 0x3400..=0x4DBF // CJK Unified Ideographs Extension A
+            | 0x4E00..=0x9FFF // CJK Unified Ideographs
+            | 0xA000..=0xA48F // Yi Syllables
+            | 0xA4D0..=0xA4FF // Lisu
+            | 0xA960..=0xA97F // Hangul Jamo Extended-A
+            | 0xAC00..=0xD7AF // Hangul Syllables
+            | 0xD7B0..=0xD7FF // Hangul Jamo Extended-B
+            | 0xF900..=0xFAFF // CJK Compatibility Ideographs
+            | 0xFB50..=0xFDFF // Arabic Presentation Forms-A
+            | 0xFE30..=0xFE4F // CJK Compatibility Forms
+            | 0xFE70..=0xFEFF // Arabic Presentation Forms-B
+            | 0xFF00..=0xFFEF // Halfwidth and Fullwidth Forms
+    )
+}
+
+/// Built-in state names with player-defined meaning (see `docs/spec/course-model.md`).
+pub const BUILTIN_STATES: &[&str] = &[
+    "normal", "hover", "down", "visited", "selected", "disabled", "hidden",
+];
+
+/// Valid key names for [`Event::KeyPressed`](super::triggers::Event::KeyPressed).
+pub const VALID_TRIGGER_KEYS: &[&str] = &[
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+    "i",
+    "j",
+    "k",
+    "l",
+    "m",
+    "n",
+    "o",
+    "p",
+    "q",
+    "r",
+    "s",
+    "t",
+    "u",
+    "v",
+    "w",
+    "x",
+    "y",
+    "z",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "arrow_up",
+    "arrow_down",
+    "arrow_left",
+    "arrow_right",
+    "enter",
+    "space",
+    "escape",
+];
+
+/// Whether `key` is a valid trigger key name.
+#[must_use]
+pub fn is_valid_trigger_key(key: &str) -> bool {
+    VALID_TRIGGER_KEYS.contains(&key)
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Course {
+    pub schema_version: u32,
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub slide_size: Size,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variables: Vec<VariableDef>,
+    pub scenes: Vec<Scene>,
+    /// Slide masters, drawn under the slides that name them. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub masters: Vec<Slide>,
+    /// Reusable slides the editor can add to the course. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub templates: Vec<Slide>,
+    /// Named banks of question slides, kept outside play order. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub banks: Vec<QuestionBank>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_slide: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quiz: Option<QuizSettings>,
+    /// Course-level LMS completion tracking options.
+    /// Omitted when default (triggers only) so existing courses stay byte-identical.
+    #[serde(default, skip_serializing_if = "TrackingSettings::is_default")]
+    pub tracking: TrackingSettings,
+    #[serde(default)]
+    pub player: PlayerSettings,
+    #[serde(default, skip_serializing_if = "is_default_theme")]
+    pub theme: Theme,
+    /// BCP 47 language tag for the learner-facing text, e.g. `fr-CA`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// Overrides for the player's own chrome text, keyed by [`CHROME_STRINGS`].
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub strings: BTreeMap<String, String>,
+    /// Custom font faces imported into the course. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fonts: Vec<FontFace>,
+    /// One track that plays across the whole course. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background_audio: Option<BackgroundAudio>,
+    /// Named text styles, up to [`MAX_TEXT_STYLES`](super::theme::MAX_TEXT_STYLES). Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub text_styles: Vec<NamedTextStyle>,
+    /// Links and files the learner can open from the player. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<Resource>,
+    /// Terms the learner can look up in the player. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub glossary: Vec<GlossaryEntry>,
+    /// Authoring view settings (rulers, grid, guides). Ignored by the player and publish.
+    /// Omitted when default.
+    #[serde(default, skip_serializing_if = "EditorSettings::is_default")]
+    pub editor: EditorSettings,
+}
+
+/// One guide line across the authoring canvas.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Guide {
+    /// True for a vertical line (`at` is an x coordinate in slide pixels).
+    pub vertical: bool,
+    pub at: f32,
+}
+
+/// How slide-viewing completion is measured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SlidesViewedTracking {
+    /// Complete once the learner has entered every slide in play order.
+    All,
+    /// Complete once the learner has entered at least `count` distinct slides in play order (`1..=slide_count`).
+    AtLeast { count: u32 },
+}
+
+/// How quiz-result completion is measured.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuizTracking {
+    /// Optional slide id of the results (or question) slide that reports the quiz.
+    /// `None` evaluates the course's graded quiz on submit (or when all graded questions lock).
+    /// Omitted when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slide: Option<String>,
+}
+
+/// Course-level LMS completion tracking options.
+///
+/// The course reports completion to the LMS when ANY enabled option is met.
+/// Author triggers (`complete_course`, `submit_results`) always keep working.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrackingSettings {
+    /// Complete after viewing all slides or at least N slides. Omitted when disabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slides_viewed: Option<SlidesViewedTracking>,
+    /// Complete (passed or failed) from a quiz / results slide on submit. Omitted when disabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quiz: Option<QuizTracking>,
+}
+
+impl TrackingSettings {
+    /// Returns `true` when neither slides-viewed nor quiz-result tracking is enabled.
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        self.slides_viewed.is_none() && self.quiz.is_none()
+    }
+}
+
+/// How SCORM 1.2 reports `cmi.core.lesson_status` to the LMS.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LmsStatus {
+    /// Report the status the runtime computed (default). A quiz result outranks a plain
+    /// completion: `incomplete < completed < failed < passed`.
+    #[default]
+    Auto,
+    /// Report the status the runtime computed, but a reported completion stays:
+    /// `incomplete < failed < completed < passed`.
+    AutoKeepCompleted,
+    /// Passed or Completed -> `passed`; Failed or Incomplete -> `incomplete`.
+    PassedIncomplete,
+    /// Passed or Completed -> `passed`; Failed -> `failed`; Incomplete -> `incomplete`.
+    PassedFailed,
+    /// Passed or Completed -> `completed`; Failed or Incomplete -> `incomplete`.
+    CompletedIncomplete,
+    /// Passed or Completed -> `completed`; Failed -> `failed`; Incomplete -> `incomplete`.
+    CompletedFailed,
+}
+
+impl LmsStatus {
+    /// Returns `true` when this is the default (`Auto`).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::Auto
+    }
+}
+
+/// Last publish settings remembered for this course in the editor.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublishSettings {
+    #[serde(default)]
+    pub standard: String,
+    #[serde(default, skip_serializing_if = "LmsStatus::is_default")]
+    pub lms_status: LmsStatus,
+    /// JPEG quality (`MIN_IMAGE_QUALITY..=100`) publish re-encodes JPEG pictures
+    /// at. `None` keeps every picture as it is. Omitted when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_quality: Option<u8>,
+}
+
+/// The lowest JPEG quality publish accepts.
+pub const MIN_IMAGE_QUALITY: u8 = 10;
+
+/// How the base slide appears in the editor while a layer tab is active.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BaseSlideView {
+    /// Show base slide objects at full opacity.
+    Show,
+    /// Dim base slide objects (~35% opacity) so the active layer stands out.
+    #[default]
+    Dim,
+    /// Hide base slide objects completely while editing a layer.
+    Hide,
+}
+
+fn is_default_base_slide_view(v: &BaseSlideView) -> bool {
+    *v == BaseSlideView::Dim
+}
+
+/// Authoring view settings saved with the course. Ignored by the player and publish.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EditorSettings {
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub show_rulers: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub show_grid: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub snap_to_grid: bool,
+    /// Grid spacing in slide pixels; `None` is [`EditorSettings::DEFAULT_GRID_SPACING`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grid_spacing: Option<f32>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub show_guides: bool,
+    #[serde(default, skip_serializing_if = "is_default_base_slide_view")]
+    pub base_slide_view: BaseSlideView,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub guides: Vec<Guide>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_publish: Option<PublishSettings>,
+}
+
+impl EditorSettings {
+    /// The grid spacing when none is set, in slide pixels.
+    pub const DEFAULT_GRID_SPACING: f32 = 20.0;
+    /// The grid spacings an author can set, in slide pixels.
+    pub const GRID_SPACING_RANGE: std::ops::RangeInclusive<f32> = 2.0..=400.0;
+
+    /// The grid spacing to draw and snap to: the saved one when it is a usable
+    /// number, else the default.
+    #[must_use]
+    pub fn grid_step(&self) -> f32 {
+        self.grid_spacing
+            .filter(|v| v.is_finite() && Self::GRID_SPACING_RANGE.contains(v))
+            .unwrap_or(Self::DEFAULT_GRID_SPACING)
+    }
+
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        !self.show_rulers
+            && !self.show_grid
+            && !self.snap_to_grid
+            && self.grid_spacing.is_none()
+            && !self.show_guides
+            && self.base_slide_view == BaseSlideView::Dim
+            && self.guides.is_empty()
+            && self.last_publish.is_none()
+    }
+}
+
+/// One entry in the player's Resources tab.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Resource {
+    pub id: String,
+    pub title: String,
+    pub target: ResourceTarget,
+}
+
+/// What a resource opens.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ResourceTarget {
+    /// An `http`, `https` or `mailto` link.
+    Url { url: String },
+    /// A project-relative file under `media/`, packaged with the course.
+    File { src: String },
+}
+
+/// One entry in the player's Glossary tab.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GlossaryEntry {
+    pub id: String,
+    pub term: String,
+    pub definition: String,
+}
+
+/// A course-wide music or narration track that keeps playing across slides.
+///
+/// The runtime treats it as the reserved media object
+/// [`BACKGROUND_AUDIO_ID`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackgroundAudio {
+    pub src: String,
+    #[serde(default = "half_volume", skip_serializing_if = "is_half_volume")]
+    pub volume: f32,
+    #[serde(rename = "loop", default = "yes", skip_serializing_if = "is_true")]
+    pub looping: bool,
+}
+
+/// Reserved media object id for a course's background audio. The dot keeps it
+/// apart from every valid object id.
+pub const BACKGROUND_AUDIO_ID: &str = "Course.BackgroundAudio";
+
+/// Style of a registered font face.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FontStyle {
+    Regular,
+    Bold,
+    Italic,
+    BoldItalic,
+}
+
+impl FontStyle {
+    /// Every style, in registration order.
+    pub const ALL: &'static [Self] = &[Self::Regular, Self::Bold, Self::Italic, Self::BoldItalic];
+
+    /// A stable lower-case name used in font family keys.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Regular => "regular",
+            Self::Bold => "bold",
+            Self::Italic => "italic",
+            Self::BoldItalic => "bold_italic",
+        }
+    }
+
+    /// True for `bold` and `bold_italic`.
+    #[must_use]
+    pub fn is_bold(self) -> bool {
+        matches!(self, Self::Bold | Self::BoldItalic)
+    }
+
+    /// True for `italic` and `bold_italic`.
+    #[must_use]
+    pub fn is_italic(self) -> bool {
+        matches!(self, Self::Italic | Self::BoldItalic)
+    }
+}
+
+impl FontFace {
+    /// The weight this face draws at.
+    #[must_use]
+    pub fn weight_value(&self) -> u16 {
+        effective_weight(self.style.is_bold(), self.weight)
+    }
+}
+
+/// One custom font file, copied into the project's `media/fonts/`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FontFace {
+    /// Family name read from the file, e.g. `Lato`.
+    pub family: String,
+    pub style: FontStyle,
+    /// The face's weight `100..=900`, read from the file. `None` means `700`
+    /// for the bold styles, else `400`. Omitted when `None`.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_weight",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub weight: Option<u16>,
+    /// Media path under `fonts/`, e.g. `fonts/lato-regular.ttf`.
+    pub src: String,
+}
+
+/// Maximum number of font faces a course may register.
+pub const MAX_FONT_FACES: usize = 40;
+/// Maximum length of a font family name, in characters.
+pub const MAX_FONT_FAMILY_CHARS: usize = 64;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Size {
+    pub w: u32,
+    pub h: u32,
+}
+
+impl Default for Size {
+    fn default() -> Self {
+        Self { w: 1280, h: 720 }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+/// The kept window of an image's source picture, as fractions of the source
+/// (`0..=1`): `x` and `y` are where the window starts, `w` and `h` its size.
+///
+/// Stored on [`ObjectKind::Image`](super::objects::ObjectKind::Image) and omitted from JSON when unset, so existing
+/// courses stay byte-identical. Validation and the drawing code both refuse a
+/// window that is non-finite, empty, outside `0..=1`, or running past the source.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CropRect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+impl CropRect {
+    /// The whole source, which draws exactly like no crop.
+    pub const FULL: Self = Self {
+        x: 0.0,
+        y: 0.0,
+        w: 1.0,
+        h: 1.0,
+    };
+
+    /// Whether this is a positive, finite window inside the source picture.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        let (x, y, w, h) = (self.x, self.y, self.w, self.h);
+        if ![x, y, w, h].iter().all(|v| v.is_finite()) || w <= 0.0 || h <= 0.0 {
+            return false;
+        }
+        x >= 0.0 && y >= 0.0 && x + w <= 1.0 + 1e-6 && y + h <= 1.0 + 1e-6
+    }
+
+    /// Whether this keeps the whole source (within a hair), i.e. draws like no
+    /// crop at all.
+    #[must_use]
+    pub fn is_full(&self) -> bool {
+        self.is_valid()
+            && self.x <= 1e-6
+            && self.y <= 1e-6
+            && self.w >= 1.0 - 1e-6
+            && self.h >= 1.0 - 1e-6
+    }
+
+    /// This crop as a plain rect, so geometry code can share one type.
+    #[must_use]
+    pub fn as_rect(self) -> Rect {
+        Rect {
+            x: self.x,
+            y: self.y,
+            w: self.w,
+            h: self.h,
+        }
+    }
+}
+
+impl From<Rect> for CropRect {
+    fn from(rect: Rect) -> Self {
+        Self {
+            x: rect.x,
+            y: rect.y,
+            w: rect.w,
+            h: rect.h,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlayerSettings {
+    /// Show the bottom player bar (chrome strip). When false, no strip is
+    /// drawn or reserved, the slide fills the frame, and bar-launched panels
+    /// and keyboard Previous/Next are disabled.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub show_bar: bool,
+    /// Show the player's Previous/Next buttons.
+    #[serde(default = "yes")]
+    pub show_nav: bool,
+    /// Show the slide menu (scene/slide outline).
+    #[serde(default = "yes")]
+    pub show_menu: bool,
+    /// Show the seekbar.
+    #[serde(default = "yes")]
+    pub show_seekbar: bool,
+    /// Offer the playback speed control (when the host can change media rate).
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub show_speed: bool,
+    /// Offer the full screen toggle (when the host can go full screen).
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub show_fullscreen: bool,
+    /// A project-relative image shown at the left of the strip, at most 28 px high.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<String>,
+    /// A project-relative image the web player shows behind the Play button
+    /// before the course starts, filling the frame. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<String>,
+    /// How the player arranges the slide, the control strip and the menu.
+    #[serde(default, skip_serializing_if = "PlayerLayout::is_default")]
+    pub layout: PlayerLayout,
+    /// Show the slide title in the strip.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub show_title: bool,
+    /// Show the volume button and slider.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub show_volume: bool,
+    /// Show the captions button.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub show_captions: bool,
+    /// Show the current slide's notes as a transcript tab in the player.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub show_transcript: bool,
+    /// How freely the learner may jump around with the slide menu.
+    #[serde(default, skip_serializing_if = "is_default_nav_mode")]
+    pub navigation: NavMode,
+    /// The course-wide rule for when Next becomes available.
+    #[serde(default, skip_serializing_if = "is_default_next_requirement")]
+    pub next_requires: NextRequirement,
+    /// Whether the learner may move the seekbar.
+    #[serde(default, skip_serializing_if = "is_default_seekbar")]
+    pub seekbar: SeekbarBehaviour,
+}
+
+impl Default for PlayerSettings {
+    fn default() -> Self {
+        Self {
+            show_bar: true,
+            show_nav: true,
+            show_menu: true,
+            show_seekbar: true,
+            show_speed: true,
+            show_fullscreen: true,
+            show_transcript: false,
+            logo: None,
+            cover: None,
+            layout: PlayerLayout::Classic,
+            show_title: true,
+            show_volume: true,
+            show_captions: true,
+            navigation: NavMode::Free,
+            next_requires: NextRequirement::Nothing,
+            seekbar: SeekbarBehaviour::Free,
+        }
+    }
+}
+
+/// How the player arranges the slide, the control strip and the slide menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlayerLayout {
+    /// The slide fills the frame; the menu opens as a drawer over it from the
+    /// strip's menu button.
+    #[default]
+    Classic,
+    /// The menu stays open in a column at the left and the slide fits beside
+    /// it; the strip has no menu button. Narrow frames fall back to `Classic`.
+    Sidebar,
+}
+
+impl PlayerLayout {
+    /// Returns `true` for the default layout (`Classic`).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::Classic
+    }
+}
+
+/// Whether the learner may drag the seekbar to change the slide position.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SeekbarBehaviour {
+    /// The learner may seek at any time.
+    #[default]
+    Free,
+    /// The learner can never seek; the seekbar only shows progress.
+    Locked,
+    /// Seeking unlocks once the slide's base timeline has reached its end.
+    UntilTimelineEnds,
+}
+
+/// How the slide menu lets the learner move around the course.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NavMode {
+    /// Any slide can be opened from the menu.
+    #[default]
+    Free,
+    /// The menu opens only visited slides and the current one.
+    Restricted,
+    /// The menu lists slides but cannot jump.
+    Locked,
+}
+
+/// What must happen before the Next button works.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum NextRequirement {
+    /// Next is always available.
+    #[default]
+    Nothing,
+    /// Next unlocks once the base timeline has reached its end.
+    TimelineEnds,
+    /// Next unlocks while the named true/false variable is true.
+    Variable { name: String },
+}
+
+/// Per-slide player settings. Omitted from JSON when unset.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SlidePlayerOverrides {
+    /// Replaces `player.show_bar` on this slide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_bar: Option<bool>,
+    /// Replaces the course's Next rule on this slide; `None` uses the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_requires: Option<NextRequirement>,
+    /// Replaces `player.show_nav` on this slide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_nav: Option<bool>,
+    /// Replaces `player.show_seekbar` on this slide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_seekbar: Option<bool>,
+    /// Replaces `player.show_menu` on this slide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_menu: Option<bool>,
+}
+
+fn is_false_bool(value: &bool) -> bool {
+    !*value
+}
+
+fn is_default_nav_mode(mode: &NavMode) -> bool {
+    *mode == NavMode::Free
+}
+
+fn is_default_next_requirement(rule: &NextRequirement) -> bool {
+    *rule == NextRequirement::Nothing
+}
+
+fn is_default_seekbar(mode: &SeekbarBehaviour) -> bool {
+    *mode == SeekbarBehaviour::Free
+}
+
+pub(super) fn yes() -> bool {
+    true
+}
+
+pub(super) fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+pub(super) fn is_true(b: &bool) -> bool {
+    *b
+}
+
+pub(super) fn is_zero_u32(value: &u32) -> bool {
+    *value == 0
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuizSettings {
+    /// Pass mark as a percentage of available points.
+    pub passing_percent: u8,
+}
+
+// ---------------------------------------------------------------- variables
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VariableDef {
+    pub name: String,
+    /// Initial value; its JSON type fixes the variable's type for the whole course.
+    pub value: Value,
+}
+
+/// A variable value. JSON `true`/`false`, numbers and strings map directly.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Value {
+    Bool(bool),
+    Number(f64),
+    Text(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ValueKind {
+    Bool,
+    Number,
+    Text,
+}
+
+impl Value {
+    #[must_use]
+    pub fn kind(&self) -> ValueKind {
+        match self {
+            Self::Bool(_) => ValueKind::Bool,
+            Self::Number(_) => ValueKind::Number,
+            Self::Text(_) => ValueKind::Text,
+        }
+    }
+}
+
+// ---------------------------------------------------------------- structure
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scene {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub slides: Vec<Slide>,
+}
+
+/// A named bank of question slides, kept outside play order like masters.
+/// Every slide in a bank must carry a question.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuestionBank {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub slides: Vec<Slide>,
+}
+
+/// A draw from a question bank: at play time the carrying slide is replaced
+/// by `count` questions picked at random from the bank named `bank`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BankDraw {
+    pub bank: String,
+    pub count: u32,
+}
+
+/// A named cue point on a slide or layer timeline, at `at_ms` milliseconds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SlideCue {
+    pub id: String,
+    pub name: String,
+    pub at_ms: u32,
+}
+
+/// Optional metadata record for a group of objects on a slide or layer.
+/// Plain authoring groups omit this record; interactive button groups and
+/// animated groups store their shared settings and animations here.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Group {
+    /// Matches `Object.group` on the group's members on this slide/layer.
+    /// Must be unique across objects, layers, and groups on the slide.
+    pub id: String,
+    /// Display and accessible name (e.g. "Back button"). Omitted when empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// When true, the group behaves as one interactive button at play time.
+    /// Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub interactive: bool,
+    /// Initial runtime state for an interactive group (`"normal"` default, omitted).
+    #[serde(default = "normal_state", skip_serializing_if = "is_normal_state")]
+    pub initial_state: String,
+    /// Optional author-set keyboard focus position. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus_order: Option<u32>,
+    /// Accessible description override. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Optional entrance animation for the whole group. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entrance: Option<Animation>,
+    /// Optional exit animation for the whole group. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit: Option<Animation>,
+    /// Emphasis animations played by the group on the timeline. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub emphasis: Vec<Emphasis>,
+}
+
+impl Group {
+    /// Whether this group carries any entrance, exit, or emphasis animation.
+    #[must_use]
+    pub fn has_animation(&self) -> bool {
+        self.entrance.is_some() || self.exit.is_some() || !self.emphasis.is_empty()
+    }
+
+    /// Whether this group record carries only default, empty metadata and can
+    /// be omitted from `Slide.groups` / `Layer.groups`.
+    #[must_use]
+    pub fn is_plain_empty(&self) -> bool {
+        !self.interactive
+            && !self.has_animation()
+            && self.name.is_empty()
+            && self.focus_order.is_none()
+            && self.description.is_none()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Slide {
+    pub id: String,
+    pub title: String,
+    /// Length of the base timeline in milliseconds.
+    #[serde(default = "default_duration")]
+    pub duration_ms: u32,
+    /// Background colour override for this slide (overrides `theme.background`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<Color>,
+    /// Objects on the base layer, bottom to top.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub objects: Vec<Object>,
+    /// Slide layers, bottom to top.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<Layer>,
+    /// Group records carrying group-level behaviour (such as interactive button groups).
+    /// Omitted when empty so existing courses stay byte-identical.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<Group>,
+    /// Triggers owned by the base layer, in firing order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub triggers: Vec<Trigger>,
+    /// Named cue points on the base timeline.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cue_points: Vec<SlideCue>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<Question>,
+    /// Draw `count` questions at random from a bank. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draw: Option<BankDraw>,
+    /// Optional slide transition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition: Option<Transition>,
+    /// Optional speaker / slide notes.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub notes: String,
+    /// Master this slide draws under. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub master: Option<String>,
+    /// How entering an already-visited slide treats clock and object states.
+    #[serde(default, skip_serializing_if = "is_default_revisit")]
+    pub revisit: RevisitMode,
+    /// Per-slide player overrides. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<SlidePlayerOverrides>,
+    /// Left out of the player's slide menu; the slide still plays in order and can be
+    /// reached by navigation and triggers. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hide_from_menu: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Transition {
+    #[serde(flatten)]
+    pub effect: TransitionEffect,
+    #[serde(default = "d500")]
+    pub duration_ms: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum TransitionEffect {
+    Fade,
+    Push {
+        #[serde(default)]
+        from: Direction,
+    },
+    Cover {
+        #[serde(default)]
+        from: Direction,
+    },
+    /// Fades to black, then up into the new slide (M46 phase 8).
+    FadeBlack,
+    /// The old slide slides away toward the far side, uncovering the new one.
+    Uncover {
+        #[serde(default)]
+        from: Direction,
+    },
+    /// The old slide drifts away and fades while the new one fades in.
+    Reveal {
+        #[serde(default)]
+        from: Direction,
+    },
+    /// A straight edge sweeps the new slide in from `from`.
+    Wipe {
+        #[serde(default)]
+        from: Direction,
+    },
+    /// Opens from the centre line (`out`) or closes from both edges (`in`).
+    Split {
+        #[serde(default)]
+        orientation: Orientation,
+        #[serde(default)]
+        inout: InOut,
+    },
+    /// The new slide grows from the centre while fading in.
+    Zoom,
+    /// The new slide shows through a growing circle, box, diamond or plus.
+    Shape {
+        #[serde(default)]
+        shape: RevealShape,
+        #[serde(default)]
+        inout: InOut,
+    },
+    /// Wedges sweep clockwise from 12 o'clock.
+    Clock {
+        #[serde(default = "one_spoke")]
+        spokes: u8,
+    },
+    /// Cells of the new slide appear in a fixed shuffled order.
+    Dissolve,
+    RandomBars {
+        #[serde(default)]
+        orientation: Orientation,
+    },
+    Blinds {
+        #[serde(default)]
+        orientation: Orientation,
+    },
+    Checker {
+        #[serde(default)]
+        orientation: Orientation,
+    },
+}
+
+fn one_spoke() -> u8 {
+    1
+}
+
+fn default_duration() -> u32 {
+    5000
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Layer {
+    pub id: String,
+    pub name: String,
+    #[serde(default = "default_duration")]
+    pub duration_ms: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub objects: Vec<Object>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub triggers: Vec<Trigger>,
+    /// Showing this layer hides every other visible layer.
+    #[serde(default = "yes")]
+    pub hide_other_layers: bool,
+    /// The base timeline pauses while this layer is visible.
+    #[serde(default)]
+    pub pause_base_timeline: bool,
+    /// Clicks on base-layer objects are ignored while this layer is visible.
+    #[serde(default)]
+    pub prevent_base_clicks: bool,
+    /// Base-layer objects are not drawn, clicked, focused or read while this
+    /// layer is visible. Master items stay.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hide_base_objects: bool,
+    /// Hide this layer when its clock reaches its duration.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hide_when_timeline_ends: bool,
+    /// How the learner's seekbar treats this layer while it is visible.
+    #[serde(default, skip_serializing_if = "is_default_seek")]
+    pub allow_seek: SeekMode,
+    /// How showing this layer again treats its clock and object states.
+    #[serde(default, skip_serializing_if = "is_default_revisit")]
+    pub revisit: RevisitMode,
+    /// Named cue points on this layer's timeline.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cue_points: Vec<SlideCue>,
+    /// Group records carrying group-level behaviour (such as interactive button groups).
+    /// Omitted when empty so existing courses stay byte-identical.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<Group>,
+}
+
+/// How the learner's seekbar treats a visible layer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SeekMode {
+    /// Seek this layer only when it pauses the base timeline.
+    #[default]
+    Auto,
+    /// Always seek this layer.
+    Yes,
+    /// Refuse seeking while this layer is visible.
+    No,
+}
+
+/// How showing a layer or entering a slide again treats saved state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RevisitMode {
+    /// Keep object states and restart the clock at 0.
+    #[default]
+    Auto,
+    /// Reset object states and restart the clock at 0.
+    Reset,
+    /// Keep object states and continue from the saved clock.
+    Resume,
+}
+
+fn is_default_seek(mode: &SeekMode) -> bool {
+    *mode == SeekMode::Auto
+}
+
+fn is_default_revisit(mode: &RevisitMode) -> bool {
+    *mode == RevisitMode::Auto
+}

@@ -1,0 +1,249 @@
+//! Question and quiz item types.
+
+use serde::{Deserialize, Serialize};
+
+use super::objects::{Animation, Timing};
+use super::triggers::Condition;
+use super::types::{Rect, is_false, is_true, yes};
+
+// ---------------------------------------------------------------- questions
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Question {
+    pub kind: QuestionKind,
+    pub prompt: String,
+    pub choices: Vec<Choice>,
+    #[serde(default = "default_points")]
+    pub points: u32,
+    #[serde(default, skip_serializing_if = "is_all_or_nothing")]
+    pub scoring: Scoring,
+    /// Attempts allowed; 0 = unlimited.
+    #[serde(default = "one")]
+    pub attempts: u32,
+    #[serde(default)]
+    pub shuffle: bool,
+    /// A practice (self-check) question: answered and given feedback as usual, but it
+    /// adds nothing to the quiz score and does not hold up quiz completion. Omitted
+    /// when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub practice: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub correct_layer: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incorrect_layer: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub try_again_layer: Option<String>,
+    /// Accepted answers for a fill-in question. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub accepted: Vec<String>,
+    /// Fill-in comparison is case-sensitive when true. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub case_sensitive: bool,
+    /// Left/right pairs for a matching question. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pairs: Vec<MatchPair>,
+    /// Base-layer image the learner clicks. Omitted when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hotspot_image: Option<String>,
+    /// Hotspot regions in slide coordinates. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub regions: Vec<HotspotRegion>,
+    /// How many hotspot markers the learner may place. Omitted when 1.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub markers: u32,
+    /// Drag item → correct target. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drag_items: Vec<DragItem>,
+    /// Object ids that accept drops, including distractors. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drop_targets: Vec<String>,
+    /// Centre a dropped item on its target. Omitted when true.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub snap_to_center: bool,
+    /// Send a wrongly dropped item home immediately. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub return_if_wrong: bool,
+    /// Only one item may occupy a target. Omitted when true.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub one_per_target: bool,
+    /// Drag items take their `drop_correct` / `drop_incorrect` state when the
+    /// question is submitted rather than when dropped. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub drop_states_on_submit: bool,
+    /// Freeform questions grade by this condition. Omitted when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub correct_when: Option<Condition>,
+    /// The part of the slide the prompt and the answer rows are laid out in. Omitted when
+    /// unset: the prompt and rows then use the whole slide width, as before frames existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame: Option<Rect>,
+    /// Id of a base-layer object that shows the prompt in its own style. The player
+    /// then does not draw the prompt, and the answer rows start at the top of `frame`.
+    /// `prompt` still names the question for the LMS and assistive technology.
+    /// Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_object: Option<String>,
+    /// When the answer rows show on the base timeline. Omitted when they show from
+    /// the start of the slide to its end.
+    #[serde(default, skip_serializing_if = "Timing::is_whole")]
+    pub timing: Timing,
+    /// How the answer rows appear, played as one block over `frame`. Omitted when
+    /// they just show.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entrance: Option<Animation>,
+}
+
+fn default_points() -> u32 {
+    10
+}
+fn one() -> u32 {
+    1
+}
+fn is_one(n: &u32) -> bool {
+    *n == 1
+}
+fn is_zero_i32(n: &i32) -> bool {
+    *n == 0
+}
+fn is_all_or_nothing(s: &Scoring) -> bool {
+    *s == Scoring::AllOrNothing
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuestionKind {
+    MultipleChoice,
+    MultipleResponse,
+    /// Two choices, exactly one correct. The editor seeds ids `true` and `false`.
+    TrueFalse,
+    /// The learner types an answer matched against `accepted`.
+    FillIn,
+    /// `choices` are listed in the correct order and shown shuffled.
+    Sequence,
+    /// Each `pairs` left is matched to that pair's right.
+    Matching,
+    /// The learner places markers on a base-layer image.
+    Hotspot,
+    /// The learner drags base-layer objects onto drop targets.
+    DragDrop,
+    /// A scale of labelled choices, pick one. Not graded.
+    Likert,
+    /// One line of free text. Not graded.
+    ShortAnswer,
+    /// Several lines of free text. Not graded.
+    Essay,
+    /// The author's own slide design, graded by `correct_when`.
+    Freeform,
+}
+
+/// How a question awards points.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Scoring {
+    /// All points or none, based on correctness.
+    #[default]
+    AllOrNothing,
+    /// Points are summed per chosen answer.
+    PerAnswer,
+    /// Partial credit proportional to correct answers.
+    Partial,
+}
+
+impl Question {
+    /// Whether this question is a survey question (not graded, no points).
+    #[must_use]
+    pub fn is_survey(&self) -> bool {
+        matches!(
+            self.kind,
+            QuestionKind::Likert | QuestionKind::ShortAnswer | QuestionKind::Essay
+        )
+    }
+
+    /// Whether the question counts toward the quiz score: graded and not practice.
+    #[must_use]
+    pub fn counts_toward_score(&self) -> bool {
+        !self.practice && self.max_points() > 0
+    }
+
+    /// The most points this question can award.
+    #[must_use]
+    pub fn max_points(&self) -> u32 {
+        if self.is_survey() {
+            return 0;
+        }
+        match (self.scoring, self.kind) {
+            (Scoring::PerAnswer, QuestionKind::MultipleResponse) => {
+                let mut total: u32 = 0;
+                for choice in &self.choices {
+                    if choice.points > 0 {
+                        total = total.saturating_add(choice.points as u32);
+                    }
+                }
+                total
+            }
+            (Scoring::PerAnswer, _) => self
+                .choices
+                .iter()
+                .map(|c| c.points)
+                .max()
+                .map_or(0, |p| if p < 0 { 0 } else { p as u32 }),
+            _ => self.points,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Choice {
+    pub id: String,
+    pub text: String,
+    #[serde(default)]
+    pub correct: bool,
+    #[serde(default, skip_serializing_if = "is_zero_i32")]
+    pub points: i32,
+    /// Layer shown when this choice is submitted, in place of the question's
+    /// correct or incorrect layer (feedback by choice). Multiple choice and
+    /// true/false only. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback_layer: Option<String>,
+}
+
+/// One row of a matching question. `id` identifies both the left item and its correct right.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MatchPair {
+    pub id: String,
+    pub left: String,
+    pub right: String,
+}
+
+/// Outline of a hotspot region, in slide coordinates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HotspotShape {
+    Rect,
+    Ellipse,
+}
+
+/// One clickable region of a hotspot question.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HotspotRegion {
+    pub id: String,
+    pub shape: HotspotShape,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    #[serde(default)]
+    pub correct: bool,
+}
+
+/// A drag item and the drop target that grades as correct.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DragItem {
+    pub item: String,
+    pub target: String,
+}
