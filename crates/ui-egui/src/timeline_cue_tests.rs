@@ -262,6 +262,7 @@ fn audio_waveform_is_cached_on_import() {
         .editor
         .import_audio("sine.wav", &wav)
         .expect("import_audio");
+    harness.editor.finish_audio_analysis();
     let cached = harness
         .editor
         .audio_waveforms
@@ -271,4 +272,69 @@ fn audio_waveform_is_cached_on_import() {
         .expect("synthetic WAV should decode to peaks");
     assert!(!cached.is_empty() && cached.len() <= coursecraft_playback::MAX_WAVEFORM_PEAKS);
     assert!(cached.iter().all(|p| (0.0..=1.0).contains(p)));
+}
+
+#[test]
+fn waveform_is_requested_once_and_filled_later() {
+    let mut harness = TestHarness::new(hello());
+    let sample_rate: u32 = 8_000;
+    let num_samples = sample_rate / 2;
+    let data_bytes = num_samples * 2;
+    let mut wav = Vec::new();
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data_bytes).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes());
+    wav.extend_from_slice(&sample_rate.to_le_bytes());
+    wav.extend_from_slice(&(sample_rate * 2).to_le_bytes());
+    wav.extend_from_slice(&2u16.to_le_bytes());
+    wav.extend_from_slice(&16u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data_bytes.to_le_bytes());
+    for i in 0..num_samples {
+        let phase = std::f64::consts::TAU * 220.0 * f64::from(i) / f64::from(sample_rate);
+        let s = (phase.sin() * 20_000.0) as i16;
+        wav.extend_from_slice(&s.to_le_bytes());
+    }
+
+    let src = harness
+        .editor
+        .import_audio("tone.wav", &wav)
+        .expect("import_audio");
+    // The import starts one decode off the UI thread and does not wait for it.
+    assert_eq!(harness.editor.audio_analysis_jobs.len(), 1);
+    // Asking again while it runs never starts a second job for the same src.
+    let _ = harness.editor.ensure_audio_waveform(&src);
+    let _ = harness.editor.ensure_audio_waveform(&src);
+    assert!(harness.editor.audio_analysis_jobs.len() <= 1);
+
+    // Frames poll the job; the result fills the caches when it arrives.
+    for _ in 0..500 {
+        if harness.editor.audio_analysis_jobs.is_empty() {
+            break;
+        }
+        harness.idle_frame();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(
+        harness.editor.audio_analysis_jobs.is_empty(),
+        "decode finished"
+    );
+    let peaks = harness
+        .editor
+        .audio_waveforms
+        .get(&src)
+        .and_then(|p| p.as_ref())
+        .expect("peaks filled after the job finished");
+    assert!(!peaks.is_empty());
+    let duration = harness.editor.audio_durations.get(&src).copied().flatten();
+    assert!(
+        duration.is_some_and(|ms| (400..=600).contains(&ms)),
+        "{duration:?}"
+    );
+    // Cached now: no new job.
+    assert!(harness.editor.ensure_audio_waveform(&src).is_some());
+    assert!(harness.editor.audio_analysis_jobs.is_empty());
 }
