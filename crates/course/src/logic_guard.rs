@@ -339,7 +339,7 @@ fn is_modal_layer_escapable(
     layer: &Layer,
     layer_map: &HashMap<&str, &Layer>,
 ) -> bool {
-    if layer.hide_when_timeline_ends {
+    if layer.hide_when_timeline_ends && layer.duration_ms > 0 {
         return true;
     }
     if layer
@@ -361,9 +361,19 @@ fn is_modal_layer_escapable(
 
 fn event_reachable_while_modal(event: &Event, layer: &Layer) -> bool {
     match event {
+        Event::TimelineEnds { layer: target } => match target.as_deref() {
+            None => !layer.pause_base_timeline,
+            Some(id) if id == layer.id => layer.duration_ms > 0,
+            Some(_) => true,
+        },
+        Event::TimelineReaches {
+            layer: target, cue, ..
+        } => match target.as_deref() {
+            None => !layer.pause_base_timeline,
+            Some(id) if id == layer.id => layer.duration_ms > 0 || cue.is_some(),
+            Some(_) => true,
+        },
         Event::KeyPressed { .. }
-        | Event::TimelineEnds { .. }
-        | Event::TimelineReaches { .. }
         | Event::TimerEnds { .. }
         | Event::MediaEnds { .. }
         | Event::VariableChanges { .. }
@@ -560,6 +570,20 @@ fn check_slide_unchanged_var_reads(
             }
         }
     }
+    if let Some(cond) = slide
+        .question
+        .as_ref()
+        .and_then(|q| q.correct_when.as_ref())
+    {
+        check_condition_unchanged_vars(
+            cond,
+            &format!("{prefix}/question/correct_when"),
+            user_vars,
+            modified,
+            has_js,
+            issues,
+        );
+    }
 }
 
 fn check_condition_unchanged_vars(
@@ -715,6 +739,10 @@ fn parse_path_target<'a>(course: &'a Course, path: &str) -> Option<PathTarget<'a
     }
 }
 
+fn ordered_pair<'a>(a: &'a str, b: &'a str) -> (&'a str, &'a str) {
+    if a <= b { (a, b) } else { (b, a) }
+}
+
 #[derive(Clone, Copy)]
 struct EventKey<'a>(&'a Event);
 
@@ -731,6 +759,14 @@ impl PartialEq for EventKey<'_> {
                     object: o2,
                 },
             ) => k1.eq_ignore_ascii_case(k2) && o1 == o2,
+            (
+                Event::ObjectsIntersect { a: a1, b: b1 },
+                Event::ObjectsIntersect { a: a2, b: b2 },
+            )
+            | (
+                Event::ObjectsStopIntersecting { a: a1, b: b1 },
+                Event::ObjectsStopIntersecting { a: a2, b: b2 },
+            ) => ordered_pair(a1, b1) == ordered_pair(a2, b2),
             _ => self.0 == other.0,
         }
     }
@@ -774,8 +810,9 @@ impl Hash for EventKey<'_> {
                 target.hash(state);
             }
             Event::ObjectsIntersect { a, b } | Event::ObjectsStopIntersecting { a, b } => {
-                a.hash(state);
-                b.hash(state);
+                let (first, second) = ordered_pair(a, b);
+                first.hash(state);
+                second.hash(state);
             }
             Event::Submit => {}
             Event::AnimationCompletes { object, path } => {

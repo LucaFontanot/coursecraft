@@ -745,3 +745,171 @@ fn m53_b41_marker_path_and_state_slide_links_counted_in_map_and_guard() {
         "modal layers with Marker/Path/State slide links must be escapable: {warns:?}"
     );
 }
+
+#[test]
+fn m54_i10_modal_layer_with_zero_duration_is_flagged_as_trap() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "show_layer", "layer": "modal" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        {
+            "id": "modal",
+            "name": "Modal",
+            "prevent_base_clicks": true,
+            "hide_when_timeline_ends": true,
+            "duration_ms": 0
+        }
+    ]);
+    let trapped = parse_course(val.clone());
+    let warns = warnings(&trapped);
+    assert!(
+        warns
+            .iter()
+            .any(|i| i.path == "/scenes/0/slides/0/layers/0" && i.message.contains("blocks clicks")),
+        "0 ms modal layer with hide_when_timeline_ends must warn as trap: {warns:?}"
+    );
+
+    val["scenes"][0]["slides"][0]["layers"][0]["duration_ms"] = serde_json::json!(3000);
+    let escapable = parse_course(val);
+    let warns = warnings(&escapable);
+    assert!(
+        !warns.iter().any(|i| i.message.contains("blocks clicks")),
+        "non-zero duration modal layer with hide_when_timeline_ends should not warn: {warns:?}"
+    );
+}
+
+#[test]
+fn m54_i10_modal_layer_pausing_base_timeline_ignores_base_timeline_escape() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "show_layer", "layer": "modal" }
+        },
+        {
+            "when": { "event": "timeline_ends" },
+            "action": { "action": "hide_layer", "layer": "modal" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["layers"] = serde_json::json!([
+        {
+            "id": "modal",
+            "name": "Modal",
+            "prevent_base_clicks": true,
+            "pause_base_timeline": true
+        }
+    ]);
+    let trapped = parse_course(val.clone());
+    let warns = warnings(&trapped);
+    assert!(
+        warns
+            .iter()
+            .any(|i| i.path == "/scenes/0/slides/0/layers/0" && i.message.contains("blocks clicks")),
+        "modal layer pausing base timeline must not treat base TimelineEnds as escape: {warns:?}"
+    );
+
+    val["scenes"][0]["slides"][0]["layers"][0]["pause_base_timeline"] = serde_json::json!(false);
+    let escapable = parse_course(val);
+    let warns = warnings(&escapable);
+    assert!(
+        !warns.iter().any(|i| i.message.contains("blocks clicks")),
+        "modal layer not pausing base timeline should allow base TimelineEnds escape: {warns:?}"
+    );
+}
+
+#[test]
+fn m54_i10_question_correct_when_reads_are_checked() {
+    let mut val = two_slide_base(serde_json::json!([]));
+    val["variables"] = serde_json::json!([
+        { "name": "Picked", "value": false }
+    ]);
+    val["scenes"][0]["slides"][0]["question"] = serde_json::json!({
+        "kind": "freeform",
+        "prompt": "Pick the right state",
+        "choices": [],
+        "correct_when": {
+            "compare": { "variable": "Picked", "op": "eq", "value": true }
+        }
+    });
+    let unread = parse_course(val.clone());
+    let warns = warnings(&unread);
+    assert!(
+        warns
+            .iter()
+            .any(|i| i.path == "/scenes/0/slides/0/question/correct_when"
+                && i.message.contains("Picked")),
+        "expected unchanged-variable warning on question/correct_when: {warns:?}"
+    );
+
+    val["scenes"][0]["slides"][0]["triggers"] = serde_json::json!([
+        {
+            "when": { "event": "click", "object": "btn1" },
+            "action": { "action": "set_variable", "variable": "Picked", "value": true }
+        }
+    ]);
+    let written = parse_course(val);
+    let warns = warnings(&written);
+    assert!(
+        !warns
+            .iter()
+            .any(|i| i.path.contains("question/correct_when")),
+        "writer should clear unchanged-variable warning on question/correct_when: {warns:?}"
+    );
+}
+
+#[test]
+fn m54_i10_symmetric_objects_intersect_triggers_detected_as_duplicate() {
+    let mut val = two_slide_base(serde_json::json!([
+        {
+            "when": { "event": "objects_intersect", "a": "box1", "b": "box2" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        },
+        {
+            "when": { "event": "objects_intersect", "a": "box2", "b": "box1" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        }
+    ]));
+    val["scenes"][0]["slides"][0]["objects"] = serde_json::json!([
+        {
+            "id": "box1",
+            "kind": { "type": "text", "text": "Box 1" },
+            "frame": { "x": 10, "y": 10, "w": 50, "h": 50 }
+        },
+        {
+            "id": "box2",
+            "kind": { "type": "text", "text": "Box 2" },
+            "frame": { "x": 100, "y": 10, "w": 50, "h": 50 }
+        }
+    ]);
+    let intersect_course = parse_course(val.clone());
+    let warns = warnings(&intersect_course);
+    assert!(
+        warns
+            .iter()
+            .any(|i| i.path == "/scenes/0/slides/0/triggers/1"
+                && i.message.contains("earlier trigger on the same event")),
+        "symmetric ObjectsIntersect triggers must match EventKey: {warns:?}"
+    );
+
+    val["scenes"][0]["slides"][0]["triggers"] = serde_json::json!([
+        {
+            "when": { "event": "objects_stop_intersecting", "a": "box1", "b": "box2" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        },
+        {
+            "when": { "event": "objects_stop_intersecting", "a": "box2", "b": "box1" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        }
+    ]);
+    let stop_course = parse_course(val);
+    let warns = warnings(&stop_course);
+    assert!(
+        warns
+            .iter()
+            .any(|i| i.path == "/scenes/0/slides/0/triggers/1"
+                && i.message.contains("earlier trigger on the same event")),
+        "symmetric ObjectsStopIntersecting triggers must match EventKey: {warns:?}"
+    );
+}
