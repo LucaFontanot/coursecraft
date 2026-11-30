@@ -363,7 +363,9 @@ fn canvas_object_context_menu_clamps_inside_screen_near_bottom_right() {
     h.layout_report(2);
 
     let central = h.central_panel_rect();
-    let click_pos = pos2(central.max.x - 20.0, central.max.y - 20.0);
+    // Just left of the floating zoom HUD, which owns the canvas's corner.
+    let hud = h.editor.ui.last_zoom_hud_rect.expect("zoom hud rect");
+    let click_pos = pos2(hud.min.x - 12.0, central.max.y - 20.0);
     h.right_click_at(click_pos);
     h.idle_frame();
     h.idle_frame();

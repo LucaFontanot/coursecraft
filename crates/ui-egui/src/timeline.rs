@@ -296,6 +296,12 @@ pub struct TimelineState {
     /// Group eye and lock buttons laid out last frame, keyed by group id.
     pub group_eye_rects: HashMap<String, Rect>,
     pub group_lock_rects: HashMap<String, Rect>,
+    /// Active drag of an entrance or exit animation's length on a bar.
+    pub anim_drag: Option<crate::timeline_bars::AnimDurationDrag>,
+    /// Active drag of the horizontal scrollbar's thumb.
+    pub hscroll_drag: Option<crate::timeline_bars::HScrollDrag>,
+    /// The horizontal scrollbar's thumb as laid out last frame (for tests).
+    pub hscroll_thumb_rect: Option<Rect>,
 }
 
 impl Default for TimelineState {
@@ -340,6 +346,9 @@ impl Default for TimelineState {
             group_toggle_rects: HashMap::new(),
             group_eye_rects: HashMap::new(),
             group_lock_rects: HashMap::new(),
+            anim_drag: None,
+            hscroll_drag: None,
+            hscroll_thumb_rect: None,
         }
     }
 }
@@ -1153,7 +1162,21 @@ fn draw_bar_or_preview(
             &ms_to_x,
         );
 
-        if let Some((peaks, file_dur_ms, trim)) = audio_waveform_for_object(editor, oid)
+        let waveform = audio_waveform_for_object(editor, oid);
+        if let Some((obj, _)) = editor
+            .session
+            .course
+            .slide(&editor.selection.slide)
+            .and_then(|s| s.object(oid))
+        {
+            // An audio bar shows its waveform; the icon alone keeps it readable.
+            let show_text = waveform
+                .as_ref()
+                .is_none_or(|(peaks, _, _)| peaks.is_empty());
+            crate::timeline_bars::paint_bar_label(painter, obj, bar_rect, is_selected, show_text);
+        }
+
+        if let Some((peaks, file_dur_ms, trim)) = waveform
             && !peaks.is_empty()
             && bar_rect.width() >= 4.0
         {
@@ -1212,6 +1235,16 @@ fn draw_bar_or_preview(
                 );
             }
         }
+        crate::timeline_bars::paint_anim_handles(
+            editor,
+            painter,
+            oid,
+            timing,
+            duration_ms,
+            bar_rect,
+            is_selected,
+            &ms_to_x,
+        );
     }
 }
 
@@ -1236,10 +1269,11 @@ fn paint_animation_marks(
     };
     let start = timing.start_ms;
     let end = timing.end_ms.unwrap_or(duration_ms);
+    let (entrance, exit) = crate::timeline_bars::effective_animations(editor, oid, obj);
     paint_anim_strips(
         painter,
-        obj.entrance.as_ref(),
-        obj.exit.as_ref(),
+        entrance.as_ref(),
+        exit.as_ref(),
         &obj.emphasis,
         start,
         end,
@@ -2076,6 +2110,8 @@ fn render_object_rows(
             && editor.ui.timeline.active_row_drag.is_none()
             && editor.ui.timeline.cue_drag.is_none()
             && editor.ui.timeline.group_drag.is_none()
+            && editor.ui.timeline.anim_drag.is_none()
+            && editor.ui.timeline.hscroll_drag.is_none()
             && let Some(pos) = pointer_pos
             && !on_cue
             && !on_icons
@@ -2088,7 +2124,23 @@ fn render_object_rows(
             };
             let in_track =
                 (visible_track.min.x - left_reach..=visible_track.max.x + 3.0).contains(&pos.x);
-            if in_track && left_h_rect.contains(pos) {
+            if in_track
+                && crate::timeline_bars::press_anim_handle(
+                    editor,
+                    ui,
+                    oid,
+                    timing,
+                    duration_ms,
+                    bar_rect,
+                    pos,
+                    primary_pressed,
+                    &ms_to_x,
+                )
+            {
+                if primary_pressed {
+                    select_timeline_row(editor, objects, oid, modifiers);
+                }
+            } else if in_track && left_h_rect.contains(pos) {
                 ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
                 if primary_pressed {
                     select_timeline_row(editor, objects, oid, modifiers);
@@ -3001,7 +3053,11 @@ const TIMELINE_MAX_ZOOM: f32 = 20.0;
 fn zoom_and_scroll_track(editor: &mut Editor, ui: &Ui, area: Rect, track: Rect) {
     let state = &mut editor.ui.timeline;
     let width = track.width();
-    if ui.rect_contains_pointer(area) && state.active_drag.is_none() && state.group_drag.is_none() {
+    if ui.rect_contains_pointer(area)
+        && state.active_drag.is_none()
+        && state.group_drag.is_none()
+        && state.anim_drag.is_none()
+    {
         let (delta, scroll, pointer) = ui.input(|i| {
             (
                 i.zoom_delta(),
@@ -3705,7 +3761,7 @@ pub(crate) fn show_timeline_content(
     let duration_ms = owner_duration.max(100);
     let total_area = ui.available_rect_before_wrap();
     if total_area.width() <= TRACK_HEADER_WIDTH + 50.0
-        || total_area.height() <= TIME_RULER_HEIGHT
+        || total_area.height() <= TIME_RULER_HEIGHT + crate::timeline_bars::TIMELINE_HSCROLL_HEIGHT
         || !total_area.is_finite()
     {
         return;
@@ -3721,6 +3777,13 @@ pub(crate) fn show_timeline_content(
     );
     let visible_track = track_rect;
     zoom_and_scroll_track(editor, ui, total_area, visible_track);
+    // The horizontal scrollbar runs under the track, below the rows.
+    let hscroll_top = total_area.max.y - crate::timeline_bars::TIMELINE_HSCROLL_HEIGHT;
+    let hscroll_rect = Rect::from_min_max(
+        pos2(visible_track.min.x, hscroll_top),
+        pos2(visible_track.max.x, total_area.max.y),
+    );
+    crate::timeline_bars::horizontal_scrollbar(editor, ui, hscroll_rect);
     let zoom = editor.ui.timeline.zoom;
     let scroll_x = editor.ui.timeline.scroll_x;
     let track_width = visible_track.width() * zoom;
@@ -3809,7 +3872,7 @@ pub(crate) fn show_timeline_content(
     painter.line_segment(
         [
             pos2(playhead_x, ruler_rect.min.y),
-            pos2(playhead_x, total_area.max.y),
+            pos2(playhead_x, hscroll_top),
         ],
         Stroke::new(1.5, accent),
     );
@@ -3823,20 +3886,6 @@ pub(crate) fn show_timeline_content(
         Stroke::NONE,
     ));
 
-    if zoom > 1.0 {
-        // A thin thumb shows which part of the timeline is on screen.
-        let p = coursecraft_render::palette(ui.ctx());
-        let width = visible_track.width();
-        let thumb = Rect::from_min_size(
-            pos2(
-                visible_track.min.x + scroll_x / zoom,
-                ruler_rect.max.y - 3.0,
-            ),
-            vec2(width / zoom, 3.0),
-        );
-        painter.rect_filled(thumb, CornerRadius::same(1), p.text_tertiary);
-    }
-
     let drag_ctx = ActiveDragContext {
         duration_ms,
         track_x: track_rect.min.x,
@@ -3845,11 +3894,22 @@ pub(crate) fn show_timeline_content(
         slide_id: &slide_id,
     };
     handle_active_drag(editor, ui, &drag_ctx, actions);
+    crate::timeline_bars::handle_anim_drag(
+        editor,
+        ui,
+        duration_ms,
+        track_width,
+        &slide_id,
+        actions,
+    );
 
     show_cue_rename_window(editor, ui, actions);
     show_slide_cue_rename_window(editor, ui, actions);
 
-    let row_area = Rect::from_min_max(pos2(total_area.min.x, ruler_rect.max.y), total_area.max);
+    let row_area = Rect::from_min_max(
+        pos2(total_area.min.x, ruler_rect.max.y),
+        pos2(total_area.max.x, hscroll_top),
+    );
     if row_area.height() > 0.0 {
         // The ruler is only painted, so step past it or the top row hides beneath it.
         ui.allocate_space(vec2(row_area.width(), row_area.min.y - total_area.min.y));
@@ -3857,6 +3917,7 @@ pub(crate) fn show_timeline_content(
             configure_timeline_scroll_style(&mut ui.spacing_mut().scroll);
             egui::ScrollArea::vertical()
                 .id_salt("timeline_object_rows_scroll")
+                .max_height(row_area.height())
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     let origin = ui.available_rect_before_wrap();

@@ -34,7 +34,9 @@ fn course_with_run_font(font: &str, text: &str) -> Course {
     Course::from_json(&json.to_string()).expect("valid course")
 }
 
-fn find_text_width(shapes: &[ClippedShape], needle: &str) -> Option<f32> {
+/// Width of `needle` drawn on the canvas: shapes clipped to the timeline panel
+/// (below `canvas_bottom`, where bars preview their text) are skipped.
+fn find_text_width(shapes: &[ClippedShape], needle: &str, canvas_bottom: f32) -> Option<f32> {
     fn walk(shape: &Shape, needle: &str) -> Option<f32> {
         match shape {
             Shape::Text(t) if t.galley.text() == needle => Some(t.galley.size().x),
@@ -42,7 +44,10 @@ fn find_text_width(shapes: &[ClippedShape], needle: &str) -> Option<f32> {
             _ => None,
         }
     }
-    shapes.iter().find_map(|cs| walk(&cs.shape, needle))
+    shapes
+        .iter()
+        .filter(|cs| cs.clip_rect.min.y < canvas_bottom)
+        .find_map(|cs| walk(&cs.shape, needle))
 }
 
 #[test]
@@ -68,13 +73,15 @@ fn installed_system_font_renders_with_different_glyph_widths_than_inter() {
     let mut inter_harness = TestHarness::new(course_with_run_font("Inter", phrase));
     let _ = inter_harness.frame(vec![]);
     let inter_shapes = inter_harness.frame_shapes(vec![]);
-    let inter_width = find_text_width(&inter_shapes, phrase).expect("Inter text width");
+    let inter_width = find_text_width(&inter_shapes, phrase, inter_harness.bottom_panel_top())
+        .expect("Inter text width");
 
     let mut sys_harness = TestHarness::new(course_with_run_font("DM Serif Display", phrase));
     sys_harness.editor.set_system_font_provider(Some(provider));
     let _ = sys_harness.frame(vec![]);
     let sys_shapes = sys_harness.frame_shapes(vec![]);
-    let sys_width = find_text_width(&sys_shapes, phrase).expect("DM Serif Display text width");
+    let sys_width = find_text_width(&sys_shapes, phrase, sys_harness.bottom_panel_top())
+        .expect("DM Serif Display text width");
 
     assert!(
         (inter_width - sys_width).abs() > 1.0,

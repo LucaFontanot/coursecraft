@@ -66,7 +66,9 @@ CourseCraft has Timeline (`timeline.rs`), States (`states.rs`, M29) and Notes. P
 | Tabs Timeline, States, Notes; collapse to a one-line bar; undock | 🟡 (docked: Timeline, States, Triggers, Variables, Question and Notes undock as dock panels, and Slide Layers is one beside them; collapse to come) |
 | Eye and lock columns | ✅ (`object.hide_in_editor`, `object.lock`) |
 | Double-click a row to rename | ✅ |
-| Bars with entrance/exit wedges; drag start, end, ends | ✅ |
+| Bars with entrance/exit wedges; drag start, end, ends | ✅ (a selected bar's entrance and exit lengths drag from handles on their strips) |
+| Bars show the object's kind icon and text preview | ✅ |
+| Horizontal scrollbar under the track | ✅ |
 | Expand ▸ for paragraph build steps | ⛔ (needs Sequence By Paragraph) |
 | Cue points: **C** while playing, snap, Create Cue Point at Playhead | ✅ (`slide.add_cue`) verify the C key |
 | Footer: Play, Stop, zoom, duration | ✅ |
