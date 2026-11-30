@@ -1266,13 +1266,19 @@ dependencies = [
 name = "coursecraft-publish"
 version = "0.8.1"
 dependencies = [
+ "coursecraft-codecs",
  "coursecraft-course",
  "coursecraft-format",
  "coursecraft-media",
  "coursecraft-scorm",
  "coursecraft-strict-lms",
+ "coursecraft-video",
  "coursecraft-xapi",
+ "craft-audio",
+ "craft-image-codecs",
+ "log",
  "serde_json",
+ "sha2",
  "thiserror 2.0.21",
  "zip",
 ]

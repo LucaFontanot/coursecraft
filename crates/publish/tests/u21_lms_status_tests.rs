@@ -26,6 +26,9 @@ fn published_scorm12_package_preserves_lms_status_in_course_json() {
         course_json: &course_json,
         player_files: &player_files,
         media: &|_| None,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package_standard(&input, PackageStandard::Scorm(Standard::Scorm12))

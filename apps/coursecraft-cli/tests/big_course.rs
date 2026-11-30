@@ -399,6 +399,9 @@ fn big_course_speed() -> Result<(), String> {
             course_json: &course_json,
             player_files: &player,
             media: &resolve,
+            transcoder: None,
+            progress: None,
+            cancel: None,
         };
         let files = build_package_standard_with_folders(&input, standard, &|_| None)
             .map_err(|e| e.to_string())?;

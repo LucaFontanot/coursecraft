@@ -1540,6 +1540,9 @@ fn run_publish(
         course_json: &published_course_text,
         player_files: &player_files,
         media: &media_resolver,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package_standard_with_folders(&pkg_input, standard, &web_folders)

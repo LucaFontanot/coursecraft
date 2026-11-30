@@ -12,12 +12,20 @@ coursecraft-format.workspace = true
 coursecraft-scorm.workspace = true
 coursecraft-xapi.workspace = true
 coursecraft-media.workspace = true
+coursecraft-codecs.workspace = true
+craft-audio.workspace = true
+craft-image-codecs.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 zip.workspace = true
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+coursecraft-video.workspace = true
+log.workspace = true
+sha2.workspace = true
+
 [dev-dependencies]
 coursecraft-strict-lms.workspace = true
-serde_json.workspace = true
 
 [lints]
 workspace = true

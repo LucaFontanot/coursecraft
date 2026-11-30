@@ -507,6 +507,9 @@ fn build_publish(
         course_json: &json,
         player_files: player,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package_standard_with_folders(&input, PackageStandard::from(standard), &web)
         .map_err(|e| format!("publish error: {e}"))?;

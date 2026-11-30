@@ -96,6 +96,9 @@ pub(crate) fn package_files_from(
         course_json: &course_json,
         player_files: player,
         media: &resolve,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     build_package_standard_with_folders(&input, standard, &folder).map_err(readable_error)
 }
