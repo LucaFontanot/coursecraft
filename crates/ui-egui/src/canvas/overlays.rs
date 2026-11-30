@@ -1,0 +1,1379 @@
+//! Canvas gizmos, overlays, guides, and bars.
+
+use super::drag_handles::{
+    CROP_HANDLE_HIT_PX, CROP_HANDLE_SIZE_PX, DragOp, ResizeHandle, compute_drag_frame,
+    crop_local_screen, crop_screen_rect, crop_xform, finite_rect,
+};
+use super::hit_test::{
+    HANDLE_HIT_PX, cursor_for_angle, get_handle_centers, handle_cursor, handle_on_line, is_locked,
+    rotate_handle_center, rotate_point_2d, rotated_handle_centers, selected_state_extra_geometry,
+    selection_handle_avoid_zones,
+};
+use super::path_edit::{connector_site_target, connector_sites, connector_snap};
+use crate::{DrawTool, Editor, PlacementTool, tl};
+use coursecraft_course::{ConnectorStyle, HotspotShape, ObjectKind, PathStyle};
+use coursecraft_render::{DrawItem, Hit, SlideTransform};
+use egui::{
+    Align2, Color32, CornerRadius, CursorIcon, FontId, Id, Painter, Pos2, Rect, RichText, Stroke,
+    StrokeKind, Ui, pos2, vec2,
+};
+
+pub(super) fn draw_snap_guides(
+    editor: &Editor,
+    painter: &Painter,
+    t: &SlideTransform,
+    items: &[DrawItem],
+    ui: &Ui,
+) {
+    if editor.ui.snap_guides.is_empty() && editor.ui.spacing_guides.is_empty() {
+        return;
+    }
+    let p = coursecraft_render::palette(ui.ctx());
+    let stroke = Stroke::new(1.0, p.accent);
+    for guide in &editor.ui.snap_guides {
+        if guide.vertical {
+            let start = t.to_screen_pos(pos2(guide.at, guide.start));
+            let end = t.to_screen_pos(pos2(guide.at, guide.end));
+            painter.line_segment([start, end], stroke);
+        } else {
+            let start = t.to_screen_pos(pos2(guide.start, guide.at));
+            let end = t.to_screen_pos(pos2(guide.end, guide.at));
+            painter.line_segment([start, end], stroke);
+        }
+    }
+    draw_spacing_guides(editor, painter, t, items, p.accent);
+}
+
+fn draw_spacing_guides(
+    editor: &Editor,
+    painter: &Painter,
+    t: &SlideTransform,
+    items: &[DrawItem],
+    accent: Color32,
+) {
+    if editor.ui.spacing_guides.is_empty() {
+        return;
+    }
+    let stroke = Stroke::new(1.0, accent);
+    let tick = 4.0;
+    let (moving_screen, handle_zones) = selection_handle_avoid_zones(editor, t, items);
+
+    for guide in &editor.ui.spacing_guides {
+        let (start, end) = if guide.vertical {
+            let s = t.to_screen_pos(pos2(guide.across, guide.from));
+            let e = t.to_screen_pos(pos2(guide.across, guide.to));
+            painter.line_segment([s, e], stroke);
+            painter.line_segment([pos2(s.x - tick, s.y), pos2(s.x + tick, s.y)], stroke);
+            painter.line_segment([pos2(e.x - tick, e.y), pos2(e.x + tick, e.y)], stroke);
+            (s, e)
+        } else {
+            let s = t.to_screen_pos(pos2(guide.from, guide.across));
+            let e = t.to_screen_pos(pos2(guide.to, guide.across));
+            painter.line_segment([s, e], stroke);
+            painter.line_segment([pos2(s.x, s.y - tick), pos2(s.x, s.y + tick)], stroke);
+            painter.line_segment([pos2(e.x, e.y - tick), pos2(e.x, e.y + tick)], stroke);
+            (s, e)
+        };
+
+        let gap_px = (guide.to - guide.from).abs().round() as i32;
+        let galley = painter.layout_no_wrap(gap_px.to_string(), FontId::proportional(10.0), accent);
+        let size = galley.size();
+        let mid = pos2((start.x + end.x) * 0.5, (start.y + end.y) * 0.5);
+
+        let mut candidates = if guide.vertical {
+            vec![
+                pos2(mid.x + 5.0, mid.y - size.y * 0.5),
+                pos2(mid.x - 5.0 - size.x, mid.y - size.y * 0.5),
+            ]
+        } else {
+            vec![
+                pos2(mid.x - size.x * 0.5, mid.y - 4.0 - size.y),
+                pos2(mid.x - size.x * 0.5, mid.y + 4.0),
+            ]
+        };
+        if let Some(rect) = moving_screen {
+            if guide.vertical {
+                candidates.push(pos2(rect.right() + 10.0, mid.y - size.y * 0.5));
+                candidates.push(pos2(rect.left() - 10.0 - size.x, mid.y - size.y * 0.5));
+            } else {
+                candidates.push(pos2(mid.x - size.x * 0.5, rect.bottom() + 10.0));
+                candidates.push(pos2(mid.x - size.x * 0.5, rect.top() - 28.0 - size.y));
+            }
+        }
+
+        let label_pos = candidates
+            .iter()
+            .copied()
+            .find(|&pos| {
+                let label_rect = Rect::from_min_size(pos, size);
+                !handle_zones.iter().any(|zone| zone.intersects(label_rect))
+            })
+            .or_else(|| candidates.last().copied())
+            .unwrap_or(mid);
+
+        painter.galley(label_pos, galley, accent);
+    }
+}
+
+pub(super) fn show_layer_bar(editor: &mut Editor, ui: &mut Ui) {
+    // A master has no layers, so there is nothing to switch between or add.
+    if editor.ui.master_view {
+        return;
+    }
+    let p = coursecraft_render::palette(ui.ctx());
+    let frame_resp = egui::Frame::NONE
+        .fill(p.canvas)
+        .inner_margin(egui::Margin::symmetric(
+            coursecraft_render::PANEL_MARGIN as i8,
+            4,
+        ))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal_wrapped(|pills_ui| {
+                pills_ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+
+                let is_base = editor.selection.layer.is_none();
+                let base_text = coursecraft_render::small(tl!("Base")).color(if is_base {
+                    p.accent_text
+                } else {
+                    p.text_secondary
+                });
+                let base_btn = egui::Button::new(base_text)
+                    .fill(if is_base {
+                        p.accent_subtle
+                    } else {
+                        Color32::TRANSPARENT
+                    })
+                    .corner_radius(12)
+                    .min_size(vec2(0.0, 24.0));
+
+                if pills_ui.add(base_btn).clicked() {
+                    editor.selection.layer = None;
+                    editor.selection.repair(&editor.session.course);
+                }
+
+                if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
+                    for layer in &slide.layers {
+                        let is_sel = editor.selection.layer.as_deref() == Some(&layer.id);
+                        let layer_text = coursecraft_render::small(&layer.name).color(if is_sel {
+                            p.accent_text
+                        } else {
+                            p.text_secondary
+                        });
+                        let layer_btn = egui::Button::new(layer_text)
+                            .fill(if is_sel {
+                                p.accent_subtle
+                            } else {
+                                Color32::TRANSPARENT
+                            })
+                            .corner_radius(12)
+                            .min_size(vec2(0.0, 24.0));
+
+                        if pills_ui.add(layer_btn).clicked() {
+                            editor.selection.layer = Some(layer.id.clone());
+                            editor.selection.repair(&editor.session.course);
+                        }
+                    }
+                }
+
+                let plus_btn = egui::Button::new(
+                    coursecraft_render::icon(
+                        coursecraft_render::Icon::Plus,
+                        coursecraft_render::ICON_SM,
+                    )
+                    .color(p.accent_text),
+                )
+                .fill(Color32::TRANSPARENT)
+                .corner_radius(12)
+                .min_size(vec2(24.0, 24.0));
+
+                let plus_resp = pills_ui.add(plus_btn).on_hover_text(tl!("Add layer"));
+                plus_resp.widget_info(|| {
+                    let mut info = egui::WidgetInfo::new(egui::Role::Button);
+                    info.label = Some(tl!("Add layer").to_owned());
+                    info
+                });
+                if plus_resp.clicked() {
+                    editor.run(
+                        "layer.add",
+                        serde_json::json!({ "slide": editor.selection.slide }),
+                    );
+                }
+
+                if !is_base {
+                    pills_ui.add_space(8.0);
+                    pills_ui.add(
+                        egui::Label::new(
+                            coursecraft_render::small(tl!("Base slide")).color(p.text_secondary),
+                        )
+                        .wrap_mode(egui::TextWrapMode::Extend),
+                    );
+                    let current = editor.session.course.editor.base_slide_view;
+                    for (mode, label, api_val) in [
+                        (coursecraft_course::BaseSlideView::Show, tl!("Show"), "show"),
+                        (coursecraft_course::BaseSlideView::Dim, tl!("Dim"), "dim"),
+                        (coursecraft_course::BaseSlideView::Hide, tl!("Hide"), "hide"),
+                    ] {
+                        let active = current == mode;
+                        let text = coursecraft_render::small(label).color(if active {
+                            p.accent_text
+                        } else {
+                            p.text_secondary
+                        });
+                        let btn = egui::Button::new(text)
+                            .fill(if active {
+                                p.accent_subtle
+                            } else {
+                                Color32::TRANSPARENT
+                            })
+                            .corner_radius(12)
+                            .min_size(vec2(0.0, 24.0));
+                        if pills_ui.add(btn).clicked() && !active {
+                            editor.run(
+                                "view.set",
+                                serde_json::json!({ "base_slide_view": api_val }),
+                            );
+                        }
+                    }
+                }
+            });
+        });
+
+    let rect = frame_resp.response.rect;
+    ui.painter()
+        .hline(rect.x_range(), rect.max.y - 0.5, Stroke::new(1.0, p.border));
+}
+
+/// Paint the whole source dimmed under an accent outline, with the eight
+/// handles of the kept window.
+pub(super) fn draw_crop_overlay(editor: &Editor, painter: &Painter, t: &SlideTransform, ui: &Ui) {
+    let Some((session, kept)) = crop_screen_rect(editor, t) else {
+        return;
+    };
+    let p = coursecraft_render::palette(ui.ctx());
+    let xform = crop_xform(editor);
+    let full = session.edit.source_overlay();
+    let whole = t.to_screen_rect(full);
+    // Corners of an upright screen rect, turned to where the picture is drawn.
+    let world_corners = |rect: Rect| -> [Pos2; 4] {
+        [
+            rect.left_top(),
+            rect.right_top(),
+            rect.right_bottom(),
+            rect.left_bottom(),
+        ]
+        .map(|corner| t.to_screen_pos(xform.world_point(t.to_slide_pos(corner))))
+    };
+
+    // The part outside the kept frame is what Apply will hide, so show it
+    // dimmed behind the full-strength kept window.
+    let src = editor
+        .session
+        .course
+        .slide(&session.slide)
+        .and_then(|slide| slide.object(&session.object))
+        .and_then(|(object, _)| match &object.kind {
+            coursecraft_course::ObjectKind::Image { src, .. } => Some(src.clone()),
+            _ => None,
+        });
+    let texture = src
+        .as_deref()
+        .and_then(|src| editor.media_cache.texture_id(src));
+    let full_uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+    let kept_uv = Rect::from_min_size(
+        pos2(session.edit.crop.x, session.edit.crop.y),
+        vec2(session.edit.crop.w, session.edit.crop.h),
+    );
+    let dim = Color32::from_rgba_unmultiplied(0, 0, 0, 150);
+    let whole_quad = world_corners(whole);
+    let kept_quad = world_corners(kept);
+    if let Some(texture) = texture {
+        paint_quad_image(painter, texture, whole_quad, full_uv);
+        painter.add(egui::Shape::convex_polygon(
+            whole_quad.to_vec(),
+            dim,
+            Stroke::NONE,
+        ));
+        paint_quad_image(painter, texture, kept_quad, kept_uv);
+    } else {
+        painter.add(egui::Shape::convex_polygon(
+            whole_quad.to_vec(),
+            dim,
+            Stroke::NONE,
+        ));
+    }
+
+    let dashed_corners = [
+        whole_quad[0],
+        whole_quad[1],
+        whole_quad[2],
+        whole_quad[3],
+        whole_quad[0],
+    ];
+    painter.extend(egui::Shape::dashed_line(
+        &dashed_corners,
+        Stroke::new(1.0, p.text_tertiary),
+        6.0,
+        4.0,
+    ));
+    painter.add(egui::Shape::closed_line(
+        kept_quad.to_vec(),
+        Stroke::new(2.0, p.accent),
+    ));
+
+    let pointer = ui
+        .input(|i| i.pointer.interact_pos())
+        .map(|pos| crop_local_screen(editor, t, pos));
+    if editor.ui.crop_drag.is_none()
+        && let Some(pos) = pointer
+        && let Some(handle) = crate::crop::CropHandle::at(kept, pos, CROP_HANDLE_HIT_PX)
+    {
+        let horizontal = handle.moves_left() || handle.moves_right();
+        let vertical = handle.moves_top() || handle.moves_bottom();
+        let base = if horizontal && !vertical {
+            0.0_f32
+        } else if vertical && !horizontal {
+            90.0
+        } else if handle.moves_left() == handle.moves_top() {
+            45.0
+        } else {
+            135.0
+        };
+        let mut angle = base + xform.rotation;
+        if xform.flip_h != xform.flip_v {
+            angle = -angle;
+        }
+        ui.ctx().set_cursor_icon(cursor_for_angle(angle));
+    }
+
+    for (_, center) in crate::crop::CropHandle::positions(kept) {
+        let center = t.to_screen_pos(xform.world_point(t.to_slide_pos(center)));
+        let handle_rect =
+            Rect::from_center_size(center, vec2(CROP_HANDLE_SIZE_PX, CROP_HANDLE_SIZE_PX));
+        painter.rect_filled(handle_rect, CornerRadius::ZERO, Color32::WHITE);
+        painter.rect_stroke(
+            handle_rect,
+            CornerRadius::ZERO,
+            Stroke::new(1.0, p.accent),
+            StrokeKind::Middle,
+        );
+    }
+}
+
+/// Paint `uv` of a texture onto a (possibly turned or mirrored) screen quad,
+/// corners in the order top-left, top-right, bottom-right, bottom-left.
+fn paint_quad_image(painter: &Painter, texture: egui::TextureId, quad: [Pos2; 4], uv: Rect) {
+    let uvs = [
+        uv.left_top(),
+        uv.right_top(),
+        uv.right_bottom(),
+        uv.left_bottom(),
+    ];
+    let mut mesh = egui::Mesh::with_texture(texture);
+    for (pos, uv) in quad.into_iter().zip(uvs) {
+        mesh.vertices.push(egui::epaint::Vertex {
+            pos,
+            uv,
+            color: Color32::WHITE,
+        });
+    }
+    mesh.indices.extend([0, 1, 2, 0, 2, 3]);
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+pub(super) fn draw_marquee(editor: &Editor, painter: &Painter, ui: &Ui) {
+    let Some(drag) = editor.ui.canvas_drag.as_ref() else {
+        return;
+    };
+    if !matches!(drag.op, DragOp::Marquee) {
+        return;
+    }
+    let Some(pointer) = ui.input(|i| i.pointer.interact_pos()) else {
+        return;
+    };
+    let rect = Rect::from_two_pos(drag.start_screen, pointer);
+    if rect.width() < 2.0 && rect.height() < 2.0 {
+        return;
+    }
+    let p = coursecraft_render::palette(ui.ctx());
+    let fill = Color32::from_rgba_unmultiplied(p.accent.r(), p.accent.g(), p.accent.b(), 28);
+    painter.rect_filled(rect, CornerRadius::ZERO, fill);
+    painter.rect_stroke(
+        rect,
+        CornerRadius::ZERO,
+        Stroke::new(1.0, p.accent),
+        StrokeKind::Inside,
+    );
+}
+
+pub(super) fn draw_placement_preview(
+    editor: &Editor,
+    painter: &Painter,
+    t: &SlideTransform,
+    ui: &Ui,
+) {
+    let Some(drag) = editor.ui.placement_drag.as_ref() else {
+        return;
+    };
+    if !finite_rect(drag.frame) {
+        return;
+    }
+    if drag.frame.width() < 0.5 && drag.frame.height() < 0.5 {
+        return;
+    }
+    let p = coursecraft_render::palette(ui.ctx());
+    let screen_rect = t.to_screen_rect(drag.frame);
+    let fill = Color32::from_rgba_unmultiplied(p.accent.r(), p.accent.g(), p.accent.b(), 24);
+    if let Some(PlacementTool::Shape(kind)) = editor.ui.placement_tool {
+        coursecraft_render::paint_shape(painter, screen_rect, kind, &[], fill);
+        let outline = coursecraft_render::ResolvedOutline {
+            color: p.accent,
+            width: 1.5,
+            dash: coursecraft_course::DashStyle::Solid,
+            dash_pattern: None,
+            join: coursecraft_course::LineJoin::Miter,
+            miter_limit: None,
+        };
+        coursecraft_render::paint_outline(painter, screen_rect, kind, &[], &outline, 1.0);
+    } else {
+        painter.rect_filled(screen_rect, CornerRadius::ZERO, fill);
+        painter.rect_stroke(
+            screen_rect,
+            CornerRadius::ZERO,
+            Stroke::new(1.5, p.accent),
+            StrokeKind::Inside,
+        );
+    }
+
+    let label = format!(
+        "{:.0} × {:.0}",
+        drag.frame.width().max(0.0),
+        drag.frame.height().max(0.0)
+    );
+    let font = egui::TextStyle::Small.resolve(ui.style());
+    let galley = painter.layout_no_wrap(label, font, p.accent_text);
+    let size = galley.size() + vec2(8.0, 4.0);
+    let bg = Rect::from_min_size(screen_rect.max - size - vec2(4.0, 4.0), size);
+    if bg.min.x.is_finite() && bg.min.y.is_finite() {
+        painter.rect_filled(bg, CornerRadius::same(3), p.raised);
+        painter.galley(bg.min + vec2(4.0, 2.0), galley, p.accent_text);
+    }
+}
+
+pub(super) fn draw_draw_preview(editor: &Editor, painter: &Painter, t: &SlideTransform, ui: &Ui) {
+    let Some(session) = editor.ui.draw.as_ref() else {
+        return;
+    };
+    let p = coursecraft_render::palette(ui.ctx());
+    let stroke = Stroke::new(1.5, p.accent);
+    let mut points: Vec<Pos2> = session
+        .points
+        .iter()
+        .map(|point| t.to_screen_pos(*point))
+        .collect();
+    if !session.tool.is_drag()
+        && let Some(pointer) = ui.input(|i| i.pointer.interact_pos())
+        && let Some(last) = points.last()
+        && (pointer - *last).length() > 1.0
+    {
+        points.push(pointer);
+    }
+    if session.tool.is_drag() && session.points.len() < 2 {
+        return;
+    }
+    if points.len() < 2 {
+        return;
+    }
+    if session.tool == DrawTool::CurvedConnector || session.tool == DrawTool::Curve {
+        let mut shaped = Vec::new();
+        let style = if session.tool == DrawTool::Curve {
+            PathStyle::Curved
+        } else {
+            PathStyle::Straight
+        };
+        let connector = if session.tool == DrawTool::CurvedConnector {
+            Some(ConnectorStyle::Curved)
+        } else {
+            None
+        };
+        let screen_points: Vec<coursecraft_render::ShapePoint> =
+            points.iter().map(|point| (point.x, point.y)).collect();
+        for (x, y) in coursecraft_render::flatten_path(&screen_points, style, connector, false) {
+            shaped.push(pos2(x, y));
+        }
+        painter.add(egui::Shape::line(shaped, stroke));
+    } else {
+        painter.add(egui::Shape::line(points.clone(), stroke));
+    }
+    for point in &points {
+        painter.circle_filled(*point, 3.0, p.accent);
+    }
+}
+
+/// Show the four connection sites on the object under or near the pointer while
+/// a connector end is being dragged or a connector tool is armed.
+pub(super) fn draw_connector_sites(
+    editor: &Editor,
+    painter: &Painter,
+    t: &SlideTransform,
+    ui: &Ui,
+) {
+    let Some(pointer) = ui.input(|i| i.pointer.interact_pos()) else {
+        return;
+    };
+    let connector_tool = matches!(
+        editor.ui.placement_tool,
+        Some(PlacementTool::Draw(
+            DrawTool::ElbowConnector | DrawTool::CurvedConnector
+        ))
+    );
+    let dragging = editor.ui.canvas_drag.as_ref().and_then(|drag| {
+        if !matches!(drag.op, DragOp::PathPoint { .. }) {
+            return None;
+        }
+        let is_connector = editor
+            .session
+            .course
+            .slide(&editor.selection.slide)
+            .and_then(|slide| slide.object(&drag.object_id))
+            .is_some_and(|(object, _)| {
+                matches!(&object.kind, ObjectKind::Path { path } if path.connector.is_some())
+            });
+        is_connector.then(|| drag.object_id.clone())
+    });
+    if !connector_tool && dragging.is_none() {
+        return;
+    }
+    let exclude = dragging.as_deref();
+    let Some((object_id, frame)) = connector_site_target(editor, t, pointer, exclude) else {
+        return;
+    };
+    let alt = ui.input(|i| i.modifiers.alt);
+    let highlight = connector_snap(editor, t, pointer, exclude, alt)
+        .filter(|snap| snap.glue.object == object_id)
+        .map(|snap| snap.glue.site());
+    let p = coursecraft_render::palette(ui.ctx());
+    for (site, point) in connector_sites(frame).into_iter().enumerate() {
+        let screen = t.to_screen_pos(point);
+        if !screen.x.is_finite() || !screen.y.is_finite() {
+            continue;
+        }
+        #[allow(clippy::cast_possible_truncation)]
+        let site = site as u8;
+        if highlight == Some(site) {
+            painter.circle_filled(screen, 5.0, p.accent);
+            painter.circle_stroke(screen, 5.0, Stroke::new(1.0, p.accent_text));
+        } else {
+            painter.circle_filled(screen, 4.0, p.raised);
+            painter.circle_stroke(screen, 4.0, Stroke::new(1.5, p.accent));
+        }
+    }
+}
+
+#[allow(clippy::cognitive_complexity)]
+pub(super) fn draw_handles_and_outline(
+    editor: &Editor,
+    painter: &Painter,
+    t: &SlideTransform,
+    items: &[DrawItem],
+    current_pointer: Option<Pos2>,
+    ui: &Ui,
+) {
+    let ids = editor.selection.ids();
+    if ids.is_empty() {
+        return;
+    }
+    let p = coursecraft_render::palette(ui.ctx());
+    let accent_color = p.accent;
+
+    let mut bbox: Option<Rect> = None;
+    for id in &ids {
+        let Some(item) = items.iter().find(|it| it.hit == Hit::Object(id.clone())) else {
+            continue;
+        };
+        let mut live_item;
+        let active_item = if let Some(live_rect) = editor.ui.inline_edit_live_rect
+            && editor.ui.inline_edit.as_ref().is_some_and(|edit| {
+                edit.object == *id && edit.extra_id.is_none() && edit.cell.is_none()
+            }) {
+            live_item = item.clone();
+            live_item.rect = live_rect;
+            &live_item
+        } else {
+            item
+        };
+        let corners: Vec<Pos2> = coursecraft_render::item_corners(active_item)
+            .into_iter()
+            .map(|point| t.to_screen_pos(point))
+            .collect();
+        if corners.len() == 4 {
+            if editor.ui.editing_state.is_some() {
+                for i in 0..4 {
+                    painter.add(egui::Shape::dashed_line(
+                        &[corners[i], corners[(i + 1) % 4]],
+                        Stroke::new(1.5, accent_color),
+                        6.0,
+                        4.0,
+                    ));
+                }
+            } else {
+                painter.add(egui::Shape::closed_line(
+                    corners,
+                    Stroke::new(2.0, accent_color),
+                ));
+            }
+        }
+        let bounds = coursecraft_render::item_bounds(active_item);
+        bbox = Some(match bbox {
+            Some(current) => current.union(bounds),
+            None => bounds,
+        });
+    }
+    let Some(bbox) = bbox else {
+        return;
+    };
+
+    if ids.iter().any(|id| is_locked(editor, id)) {
+        // Locked: outline and a lock marker, no handles to grab.
+        let corner = t.to_screen_rect(bbox).left_top();
+        let marker = Rect::from_min_size(corner + vec2(2.0, 2.0), vec2(16.0, 16.0));
+        painter.rect_filled(marker, CornerRadius::same(3), accent_color);
+        painter.text(
+            marker.center(),
+            Align2::CENTER_CENTER,
+            coursecraft_render::Icon::Lock.codepoint().to_string(),
+            FontId::new(11.0, egui::FontFamily::Name("phosphor".into())),
+            Color32::WHITE,
+        );
+        return;
+    }
+
+    if editor.ui.editing_state.is_some()
+        && let Some((extra_id, mut world_rect, mut world_rot)) =
+            selected_state_extra_geometry(editor)
+    {
+        if let Some(live_rect) = editor.ui.inline_edit_live_rect
+            && editor
+                .ui
+                .inline_edit
+                .as_ref()
+                .and_then(|edit| edit.extra_id.as_deref())
+                == Some(extra_id.as_str())
+        {
+            world_rect = live_rect;
+        }
+        if let Some(drag) = editor.ui.canvas_drag.as_ref()
+            && drag.object_id == extra_id
+        {
+            match &drag.op {
+                DragOp::StateExtraMove | DragOp::StateExtraResize { .. } => {
+                    if let Some(curr) = current_pointer {
+                        let moved = (curr - drag.start_screen).length() >= 2.0;
+                        if moved {
+                            let shift = ui.input(|i| i.modifiers.shift);
+                            world_rect = compute_drag_frame(drag, curr, shift, t.scale());
+                        }
+                    }
+                }
+                DragOp::StateExtraRotate {
+                    centre,
+                    start_angle,
+                    orig_rotation,
+                } => {
+                    if let Some(curr) = current_pointer {
+                        let current_angle = (curr.y - centre.y).atan2(curr.x - centre.x);
+                        let mut degrees =
+                            orig_rotation + (current_angle - start_angle).to_degrees();
+                        if ui.input(|i| i.modifiers.shift) {
+                            degrees = (degrees / 15.0).round() * 15.0;
+                        }
+                        world_rot = coursecraft_course::normalize_rotation(degrees);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let extra_screen = t.to_screen_rect(world_rect);
+        let extra_corners: Vec<Pos2> = [
+            extra_screen.left_top(),
+            extra_screen.right_top(),
+            extra_screen.right_bottom(),
+            extra_screen.left_bottom(),
+        ]
+        .into_iter()
+        .map(|pt| rotate_point_2d(pt, extra_screen.center(), world_rot))
+        .collect();
+        painter.add(egui::Shape::closed_line(
+            extra_corners,
+            Stroke::new(2.0, accent_color),
+        ));
+        let centers = rotated_handle_centers(extra_screen, world_rot);
+        let rot_handle = rotate_handle_center(extra_screen, world_rot);
+        let top = rotated_handle_centers(extra_screen, world_rot)[1].1;
+        painter.line_segment([top, rot_handle], Stroke::new(1.0, accent_color));
+        painter.circle_filled(rot_handle, 6.0, Color32::WHITE);
+        painter.circle_stroke(rot_handle, 6.0, Stroke::new(1.5, accent_color));
+        for (_, c) in centers {
+            let handle_rect = Rect::from_center_size(c, vec2(8.0, 8.0));
+            painter.rect_filled(handle_rect, CornerRadius::ZERO, Color32::WHITE);
+            painter.rect_stroke(
+                handle_rect,
+                CornerRadius::ZERO,
+                Stroke::new(1.0, accent_color),
+                StrokeKind::Middle,
+            );
+        }
+        if editor.ui.canvas_drag.is_none()
+            && editor.ui.placement_tool.is_none()
+            && let Some(pos) = current_pointer
+        {
+            if Rect::from_center_size(rot_handle, vec2(14.0, 14.0)).contains(pos) {
+                ui.ctx().set_cursor_icon(CursorIcon::Grab);
+            } else {
+                for (h, c) in centers {
+                    if Rect::from_center_size(c, vec2(HANDLE_HIT_PX, HANDLE_HIT_PX)).contains(pos) {
+                        ui.ctx().set_cursor_icon(handle_cursor(h, world_rot));
+                        break;
+                    }
+                }
+            }
+        }
+        return;
+    }
+
+    let single_item_live: Option<DrawItem> = if editor.selection.is_multi() {
+        None
+    } else if let Some(id) = editor.selection.object.as_ref()
+        && let Some(item) = items
+            .iter()
+            .find(|item| item.hit == Hit::Object(id.clone()))
+    {
+        let mut live = item.clone();
+        if let Some(live_rect) = editor.ui.inline_edit_live_rect
+            && editor.ui.inline_edit.as_ref().is_some_and(|edit| {
+                edit.object == *id && edit.extra_id.is_none() && edit.cell.is_none()
+            })
+        {
+            live.rect = live_rect;
+        }
+        Some(live)
+    } else {
+        None
+    };
+    let single_item = single_item_live.as_ref();
+    let screen_rect = t.to_screen_rect(bbox);
+    let handle_size = 8.0;
+    let centers = match single_item {
+        Some(item) => rotated_handle_centers(t.to_screen_rect(item.rect), item.rotation),
+        None => get_handle_centers(screen_rect),
+    };
+    let rotate_handle =
+        single_item.map(|item| rotate_handle_center(t.to_screen_rect(item.rect), item.rotation));
+    let handle_frame = single_item.map_or(bbox, |item| item.rect);
+    let handle_rotation = single_item.map_or(0.0, |item| item.rotation);
+
+    let path_visual = if !editor.selection.is_multi() {
+        editor
+            .selection
+            .object
+            .as_ref()
+            .and_then(|id| {
+                editor
+                    .session
+                    .course
+                    .slide(&editor.selection.slide)
+                    .and_then(|slide| slide.object(id))
+                    .map(|(object, _)| (id.clone(), object))
+            })
+            .and_then(|(id, object)| match &object.kind {
+                ObjectKind::Path { path } => Some((id, object, path)),
+                _ => None,
+            })
+    } else {
+        None
+    };
+    let editing_path = path_visual.as_ref().is_some_and(|(id, _, _)| {
+        editor
+            .ui
+            .path_edit
+            .as_ref()
+            .is_some_and(|edit| &edit.object == id)
+    });
+    let two_point_path = path_visual
+        .as_ref()
+        .is_some_and(|(_, _, path)| path.points.len() == 2);
+    let connector_path = path_visual
+        .as_ref()
+        .is_some_and(|(_, _, path)| path.connector.is_some());
+    let suppress_box = two_point_path || connector_path;
+
+    if !suppress_box {
+        if let (Some(item), Some(handle)) = (single_item, rotate_handle) {
+            let frame_screen = t.to_screen_rect(item.rect);
+            let top = coursecraft_render::rotate_point(
+                pos2(frame_screen.center().x, frame_screen.top()),
+                frame_screen.center(),
+                item.rotation,
+            );
+            if editor.ui.canvas_drag.is_none()
+                && editor.ui.placement_tool.is_none()
+                && editor.ui.format_painter.is_none()
+                && current_pointer.is_some_and(|pos| {
+                    Rect::from_center_size(handle, vec2(14.0, 14.0)).contains(pos)
+                })
+            {
+                ui.ctx().set_cursor_icon(CursorIcon::Grab);
+            }
+            painter.line_segment([top, handle], Stroke::new(1.0, accent_color));
+            painter.circle_filled(handle, 6.0, Color32::WHITE);
+            painter.circle_stroke(handle, 6.0, Stroke::new(1.5, accent_color));
+        }
+
+        if editor.ui.editing_state.is_none()
+            && editor.ui.canvas_drag.is_none()
+            && editor.ui.placement_tool.is_none()
+            && editor.ui.format_painter.is_none()
+            && let Some(pos) = current_pointer
+        {
+            for (h, c) in centers {
+                if handle_on_line(h, handle_frame) {
+                    continue;
+                }
+                let handle_rect = Rect::from_center_size(c, vec2(HANDLE_HIT_PX, HANDLE_HIT_PX));
+                if handle_rect.contains(pos) {
+                    ui.ctx().set_cursor_icon(handle_cursor(h, handle_rotation));
+                    break;
+                }
+            }
+        }
+
+        if editor.ui.editing_state.is_none() {
+            for (h, c) in centers {
+                if handle_on_line(h, handle_frame) {
+                    continue;
+                }
+                let handle_rect = Rect::from_center_size(c, vec2(handle_size, handle_size));
+                painter.rect_filled(handle_rect, CornerRadius::ZERO, Color32::WHITE);
+                painter.rect_stroke(
+                    handle_rect,
+                    CornerRadius::ZERO,
+                    Stroke::new(1.0, accent_color),
+                    StrokeKind::Middle,
+                );
+            }
+        }
+    }
+
+    if let Some((_, object, path)) = &path_visual
+        && (editing_path || two_point_path || connector_path)
+    {
+        let selected = if editing_path {
+            editor
+                .ui
+                .path_edit
+                .as_ref()
+                .and_then(|edit| edit.selected_point)
+        } else {
+            None
+        };
+        let last_index = path.points.len().saturating_sub(1);
+        for (index, point) in path.points.iter().enumerate() {
+            if !editing_path && connector_path && index != 0 && index != last_index {
+                continue;
+            }
+            let centre = t.to_screen_pos(pos2(
+                object.frame.x + point.x * object.frame.w,
+                object.frame.y + point.y * object.frame.h,
+            ));
+            let glued = path.connector.is_some()
+                && ((index == 0 && path.start_glue.is_some())
+                    || (index == last_index && path.end_glue.is_some()));
+            painter.circle_filled(
+                centre,
+                4.5,
+                if glued { accent_color } else { Color32::WHITE },
+            );
+            let is_selected = selected == Some(index);
+            painter.circle_stroke(
+                centre,
+                4.5,
+                Stroke::new(
+                    if is_selected { 2.0 } else { 1.2 },
+                    if is_selected {
+                        p.accent_text
+                    } else {
+                        accent_color
+                    },
+                ),
+            );
+            if is_selected {
+                painter.circle_filled(centre, 2.0, accent_color);
+            }
+        }
+        if editor.ui.canvas_drag.is_none()
+            && editor.ui.placement_tool.is_none()
+            && let Some(pos) = current_pointer
+        {
+            let over_point = path.points.iter().any(|point| {
+                let centre = t.to_screen_pos(pos2(
+                    object.frame.x + point.x * object.frame.w,
+                    object.frame.y + point.y * object.frame.h,
+                ));
+                Rect::from_center_size(centre, vec2(12.0, 12.0)).contains(pos)
+            });
+            if over_point {
+                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+            }
+        }
+    }
+
+    // Yellow diamonds for shape adjustment handles sit above the white resize
+    // handles, so the smaller target wins where they overlap.
+    if !editor.selection.is_multi()
+        && editor.ui.preview_state.is_none()
+        && let Some(primary) = editor.selection.object.as_ref()
+        && let Some(slide) = editor.session.course.slide(&editor.selection.slide)
+        && let Some((obj, _)) = slide.object(primary)
+        && let coursecraft_course::ObjectKind::Shape { shape, adjust, .. } = &obj.kind
+        && coursecraft_course::shape_is_adjustable(*shape)
+    {
+        let hits = coursecraft_render::adjust_handles(*shape, obj.frame.w, obj.frame.h, adjust);
+        for (index, (x, y)) in hits.iter().enumerate() {
+            let center = t.to_screen_pos(pos2(obj.frame.x + x, obj.frame.y + y));
+            let hit_rect = Rect::from_center_size(center, vec2(12.0, 12.0));
+            if editor.ui.canvas_drag.is_none()
+                && editor.ui.placement_tool.is_none()
+                && current_pointer.is_some_and(|pos| hit_rect.contains(pos))
+            {
+                ui.ctx().set_cursor_icon(CursorIcon::ResizeNwSe);
+                egui::Tooltip::always_open(
+                    ui.ctx().clone(),
+                    painter.layer_id(),
+                    Id::unique(("shape_adjust_tip", index)),
+                    egui::PopupAnchor::Pointer,
+                )
+                .show(|ui| {
+                    ui.label(coursecraft_render::adjust_handle_name(*shape, index));
+                });
+            }
+            let diamond = vec![
+                pos2(center.x, center.y - 6.0),
+                pos2(center.x + 6.0, center.y),
+                pos2(center.x, center.y + 6.0),
+                pos2(center.x - 6.0, center.y),
+            ];
+            painter.add(egui::Shape::convex_polygon(
+                diamond,
+                p.adjust_handle,
+                Stroke::new(1.0, p.app),
+            ));
+        }
+    }
+
+    if !editor.selection.is_multi()
+        && let Some(primary) = editor.selection.object.as_ref()
+        && let Some(slide) = editor.session.course.slide(&editor.selection.slide)
+        && let Some((obj, _)) = slide.object(primary)
+        && !obj.motion_paths.is_empty()
+    {
+        draw_motion_paths(editor, painter, t, obj, ui, current_pointer);
+    }
+}
+
+fn draw_dashed_line(
+    painter: &Painter,
+    p1: Pos2,
+    p2: Pos2,
+    stroke: Stroke,
+    dash_len: f32,
+    gap_len: f32,
+) {
+    let dir = p2 - p1;
+    let total_len = dir.length();
+    if total_len <= 0.0 {
+        return;
+    }
+    let norm = dir / total_len;
+    let mut dist = 0.0;
+    while dist < total_len {
+        let seg_end = (dist + dash_len).min(total_len);
+        painter.line_segment([p1 + norm * dist, p1 + norm * seg_end], stroke);
+        dist += dash_len + gap_len;
+    }
+}
+
+fn draw_motion_paths(
+    editor: &Editor,
+    painter: &Painter,
+    t: &SlideTransform,
+    obj: &coursecraft_course::Object,
+    ui: &Ui,
+    current_pointer: Option<Pos2>,
+) {
+    let path_color = Color32::from_rgb(0x1B, 0x87, 0x3F);
+
+    for path in &obj.motion_paths {
+        let mut screen_pts = Vec::with_capacity(path.points.len());
+        for (idx, pt) in path.points.iter().enumerate() {
+            let mut pt_coords = *pt;
+            if let Some(ref drag) = editor.ui.canvas_drag
+                && let DragOp::MotionPathPoint {
+                    ref path_id,
+                    point_index,
+                    relative,
+                    obj_origin,
+                    press_offset,
+                    ..
+                } = drag.op
+                && path_id == &path.id
+                && point_index == idx
+                && let Some(cur_pos) = current_pointer
+                && (cur_pos - drag.start_screen).length() >= 3.0
+            {
+                let slide_pos = t.to_slide_pos(cur_pos) + press_offset;
+                if relative {
+                    pt_coords.x = slide_pos.x - obj_origin.x;
+                    pt_coords.y = slide_pos.y - obj_origin.y;
+                } else {
+                    pt_coords.x = slide_pos.x;
+                    pt_coords.y = slide_pos.y;
+                }
+            }
+
+            let slide_pos = if path.relative {
+                pos2(obj.frame.x + pt_coords.x, obj.frame.y + pt_coords.y)
+            } else {
+                pos2(pt_coords.x, pt_coords.y)
+            };
+            screen_pts.push(t.to_screen_pos(slide_pos));
+        }
+
+        for window in screen_pts.windows(2) {
+            draw_dashed_line(
+                painter,
+                window[0],
+                window[1],
+                Stroke::new(2.0, path_color),
+                6.0,
+                4.0,
+            );
+        }
+
+        for (idx, &s_pt) in screen_pts.iter().enumerate() {
+            let handle_rect = Rect::from_center_size(s_pt, vec2(8.0, 8.0));
+            if let Some(pos) = current_pointer
+                && handle_rect.contains(pos)
+                && !(path.relative && idx == 0)
+            {
+                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+            }
+            painter.circle_filled(s_pt, 4.0, Color32::WHITE);
+            painter.circle_stroke(s_pt, 4.0, Stroke::new(1.5, path_color));
+        }
+    }
+}
+
+pub(super) fn show_edit_state_banner(editor: &mut Editor, ui: &mut Ui) {
+    let Some(session) = editor.ui.editing_state.clone() else {
+        return;
+    };
+    let p = coursecraft_render::palette(ui.ctx());
+    let (object_label, has_overrides) = editor
+        .session
+        .course
+        .slide(&session.slide_id)
+        .and_then(|s| s.object(&session.object_id))
+        .map_or_else(
+            || (session.object_id.clone(), false),
+            |(obj, _)| {
+                let label = if obj.name.trim().is_empty() {
+                    obj.id.clone()
+                } else {
+                    obj.name.clone()
+                };
+                let has = obj
+                    .states
+                    .iter()
+                    .find(|st| st.name == session.state_name)
+                    .is_some_and(crate::states::state_has_overrides);
+                (label, has)
+            },
+        );
+
+    let mut do_reset = false;
+    let mut do_done = false;
+    egui::Frame::NONE
+        .fill(p.accent.gamma_multiply(0.12))
+        .stroke(Stroke::new(1.0, p.accent))
+        .inner_margin(egui::Margin::symmetric(
+            coursecraft_render::PANEL_MARGIN as i8,
+            2,
+        ))
+        .show(ui, |ui| {
+            ui.allocate_ui_with_layout(
+                vec2(ui.available_width(), 32.0),
+                egui::Layout::right_to_left(egui::Align::Center),
+                |ui| {
+                    let done_btn = egui::Button::new(
+                        RichText::new("Done editing").color(egui::Color32::WHITE),
+                    )
+                    .fill(p.accent)
+                    .min_size(vec2(0.0, 32.0));
+                    if ui.add(done_btn).clicked() {
+                        do_done = true;
+                    }
+                    let reset_btn = ui
+                        .add_enabled(
+                            has_overrides,
+                            egui::Button::new("Reset overrides").min_size(vec2(0.0, 24.0)),
+                        )
+                        .on_disabled_hover_text("No overrides to reset");
+                    if reset_btn.clicked() {
+                        do_reset = true;
+                    }
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.label(
+                            RichText::new(
+                                coursecraft_render::Icon::SlidersHorizontal
+                                    .codepoint()
+                                    .to_string(),
+                            )
+                            .font(FontId::new(15.0, egui::FontFamily::Name("phosphor".into())))
+                            .color(p.accent),
+                        );
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(format!(
+                                    "Editing state \u{201c}{}\u{201d} of {object_label}",
+                                    session.state_name
+                                ))
+                                .strong()
+                                .color(p.text),
+                            )
+                            .truncate(),
+                        );
+                    });
+                },
+            );
+        });
+
+    if do_reset {
+        editor.run(
+            "object.patch_state",
+            serde_json::json!({
+                "slide": session.slide_id,
+                "object": session.object_id,
+                "name": session.state_name,
+                "reset_all": true,
+            }),
+        );
+    }
+    if do_done {
+        editor.exit_edit_state();
+    }
+}
+
+pub(super) fn draw_dashed_rect(painter: &Painter, rect: Rect, stroke: Stroke) {
+    draw_dashed_line(painter, rect.left_top(), rect.right_top(), stroke, 6.0, 4.0);
+    draw_dashed_line(
+        painter,
+        rect.right_top(),
+        rect.right_bottom(),
+        stroke,
+        6.0,
+        4.0,
+    );
+    draw_dashed_line(
+        painter,
+        rect.right_bottom(),
+        rect.left_bottom(),
+        stroke,
+        6.0,
+        4.0,
+    );
+    draw_dashed_line(
+        painter,
+        rect.left_bottom(),
+        rect.left_top(),
+        stroke,
+        6.0,
+        4.0,
+    );
+}
+
+fn draw_dashed_ellipse(painter: &Painter, center: Pos2, radius: egui::Vec2, stroke: Stroke) {
+    let steps = 36;
+    let mut prev = pos2(center.x + radius.x, center.y);
+    for i in 1..=steps {
+        let angle = (i as f32) * std::f32::consts::TAU / (steps as f32);
+        let curr = pos2(
+            center.x + radius.x * angle.cos(),
+            center.y + radius.y * angle.sin(),
+        );
+        draw_dashed_line(painter, prev, curr, stroke, 6.0, 4.0);
+        prev = curr;
+    }
+}
+
+pub(super) fn draw_hotspot_regions(
+    editor: &Editor,
+    painter: &Painter,
+    t: &SlideTransform,
+    q: &coursecraft_course::Question,
+    ui: &Ui,
+    current_pointer: Option<Pos2>,
+) {
+    let scale = t.scale();
+    let shift_held = ui.input(|i| i.modifiers.shift);
+    let p = coursecraft_render::palette(ui.ctx());
+
+    for region in &q.regions {
+        let is_selected = editor.ui.question.selected_region.as_deref() == Some(&region.id);
+        let orig_rect = Rect::from_min_size(pos2(region.x, region.y), vec2(region.w, region.h));
+
+        let current_rect = if let Some(ref drag) = editor.ui.canvas_drag
+            && drag.object_id == region.id
+            && matches!(drag.op, DragOp::RegionMove | DragOp::RegionResize(_))
+        {
+            let curr_screen = current_pointer.unwrap_or(drag.start_screen);
+            let delta = curr_screen - drag.start_screen;
+            if delta.length() >= 3.0 {
+                compute_drag_frame(drag, curr_screen, shift_held, scale)
+            } else {
+                orig_rect
+            }
+        } else {
+            orig_rect
+        };
+
+        let screen_rect = t.to_screen_rect(current_rect);
+        let color = if region.correct {
+            p.success
+        } else {
+            p.text_tertiary
+        };
+
+        match region.shape {
+            HotspotShape::Rect => {
+                draw_dashed_rect(painter, screen_rect, Stroke::new(2.0, color));
+            }
+            HotspotShape::Ellipse => {
+                draw_dashed_ellipse(
+                    painter,
+                    screen_rect.center(),
+                    vec2(screen_rect.width() * 0.5, screen_rect.height() * 0.5),
+                    Stroke::new(2.0, color),
+                );
+            }
+        }
+
+        if is_selected {
+            let handle_size = 8.0;
+            let centers = get_handle_centers(screen_rect);
+
+            if editor.ui.canvas_drag.is_none()
+                && editor.ui.placement_tool.is_none()
+                && let Some(pos) = current_pointer
+            {
+                for (h, c) in centers {
+                    let handle_rect = Rect::from_center_size(c, vec2(handle_size, handle_size));
+                    if handle_rect.contains(pos) {
+                        let cursor = match h {
+                            ResizeHandle::TopLeft | ResizeHandle::BottomRight => {
+                                CursorIcon::ResizeNwSe
+                            }
+                            ResizeHandle::TopRight | ResizeHandle::BottomLeft => {
+                                CursorIcon::ResizeNeSw
+                            }
+                            ResizeHandle::Top | ResizeHandle::Bottom => CursorIcon::ResizeVertical,
+                            ResizeHandle::Left | ResizeHandle::Right => {
+                                CursorIcon::ResizeHorizontal
+                            }
+                        };
+                        ui.ctx().set_cursor_icon(cursor);
+                        break;
+                    }
+                }
+            }
+
+            for (_, c) in centers {
+                let handle_rect = Rect::from_center_size(c, vec2(handle_size, handle_size));
+                painter.rect_filled(handle_rect, CornerRadius::ZERO, Color32::WHITE);
+                painter.rect_stroke(
+                    handle_rect,
+                    CornerRadius::ZERO,
+                    Stroke::new(1.0, color),
+                    StrokeKind::Middle,
+                );
+            }
+        }
+    }
+}
+
+pub(super) fn draw_empty_slide_hint(editor: &mut Editor, ui: &mut Ui, t: &SlideTransform) {
+    let p = coursecraft_render::palette(ui.ctx());
+    let s_rect = t.slide_rect();
+    let hint_w = 340.0f32.min(s_rect.width() - 32.0);
+    let hint_h = 70.0f32;
+    let hint_rect = Rect::from_center_size(s_rect.center(), vec2(hint_w, hint_h));
+
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(hint_rect));
+    child.vertical_centered(|ui| {
+        ui.label(
+            RichText::new("Add something to this slide")
+                .size(coursecraft_render::SIZE_BODY)
+                .color(p.text_secondary),
+        );
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 12.0;
+            let btn_total_w = 3.0 * 68.0 + 2.0 * 12.0;
+            let pad = ((ui.available_width() - btn_total_w) * 0.5).max(0.0);
+            ui.add_space(pad);
+
+            let text_btn = egui::Button::new(
+                coursecraft_render::icon_text(coursecraft_render::Icon::TextT, "Text")
+                    .size(coursecraft_render::SIZE_BODY)
+                    .color(p.text_secondary),
+            )
+            .fill(Color32::TRANSPARENT);
+            if ui
+                .add(text_btn)
+                .on_hover_cursor(CursorIcon::PointingHand)
+                .clicked()
+            {
+                crate::toolbar::insert_text_box(editor);
+            }
+
+            let shape_btn = egui::Button::new(
+                coursecraft_render::icon_text(coursecraft_render::Icon::Shapes, "Shape")
+                    .size(coursecraft_render::SIZE_BODY)
+                    .color(p.text_secondary),
+            )
+            .fill(Color32::TRANSPARENT);
+            if ui
+                .add(shape_btn)
+                .on_hover_cursor(CursorIcon::PointingHand)
+                .clicked()
+            {
+                crate::toolbar::insert_rectangle(editor);
+            }
+
+            let img_btn = egui::Button::new(
+                coursecraft_render::icon_text(coursecraft_render::Icon::Image, "Image")
+                    .size(coursecraft_render::SIZE_BODY)
+                    .color(p.text_secondary),
+            )
+            .fill(Color32::TRANSPARENT);
+            if ui
+                .add(img_btn)
+                .on_hover_cursor(CursorIcon::PointingHand)
+                .clicked()
+            {
+                let mut reqs = Vec::new();
+                crate::toolbar::insert_image(editor, &mut reqs);
+                editor.pending_requests.extend(reqs);
+            }
+        });
+    });
+}
