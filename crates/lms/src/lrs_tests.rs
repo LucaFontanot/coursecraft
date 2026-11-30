@@ -1045,18 +1045,26 @@ fn finish_is_keepalive_ordered_idempotent_and_under_the_size_cap() {
     lrs.pending.clear();
 
     let warnings = bridge.finish_session(&mut lrs, &course, Some(&state), 60_000);
-    assert!(warnings.is_empty(), "{warnings:?}");
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w.contains("dropped") && w.contains("keepalive")),
+        "expected keepalive drop warning, got: {warnings:?}"
+    );
 
+    let keepalive_requests: Vec<&LrsRequest> =
+        lrs.requests.iter().filter(|r| r.keepalive).collect();
+    let total_keepalive_bytes: usize = keepalive_requests
+        .iter()
+        .map(|r| r.body.as_ref().map_or(0, String::len))
+        .sum();
+    assert!(
+        total_keepalive_bytes <= crate::lrs::MAX_KEEPALIVE_BODY,
+        "cumulative keepalive bytes {total_keepalive_bytes} exceeds cap"
+    );
     let requests: Vec<&LrsRequest> = lrs.statement_requests();
-    assert!(requests.len() >= 2, "the flush is split into batches");
-    for request in &requests {
-        assert!(request.keepalive, "final statements use keepalive");
-        let size = request.body.as_ref().map(String::len).unwrap_or(0);
-        assert!(
-            size < crate::lrs::MAX_KEEPALIVE_BODY,
-            "body {size} too large"
-        );
-    }
+    assert_eq!(requests.len(), 1, "single keepalive statement POST");
+    assert!(requests[0].keepalive, "final statements use keepalive");
     let ordered = verbs(&lrs);
     assert_eq!(ordered.last().map(String::as_str), Some("terminated"));
 
@@ -1749,4 +1757,71 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
             api_pass.lrs.violations()
         );
     }
+}
+
+#[test]
+fn m53_b37_finish_session_keeps_total_keepalive_under_60kb_and_delivers_terminated_last() {
+    let mut course = hello_course();
+    course.variables.push(coursecraft_course::VariableDef {
+        name: "pad".to_owned(),
+        value: coursecraft_course::Value::Text(String::new()),
+    });
+    let mut lrs = cmi5_lrs().with(LrsMethod::Post, "/statements", 500, "busy");
+    let mut bridge = XapiBridge::new(cmi5_params(), Flavor::Cmi5, &course);
+    let (_plan, _warnings, now) = handshake(&mut bridge, &mut lrs, &course);
+    lrs.requests.clear();
+    lrs.pending.clear();
+    lrs.handlers.clear();
+
+    let mut state = answered_state(
+        "s-quiz",
+        LearnerResponse::Choices(vec!["b".into()]),
+        1,
+        true,
+    );
+    state.variables.insert(
+        "pad".to_owned(),
+        coursecraft_course::Value::Text("p".repeat(15_000)),
+    );
+
+    let mut effects: Vec<Effect> = (0..150).map(|_| answered_effect("s-quiz")).collect();
+    effects.push(Effect::Score {
+        raw: 10,
+        max: 10,
+        percent: 100,
+        status: CompletionStatus::Passed,
+    });
+    effects.push(Effect::Completion {
+        status: CompletionStatus::Passed,
+    });
+    effects.push(Effect::VariableChanged {
+        variable: "pad".to_owned(),
+        value: coursecraft_course::Value::Text("p".repeat(15_000)),
+    });
+    effects.push(Effect::Exit);
+
+    let warnings = bridge.after_input(&mut lrs, &course, &state, &effects, 60_000, now);
+    assert!(
+        warnings.iter().any(|w| w.contains("dropped")),
+        "expected drop warning: {warnings:?}"
+    );
+
+    let keepalive_requests: Vec<&LrsRequest> =
+        lrs.requests.iter().filter(|r| r.keepalive).collect();
+    assert!(!keepalive_requests.is_empty());
+    let total_bytes: usize = keepalive_requests
+        .iter()
+        .map(|r| r.body.as_ref().map_or(0, String::len))
+        .sum();
+    assert!(
+        total_bytes <= crate::lrs::MAX_KEEPALIVE_BODY,
+        "cumulative keepalive bytes {total_bytes} > {}",
+        crate::lrs::MAX_KEEPALIVE_BODY
+    );
+
+    let sent_verbs = verbs(&lrs);
+    assert_eq!(sent_verbs.first().map(String::as_str), Some("initialized"));
+    assert_eq!(sent_verbs.last().map(String::as_str), Some("terminated"));
+    assert!(sent_verbs.iter().any(|v| v == "passed"));
+    assert!(sent_verbs.iter().any(|v| v == "completed"));
 }

@@ -2900,3 +2900,135 @@ fn tr_09_scorm2004_ever_completed_blocks_incomplete_and_resumes() {
         relaunch.inner.violations()
     );
 }
+
+#[test]
+fn m53_b38_truncate_counts_utf16_units_for_emojis() {
+    // Each 😀 is 1 char / 4 UTF-8 bytes / 2 UTF-16 code units.
+    // 200 emojis = 400 UTF-16 units; SCORM 2004 text limit is 250 UTF-16 units,
+    // so truncation must stop at 125 emojis (250 UTF-16 units), not 200.
+    let mut course = showcase_course();
+    if let Some(question) = course
+        .slide_mut("s-q-fi")
+        .and_then(|slide| slide.question.as_mut())
+    {
+        question.prompt = "😀".repeat(200);
+        question.accepted = vec!["😀".repeat(200)];
+    }
+
+    let state = answered_state("s-q-fi", LearnerResponse::Text("😀".repeat(200)), 1, true);
+    let (api, warnings) = write_2004(&course, "s-q-fi", &state);
+    assert!(warnings.is_empty(), "{warnings:?}");
+
+    let learner = api
+        .store
+        .get("cmi.interactions.0.learner_response")
+        .expect("learner_response");
+    assert!(learner.encode_utf16().count() <= 250);
+    assert_eq!(learner.encode_utf16().count(), 250);
+
+    let desc = api
+        .store
+        .get("cmi.interactions.0.description")
+        .expect("description");
+    assert!(desc.encode_utf16().count() <= 250);
+    assert_eq!(desc.encode_utf16().count(), 250);
+
+    // Also verify SCORM 2004 location limit rejects >1000 UTF-16 units even when chars <= 1000.
+    let mut loc_api = Strict2004TestApi::new();
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let (_, w) = bridge.start(&mut loc_api, &course);
+    assert!(w.is_empty(), "{w:?}");
+    let emoji_loc = "😀".repeat(600); // 600 chars, 1200 UTF-16 units > 1000
+    let w = bridge.after_input(
+        &mut loc_api,
+        &course,
+        &state,
+        &[Effect::SlideEntered { slide: emoji_loc }],
+        10,
+    );
+    assert!(
+        w.iter().any(|m| m.contains("location length 1200")),
+        "{w:?}"
+    );
+}
+
+#[test]
+fn m53_b38_colliding_choice_ids_and_interaction_ids_pass_strict_scorm2004() {
+    let mut course = showcase_course();
+    if let Some(slide) = course.slide_mut("s-q-mr") {
+        slide.id = "q.1".into();
+        if let Some(question) = slide.question.as_mut() {
+            question.choices = vec![
+                coursecraft_course::Choice {
+                    id: "opt.1".into(),
+                    text: "One".into(),
+                    correct: true,
+                    points: 0,
+                },
+                coursecraft_course::Choice {
+                    id: "opt/1".into(),
+                    text: "Two".into(),
+                    correct: true,
+                    points: 0,
+                },
+            ];
+        }
+    }
+    if let Some(slide) = course.slide_mut("s-q-mc") {
+        slide.id = "q/1".into();
+        if let Some(question) = slide.question.as_mut() {
+            question.choices = vec![coursecraft_course::Choice {
+                id: "a".into(),
+                text: "A".into(),
+                correct: true,
+                points: 0,
+            }];
+        }
+    }
+
+    let mut api = Strict2004TestApi::new();
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let (_, w) = bridge.start(&mut api, &course);
+    assert!(w.is_empty(), "{w:?}");
+
+    let mut state1 = answered_state(
+        "q.1",
+        LearnerResponse::Choices(vec!["opt.1".into(), "opt/1".into()]),
+        1,
+        true,
+    );
+    let w1 = bridge.after_input(&mut api, &course, &state1, &[answered_effect("q.1")], 100);
+    assert!(w1.is_empty(), "{w1:?}");
+
+    state1.answers.insert(
+        "q/1".into(),
+        coursecraft_logic::Answer {
+            attempts: 1,
+            correct: true,
+            points: 1,
+        },
+    );
+    state1.last_response = Some(LearnerResponse::Choices(vec!["a".into()]));
+    let w2 = bridge.after_input(&mut api, &course, &state1, &[answered_effect("q/1")], 200);
+    assert!(w2.is_empty(), "{w2:?}");
+    assert_ne!(
+        api.get_value("cmi.interactions.0.id"),
+        api.get_value("cmi.interactions.1.id")
+    );
+    let learner0 = api.get_value("cmi.interactions.0.learner_response");
+    let parts: Vec<&str> = learner0.split("[,]").collect();
+    assert_eq!(parts.len(), 2);
+    assert_ne!(parts[0], parts[1]);
+    assert_eq!(
+        learner0,
+        api.get_value("cmi.interactions.0.correct_responses.0.pattern")
+    );
+
+    let _ = bridge.finish_session(&mut api, 300);
+
+    assert!(
+        api.inner.violations().is_empty(),
+        "strict SCORM 2004 violations: {:?}",
+        api.inner.violations()
+    );
+}

@@ -1,12 +1,15 @@
 //! SCORM 1.2 and SCORM 2004 LMS bridge implementation.
 
+use std::collections::HashSet;
+
 use coursecraft_course::{CompletionStatus, Course, LmsStatus};
 use coursecraft_logic::{Effect, PlayerState, decode_suspend, encode_suspend};
 use coursecraft_scorm::{LessonStatus, Standard};
 
 use crate::api::CmiApi;
 use crate::interaction::{
-    InteractionKind, InteractionRecord, Response, interaction_record, sanitize_identifier,
+    InteractionKind, InteractionRecord, Response, deduplicate_id_list, deduplicate_pair_list,
+    interaction_record, truncate_utf16, unique_sanitized_id,
 };
 use crate::time::{format_scaled_score, format_session_time, format_session_time_iso};
 
@@ -252,7 +255,7 @@ impl CmiMapping {
 
     fn write_location(&self, api: &mut impl CmiApi, slide: &str, warnings: &mut Vec<String>) {
         if let Some(limit) = self.location_limit {
-            let length = slide.chars().count();
+            let length: usize = slide.chars().map(char::len_utf16).sum();
             if length > limit {
                 warnings.push(format!("location length {length} exceeds limit {limit}"));
                 return;
@@ -278,12 +281,12 @@ impl CmiMapping {
         &self,
         api: &mut impl CmiApi,
         index: u64,
+        id: &str,
         record: &InteractionRecord,
         warnings: &mut Vec<String>,
     ) -> bool {
         let base = format!("cmi.interactions.{index}");
-        let id = truncate_chars(&sanitize_identifier(&record.id), self.interaction.id_limit);
-        if !api.set_value(&format!("{base}.id"), &id) {
+        if !api.set_value(&format!("{base}.id"), id) {
             warnings.push(format!("set_value {base}.id failed: {}", api.last_error()));
             return false;
         }
@@ -294,7 +297,7 @@ impl CmiMapping {
         set_cmi(api, &format!("{base}.type"), kind_str, warnings);
         if self.interaction.description {
             let description = sanitize_text(&record.description, self.interaction.escape_text);
-            let description = truncate_chars(&description, self.interaction.description_limit);
+            let description = truncate_utf16(&description, self.interaction.description_limit);
             set_cmi(api, &format!("{base}.description"), &description, warnings);
         }
         set_cmi(
@@ -355,24 +358,13 @@ impl CmiMapping {
                 (text.to_owned(), false)
             }
             Response::Ids(ids) => {
-                let joined = ids
-                    .iter()
-                    .map(|id| sanitize_identifier(id))
-                    .collect::<Vec<_>>()
-                    .join(mapping.id_separator);
+                let joined = deduplicate_id_list(ids).join(mapping.id_separator);
                 (joined, false)
             }
             Response::Pairs(pairs) => {
-                let joined = pairs
-                    .iter()
-                    .map(|(left, right)| {
-                        format!(
-                            "{}{}{}",
-                            sanitize_identifier(left),
-                            mapping.pair_separator,
-                            sanitize_identifier(right)
-                        )
-                    })
+                let joined = deduplicate_pair_list(pairs)
+                    .into_iter()
+                    .map(|(left, right)| format!("{left}{}{right}", mapping.pair_separator))
                     .collect::<Vec<_>>()
                     .join(mapping.pairs_separator);
                 (joined, false)
@@ -386,10 +378,10 @@ impl CmiMapping {
             }
         };
         if let Some(limit) = mapping.value_limit {
-            truncate_chars(&raw, limit)
+            truncate_utf16(&raw, limit)
         } else if is_text {
             let limit = mapping.text_limit.unwrap_or(usize::MAX);
-            truncate_chars(&raw, limit)
+            truncate_utf16(&raw, limit)
         } else {
             raw
         }
@@ -403,13 +395,6 @@ fn sanitize_text(value: &str, escape_sequences: bool) -> String {
     } else {
         text
     }
-}
-
-fn truncate_chars(value: &str, max: usize) -> String {
-    if value.chars().count() <= max {
-        return value.to_owned();
-    }
-    value.chars().take(max).collect()
 }
 
 impl Default for CmiMapping {
@@ -443,6 +428,8 @@ pub struct LmsBridge {
     best_passed_score: Option<f64>,
     /// Next `cmi.interactions.n` index, or `None` when reporting is unavailable.
     interaction_index: Option<u64>,
+    /// Interaction IDs already emitted in this session, to prevent collisions.
+    seen_interaction_ids: HashSet<String>,
 }
 
 impl LmsBridge {
@@ -508,6 +495,7 @@ impl LmsBridge {
             );
         }
         self.active = true;
+        self.seen_interaction_ids.clear();
         self.lms_status = course
             .editor
             .last_publish
@@ -904,9 +892,15 @@ impl LmsBridge {
         let Some(record) = interaction_record(course, slide, state) else {
             return;
         };
+        let raw_id = format!("{slide}_a{}", record.attempt);
+        let id = unique_sanitized_id(
+            &raw_id,
+            &mut self.seen_interaction_ids,
+            self.mapping.interaction.id_limit,
+        );
         if self
             .mapping
-            .write_interaction(api, index, &record, warnings)
+            .write_interaction(api, index, &id, &record, warnings)
         {
             self.interaction_index = Some(index.saturating_add(1));
         }

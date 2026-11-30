@@ -125,6 +125,7 @@ enum Pending {
 struct QueuedStatement {
     value: Value,
     initialized: bool,
+    critical: bool,
 }
 
 #[derive(Debug)]
@@ -413,11 +414,7 @@ impl XapiBridge {
         self.pending
             .retain(|_, pending| !matches!(pending, Pending::Statements));
 
-        self.send_keepalive_batches(api, &all, &mut warnings);
-
-        if write_progress && let Some(suspend) = self.progress.suspend.clone() {
-            self.send_keepalive_progress(api, &suspend);
-        }
+        self.send_keepalive_finish(api, all, write_progress, &mut warnings);
         self.progress.in_flight = None;
 
         warnings.extend(self.drain_warnings());
@@ -719,6 +716,7 @@ impl XapiBridge {
         self.enqueue_statement(QueuedStatement {
             value: statement,
             initialized: true,
+            critical: true,
         });
     }
 
@@ -731,6 +729,7 @@ impl XapiBridge {
         self.enqueue_statement(QueuedStatement {
             value: statement,
             initialized: false,
+            critical: true,
         });
         self.terminated_sent = true;
     }
@@ -767,6 +766,7 @@ impl XapiBridge {
         self.enqueue_statement(QueuedStatement {
             value: statement,
             initialized: false,
+            critical: false,
         });
     }
 
@@ -808,6 +808,7 @@ impl XapiBridge {
         self.enqueue_statement(QueuedStatement {
             value: statement,
             initialized: false,
+            critical: true,
         });
         self.passed_saved = true;
         self.progress.passed = true;
@@ -826,6 +827,7 @@ impl XapiBridge {
         self.enqueue_statement(QueuedStatement {
             value: statement,
             initialized: false,
+            critical: true,
         });
         self.failed_this_session = true;
     }
@@ -842,6 +844,7 @@ impl XapiBridge {
         self.enqueue_statement(QueuedStatement {
             value: statement,
             initialized: false,
+            critical: true,
         });
         self.completed_saved = true;
         self.progress.completed = true;
@@ -938,50 +941,44 @@ impl XapiBridge {
         });
     }
 
-    fn send_keepalive_batches(
+    fn send_keepalive_finish(
         &mut self,
         api: &mut impl LrsApi,
-        statements: &[QueuedStatement],
+        statements: Vec<QueuedStatement>,
+        write_progress: bool,
         warnings: &mut Vec<String>,
     ) {
-        let mut batches: Vec<Vec<QueuedStatement>> = Vec::new();
-        let mut batch: Vec<QueuedStatement> = Vec::new();
-        let mut size = 2; // the surrounding [ and ]
-        for statement in statements {
-            let item_size = match serde_json::to_string(&statement.value) {
-                Ok(text) => text.len(),
-                Err(err) => {
-                    warnings.push(format!("failed to encode xAPI statement: {err}"));
-                    continue;
-                }
-            };
-            let separator = usize::from(!batch.is_empty());
-            if !batch.is_empty() && size + item_size + separator > MAX_KEEPALIVE_BODY {
-                batches.push(std::mem::take(&mut batch));
-                size = 2;
-            }
-            size = size
-                .saturating_add(item_size)
-                .saturating_add(usize::from(!batch.is_empty()));
-            batch.push(statement.clone());
-        }
+        let measured = measure_keepalive_statements(statements, warnings);
+        let critical_bytes = critical_keepalive_bytes(&measured);
+        let reserved_progress =
+            self.reserve_keepalive_progress(write_progress, critical_bytes, warnings);
+        let progress_bytes = reserved_progress.as_ref().map_or(0, |(_, body)| body.len());
+        let statement_budget = MAX_KEEPALIVE_BODY.saturating_sub(progress_bytes);
+        let batch = select_keepalive_statements(measured, statement_budget, warnings);
+
         if !batch.is_empty() {
-            batches.push(batch);
+            match statements_body(&batch) {
+                Ok(body) => {
+                    let id = self.new_request();
+                    api.send(LrsRequest {
+                        id,
+                        method: LrsMethod::Post,
+                        url: self.statements_url(),
+                        headers: self.json_headers(),
+                        body: Some(body),
+                        keepalive: true,
+                    });
+                }
+                Err(err) => warnings.push(format!("failed to encode keepalive batch: {err}")),
+            }
         }
 
-        for batch in batches {
-            let body = match statements_body(&batch) {
-                Ok(body) => body,
-                Err(err) => {
-                    warnings.push(format!("failed to encode keepalive batch: {err}"));
-                    continue;
-                }
-            };
+        if let Some((url, body)) = reserved_progress {
             let id = self.new_request();
             api.send(LrsRequest {
                 id,
-                method: LrsMethod::Post,
-                url: self.statements_url(),
+                method: LrsMethod::Put,
+                url,
                 headers: self.json_headers(),
                 body: Some(body),
                 keepalive: true,
@@ -989,10 +986,17 @@ impl XapiBridge {
         }
     }
 
-    fn send_keepalive_progress(&mut self, api: &mut impl LrsApi, suspend: &str) {
-        let Some(url) = self.state_url(PROGRESS_STATE_ID) else {
-            return;
-        };
+    fn reserve_keepalive_progress(
+        &self,
+        write_progress: bool,
+        critical_bytes: usize,
+        warnings: &mut Vec<String>,
+    ) -> Option<(String, String)> {
+        if !write_progress {
+            return None;
+        }
+        let suspend = self.progress.suspend.as_deref()?;
+        let url = self.state_url(PROGRESS_STATE_ID)?;
         let body = json!({
             "suspend": suspend,
             "completed": self.progress.completed,
@@ -1000,21 +1004,20 @@ impl XapiBridge {
         })
         .to_string();
         if body.len() > MAX_KEEPALIVE_BODY {
-            self.warnings.push(format!(
+            warnings.push(format!(
                 "keepalive progress body length {} exceeds limit {MAX_KEEPALIVE_BODY}",
                 body.len()
             ));
-            return;
+            return None;
         }
-        let id = self.new_request();
-        api.send(LrsRequest {
-            id,
-            method: LrsMethod::Put,
-            url,
-            headers: self.json_headers(),
-            body: Some(body),
-            keepalive: true,
-        });
+        if critical_bytes.saturating_add(body.len()) > MAX_KEEPALIVE_BODY {
+            warnings.push(format!(
+                "keepalive progress body length {} skipped to preserve critical statements within {MAX_KEEPALIVE_BODY} limit",
+                body.len()
+            ));
+            return None;
+        }
+        Some((url, body))
     }
 
     fn send_launch_data(&mut self, api: &mut impl LrsApi) {
@@ -1163,6 +1166,76 @@ impl XapiBridge {
     fn drain_warnings(&mut self) -> Vec<String> {
         std::mem::take(&mut self.warnings)
     }
+}
+
+fn measure_keepalive_statements(
+    statements: Vec<QueuedStatement>,
+    warnings: &mut Vec<String>,
+) -> Vec<(QueuedStatement, usize)> {
+    let mut measured = Vec::with_capacity(statements.len());
+    for statement in statements {
+        match serde_json::to_string(&statement.value) {
+            Ok(text) => measured.push((statement, text.len())),
+            Err(err) => warnings.push(format!("failed to encode xAPI statement: {err}")),
+        }
+    }
+    measured
+}
+
+fn critical_keepalive_bytes(measured: &[(QueuedStatement, usize)]) -> usize {
+    let mut count = 0usize;
+    let mut bytes = 0usize;
+    for (statement, size) in measured {
+        if statement.critical {
+            count = count.saturating_add(1);
+            bytes = bytes.saturating_add(*size);
+        }
+    }
+    if count == 0 {
+        0
+    } else {
+        bytes.saturating_add(2).saturating_add(count - 1)
+    }
+}
+
+fn select_keepalive_statements(
+    measured: Vec<(QueuedStatement, usize)>,
+    budget: usize,
+    warnings: &mut Vec<String>,
+) -> Vec<QueuedStatement> {
+    let mut selected: Vec<bool> = measured.iter().map(|(stmt, _)| stmt.critical).collect();
+    let mut selected_count = selected.iter().filter(|&&keep| keep).count();
+    let mut used_bytes = critical_keepalive_bytes(&measured);
+    let mut dropped = 0usize;
+
+    for (idx, (_, size)) in measured.iter().enumerate() {
+        if selected.get(idx).copied().unwrap_or(true) {
+            continue;
+        }
+        let overhead = if selected_count == 0 { 2 } else { 1 };
+        let cost = size.saturating_add(overhead);
+        if used_bytes.saturating_add(cost) <= budget {
+            if let Some(slot) = selected.get_mut(idx) {
+                *slot = true;
+            }
+            selected_count = selected_count.saturating_add(1);
+            used_bytes = used_bytes.saturating_add(cost);
+        } else {
+            dropped = dropped.saturating_add(1);
+        }
+    }
+
+    if dropped > 0 {
+        warnings.push(format!(
+            "dropped {dropped} non-critical xAPI statement(s) to stay within {MAX_KEEPALIVE_BODY}-byte keepalive limit"
+        ));
+    }
+
+    measured
+        .into_iter()
+        .zip(selected)
+        .filter_map(|((statement, _), keep)| keep.then_some(statement))
+        .collect()
 }
 
 fn statements_body(batch: &[QueuedStatement]) -> Result<String, serde_json::Error> {

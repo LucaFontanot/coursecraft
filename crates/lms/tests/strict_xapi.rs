@@ -643,3 +643,72 @@ fn a3_12_lightbox_durability_parity() {
         api.lrs.violations()
     );
 }
+
+#[test]
+fn m53_b37_cmi5_keepalive_budget_and_order_pass_strict_lrs() {
+    let mut course = hello_course();
+    course.variables.push(VariableDef {
+        name: "pad".to_owned(),
+        value: VarValue::Text(String::new()),
+    });
+    let mut state = Player::new(&course).expect("player").state().clone();
+    state
+        .variables
+        .insert("pad".to_owned(), VarValue::Text("z".repeat(12_000)));
+    state.answers.insert(
+        "s-quiz".to_owned(),
+        Answer {
+            attempts: 1,
+            correct: true,
+            points: 10,
+        },
+    );
+    state.last_response = Some(LearnerResponse::Choices(vec!["b".into()]));
+
+    let mut lrs = StrictLrs::new();
+    let params = register_cmi5(&mut lrs, "Normal", None);
+    let mut api = StrictLrsAdapter::new(lrs);
+    let mut bridge = XapiBridge::new(params, Flavor::Cmi5, &course);
+    let _ = pump_ready(&mut bridge, &mut api, &course);
+
+    let mut effects: Vec<Effect> = (0..150)
+        .map(|_| Effect::QuestionAnswered {
+            slide: "s-quiz".to_owned(),
+            correct: true,
+            points: 10,
+            attempts_left: None,
+        })
+        .collect();
+    effects.push(Effect::Score {
+        raw: 10,
+        max: 10,
+        percent: 100,
+        status: CompletionStatus::Passed,
+    });
+    effects.push(Effect::Completion {
+        status: CompletionStatus::Passed,
+    });
+    effects.push(Effect::VariableChanged {
+        variable: "pad".to_owned(),
+        value: VarValue::Text("z".repeat(12_000)),
+    });
+    effects.push(Effect::Exit);
+
+    let warnings = bridge.after_input(&mut api, &course, &state, &effects, 1500, 1500);
+    assert!(
+        warnings.iter().any(|w| w.contains("dropped")),
+        "expected drop warning: {warnings:?}"
+    );
+    let total_keepalive_bytes: usize = api
+        .requests
+        .iter()
+        .filter(|r| r.keepalive)
+        .map(|r| r.body.as_ref().map_or(0, String::len))
+        .sum();
+    assert!(total_keepalive_bytes <= coursecraft_lms::MAX_KEEPALIVE_BODY);
+    assert!(
+        api.lrs.violations().is_empty(),
+        "strict cmi5 violations: {:?}",
+        api.lrs.violations()
+    );
+}
