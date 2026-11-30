@@ -16678,3 +16678,20 @@ fn m53_b40_slide_size_scales_question_frame() {
     assert_eq!(frame.w, 600.0);
     assert_eq!(frame.h, 400.0);
 }
+
+#[test]
+fn m54_i03_add_cue_past_timeline_mentions_timeline_duration() {
+    let mut s = session_with_video();
+    let video = s.course.scenes[0].slides[0].objects[0].id.clone();
+    let err = s
+        .execute(
+            "video.add_cue",
+            &json!({ "slide": "slide1", "object": video, "at_ms": 10_000, "name": "Too late" }),
+        )
+        .expect_err("cue past 5000 ms timeline must fail");
+    let msg = err.to_string();
+    assert!(
+        msg.contains("timeline") && msg.contains("lengthen"),
+        "unexpected error: {msg}"
+    );
+}

@@ -470,7 +470,9 @@ fn check_cue_time(cmd: &str, at_ms: f64, duration: u32) -> Result<()> {
     if at_ms > f64::from(duration) {
         return Err(bad(
             cmd,
-            format!("cue time {at_ms} ms is past the video's known duration ({duration} ms)"),
+            format!(
+                "cue time {at_ms} ms is past the slide or layer timeline duration ({duration} ms); lengthen the timeline first"
+            ),
         ));
     }
     Ok(())

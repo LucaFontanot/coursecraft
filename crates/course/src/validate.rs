@@ -2960,7 +2960,7 @@ fn check_cues(cx: &mut Ctx<'_>, cues: &[crate::Cue], timeline_ms: u32) {
                         cx.err_at(
                             "at_ms",
                             format!(
-                                "cue at {} ms is past the video's known duration of {timeline_ms} ms",
+                                "cue at {} ms is past the slide or layer timeline duration of {timeline_ms} ms; lengthen the timeline first",
                                 cue.at_ms
                             ),
                         );

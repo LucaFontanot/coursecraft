@@ -226,3 +226,39 @@ fn five_thousand_words_check_quickly() {
         elapsed.as_millis()
     );
 }
+
+#[test]
+fn m54_i04_wrapped_urls_are_skipped() {
+    let speller = speller();
+    assert!(
+        speller
+            .misspellings(
+                "(https://example.com/teh) \"https://example.com/teh\" <http://example.com/teh> (www.example.com/teh)"
+            )
+            .is_empty()
+    );
+}
+
+#[test]
+fn m54_i04_percent_signs_only_skip_valid_variable_tokens() {
+    let speller = speller();
+    let found = speller.misspellings("Save 20% on teh items, 50% off");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].word, "teh");
+
+    let found_span = speller.misspellings("20%–teh–50%");
+    assert_eq!(found_span.len(), 1);
+    assert_eq!(found_span[0].word, "teh");
+
+    assert!(speller.misspellings("%user_name% %Quiz.Score%").is_empty());
+}
+
+#[test]
+fn m54_i04_curly_apostrophes_match_dictionary_and_personal_list() {
+    let mut speller = speller();
+    assert!(speller.misspellings("don\u{2019}t it\u{2019}s").is_empty());
+    speller.add_word("O'Reilly");
+    assert!(speller.misspellings("O\u{2019}Reilly").is_empty());
+    speller.remove_word("O\u{2019}Reilly");
+    assert_eq!(speller.misspellings("O\u{2019}Reilly").len(), 1);
+}

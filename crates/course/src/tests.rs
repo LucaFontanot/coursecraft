@@ -4102,7 +4102,11 @@ fn video_cue_validation_rejects_duplicates_empty_names_bad_times_and_too_many() 
     assert!(e.iter().any(|m| m.contains("duplicate cue id")), "{e:?}");
     assert!(e.iter().any(|m| m.contains("cue name is empty")), "{e:?}");
     assert!(e.iter().any(|m| m.contains("finite")), "{e:?}");
-    assert!(e.iter().any(|m| m.contains("known duration")), "{e:?}");
+    assert!(
+        e.iter()
+            .any(|m| m.contains("slide or layer timeline duration")),
+        "{e:?}"
+    );
 
     let crate::ObjectKind::Video { cues, .. } =
         &mut course.scenes[0].slides[0].objects.last_mut().unwrap().kind
@@ -8934,4 +8938,33 @@ fn m53_b56_clock_transition_spokes_and_slide_layer_cue_points_validation() {
         }];
         assert_eq!(errors(&valid), Vec::<String>::new(), "spokes={spokes}");
     }
+}
+
+#[test]
+fn m54_i03_validate_cue_past_timeline_names_slide_or_layer_timeline() {
+    let mut course = course_with_media(crate::ObjectKind::Video {
+        src: "clip.mp4".into(),
+        autoplay: false,
+        captions: None,
+        volume: 1.0,
+        trim: None,
+        cues: vec![crate::Cue {
+            id: "cue1".into(),
+            at_ms: 10_000.0,
+            name: "Past timeline".into(),
+            pause: false,
+        }],
+        poster: None,
+    });
+    course.scenes[0].slides[0].duration_ms = 5_000;
+    let e = errors(&course);
+    assert!(
+        e.iter()
+            .any(|m| m.contains("timeline") && m.contains("5000 ms")),
+        "{e:?}"
+    );
+    assert!(
+        e.iter().all(|m| !m.contains("video's known duration")),
+        "{e:?}"
+    );
 }

@@ -118,7 +118,7 @@ impl Speller {
     /// Add a word to the personal list. Matching is case-insensitive, so this
     /// also makes the word's capitalised form correct.
     pub fn add_word(&mut self, word: &str) {
-        let key = word.to_lowercase();
+        let key = personal_key(word);
         if !key.is_empty() {
             self.personal.entry(key).or_insert_with(|| word.to_string());
         }
@@ -127,7 +127,7 @@ impl Speller {
     /// Remove a word from the personal list (case-insensitively), making it
     /// misspelled again unless the bundled dictionary knows it.
     pub fn remove_word(&mut self, word: &str) {
-        self.personal.remove(&word.to_lowercase());
+        self.personal.remove(&personal_key(word));
     }
 
     /// The personal word list, sorted, in the spelling each word was added
@@ -142,10 +142,18 @@ impl Speller {
         while let Some(ch) = run.get(pos..).and_then(|s| s.chars().next()) {
             if ch == '%' {
                 let after_open = pos + ch.len_utf8();
-                pos = match run.get(after_open..).and_then(|rest| rest.find('%')) {
-                    Some(rel) => after_open + rel + 1,
-                    None => after_open,
-                };
+                if let Some(rest) = run.get(after_open..)
+                    && let Some(rel) = rest.find('%')
+                    && let Some(inner) = rest.get(..rel)
+                    && !inner.is_empty()
+                    && inner
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+                {
+                    pos = after_open + rel + 1;
+                } else {
+                    pos = after_open;
+                }
                 prev_ch = Some('%');
                 continue;
             }
@@ -209,8 +217,7 @@ impl Speller {
         }
         let has_upper = word.chars().any(char::is_uppercase);
         let lower = has_upper.then(|| word.to_lowercase());
-        let lower_ref = lower.as_deref().unwrap_or(word);
-        if self.personal.contains_key(lower_ref) {
+        if self.personal.contains_key(&personal_key(word)) {
             return true;
         }
         if self.dictionary.check(word) {
@@ -238,13 +245,22 @@ fn non_whitespace_runs(text: &str) -> impl Iterator<Item = (usize, &str)> {
     })
 }
 
+fn personal_key(word: &str) -> String {
+    word.to_lowercase().replace('\u{2019}', "'")
+}
+
 fn is_url(run: &str) -> bool {
-    run.get(..7)
+    let trimmed = run.trim_start_matches(['(', '[', '{', '<', '"', '\'', '\u{2018}', '\u{201C}']);
+    trimmed
+        .get(..7)
         .is_some_and(|s| s.eq_ignore_ascii_case("http://"))
-        || run
+        || trimmed
             .get(..8)
             .is_some_and(|s| s.eq_ignore_ascii_case("https://"))
-        || run.get(..4).is_some_and(|s| s.eq_ignore_ascii_case("www."))
+        || trimmed
+            .get(..4)
+            .is_some_and(|s| s.eq_ignore_ascii_case("www."))
+        || trimmed.contains("://")
 }
 
 fn is_email(run: &str) -> bool {
