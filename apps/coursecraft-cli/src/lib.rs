@@ -497,7 +497,7 @@ fn course_file(p: &Path) -> PathBuf {
 
 /// Open a `.ccraft` archive by streaming from disk through a 256 KiB buffer.
 pub(crate) fn open_ccraft_file(p: &Path) -> Res<coursecraft_format::Project> {
-    coursecraft_format::open_ccraft_file(p).map_err(|e| format!("{}: {e}", p.display()))
+    coursecraft_format::open_ccraft_file_io(p).map_err(|e| format!("{}: {e}", p.display()))
 }
 
 /// Load `course.json`, a folder that contains it, or a `.ccraft` archive.
@@ -1894,6 +1894,7 @@ fn write_course_json_file<B: AsRef<[u8]>>(
                 format!("media name {msg:?} is not a safe path")
             }
         }
+        coursecraft_format::FormatError::Zip(msg) => format!("{}: {msg}", out.display()),
         other => format!("{}: {other}", out.display()),
     })
 }

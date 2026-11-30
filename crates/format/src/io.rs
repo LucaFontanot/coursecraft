@@ -35,14 +35,38 @@ pub fn is_ccraft_path(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("ccraft"))
 }
 
+/// Errors returned by [`open_ccraft_file_io`].
+#[derive(Debug, thiserror::Error)]
+pub enum OpenCcraftError {
+    /// Failed to open the file on disk (missing, permission denied, etc.).
+    #[error("{0}")]
+    Io(#[from] std::io::Error),
+    /// The file opened, but is not a valid `.ccraft` project archive.
+    #[error("{0}")]
+    Format(#[from] FormatError),
+}
+
+/// Open a `.ccraft` archive by streaming from disk through a 256 KiB buffer,
+/// distinguishing file-open [`std::io::Error`] from archive [`FormatError`].
+///
+/// # Errors
+/// Returns [`OpenCcraftError::Io`] if the file cannot be opened on disk, or
+/// [`OpenCcraftError::Format`] if it is not a valid `.ccraft` archive.
+pub fn open_ccraft_file_io(path: &Path) -> Result<Project, OpenCcraftError> {
+    let file = std::fs::File::open(path)?;
+    let reader = std::io::BufReader::with_capacity(256 * 1024, file);
+    Ok(open_project_from(reader)?)
+}
+
 /// Open a `.ccraft` archive by streaming from disk through a 256 KiB buffer.
 ///
 /// # Errors
 /// Returns [`FormatError`] if the file cannot be opened or is not a valid `.ccraft` archive.
 pub fn open_ccraft_file(path: &Path) -> Result<Project, FormatError> {
-    let file = std::fs::File::open(path)?;
-    let reader = std::io::BufReader::with_capacity(256 * 1024, file);
-    open_project_from(reader)
+    open_ccraft_file_io(path).map_err(|e| match e {
+        OpenCcraftError::Io(io) => FormatError::from(io),
+        OpenCcraftError::Format(fe) => fe,
+    })
 }
 
 /// Write `bytes` to `target` via a sibling temporary file, flushing, syncing,
@@ -561,6 +585,40 @@ mod tests {
             b"ORIGINAL",
             "symlink target must remain untouched"
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn m55a_m02_open_ccraft_file_io_distinguishes_io_from_format_error() {
+        let dir = temp_dir("open_io_err");
+        let missing = dir.join("missing.ccraft");
+        assert!(matches!(
+            open_ccraft_file_io(&missing),
+            Err(OpenCcraftError::Io(_))
+        ));
+
+        let corrupt = dir.join("corrupt.ccraft");
+        std::fs::write(&corrupt, b"not a zip archive").expect("write corrupt");
+        assert!(matches!(
+            open_ccraft_file_io(&corrupt),
+            Err(OpenCcraftError::Format(FormatError::Zip(_)))
+        ));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let locked = dir.join("locked.ccraft");
+            std::fs::write(&locked, b"not a zip archive").expect("write locked");
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000))
+                .expect("chmod 000");
+            let enforceable = std::fs::File::open(&locked).is_err();
+            let res = open_ccraft_file_io(&locked);
+            let _ = std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644));
+            if enforceable {
+                assert!(matches!(res, Err(OpenCcraftError::Io(_))));
+            }
+        }
 
         let _ = std::fs::remove_dir_all(&dir);
     }

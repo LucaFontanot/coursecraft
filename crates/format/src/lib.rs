@@ -34,9 +34,10 @@ pub use folder::{
 mod io;
 #[cfg(not(target_arch = "wasm32"))]
 pub use io::{
-    OpenedProject, ProjectSource, SaveCcraftError, is_ccraft_path, media_dir_of, open_any_project,
-    open_ccraft_file, read_contained_media, read_sibling_media, save_ccraft_atomic,
-    write_course_json_atomic, write_file_atomic, write_sibling_media,
+    OpenCcraftError, OpenedProject, ProjectSource, SaveCcraftError, is_ccraft_path, media_dir_of,
+    open_any_project, open_ccraft_file, open_ccraft_file_io, read_contained_media,
+    read_sibling_media, save_ccraft_atomic, write_course_json_atomic, write_file_atomic,
+    write_sibling_media,
 };
 
 #[cfg(test)]

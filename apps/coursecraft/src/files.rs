@@ -542,11 +542,9 @@ pub fn open_from(path: &Path) -> Result<LoadedCourse, String> {
         let media = read_sibling_media(path, &course)?;
         Ok((course, media))
     } else {
-        let proj = coursecraft_format::open_ccraft_file(path).map_err(|e| match e {
-            coursecraft_format::FormatError::Zip(msg) if !path.exists() => {
-                format!("Failed to read file: {msg}")
-            }
-            other => damaged(other.to_string()),
+        let proj = coursecraft_format::open_ccraft_file_io(path).map_err(|e| match e {
+            coursecraft_format::OpenCcraftError::Io(io) => format!("Failed to read file: {io}"),
+            coursecraft_format::OpenCcraftError::Format(fe) => damaged(fe.to_string()),
         })?;
         Ok((proj.course, proj.media))
     }
