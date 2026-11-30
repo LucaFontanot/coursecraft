@@ -78,7 +78,7 @@ js-sys = "0.3"
 rfd = "0.17"
 quick-xml = "0.41"
 zip = { version = "9", default-features = false, features = ["deflate"] }
-rodio = "0.21"
+rodio = { version = "0.21", default-features = false, features = ["playback"] }
 cpal = "0.16"
 skrifa = "0.44"
 velato = { version = "0.12", default-features = false }

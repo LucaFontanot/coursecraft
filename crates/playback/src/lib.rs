@@ -17,6 +17,13 @@ use std::sync::Arc;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod record;
+#[cfg(not(target_arch = "wasm32"))]
+mod sound;
+#[cfg(not(target_arch = "wasm32"))]
+use sound::{
+    DecodeSlot, PcmSource, SharedDecode, SoundCache, SoundKey, SoundPcm, decode_result,
+    decode_sound, spawn_decode,
+};
 
 /// One decoded video frame, RGBA with alpha 255.
 #[derive(Debug, Clone)]
@@ -837,26 +844,16 @@ pub fn media_duration_ms(kind: MediaKind, src: &str, bytes: &[u8]) -> Option<u64
     }
 }
 
-/// Audio length from the container, else by counting decoded samples (an
-/// MP3 without a length header), capped at three hours of samples.
+/// Audio length, from the decoded samples. It decodes the whole file, so the
+/// caller keeps it off a thread that must stay responsive.
 #[cfg(not(target_arch = "wasm32"))]
 fn audio_duration_ms(src: &str, bytes: &[u8]) -> Option<u64> {
-    use rodio::Source;
-    let bytes: Arc<[u8]> = Arc::from(bytes);
-    let decoder = seekable_decoder(&bytes, src).ok()?;
-    if let Some(total) = decoder.total_duration() {
-        return u64::try_from(total.as_millis()).ok().filter(|ms| *ms > 0);
-    }
-    let rate = u64::from(decoder.sample_rate());
-    let channels = u64::from(decoder.channels());
-    let per_second = rate.saturating_mul(channels);
+    let pcm = decode_sound(src, bytes)?;
+    let per_second = u64::from(pcm.sample_rate).saturating_mul(u64::from(pcm.channels));
     if per_second == 0 {
         return None;
     }
-    let cap = per_second.saturating_mul(3 * 60 * 60);
-    let samples = decoder
-        .take(usize::try_from(cap).unwrap_or(usize::MAX))
-        .count() as u64;
+    let samples = u64::try_from(pcm.samples.len()).ok()?;
     Some(samples.saturating_mul(1000) / per_second).filter(|ms| *ms > 0)
 }
 
@@ -880,88 +877,33 @@ pub fn audio_peak_envelope(src: &str, bytes: &[u8], max_peaks: usize) -> Option<
 
 #[cfg(not(target_arch = "wasm32"))]
 fn audio_peak_envelope_native(src: &str, bytes: &[u8], max_peaks: usize) -> Option<Vec<f32>> {
-    use rodio::Source;
     let max_peaks = max_peaks.min(MAX_WAVEFORM_PEAKS);
     if max_peaks == 0 || bytes.is_empty() {
         return None;
     }
-    let bytes: Arc<[u8]> = Arc::from(bytes);
-    let decoder = seekable_decoder(&bytes, src).ok()?;
-    let rate = u64::from(decoder.sample_rate());
-    let channels = u64::from(decoder.channels()).max(1);
-    let per_second = rate.saturating_mul(channels);
-    if per_second == 0 {
+    let pcm = decode_sound(src, bytes)?;
+    let channels = usize::from(pcm.channels).max(1);
+    let frames = pcm.samples.len() / channels;
+    if frames == 0 {
         return None;
     }
-    let cap = per_second.saturating_mul(3 * 60 * 60);
-    let cap_usize = usize::try_from(cap).unwrap_or(usize::MAX);
-
-    let mut peaks = if let Some(total) = decoder.total_duration() {
-        let est_samples = ((total.as_secs_f64() * per_second as f64).round() as u64)
-            .min(cap)
-            .max(channels);
-        let est_frames = (est_samples / channels).max(1);
-        let num_peaks = usize::try_from(est_frames)
-            .unwrap_or(max_peaks)
-            .min(max_peaks);
-        let bucket_samples = (usize::try_from(est_samples).unwrap_or(usize::MAX) / num_peaks)
-            .max(usize::try_from(channels).unwrap_or(1));
-        let mut out = Vec::with_capacity(num_peaks);
-        let mut cur_peak = 0.0_f32;
-        let mut count = 0_usize;
-        for sample in decoder.take(cap_usize) {
-            let amp = sample.abs();
-            if amp.is_finite() {
-                cur_peak = cur_peak.max(amp.min(1.0));
-            }
-            count += 1;
-            if count >= bucket_samples {
-                out.push(cur_peak);
-                cur_peak = 0.0;
-                count = 0;
-            }
-        }
-        if count > 0 {
-            out.push(cur_peak);
-        }
-        out
-    } else {
-        // Container did not report total duration: collect mini-peaks then downsample.
-        let mini_bucket = usize::try_from(channels).unwrap_or(1).saturating_mul(1024);
-        let mut mini = Vec::new();
-        let mut cur_peak = 0.0_f32;
-        let mut count = 0_usize;
-        for sample in decoder.take(cap_usize) {
-            let amp = sample.abs();
-            if amp.is_finite() {
-                cur_peak = cur_peak.max(amp.min(1.0));
-            }
-            count += 1;
-            if count >= mini_bucket {
-                mini.push(cur_peak);
-                cur_peak = 0.0;
-                count = 0;
-            }
-        }
-        if count > 0 {
-            mini.push(cur_peak);
-        }
-        mini
-    };
-
-    if peaks.is_empty() {
-        return None;
-    }
-    if peaks.len() > max_peaks {
-        let mut downsampled = Vec::with_capacity(max_peaks);
-        let len = peaks.len();
-        for i in 0..max_peaks {
-            let start = (i * len) / max_peaks;
-            let end = (((i + 1) * len) / max_peaks).max(start + 1).min(len);
-            let max_val = peaks[start..end].iter().copied().fold(0.0_f32, f32::max);
-            downsampled.push(max_val);
-        }
-        peaks = downsampled;
+    let num_peaks = frames.min(max_peaks);
+    let mut peaks = Vec::with_capacity(num_peaks);
+    for i in 0..num_peaks {
+        let start = i.saturating_mul(frames) / num_peaks;
+        let end = ((i + 1).saturating_mul(frames) / num_peaks)
+            .max(start + 1)
+            .min(frames);
+        let bucket = pcm
+            .samples
+            .get(start.saturating_mul(channels)..end.saturating_mul(channels))
+            .unwrap_or(&[]);
+        let peak = bucket
+            .iter()
+            .map(|s| s.abs())
+            .filter(|amp| amp.is_finite())
+            .fold(0.0_f32, |peak, amp| peak.max(amp.min(1.0)));
+        peaks.push(peak);
     }
     Some(peaks)
 }
@@ -1348,10 +1290,20 @@ fn rodio_seek_duration(ms: u64, rate: f32) -> std::time::Duration {
 #[cfg(not(target_arch = "wasm32"))]
 struct RodioTrack {
     sink: rodio::Sink,
-    _src: String,
-    _bytes: Arc<[u8]>,
+    /// The decoded sound a seek rebuilds the sink from; `None` for a
+    /// video's audio track, which seeks its sink in place.
+    pcm: Option<SoundPcm>,
     is_paused: bool,
     clock: MediaClock,
+}
+
+/// A sound whose PCM is still decoding on its own thread. Pause and seek
+/// update where it starts once the PCM is ready.
+#[cfg(not(target_arch = "wasm32"))]
+struct PendingSound {
+    slot: SharedDecode,
+    start_ms: u64,
+    paused: bool,
 }
 
 /// Desktop media playback backend using `rodio` and OS video decoding.
@@ -1373,6 +1325,12 @@ pub struct RodioBackend {
     rate: f32,
     /// Per-object volume, applied on top of the player volume. Missing is 1.0.
     object_volumes: std::collections::HashMap<String, f32>,
+    /// Decoded sounds, so a replay or a seek does not decode again.
+    sounds: SoundCache,
+    /// Sound decodes running on their own threads, by file.
+    decoding: std::collections::HashMap<SoundKey, SharedDecode>,
+    /// Sounds asked to play whose PCM is not decoded yet, by object.
+    pending: std::collections::HashMap<String, PendingSound>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1400,6 +1358,9 @@ impl RodioBackend {
             volume: 1.0,
             rate: 1.0,
             object_volumes: std::collections::HashMap::new(),
+            sounds: SoundCache::default(),
+            decoding: std::collections::HashMap::new(),
+            pending: std::collections::HashMap::new(),
         }
     }
 
@@ -1419,6 +1380,9 @@ impl RodioBackend {
             volume: 1.0,
             rate: 1.0,
             object_volumes: std::collections::HashMap::new(),
+            sounds: SoundCache::default(),
+            decoding: std::collections::HashMap::new(),
+            pending: std::collections::HashMap::new(),
         }
     }
 
@@ -1579,8 +1543,7 @@ impl RodioBackend {
             object.to_string(),
             RodioTrack {
                 sink,
-                _src: object.to_string(),
-                _bytes: Arc::new([]),
+                pcm: None,
                 is_paused,
                 clock,
             },
@@ -1616,29 +1579,74 @@ impl RodioBackend {
     }
 }
 
-/// Decode audio bytes so that seeking backwards works.
-///
-/// `rodio::Decoder::try_from` marks the data forward-only, so a seek back
-/// (Play again from the start, or a scrub to the left) silently fails and
-/// the sound carries on from where it was paused. Marking the in-memory
-/// bytes seekable with their length fixes that; the file extension is a
-/// hint for formats that are hard to sniff.
 #[cfg(not(target_arch = "wasm32"))]
-fn seekable_decoder(
-    bytes: &Arc<[u8]>,
-    src: &str,
-) -> Result<rodio::Decoder<std::io::Cursor<Arc<[u8]>>>, rodio::decoder::DecoderError> {
-    let mut builder = rodio::Decoder::builder()
-        .with_data(std::io::Cursor::new(Arc::clone(bytes)))
-        .with_byte_len(bytes.len() as u64)
-        .with_seekable(true);
-    if let Some(ext) = std::path::Path::new(src)
-        .extension()
-        .and_then(|ext| ext.to_str())
-    {
-        builder = builder.with_hint(&ext.to_ascii_lowercase());
+impl RodioBackend {
+    /// Play decoded `pcm` for `object` from `start_ms`, replacing (and so
+    /// stopping) any sink the object had. A seek rebuilds the sink here at
+    /// the new sample offset instead of seeking the old one.
+    fn start_sound(&mut self, object: &str, pcm: SoundPcm, start_ms: u64, paused: bool) {
+        let volume = self.effective_volume(object);
+        let rate = self.rate;
+        let Some(stream) = self.ensure_stream() else {
+            self.tracks.remove(object);
+            self.ended.push(object.to_string());
+            return;
+        };
+        let sink = rodio::Sink::connect_new(stream.mixer());
+        sink.set_volume(volume);
+        sink.set_speed(rate);
+        if paused {
+            sink.pause();
+        }
+        sink.append(PcmSource::starting_at(Arc::clone(&pcm), start_ms));
+        let clock = MediaClock::new(std::time::Instant::now(), start_ms, rate, !paused);
+        self.tracks.insert(
+            object.to_string(),
+            RodioTrack {
+                sink,
+                pcm: Some(pcm),
+                is_paused: paused,
+                clock,
+            },
+        );
     }
-    builder.build()
+
+    /// Move finished decodes into the cache and start the sounds that were
+    /// waiting for them. A sound that failed to decode ends.
+    fn poll_pending_sounds(&mut self) {
+        let finished: Vec<(SoundKey, DecodeSlot)> = self
+            .decoding
+            .iter()
+            .filter_map(|(key, slot)| decode_result(slot).map(|result| (key.clone(), result)))
+            .collect();
+        for (key, result) in finished {
+            self.decoding.remove(&key);
+            if let DecodeSlot::Done(pcm) = result {
+                self.sounds.insert(key, pcm);
+            }
+        }
+        let ready: Vec<(String, DecodeSlot)> = self
+            .pending
+            .iter()
+            .filter_map(|(object, pending)| {
+                decode_result(&pending.slot).map(|result| (object.clone(), result))
+            })
+            .collect();
+        for (object, result) in ready {
+            let Some(pending) = self.pending.remove(&object) else {
+                continue;
+            };
+            match result {
+                DecodeSlot::Done(pcm) => {
+                    self.start_sound(&object, pcm, pending.start_ms, pending.paused);
+                }
+                DecodeSlot::Failed | DecodeSlot::Busy => {
+                    log::warn!("audio for object '{object}' could not be decoded");
+                    self.ended.push(object);
+                }
+            }
+        }
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1659,6 +1667,16 @@ impl MediaBackend for RodioBackend {
             return;
         }
 
+        // A sound still decoding: resume it if paused, else start it over.
+        if let Some(pending) = self.pending.get_mut(object) {
+            if pending.paused {
+                pending.paused = false;
+            } else {
+                pending.start_ms = 0;
+            }
+            return;
+        }
+
         // Resume if already paused
         if let Some(track) = self.tracks.get_mut(object)
             && track.is_paused
@@ -1669,40 +1687,43 @@ impl MediaBackend for RodioBackend {
             return;
         }
 
-        let Some(stream) = self.ensure_stream() else {
+        if self.ensure_stream().is_none() {
             self.ended.push(object.to_string());
             return;
-        };
-
-        let sink = rodio::Sink::connect_new(stream.mixer());
-        match seekable_decoder(&bytes, src) {
-            Ok(decoder) => {
-                sink.set_volume(self.effective_volume(object));
-                sink.set_speed(self.rate);
-                sink.append(decoder);
-                let clock = MediaClock::new(std::time::Instant::now(), 0, self.rate, true);
-                self.tracks.insert(
-                    object.to_string(),
-                    RodioTrack {
-                        sink,
-                        _src: src.to_string(),
-                        _bytes: bytes,
-                        is_paused: false,
-                        clock,
-                    },
-                );
-            }
-            Err(e) => {
-                log::warn!("failed to decode audio for object '{object}' ({src}): {e}");
-                self.ended.push(object.to_string());
-            }
         }
+
+        let key = SoundKey::new(src, &bytes);
+        if let Some(pcm) = self.sounds.get(&key) {
+            self.start_sound(object, pcm, 0, false);
+            return;
+        }
+        // Decode on a thread of its own, never the UI thread; the sound
+        // starts once the PCM is ready (see `poll_pending_sounds`).
+        if let Some(track) = self.tracks.remove(object) {
+            track.sink.stop();
+        }
+        let slot = Arc::clone(
+            self.decoding
+                .entry(key)
+                .or_insert_with(|| spawn_decode(src, bytes)),
+        );
+        self.pending.insert(
+            object.to_string(),
+            PendingSound {
+                slot,
+                start_ms: 0,
+                paused: false,
+            },
+        );
     }
 
     fn pause(&mut self, object: &str) {
         // Create the audio sink first if PCM is ready so pause applies to it
         // like any audio track.
         self.poll_video_audio(object);
+        if let Some(pending) = self.pending.get_mut(object) {
+            pending.paused = true;
+        }
         if let Some(track) = self.tracks.get_mut(object)
             && !track.is_paused
         {
@@ -1716,6 +1737,7 @@ impl MediaBackend for RodioBackend {
     }
 
     fn stop(&mut self, object: &str) {
+        self.pending.remove(object);
         if let Some(track) = self.tracks.remove(object) {
             track.sink.stop();
         }
@@ -1725,6 +1747,7 @@ impl MediaBackend for RodioBackend {
     }
 
     fn stop_all(&mut self) {
+        self.pending.clear();
         for (_, track) in self.tracks.drain() {
             track.sink.stop();
         }
@@ -1739,6 +1762,22 @@ impl MediaBackend for RodioBackend {
         self.poll_video_audio(object);
         if let Some(worker) = self.videos.get(object) {
             let _ = worker.cmd_tx.send(WorkerCmd::Seek(ms));
+        }
+        if let Some(pending) = self.pending.get_mut(object) {
+            pending.start_ms = ms;
+            return;
+        }
+        // A sound rebuilds its sink from the cached PCM at the new offset:
+        // seeking back (Play again, a scrub left) and forward both work for
+        // every format, and nothing is decoded again.
+        if let Some((pcm, paused)) = self.tracks.get(object).and_then(|track| {
+            track
+                .pcm
+                .as_ref()
+                .map(|pcm| (Arc::clone(pcm), track.is_paused))
+        }) {
+            self.start_sound(object, pcm, ms, paused);
+            return;
         }
         if let Some(track) = self.tracks.get_mut(object) {
             let now = std::time::Instant::now();
@@ -1793,6 +1832,8 @@ impl MediaBackend for RodioBackend {
     }
 
     fn take_ended(&mut self) -> Vec<String> {
+        // Start sounds whose PCM finished decoding (or end the ones that failed).
+        self.poll_pending_sounds();
         // Turn any newly published PCM into a rodio sink so the audio clock
         // takes over as master clock without needing a separate &mut tick.
         let video_objects: Vec<String> = self.videos.keys().cloned().collect();
@@ -1906,6 +1947,9 @@ impl MediaBackend for RodioBackend {
             }
             let state = worker.shared.lock().ok()?;
             return state.position_ms;
+        }
+        if let Some(pending) = self.pending.get(object) {
+            return Some(pending.start_ms);
         }
         let track = self.tracks.get(object)?;
         Some(track.clock.position_ms(now))

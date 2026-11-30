@@ -1,0 +1,228 @@
+//! Desktop sounds: decode to PCM through `coursecraft-codecs`, cache it per
+//! file, and play it through rodio from any sample offset.
+//!
+//! A sound is decoded once, on its own thread, into interleaved `f32` PCM.
+//! Playing, seeking and resuming then only build a rodio source that reads
+//! that shared PCM from a frame offset: nothing is decoded again and nothing
+//! is copied.
+
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use std::sync::{Arc, Mutex};
+
+use coursecraft_codecs::Pcm;
+
+/// Decoded PCM shared by every object that plays the same file.
+pub(crate) type SoundPcm = Arc<Pcm>;
+
+/// Most decoded sounds kept in the cache.
+const CACHE_ENTRIES: usize = 8;
+/// Most samples kept in the cache in total (256 MiB of `f32`). The sound
+/// added last is always kept, whatever its size.
+const CACHE_SAMPLES: usize = 64 * 1024 * 1024;
+/// Bytes hashed from each end of a file to tell two files with the same
+/// name apart without reading the whole file on the UI thread.
+const KEY_SAMPLE_BYTES: usize = 64 * 1024;
+
+/// Decodes a sound file to PCM. `None` (with a warning) when the file cannot
+/// be decoded or holds no samples.
+pub(crate) fn decode_sound(src: &str, bytes: &[u8]) -> Option<SoundPcm> {
+    let ext = std::path::Path::new(src)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase);
+    match coursecraft_codecs::decode_pcm(bytes, ext.as_deref()) {
+        Ok(pcm) if pcm.sample_rate > 0 && pcm.channels > 0 && !pcm.samples.is_empty() => {
+            Some(Arc::new(pcm))
+        }
+        Ok(_) => {
+            log::warn!("audio {src} decoded to no samples");
+            None
+        }
+        Err(error) => {
+            log::warn!("failed to decode audio {src}: {error}");
+            None
+        }
+    }
+}
+
+/// Index of the first interleaved sample to play when a sound of `len`
+/// samples starts at `ms`. Always on a frame boundary and at most the end of
+/// the last whole frame, so a seek past the end plays nothing and ends.
+pub(crate) fn pcm_offset_for_ms(sample_rate: u32, channels: u16, len: usize, ms: u64) -> usize {
+    let channels = usize::from(channels.max(1));
+    let end = len - len % channels;
+    let frames = u128::from(ms) * u128::from(sample_rate) / 1000;
+    let offset = frames.saturating_mul(channels as u128);
+    usize::try_from(offset).unwrap_or(usize::MAX).min(end)
+}
+
+/// A rodio source reading shared PCM from a sample offset.
+pub(crate) struct PcmSource {
+    pcm: SoundPcm,
+    pos: usize,
+}
+
+impl PcmSource {
+    /// A source that starts `ms` into `pcm`.
+    pub(crate) fn starting_at(pcm: SoundPcm, ms: u64) -> Self {
+        let pos = pcm_offset_for_ms(pcm.sample_rate, pcm.channels, pcm.samples.len(), ms);
+        Self { pcm, pos }
+    }
+
+    /// The interleaved sample index the next call to `next` returns.
+    #[cfg(test)]
+    pub(crate) fn position(&self) -> usize {
+        self.pos
+    }
+}
+
+impl Iterator for PcmSource {
+    type Item = f32;
+
+    fn next(&mut self) -> Option<f32> {
+        let sample = self.pcm.samples.get(self.pos).copied()?;
+        self.pos += 1;
+        Some(if sample.is_finite() { sample } else { 0.0 })
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let left = self.pcm.samples.len().saturating_sub(self.pos);
+        (left, Some(left))
+    }
+}
+
+impl rodio::Source for PcmSource {
+    fn current_span_len(&self) -> Option<usize> {
+        None
+    }
+
+    fn channels(&self) -> rodio::ChannelCount {
+        self.pcm.channels.max(1)
+    }
+
+    fn sample_rate(&self) -> rodio::SampleRate {
+        self.pcm.sample_rate.max(1)
+    }
+
+    fn total_duration(&self) -> Option<std::time::Duration> {
+        None
+    }
+}
+
+/// Identifies a sound file: its name, length and a hash of both ends, so a
+/// file replaced under the same name is decoded again.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct SoundKey {
+    src: String,
+    len: usize,
+    hash: u64,
+}
+
+impl SoundKey {
+    pub(crate) fn new(src: &str, bytes: &[u8]) -> Self {
+        let mut hasher = DefaultHasher::new();
+        let head = bytes.get(..KEY_SAMPLE_BYTES).unwrap_or(bytes);
+        let tail = bytes
+            .get(bytes.len().saturating_sub(KEY_SAMPLE_BYTES)..)
+            .unwrap_or(bytes);
+        head.hash(&mut hasher);
+        tail.hash(&mut hasher);
+        Self {
+            src: src.to_owned(),
+            len: bytes.len(),
+            hash: hasher.finish(),
+        }
+    }
+}
+
+/// Decoded sounds, least recently used first, bounded by count and samples.
+#[derive(Default)]
+pub(crate) struct SoundCache {
+    entries: Vec<(SoundKey, SoundPcm)>,
+}
+
+impl SoundCache {
+    /// The decoded sound for `key`, marking it most recently used.
+    pub(crate) fn get(&mut self, key: &SoundKey) -> Option<SoundPcm> {
+        let index = self.entries.iter().position(|(k, _)| k == key)?;
+        let entry = self.entries.remove(index);
+        let pcm = Arc::clone(&entry.1);
+        self.entries.push(entry);
+        Some(pcm)
+    }
+
+    /// Adds a decoded sound, dropping the least recently used ones over the bounds.
+    pub(crate) fn insert(&mut self, key: SoundKey, pcm: SoundPcm) {
+        self.entries.retain(|(k, _)| *k != key);
+        self.entries.push((key, pcm));
+        while self.entries.len() > 1
+            && (self.entries.len() > CACHE_ENTRIES || self.total_samples() > CACHE_SAMPLES)
+        {
+            self.entries.remove(0);
+        }
+    }
+
+    fn total_samples(&self) -> usize {
+        self.entries
+            .iter()
+            .map(|(_, pcm)| pcm.samples.len())
+            .fold(0, usize::saturating_add)
+    }
+
+    /// Number of cached sounds.
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.entries.len()
+    }
+}
+
+/// State of a sound being decoded on its own thread.
+#[derive(Clone)]
+pub(crate) enum DecodeSlot {
+    Busy,
+    Done(SoundPcm),
+    Failed,
+}
+
+/// A decode shared between the decode thread and the backend.
+pub(crate) type SharedDecode = Arc<Mutex<DecodeSlot>>;
+
+/// Starts decoding `bytes` on a new thread. A decoder that panics, or a
+/// thread that cannot start, reports `Failed` so the sound still ends.
+pub(crate) fn spawn_decode(src: &str, bytes: Arc<[u8]>) -> SharedDecode {
+    let slot = Arc::new(Mutex::new(DecodeSlot::Busy));
+    let out = Arc::clone(&slot);
+    let src = src.to_owned();
+    let spawned = std::thread::Builder::new()
+        .name("coursecraft-sound-decode".to_owned())
+        .spawn(move || {
+            let decoded = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                decode_sound(&src, &bytes)
+            }))
+            .ok()
+            .flatten();
+            let result = decoded.map_or(DecodeSlot::Failed, DecodeSlot::Done);
+            if let Ok(mut state) = out.lock() {
+                *state = result;
+            }
+        });
+    if spawned.is_err()
+        && let Ok(mut state) = slot.lock()
+    {
+        *state = DecodeSlot::Failed;
+    }
+    slot
+}
+
+/// The decode result, or `None` while it is still running. A poisoned lock
+/// counts as a failed decode.
+pub(crate) fn decode_result(slot: &SharedDecode) -> Option<DecodeSlot> {
+    match slot.lock() {
+        Ok(state) => match &*state {
+            DecodeSlot::Busy => None,
+            done => Some(done.clone()),
+        },
+        Err(_) => Some(DecodeSlot::Failed),
+    }
+}
