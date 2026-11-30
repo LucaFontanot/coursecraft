@@ -2854,3 +2854,12 @@ fn m53_b25_post_paint_inputs_request_repaint_when_paused() {
         "post-paint input dispatch on paused slide must request a repaint"
     );
 }
+
+#[test]
+fn m54_i06_web_object_key_distinguishes_same_id_across_slides() {
+    let k1 = crate::web_object_key("s1", "web_1");
+    let k2 = crate::web_object_key("s2", "web_1");
+    assert_ne!(k1, k2);
+    assert_eq!(k1, ("s1".to_owned(), "web_1".to_owned()));
+    assert_eq!(k2, ("s2".to_owned(), "web_1".to_owned()));
+}

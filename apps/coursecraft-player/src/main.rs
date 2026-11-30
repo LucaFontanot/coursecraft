@@ -24,6 +24,11 @@ pub mod media;
 #[cfg(target_arch = "wasm32")]
 mod print;
 pub mod session;
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn web_object_key(slide_id: &str, object_id: &str) -> (String, String) {
+    (slide_id.to_owned(), object_id.to_owned())
+}
+
 #[cfg(target_arch = "wasm32")]
 mod web_object;
 pub mod web_resume;

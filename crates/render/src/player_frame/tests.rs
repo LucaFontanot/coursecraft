@@ -3713,3 +3713,72 @@ fn m53_b25_drawer_animation_requests_repaint_when_slide_is_paused() {
         "settled drawer on paused slide must stop requesting repaints"
     );
 }
+
+#[test]
+fn m54_i05_outline_menu_clicks_work_when_show_nav_is_false() {
+    let raw = serde_json::json!({
+        "schema_version": 1,
+        "id": "c-m54-i05",
+        "title": "I-05 Outline Menu",
+        "slide_size": { "w": 1280, "h": 720 },
+        "player": {
+            "show_nav": false,
+            "show_menu": true,
+            "navigation": "free"
+        },
+        "scenes": [{
+            "id": "scene-1",
+            "title": "Scene 1",
+            "slides": [
+                { "id": "s1", "title": "Slide 1", "objects": [] },
+                { "id": "s2", "title": "Slide 2", "objects": [] }
+            ]
+        }]
+    });
+    let free_course: Course = serde_json::from_value(raw.clone()).expect("valid course");
+    let mut free_player = Player::new(&free_course).expect("valid player");
+    free_player.handle(&Input::Start);
+
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.frame.reduced_motion = true;
+    harness.run(&free_player, Vec::new());
+    harness.run(&free_player, vec![key(egui::Key::M)]);
+    harness.run(&free_player, Vec::new());
+    let row = harness
+        .frame
+        .chrome_rect(&ChromeButton::DrawerRow("s2".to_owned()))
+        .expect("drawer row s2")
+        .center();
+    let output = harness.run(&free_player, click(row));
+    assert!(
+        output
+            .inputs
+            .iter()
+            .any(|input| matches!(input, Input::GoTo { slide } if slide == "s2")),
+        "outline menu click must emit GoTo even when show_nav is false"
+    );
+
+    let mut restricted_course: Course = serde_json::from_value(raw).expect("valid course");
+    restricted_course.player.navigation = coursecraft_course::NavMode::Restricted;
+    let mut restricted_player = Player::new(&restricted_course).expect("valid player");
+    restricted_player.handle(&Input::Start);
+
+    let mut restricted_harness = Harness::new(1280.0, 720.0);
+    restricted_harness.frame.reduced_motion = true;
+    restricted_harness.run(&restricted_player, Vec::new());
+    restricted_harness.run(&restricted_player, vec![key(egui::Key::M)]);
+    restricted_harness.run(&restricted_player, Vec::new());
+    let row = restricted_harness
+        .frame
+        .chrome_rect(&ChromeButton::DrawerRow("s2".to_owned()))
+        .expect("drawer row s2")
+        .center();
+    let output = restricted_harness.run(&restricted_player, click(row));
+    assert!(
+        !output
+            .inputs
+            .iter()
+            .any(|input| matches!(input, Input::GoTo { .. })),
+        "restricted unvisited slide must not emit GoTo"
+    );
+}

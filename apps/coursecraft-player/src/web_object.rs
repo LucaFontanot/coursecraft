@@ -17,11 +17,11 @@ struct WebFrame {
     source: String,
 }
 
-/// One iframe per visible web object on the current slide.
+/// One iframe per visible web object on the current slide, keyed by `(slide_id, object_id)`.
 #[derive(Default)]
 pub struct WebObjects {
-    frames: HashMap<String, WebFrame>,
-    laid_out: HashSet<String>,
+    frames: HashMap<(String, String), WebFrame>,
+    laid_out: HashSet<(String, String)>,
 }
 
 impl WebObjects {
@@ -52,7 +52,7 @@ impl WebObjects {
             self.laid_out.clear();
             return;
         }
-        let mut current: Vec<(String, String, String)> = Vec::new();
+        let mut current: Vec<((String, String), String, String)> = Vec::new();
         if let Some(slide) = player.current_slide() {
             for object in slide
                 .objects
@@ -71,30 +71,31 @@ impl WebObjects {
                     } else {
                         object.name.clone()
                     };
-                    current.push((object.id.clone(), src, title));
+                    current.push((crate::web_object_key(&slide.id, &object.id), src, title));
                 }
             }
         }
 
-        let current_ids: HashSet<String> = current.iter().map(|(id, _, _)| id.clone()).collect();
-        let gone: Vec<String> = self
+        let current_ids: HashSet<(String, String)> =
+            current.iter().map(|(key, _, _)| key.clone()).collect();
+        let gone: Vec<(String, String)> = self
             .frames
             .keys()
-            .filter(|id| !current_ids.contains(*id))
+            .filter(|key| !current_ids.contains(*key))
             .cloned()
             .collect();
-        for id in gone {
-            if let Some(frame) = self.frames.remove(&id) {
+        for key in gone {
+            if let Some(frame) = self.frames.remove(&key) {
                 remove(&frame.element);
             }
         }
-        for id in self
+        for key in self
             .laid_out
             .difference(&current_ids)
             .cloned()
             .collect::<Vec<_>>()
         {
-            self.laid_out.remove(&id);
+            self.laid_out.remove(&key);
         }
 
         let transform = if player.lightbox_open() {
@@ -104,24 +105,28 @@ impl WebObjects {
         };
         let items = view.last_items();
         let transitioning = view.transition_active();
-        for (id, src, title) in current {
-            let needs_frame = self.frames.get(&id).is_none_or(|frame| frame.source != src);
+        for (key, src, title) in current {
+            let needs_frame = self
+                .frames
+                .get(&key)
+                .is_none_or(|frame| frame.source != src);
             if needs_frame {
-                if let Some(old) = self.frames.remove(&id) {
+                if let Some(old) = self.frames.remove(&key) {
                     remove(&old.element);
                 }
                 if let Some(frame) = create_frame(&src, &title) {
-                    self.frames.insert(id.clone(), frame);
+                    self.frames.insert(key.clone(), frame);
                 } else {
                     continue;
                 }
             }
-            let Some(frame) = self.frames.get(&id) else {
+            let Some(frame) = self.frames.get(&key) else {
                 continue;
             };
+            let (_, ref object_id) = key;
             let rect = transform.filter(|_| !transitioning).and_then(|t| {
                 items.iter().find_map(|item| match &item.hit {
-                    Hit::Object(object) if *object == id => match item.visual {
+                    Hit::Object(object) if object == object_id => match item.visual {
                         Visual::Web { .. } => coursecraft_render::overlay_screen_rect(&t, item),
                         _ => None,
                     },
@@ -129,7 +134,7 @@ impl WebObjects {
                 })
             });
             layout_frame(&frame.element, rect);
-            self.laid_out.insert(id);
+            self.laid_out.insert(key);
         }
     }
 }

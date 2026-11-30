@@ -839,7 +839,6 @@ impl PlayerFrame {
                 full,
                 drawer,
                 self.drawer_progress,
-                show_nav,
                 self.can_restart,
                 &mut self.drawer_open,
                 &mut self.restart,
@@ -3005,7 +3004,6 @@ fn draw_drawer(
     full: Rect,
     rect: Rect,
     progress: f32,
-    show_nav: bool,
     can_restart: bool,
     drawer_open: &mut bool,
     restart: &mut bool,
@@ -3080,7 +3078,7 @@ fn draw_drawer(
     let small_font = FontId::new(11.0, FontFamily::Name("inter-bold".into()));
     let icon_font = FontId::new(14.0, FontFamily::Name("phosphor".into()));
     let started = player.state().started;
-    let can_navigate = show_nav && started;
+    let can_navigate = started;
     let mut go_to = None;
     let tabs = available_tabs(player.course());
     let tab = view.effective_tab(player.course());

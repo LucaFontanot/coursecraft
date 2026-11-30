@@ -578,6 +578,7 @@ impl PointerState {
                 self.hovered = None;
                 self.pressed = None;
                 self.drag = None;
+                self.value_drag = None;
                 self.panel_drag = None;
             }
             _ => {}
@@ -919,8 +920,8 @@ pub struct SlideView {
     keyboard_hover: Option<String>,
     /// Keyboard drag gesture to paint, if one is held.
     keyboard_drag: Option<crate::focus::KeyboardDragVisual>,
-    /// Text-entry buffers, so a field keeps what the learner typed until commit.
-    text_buffers: std::collections::BTreeMap<String, String>,
+    /// Text-entry buffers keyed by `(slide_id, object_id)`, so a field keeps what the learner typed until commit without leaking across slides.
+    text_buffers: std::collections::BTreeMap<(String, String), String>,
     /// Player preference: no marker pulse or other motion.
     reduced_motion: bool,
 }
@@ -1180,6 +1181,9 @@ impl SlideView {
         let mut inputs = self
             .pointer
             .handle_events(&events, &active_t, &items, &covered);
+        if self.pointer.value_drag.is_some() && !ui.input(|i| i.pointer.primary_down()) {
+            self.pointer.value_drag = None;
+        }
         let (next_hovered, next_pressed) = pointer_ids(self);
         if next_hovered != initial_hovered || next_pressed != initial_pressed {
             items = compose_with_pointer(player, next_hovered.as_deref(), next_pressed.as_deref());
@@ -1551,6 +1555,11 @@ impl SlideView {
         theme: Option<&coursecraft_course::Theme>,
     ) -> Vec<Input> {
         let mut inputs = Vec::new();
+        let Some(slide_id) = player.current_slide().map(|s| s.id.clone()) else {
+            self.text_buffers.clear();
+            return inputs;
+        };
+        self.text_buffers.retain(|(sid, _), _| sid == &slide_id);
         let text = theme
             .and_then(|th| crate::color::parse_color(&th.text))
             .unwrap_or_else(|| Color32::from_rgb(0x1F, 0x1F, 0x1F));
@@ -1593,10 +1602,11 @@ impl SlideView {
             }
             host.set_clip_rect(clip);
             let id = crate::focus::input_text_id(object);
+            let key = (slide_id.clone(), object.clone());
             let has_focus = host.memory(|m| m.has_focus(id));
             let mut buffer = if has_focus {
                 self.text_buffers
-                    .get(object)
+                    .get(&key)
                     .cloned()
                     .unwrap_or_else(|| current.clone())
             } else {
@@ -1606,7 +1616,7 @@ impl SlideView {
             // commit the text it held instead of resetting it to the old value.
             let mut committed = false;
             if !has_focus
-                && let Some(pending) = self.text_buffers.remove(object)
+                && let Some(pending) = self.text_buffers.remove(&key)
                 && pending != *current
             {
                 inputs.push(Input::SetInputValue {
@@ -1648,7 +1658,7 @@ impl SlideView {
                     .font(font.clone()),
             );
             if has_focus || response.has_focus() {
-                self.text_buffers.insert(object.clone(), buffer.clone());
+                self.text_buffers.insert(key.clone(), buffer.clone());
             }
             let enter = !*multiline
                 && response.has_focus()
@@ -1658,7 +1668,7 @@ impl SlideView {
                     object: object.clone(),
                     value: Value::Text(buffer),
                 });
-                self.text_buffers.remove(object);
+                self.text_buffers.remove(&key);
             }
         }
         inputs
@@ -2213,6 +2223,156 @@ mod tests {
                 None
             );
         }
+    }
+
+    #[test]
+    fn m54_i06_pointer_gone_clears_value_drag() {
+        let raw = serde_json::json!({
+            "schema_version": 1,
+            "id": "c-m54-i06-drag",
+            "title": "I-06 Slider PointerGone",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [{ "name": "vol", "value": 0.0 }],
+            "scenes": [{
+                "id": "scene-1",
+                "title": "Scene 1",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "objects": [{
+                        "id": "slider_1",
+                        "name": "Slider 1",
+                        "frame": { "x": 100, "y": 100, "w": 400, "h": 40 },
+                        "kind": {
+                            "type": "slider",
+                            "variable": "vol",
+                            "min": 0.0,
+                            "max": 100.0,
+                            "step": 1.0
+                        }
+                    }]
+                }]
+            }]
+        });
+        let course: Course = serde_json::from_value(raw).expect("valid course");
+        let mut player = Player::new(&course).expect("player");
+        player.handle(&Input::Start);
+
+        let items = crate::compose::compose(&player);
+        let t = SlideTransform::fit(
+            Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 720.0)),
+            course.slide_size,
+        )
+        .expect("transform");
+        let mut pointer = PointerState::default();
+        let covered = |_: Pos2| false;
+
+        let start = Pos2::new(120.0, 120.0);
+        let out = pointer.handle_events(
+            &[
+                Event::PointerMoved(start),
+                Event::PointerButton {
+                    pos: start,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: Modifiers::NONE,
+                },
+            ],
+            &t,
+            &items,
+            &covered,
+        );
+        assert!(
+            pointer.value_drag.is_some(),
+            "pressing slider must start value_drag; got {out:?}"
+        );
+
+        let _ = pointer.handle_events(&[Event::PointerGone], &t, &items, &covered);
+        assert!(
+            pointer.value_drag.is_none(),
+            "PointerGone must clear value_drag"
+        );
+
+        let after = pointer.handle_events(
+            &[Event::PointerMoved(Pos2::new(450.0, 120.0))],
+            &t,
+            &items,
+            &covered,
+        );
+        assert!(
+            !after
+                .iter()
+                .any(|input| matches!(input, Input::SetInputValue { .. })),
+            "PointerMoved after PointerGone must not emit SetInputValue"
+        );
+    }
+
+    #[test]
+    fn m54_i06_text_buffers_are_isolated_by_slide_id() {
+        let raw = serde_json::json!({
+            "schema_version": 1,
+            "id": "c-m54-i06-text",
+            "title": "I-06 Text Buffers",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [{ "name": "txt", "value": "" }],
+            "scenes": [{
+                "id": "scene-1",
+                "title": "Scene 1",
+                "slides": [
+                    {
+                        "id": "s1",
+                        "title": "Slide 1",
+                        "objects": [{
+                            "id": "input_1",
+                            "name": "Input 1",
+                            "frame": { "x": 100, "y": 100, "w": 300, "h": 48 },
+                            "kind": { "type": "text_entry", "variable": "txt", "placeholder": "Enter" }
+                        }]
+                    },
+                    {
+                        "id": "s2",
+                        "title": "Slide 2",
+                        "objects": [{
+                            "id": "input_1",
+                            "name": "Input 1",
+                            "frame": { "x": 100, "y": 100, "w": 300, "h": 48 },
+                            "kind": { "type": "text_entry", "variable": "txt", "placeholder": "Enter" }
+                        }]
+                    }
+                ]
+            }]
+        });
+        let course: Course = serde_json::from_value(raw).expect("valid course");
+        let mut player = Player::new(&course).expect("player");
+        player.handle(&Input::Start);
+
+        let ctx = egui::Context::default();
+        let mut view = SlideView::new();
+        view.text_buffers.insert(
+            ("s1".to_owned(), "input_1".to_owned()),
+            "secret from slide 1".to_owned(),
+        );
+
+        player.handle(&Input::GoTo {
+            slide: "s2".to_owned(),
+        });
+        let (inputs, _) = run_frame(&ctx, &mut view, &player, Vec::new(), 0.1);
+        assert!(
+            !inputs.iter().any(|input| matches!(
+                input,
+                Input::SetInputValue {
+                    object,
+                    value: Value::Text(text),
+                } if object == "input_1" && text == "secret from slide 1"
+            )),
+            "uncommitted buffer from s1 must not commit or leak into s2"
+        );
+        assert!(
+            !view
+                .text_buffers
+                .contains_key(&("s1".to_owned(), "input_1".to_owned())),
+            "leaving s1 must drop s1's stale uncommitted buffer"
+        );
     }
 }
 
