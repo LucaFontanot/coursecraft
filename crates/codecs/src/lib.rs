@@ -16,9 +16,11 @@
 #![forbid(unsafe_code)]
 
 pub mod audio;
+pub mod estimate;
 pub mod settings;
 
 pub use audio::{CodecError, Pcm, decode_pcm, reencode_audio};
+pub use estimate::{EstimateItem, MediaKind, estimate};
 
 pub use settings::{
     AudioCodec, AudioSettings, Channels, MaxSide, OutputQuality, PictureCodec, PictureSettings,
