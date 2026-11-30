@@ -109,11 +109,29 @@ pub trait ControlHost {
         inputs: &[coursecraft_logic::Input],
         start_slide: Option<&str>,
     ) -> Result<Vec<coursecraft_logic::Effect>, HostError> {
+        self.preview_inputs_with_seed(inputs, start_slide, None)
+    }
+
+    /// Run player inputs on a fresh player instance with an optional question-bank draw seed.
+    fn preview_inputs_with_seed(
+        &self,
+        inputs: &[coursecraft_logic::Input],
+        start_slide: Option<&str>,
+        seed: Option<u64>,
+    ) -> Result<Vec<coursecraft_logic::Effect>, HostError> {
         let mut course = self.course().clone();
         if let Some(ss) = start_slide {
             course.start_slide = Some(ss.to_string());
         }
-        let mut player = coursecraft_logic::Player::new(&course).map_err(|errs| {
+        let player_res = match seed {
+            Some(s) => {
+                let seed_u32 = u32::try_from(s)
+                    .map_err(|_| HostError::BadParams("seed must fit in u32".into()))?;
+                coursecraft_logic::Player::with_draw_seed(&course, seed_u32)
+            }
+            None => coursecraft_logic::Player::new(&course),
+        };
+        let mut player = player_res.map_err(|errs| {
             let msg = errs
                 .iter()
                 .map(|i| format!("{}: {}", i.path, i.message))

@@ -909,3 +909,52 @@ fn m53_b43_mcp_file_save_and_tools_reject_mistyped_params_without_overwriting() 
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn m54_i15_mcp_rejects_conflicting_attach_and_course_flags() {
+    use clap::Parser;
+    let err = crate::Args::try_parse_from(["coursecraft-mcp", "--attach", "--course", "a.json"])
+        .expect_err("--attach and --course must conflict");
+    assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
+
+    let err2 = crate::Args::try_parse_from(["coursecraft-mcp", "--attach", "--create", "Blank"])
+        .expect_err("--attach and --create must conflict");
+    assert_eq!(err2.kind(), clap::error::ErrorKind::ArgumentConflict);
+}
+
+#[test]
+fn m54_i16_attached_editor_reports_control_json_parse_error() {
+    use crate::McpBackend;
+
+    let dir = std::env::temp_dir().join(format!(
+        "coursecraft-mcp-m54-i16-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos())
+    ));
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    // Missing control.json keeps the concise unreachable message.
+    let mut editor = crate::AttachedEditor::new(dir.clone());
+    let missing_err = editor
+        .call("session.info", json!({}))
+        .expect_err("missing control.json must error");
+    assert!(
+        missing_err.contains("CourseCraft isn't reachable"),
+        "{missing_err}"
+    );
+    assert!(!missing_err.contains("control.json"), "{missing_err}");
+
+    // Invalid control.json includes the underlying parse error detail.
+    std::fs::write(dir.join("control.json"), b"{not valid json").expect("write bad control.json");
+    let parse_err = editor
+        .call("session.info", json!({}))
+        .expect_err("corrupt control.json must error");
+    assert!(
+        parse_err.contains("control.json") && parse_err.contains("invalid JSON"),
+        "expected control.json parse error detail, got: {parse_err}"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -778,3 +778,132 @@ fn m53_b43_client_rejects_out_of_range_port_and_oversized_line() {
 
     let _ = handle.join();
 }
+
+#[test]
+fn m54_i15_prove_accepts_lti_and_web_standards() {
+    let mut host = HeadlessHost::new(Session::blank("Prove Standards"), None);
+    for std_name in ["lti", "web"] {
+        let req = json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "course.prove",
+            "params": { "standard": std_name, "seeds": 1 }
+        });
+        let resp = dispatch(&mut host, &req, "");
+        assert!(
+            resp.get("error").is_none(),
+            "course.prove with standard={std_name} failed: {resp:?}"
+        );
+        assert!(resp.get("result").is_some(), "expected result: {resp:?}");
+    }
+}
+
+#[test]
+fn m54_i15_preview_run_inputs_respects_seed() {
+    use coursecraft_course::{BankDraw, QuestionBank};
+
+    let mut q_session = Session::blank("Question Template");
+    q_session
+        .execute("question.insert", &json!({ "slide": "slide1" }))
+        .expect("insert question");
+    let template = q_session.course.slides().next().expect("q slide").clone();
+
+    let mut session = Session::blank("Seeded Draw");
+    let first_id = session
+        .course
+        .slides()
+        .next()
+        .expect("first slide")
+        .id
+        .clone();
+    let bank_slides: Vec<_> = (1..=5)
+        .map(|i| {
+            let mut s = template.clone();
+            s.id = format!("bq{i}");
+            s.title = format!("Question {i}");
+            s.draw = None;
+            s
+        })
+        .collect();
+    session.course.banks.push(QuestionBank {
+        id: "bank1".into(),
+        title: "Bank One".into(),
+        slides: bank_slides,
+    });
+    session
+        .course
+        .slide_mut(&first_id)
+        .expect("first slide")
+        .draw = Some(BankDraw {
+        bank: "bank1".into(),
+        count: 1,
+    });
+    let mut host = HeadlessHost::new(session, None);
+
+    let mut drawn_slides = std::collections::HashSet::new();
+    for seed in 1_u64..=10 {
+        let req = json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "preview.run_inputs",
+            "params": {
+                "inputs": [{ "input": "start" }],
+                "seed": seed
+            }
+        });
+        let resp = dispatch(&mut host, &req, "");
+        assert!(resp.get("error").is_none(), "seed={seed} failed: {resp:?}");
+        let effects = resp["result"]["effects"].as_array().expect("effects array");
+        let slide_id = effects
+            .iter()
+            .find_map(|e| e.get("slide").and_then(serde_json::Value::as_str))
+            .expect("show_slide effect");
+        drawn_slides.insert(slide_id.to_owned());
+
+        // Same seed must be deterministic.
+        let resp2 = dispatch(&mut host, &req, "");
+        assert_eq!(resp["result"], resp2["result"]);
+    }
+    assert!(
+        drawn_slides.len() > 1,
+        "different seeds should draw different slides: {drawn_slides:?}"
+    );
+
+    // Invalid seed must return CODE_INVALID_PARAMS (-32602).
+    let bad_req = json!({
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "preview.run_inputs",
+        "params": {
+            "inputs": [{ "input": "start" }],
+            "seed": "abc"
+        }
+    });
+    let bad_resp = dispatch(&mut host, &bad_req, "");
+    assert_eq!(bad_resp["error"]["code"], -32602, "{bad_resp:?}");
+}
+
+#[test]
+fn m54_i15_validate_includes_undrawable_char_warnings() {
+    let mut session = Session::blank("Title with \u{E000} private-use glyph");
+    session.course.title = "Course \u{E000}".to_owned();
+    let mut host = HeadlessHost::new(session, None);
+
+    let req = json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "course.validate",
+        "params": {}
+    });
+    let resp = dispatch(&mut host, &req, "");
+    assert!(resp.get("error").is_none(), "{resp:?}");
+    let issues = resp["result"].as_array().expect("issues array");
+    assert!(
+        issues.iter().any(|i| {
+            i["severity"] == "warning"
+                && i["path"] == "/title"
+                && i["message"].as_str().is_some_and(|m| m.contains("U+E000"))
+        }),
+        "expected undrawable char warning in {issues:?}"
+    );
+}

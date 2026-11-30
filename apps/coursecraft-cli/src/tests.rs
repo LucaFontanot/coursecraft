@@ -1478,14 +1478,16 @@ fn export_mp4_writes_a_video_and_prints_a_report() {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn export_mp4_bad_output_directory_exits_one() {
+fn export_mp4_bad_output_directory_exits_two() {
     let dir = scratch_dir("test-cli-export-mp4-bad-out");
     let blocker = dir.join("blocked");
     std::fs::write(&blocker, b"not a directory").expect("write blocker");
     let out = blocker.join("out.mp4");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
-    let (code, _) = crate::run_export_mp4(course, out, 640, 10).expect("run export-mp4");
-    assert_eq!(code, ExitCode::FAILURE);
+    assert!(
+        crate::run_export_mp4(course, out, 640, 10).is_err(),
+        "bad output directory I/O failure should return Err (exit code 2)"
+    );
 }
 
 #[test]
@@ -2752,4 +2754,106 @@ fn m54_i11_publish_zip_writes_atomically_without_leaving_temp_files() {
         .filter(|e| e.file_name().to_string_lossy().contains(".tmp-"))
         .collect();
     assert!(leftovers.is_empty(), "leftover temp files: {leftovers:?}");
+}
+
+#[test]
+fn m54_i15_run_script_accepts_id_alias_for_command() {
+    let dir = scratch_dir("m54-i15-run-id-alias");
+    let course_path = dir.join("course.json");
+    let script_path = dir.join("script.json");
+    let out_path = dir.join("out.json");
+    let session = coursecraft_engine::Session::blank("Script Alias");
+    std::fs::write(
+        &course_path,
+        session.course.to_json().expect("serialize course"),
+    )
+    .expect("write course");
+    std::fs::write(
+        &script_path,
+        r#"[{"id": "course.set_title", "params": {"title": "Updated Title"}}]"#,
+    )
+    .expect("write script");
+
+    let code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "run".into(),
+        course_path.into_os_string(),
+        script_path.into_os_string(),
+        "-o".into(),
+        out_path.clone().into_os_string(),
+    ]);
+    assert_eq!(code, ExitCode::SUCCESS);
+    let updated = coursecraft_course::Course::from_json(
+        &std::fs::read_to_string(&out_path).expect("read out.json"),
+    )
+    .expect("parse out.json");
+    assert_eq!(updated.title, "Updated Title");
+}
+
+#[test]
+fn m54_i16_snapshot_editor_blank_and_welcome_work_without_course_path() {
+    let dir = scratch_dir("m54-i16-snapshot-blank-welcome");
+    let blank_png = dir.join("blank.png");
+    let welcome_png = dir.join("welcome.png");
+
+    let blank_code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "snapshot-editor".into(),
+        "--blank".into(),
+        "--size".into(),
+        "640x400".into(),
+        "--scale".into(),
+        "1.0".into(),
+        "-o".into(),
+        blank_png.clone().into_os_string(),
+    ]);
+    assert_eq!(blank_code, ExitCode::SUCCESS);
+    let blank_bytes = std::fs::read(&blank_png).expect("read blank.png");
+    assert!(blank_bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+
+    let welcome_code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "snapshot-editor".into(),
+        "--welcome".into(),
+        "--size".into(),
+        "640x400".into(),
+        "--scale".into(),
+        "1.0".into(),
+        "-o".into(),
+        welcome_png.clone().into_os_string(),
+    ]);
+    assert_eq!(welcome_code, ExitCode::SUCCESS);
+    let welcome_bytes = std::fs::read(&welcome_png).expect("read welcome.png");
+    assert!(welcome_bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+}
+
+#[test]
+fn m54_i16_bad_cli_flags_return_exit_code_2() {
+    let dir = scratch_dir("m54-i16-bad-flags");
+    let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
+    let out_png = dir.join("out.png");
+
+    let render_code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "render".into(),
+        course.into_os_string(),
+        "--slide".into(),
+        "s1".into(),
+        "--mode".into(),
+        "bogus".into(),
+        "-o".into(),
+        out_png.clone().into_os_string(),
+    ]);
+    assert_eq!(render_code, ExitCode::from(2));
+
+    let theme_code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "snapshot-editor".into(),
+        "--blank".into(),
+        "--theme".into(),
+        "bogus".into(),
+        "-o".into(),
+        out_png.into_os_string(),
+    ]);
+    assert_eq!(theme_code, ExitCode::from(2));
 }

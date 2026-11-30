@@ -215,20 +215,7 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
             }
         }
 
-        "course.validate" => {
-            let issues = host.course().validate();
-            let issues_json: Vec<Json> = issues
-                .into_iter()
-                .map(|i| {
-                    serde_json::json!({
-                        "severity": if i.severity == Severity::Error { "error" } else { "warning" },
-                        "path": i.path,
-                        "message": i.message,
-                    })
-                })
-                .collect();
-            success(id, Json::Array(issues_json))
-        }
+        "course.validate" => dispatch_course_validate(id, host.course()),
 
         "course.prove" => dispatch_course_prove(id, host.course(), p_map),
 
@@ -267,30 +254,7 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
             }
         }
 
-        "preview.run_inputs" => {
-            let Some(inputs_val) = p_map.get("inputs") else {
-                return error(id, CODE_INVALID_PARAMS, "missing inputs array");
-            };
-            let inputs: Vec<coursecraft_logic::Input> =
-                match serde_json::from_value(inputs_val.clone()) {
-                    Ok(inputs) => inputs,
-                    Err(e) => {
-                        return error(id, CODE_INVALID_PARAMS, &format!("invalid inputs: {e}"));
-                    }
-                };
-            let start_slide = match optional_str_param(p_map, "start_slide", &id) {
-                Ok(s) => s,
-                Err(e) => return e,
-            };
-
-            match host.preview_inputs(&inputs, start_slide) {
-                Ok(effects) => match serde_json::to_value(effects) {
-                    Ok(effects_val) => success(id, serde_json::json!({ "effects": effects_val })),
-                    Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
-                },
-                Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
-            }
-        }
+        "preview.run_inputs" => dispatch_preview_run_inputs(id, host, p_map),
 
         "file.save" => {
             let path_str = match optional_str_param(p_map, "path", &id) {
@@ -707,6 +671,77 @@ fn course_pointer_value(course: &Course, ptr: &str) -> Result<Option<Json>, serd
     }
 }
 
+fn dispatch_course_validate(id: Json, course: &Course) -> Json {
+    let issues = course.validate();
+    let mut issues_json: Vec<Json> = issues
+        .into_iter()
+        .map(|i| {
+            serde_json::json!({
+                "severity": if i.severity == Severity::Error { "error" } else { "warning" },
+                "path": i.path,
+                "message": i.message,
+            })
+        })
+        .collect();
+    for u in coursecraft_render::undrawable_chars(course) {
+        let place = match (&u.slide, &u.object) {
+            (Some(s), Some(o)) => format!("/slides/{s}/objects/{o}"),
+            (Some(s), None) => format!("/slides/{s}"),
+            _ => "/title".to_owned(),
+        };
+        issues_json.push(serde_json::json!({
+            "severity": "warning",
+            "path": place,
+            "message": format!(
+                "no bundled font can draw U+{:04X} ({}); it shows as an empty box unless the font is embedded",
+                u.ch as u32, u.ch
+            ),
+        }));
+    }
+    success(id, Json::Array(issues_json))
+}
+
+fn dispatch_preview_run_inputs(
+    id: Json,
+    host: &dyn ControlHost,
+    p_map: &serde_json::Map<String, Json>,
+) -> Json {
+    let Some(inputs_val) = p_map.get("inputs") else {
+        return error(id, CODE_INVALID_PARAMS, "missing inputs array");
+    };
+    let inputs: Vec<coursecraft_logic::Input> = match serde_json::from_value(inputs_val.clone()) {
+        Ok(inputs) => inputs,
+        Err(e) => {
+            return error(id, CODE_INVALID_PARAMS, &format!("invalid inputs: {e}"));
+        }
+    };
+    let start_slide = match optional_str_param(p_map, "start_slide", &id) {
+        Ok(s) => s,
+        Err(e) => return e,
+    };
+    let seed = match p_map.get("seed") {
+        None | Some(Json::Null) => None,
+        Some(v) => match v.as_u64().filter(|&n| u32::try_from(n).is_ok()) {
+            Some(s) => Some(s),
+            None => {
+                return error(
+                    id,
+                    CODE_INVALID_PARAMS,
+                    "seed must be a non-negative 32-bit integer",
+                );
+            }
+        },
+    };
+
+    match host.preview_inputs_with_seed(&inputs, start_slide, seed) {
+        Ok(effects) => match serde_json::to_value(effects) {
+            Ok(effects_val) => success(id, serde_json::json!({ "effects": effects_val })),
+            Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
+        },
+        Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
+    }
+}
+
 fn dispatch_course_prove(id: Json, course: &Course, p_map: &serde_json::Map<String, Json>) -> Json {
     use coursecraft_engine::autopilot::{AutopilotOptions, DEFAULT_BANK_SEEDS, prove_course};
     use coursecraft_engine::pretend_lms::LmsTestStandard;
@@ -719,7 +754,7 @@ fn dispatch_course_prove(id: Json, course: &Course, p_map: &serde_json::Map<Stri
             .map(|p| LmsTestStandard::from_publish_stem(&p.standard))
             .unwrap_or_default(),
         Some(v) => match v.as_str() {
-            Some("scorm12") => LmsTestStandard::Scorm12,
+            Some("scorm12" | "lti" | "web") => LmsTestStandard::Scorm12,
             Some("scorm2004") => LmsTestStandard::Scorm2004,
             Some("cmi5") => LmsTestStandard::Cmi5,
             Some("xapi") => LmsTestStandard::Xapi,
@@ -728,7 +763,7 @@ fn dispatch_course_prove(id: Json, course: &Course, p_map: &serde_json::Map<Stri
                     id,
                     CODE_INVALID_PARAMS,
                     &format!(
-                        "unknown standard '{other}'; expected scorm12, scorm2004, cmi5, or xapi"
+                        "unknown standard '{other}'; expected scorm12, scorm2004, cmi5, xapi, lti, or web"
                     ),
                 );
             }
@@ -736,7 +771,7 @@ fn dispatch_course_prove(id: Json, course: &Course, p_map: &serde_json::Map<Stri
                 return error(
                     id,
                     CODE_INVALID_PARAMS,
-                    "standard must be one of scorm12, scorm2004, cmi5, or xapi",
+                    "standard must be one of scorm12, scorm2004, cmi5, xapi, lti, or web",
                 );
             }
         },

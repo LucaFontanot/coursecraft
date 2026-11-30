@@ -47,12 +47,22 @@ impl AttachedEditor {
 
 impl McpBackend for AttachedEditor {
     fn call(&mut self, method: &str, params: Json) -> Result<Json, String> {
-        let mut client = ControlClient::connect_from_config(&self.config_dir).map_err(|_| {
-            format!(
-                "CourseCraft isn't reachable. Open the desktop app and check Help > Allow automation, \
-                 then try again. To work on a course file without the app, use {} (`guide` explains how).",
-                crate::cli_hint()
-            )
+        let mut client = ControlClient::connect_from_config(&self.config_dir).map_err(|err| {
+            let config_path = self.config_dir.join("control.json");
+            if config_path.exists() {
+                format!(
+                    "CourseCraft isn't reachable ({}: {err}). Open the desktop app and check Help > Allow automation, \
+                     then try again. To work on a course file without the app, use {} (`guide` explains how).",
+                    config_path.display(),
+                    crate::cli_hint()
+                )
+            } else {
+                format!(
+                    "CourseCraft isn't reachable. Open the desktop app and check Help > Allow automation, \
+                     then try again. To work on a course file without the app, use {} (`guide` explains how).",
+                    crate::cli_hint()
+                )
+            }
         })?;
         client.call(method, params).map_err(|e| match e {
             ClientError::JsonRpc { message, .. } => message,

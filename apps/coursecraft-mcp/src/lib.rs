@@ -33,7 +33,8 @@ const ACCEPTED_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 #[command(
     name = "coursecraft-mcp",
     version,
-    about = "CourseCraft MCP server over stdio"
+    about = "CourseCraft MCP server over stdio",
+    group(clap::ArgGroup::new("mode").args(["course", "create", "attach"]))
 )]
 struct Args {
     /// Open a course file (.ccraft, .ccraft-folder, or course.json) in headless mode.

@@ -86,7 +86,7 @@ pub fn all_tools() -> Vec<ToolDef> {
                 "properties": {
                     "standard": {
                         "type": "string",
-                        "enum": ["scorm12", "scorm2004", "cmi5", "xapi"],
+                        "enum": ["scorm12", "scorm2004", "cmi5", "xapi", "lti", "web"],
                         "description": "LMS/LRS standard to test against (defaults to last publish standard or scorm12)"
                     },
                     "seeds": {
@@ -110,6 +110,10 @@ pub fn all_tools() -> Vec<ToolDef> {
                     "start_slide": {
                         "type": "string",
                         "description": "Optional start slide ID override"
+                    },
+                    "seed": {
+                        "type": "integer",
+                        "description": "Optional question-bank draw seed"
                     }
                 },
                 "required": ["inputs"]
@@ -312,6 +316,11 @@ pub fn call_tool(
                 && !ss.is_null()
             {
                 params.insert("start_slide".to_string(), ss.clone());
+            }
+            if let Some(seed) = args.get("seed")
+                && !seed.is_null()
+            {
+                params.insert("seed".to_string(), seed.clone());
             }
             backend
                 .call("preview.run_inputs", Json::Object(params))

@@ -325,7 +325,7 @@ enum Cmd {
     #[command(name = "snapshot-editor")]
     SnapshotEditor {
         /// Path to course.json or .ccraft archive.
-        #[arg(required_unless_present = "list_windows")]
+        #[arg(required_unless_present_any = ["list_windows", "blank", "welcome"])]
         course: Option<PathBuf>,
         /// Theme mode: dark or light (default dark).
         #[arg(long, default_value = "dark")]
@@ -401,6 +401,7 @@ enum Cmd {
 
 #[derive(Deserialize)]
 struct Step {
+    #[serde(alias = "id")]
     command: String,
     #[serde(default)]
     params: serde_json::Value,
@@ -865,8 +866,9 @@ fn run_render(
         "authoring" => coursecraft_render::RenderMode::Authoring,
         "player" => coursecraft_render::RenderMode::Player,
         other => {
-            eprintln!("unknown mode '{other}'; expected 'authoring' or 'player'");
-            return Ok(ExitCode::FAILURE);
+            return Err(format!(
+                "unknown mode '{other}'; expected 'authoring' or 'player'"
+            ));
         }
     };
 
@@ -1020,8 +1022,8 @@ fn run_snapshot_editor(
         }
         return Ok(ExitCode::SUCCESS);
     }
-    let (Some(course), Some(out)) = (course, out) else {
-        return Err("snapshot-editor needs a course and -o <png> (or --list-windows)".to_owned());
+    let Some(out) = out else {
+        return Err("snapshot-editor needs -o <png> (or --list-windows)".to_owned());
     };
     if let Some(name) = window.as_deref()
         && coursecraft_ui_egui::window_spec(name).is_none()
@@ -1036,43 +1038,52 @@ fn run_snapshot_editor(
         "dark" => coursecraft_render::ThemeMode::Dark,
         "light" => coursecraft_render::ThemeMode::Light,
         other => {
-            eprintln!("unknown theme '{other}'; expected 'dark' or 'light'");
-            return Ok(ExitCode::FAILURE);
+            return Err(format!(
+                "unknown theme '{other}'; expected 'dark' or 'light'"
+            ));
         }
     };
 
     let (width, height) = parse_size(&size)?;
-
-    let is_ccraft = course
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("ccraft"));
 
     let (course_model, media): (Course, Vec<CliMediaEntry>) = if blank {
         (
             coursecraft_engine::Session::blank("Untitled course").course,
             Vec::new(),
         )
-    } else if is_ccraft {
-        let proj = open_ccraft_file(&course)?;
-        let media_vec = proj
-            .media
-            .into_iter()
-            .map(|(n, d)| (n, std::sync::Arc::from(d)))
-            .collect();
-        (proj.course, media_vec)
-    } else {
-        let target = if course.is_dir() {
-            course.join("course.json")
+    } else if let Some(course) = course {
+        let is_ccraft = course
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("ccraft"));
+        if is_ccraft {
+            let proj = open_ccraft_file(&course)?;
+            let media_vec = proj
+                .media
+                .into_iter()
+                .map(|(n, d)| (n, std::sync::Arc::from(d)))
+                .collect();
+            (proj.course, media_vec)
         } else {
-            course.clone()
-        };
-        let text =
-            std::fs::read_to_string(&target).map_err(|e| format!("{}: {e}", target.display()))?;
-        let c = Course::from_json(&text).map_err(|e| format!("{}: {e}", target.display()))?;
-        let parent = target.parent().unwrap_or_else(|| Path::new("."));
-        let media_vec = load_media_from_dir(&parent.join("media"));
-        (c, media_vec)
+            let target = if course.is_dir() {
+                course.join("course.json")
+            } else {
+                course.clone()
+            };
+            let text = std::fs::read_to_string(&target)
+                .map_err(|e| format!("{}: {e}", target.display()))?;
+            let c = Course::from_json(&text).map_err(|e| format!("{}: {e}", target.display()))?;
+            let parent = target.parent().unwrap_or_else(|| Path::new("."));
+            let media_vec = load_media_from_dir(&parent.join("media"));
+            (c, media_vec)
+        }
+    } else if welcome {
+        (
+            coursecraft_engine::Session::blank("Untitled course").course,
+            Vec::new(),
+        )
+    } else {
+        return Err("snapshot-editor needs a course (or --blank / --welcome)".to_owned());
     };
 
     let inspector_tab = match inspector.as_deref() {
@@ -1633,10 +1644,8 @@ fn run_export_mp4(
     let loaded = load_project_any(&course)?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
-        && let Err(error) = std::fs::create_dir_all(parent)
     {
-        eprintln!("error: {}: {error}", parent.display());
-        return Ok((ExitCode::FAILURE, None));
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
 
     let media = CliExportMedia(
@@ -1705,10 +1714,8 @@ fn run_export_pdf(
     let loaded = load_project_any(&course)?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
-        && let Err(error) = std::fs::create_dir_all(parent)
     {
-        eprintln!("error: {}: {error}", parent.display());
-        return Ok(ExitCode::FAILURE);
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
 
     let media = InMemoryCliMedia(
@@ -1728,10 +1735,7 @@ fn run_export_pdf(
 
     match coursecraft_export::export_pdf(&loaded.course, &media, &options) {
         Ok(bytes) => {
-            if let Err(error) = std::fs::write(&out, &bytes) {
-                eprintln!("error: {}: {error}", out.display());
-                return Ok(ExitCode::FAILURE);
-            }
+            std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
             println!("wrote {} ({} bytes)", out.display(), bytes.len());
             Ok(ExitCode::SUCCESS)
         }
@@ -1754,10 +1758,8 @@ fn run_export_docx(
     let loaded = load_project_any(&course)?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
-        && let Err(error) = std::fs::create_dir_all(parent)
     {
-        eprintln!("error: {}: {error}", parent.display());
-        return Ok(ExitCode::FAILURE);
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
 
     let media = InMemoryCliMedia(
@@ -1777,10 +1779,7 @@ fn run_export_docx(
 
     match coursecraft_export::export_docx(&loaded.course, &media, &options) {
         Ok(bytes) => {
-            if let Err(error) = std::fs::write(&out, &bytes) {
-                eprintln!("error: {}: {error}", out.display());
-                return Ok(ExitCode::FAILURE);
-            }
+            std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
             println!("wrote {} ({} bytes)", out.display(), bytes.len());
             Ok(ExitCode::SUCCESS)
         }
@@ -2230,13 +2229,8 @@ fn run_editor(method: String, params: String, config_dir: Option<PathBuf>) -> Re
         }
     };
 
-    let params_val: serde_json::Value = match serde_json::from_str(&params) {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("invalid JSON params: {e}");
-            return Ok(ExitCode::FAILURE);
-        }
-    };
+    let params_val: serde_json::Value =
+        serde_json::from_str(&params).map_err(|e| format!("invalid JSON params: {e}"))?;
 
     match client.call(&method, params_val) {
         Ok(res) => {
