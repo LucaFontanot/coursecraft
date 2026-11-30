@@ -113,3 +113,108 @@ fn publish_success_shows_open_in_browser_button_with_lms_preview_label() {
         "Web publish shows plain Open in browser label"
     );
 }
+
+#[test]
+fn publish_progress_bar_shows_phase_and_fraction() {
+    let mut harness = TestHarness::new(hello());
+    harness.editor.set_publish_available(true);
+    harness.idle_frame();
+    harness.editor.open_publish_dialog();
+    harness.editor.set_publish_busy();
+    harness.idle_frame();
+    assert!(harness.find_text("Publishing…").is_some());
+
+    harness
+        .editor
+        .set_publish_progress_info(crate::PublishProgressInfo {
+            fraction: 0.375,
+            step: crate::PublishStep::Encoding,
+            done_files: 1,
+            total_files: 4,
+            current: Some("media/intro-video.mp4".to_string()),
+        });
+    harness.idle_frame();
+    assert!(harness.find_text("Re-encoding media…").is_some());
+    assert!(harness.find_text("38%").is_some(), "percentage on the bar");
+    assert!(harness.find_text("File 2 of 4").is_some());
+    assert!(harness.find_text("media/intro-video.mp4").is_some());
+    assert!(harness.find_text("Cancel").is_some());
+    assert_eq!(harness.editor.ui.publish.progress, Some(0.375));
+
+    harness
+        .editor
+        .set_publish_progress_info(crate::PublishProgressInfo {
+            fraction: 7.0,
+            step: crate::PublishStep::Writing,
+            done_files: 9,
+            total_files: 3,
+            current: None,
+        });
+    harness.idle_frame();
+    assert!(harness.find_text("Writing package…").is_some());
+    assert!(harness.find_text("100%").is_some(), "fraction is clamped");
+    assert!(
+        harness.find_text("File 3 of 3").is_some(),
+        "count is clamped"
+    );
+}
+
+#[test]
+fn cancel_sets_flag_and_reports_cancelled_not_error() {
+    let mut harness = TestHarness::new(hello());
+    harness.editor.set_publish_available(true);
+    harness.idle_frame();
+    harness.editor.open_publish_dialog();
+    harness.editor.set_publish_busy();
+    harness
+        .editor
+        .set_publish_progress_info(crate::PublishProgressInfo {
+            fraction: 0.2,
+            step: crate::PublishStep::Encoding,
+            done_files: 0,
+            total_files: 2,
+            current: Some("media/a.mp4".to_string()),
+        });
+    harness.idle_frame();
+    assert!(!harness.editor.publish_cancel_requested());
+
+    let cancel = harness.find_text("Cancel").expect("Cancel button");
+    harness.click_at(cancel);
+    harness.idle_frame();
+    assert!(
+        harness.editor.publish_cancel_requested(),
+        "Cancel raises the flag"
+    );
+    assert!(harness.find_text("Cancelling…").is_some());
+    assert!(matches!(
+        harness.editor.ui.publish.phase,
+        crate::PublishPhase::Busy
+    ));
+
+    // The app sees the flag, stops the job and reports it.
+    harness.editor.set_publish_cancelled();
+    harness.idle_frame();
+    assert!(matches!(
+        harness.editor.ui.publish.phase,
+        crate::PublishPhase::Cancelled
+    ));
+    assert!(!harness.editor.publish_cancel_requested());
+    assert!(
+        harness
+            .find_text("Publish cancelled. Nothing was written.")
+            .is_some()
+    );
+    assert!(harness.editor.ui.publish.progress.is_none());
+    // Not an error: the author can publish again right away.
+    let publish = harness.find_text_last("Publish").expect("Publish button");
+    let requests = click_for_requests(&mut harness, publish);
+    assert!(
+        requests
+            .iter()
+            .any(|r| matches!(r, EditorRequest::Publish { .. }))
+    );
+
+    // A cancel request outside a running publish is ignored.
+    harness.editor.request_publish_cancel();
+    assert!(!harness.editor.publish_cancel_requested());
+}

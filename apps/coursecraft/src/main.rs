@@ -168,10 +168,9 @@ pub(crate) struct EditorApp {
     pub(crate) last_title: Option<String>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) control_server: Option<coursecraft_control::ControlServer>,
-    /// A background publish receiver while one is running.
+    /// The background publish while one is running.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) publish_rx:
-        Option<std::sync::mpsc::Receiver<Result<publish::PublishOutcome, String>>>,
+    pub(crate) publish_worker: Option<publish::PublishWorker>,
     /// A background MP4 export receiver while one is running.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) export_rx: Option<std::sync::mpsc::Receiver<export::ExportUpdate>>,

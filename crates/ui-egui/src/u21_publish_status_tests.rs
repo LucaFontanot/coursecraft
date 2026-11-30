@@ -141,14 +141,14 @@ fn m31_21_publish_busy_renders_optional_percentage() {
     harness.editor.set_publish_progress(Some(0.45));
     harness.idle_frame();
     assert!(
-        harness.find_text("Publishing… 45%").is_some(),
+        harness.find_text("45%").is_some(),
         "percentage label must render when progress is Some"
     );
 
     harness.editor.set_publish_progress(None);
     harness.idle_frame();
     assert!(
-        harness.find_text("Publishing… 45%").is_none(),
+        harness.find_text("45%").is_none(),
         "percentage must disappear when progress is cleared"
     );
     assert!(harness.find_text("Publishing…").is_some());

@@ -234,6 +234,45 @@ pub enum PublishPhase {
         /// Plain sentence explaining the problem.
         message: String,
     },
+    /// The author cancelled the publish; nothing was written. Not an error.
+    Cancelled,
+}
+
+/// What a running publish is doing, shown above its progress bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PublishStep {
+    /// Checking media and reading files.
+    #[default]
+    Preparing,
+    /// Re-encoding media at the course's output quality.
+    Encoding,
+    /// Writing the package.
+    Writing,
+}
+
+impl PublishStep {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Preparing => tl!("Preparing…"),
+            Self::Encoding => tl!("Re-encoding media…"),
+            Self::Writing => tl!("Writing package…"),
+        }
+    }
+}
+
+/// Detailed progress of a running publish: one report from the app's publish job.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PublishProgressInfo {
+    /// The whole publish, `0.0..=1.0`.
+    pub fraction: f32,
+    /// What the publish is doing.
+    pub step: PublishStep,
+    /// Files finished in this step.
+    pub done_files: usize,
+    /// Files this step handles (0 when unknown).
+    pub total_files: usize,
+    /// The file being worked on.
+    pub current: Option<String>,
 }
 
 /// Transient state for the Publish dialog, kept in `editor.ui` like other dialogs.
@@ -245,8 +284,12 @@ pub struct PublishState {
     pub standard: PublishStandard,
     /// What the dialog is showing.
     pub phase: PublishPhase,
-    /// Optional 0.0..=1.0 progress shown alongside `"Publishing…"` when busy.
+    /// Optional 0.0..=1.0 progress shown on the progress bar when busy.
     pub progress: Option<f32>,
+    /// Step, file count and current file of the running publish, when the app reports them.
+    pub progress_info: Option<PublishProgressInfo>,
+    /// The author pressed Cancel on the running publish; the app polls this and stops the job.
+    pub cancel_requested: bool,
     /// A quiet status line, e.g. when "Show in folder" fails.
     pub status: Option<String>,
     /// Font families auto-embedded into the published package.
@@ -279,6 +322,7 @@ impl Editor {
         if !matches!(self.ui.publish.phase, PublishPhase::Busy) {
             self.ui.publish.phase = PublishPhase::Idle;
             self.ui.publish.progress = None;
+            self.ui.publish.progress_info = None;
             self.ui.publish.standard = self
                 .session
                 .course
@@ -296,12 +340,45 @@ impl Editor {
         self.ui.publish.open = true;
         self.ui.publish.phase = PublishPhase::Busy;
         self.ui.publish.progress = None;
+        self.ui.publish.progress_info = None;
+        self.ui.publish.cancel_requested = false;
         self.ui.publish.status = None;
     }
 
     /// Update the optional 0.0..=1.0 progress shown while publishing.
     pub fn set_publish_progress(&mut self, progress: Option<f32>) {
         self.ui.publish.progress = progress.map(|p| coursecraft_course::safe_clamp(p, 0.0, 1.0));
+    }
+
+    /// Update the progress bar with a full report: fraction, step, file count and current file.
+    pub fn set_publish_progress_info(&mut self, mut info: PublishProgressInfo) {
+        info.fraction = coursecraft_course::safe_clamp(info.fraction, 0.0, 1.0);
+        info.done_files = info.done_files.min(info.total_files);
+        self.ui.publish.progress = Some(info.fraction);
+        self.ui.publish.progress_info = Some(info);
+    }
+
+    /// Ask the running publish to stop. The app polls [`Editor::publish_cancel_requested`].
+    pub fn request_publish_cancel(&mut self) {
+        if matches!(self.ui.publish.phase, PublishPhase::Busy) {
+            self.ui.publish.cancel_requested = true;
+        }
+    }
+
+    /// True once the author pressed Cancel on the running publish.
+    #[must_use]
+    pub fn publish_cancel_requested(&self) -> bool {
+        self.ui.publish.cancel_requested
+    }
+
+    /// Show that the publish was cancelled: a neutral note, not an error; Publish works again.
+    pub fn set_publish_cancelled(&mut self) {
+        self.ui.publish.open = true;
+        self.ui.publish.phase = PublishPhase::Cancelled;
+        self.ui.publish.progress = None;
+        self.ui.publish.progress_info = None;
+        self.ui.publish.cancel_requested = false;
+        self.ui.publish.status = None;
     }
 
     /// Show a successful publish.
@@ -324,6 +401,8 @@ impl Editor {
             bytes,
         };
         self.ui.publish.progress = None;
+        self.ui.publish.progress_info = None;
+        self.ui.publish.cancel_requested = false;
         self.ui.publish.status = None;
         self.ui.publish.embedded_fonts = embedded_fonts;
         self.ui.publish.font_warnings = font_warnings;
@@ -337,6 +416,8 @@ impl Editor {
             message: message.into(),
         };
         self.ui.publish.progress = None;
+        self.ui.publish.progress_info = None;
+        self.ui.publish.cancel_requested = false;
         self.ui.publish.status = None;
     }
 
@@ -520,6 +601,14 @@ pub fn show_publish_dialog(
                 ui.label(RichText::new(message.clone()).color(p.danger));
             }
 
+            if matches!(editor.ui.publish.phase, PublishPhase::Cancelled) {
+                ui.add_space(SPACE_SM);
+                ui.label(
+                    small(tl!("Publish cancelled. Nothing was written."))
+                        .color(p.text_secondary),
+                );
+            }
+
             if let Some(ref status) = editor.ui.publish.status {
                 ui.add_space(SPACE_SM);
                 ui.label(small(status.clone()).color(p.danger));
@@ -534,18 +623,7 @@ pub fn show_publish_dialog(
             if success {
                 show_success_buttons(editor, ui, requests, &mut close_after);
             } else if busy {
-                ui.horizontal(|ui| {
-                    ui.add(egui::Spinner::new());
-                    let label = match editor.ui.publish.progress {
-                        Some(progress) => {
-                            let pct = (coursecraft_course::safe_clamp(progress, 0.0, 1.0) * 100.0)
-                                .round() as u8;
-                            format!("Publishing… {pct}%")
-                        }
-                        None => "Publishing…".to_string(),
-                    };
-                    ui.label(label);
-                });
+                show_publish_progress(editor, ui);
             } else {
                 ui.horizontal(|ui| {
                     let blocked = validation_errors > 0 || !available || !missing_media.is_empty();
@@ -595,6 +673,81 @@ pub fn show_publish_dialog(
         }
         editor.ui.publish.open = false;
     }
+}
+
+/// Width of the progress bar and of the elided current file name under it.
+const PROGRESS_WIDTH: f32 = 390.0;
+
+/// The running publish: step label, progress bar with percentage, file count, current file and
+/// Cancel. Cancel only raises a flag; the app stops the job and calls
+/// [`Editor::set_publish_cancelled`].
+fn show_publish_progress(editor: &mut Editor, ui: &mut egui::Ui) {
+    let p = palette(ui.ctx());
+    let info = editor.ui.publish.progress_info.clone();
+    let fraction = info
+        .as_ref()
+        .map(|i| i.fraction)
+        .or(editor.ui.publish.progress);
+    let cancelling = editor.ui.publish.cancel_requested;
+    let heading = if cancelling {
+        tl!("Cancelling…")
+    } else {
+        info.as_ref().map_or(tl!("Publishing…"), |i| i.step.label())
+    };
+
+    ui.vertical(|ui| {
+        ui.set_max_width(PROGRESS_WIDTH);
+        // One line of text and the bar, so the dialog grows as little as possible while busy.
+        ui.horizontal(|ui| {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui
+                    .add_enabled(!cancelling, egui::Button::new(tl!("Cancel")))
+                    .on_hover_text(tl!("Stop publishing. Nothing is written."))
+                    .on_disabled_hover_text(tl!("Stopping the publish…"))
+                    .clicked()
+                {
+                    editor.request_publish_cancel();
+                }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.label(RichText::new(heading).size(SIZE_BODY).color(p.text));
+                    if let Some(info) = info.as_ref().filter(|i| i.total_files > 0) {
+                        let n = info
+                            .done_files
+                            .saturating_add(1)
+                            .min(info.total_files)
+                            .to_string();
+                        let m = info.total_files.to_string();
+                        ui.label(
+                            small(crate::i18n::translate_with(
+                                "File {n} of {m}",
+                                &[("n", &n), ("m", &m)],
+                            ))
+                            .color(p.text_secondary),
+                        );
+                    }
+                    if let Some(current) = info.as_ref().and_then(|i| i.current.clone()) {
+                        ui.add(
+                            egui::Label::new(small(current).color(p.text_secondary))
+                                .truncate()
+                                .selectable(false),
+                        );
+                    }
+                });
+            });
+        });
+        let bar = match fraction {
+            Some(f) => {
+                let f = coursecraft_course::safe_clamp(f, 0.0, 1.0);
+                let pct = ((f * 100.0).round() as u32).min(100).to_string();
+                egui::ProgressBar::new(f).text(crate::i18n::translate_with(
+                    "{percent}%",
+                    &[("percent", &pct)],
+                ))
+            }
+            None => egui::ProgressBar::new(0.0).animate(true),
+        };
+        ui.add(bar.desired_width(PROGRESS_WIDTH));
+    });
 }
 
 const LMS_STATUS_TOOLTIP: &str =

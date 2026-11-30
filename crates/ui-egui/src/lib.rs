@@ -458,7 +458,10 @@ pub use preview::Preview;
 pub use properties::{
     InspectorTab, PROPERTIES_PANEL_WIDTH, PropertiesState, show_properties_panel,
 };
-pub use publish::{PublishPhase, PublishStandard, PublishState, show_publish_dialog};
+pub use publish::{
+    PublishPhase, PublishProgressInfo, PublishStandard, PublishState, PublishStep,
+    show_publish_dialog,
+};
 pub use question::{QuestionState, next_choice_id, show_question_tab};
 pub use selection::Selection;
 pub use shape_gallery::{

@@ -274,6 +274,131 @@ pub fn run_publish_job_with_progress(
     })
 }
 
+/// How a background publish ended.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug)]
+pub(crate) enum PublishFinish {
+    /// The package was written.
+    Done(PublishOutcome),
+    /// The publish failed; a plain sentence for the author.
+    Failed(String),
+    /// The author cancelled; nothing was written.
+    Cancelled,
+}
+
+/// Fewest milliseconds between two repaint requests from the worker (about 20 a second).
+#[cfg(not(target_arch = "wasm32"))]
+const PROGRESS_REPAINT_MS: u64 = 50;
+
+/// A publish running on its own thread: its result, its latest progress and its cancel flag.
+/// The UI thread polls it each frame and never waits on it.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) struct PublishWorker {
+    rx: std::sync::mpsc::Receiver<PublishFinish>,
+    progress: Arc<std::sync::Mutex<Option<PublishProgress>>>,
+    cancel: Arc<std::sync::atomic::AtomicBool>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl PublishWorker {
+    /// Start `job` on a worker thread. `repaint` is called (at most about 20 times a second)
+    /// when there is new progress, and once when the job ends.
+    pub(crate) fn spawn(
+        job: PublishJob,
+        font_index: Option<Arc<SystemFontIndex>>,
+        repaint: impl Fn() + Send + 'static,
+    ) -> Self {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let (tx, rx) = std::sync::mpsc::channel();
+        let progress = Arc::new(std::sync::Mutex::new(None));
+        let cancel = Arc::new(AtomicBool::new(false));
+        let worker_progress = Arc::clone(&progress);
+        let worker_cancel = Arc::clone(&cancel);
+        let spawned = std::thread::Builder::new()
+            .name("coursecraft-publish".to_owned())
+            .spawn(move || {
+                let last_repaint = std::cell::Cell::new(None::<std::time::Instant>);
+                let on_progress = |report: &PublishProgress| {
+                    if let Ok(mut slot) = worker_progress.lock() {
+                        *slot = Some(report.clone());
+                    }
+                    let now = std::time::Instant::now();
+                    let due = last_repaint.get().is_none_or(|last| {
+                        now.duration_since(last)
+                            >= std::time::Duration::from_millis(PROGRESS_REPAINT_MS)
+                    });
+                    if due {
+                        last_repaint.set(Some(now));
+                        repaint();
+                    }
+                };
+                let is_cancelled = || worker_cancel.load(Ordering::Relaxed);
+                let result = run_publish_job_with_progress(
+                    job,
+                    font_index.as_deref(),
+                    &on_progress,
+                    &is_cancelled,
+                );
+                let finish = match result {
+                    Ok(outcome) => PublishFinish::Done(outcome),
+                    Err(_) if is_cancelled() => PublishFinish::Cancelled,
+                    Err(message) => PublishFinish::Failed(message),
+                };
+                let _ = tx.send(finish);
+                repaint();
+            });
+        // If the thread could not start, `tx` is gone and `try_finish` reports the failure.
+        drop(spawned);
+        Self {
+            rx,
+            progress,
+            cancel,
+        }
+    }
+
+    /// Ask the job to stop at its next check (between files, or between video frames).
+    pub(crate) fn cancel(&self) {
+        self.cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The latest progress report, if any.
+    pub(crate) fn latest_progress(&self) -> Option<PublishProgress> {
+        self.progress.lock().ok().and_then(|slot| slot.clone())
+    }
+
+    /// The result once the job has ended; `None` while it runs.
+    pub(crate) fn try_finish(&self) -> Option<PublishFinish> {
+        match self.rx.try_recv() {
+            Ok(finish) => Some(finish),
+            Err(std::sync::mpsc::TryRecvError::Empty) => None,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Some(PublishFinish::Failed(
+                "Publishing stopped unexpectedly. Try again.".to_string(),
+            )),
+        }
+    }
+}
+
+/// The editor's view of one progress report.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub(crate) fn progress_info(report: &PublishProgress) -> coursecraft_ui_egui::PublishProgressInfo {
+    use coursecraft_publish::PublishPhase;
+    use coursecraft_ui_egui::PublishStep;
+    let step = match report.phase {
+        PublishPhase::Collecting => PublishStep::Preparing,
+        PublishPhase::Transcoding => PublishStep::Encoding,
+        PublishPhase::Writing | PublishPhase::Done => PublishStep::Writing,
+    };
+    coursecraft_ui_egui::PublishProgressInfo {
+        fraction: report.fraction,
+        step,
+        done_files: report.done_files,
+        total_files: report.total_files,
+        current: report.current.clone(),
+    }
+}
+
 fn readable_error(error: PublishError) -> String {
     match error {
         PublishError::MissingMedia { object, src } => format!(
@@ -323,5 +448,78 @@ mod tests {
         .expect("in-memory publish succeeds");
         assert!(zip_bytes.starts_with(b"PK\x03\x04"));
         assert!(!zip_bytes.is_empty());
+    }
+
+    fn worker_job(name: &str) -> PublishJob {
+        let dir =
+            std::env::temp_dir().join(format!("cc_publish_worker_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        PublishJob {
+            course: Session::blank("Worker Test").course,
+            media: Vec::new(),
+            standard: PackageStandard::Scorm(Standard::Scorm12),
+            player: vec![PackageFile {
+                path: "index.html".to_string(),
+                bytes: Arc::from(b"<!doctype html><html></html>".as_slice()),
+            }],
+            out: dir.join("course.zip"),
+        }
+    }
+
+    fn wait(worker: &PublishWorker) -> PublishFinish {
+        for _ in 0..2_000 {
+            if let Some(finish) = worker.try_finish() {
+                return finish;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        panic!("publish worker did not finish");
+    }
+
+    #[test]
+    fn publish_worker_reports_progress_and_writes_the_package() {
+        let job = worker_job("ok");
+        let out = job.out.clone();
+        let repaints = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counter = Arc::clone(&repaints);
+        let worker = PublishWorker::spawn(job, None, move || {
+            counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        });
+        let PublishFinish::Done(outcome) = wait(&worker) else {
+            panic!("publish should succeed");
+        };
+        assert_eq!(outcome.path, out);
+        assert!(out.is_file());
+        let last = worker.latest_progress().expect("progress reported");
+        assert!((last.fraction - 1.0).abs() < f32::EPSILON);
+        let info = progress_info(&last);
+        assert_eq!(info.step, coursecraft_ui_egui::PublishStep::Writing);
+        assert!(repaints.load(std::sync::atomic::Ordering::Relaxed) >= 1);
+        let _ = std::fs::remove_dir_all(out.parent().expect("parent"));
+    }
+
+    #[test]
+    fn publish_worker_cancel_reports_cancelled_and_leaves_no_file() {
+        let job = worker_job("cancel");
+        let out = job.out.clone();
+        // Hold the worker before it starts: cancel is raised before its first check.
+        let gate = Arc::new(std::sync::Barrier::new(2));
+        let worker_gate = Arc::clone(&gate);
+        let first = std::sync::atomic::AtomicBool::new(true);
+        let worker = PublishWorker::spawn(job, None, move || {
+            if first.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                worker_gate.wait();
+            }
+        });
+        worker.cancel();
+        gate.wait();
+        let finish = wait(&worker);
+        assert!(
+            matches!(finish, PublishFinish::Cancelled),
+            "expected Cancelled, got {finish:?}"
+        );
+        assert!(!out.exists(), "a cancelled publish leaves no file");
+        let _ = std::fs::remove_dir_all(out.parent().expect("parent"));
     }
 }

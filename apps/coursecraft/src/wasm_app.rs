@@ -187,6 +187,19 @@ pub(crate) fn run_main() {
     });
 }
 
+/// The web editor zips in chunks on the UI thread and reports bytes, not files: the same bar as
+/// the desktop, in its "Writing package" step.
+#[cfg(target_arch = "wasm32")]
+fn web_progress(fraction: f32) -> coursecraft_ui_egui::PublishProgressInfo {
+    coursecraft_ui_egui::PublishProgressInfo {
+        fraction,
+        step: coursecraft_ui_egui::PublishStep::Writing,
+        done_files: 0,
+        total_files: 0,
+        current: None,
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 impl EditorApp {
     pub(crate) fn step_web_publish(&mut self, ctx: &egui::Context) {
@@ -194,6 +207,11 @@ impl EditorApp {
         let Some(job) = self.web_publish.take() else {
             return;
         };
+        // Cancel drops the job between chunks: nothing is downloaded.
+        if self.editor.publish_cancel_requested() {
+            self.editor.set_publish_cancelled();
+            return;
+        }
         match job {
             WebPublishJob::Preparing { standard } => {
                 let pkg_standard = publish::package_standard(standard);
@@ -205,7 +223,7 @@ impl EditorApp {
                     &player,
                 ) {
                     Ok(files) => {
-                        self.editor.set_publish_progress(Some(0.0));
+                        self.editor.set_publish_progress_info(web_progress(0.0));
                         self.web_publish = Some(WebPublishJob::Zipping {
                             standard,
                             zipper: coursecraft_publish::PackageZipper::new(files),
@@ -230,7 +248,8 @@ impl EditorApp {
                     } else {
                         bytes_done as f32 / bytes_total as f32
                     };
-                    self.editor.set_publish_progress(Some(progress));
+                    self.editor
+                        .set_publish_progress_info(web_progress(progress));
                     self.web_publish = Some(WebPublishJob::Zipping { standard, zipper });
                     ctx.request_repaint();
                 }
