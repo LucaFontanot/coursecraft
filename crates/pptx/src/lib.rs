@@ -4778,6 +4778,8 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
                 None
             };
 
+            let (fill, outline) = shape_fill_and_outline(sk, Some(fill), shape_info.outline);
+
             let frame = clamp_object_frame(frame, cx.tracker);
             cx.objects.push(Object {
                 id: shape_id,
@@ -4786,11 +4788,7 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
                     shape: sk,
                     fill,
                     fill_style: shape_info.fill_style.clone(),
-                    outline: if coursecraft_course::shape_allows_text(sk) {
-                        shape_info.outline
-                    } else {
-                        None
-                    },
+                    outline,
                     text,
                     adjust: shape_info.adjust.clone(),
                 },
@@ -4888,19 +4886,17 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
                     None
                 };
 
+                let (fill, outline) = shape_fill_and_outline(sk, None, shape_info.outline);
+
                 let frame = clamp_object_frame(frame, cx.tracker);
                 cx.objects.push(Object {
                     id: shape_id,
                     name: shape_name,
                     kind: ObjectKind::Shape {
                         shape: sk,
-                        fill: Color("#D9D9D9".to_string()),
+                        fill,
                         fill_style: shape_info.fill_style.clone(),
-                        outline: if coursecraft_course::shape_allows_text(sk) {
-                            shape_info.outline
-                        } else {
-                            None
-                        },
+                        outline,
                         text,
                         adjust: shape_info.adjust.clone(),
                     },
@@ -4979,6 +4975,30 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
                 });
             }
         }
+    }
+}
+
+/// Resolve `(fill, outline)` for an imported [`ObjectKind::Shape`].
+///
+/// Line shapes (`!shape_allows_text`) cannot carry an `outline` in CourseCraft
+/// and render using `fill`, so they take their colour from the OOXML stroke
+/// (`<a:ln>` / `<a:lnRef>`) when present.
+fn shape_fill_and_outline(
+    kind: ShapeKind,
+    fill: Option<Color>,
+    outline: Option<Outline>,
+) -> (Color, Option<Outline>) {
+    if coursecraft_course::shape_allows_text(kind) {
+        (
+            fill.unwrap_or_else(|| Color("#D9D9D9".to_string())),
+            outline,
+        )
+    } else {
+        let color = outline
+            .map(|o| o.color)
+            .or(fill)
+            .unwrap_or_else(|| Color("#D9D9D9".to_string()));
+        (color, None)
     }
 }
 

@@ -2675,3 +2675,64 @@ fn import_pptx_extracts_and_deobfuscates_embedded_fonts_and_reports_corrupt_ones
         .filter_installed_fonts(|name| name.eq_ignore_ascii_case("MissingFont"));
     assert!(imported.report.missing_fonts.is_empty());
 }
+
+#[test]
+fn m54_i14_sp_line_shape_uses_stroke_color_for_fill() {
+    let slide = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+           xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+        <p:cSld>
+            <p:spTree>
+                <p:sp>
+                    <p:nvSpPr><p:cNvPr id="2" name="Straight connector no fill elem"/></p:nvSpPr>
+                    <p:spPr>
+                        <a:xfrm><a:off x="100000" y="100000"/><a:ext cx="1000000" cy="200000"/></a:xfrm>
+                        <a:prstGeom prst="straightConnector1"/>
+                        <a:ln w="25400"><a:solidFill><a:srgbClr val="E11D48"/></a:solidFill></a:ln>
+                    </p:spPr>
+                </p:sp>
+                <p:sp>
+                    <p:nvSpPr><p:cNvPr id="3" name="Straight connector explicit noFill"/></p:nvSpPr>
+                    <p:spPr>
+                        <a:xfrm><a:off x="100000" y="400000"/><a:ext cx="1000000" cy="200000"/></a:xfrm>
+                        <a:prstGeom prst="straightConnector1"/>
+                        <a:noFill/>
+                        <a:ln w="25400"><a:solidFill><a:srgbClr val="2563EB"/></a:solidFill></a:ln>
+                    </p:spPr>
+                </p:sp>
+            </p:spTree>
+        </p:cSld>
+    </p:sld>"#;
+    let bytes = fixture_pptx(&[slide], &[]);
+    let res = import_pptx(&bytes, "LineShape").expect("import success");
+    let objects = &res.course.scenes[0].slides[0].objects;
+    assert_eq!(objects.len(), 2);
+
+    let coursecraft_course::ObjectKind::Shape {
+        shape: shape1,
+        fill: fill1,
+        outline: outline1,
+        ..
+    } = &objects[0].kind
+    else {
+        panic!("expected line shape object");
+    };
+    assert_eq!(*shape1, coursecraft_course::ShapeKind::LineArrowRight);
+    assert_eq!(fill1.0, "#E11D48");
+    assert!(outline1.is_none());
+
+    let coursecraft_course::ObjectKind::Shape {
+        shape: shape2,
+        fill: fill2,
+        outline: outline2,
+        ..
+    } = &objects[1].kind
+    else {
+        panic!("expected line shape object");
+    };
+    assert_eq!(*shape2, coursecraft_course::ShapeKind::LineArrowRight);
+    assert_eq!(fill2.0, "#2563EB");
+    assert!(outline2.is_none());
+
+    assert!(res.course.is_playable(), "{:?}", res.course.validate());
+}
