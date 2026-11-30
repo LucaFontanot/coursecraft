@@ -69,7 +69,7 @@ Project commands (below the start actions once a course is open):
 | Item | Action | Status | Existing UI |
 |---|---|---|---|
 | New | `ui:file.new` | ✅ | File › New |
-| Open… (`.ccraft`, `.json`, or a Storyline `.story` imported as a new project) | `ui:file.open` | ✅ | File › Open… |
+| Open… (`.ccraft`, `.json`; Storyline `.story` import is switched off until the legal check) | `ui:file.open` | ✅ | File › Open… |
 | Open Folder… | `ui:file.openFolder` | ✅ | File › Open Folder… (CourseCraft extra, keep) |
 | Open Recent ▸ | `ui:file.openRecent` | ✅ | File › Open Recent |
 | Save | `ui:file.save` | ✅ | File › Save |

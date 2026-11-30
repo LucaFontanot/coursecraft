@@ -1134,7 +1134,12 @@ impl EditorApp {
 
     fn initiate_open(&mut self, path: PathBuf) {
         if has_extension_ignore_ascii_case(&path, "story") {
-            self.import_story_file(&path);
+            if coursecraft_story::IMPORT_ENABLED {
+                self.import_story_file(&path);
+            } else {
+                self.editor
+                    .set_document_error(coursecraft_story::IMPORT_UNAVAILABLE.to_owned());
+            }
             return;
         }
         if let Some(prompt) = restore_prompt_for_path(&path) {
@@ -1832,7 +1837,12 @@ impl EditorApp {
                 continue;
             }
             if lower.ends_with(".story") {
-                self.guard_unsaved(PendingAction::OpenPath(path.to_path_buf()), ctx);
+                if coursecraft_story::IMPORT_ENABLED {
+                    self.guard_unsaved(PendingAction::OpenPath(path.to_path_buf()), ctx);
+                } else {
+                    self.editor
+                        .set_document_error(coursecraft_story::IMPORT_UNAVAILABLE.to_owned());
+                }
                 continue;
             }
             let is_font = lower.ends_with(".ttf") || lower.ends_with(".otf");

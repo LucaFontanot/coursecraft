@@ -2864,3 +2864,21 @@ fn m54_i16_bad_cli_flags_return_exit_code_2() {
     ]);
     assert_eq!(editor_bad_json_code, ExitCode::from(2));
 }
+
+#[test]
+fn import_story_refuses_while_story_import_is_switched_off() {
+    const { assert!(!coursecraft_story::IMPORT_ENABLED) };
+    let dir = scratch_dir("import-story-switched-off");
+    let project = dir.join("demo.story");
+    let out = dir.join("demo.ccraft");
+    std::fs::write(&project, b"PK not really a project").expect("write project");
+    let code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "import-story".into(),
+        project.into_os_string(),
+        "-o".into(),
+        out.clone().into_os_string(),
+    ]);
+    assert_ne!(code, ExitCode::SUCCESS);
+    assert!(!out.exists(), "nothing is written");
+}

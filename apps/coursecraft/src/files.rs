@@ -936,17 +936,25 @@ pub fn pick_publish_save_file(default_title: &str, standard: &str) -> Option<Pat
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]
 pub fn pick_open_file() -> Option<PathBuf> {
-    rfd::FileDialog::new()
-        .add_filter(
-            "Projects (*.ccraft, *.json, *.story)",
-            &["ccraft", "json", "story"],
-        )
-        .add_filter(
+    let dialog = rfd::FileDialog::new();
+    let dialog = if coursecraft_story::IMPORT_ENABLED {
+        dialog
+            .add_filter(
+                "Projects (*.ccraft, *.json, *.story)",
+                &["ccraft", "json", "story"],
+            )
+            .add_filter(
+                "CourseCraft Project (*.ccraft, *.json)",
+                &["ccraft", "json"],
+            )
+            .add_filter("Storyline Project (*.story)", &["story"])
+    } else {
+        dialog.add_filter(
             "CourseCraft Project (*.ccraft, *.json)",
             &["ccraft", "json"],
         )
-        .add_filter("Storyline Project (*.story)", &["story"])
-        .pick_file()
+    };
+    dialog.pick_file()
 }
 
 /// Open a native folder picker to choose a project folder to open.

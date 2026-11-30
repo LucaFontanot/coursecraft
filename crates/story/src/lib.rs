@@ -28,6 +28,16 @@
     clippy::unreachable
 )]
 
+/// Whether `.story` import is offered to people: File › Open, drag and drop and
+/// `coursecraft-cli import-story`. It stays off until the legal check in
+/// `docs/contributing.md` is done; the importer, its tests and the xtask tools
+/// still build and run.
+pub const IMPORT_ENABLED: bool = false;
+
+/// What people are told when they try to open a `.story` file while
+/// [`IMPORT_ENABLED`] is off.
+pub const IMPORT_UNAVAILABLE: &str = "Opening Storyline (.story) projects isn't available yet. It will be switched on in a later version.";
+
 pub mod census;
 mod hash;
 mod import;

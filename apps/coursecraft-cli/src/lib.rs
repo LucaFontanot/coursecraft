@@ -200,7 +200,8 @@ enum Cmd {
         #[arg(long, value_enum, default_value = "scorm12")]
         standard: StandardArg,
     },
-    /// Import a Storyline (.story) project into a .ccraft project or a folder.
+    /// Import a Storyline (.story) project into a .ccraft project or a folder
+    /// (not available yet: switched off until a later version).
     #[command(name = "import-story")]
     ImportStory {
         project: PathBuf,
@@ -2208,6 +2209,9 @@ fn write_imported(
 }
 
 fn run_import_story(project: PathBuf, out: PathBuf) -> Res<ExitCode> {
+    if !coursecraft_story::IMPORT_ENABLED {
+        return Err(coursecraft_story::IMPORT_UNAVAILABLE.to_owned());
+    }
     let bytes = std::fs::read(&project).map_err(|e| format!("{}: {e}", project.display()))?;
     let title = project
         .file_stem()

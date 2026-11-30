@@ -552,7 +552,9 @@ rebuilt Animations panel; live preview on the canvas.
 - Next: the follow-ups listed in the plan (emphasis trigger action, by word, PowerPoint emphasis
   and build import, 3-D transitions).
 
-## `.story` import parity (M52–M61, planned)
+## `.story` import parity (M56–M65, planned)
+
+Renumbered from M52–M61 at the 0.8.0 merge, since M52–M54 (code review fixes) and M55 (refactor, on hold) were taken. The importer ships switched off until the legal check (`docs/contributing.md`).
 
 Analysis of 2026-11-29: what the `.story` importer leaves out and why. Sources: the importer's
 mapping and "left out" list (`docs/formats/story/importer.md`), the Features table of every
@@ -561,9 +563,9 @@ catalog page (`docs/formats/story/catalog/`), the knowledge roadmap, and the cou
 The gaps are of two kinds, and the milestones keep them apart:
 
 - **Importer only**: CourseCraft already has the feature and the importer does not map it yet.
-  These are M52. No model or runtime change.
+  These are M56. No model or runtime change.
 - **Missing in CourseCraft**: the project uses something CourseCraft cannot express, so the
-  importer can only report it. These are M53–M60. Each one is designed as a feature of its own,
+  importer can only report it. These are M57–M64. Each one is designed as a feature of its own,
   wider than what the import needs, so authors get it in the editor too and not only on import.
 
 Rules for every milestone below: model field and validator first, then the runtime rule in
@@ -574,7 +576,7 @@ mapping with its catalog rows moved to `mapped`. Clean-room: match the capabilit
 names, look and wording. Each `.story` gap needs a sample from the backlog in
 `docs/formats/story/knowledge-roadmap.md` before its mapping is written.
 
-### M52 Import catch-up (importer only)
+### M56 Import catch-up (importer only)
 
 Map what CourseCraft already has; each row comes out of the import report.
 
@@ -586,7 +588,7 @@ Map what CourseCraft already has; each row comes out of the import report.
   `OnIntersect` → `objects_intersect` (and its "stop intersecting" form), `keyPress` →
   `key_pressed`, slide-level clicks.
 - Layers: `@top` → `hide_other_layers`, `@seek` → `allow_seek`, `@resetMode` → `revisit` on slides
-  and layers, `@stop` (see M58 for the media rule if the meaning differs).
+  and layers, `@stop` (see M62 for the media rule if the meaning differs).
 - Timeline: cue points (`markers/marker`) → `cue_points`; media trim from `sndTmCtx`/`vidTmCtx`;
   captions linked to their audio or video → `captions`; by-paragraph builds (`@lvl`) →
   `Animation.sequence` instead of starting the whole object with its first paragraph.
@@ -604,7 +606,7 @@ Map what CourseCraft already has; each row comes out of the import report.
 - Done when: the corpus import report has no row for a feature CourseCraft has, and
   `cargo xtask story-import --compare` shows only the intended changes.
 
-### M53 Triggers and variables, extended
+### M57 Triggers and variables, extended
 
 The importer reports events and actions CourseCraft has no word for. Add them, and round out
 the trigger language so it covers what other tools do and more.
@@ -615,7 +617,7 @@ the trigger language so it covers what other tools do and more.
   starts**, **media paused** and **media reaches a time** (cue on audio, not only video);
   **double click** and **right click / long press**; **slider released** (once per drag, beside
   the existing variable change); **player button pressed** (Next, Previous, Submit, Menu) so an
-  author can replace the player's own action on one slide (see M54).
+  author can replace the player's own action on one slide (see M58).
 - New actions: **seek timeline** to a time, a cue point or the end, on the base or a layer
   timeline; **restart course** (clears progress, variables, question results and suspend data,
   with a confirmation option); **open file** (a course resource) and window options for Open URL
@@ -634,7 +636,7 @@ the trigger language so it covers what other tools do and more.
 - Trigger order rules and `actSubType` behaviour checked against published output and written
   into `triggers.md`.
 
-### M54 Navigation and player, a full revision
+### M58 Navigation and player, a full revision
 
 Today the player has navigation modes, Next rules, control toggles and per-slide overrides; the
 `.story` player settings (`player.md`, 318 fields) are not read at all. This milestone reworks
@@ -651,7 +653,7 @@ the whole player and navigation model so it can hold what those settings say, an
   "counted in slide numbers" and "shown in review" per slide (`@includeInSlideCounts`,
   `@showInReview`); swipe and keyboard shortcuts on or off; a start slide (M41's start section).
 - **Player buttons with triggers**: Next, Previous, Submit and Menu raise the new
-  "player button pressed" event (M53), so a slide can replace or extend the default action, and
+  "player button pressed" event (M57), so a slide can replace or extend the default action, and
   custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide.
 - **Resume**: always, never or ask the learner, per course; a resume prompt the author can
   word; resume works the same on Web, SCORM, cmi5 and xAPI.
@@ -664,7 +666,7 @@ the whole player and navigation model so it can hold what those settings say, an
 - Import: `playerProps.xml` → all of the above; `navData` → per-slide overrides;
   `resumesettings`, `browsersettings`, `textlabels`, `links`, `logo`, `accessibilitysettings`.
 
-### M55 Motion paths and the timeline, in depth
+### M59 Motion paths and the timeline, in depth
 
 Only straight two-point paths import; arcs, turns, circles, shapes and freeforms are reported.
 M42 holds path options and timeline tools; this milestone widens the path model itself.
@@ -680,7 +682,7 @@ M42 holds path options and timeline tools; this milestone widens the path model 
   timeline track with pan and zoom keys; media timing with an offset into the file.
 - Import: `arcPath`, `turnPath`, `customPath`, `shapePath` → curved paths; `panRect` → camera.
 
-### M56 Shape, line and picture effects
+### M60 Shape, line and picture effects
 
 Effects the importer reports, and the M40 picture list, as one effect stack.
 
@@ -693,7 +695,7 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
 - Pictures: brightness, contrast, recolour, transparency, picture styles (M40).
 - Import: `reflection`, `softEdge`, `frmt3d`, `rot3d`, `gradLine`, inner shadows.
 
-### M57 Questions and quizzes, complete
+### M61 Questions and quizzes, complete
 
 The model has twelve question kinds; freeform pick and drag-and-drop from `.story` are reported,
 and several kinds and quiz options have no place in the model yet.
@@ -712,7 +714,7 @@ and several kinds and quiz options have no place in the model yet.
 - Import: `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr`, the quiz defaults, every
   results-slide option, bank include and exclude lists.
 
-### M58 Media in depth
+### M62 Media in depth
 
 - Audio: fade in and out, loop, start offset, ducking under narration, volume per slide.
 - Video: player controls under the video (show, hide, on hover), loop, start offset, poster
@@ -724,7 +726,7 @@ and several kinds and quiz options have no place in the model yet.
 - Layers: the "stop media on other layers" rule spelled out in `triggers.md` (`@stop`).
 - Import: every `sndProps` / `vidProps` option, VTT tracks, `tts` text and voice.
 
-### M59 Text and languages
+### M63 Text and languages
 
 - Scrolling text boxes (`autoScroll*`): a text box with its own scrollbar when the text is too
   long, keyboard and screen-reader friendly.
@@ -735,7 +737,7 @@ and several kinds and quiz options have no place in the model yet.
   XLIFF per language; publish one package per language or one with all.
 - Import: localized slots → languages; text styles by level → named text styles.
 
-### M60 Masters, layouts and object kinds
+### M64 Masters, layouts and object kinds
 
 - M41's start section, reset to layout, placeholders (Preserve, Title, Insert Placeholder), hide
   background graphics and feedback layouts, read from `.story` masters and layouts.
@@ -746,7 +748,7 @@ and several kinds and quiz options have no place in the model yet.
 - Object kinds with no CourseCraft match found by new samples (360° images, zoom regions, others)
   get a row here and a reason, or join "Not planned for now".
 
-### M61 Import confidence and tooling
+### M65 Import confidence and tooling
 
 - **K1 inspector** (`cargo xtask story-inspect`): unpack, pretty-print escaped inner XML, strip
   `verG` churn and diff two saves, so each sample in the backlog is cheap to study.
@@ -774,6 +776,6 @@ and several kinds and quiz options have no place in the model yet.
 
 Rarely used in practice; revisit only once the core is complete and stable.
 
-- `.story` export (interop only; needs the legal check in `contributing.md`). Import is built (`coursecraft-story`, File › Open and `import-story`); what it covers: `docs/formats/story/knowledge-roadmap.md`; what it still needs: "`.story` import parity (M52–M61)" above.
+- `.story` export (interop only; needs the legal check in `contributing.md`). Import is built (`coursecraft-story`, File › Open and `import-story`) and switched off until that check; what it covers: `docs/formats/story/knowledge-roadmap.md`; what it still needs: "`.story` import parity (M56–M65)" above.
 - Screen recording, characters, 360° images, review/comment workflow.
 - A free content library of templates, interactions and illustrations.
