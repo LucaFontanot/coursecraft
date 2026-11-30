@@ -47,6 +47,9 @@ base64 = "0.23"
 clap = { version = "4", features = ["derive"] }
 # Craft suite UI (docs/ui/implementation.md § 0): controls, docking, icons and
 # interface translations. Same craft-libs commit as DeckCraft.
+# Held at 63196e6 while the other craft-libs crates follow the latest commit: from
+# a83c3b4 on, craft-ui docking and craft-update dialogs need the craft-ui runtime to own
+# the editor's keyboard and clipboard, a migration of its own.
 craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
 craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
 # Windows metafiles (EMF, WMF, EMF+): clip-art pictures, converted to SVG.
