@@ -1,86 +1,11 @@
 //! Strict SCORM 1.2 & 2004 tests for `LmsStatus` mapping (Step u21).
 
 use coursecraft_course::{CompletionStatus, Course, LmsStatus, PublishSettings};
-use coursecraft_lms::{CmiApi, LmsBridge};
+use coursecraft_lms::LmsBridge;
+use coursecraft_lms::strict_adapters::{StrictScorm12Adapter, StrictScorm2004Adapter};
 use coursecraft_logic::{Effect, PlayerState};
 use coursecraft_scorm::Standard;
 use coursecraft_strict_lms::{StrictScorm12, StrictScorm2004};
-
-struct Strict12Adapter {
-    inner: StrictScorm12,
-}
-
-impl Strict12Adapter {
-    fn new(inner: StrictScorm12) -> Self {
-        Self { inner }
-    }
-}
-
-impl CmiApi for Strict12Adapter {
-    fn initialize(&mut self) -> bool {
-        self.inner.lms_initialize("") == "true"
-    }
-
-    fn get_value(&mut self, key: &str) -> String {
-        self.inner.lms_get_value(key)
-    }
-
-    fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.inner.lms_set_value(key, value) == "true"
-    }
-
-    fn commit(&mut self) -> bool {
-        self.inner.lms_commit("") == "true"
-    }
-
-    fn finish(&mut self) -> bool {
-        self.inner.lms_finish("") == "true"
-    }
-
-    fn last_error(&mut self) -> String {
-        let code = self.inner.lms_get_last_error();
-        let text = self.inner.lms_get_error_string(code);
-        format!("{code}: {text}")
-    }
-}
-
-struct Strict2004Adapter {
-    inner: StrictScorm2004,
-}
-
-impl Strict2004Adapter {
-    fn new(inner: StrictScorm2004) -> Self {
-        Self { inner }
-    }
-}
-
-impl CmiApi for Strict2004Adapter {
-    fn initialize(&mut self) -> bool {
-        self.inner.initialize("") == "true"
-    }
-
-    fn get_value(&mut self, key: &str) -> String {
-        self.inner.get_value(key)
-    }
-
-    fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.inner.set_value(key, value) == "true"
-    }
-
-    fn commit(&mut self) -> bool {
-        self.inner.commit("") == "true"
-    }
-
-    fn finish(&mut self) -> bool {
-        self.inner.terminate("") == "true"
-    }
-
-    fn last_error(&mut self) -> String {
-        let code = self.inner.get_last_error();
-        let text = self.inner.get_error_string(code);
-        format!("{code}: {text}")
-    }
-}
 
 fn hello_course_with_lms_status(lms_status: LmsStatus) -> Course {
     let json = include_str!("../../../examples/hello-course/course.json");
@@ -197,7 +122,7 @@ fn scorm12_lms_status_table_maps_every_option_and_status_with_zero_violations() 
     for (option, runtime_status, expected_cmi) in cases {
         let course = hello_course_with_lms_status(option);
         let state = PlayerState::default();
-        let mut api = Strict12Adapter::new(StrictScorm12::new());
+        let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
         let mut bridge = LmsBridge::for_standard(Standard::Scorm12);
 
         let (_plan, start_warnings) = bridge.start(&mut api, &course);
@@ -218,7 +143,7 @@ fn scorm12_lms_status_table_maps_every_option_and_status_with_zero_violations() 
         assert!(warnings.is_empty(), "after_input warnings: {warnings:?}");
 
         assert_eq!(
-            api.inner.lms_get_value("cmi.core.lesson_status"),
+            api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
             expected_cmi,
             "mismatch for {option:?} / {runtime_status:?}"
         );
@@ -230,7 +155,7 @@ fn scorm12_lms_status_table_maps_every_option_and_status_with_zero_violations() 
         );
 
         assert_eq!(
-            api.inner.violations(),
+            api.borrow().violations(),
             &[],
             "expected 0 strict SCORM 1.2 violations for {option:?} / {runtime_status:?}"
         );
@@ -259,7 +184,7 @@ fn scorm2004_output_is_identical_for_every_lms_status_option() {
         for option in options {
             let course = hello_course_with_lms_status(option);
             let state = PlayerState::default();
-            let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+            let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
             let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
 
             let (_plan, start_warnings) = bridge.start(&mut api, &course);
@@ -274,14 +199,13 @@ fn scorm2004_output_is_identical_for_every_lms_status_option() {
                 1000,
             );
             assert!(warnings.is_empty());
-            let pair = (
-                api.inner.get_value("cmi.completion_status"),
-                api.inner.get_value("cmi.success_status"),
-            );
+            let completion = api.borrow_mut().get_value("cmi.completion_status");
+            let success = api.borrow_mut().get_value("cmi.success_status");
+            let pair = (completion, success);
             let finish_warnings = bridge.finish_session(&mut api, 2000);
             assert!(finish_warnings.is_empty());
 
-            assert_eq!(api.inner.violations(), &[]);
+            assert_eq!(api.borrow().violations(), &[]);
             match &baseline {
                 None => baseline = Some(pair),
                 Some(expected) => assert_eq!(
@@ -300,7 +224,7 @@ fn assert_scorm12_in_session_non_downgrade(
 ) {
     let course = hello_course_with_lms_status(option);
     let state = PlayerState::default();
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let mut bridge = LmsBridge::for_standard(Standard::Scorm12);
     assert!(bridge.start(&mut api, &course).1.is_empty());
 
@@ -313,7 +237,7 @@ fn assert_scorm12_in_session_non_downgrade(
     );
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(
-        api.inner.lms_get_value("cmi.core.lesson_status"),
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
         expected_cmi
     );
 
@@ -339,14 +263,14 @@ fn assert_scorm12_in_session_non_downgrade(
     );
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(
-        api.inner.lms_get_value("cmi.core.lesson_status"),
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
         expected_cmi
     );
-    assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "");
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "");
 
     assert!(bridge.finish_session(&mut api, 3000).is_empty());
     assert_eq!(
-        api.inner.violations(),
+        api.borrow().violations(),
         &[],
         "option={option:?} initial={initial:?}"
     );
@@ -367,7 +291,7 @@ fn m31_14_scorm12_never_downgrades_reported_pass_or_completion_in_session() {
     // Auto: Passed writes "passed" and blocks Failed/Incomplete/Completed; Completed can still upgrade to Passed.
     let course = hello_course_with_lms_status(LmsStatus::Auto);
     let state = PlayerState::default();
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let mut bridge = LmsBridge::for_standard(Standard::Scorm12);
     assert!(bridge.start(&mut api, &course).1.is_empty());
 
@@ -382,7 +306,7 @@ fn m31_14_scorm12_never_downgrades_reported_pass_or_completion_in_session() {
     );
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(
-        api.inner.lms_get_value("cmi.core.lesson_status"),
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
         "completed"
     );
 
@@ -396,7 +320,10 @@ fn m31_14_scorm12_never_downgrades_reported_pass_or_completion_in_session() {
         1000,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.lesson_status"), "passed");
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
+        "passed"
+    );
 
     let w = bridge.after_input(
         &mut api,
@@ -422,11 +349,14 @@ fn m31_14_scorm12_never_downgrades_reported_pass_or_completion_in_session() {
         2000,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.lesson_status"), "passed");
-    assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "");
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
+        "passed"
+    );
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "");
 
     assert!(bridge.finish_session(&mut api, 3000).is_empty());
-    assert_eq!(api.inner.violations(), &[]);
+    assert_eq!(api.borrow().violations(), &[]);
 }
 
 #[test]
@@ -445,7 +375,7 @@ fn m31_15_scorm12_resume_protects_status_across_all_five_modes() {
         let course = hello_course_with_lms_status(option);
         let mut strict = StrictScorm12::new();
         strict.seed_status(seeded_status, Some("90"));
-        let mut api = Strict12Adapter::new(strict);
+        let mut api = StrictScorm12Adapter::from_strict(strict);
         let mut bridge = LmsBridge::for_standard(Standard::Scorm12);
         assert!(bridge.start(&mut api, &course).1.is_empty());
 
@@ -478,10 +408,10 @@ fn m31_15_scorm12_resume_protects_status_across_all_five_modes() {
         );
         assert!(w.is_empty(), "{w:?}");
         assert_eq!(
-            api.inner.lms_get_value("cmi.core.lesson_status"),
+            api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
             seeded_status
         );
-        assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "90");
+        assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "90");
 
         // Higher Passed/95 updates score and keeps protected status.
         let w = bridge.after_input(
@@ -498,13 +428,13 @@ fn m31_15_scorm12_resume_protects_status_across_all_five_modes() {
         );
         assert!(w.is_empty(), "{w:?}");
         assert_eq!(
-            api.inner.lms_get_value("cmi.core.lesson_status"),
+            api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
             seeded_status
         );
-        assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "95");
+        assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "95");
 
         assert!(bridge.finish_session(&mut api, 3000).is_empty());
-        assert_eq!(api.inner.violations(), &[], "option={option:?}");
+        assert_eq!(api.borrow().violations(), &[], "option={option:?}");
     }
 }
 
@@ -520,7 +450,7 @@ fn m31_16_scorm12_completed_then_passing_score_and_scorm2004_regression() {
         (LmsStatus::CompletedFailed, "completed"),
     ] {
         let course = hello_course_with_lms_status(option);
-        let mut api = Strict12Adapter::new(StrictScorm12::new());
+        let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
         let mut bridge = LmsBridge::for_standard(Standard::Scorm12);
         assert!(bridge.start(&mut api, &course).1.is_empty());
 
@@ -535,7 +465,7 @@ fn m31_16_scorm12_completed_then_passing_score_and_scorm2004_regression() {
         );
         assert!(w.is_empty(), "{w:?}");
         assert_eq!(
-            api.inner.lms_get_value("cmi.core.lesson_status"),
+            api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
             expected_status
         );
 
@@ -561,19 +491,19 @@ fn m31_16_scorm12_completed_then_passing_score_and_scorm2004_regression() {
         );
         assert!(w.is_empty(), "{w:?}");
         assert_eq!(
-            api.inner.lms_get_value("cmi.core.lesson_status"),
+            api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
             expected_status
         );
-        assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "90");
+        assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "90");
 
         assert!(bridge.finish_session(&mut api, 3000).is_empty());
-        assert_eq!(api.inner.violations(), &[], "option={option:?}");
+        assert_eq!(api.borrow().violations(), &[], "option={option:?}");
     }
 
     // SCORM 2004 regression: Completed + Score(90, Passed) then Score(40, Failed) + Completion(Failed) keeps passed/90.
     {
         let course = hello_course_with_lms_status(LmsStatus::PassedIncomplete);
-        let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+        let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
         let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
         assert!(bridge.start(&mut api, &course).1.is_empty());
 
@@ -604,10 +534,13 @@ fn m31_16_scorm12_completed_then_passing_score_and_scorm2004_regression() {
             1000,
         );
         assert!(w.is_empty(), "{w:?}");
-        assert_eq!(api.inner.get_value("cmi.completion_status"), "completed");
-        assert_eq!(api.inner.get_value("cmi.success_status"), "passed");
-        assert_eq!(api.inner.get_value("cmi.score.raw"), "90");
+        assert_eq!(
+            api.borrow_mut().get_value("cmi.completion_status"),
+            "completed"
+        );
+        assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "passed");
+        assert_eq!(api.borrow_mut().get_value("cmi.score.raw"), "90");
         assert!(bridge.finish_session(&mut api, 2000).is_empty());
-        assert_eq!(api.inner.violations(), &[]);
+        assert_eq!(api.borrow().violations(), &[]);
     }
 }

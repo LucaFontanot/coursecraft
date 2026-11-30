@@ -21,6 +21,8 @@ pub mod interaction;
 pub mod lrs;
 pub mod lti;
 pub mod marker;
+#[cfg(any(feature = "strict-adapters", test))]
+pub mod strict_adapters;
 pub mod time;
 
 #[cfg(test)]

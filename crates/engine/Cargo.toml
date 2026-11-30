@@ -10,7 +10,7 @@ rust-version.workspace = true
 coursecraft-course.workspace = true
 coursecraft-icons.workspace = true
 coursecraft-format.workspace = true
-coursecraft-lms.workspace = true
+coursecraft-lms = { workspace = true, features = ["strict-adapters"] }
 coursecraft-logic.workspace = true
 coursecraft-media.workspace = true
 coursecraft-scorm.workspace = true

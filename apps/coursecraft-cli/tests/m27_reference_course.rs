@@ -9,6 +9,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use coursecraft_course::{CompletionStatus, Course, Severity, Value};
+use coursecraft_lms::strict_adapters::{
+    StrictLrsAdapter, StrictScorm12Adapter, StrictScorm2004Adapter, dispatch_lrs_request,
+};
 use coursecraft_lms::{
     CmiApi, HANDSHAKE_TIMEOUT_MS, LmsBridge, LrsApi, LrsMethod, LrsRequest, LrsResponse,
     LtiReporter, StartPlan, Tick, XapiBridge,
@@ -33,86 +36,34 @@ use serde_json::{Value as JsonValue, json};
 // Shared adapters & reference-course loading helpers
 // ---------------------------------------------------------------------------
 
-struct Strict12Adapter {
-    inner: StrictScorm12,
-}
+struct CorruptInteractionsCountAdapter(StrictScorm2004Adapter);
 
-impl Strict12Adapter {
-    fn new(inner: StrictScorm12) -> Self {
-        Self { inner }
-    }
-}
-
-impl CmiApi for Strict12Adapter {
+impl CmiApi for CorruptInteractionsCountAdapter {
     fn initialize(&mut self) -> bool {
-        self.inner.lms_initialize("") == "true"
+        self.0.initialize()
     }
 
     fn get_value(&mut self, key: &str) -> String {
-        self.inner.lms_get_value(key)
-    }
-
-    fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.inner.lms_set_value(key, value) == "true"
-    }
-
-    fn commit(&mut self) -> bool {
-        self.inner.lms_commit("") == "true"
-    }
-
-    fn finish(&mut self) -> bool {
-        self.inner.lms_finish("") == "true"
-    }
-
-    fn last_error(&mut self) -> String {
-        let code = self.inner.lms_get_last_error();
-        let text = self.inner.lms_get_error_string(code);
-        format!("{code}: {text}")
-    }
-}
-
-struct Strict2004Adapter {
-    inner: StrictScorm2004,
-    corrupt_interactions_count: bool,
-}
-
-impl Strict2004Adapter {
-    fn new(inner: StrictScorm2004) -> Self {
-        Self {
-            inner,
-            corrupt_interactions_count: false,
-        }
-    }
-}
-
-impl CmiApi for Strict2004Adapter {
-    fn initialize(&mut self) -> bool {
-        self.inner.initialize("") == "true"
-    }
-
-    fn get_value(&mut self, key: &str) -> String {
-        if self.corrupt_interactions_count && key == "cmi.interactions._count" {
+        if key == "cmi.interactions._count" {
             return "nan".to_owned();
         }
-        self.inner.get_value(key)
+        self.0.get_value(key)
     }
 
     fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.inner.set_value(key, value) == "true"
+        self.0.set_value(key, value)
     }
 
     fn commit(&mut self) -> bool {
-        self.inner.commit("") == "true"
+        self.0.commit()
     }
 
     fn finish(&mut self) -> bool {
-        self.inner.terminate("") == "true"
+        self.0.finish()
     }
 
     fn last_error(&mut self) -> String {
-        let code = self.inner.get_last_error();
-        let text = self.inner.get_error_string(code);
-        format!("{code}: {text}")
+        self.0.last_error()
     }
 }
 
@@ -375,7 +326,7 @@ fn b1_1_scorm12_full_pass() {
     );
 
     let inputs = load_inputs("pass.inputs.json");
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let (mut player, mut bridge, plan, start_w) =
         start_scorm_session(&course, Standard::Scorm12, &mut api, 42);
     assert!(start_w.is_empty(), "start warnings: {start_w:?}");
@@ -400,10 +351,10 @@ fn b1_1_scorm12_full_pass() {
         "expected Print effect for s20-cert"
     );
     assert!(
-        api.inner.assert_clean_finish(),
+        api.borrow_mut().assert_clean_finish(),
         "LMSFinish should have been called on ExitCourse"
     );
-    let snap = api.inner.snapshot();
+    let snap = api.borrow().snapshot();
     assert_eq!(snap["lesson_status"], "passed");
     assert_eq!(snap["score"]["raw"], "100");
     assert_eq!(snap["score"]["min"], "0");
@@ -411,7 +362,7 @@ fn b1_1_scorm12_full_pass() {
     assert_eq!(snap["interactions"].as_array().map(Vec::len), Some(15));
     assert_eq!(snap["exit"], "");
     assert!(
-        api.inner
+        api.borrow()
             .calls()
             .iter()
             .filter(|c| c.method == "LMSFinish")
@@ -419,14 +370,17 @@ fn b1_1_scorm12_full_pass() {
             == 1
     );
     assert!(
-        api.inner.calls().iter().any(|c| c.method == "LMSSetValue"
-            && c.args.first().map(String::as_str) == Some("cmi.core.session_time")),
+        api.borrow()
+            .calls()
+            .iter()
+            .any(|c| c.method == "LMSSetValue"
+                && c.args.first().map(String::as_str) == Some("cmi.core.session_time")),
         "expected cmi.core.session_time write"
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -434,7 +388,7 @@ fn b1_1_scorm12_full_pass() {
 fn b1_2_scorm12_full_fail() {
     let (course, _) = load_course("course.json");
     let inputs = load_inputs("fail.inputs.json");
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let (mut player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm12, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -446,8 +400,8 @@ fn b1_2_scorm12_full_fail() {
         res.runtime_warnings
     );
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
-    assert!(api.inner.assert_clean_finish());
-    let snap = api.inner.snapshot();
+    assert!(api.borrow_mut().assert_clean_finish());
+    let snap = api.borrow().snapshot();
     assert_eq!(snap["lesson_status"], "failed");
     let raw: f64 = snap["score"]["raw"]
         .as_str()
@@ -476,9 +430,9 @@ fn b1_2_scorm12_full_fail() {
         "expected wrong graded results: {interactions:?}"
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -488,7 +442,7 @@ fn b1_3_scorm12_partial_suspend_relaunch_resume_pass() {
     let part1 = load_inputs("partial-1.inputs.json");
     let part2 = load_inputs("partial-2-resume.inputs.json");
 
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let (mut player1, mut bridge1, _, start_w) =
         start_scorm_session(&course, Standard::Scorm12, &mut api, 77);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -508,8 +462,8 @@ fn b1_3_scorm12_partial_suspend_relaunch_resume_pass() {
     // Close session (pagehide) without ExitCourse -> suspend.
     let fin_w = bridge1.finish_session(&mut api, res1.session_ms);
     assert!(fin_w.is_empty(), "{fin_w:?}");
-    assert!(api.inner.assert_clean_finish());
-    let snap1 = api.inner.snapshot();
+    assert!(api.borrow_mut().assert_clean_finish());
+    let snap1 = api.borrow().snapshot();
     assert_eq!(snap1["lesson_status"], "incomplete");
     assert_eq!(snap1["exit"], "suspend");
     let suspend_len = snap1["suspend_data"].as_str().map_or(0, str::len);
@@ -526,11 +480,11 @@ fn b1_3_scorm12_partial_suspend_relaunch_resume_pass() {
     );
 
     // Relaunch into StrictScorm12.
-    api.inner.relaunch();
+    api.borrow_mut().relaunch();
     let (mut player2, mut bridge2, plan2, start_w2) =
         start_scorm_session(&course, Standard::Scorm12, &mut api, 999);
     assert!(start_w2.is_empty(), "{start_w2:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.entry"), "resume");
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.entry"), "resume");
     assert!(plan2.resume.is_some(), "expected resume plan");
     let start_fx = player2.handle(&Input::Start);
     let _ = bridge2.after_input(&mut api, &course, player2.state(), &start_fx, 0);
@@ -548,14 +502,14 @@ fn b1_3_scorm12_partial_suspend_relaunch_resume_pass() {
         "{:?}",
         res2.bridge_warnings
     );
-    assert!(api.inner.assert_clean_finish());
-    let snap2 = api.inner.snapshot();
+    assert!(api.borrow_mut().assert_clean_finish());
+    let snap2 = api.borrow().snapshot();
     assert_eq!(snap2["interactions"].as_array().map(Vec::len), Some(15));
     assert_eq!(snap2["lesson_status"], "passed");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -563,7 +517,7 @@ fn b1_3_scorm12_partial_suspend_relaunch_resume_pass() {
 fn b1_4_scorm12_fail_retry_bank_redraw_pass_review_exit() {
     let (course, _) = load_course("course.json");
     let inputs = load_inputs("retry-review.inputs.json");
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let (mut player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm12, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -575,10 +529,10 @@ fn b1_4_scorm12_fail_retry_bank_redraw_pass_review_exit() {
         res.runtime_warnings
     );
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
-    assert!(api.inner.assert_clean_finish());
+    assert!(api.borrow_mut().assert_clean_finish());
 
     assert!(player.state().quiz_attempts >= 2);
-    let snap = api.inner.snapshot();
+    let snap = api.borrow().snapshot();
     assert_eq!(snap["lesson_status"], "passed");
     assert_eq!(snap["score"]["raw"], "100");
     let interactions = snap["interactions"].as_array().expect("interactions");
@@ -595,16 +549,16 @@ fn b1_4_scorm12_fail_retry_bank_redraw_pass_review_exit() {
         "expected _a2 interaction IDs"
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
 #[test]
 fn b1_5_scorm12_high_water_pass_protection() {
     let (course, _) = load_course("course.json");
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let (player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm12, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -624,8 +578,11 @@ fn b1_5_scorm12_high_water_pass_protection() {
         100,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.lesson_status"), "passed");
-    assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "90");
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
+        "passed"
+    );
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "90");
 
     // Retry -> 20% Fail (must be ignored)
     let w = bridge.after_input(
@@ -641,8 +598,11 @@ fn b1_5_scorm12_high_water_pass_protection() {
         200,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.lesson_status"), "passed");
-    assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "90");
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
+        "passed"
+    );
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "90");
 
     // Retry -> 75% Pass (lower than 90%, must be ignored)
     let w = bridge.after_input(
@@ -658,8 +618,11 @@ fn b1_5_scorm12_high_water_pass_protection() {
         300,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.lesson_status"), "passed");
-    assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "90");
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
+        "passed"
+    );
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "90");
 
     // Retry -> 100% Pass (higher than 90%, must update)
     let w = bridge.after_input(
@@ -675,12 +638,15 @@ fn b1_5_scorm12_high_water_pass_protection() {
         400,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.lesson_status"), "passed");
-    assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "100");
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
+        "passed"
+    );
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "100");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -694,7 +660,7 @@ fn b1_6_scorm12_completion_only() {
         PackageStandardKind::Scorm12,
     );
     let inputs = load_inputs("completion-only.inputs.json");
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let (mut player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm12, &mut api, 1);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -706,22 +672,22 @@ fn b1_6_scorm12_completion_only() {
         res.runtime_warnings
     );
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
-    assert!(api.inner.assert_clean_finish());
-    let snap = api.inner.snapshot();
+    assert!(api.borrow_mut().assert_clean_finish());
+    let snap = api.borrow().snapshot();
     assert_eq!(snap["lesson_status"], "completed");
     assert_eq!(snap["score"]["raw"], "");
     assert_eq!(snap["exit"], "");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
 #[test]
 fn b1_7_scorm12_suspend_overflow_graceful() {
     let (course, _) = load_course("course.json");
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let (mut player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm12, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -743,7 +709,7 @@ fn b1_7_scorm12_suspend_overflow_graceful() {
     assert!(all_w[0].contains("4096"), "{all_w:?}");
 
     // Relaunch fresh bridge for score check since finish_session ended the first session.
-    api.inner.relaunch();
+    api.borrow_mut().relaunch();
     let mut bridge2 = LmsBridge::for_standard(Standard::Scorm12);
     let _ = bridge2.start(&mut api, &course);
     let w2 = bridge2.after_input(
@@ -759,12 +725,15 @@ fn b1_7_scorm12_suspend_overflow_graceful() {
         200,
     );
     assert!(w2.is_empty(), "{w2:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.lesson_status"), "passed");
-    assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "100");
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
+        "passed"
+    );
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "100");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -775,7 +744,7 @@ fn b1_8_scorm12_corrupt_suspend_and_post_completion_relaunch() {
     // (a) Corrupt suspend_data -> bridge warns and starts fresh at s01-intro.
     let mut strict = StrictScorm12::new();
     strict.seed_suspend_data("cc1:CORRUPT!!!");
-    let mut api = Strict12Adapter::new(strict);
+    let mut api = StrictScorm12Adapter::from_strict(strict);
     let (player, _, plan, start_w) = start_scorm_session(&course, Standard::Scorm12, &mut api, 42);
     assert_eq!(
         start_w.len(),
@@ -788,9 +757,9 @@ fn b1_8_scorm12_corrupt_suspend_and_post_completion_relaunch() {
         Some("s01-intro")
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 
     // (b) Relaunch after passed with suspend_data intact -> lands on s20-cert, stays passed.
@@ -799,21 +768,24 @@ fn b1_8_scorm12_corrupt_suspend_and_post_completion_relaunch() {
         clear_on_normal_exit: false,
         ..Scorm12Config::default()
     });
-    let mut api2 = Strict12Adapter::new(strict_keep);
+    let mut api2 = StrictScorm12Adapter::from_strict(strict_keep);
     let (mut p1, mut b1, _, _) = start_scorm_session(&course, Standard::Scorm12, &mut api2, 42);
     let _ = drive_scorm_inputs(&mut p1, &mut b1, &mut api2, &course, &inputs, 0);
-    assert_eq!(api2.inner.snapshot()["lesson_status"], "passed");
+    assert_eq!(api2.borrow().snapshot()["lesson_status"], "passed");
 
-    api2.inner.relaunch();
+    api2.borrow_mut().relaunch();
     let (p2, _, plan2, w2) = start_scorm_session(&course, Standard::Scorm12, &mut api2, 42);
     assert!(w2.is_empty(), "{w2:?}");
     assert!(plan2.resume.is_some());
     assert_eq!(p2.current_slide().map(|s| s.id.as_str()), Some("s20-cert"));
-    assert_eq!(api2.inner.lms_get_value("cmi.core.lesson_status"), "passed");
+    assert_eq!(
+        api2.borrow_mut().lms_get_value("cmi.core.lesson_status"),
+        "passed"
+    );
     assert!(
-        api2.inner.violations().is_empty(),
+        api2.borrow().violations().is_empty(),
         "{:?}",
-        api2.inner.violations()
+        api2.borrow().violations()
     );
 }
 
@@ -831,7 +803,7 @@ fn b2_1_scorm2004_full_pass_4th_ed() {
         PackageStandardKind::Scorm2004,
     );
     let inputs = load_inputs("pass.inputs.json");
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let (mut player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -845,14 +817,17 @@ fn b2_1_scorm2004_full_pass_4th_ed() {
     );
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
 
-    assert_eq!(api.inner.get_value("cmi.completion_status"), "completed");
-    assert_eq!(api.inner.get_value("cmi.success_status"), "passed");
-    assert_eq!(api.inner.get_value("cmi.score.raw"), "100");
-    assert_eq!(api.inner.get_value("cmi.score.scaled"), "1");
-    assert_eq!(api.inner.get_value("cmi.interactions._count"), "15");
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.completion_status"),
+        "completed"
+    );
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "passed");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.raw"), "100");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.scaled"), "1");
+    assert_eq!(api.borrow_mut().get_value("cmi.interactions._count"), "15");
 
     // Verify all 15 interactions are readable via GetValue (including Freeform as "other").
-    verify_scorm2004_interactions_readable(&mut api.inner);
+    verify_scorm2004_interactions_readable(&mut api.borrow_mut());
 
     let res_end = drive_scorm_inputs(
         &mut player,
@@ -872,18 +847,18 @@ fn b2_1_scorm2004_full_pass_4th_ed() {
         "{:?}",
         res_end.bridge_warnings
     );
-    assert!(api.inner.assert_clean_terminate());
-    assert_eq!(api.inner.snapshot()["exit"], "normal");
+    assert!(api.borrow_mut().assert_clean_terminate());
+    assert_eq!(api.borrow().snapshot()["exit"], "normal");
     assert!(
-        api.inner.calls().iter().any(|c| c.method == "SetValue"
+        api.borrow().calls().iter().any(|c| c.method == "SetValue"
             && c.args.first().map(String::as_str) == Some("cmi.session_time")
             && c.args.get(1).is_some_and(|v| v.starts_with("PT"))),
         "expected ISO 8601 cmi.session_time"
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -891,7 +866,7 @@ fn b2_1_scorm2004_full_pass_4th_ed() {
 fn b2_2_scorm2004_full_fail_4th_ed() {
     let (course, _) = load_course("course.json");
     let inputs = load_inputs("fail.inputs.json");
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let (mut player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -903,9 +878,9 @@ fn b2_2_scorm2004_full_fail_4th_ed() {
         res.runtime_warnings
     );
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
-    assert!(api.inner.assert_clean_terminate());
+    assert!(api.borrow_mut().assert_clean_terminate());
 
-    let snap = api.inner.snapshot();
+    let snap = api.borrow().snapshot();
     assert_eq!(snap["completion_status"], "completed");
     assert_eq!(snap["success_status"], "failed");
     let scaled = snap["score"]["scaled"].as_str().expect("scaled score str");
@@ -924,9 +899,9 @@ fn b2_2_scorm2004_full_fail_4th_ed() {
         3
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -936,7 +911,7 @@ fn b2_3_scorm2004_partial_suspend_resume_over_4096_bytes() {
     let part1 = load_inputs("partial-1.inputs.json");
     let part2 = load_inputs("partial-2-resume.inputs.json");
 
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let (mut player1, mut bridge1, _, start_w) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 77);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -970,9 +945,9 @@ fn b2_3_scorm2004_partial_suspend_resume_over_4096_bytes() {
 
     let fin_w = bridge1.finish_session(&mut api, res1.session_ms + 100);
     assert!(fin_w.is_empty(), "{fin_w:?}");
-    assert!(api.inner.assert_clean_terminate());
+    assert!(api.borrow_mut().assert_clean_terminate());
 
-    let snap1 = api.inner.snapshot();
+    let snap1 = api.borrow().snapshot();
     let suspend = snap1["suspend_data"].as_str().unwrap_or_default();
     assert!(
         suspend.len() > 4096 && suspend.len() <= 64_000,
@@ -980,7 +955,7 @@ fn b2_3_scorm2004_partial_suspend_resume_over_4096_bytes() {
         suspend.len()
     );
 
-    api.inner.relaunch();
+    api.borrow_mut().relaunch();
     let (mut player2, mut bridge2, plan2, start_w2) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 999);
     assert!(start_w2.is_empty(), "{start_w2:?}");
@@ -1003,21 +978,22 @@ fn b2_3_scorm2004_partial_suspend_resume_over_4096_bytes() {
         "{:?}",
         res2.bridge_warnings
     );
-    assert_eq!(api.inner.snapshot()["success_status"], "passed");
+    assert_eq!(api.borrow().snapshot()["success_status"], "passed");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
 #[test]
 fn b2_4_scorm2004_3rd_ed_strict_4000_char_limit() {
     let (course, _) = load_course("course.json");
-    let mut api = Strict2004Adapter::new(StrictScorm2004::with_config(Scorm2004Config {
-        edition: Scorm2004Edition::Third,
-        ..Scorm2004Config::default()
-    }));
+    let mut api =
+        StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(Scorm2004Config {
+            edition: Scorm2004Edition::Third,
+            ..Scorm2004Config::default()
+        }));
     let (mut player, mut bridge, _, _) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 42);
 
@@ -1030,12 +1006,12 @@ fn b2_4_scorm2004_3rd_ed_strict_4000_char_limit() {
     let _ = bridge.after_input(&mut api, &course, player.state(), &effs, 100);
     let _ = bridge.finish_session(&mut api, 200);
     assert!(
-        api.inner
+        api.borrow()
             .violations()
             .iter()
             .any(|v| v.error_code.as_deref() == Some("406") && v.element == "cmi.suspend_data"),
         "3rd Ed. must flag 406 when >4000 chars written: {:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -1043,7 +1019,7 @@ fn b2_4_scorm2004_3rd_ed_strict_4000_char_limit() {
 fn b2_5_scorm2004_completion_only_leaves_success_unknown() {
     let (course, _) = load_course("completion-only.json");
     let inputs = load_inputs("completion-only.inputs.json");
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let (mut player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 1);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -1055,30 +1031,31 @@ fn b2_5_scorm2004_completion_only_leaves_success_unknown() {
         res.runtime_warnings
     );
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
-    assert!(api.inner.assert_clean_terminate());
-    let snap = api.inner.snapshot();
+    assert!(api.borrow_mut().assert_clean_terminate());
+    let snap = api.borrow().snapshot();
     assert_eq!(snap["completion_status"], "completed");
     assert_eq!(snap["success_status"], "unknown");
     assert!(
-        !api.inner.calls().iter().any(|c| c.method == "SetValue"
+        !api.borrow().calls().iter().any(|c| c.method == "SetValue"
             && c.args.first().map(String::as_str) == Some("cmi.success_status")),
         "cmi.success_status must never be written on completion-only course"
     );
     assert_eq!(snap["exit"], "normal");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
 #[test]
 fn b2_6_scorm2004_fail_retry_pass_and_high_water_protection() {
     let (course, _) = load_course("course.json");
-    let mut api = Strict2004Adapter::new(StrictScorm2004::with_config(Scorm2004Config {
-        clear_on_normal_exit: false,
-        ..Scorm2004Config::default()
-    }));
+    let mut api =
+        StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(Scorm2004Config {
+            clear_on_normal_exit: false,
+            ..Scorm2004Config::default()
+        }));
     let (player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -1098,7 +1075,7 @@ fn b2_6_scorm2004_fail_retry_pass_and_high_water_protection() {
         100,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.get_value("cmi.success_status"), "failed");
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "failed");
 
     // Attempt 2: pass (85%)
     let w = bridge.after_input(
@@ -1114,8 +1091,8 @@ fn b2_6_scorm2004_fail_retry_pass_and_high_water_protection() {
         200,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.get_value("cmi.success_status"), "passed");
-    assert_eq!(api.inner.get_value("cmi.score.scaled"), "0.85");
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "passed");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.scaled"), "0.85");
 
     // Attempt 3: fail (10%) -> ignored
     let w = bridge.after_input(
@@ -1131,13 +1108,13 @@ fn b2_6_scorm2004_fail_retry_pass_and_high_water_protection() {
         300,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.get_value("cmi.success_status"), "passed");
-    assert_eq!(api.inner.get_value("cmi.score.scaled"), "0.85");
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "passed");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.scaled"), "0.85");
     let _ = bridge.finish_session(&mut api, 350);
 
     // Relaunch with LMS returning score.raw = "85.0", success_status = "passed".
-    api.inner.relaunch();
-    api.inner.seed_status("passed", Some("85.0"));
+    api.borrow_mut().relaunch();
+    api.borrow_mut().seed_status("passed", Some("85.0"));
     let (_, mut bridge2, _, start_w2) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 42);
     assert!(start_w2.is_empty(), "{start_w2:?}");
@@ -1156,7 +1133,7 @@ fn b2_6_scorm2004_fail_retry_pass_and_high_water_protection() {
         400,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.get_value("cmi.score.raw"), "85.0");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.raw"), "85.0");
 
     // Pass 95% -> updates
     let w = bridge2.after_input(
@@ -1172,19 +1149,19 @@ fn b2_6_scorm2004_fail_retry_pass_and_high_water_protection() {
         500,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.get_value("cmi.score.raw"), "95");
-    assert_eq!(api.inner.get_value("cmi.score.scaled"), "0.95");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.raw"), "95");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.scaled"), "0.95");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
 #[test]
 fn b2_7_scorm2004_multi_attempt_try_again_and_unlimited_tf() {
     let (course, _) = load_course("course.json");
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let (mut player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -1337,19 +1314,19 @@ fn b2_7_scorm2004_multi_attempt_try_again_and_unlimited_tf() {
 
     // Verify sequential interaction IDs (_a1, _a2, ...) and 0 violations.
     let count: usize = api
-        .inner
+        .borrow_mut()
         .get_value("cmi.interactions._count")
         .parse()
         .expect("count");
     assert_eq!(count, 7);
-    let id0 = api.inner.get_value("cmi.interactions.0.id");
-    let id1 = api.inner.get_value("cmi.interactions.1.id");
+    let id0 = api.borrow_mut().get_value("cmi.interactions.0.id");
+    let id1 = api.borrow_mut().get_value("cmi.interactions.1.id");
     assert!(id0.ends_with("_a1"), "id0={id0}");
     assert!(id1.ends_with("_a2"), "id1={id1}");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -1358,7 +1335,7 @@ fn b2_8_scorm2004_location_limit_and_corrupt_interactions_count() {
     let (course, _) = load_course("course.json");
 
     // (a) Slide ID > 1000 chars skipped with warning and 0 violations.
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let (player, mut bridge, _, start_w) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api, 42);
     assert!(start_w.is_empty(), "{start_w:?}");
@@ -1373,15 +1350,14 @@ fn b2_8_scorm2004_location_limit_and_corrupt_interactions_count() {
     );
     assert_eq!(w.len(), 1, "expected location limit warning: {w:?}");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 
     // (b) Corrupt cmi.interactions._count = "nan" disables interaction writes with 1 warning,
     // while score/completion/suspend still succeed with 0 violations.
-    let mut api2 = Strict2004Adapter::new(StrictScorm2004::new());
-    api2.corrupt_interactions_count = true;
+    let mut api2 = CorruptInteractionsCountAdapter(StrictScorm2004Adapter::new());
     let mut bridge2 = LmsBridge::for_standard(Standard::Scorm2004);
     let (_, w2) = bridge2.start(&mut api2, &course);
     assert_eq!(w2.len(), 1, "expected 1 warning for corrupt _count: {w2:?}");
@@ -1399,12 +1375,15 @@ fn b2_8_scorm2004_location_limit_and_corrupt_interactions_count() {
         200,
     );
     assert!(w3.is_empty(), "{w3:?}");
-    assert_eq!(api2.inner.get_value("cmi.success_status"), "passed");
-    assert_eq!(api2.inner.get_value("cmi.score.raw"), "100");
+    assert_eq!(
+        api2.0.borrow_mut().get_value("cmi.success_status"),
+        "passed"
+    );
+    assert_eq!(api2.0.borrow_mut().get_value("cmi.score.raw"), "100");
     assert!(
-        api2.inner.violations().is_empty(),
+        api2.0.borrow().violations().is_empty(),
         "{:?}",
-        api2.inner.violations()
+        api2.0.borrow().violations()
     );
 }
 
@@ -1412,97 +1391,73 @@ fn b2_8_scorm2004_location_limit_and_corrupt_interactions_count() {
 // B3. cmi5 & xAPI 1.0.3 Automated Runs
 // ---------------------------------------------------------------------------
 
-struct StrictLrsAdapter {
-    lrs: StrictLrs,
-    inbox: VecDeque<LrsResponse>,
+fn make_lrs_adapter(lrs: StrictLrs) -> StrictLrsAdapter {
+    StrictLrsAdapter::new(lrs).with_now_iso("2026-11-21T10:00:00Z")
+}
+
+struct FaultInjectingLrsAdapter {
+    inner: StrictLrsAdapter,
+    extra_inbox: Vec<LrsResponse>,
     held_fetch: VecDeque<LrsResponse>,
     hold_fetch: bool,
     inject_statement_statuses: VecDeque<u16>,
     requests: Vec<LrsRequest>,
-    uuid_counter: u64,
 }
 
-impl StrictLrsAdapter {
+impl FaultInjectingLrsAdapter {
     fn new(lrs: StrictLrs) -> Self {
         Self {
-            lrs,
-            inbox: VecDeque::new(),
+            inner: make_lrs_adapter(lrs),
+            extra_inbox: Vec::new(),
             held_fetch: VecDeque::new(),
             hold_fetch: false,
             inject_statement_statuses: VecDeque::new(),
             requests: Vec::new(),
-            uuid_counter: 0,
         }
     }
 }
 
-impl LrsApi for StrictLrsAdapter {
+impl LrsApi for FaultInjectingLrsAdapter {
     fn send(&mut self, request: LrsRequest) {
         self.requests.push(request.clone());
-        let method = match request.method {
-            LrsMethod::Get => "GET",
-            LrsMethod::Post => "POST",
-            LrsMethod::Put => "PUT",
-        };
-        let body = request.body.as_deref().unwrap_or("").as_bytes();
-        let (path, query) = request.url.split_once('?').unwrap_or((&request.url, ""));
-        if let Some(fetch_id) = path
-            .rsplit("/fetch/")
-            .next()
-            .filter(|_| path.contains("/fetch/"))
-        {
-            let resp = self.lrs.handle_fetch(method, fetch_id, &request.headers);
-            let lrs_resp = LrsResponse {
+        let path = request
+            .url
+            .split_once('?')
+            .map_or(request.url.as_str(), |(p, _)| p);
+        if self.hold_fetch && path.contains("/fetch/") {
+            let resp = dispatch_lrs_request(&mut self.inner.borrow_mut(), &request);
+            self.held_fetch.push_back(LrsResponse {
                 id: request.id,
                 status: resp.status,
                 body: String::from_utf8_lossy(&resp.body).into_owned(),
-            };
-            if self.hold_fetch {
-                self.held_fetch.push_back(lrs_resp);
-            } else {
-                self.inbox.push_back(lrs_resp);
-            }
+            });
             return;
         }
         if path.ends_with("/statements")
             && let Some(status) = self.inject_statement_statuses.pop_front()
         {
-            self.inbox.push_back(LrsResponse {
+            self.extra_inbox.push(LrsResponse {
                 id: request.id,
                 status,
                 body: format!("{{\"injected\":{status}}}"),
             });
             return;
         }
-        let resp = if path.ends_with("/statements") {
-            self.lrs.handle_statements(method, &request.headers, body)
-        } else if path.ends_with("/activities/state") {
-            self.lrs.handle_state(method, query, &request.headers, body)
-        } else {
-            coursecraft_strict_lms::LrsResponse {
-                status: 404,
-                headers: vec![],
-                body: b"not found".to_vec(),
-            }
-        };
-        self.inbox.push_back(LrsResponse {
-            id: request.id,
-            status: resp.status,
-            body: String::from_utf8_lossy(&resp.body).into_owned(),
-        });
+        self.inner.send(request);
     }
 
     fn poll(&mut self) -> Vec<LrsResponse> {
-        self.inbox.drain(..).collect()
+        let mut out = self.inner.poll();
+        out.append(&mut self.extra_inbox);
+        out
     }
 
     fn now_iso(&mut self) -> String {
-        "2026-11-21T10:00:00Z".to_owned()
+        self.inner.now_iso()
     }
 
     fn new_uuid(&mut self) -> String {
-        self.uuid_counter += 1;
-        format!("00000000-0000-4000-8000-{:012x}", self.uuid_counter)
+        self.inner.new_uuid()
     }
 }
 
@@ -1591,7 +1546,7 @@ fn start_xapi_session<'a>(
     course: &'a Course,
     params: LaunchParams,
     flavor: Flavor,
-    api: &mut StrictLrsAdapter,
+    api: &mut impl LrsApi,
     seed: u32,
     now_ms: &mut u64,
 ) -> (Player<'a>, XapiBridge, Tick, Vec<String>) {
@@ -1618,7 +1573,7 @@ fn start_xapi_session<'a>(
 
 fn pump_xapi(
     bridge: &mut XapiBridge,
-    api: &mut StrictLrsAdapter,
+    api: &mut impl LrsApi,
     course: &Course,
     now_ms: &mut u64,
     warnings: &mut Vec<String>,
@@ -1636,7 +1591,7 @@ fn pump_xapi(
 fn drive_xapi_inputs(
     player: &mut Player<'_>,
     bridge: &mut XapiBridge,
-    api: &mut StrictLrsAdapter,
+    api: &mut impl LrsApi,
     course: &Course,
     inputs: &[Input],
     start_ms: u64,
@@ -1791,7 +1746,7 @@ fn b3_1_cmi5_full_pass() {
         Some(0.8),
         Some("https://lms.example/return"),
     );
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut now_ms = 0;
     let (mut player, mut bridge, _tick, start_w) =
         start_xapi_session(&course, params, Flavor::Cmi5, &mut api, 42, &mut now_ms);
@@ -1816,12 +1771,12 @@ fn b3_1_cmi5_full_pass() {
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
     assert!(!bridge.reporting_lost());
     assert!(
-        api.lrs.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "cmi5 violations: {:?}",
-        api.lrs.violations()
+        api.borrow().violations()
     );
 
-    assert_cmi5_pass_statements(api.lrs.statements());
+    assert_cmi5_pass_statements(api.borrow().statements());
 }
 
 #[test]
@@ -1829,7 +1784,7 @@ fn b3_2_cmi5_lms_mastery_overrides_course_passing() {
     let (course, _) = load_course("course.json");
     let mut lrs = StrictLrs::new();
     let params = register_cmi5_launch(&mut lrs, "f1", "sess-1", "tok-1", "Normal", Some(0.9), None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut now_ms = 0;
     let (mut player, mut bridge, _tick, start_w) =
         start_xapi_session(&course, params, Flavor::Cmi5, &mut api, 42, &mut now_ms);
@@ -1852,12 +1807,13 @@ fn b3_2_cmi5_lms_mastery_overrides_course_passing() {
     );
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
     assert!(
-        api.lrs.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "violations: {:?}",
-        api.lrs.violations()
+        api.borrow().violations()
     );
 
-    let verbs: Vec<&str> = api.lrs.statements().iter().map(verb_short).collect();
+    let lrs_ref = api.borrow();
+    let verbs: Vec<&str> = lrs_ref.statements().iter().map(verb_short).collect();
     assert!(verbs.contains(&"failed"), "expected failed: {verbs:?}");
     assert!(
         !verbs.contains(&"passed"),
@@ -1868,8 +1824,8 @@ fn b3_2_cmi5_lms_mastery_overrides_course_passing() {
         "expected completed: {verbs:?}"
     );
 
-    let failed_stmt = api
-        .lrs
+    let lrs_ref = api.borrow();
+    let failed_stmt = lrs_ref
         .statements()
         .iter()
         .find(|s| verb_short(s) == "failed")
@@ -1888,7 +1844,7 @@ fn b3_3_cmi5_fail_relaunch_resume_pass_two_sessions() {
     let mut lrs = StrictLrs::new();
     let params1 =
         register_cmi5_launch(&mut lrs, "f1", "sess-1", "tok-1", "Normal", Some(0.7), None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut now_ms = 0;
     let (mut player1, mut bridge1, _tick1, start_w1) =
         start_xapi_session(&course, params1, Flavor::Cmi5, &mut api, 42, &mut now_ms);
@@ -1938,34 +1894,36 @@ fn b3_3_cmi5_fail_relaunch_resume_pass_two_sessions() {
     );
     assert!(fin_w1.is_empty(), "{fin_w1:?}");
 
-    let verbs1: Vec<&str> = api.lrs.statements().iter().map(verb_short).collect();
-    assert!(verbs1.contains(&"failed"));
-    assert!(verbs1.contains(&"completed"));
-    assert!(verbs1.contains(&"terminated"));
+    {
+        let lrs_ref = api.borrow();
+        let verbs1: Vec<&str> = lrs_ref.statements().iter().map(verb_short).collect();
+        assert!(verbs1.contains(&"failed"));
+        assert!(verbs1.contains(&"completed"));
+        assert!(verbs1.contains(&"terminated"));
 
-    let progress_json = api
-        .lrs
-        .get_state(
-            "coursecraft.progress",
-            REF_ACTIVITY_ID,
-            &cmi5_actor_json(),
-            Some("11111111-1111-4111-8111-111111111111"),
-        )
-        .expect("saved progress state");
-    let progress_val: JsonValue = serde_json::from_slice(progress_json).expect("progress json");
-    assert_eq!(
-        progress_val.get("completed").and_then(JsonValue::as_bool),
-        Some(true)
-    );
-    assert_eq!(
-        progress_val.get("passed").and_then(JsonValue::as_bool),
-        Some(false)
-    );
+        let progress_json = lrs_ref
+            .get_state(
+                "coursecraft.progress",
+                REF_ACTIVITY_ID,
+                &cmi5_actor_json(),
+                Some("11111111-1111-4111-8111-111111111111"),
+            )
+            .expect("saved progress state");
+        let progress_val: JsonValue = serde_json::from_slice(progress_json).expect("progress json");
+        assert_eq!(
+            progress_val.get("completed").and_then(JsonValue::as_bool),
+            Some(true)
+        );
+        assert_eq!(
+            progress_val.get("passed").and_then(JsonValue::as_bool),
+            Some(false)
+        );
+    }
 
     // Session 2: relaunch with new session_id & fetch token, resume, retry & pass.
-    let s1_count = api.lrs.statements().len();
+    let s1_count = api.borrow().statements().len();
     let params2 = register_cmi5_launch(
-        &mut api.lrs,
+        &mut api.borrow_mut(),
         "f2",
         "sess-2",
         "tok-2",
@@ -2022,12 +1980,13 @@ fn b3_3_cmi5_fail_relaunch_resume_pass_two_sessions() {
         res2.bridge_warnings
     );
     assert!(
-        api.lrs.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "violations across 2 sessions: {:?}",
-        api.lrs.violations()
+        api.borrow().violations()
     );
 
-    let verbs2: Vec<&str> = api.lrs.statements()[s1_count..]
+    let lrs_ref = api.borrow();
+    let verbs2: Vec<&str> = lrs_ref.statements()[s1_count..]
         .iter()
         .map(verb_short)
         .collect();
@@ -2045,7 +2004,7 @@ fn b3_4_cmi5_fail_retry_pass_same_session_guard() {
     let (course, _) = load_course("course.json");
     let mut lrs = StrictLrs::new();
     let params = register_cmi5_launch(&mut lrs, "f1", "sess-1", "tok-1", "Normal", Some(0.7), None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut now_ms = 0;
     let (mut player, mut bridge, _tick, start_w) =
         start_xapi_session(&course, params, Flavor::Cmi5, &mut api, 42, &mut now_ms);
@@ -2106,12 +2065,13 @@ fn b3_4_cmi5_fail_retry_pass_same_session_guard() {
         res2.bridge_warnings
     );
     assert!(
-        api.lrs.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "cmi5 §9.3.1 guard must prevent passed-after-failed violations: {:?}",
-        api.lrs.violations()
+        api.borrow().violations()
     );
 
-    let verbs: Vec<&str> = api.lrs.statements().iter().map(verb_short).collect();
+    let lrs_ref = api.borrow();
+    let verbs: Vec<&str> = lrs_ref.statements().iter().map(verb_short).collect();
     assert!(verbs.contains(&"failed"));
     assert!(
         !verbs.contains(&"passed"),
@@ -2125,7 +2085,7 @@ fn b3_5_cmi5_partial_suspend_resume_with_lightbox() {
     let mut lrs = StrictLrs::new();
     let params1 =
         register_cmi5_launch(&mut lrs, "f1", "sess-1", "tok-1", "Normal", Some(0.7), None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut now_ms = 0;
     let (mut player1, mut bridge1, _tick1, start_w1) =
         start_xapi_session(&course, params1, Flavor::Cmi5, &mut api, 42, &mut now_ms);
@@ -2177,7 +2137,7 @@ fn b3_5_cmi5_partial_suspend_resume_with_lightbox() {
 
     // Relaunch in Session 2.
     let params2 = register_cmi5_launch(
-        &mut api.lrs,
+        &mut api.borrow_mut(),
         "f2",
         "sess-2",
         "tok-2",
@@ -2227,12 +2187,13 @@ fn b3_5_cmi5_partial_suspend_resume_with_lightbox() {
         res2.bridge_warnings
     );
     assert!(
-        api.lrs.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "violations: {:?}",
-        api.lrs.violations()
+        api.borrow().violations()
     );
 
-    let verbs: Vec<&str> = api.lrs.statements().iter().map(verb_short).collect();
+    let lrs_ref = api.borrow();
+    let verbs: Vec<&str> = lrs_ref.statements().iter().map(verb_short).collect();
     assert!(verbs.contains(&"passed"));
     assert!(verbs.contains(&"completed"));
 }
@@ -2245,7 +2206,7 @@ fn b3_6_cmi5_browse_and_review_modes() {
     for mode in ["Browse", "Review"] {
         let mut lrs = StrictLrs::new();
         let params = register_cmi5_launch(&mut lrs, "f1", "sess-1", "tok-1", mode, Some(0.8), None);
-        let mut api = StrictLrsAdapter::new(lrs);
+        let mut api = make_lrs_adapter(lrs);
         let mut now_ms = 0;
         let (mut player, mut bridge, _tick, start_w) =
             start_xapi_session(&course, params, Flavor::Cmi5, &mut api, 42, &mut now_ms);
@@ -2275,19 +2236,20 @@ fn b3_6_cmi5_browse_and_review_modes() {
             "{mode} must not mark reporting_lost"
         );
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "{mode} violations: {:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
 
-        let verbs: Vec<&str> = api.lrs.statements().iter().map(verb_short).collect();
+        let lrs_ref = api.borrow();
+        let verbs: Vec<&str> = lrs_ref.statements().iter().map(verb_short).collect();
         assert_eq!(
             verbs,
             vec!["initialized", "terminated"],
             "{mode} must emit only initialized + terminated"
         );
         let put_state_count = api
-            .requests
+            .requests()
             .iter()
             .filter(|r| r.method == LrsMethod::Put && r.url.contains("/activities/state"))
             .count();
@@ -2300,7 +2262,7 @@ fn b3_7_cmi5_5xx_retry_storm_and_401_lost_reporting() {
     let (course, _) = load_course("course.json");
     let mut lrs = StrictLrs::new();
     let params = register_cmi5_launch(&mut lrs, "f1", "sess-1", "tok-1", "Normal", Some(0.8), None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = FaultInjectingLrsAdapter::new(lrs);
     // Inject 3x HTTP 500 on /statements (will hit initialized batch).
     api.inject_statement_statuses.push_back(500);
     api.inject_statement_statuses.push_back(500);
@@ -2315,7 +2277,8 @@ fn b3_7_cmi5_5xx_retry_storm_and_401_lost_reporting() {
     let mut pump_w = Vec::new();
     for _ in 0..20 {
         if api
-            .lrs
+            .inner
+            .borrow()
             .statements()
             .iter()
             .any(|s| verb_short(s) == "initialized")
@@ -2327,7 +2290,8 @@ fn b3_7_cmi5_5xx_retry_storm_and_401_lost_reporting() {
         pump_w.extend(t.warnings);
     }
     assert!(
-        api.lrs
+        api.inner
+            .borrow()
             .statements()
             .iter()
             .any(|s| verb_short(s) == "initialized"),
@@ -2399,9 +2363,9 @@ fn b3_7_cmi5_5xx_retry_storm_and_401_lost_reporting() {
         "zero HTTP requests allowed after 401 reporting_lost"
     );
     assert!(
-        api.lrs.violations().is_empty(),
+        api.inner.borrow().violations().is_empty(),
         "violations: {:?}",
-        api.lrs.violations()
+        api.inner.borrow().violations()
     );
 }
 
@@ -2420,7 +2384,7 @@ fn b3_8_cmi5_handshake_timeout_and_reused_fetch() {
         Some(0.8),
         None,
     );
-    let mut api_a = StrictLrsAdapter::new(lrs_a);
+    let mut api_a = FaultInjectingLrsAdapter::new(lrs_a);
     api_a.hold_fetch = true;
 
     let mut bridge_a = XapiBridge::new(params_a, Flavor::Cmi5, &course);
@@ -2434,7 +2398,7 @@ fn b3_8_cmi5_handshake_timeout_and_reused_fetch() {
 
     // Deliver the held late fetch response; bridge must ignore it.
     let late = api_a.held_fetch.drain(..).collect::<Vec<_>>();
-    api_a.inbox.extend(late);
+    api_a.extra_inbox.extend(late);
     let reqs_before = api_a.requests.len();
     let _ = bridge_a.tick(&mut api_a, &course, 200 + HANDSHAKE_TIMEOUT_MS);
     assert_eq!(
@@ -2458,7 +2422,7 @@ fn b3_8_cmi5_handshake_timeout_and_reused_fetch() {
     let first = lrs_b.handle_fetch("POST", "f-reused", &[]);
     assert_eq!(first.status, 200);
 
-    let mut api_b = StrictLrsAdapter::new(lrs_b);
+    let mut api_b = make_lrs_adapter(lrs_b);
     let mut now_ms = 0;
     let (_player_b, bridge_b, tick_b, _w_b) =
         start_xapi_session(&course, params_b, Flavor::Cmi5, &mut api_b, 42, &mut now_ms);
@@ -2491,7 +2455,7 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
             "xapi-pass",
             "Basic dG9r",
         );
-        let mut api = StrictLrsAdapter::new(lrs);
+        let mut api = make_lrs_adapter(lrs);
         let mut now_ms = 0;
         let (mut player, mut bridge, _tick, start_w) =
             start_xapi_session(&course, params, Flavor::Xapi, &mut api, 42, &mut now_ms);
@@ -2512,11 +2476,11 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
         );
         assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "xapi pass violations: {:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
-        for stmt in api.lrs.statements() {
+        for stmt in api.borrow().statements() {
             let cats = category_ids(stmt);
             assert!(
                 !cats
@@ -2536,7 +2500,7 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
             "xapi-fail",
             "Basic dG9r",
         );
-        let mut api = StrictLrsAdapter::new(lrs);
+        let mut api = make_lrs_adapter(lrs);
         let mut now_ms = 0;
         let (mut player, mut bridge, _tick, start_w) =
             start_xapi_session(&course, params, Flavor::Xapi, &mut api, 42, &mut now_ms);
@@ -2557,11 +2521,12 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
         );
         assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "{:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
-        let verbs: Vec<&str> = api.lrs.statements().iter().map(verb_short).collect();
+        let lrs_ref = api.borrow();
+        let verbs: Vec<&str> = lrs_ref.statements().iter().map(verb_short).collect();
         assert!(verbs.contains(&"failed"));
         assert!(verbs.contains(&"completed"));
     }
@@ -2571,7 +2536,7 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
         let mut lrs = StrictLrs::new();
         let reg = "44444444-4444-4444-8444-444444444444";
         let params1 = register_xapi_launch(&mut lrs, Some(reg), "xapi-s1", "Basic dG9rMQ==");
-        let mut api = StrictLrsAdapter::new(lrs);
+        let mut api = make_lrs_adapter(lrs);
         let mut now_ms = 0;
         let (mut player1, mut bridge1, _tick1, _) =
             start_xapi_session(&course, params1, Flavor::Xapi, &mut api, 42, &mut now_ms);
@@ -2586,7 +2551,12 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
         );
         let _ = bridge1.finish_session(&mut api, &course, Some(player1.state()), res1.session_ms);
 
-        let params2 = register_xapi_launch(&mut api.lrs, Some(reg), "xapi-s2", "Basic dG9rMg==");
+        let params2 = register_xapi_launch(
+            &mut api.borrow_mut(),
+            Some(reg),
+            "xapi-s2",
+            "Basic dG9rMg==",
+        );
         let (mut player2, mut bridge2, tick2, _) =
             start_xapi_session(&course, params2, Flavor::Xapi, &mut api, 99, &mut now_ms);
         assert!(
@@ -2625,9 +2595,9 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
             res2.bridge_warnings
         );
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "relaunch on same registration violations: {:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
     }
 
@@ -2635,7 +2605,7 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
     {
         let mut lrs = StrictLrs::new();
         let params = register_xapi_launch(&mut lrs, None, "xapi-noreg", "Basic dG9r");
-        let mut api = StrictLrsAdapter::new(lrs);
+        let mut api = make_lrs_adapter(lrs);
         let mut now_ms = 0;
         let (mut player, mut bridge, _tick, start_w) =
             start_xapi_session(&course, params, Flavor::Xapi, &mut api, 42, &mut now_ms);
@@ -2656,9 +2626,9 @@ fn b3_9_plain_xapi_pass_fail_resume_relaunch_and_no_registration() {
         );
         assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "{:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
     }
 }
@@ -2668,7 +2638,7 @@ fn b3_10_cmi5_completion_only_with_mastery_score() {
     let (course, _) = load_course("completion-only.json");
     let mut lrs = StrictLrs::new();
     let params = register_cmi5_launch(&mut lrs, "f1", "sess-1", "tok-1", "Normal", Some(0.8), None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut now_ms = 0;
     let (mut player, mut bridge, _tick, start_w) =
         start_xapi_session(&course, params, Flavor::Cmi5, &mut api, 42, &mut now_ms);
@@ -2690,12 +2660,13 @@ fn b3_10_cmi5_completion_only_with_mastery_score() {
     );
     assert!(res.bridge_warnings.is_empty(), "{:?}", res.bridge_warnings);
     assert!(
-        api.lrs.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "violations: {:?}",
-        api.lrs.violations()
+        api.borrow().violations()
     );
 
-    let verbs: Vec<&str> = api.lrs.statements().iter().map(verb_short).collect();
+    let lrs_ref = api.borrow();
+    let verbs: Vec<&str> = lrs_ref.statements().iter().map(verb_short).collect();
     assert!(
         verbs.contains(&"completed"),
         "expected completed: {verbs:?}"
@@ -3232,16 +3203,17 @@ fn b4_8_cross_standard_runtime_parity() {
         .collect();
 
     // 2. SCORM 1.2
-    let mut api12 = Strict12Adapter::new(StrictScorm12::new());
+    let mut api12 = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let (mut p12, mut b12, _, _) = start_scorm_session(&course, Standard::Scorm12, &mut api12, 42);
     let res12 = drive_scorm_inputs(&mut p12, &mut b12, &mut api12, &course, &inputs, 0);
     assert_eq!(res12.effects, sim_effects, "SCORM 1.2 parity mismatch");
 
     // 3. SCORM 2004 4th Ed.
-    let mut api2004 = Strict2004Adapter::new(StrictScorm2004::with_config(Scorm2004Config {
-        edition: Scorm2004Edition::Fourth,
-        ..Scorm2004Config::default()
-    }));
+    let mut api2004 =
+        StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(Scorm2004Config {
+            edition: Scorm2004Edition::Fourth,
+            ..Scorm2004Config::default()
+        }));
     let (mut p2004, mut b2004, _, _) =
         start_scorm_session(&course, Standard::Scorm2004, &mut api2004, 42);
     let res2004 = drive_scorm_inputs(&mut p2004, &mut b2004, &mut api2004, &course, &inputs, 0);
@@ -3258,7 +3230,7 @@ fn b4_8_cross_standard_runtime_parity() {
         None,
         None,
     );
-    let mut api_cmi5 = StrictLrsAdapter::new(lrs_cmi5);
+    let mut api_cmi5 = make_lrs_adapter(lrs_cmi5);
     let mut now_ms = 0;
     let (mut p_cmi5, mut b_cmi5, _, _) = start_xapi_session(
         &course,
@@ -3282,7 +3254,7 @@ fn b4_8_cross_standard_runtime_parity() {
     // 5. xAPI
     let mut lrs_xapi = StrictLrs::new();
     let xapi_params = register_xapi_launch(&mut lrs_xapi, Some("reg-p1"), "xapi-p1", "Basic dG9r");
-    let mut api_xapi = StrictLrsAdapter::new(lrs_xapi);
+    let mut api_xapi = make_lrs_adapter(lrs_xapi);
     let mut now_ms = 0;
     let (mut p_xapi, mut b_xapi, _, _) = start_xapi_session(
         &course,

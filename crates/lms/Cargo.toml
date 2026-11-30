@@ -6,14 +6,19 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[features]
+strict-adapters = ["dep:coursecraft-strict-lms"]
+
 [dependencies]
 coursecraft-course.workspace = true
 coursecraft-logic.workspace = true
 coursecraft-scorm.workspace = true
+coursecraft-strict-lms = { workspace = true, optional = true }
 coursecraft-xapi.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+coursecraft-lms = { path = ".", features = ["strict-adapters"] }
 coursecraft-strict-lms.workspace = true
 
 [lints]

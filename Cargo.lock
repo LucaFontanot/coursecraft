@@ -999,6 +999,7 @@ name = "coursecraft-lms"
 version = "0.8.0"
 dependencies = [
  "coursecraft-course",
+ "coursecraft-lms",
  "coursecraft-logic",
  "coursecraft-scorm",
  "coursecraft-strict-lms",

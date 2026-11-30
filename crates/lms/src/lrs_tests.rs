@@ -1342,69 +1342,6 @@ fn a_mastery_score_does_not_fail_a_course_with_no_quiz() {
     assert_eq!(verbs(&lrs), vec!["initialized", "completed", "terminated"]);
 }
 
-struct StrictLrsBridgeAdapter {
-    lrs: coursecraft_strict_lms::StrictLrs,
-    inbox: std::collections::VecDeque<LrsResponse>,
-    uuid_counter: u64,
-}
-
-impl StrictLrsBridgeAdapter {
-    fn new(lrs: coursecraft_strict_lms::StrictLrs) -> Self {
-        Self {
-            lrs,
-            inbox: std::collections::VecDeque::new(),
-            uuid_counter: 0,
-        }
-    }
-}
-
-impl LrsApi for StrictLrsBridgeAdapter {
-    fn send(&mut self, request: LrsRequest) {
-        let method = match request.method {
-            LrsMethod::Get => "GET",
-            LrsMethod::Post => "POST",
-            LrsMethod::Put => "PUT",
-        };
-        let body = request.body.as_deref().unwrap_or("").as_bytes();
-        let (path, query) = request.url.split_once('?').unwrap_or((&request.url, ""));
-        let resp = if let Some(fetch_id) = path
-            .rsplit("/fetch/")
-            .next()
-            .filter(|_| path.contains("/fetch/"))
-        {
-            self.lrs.handle_fetch(method, fetch_id, &request.headers)
-        } else if path.ends_with("/statements") {
-            self.lrs.handle_statements(method, &request.headers, body)
-        } else if path.ends_with("/activities/state") {
-            self.lrs.handle_state(method, query, &request.headers, body)
-        } else {
-            coursecraft_strict_lms::LrsResponse {
-                status: 404,
-                headers: vec![],
-                body: b"not found".to_vec(),
-            }
-        };
-        self.inbox.push_back(LrsResponse {
-            id: request.id,
-            status: resp.status,
-            body: String::from_utf8_lossy(&resp.body).into_owned(),
-        });
-    }
-
-    fn poll(&mut self) -> Vec<LrsResponse> {
-        self.inbox.drain(..).collect()
-    }
-
-    fn now_iso(&mut self) -> String {
-        "2026-11-25T10:00:00Z".to_owned()
-    }
-
-    fn new_uuid(&mut self) -> String {
-        self.uuid_counter += 1;
-        format!("00000000-0000-4000-8000-{:012x}", self.uuid_counter)
-    }
-}
-
 fn strict_verbs(lrs: &coursecraft_strict_lms::StrictLrs) -> Vec<String> {
     lrs.statements()
         .iter()
@@ -1420,7 +1357,7 @@ fn strict_verbs(lrs: &coursecraft_strict_lms::StrictLrs) -> Vec<String> {
 
 fn strict_handshake(
     bridge: &mut XapiBridge,
-    api: &mut StrictLrsBridgeAdapter,
+    api: &mut crate::strict_adapters::StrictLrsAdapter,
     course: &Course,
 ) -> u64 {
     bridge.start(api);
@@ -1505,7 +1442,8 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
             Some("f1"),
             "tok-1",
         );
-        let mut api = StrictLrsBridgeAdapter::new(lrs);
+        let mut api =
+            crate::strict_adapters::StrictLrsAdapter::new(lrs).with_now_iso("2026-11-25T10:00:00Z");
         let mut bridge = XapiBridge::new(params, bridge_flavor, &course);
         let mut now = strict_handshake(&mut bridge, &mut api, &course);
 
@@ -1540,26 +1478,26 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
         );
         bridge.finish_session(&mut api, &course, Some(&state), 300);
         assert_eq!(
-            strict_verbs(&api.lrs),
+            strict_verbs(&api.borrow()),
             vec!["initialized", "completed", "failed", "terminated"],
             "{bridge_flavor:?} slides+fail"
         );
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "{bridge_flavor:?}: {:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
 
         // 2. Relaunch same registration after fail -> retry pass -> emits passed (no duplicate completed).
         let params2 = register_strict_launch(
-            &mut api.lrs,
+            &mut api.borrow_mut(),
             strict_flavor,
             bridge_flavor,
             "sess-2",
             Some("f2"),
             "tok-2",
         );
-        let before_count = api.lrs.statements().len();
+        let before_count = api.borrow().statements().len();
         let mut bridge2 = XapiBridge::new(params2, bridge_flavor, &course);
         let now2 = strict_handshake(&mut bridge2, &mut api, &course);
         bridge2.after_input(
@@ -1581,7 +1519,7 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
             now2,
         );
         bridge2.finish_session(&mut api, &course, Some(&state), 200);
-        let session2_verbs: Vec<String> = strict_verbs(&api.lrs)
+        let session2_verbs: Vec<String> = strict_verbs(&api.borrow())
             .into_iter()
             .skip(before_count)
             .collect();
@@ -1591,21 +1529,21 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
             "{bridge_flavor:?} relaunch retry pass"
         );
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "{bridge_flavor:?}: {:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
 
         // 3. Relaunch after pass -> fail ignored (passed_saved == true).
         let params3 = register_strict_launch(
-            &mut api.lrs,
+            &mut api.borrow_mut(),
             strict_flavor,
             bridge_flavor,
             "sess-3",
             Some("f3"),
             "tok-3",
         );
-        let before_count3 = api.lrs.statements().len();
+        let before_count3 = api.borrow().statements().len();
         let mut bridge3 = XapiBridge::new(params3, bridge_flavor, &course);
         let now3 = strict_handshake(&mut bridge3, &mut api, &course);
         bridge3.after_input(
@@ -1622,7 +1560,7 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
             now3,
         );
         bridge3.finish_session(&mut api, &course, Some(&state), 200);
-        let session3_verbs: Vec<String> = strict_verbs(&api.lrs)
+        let session3_verbs: Vec<String> = strict_verbs(&api.borrow())
             .into_iter()
             .skip(before_count3)
             .collect();
@@ -1632,9 +1570,9 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
             "{bridge_flavor:?} relaunch after pass ignores fail"
         );
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "{bridge_flavor:?}: {:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
 
         // 4. Reverse order: quiz fail (40%) FIRST, then slides viewed -> zero duplicate completed.
@@ -1647,7 +1585,8 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
             Some("f-rev"),
             "tok-rev",
         );
-        let mut api_rev = StrictLrsBridgeAdapter::new(lrs_rev);
+        let mut api_rev = crate::strict_adapters::StrictLrsAdapter::new(lrs_rev)
+            .with_now_iso("2026-11-25T10:00:00Z");
         let mut bridge_rev = XapiBridge::new(params_rev, bridge_flavor, &course);
         let mut now_rev = strict_handshake(&mut bridge_rev, &mut api_rev, &course);
         bridge_rev.after_input(
@@ -1681,20 +1620,20 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
         );
         bridge_rev.finish_session(&mut api_rev, &course, Some(&state), 300);
         assert_eq!(
-            strict_verbs(&api_rev.lrs),
+            strict_verbs(&api_rev.borrow()),
             vec!["initialized", "failed", "completed", "terminated"],
             "{bridge_flavor:?} fail then slides"
         );
         assert_eq!(
-            api_rev.lrs.statements()[1]
+            api_rev.borrow().statements()[1]
                 .pointer("/result/score/scaled")
                 .and_then(Value::as_f64),
             Some(0.4)
         );
         assert!(
-            api_rev.lrs.violations().is_empty(),
+            api_rev.borrow().violations().is_empty(),
             "{bridge_flavor:?} rev: {:?}",
-            api_rev.lrs.violations()
+            api_rev.borrow().violations()
         );
 
         // 5. Slides viewed -> then quiz pass (90%) in one session -> zero duplicate completed.
@@ -1707,7 +1646,8 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
             Some("f-pass"),
             "tok-pass",
         );
-        let mut api_pass = StrictLrsBridgeAdapter::new(lrs_pass);
+        let mut api_pass = crate::strict_adapters::StrictLrsAdapter::new(lrs_pass)
+            .with_now_iso("2026-11-25T10:00:00Z");
         let mut bridge_pass = XapiBridge::new(params_pass, bridge_flavor, &course);
         let mut now_pass = strict_handshake(&mut bridge_pass, &mut api_pass, &course);
         bridge_pass.after_input(
@@ -1741,20 +1681,20 @@ fn tr_10_xapi_cmi5_monotonic_and_deduped_completion() {
         );
         bridge_pass.finish_session(&mut api_pass, &course, Some(&state), 300);
         assert_eq!(
-            strict_verbs(&api_pass.lrs),
+            strict_verbs(&api_pass.borrow()),
             vec!["initialized", "completed", "passed", "terminated"],
             "{bridge_flavor:?} slides then pass"
         );
         assert_eq!(
-            api_pass.lrs.statements()[2]
+            api_pass.borrow().statements()[2]
                 .pointer("/result/score/scaled")
                 .and_then(Value::as_f64),
             Some(0.9)
         );
         assert!(
-            api_pass.lrs.violations().is_empty(),
+            api_pass.borrow().violations().is_empty(),
             "{bridge_flavor:?} slides+pass: {:?}",
-            api_pass.lrs.violations()
+            api_pass.borrow().violations()
         );
     }
 }
