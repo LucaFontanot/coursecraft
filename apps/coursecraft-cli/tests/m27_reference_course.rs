@@ -154,6 +154,9 @@ fn package_and_validate(
         course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package_standard_with_folders(&input, standard, &web_folder)
         .unwrap_or_else(|e| panic!("package {kind:?}: {e}"));

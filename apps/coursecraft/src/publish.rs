@@ -8,13 +8,14 @@ use std::sync::Arc;
 use coursecraft_course::Course;
 #[cfg(not(target_arch = "wasm32"))]
 use coursecraft_course::{FontFace, FontStyle};
-use coursecraft_publish::{
-    PackageFile, PackageInput, PackageStandard, PublishError, build_package_standard_with_folders,
-    zip_package,
-};
 #[cfg(not(target_arch = "wasm32"))]
 use coursecraft_publish::{
-    PublishFontLookup, PublishFontProvider, auto_embed_fonts, zip_package_to,
+    CachedTranscoder, PublishFontLookup, PublishFontProvider, auto_embed_fonts, default_cache_dir,
+    write_package_file,
+};
+use coursecraft_publish::{
+    MediaTranscoder, PackageFile, PackageInput, PackageStandard, PublishError, PublishProgress,
+    WebFolderFiles, build_package_standard_with_folders, zip_package,
 };
 use coursecraft_scorm::Standard;
 use coursecraft_ui_egui::PublishStandard;
@@ -72,6 +73,23 @@ pub(crate) fn package_files_from(
     standard: PackageStandard,
     player: &[PackageFile],
 ) -> Result<Vec<PackageFile>, String> {
+    with_package_input(course, media, player, None, None, None, |input, folder| {
+        build_package_standard_with_folders(input, standard, folder)
+    })?
+    .map_err(readable_error)
+}
+
+/// Hand `f` the package input for `course` and its media, with an optional transcoder,
+/// progress callback and cancel flag.
+fn with_package_input<R>(
+    course: &Course,
+    media: &[(String, Arc<[u8]>)],
+    player: &[PackageFile],
+    transcoder: Option<&dyn MediaTranscoder>,
+    progress: Option<&dyn Fn(&PublishProgress)>,
+    cancel: Option<&dyn Fn() -> bool>,
+    f: impl FnOnce(&PackageInput<'_>, &WebFolderFiles<'_>) -> R,
+) -> Result<R, String> {
     let course_json = course
         .to_json_compact()
         .map_err(|e| format!("Couldn't prepare the course for publishing: {e}"))?;
@@ -96,8 +114,11 @@ pub(crate) fn package_files_from(
         course_json: &course_json,
         player_files: player,
         media: &resolve,
+        transcoder,
+        progress,
+        cancel,
     };
-    build_package_standard_with_folders(&input, standard, &folder).map_err(readable_error)
+    Ok(f(&input, &folder))
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -190,8 +211,26 @@ pub fn run_publish_job(job: PublishJob) -> Result<PublishOutcome, String> {
 /// Returns a plain sentence an author can act on.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run_publish_job_with_fonts(
+    job: PublishJob,
+    font_index: Option<&SystemFontIndex>,
+) -> Result<PublishOutcome, String> {
+    run_publish_job_with_progress(job, font_index, &|_| {}, &|| false)
+}
+
+/// [`run_publish_job_with_fonts`] reporting progress and polling `cancel`. Media is re-encoded
+/// at the course's output quality, video included, through the user cache
+/// (`<cache>/coursecraft/transcode`). The zip goes to a temporary file renamed into place, so a
+/// failed or cancelled publish leaves nothing at `job.out`. Runs on the calling thread: the
+/// editor calls it from its publish worker thread.
+///
+/// # Errors
+/// Returns a plain sentence an author can act on.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn run_publish_job_with_progress(
     mut job: PublishJob,
     font_index: Option<&SystemFontIndex>,
+    progress: &dyn Fn(&PublishProgress),
+    cancel: &dyn Fn() -> bool,
 ) -> Result<PublishOutcome, String> {
     let provider = font_index.map(DesktopFontProvider);
     let auto = auto_embed_fonts(
@@ -209,42 +248,22 @@ pub fn run_publish_job_with_fonts(
             pending_save_fonts.push((face, arc));
         }
     }
-    let files = package_files_from(&job.course, &job.media, job.standard, &job.player)?;
 
-    if let Some(parent) = job.out.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Couldn't create {}: {e}", parent.display()))?;
-    }
-    // Stream the zip into a temporary file next to the target and rename it
-    // into place, so a big package is never held in memory a second time.
-    let file_name = job
-        .out
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("package.zip");
-    let tmp = job
-        .out
-        .with_file_name(format!("{file_name}.tmp-{}", std::process::id()));
-    let written = std::fs::File::create(&tmp)
-        .map_err(|e| format!("Couldn't write {}: {e}", job.out.display()))
-        .and_then(|file| {
-            let mut file = std::io::BufWriter::with_capacity(256 * 1024, file);
-            zip_package_to(&files, &mut file)
-                .map_err(|e| format!("Couldn't create the zip file: {e}"))?;
-            std::io::Write::flush(&mut file)
-                .map_err(|e| format!("Couldn't write {}: {e}", job.out.display()))
-        })
-        .and_then(|()| {
-            std::fs::rename(&tmp, &job.out)
-                .map_err(|e| format!("Couldn't write {}: {e}", job.out.display()))
-        });
-    if let Err(e) = written {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(e);
-    }
-    let bytes = std::fs::metadata(&job.out).map_or(0, |m| m.len());
+    let cached = default_cache_dir().map(CachedTranscoder::new);
+    let transcoder = cached.as_ref().map(|c| c as &dyn MediaTranscoder);
+    let (_, bytes) = with_package_input(
+        &job.course,
+        &job.media,
+        &job.player,
+        transcoder,
+        Some(progress),
+        Some(cancel),
+        |input, folder| write_package_file(input, job.standard, folder, &job.out),
+    )?
+    .map_err(|e| match e {
+        PublishError::Zip(e) => format!("Couldn't write {}: {e}", job.out.display()),
+        other => readable_error(other),
+    })?;
 
     Ok(PublishOutcome {
         path: job.out,
@@ -266,6 +285,7 @@ fn readable_error(error: PublishError) -> String {
         PublishError::UnsafePath { object, src } => format!(
             "The path '{src}' used by object {object} can't be included in a published package."
         ),
+        PublishError::Cancelled => "Publishing was cancelled.".to_string(),
         other => format!("Couldn't build the package: {other}"),
     }
 }

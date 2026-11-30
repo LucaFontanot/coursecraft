@@ -7,7 +7,7 @@ use std::io::Read as _;
 
 const HELLO_COURSE_JSON: &str = include_str!("../../../examples/hello-course/course.json");
 
-fn minimal_course(title: &str) -> Course {
+pub(crate) fn minimal_course(title: &str) -> Course {
     Course {
         schema_version: 1,
         id: "test-course".into(),
@@ -56,7 +56,7 @@ fn minimal_course(title: &str) -> Course {
     }
 }
 
-fn fake_player() -> Vec<PackageFile> {
+pub(crate) fn fake_player() -> Vec<PackageFile> {
     vec![
         PackageFile {
             path: "index.html".into(),
@@ -136,6 +136,9 @@ fn background_audio_is_packaged() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     let paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
@@ -161,6 +164,9 @@ fn missing_background_audio_is_reported() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let error = build_package(&input).expect_err("missing background audio must fail");
     assert_eq!(
@@ -203,6 +209,9 @@ fn web_folder_files_keep_their_relative_paths_in_the_package() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package_standard_with_folders(
         &input,
@@ -244,6 +253,9 @@ fn missing_web_folder_entry_is_reported() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let error = build_package_standard_with_folders(
         &input,
@@ -267,6 +279,9 @@ fn hello_course_packaged_with_fake_player() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package(&input).expect("package builds");
@@ -362,6 +377,9 @@ fn course_with_image_packaged_under_media() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package(&input).expect("package builds");
@@ -439,6 +457,9 @@ fn course_with_svg_image_packaged_under_media() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     let media_file = files
@@ -474,6 +495,9 @@ fn course_fonts_ship_as_media() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     let packaged = files
@@ -541,6 +565,9 @@ fn missing_media_errors() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let err = build_package(&input).expect_err("must error on missing media");
@@ -621,6 +648,9 @@ fn each_unsafe_path_case_errors() {
             course_json: &course_json,
             player_files: &fake_player(),
             media: &dummy_media,
+            transcoder: None,
+            progress: None,
+            cancel: None,
         };
 
         let err = build_package(&input).expect_err("must reject unsafe path");
@@ -655,6 +685,9 @@ fn each_unsafe_path_case_errors() {
         course_json: &course_json,
         player_files: &bad_player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let err = build_package(&input).expect_err("must reject unsafe player file");
@@ -683,6 +716,9 @@ fn missing_index_html_errors() {
         course_json: &course_json,
         player_files: &player_without_index,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let err = build_package(&input).expect_err("missing index.html");
@@ -699,6 +735,9 @@ fn read_zip_back_with_zip_archive() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package(&input).expect("package builds");
@@ -726,6 +765,9 @@ fn deterministic_zip() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package(&input).expect("package builds");
@@ -837,6 +879,9 @@ fn dedupes_identical_media_sources() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package(&input).expect("package builds");
@@ -942,6 +987,9 @@ fn skips_remote_http_and_https_sources() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package(&input).expect("package builds");
@@ -974,6 +1022,9 @@ fn detects_duplicate_files_in_player() {
         course_json: &course_json,
         player_files: &player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let err = build_package(&input).expect_err("duplicate in player files");
@@ -1036,6 +1087,9 @@ fn distinct_sources_never_collide_in_package() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     let find = |p: &str| files.iter().find(|f| f.path == p).map(|f| f.bytes.to_vec());
@@ -1107,6 +1161,9 @@ fn editor_saved_project_roundtrips_to_publish_package() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media_lookup,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
 
@@ -1216,6 +1273,9 @@ fn course_with_audio_and_video_packaged_under_media() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package(&input).expect("package builds");
@@ -1291,6 +1351,9 @@ fn course_with_a_lottie_animation_packages_its_file() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     let packaged = files
@@ -1315,6 +1378,9 @@ fn scorm12_package_is_unchanged_and_has_no_standard_marker() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let legacy = build_package(&input).expect("package builds");
@@ -1344,6 +1410,9 @@ fn cmi5_package_has_course_structure_and_marker() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files =
@@ -1380,6 +1449,9 @@ fn xapi_package_has_tincan_xml_and_marker() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files =
@@ -1427,6 +1499,9 @@ fn lti_package_has_the_marker_no_manifest_and_the_same_media_as_scorm12() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let lti = build_package_standard(&input, PackageStandard::Lti).expect("lti package");
@@ -1484,6 +1559,9 @@ fn web_package_has_marker_index_and_no_manifest() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let web = build_package_standard(&input, PackageStandard::Web).expect("web package");
@@ -1526,6 +1604,9 @@ fn scorm12_via_the_standard_entry_point_is_byte_identical() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let legacy = build_package(&input).expect("legacy package");
     let explicit = build_package_standard(&input, PackageStandard::Scorm(Standard::Scorm12))
@@ -1542,6 +1623,9 @@ fn scorm2004_package_adds_marker_and_2004_manifest() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package_for(&input, Standard::Scorm2004).expect("package builds");
@@ -1639,6 +1723,9 @@ fn missing_caption_file_fails_publish_for_audio_and_video() {
             course_json: "{}",
             player_files: &fake_player(),
             media: &media,
+            transcoder: None,
+            progress: None,
+            cancel: None,
         };
         let err = build_package(&input).expect_err("missing vtt must fail");
         assert!(matches!(
@@ -1686,6 +1773,9 @@ fn caption_files_are_packaged_under_media_for_audio_and_video() {
             course_json: "{}",
             player_files: &fake_player(),
             media: &media,
+            transcoder: None,
+            progress: None,
+            cancel: None,
         };
         let files = build_package(&input).expect("package builds");
         let caption = files
@@ -1764,6 +1854,9 @@ fn master_media_is_packaged_templates_are_stripped_and_their_media_is_not() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     let paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
@@ -1789,6 +1882,9 @@ fn a_course_without_templates_publishes_the_same_course_json_bytes() {
         course_json: HELLO_COURSE_JSON,
         player_files: &fake_player(),
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     let published = files
@@ -1858,6 +1954,9 @@ fn a_picture_shape_fill_is_packaged_as_media() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("picture fill packages");
     assert!(
@@ -1923,6 +2022,9 @@ fn media_used_only_on_a_bank_slide_is_packaged() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("bank media packages");
     assert!(
@@ -1961,6 +2063,9 @@ fn resource_files_are_packaged_and_links_are_not() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     let paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
@@ -2136,6 +2241,9 @@ fn published_packages_pass_strict_manifest_validation_and_include_poster_and_pat
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let standards = [
@@ -2225,6 +2333,9 @@ fn publish_bundles_state_src_and_state_fill_style_picture_media() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package_standard(&input, PackageStandard::Web).expect("publish");
     assert!(files.iter().any(|f| f.path == "media/hover-only.png"));
@@ -2265,6 +2376,9 @@ fn publish_rejects_missing_or_unsafe_state_fill_style_media() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let err = build_package_standard(&input, PackageStandard::Web).expect_err("missing media");
     assert!(
@@ -2293,6 +2407,9 @@ fn publish_rejects_missing_or_unsafe_state_fill_style_media() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let err = build_package_standard(&input, PackageStandard::Web).expect_err("unsafe path");
     assert!(
@@ -2393,6 +2510,9 @@ fn publish_bundles_state_extra_image_shape_and_path_media() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package_standard(&input, PackageStandard::Web).expect("build package");
     for expected in ["media/ex-img.png", "media/ex-shp.png", "media/ex-path.png"] {
@@ -2441,6 +2561,9 @@ fn publish_rejects_missing_or_unsafe_state_extra_media() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let err = build_package_standard(&input, PackageStandard::Web).expect_err("missing media");
     assert!(
@@ -2471,6 +2594,9 @@ fn publish_rejects_missing_or_unsafe_state_extra_media() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let err = build_package_standard(&input, PackageStandard::Web).expect_err("unsafe path");
     assert!(
@@ -2603,6 +2729,9 @@ fn m31_12_empty_state_src_builds_and_zips_with_base_image() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds with empty state.src");
     let paths: Vec<&str> = files.iter().map(|file| file.path.as_str()).collect();
@@ -2767,6 +2896,9 @@ fn r2_03_zero_copy_publish_shares_media_web_and_player_arcs() {
         course_json: &compact_json,
         player_files: &player_files,
         media: &resolve_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package_standard_with_folders(
         &input,
@@ -3155,6 +3287,9 @@ fn r1_02_publish_media_walker_golden_and_errors() {
         course_json: &course_json,
         player_files: &player_files,
         media: &resolve_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files1 = build_package_standard_with_folders(
         &input,
@@ -3220,6 +3355,9 @@ fn r1_02_publish_media_walker_golden_and_errors() {
             course_json: &json_str,
             player_files: &player_files,
             media: &|_| Some(Arc::from([1u8].as_slice())),
+            transcoder: None,
+            progress: None,
+            cancel: None,
         };
         let err = build_package(&inp).expect_err("empty primary src must fail");
         assert_eq!(
@@ -3418,6 +3556,9 @@ fn r1_02_publish_media_walker_golden_and_errors() {
             course_json: &json_str,
             player_files: &player_files,
             media: &|_| None,
+            transcoder: None,
+            progress: None,
+            cancel: None,
         };
         assert_eq!(
             build_package(&inp),
@@ -3434,6 +3575,9 @@ fn r1_02_publish_media_walker_golden_and_errors() {
             course_json: &json_str,
             player_files: &player_files,
             media: &|_| None,
+            transcoder: None,
+            progress: None,
+            cancel: None,
         };
         assert_eq!(
             build_package(&inp),
@@ -3522,6 +3666,9 @@ fn r2_01_shared_package_zipper_matches_zip_package_across_chunk_sizes() {
         course_json: &course_json,
         player_files: &player_files,
         media: &resolve,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package_standard_with_folders(
@@ -3598,6 +3745,9 @@ fn m37_golden_published_course_json() {
         course_json: &course_json,
         player_files: &player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let scorm_files = build_package(&input).expect("publish SCORM 1.2");
@@ -3673,6 +3823,9 @@ fn tr_12_default_tracking_manifests_and_strict_lms() {
         course_json: &hello_json,
         player_files: &player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let hello_scorm12 =
         build_package_standard(&hello_input, PackageStandard::Scorm(Standard::Scorm12))
@@ -3778,6 +3931,9 @@ fn tr_12_slides_viewed_only_omits_mastery_and_preserves_tracking() {
         course_json: &slides_only_json,
         player_files: &player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let so_cmi5 = build_package_standard(&slides_only_input, PackageStandard::Xapi(Flavor::Cmi5))
@@ -3854,6 +4010,9 @@ fn tr_12_slides_viewed_and_quiz_uses_completed_or_passed() {
         course_json: &both_json,
         player_files: &player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let both_cmi5 = build_package_standard(&both_input, PackageStandard::Xapi(Flavor::Cmi5))
@@ -3923,6 +4082,9 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
         course_json: &quiz_with_pass_json,
         player_files: &player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let qp_cmi5 =
         build_package_standard(&quiz_with_pass_input, PackageStandard::Xapi(Flavor::Cmi5))
@@ -3966,6 +4128,9 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
         course_json: &quiz_no_pass_json,
         player_files: &player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let qn_cmi5 = build_package_standard(&quiz_no_pass_input, PackageStandard::Xapi(Flavor::Cmi5))
         .expect("qn cmi5");
@@ -4005,6 +4170,9 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
         course_json: &both_no_pass_json,
         player_files: &player_files,
         media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let bn_cmi5 = build_package_standard(&both_no_pass_input, PackageStandard::Xapi(Flavor::Cmi5))
         .expect("bn cmi5");
@@ -4054,6 +4222,9 @@ fn m39_publish_ships_the_heading_font_face() {
         course_json: &course_json,
         player_files: &fake_player(),
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let files = build_package(&input).expect("package builds");
     assert!(files.iter().any(|f| f.path == "media/fonts/lora.ttf"));
@@ -4150,6 +4321,9 @@ fn m50_s4_xapi_cmi5_and_tincan_use_course_language() {
         course_json: &course_json,
         player_files: &player_files,
         media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
     let cmi5_files =
         build_package_standard(&input, PackageStandard::Xapi(Flavor::Cmi5)).expect("cmi5 builds");
@@ -4165,7 +4339,7 @@ fn m50_s4_xapi_cmi5_and_tincan_use_course_language() {
 }
 
 /// A noisy 64×64 picture encoded as a JPEG at `quality`.
-fn noisy_jpeg(quality: u8) -> Vec<u8> {
+pub(crate) fn noisy_jpeg(quality: u8) -> Vec<u8> {
     let mut seed: u32 = 0x1234_5678;
     let mut rgba = Vec::with_capacity(64 * 64 * 4);
     for y in 0..64u8 {
@@ -4224,6 +4398,9 @@ fn publish_reencodes_slide_jpegs_at_the_chosen_quality_but_not_resource_files() 
             course_json: &course_json,
             player_files: &fake_player(),
             media: &media,
+            transcoder: None,
+            progress: None,
+            cancel: None,
         };
         build_package(&input).expect("package builds")
     };
