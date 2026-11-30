@@ -844,11 +844,22 @@ pub fn media_duration_ms(kind: MediaKind, src: &str, bytes: &[u8]) -> Option<u64
     }
 }
 
-/// Audio length, from the decoded samples. It decodes the whole file, so the
-/// caller keeps it off a thread that must stay responsive.
+/// Audio length from the container's headers, without decoding. Only a file
+/// whose headers give no length (an MP3 without a Xing frame) is decoded to
+/// count it, within the sound memory budget.
 #[cfg(not(target_arch = "wasm32"))]
 fn audio_duration_ms(src: &str, bytes: &[u8]) -> Option<u64> {
-    let pcm = decode_sound(src, bytes)?;
+    let ext = sound::ext_hint(src);
+    match coursecraft_codecs::header_duration_ms(bytes, ext.as_deref()) {
+        Ok(Some(ms)) => Some(ms).filter(|ms| *ms > 0),
+        Ok(None) => pcm_duration_ms(&*decode_sound(src, bytes)?),
+        Err(_) => None,
+    }
+}
+
+/// Length of decoded PCM in milliseconds; `None` when empty.
+#[cfg(not(target_arch = "wasm32"))]
+fn pcm_duration_ms(pcm: &coursecraft_codecs::Pcm) -> Option<u64> {
     let per_second = u64::from(pcm.sample_rate).saturating_mul(u64::from(pcm.channels));
     if per_second == 0 {
         return None;
@@ -857,11 +868,77 @@ fn audio_duration_ms(src: &str, bytes: &[u8]) -> Option<u64> {
     Some(samples.saturating_mul(1000) / per_second).filter(|ms| *ms > 0)
 }
 
+/// Length and waveform of an audio clip, from one decode.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AudioAnalysis {
+    /// Length in milliseconds, when the file can be read.
+    pub duration_ms: Option<u64>,
+    /// Peak envelope (`0.0..=1.0`), as [`audio_peak_envelope`] returns it.
+    pub peaks: Option<Vec<f32>>,
+}
+
+/// Decode `bytes` once and derive the clip's length and peak envelope. It
+/// decodes the whole file: call it through [`spawn_audio_analysis`] from a
+/// thread that must stay responsive. Empty on wasm.
+#[must_use]
+pub fn analyze_audio(src: &str, bytes: &[u8], max_peaks: usize) -> AudioAnalysis {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (src, bytes, max_peaks);
+        AudioAnalysis::default()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let Some(pcm) = decode_sound(src, bytes) else {
+            return AudioAnalysis::default();
+        };
+        AudioAnalysis {
+            duration_ms: pcm_duration_ms(&pcm),
+            peaks: pcm_peaks(&pcm, max_peaks),
+        }
+    }
+}
+
+/// [`analyze_audio`] on a worker thread: the receiver gets one result. The UI
+/// thread polls it with `try_recv` and never waits on the decode. On wasm the
+/// (empty) result is ready at once.
+#[must_use]
+pub fn spawn_audio_analysis(
+    src: &str,
+    bytes: Arc<[u8]>,
+    max_peaks: usize,
+) -> std::sync::mpsc::Receiver<AudioAnalysis> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (src, bytes, max_peaks);
+        let _ = tx.send(AudioAnalysis::default());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let src = src.to_owned();
+        let spawned = std::thread::Builder::new()
+            .name("coursecraft-audio-analysis".to_owned())
+            .spawn(move || {
+                let analysis = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    analyze_audio(&src, &bytes, max_peaks)
+                }))
+                .unwrap_or_default();
+                let _ = tx.send(analysis);
+            });
+        if let Err(error) = spawned {
+            log::warn!("could not start the audio analysis thread: {error}");
+        }
+    }
+    rx
+}
+
 /// Maximum number of peaks computed for a timeline audio waveform.
 pub const MAX_WAVEFORM_PEAKS: usize = 2_000;
 
 /// Compute a peak amplitude envelope (`0.0..=1.0`, at most `max_peaks` entries)
 /// for an audio clip, or `None` when the file cannot be decoded (or on wasm).
+/// It decodes the whole file: from the UI thread, use [`spawn_audio_analysis`].
 #[must_use]
 pub fn audio_peak_envelope(src: &str, bytes: &[u8], max_peaks: usize) -> Option<Vec<f32>> {
     #[cfg(target_arch = "wasm32")]
@@ -877,11 +954,20 @@ pub fn audio_peak_envelope(src: &str, bytes: &[u8], max_peaks: usize) -> Option<
 
 #[cfg(not(target_arch = "wasm32"))]
 fn audio_peak_envelope_native(src: &str, bytes: &[u8], max_peaks: usize) -> Option<Vec<f32>> {
-    let max_peaks = max_peaks.min(MAX_WAVEFORM_PEAKS);
     if max_peaks == 0 || bytes.is_empty() {
         return None;
     }
-    let pcm = decode_sound(src, bytes)?;
+    pcm_peaks(&*decode_sound(src, bytes)?, max_peaks)
+}
+
+/// Peak envelope of decoded PCM: at most `max_peaks` (and
+/// [`MAX_WAVEFORM_PEAKS`]) buckets of whole frames.
+#[cfg(not(target_arch = "wasm32"))]
+fn pcm_peaks(pcm: &coursecraft_codecs::Pcm, max_peaks: usize) -> Option<Vec<f32>> {
+    let max_peaks = max_peaks.min(MAX_WAVEFORM_PEAKS);
+    if max_peaks == 0 {
+        return None;
+    }
     let channels = usize::from(pcm.channels).max(1);
     let frames = pcm.samples.len() / channels;
     if frames == 0 {

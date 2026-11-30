@@ -266,6 +266,95 @@ mod sound_tests {
         assert_eq!(backend.position_ms("a1"), None);
     }
 
+    /// An 8-bit mono WAV at 8 kHz of `samples` silent samples.
+    fn wav8_of_samples(samples: u32) -> Vec<u8> {
+        let rate: u32 = 8_000;
+        let mut b = Vec::with_capacity(44 + samples as usize);
+        b.extend_from_slice(b"RIFF");
+        b.extend_from_slice(&36u32.saturating_add(samples).to_le_bytes());
+        b.extend_from_slice(b"WAVEfmt ");
+        b.extend_from_slice(&16u32.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&rate.to_le_bytes());
+        b.extend_from_slice(&rate.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&8u16.to_le_bytes());
+        b.extend_from_slice(b"data");
+        b.extend_from_slice(&samples.to_le_bytes());
+        b.resize(b.len() + samples as usize, 0x80);
+        b
+    }
+
+    /// One sample more than a single sound may decode to.
+    fn oversized_wav() -> Vec<u8> {
+        let samples = u32::try_from(crate::sound::MAX_SOUND_SAMPLES + 1).unwrap_or(u32::MAX);
+        wav8_of_samples(samples)
+    }
+
+    #[test]
+    fn duration_probe_does_not_decode() {
+        let ten = super::wav_of_ms(10_000);
+        assert_eq!(
+            crate::media_duration_ms(MediaKind::Audio, "ten.wav", &ten),
+            Some(10_000)
+        );
+        // A sound too long to decode at all still has its length read from
+        // the header: the probe never decodes it.
+        let big = oversized_wav();
+        assert!(crate::sound::decode_sound("big.wav", &big).is_none());
+        let expected = (crate::sound::MAX_SOUND_SAMPLES + 1) * 1000 / 8_000;
+        let started = std::time::Instant::now();
+        assert_eq!(
+            crate::media_duration_ms(MediaKind::Audio, "big.wav", &big),
+            Some(expected)
+        );
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(2),
+            "the header read took {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn oversized_sound_is_refused() {
+        // One second of 8 kHz mono is 8 000 samples: over a 7 999 budget.
+        let bytes = super::wav_of_ms(1_000);
+        assert!(crate::sound::decode_sound_limited("one.wav", &bytes, 8_000).is_some());
+        assert!(crate::sound::decode_sound_limited("one.wav", &bytes, 7_999).is_none());
+        // A header declaring more than the sound budget is refused before
+        // decoding, and the played sound reports ended.
+        let big = oversized_wav();
+        assert!(crate::sound::decode_sound("big.wav", &big).is_none());
+        let mut backend = crate::RodioBackend::new();
+        backend.play("big", "big.wav", MediaKind::Audio, Arc::from(big));
+        let mut ended = Vec::new();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while ended.is_empty() && std::time::Instant::now() < deadline {
+            ended = backend.take_ended();
+            if ended.is_empty() {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+        assert_eq!(ended, vec!["big"]);
+    }
+
+    #[test]
+    fn audio_analysis_runs_off_thread_from_one_decode() {
+        let bytes: Arc<[u8]> = Arc::from(super::wav_of_ms(2_000));
+        let rx = crate::spawn_audio_analysis("two.wav", bytes, crate::MAX_WAVEFORM_PEAKS);
+        let analysis = rx
+            .recv_timeout(std::time::Duration::from_secs(30))
+            .expect("analysis result");
+        assert_eq!(analysis.duration_ms, Some(2_000));
+        let peaks = analysis.peaks.expect("peaks");
+        assert!(!peaks.is_empty() && peaks.len() <= crate::MAX_WAVEFORM_PEAKS);
+        let bad = crate::spawn_audio_analysis("bad.mp3", Arc::from(&b"junk"[..]), 10)
+            .recv_timeout(std::time::Duration::from_secs(30))
+            .expect("analysis result");
+        assert_eq!(bad, crate::AudioAnalysis::default());
+    }
+
     #[test]
     fn sound_cache_is_bounded() {
         let mut cache = SoundCache::default();

@@ -56,7 +56,18 @@ pub struct Pcm {
 /// Decodes `bytes` (any format craft-audio reads; `ext_hint` is the file extension, if known)
 /// to interleaved PCM. Audio longer than [`MAX_DECODE_SECS`] is refused.
 pub fn decode_pcm(bytes: &[u8], ext_hint: Option<&str>) -> Result<Pcm, CodecError> {
-    let (_, buf) = decode_buffer(bytes, ext_hint)?;
+    decode_pcm_limited(bytes, ext_hint, u64::MAX)
+}
+
+/// [`decode_pcm`] that also refuses audio of more than `max_samples` samples (all channels
+/// counted). A file whose header declares more is refused before anything is decoded; a file
+/// that does not declare its length is refused as soon as it decodes past the limit.
+pub fn decode_pcm_limited(
+    bytes: &[u8],
+    ext_hint: Option<&str>,
+    max_samples: u64,
+) -> Result<Pcm, CodecError> {
+    let (_, buf) = decode_buffer_limited(bytes, ext_hint, max_samples)?;
     Ok(Pcm {
         sample_rate: buf.sample_rate,
         channels: buf.num_channels(),
@@ -64,9 +75,32 @@ pub fn decode_pcm(bytes: &[u8], ext_hint: Option<&str>) -> Result<Pcm, CodecErro
     })
 }
 
+/// The length of the audio in milliseconds as its headers declare it, without decoding it.
+/// `Ok(None)` when the container does not say (an MP3 without a Xing frame, for example).
+pub fn header_duration_ms(bytes: &[u8], ext_hint: Option<&str>) -> Result<Option<u64>, CodecError> {
+    let decoder = craft_audio::Decoder::from_bytes(bytes, ext_hint, &DecodeOptions::default())?;
+    if !decoder.length_known() {
+        return Ok(None);
+    }
+    let info = decoder.info();
+    if info.sample_rate == 0 {
+        return Ok(None);
+    }
+    let ms = u128::from(info.frames) * 1000 / u128::from(info.sample_rate);
+    Ok(u64::try_from(ms).ok())
+}
+
 fn decode_buffer(
     bytes: &[u8],
     ext_hint: Option<&str>,
+) -> Result<(AudioInfo, AudioBuffer), CodecError> {
+    decode_buffer_limited(bytes, ext_hint, u64::MAX)
+}
+
+fn decode_buffer_limited(
+    bytes: &[u8],
+    ext_hint: Option<&str>,
+    max_samples: u64,
 ) -> Result<(AudioInfo, AudioBuffer), CodecError> {
     let info = craft_audio::Decoder::from_bytes(bytes, ext_hint, &DecodeOptions::default())?
         .info()
@@ -75,7 +109,8 @@ fn decode_buffer(
     let channels = u64::from(info.channels).clamp(1, LIMIT_CHANNELS);
     let limit = MAX_DECODE_SECS
         .saturating_mul(rate)
-        .saturating_mul(channels);
+        .saturating_mul(channels)
+        .min(max_samples);
     let (info, buf) = craft_audio::decode_with(
         bytes,
         ext_hint,
