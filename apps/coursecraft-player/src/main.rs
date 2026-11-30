@@ -44,6 +44,16 @@ pub(crate) fn web_object_sandbox(
     }
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn web_object_url(source: &coursecraft_course::WebSource) -> String {
+    match source {
+        coursecraft_course::WebSource::Url { url } => url.clone(),
+        coursecraft_course::WebSource::Folder { path, entry } => {
+            coursecraft_course::media_url(&format!("{path}/{entry}"))
+        }
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 mod web_object;
 #[cfg(any(target_arch = "wasm32", test))]

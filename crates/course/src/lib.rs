@@ -56,8 +56,8 @@ pub use course_map::{
 
 pub use diff::{Change, ChangeKind, MediaHashes, diff, diff_with_media};
 pub use media::{
-    MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, visit_course_media,
-    visit_object_media, visit_slide_media,
+    MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, media_url,
+    percent_encode_url_path, visit_course_media, visit_object_media, visit_slide_media,
 };
 pub use named_styles::{
     BUILTIN_TEXT_STYLES, StyleLink, all_text_styles, apply_named_style, builtin_text_style,

@@ -906,7 +906,7 @@ impl<'c> Player<'c> {
             coursecraft_course::ResourceTarget::File { src } => {
                 if coursecraft_course::is_safe_media_path(src) {
                     out.push(Effect::OpenUrl {
-                        url: format!("media/{src}"),
+                        url: coursecraft_course::media_url(src),
                     });
                 } else {
                     warn(out, format!("resource file {src:?} is not a safe path"));

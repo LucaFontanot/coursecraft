@@ -6,7 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use coursecraft_course::{Course, ObjectKind, Value, ValueKind, WebSource};
+use coursecraft_course::{Course, ObjectKind, Value, ValueKind};
 use coursecraft_logic::{Input, Player};
 use coursecraft_render::{Hit, SlideView, Visual};
 use eframe::wasm_bindgen::closure::Closure;
@@ -61,12 +61,7 @@ impl WebObjects {
                 .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
             {
                 if let ObjectKind::Web { source, trusted } = &object.kind {
-                    let src = match source {
-                        WebSource::Url { url } => url.clone(),
-                        WebSource::Folder { path, entry } => {
-                            format!("media/{path}/{entry}")
-                        }
-                    };
+                    let src = crate::web_object_url(source);
                     let title = if object.name.trim().is_empty() {
                         "Web object".to_owned()
                     } else {

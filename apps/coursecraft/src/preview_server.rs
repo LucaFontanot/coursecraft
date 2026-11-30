@@ -428,6 +428,41 @@ mod tests {
         );
     }
 
+    #[test]
+    fn m55c_p1_preview_server_serves_percent_encoded_special_char_media() {
+        let video_name = "my video #2 100% café.mp4";
+        let png_name = "ask?.png";
+        let mut cursor = Cursor::new(Vec::new());
+        {
+            let mut writer = ZipWriter::new(&mut cursor);
+            let opts = SimpleFileOptions::default();
+            writer
+                .start_file(format!("media/{video_name}"), opts)
+                .expect("start video");
+            writer.write_all(b"video-bytes-caf").expect("write video");
+            writer
+                .start_file(format!("media/{png_name}"), opts)
+                .expect("start png");
+            writer.write_all(b"png-bytes").expect("write png");
+            writer.finish().expect("finish zip");
+        }
+        let zip_bytes = cursor.into_inner();
+        let server = PreviewServer::start_from_zip_bytes(&zip_bytes).expect("server starts");
+
+        let video_url = format!("/{}", coursecraft_course::media_url(video_name));
+        let resp_video = http_get(server.port, &video_url);
+        assert!(
+            resp_video.starts_with("HTTP/1.1 200 OK\r\n"),
+            "{resp_video}"
+        );
+        assert!(resp_video.ends_with("video-bytes-caf"), "{resp_video}");
+
+        let png_url = format!("/{}", coursecraft_course::media_url(png_name));
+        let resp_png = http_get(server.port, &png_url);
+        assert!(resp_png.starts_with("HTTP/1.1 200 OK\r\n"), "{resp_png}");
+        assert!(resp_png.ends_with("png-bytes"), "{resp_png}");
+    }
+
     fn http_get(port: u16, path: &str) -> String {
         let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect");
         let req = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n");

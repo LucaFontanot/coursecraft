@@ -409,6 +409,11 @@ impl WebMediaState {
     }
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn web_media_url(src: &str) -> String {
+    coursecraft_course::media_url(src)
+}
+
 #[cfg(target_arch = "wasm32")]
 impl WebMediaSource {
     /// Maximum concurrent in-flight HTTP requests for media assets.
@@ -477,7 +482,7 @@ impl WebMediaSource {
             let state_cb = Arc::clone(state);
             let ctx_cb = ctx.clone();
             let src_cb = next_src.clone();
-            let url = format!("media/{next_src}");
+            let url = web_media_url(&next_src);
 
             #[allow(unused_mut)]
             let mut request = ehttp::Request::get(url);
@@ -584,6 +589,26 @@ mod tests {
             let link = media_dir.join("escape.txt");
             std::os::unix::fs::symlink(&secret, &link).expect("create symlink");
             assert!(matches!(source.get("escape.txt"), MediaFetch::Missing));
+        }
+    }
+
+    #[test]
+    fn m55c_p1_desktop_media_source_loads_unencoded_special_char_filename() {
+        let base = std::env::temp_dir().join(format!("coursecraft_m55c_p1_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let media_dir = base.join("media");
+        std::fs::create_dir_all(&media_dir).expect("create media dir");
+        let _guard = TempDirGuard(base.clone());
+
+        let course_path = base.join("course.json");
+        let filename = "my clip #2 100% café.bin";
+        let payload = b"raw-unencoded-desktop-bytes".to_vec();
+        std::fs::write(media_dir.join(filename), &payload).expect("write special file");
+
+        let source = DesktopMediaSource::new(&course_path);
+        match source.get(filename) {
+            MediaFetch::Ready(bytes) => assert_eq!(bytes.as_ref(), payload.as_slice()),
+            other => panic!("expected Ready for special-char desktop file, got {other:?}"),
         }
     }
 }

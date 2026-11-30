@@ -9759,6 +9759,61 @@ fn open_resource_emits_open_url_for_links_and_package_paths_for_files() {
     })));
 }
 
+#[test]
+fn m55c_p1_open_resource_encodes_file_url_and_keeps_external_url() {
+    let mut course = nav_course(serde_json::json!({}));
+    course.resources = vec![
+        coursecraft_course::Resource {
+            id: "ext".into(),
+            title: "External".into(),
+            target: coursecraft_course::ResourceTarget::Url {
+                url: "https://example.com/path?a=1&b=2#top".into(),
+            },
+        },
+        coursecraft_course::Resource {
+            id: "special".into(),
+            title: "Special".into(),
+            target: coursecraft_course::ResourceTarget::File {
+                src: "docs/my guide #2 100%?café.pdf".into(),
+            },
+        },
+        coursecraft_course::Resource {
+            id: "plain".into(),
+            title: "Plain".into(),
+            target: coursecraft_course::ResourceTarget::File {
+                src: "guide.pdf".into(),
+            },
+        },
+    ];
+    let mut p = Player::new(&course).unwrap();
+    p.handle(&Input::Start);
+
+    assert_eq!(
+        p.handle(&Input::OpenResource {
+            resource: "ext".into(),
+        }),
+        vec![Effect::OpenUrl {
+            url: "https://example.com/path?a=1&b=2#top".into(),
+        }]
+    );
+    assert_eq!(
+        p.handle(&Input::OpenResource {
+            resource: "special".into(),
+        }),
+        vec![Effect::OpenUrl {
+            url: "media/docs/my%20guide%20%232%20100%25%3Fcaf%C3%A9.pdf".into(),
+        }]
+    );
+    assert_eq!(
+        p.handle(&Input::OpenResource {
+            resource: "plain".into(),
+        }),
+        vec![Effect::OpenUrl {
+            url: "media/guide.pdf".into(),
+        }]
+    );
+}
+
 // ---------------------------------------------------------------- inserted interactions
 
 /// Build a one-slide course from the same object, state, layer, variable and

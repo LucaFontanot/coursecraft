@@ -5,10 +5,37 @@
 //! (`course::media_references`, publishing, the editor, and the player) share a
 //! single authoritative walk and never drift when new media fields are added.
 
+use std::fmt::Write as _;
+
 use crate::{
     Course, FillStyle, Layer, Object, ObjectKind, QuestionBank, ResourceTarget, Slide,
     StateExtraKind, WebSource,
 };
+
+/// Percent-encode a relative URL path per RFC 3986.
+///
+/// Keeps ASCII unreserved bytes (`A–Z`, `a–z`, `0–9`, `-`, `.`, `_`, `~`) and
+/// `/` path separators unchanged, and encodes every other UTF-8 byte as
+/// uppercase `%XX`.
+#[must_use]
+pub fn percent_encode_url_path(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    for &b in path.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'/') {
+            out.push(char::from(b));
+        } else {
+            let _ = write!(out, "%{b:02X}");
+        }
+    }
+    out
+}
+
+/// Build a `media/...` URL from a relative media path, percent-encoding each
+/// `/`-separated segment per RFC 3986.
+#[must_use]
+pub fn media_url(src: &str) -> String {
+    format!("media/{}", percent_encode_url_path(src))
+}
 
 /// Which course containers [`visit_course_media`] traverses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

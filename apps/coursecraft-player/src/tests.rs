@@ -2892,3 +2892,26 @@ fn m55b_b42_web_object_sandbox_policy() {
         "allow-scripts allow-same-origin allow-forms allow-popups"
     );
 }
+
+#[test]
+fn m55c_p1_web_media_url_and_web_object_url_encode_paths_not_external_urls() {
+    assert_eq!(crate::media::web_media_url("hero.png"), "media/hero.png");
+    assert_eq!(
+        crate::media::web_media_url("dir/my pic #2 100%?café.png"),
+        "media/dir/my%20pic%20%232%20100%25%3Fcaf%C3%A9.png"
+    );
+
+    let folder = coursecraft_course::WebSource::Folder {
+        path: "web/site #1 100% café".into(),
+        entry: "start here?.html".into(),
+    };
+    assert_eq!(
+        crate::web_object_url(&folder),
+        "media/web/site%20%231%20100%25%20caf%C3%A9/start%20here%3F.html"
+    );
+
+    let url = coursecraft_course::WebSource::Url {
+        url: "https://example.com/a?x=1#s".into(),
+    };
+    assert_eq!(crate::web_object_url(&url), "https://example.com/a?x=1#s");
+}

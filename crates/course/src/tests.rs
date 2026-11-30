@@ -9093,3 +9093,22 @@ fn a_timeline_target_round_trips_and_must_name_a_layer_of_the_slide() {
     assert_eq!(errs.len(), 1, "{errs:?}");
     assert!(errs[0].contains("missing-layer"));
 }
+
+#[test]
+fn m55c_p1_percent_encode_url_path_keeps_unreserved_and_slashes() {
+    let raw = "web/demo-1_a.b~c/AZaz09/index.html";
+    assert_eq!(crate::percent_encode_url_path(raw), raw);
+    assert_eq!(crate::media_url(raw), format!("media/{raw}"));
+}
+
+#[test]
+fn m55c_p1_percent_encode_url_path_encodes_special_and_utf8() {
+    assert_eq!(
+        crate::percent_encode_url_path("a#b%c?d e/café (1).mp4"),
+        "a%23b%25c%3Fd%20e/caf%C3%A9%20%281%29.mp4"
+    );
+    assert_eq!(
+        crate::media_url("dir/my video #2 100%?café.mp4"),
+        "media/dir/my%20video%20%232%20100%25%3Fcaf%C3%A9.mp4"
+    );
+}

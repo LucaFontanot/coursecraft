@@ -126,6 +126,7 @@ fn valid_relative_path(p: &str) -> bool {
 ///
 /// Keeps RFC 3986 unreserved bytes (`A-Za-z0-9-._~`) and `/` separators intact,
 /// and encodes every other UTF-8 byte as uppercase `%XX`.
+// Intentionally mirrors `coursecraft_course::percent_encode_url_path` because `coursecraft-scorm` is standalone at L0.
 fn encode_manifest_href(path: &str) -> String {
     let mut out = String::with_capacity(path.len());
     for &b in path.as_bytes() {
