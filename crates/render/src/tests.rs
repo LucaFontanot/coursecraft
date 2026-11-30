@@ -1808,17 +1808,10 @@ impl crate::media::MediaSource for FakeMediaSource {
 }
 
 fn make_2x2_png() -> Vec<u8> {
-    use coursecraft_media::image::{ImageBuffer, ImageFormat, Rgba};
-    use std::io::Cursor;
-    let mut img = ImageBuffer::<Rgba<u8>, Vec<u8>>::new(2, 2);
-    img.put_pixel(0, 0, Rgba([255, 0, 0, 255]));
-    img.put_pixel(1, 0, Rgba([0, 255, 0, 255]));
-    img.put_pixel(0, 1, Rgba([0, 0, 255, 255]));
-    img.put_pixel(1, 1, Rgba([255, 255, 255, 255]));
-    let mut bytes = Vec::new();
-    img.write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
-        .expect("PNG write");
-    bytes
+    let pixels = [
+        255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+    ];
+    coursecraft_media::encode_png_rgba(2, 2, &pixels).expect("PNG write")
 }
 
 #[test]

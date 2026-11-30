@@ -8,7 +8,6 @@ use std::cmp::Ordering;
 
 use coursecraft_course::{Course, Object, ObjectKind, Slide, TextRun};
 use coursecraft_render::{MediaSource, RenderMode, RenderOptions, render_slide_rgba};
-use image::codecs::jpeg::JpegEncoder;
 
 /// Longest text kept for one page, in characters.
 const MAX_TEXT_CHARS: usize = 20_000;
@@ -189,16 +188,8 @@ fn build_page(
 }
 
 fn encode_jpeg(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, ExportError> {
-    let rgb: Vec<u8> = pixels
-        .chunks(4)
-        .flat_map(|pixel| pixel.iter().take(3).copied())
-        .collect();
-    let mut jpeg = Vec::new();
-    let mut encoder = JpegEncoder::new_with_quality(&mut jpeg, 85);
-    encoder
-        .encode(&rgb, width, height, image::ExtendedColorType::Rgb8)
-        .map_err(|error| ExportError::Encoding(error.to_string()))?;
-    Ok(jpeg)
+    coursecraft_media::encode_jpeg_rgba(width, height, pixels, 85)
+        .map_err(|error| ExportError::Encoding(error.to_string()))
 }
 
 /// The base layer's text, top to bottom, then the question.

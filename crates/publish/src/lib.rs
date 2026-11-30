@@ -490,39 +490,30 @@ fn build_package_entries(
     Ok(files)
 }
 
-/// The largest picture, in pixels, publish re-encodes; larger ones ship as they are.
-const MAX_RECOMPRESS_PIXELS: u64 = 40_000_000;
-
 fn is_jpeg_src(src: &str) -> bool {
     let lower = src.to_ascii_lowercase();
     lower.ends_with(".jpg") || lower.ends_with(".jpeg")
 }
 
 /// Re-encode a JPEG at `quality` (clamped to `MIN_IMAGE_QUALITY..=100`).
-/// `None` when the picture does not decode, is too large, or the result is
-/// not smaller than the original, so publish keeps the original bytes.
+/// `None` when the picture is not a JPEG, does not decode, is larger than
+/// [`coursecraft_media::MAX_REENCODE_PIXELS`], or the result is not smaller
+/// than the original, so publish keeps the original bytes.
 #[must_use]
 pub fn recompress_jpeg(bytes: &[u8], quality: u8) -> Option<Vec<u8>> {
-    let quality = quality.clamp(coursecraft_course::MIN_IMAGE_QUALITY, 100);
-    let mut reader =
-        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Jpeg);
-    let mut limits = image::Limits::default();
-    limits.max_alloc = Some(MAX_RECOMPRESS_PIXELS.saturating_mul(4));
-    reader.limits(limits);
-    let (w, h) = reader.into_dimensions().ok()?;
-    if u64::from(w).saturating_mul(u64::from(h)) > MAX_RECOMPRESS_PIXELS {
+    if coursecraft_media::sniff_picture_format(bytes)
+        != Some(coursecraft_media::PictureFormat::Jpeg)
+    {
         return None;
     }
-    let mut reader =
-        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Jpeg);
-    let mut limits = image::Limits::default();
-    limits.max_alloc = Some(MAX_RECOMPRESS_PIXELS.saturating_mul(4));
-    reader.limits(limits);
-    let picture = reader.decode().ok()?.to_rgb8();
-    let mut out = Vec::new();
-    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
-    picture.write_with_encoder(encoder).ok()?;
-    (out.len() < bytes.len()).then_some(out)
+    let quality = quality.clamp(coursecraft_course::MIN_IMAGE_QUALITY, 100);
+    coursecraft_media::reencode_picture(
+        bytes,
+        coursecraft_media::PictureTarget::Jpeg,
+        quality,
+        None,
+    )
+    .map(|picture| picture.bytes)
 }
 
 /// Pack package files into a deterministic SCORM 1.2 zip archive.

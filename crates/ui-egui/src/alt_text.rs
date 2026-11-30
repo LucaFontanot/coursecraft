@@ -17,8 +17,7 @@ use coursecraft_ai::{
     clean_alt_text, image_data_url,
 };
 use coursecraft_course::{Course, ObjectKind, Slide};
-use coursecraft_media::image::{ImageFormat, RgbaImage, imageops::FilterType};
-use coursecraft_media::{Limits, decode_image, encode_png_rgba};
+use coursecraft_media::{Limits, decode_image, encode_png_rgba, resize_rgba, sniff_picture_format};
 use coursecraft_render::{SIZE_BODY, SIZE_SMALL, palette};
 use egui::{Button, Id, Key, Modifiers, RichText, TextEdit, TextureId, Vec2, vec2};
 
@@ -905,15 +904,9 @@ pub(crate) fn prepare_image_bytes(bytes: &[u8]) -> Result<(String, Vec<u8>), Str
     if bytes.len() > MAX_SEND_BYTES {
         return Err("Too large to send.".to_string());
     }
-    let format = coursecraft_media::image::guess_format(bytes)
-        .map_err(|_| "This format can't be sent.".to_string())?;
-    let media_type = match format {
-        ImageFormat::Png => "image/png",
-        ImageFormat::Jpeg => "image/jpeg",
-        ImageFormat::Gif => "image/gif",
-        ImageFormat::WebP => "image/webp",
-        _ => return Err("This format can't be sent.".to_string()),
-    };
+    let media_type = sniff_picture_format(bytes)
+        .ok_or_else(|| "This format can't be sent.".to_string())?
+        .mime();
 
     let decoded = decode_image(bytes, &Limits::default())
         .map_err(|_| "The image couldn't be read.".to_string())?;
@@ -933,11 +926,15 @@ pub(crate) fn prepare_image_bytes(bytes: &[u8]) -> Result<(String, Vec<u8>), Str
             MAX_IMAGE_SIDE,
         )
     };
-    let source = RgbaImage::from_raw(decoded.width, decoded.height, decoded.pixels)
-        .ok_or_else(|| "The image couldn't be read.".to_string())?;
-    let resized =
-        coursecraft_media::image::imageops::resize(&source, width, height, FilterType::Triangle);
-    let png = encode_png_rgba(width, height, resized.as_raw())
+    let resized = resize_rgba(
+        &decoded.pixels,
+        decoded.width,
+        decoded.height,
+        width,
+        height,
+    )
+    .ok_or_else(|| "The image couldn't be prepared.".to_string())?;
+    let png = encode_png_rgba(width, height, &resized)
         .map_err(|_| "The image couldn't be prepared.".to_string())?;
     Ok(("image/png".to_string(), png))
 }

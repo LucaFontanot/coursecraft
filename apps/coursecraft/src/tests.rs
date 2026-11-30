@@ -831,19 +831,12 @@ fn untitled_recovery_prompt_and_restore() {
 
 #[test]
 fn saved_then_reopened_project_preserves_and_shows_image() {
-    use coursecraft_ui_egui::coursecraft_media::image::{ImageBuffer, ImageFormat, Rgba};
-    use std::io::Cursor;
-
     let dir = scratch_dir("test-save-reopen-image");
     let cfg = dir.join("cfg");
     let path = dir.join("image_course.ccraft");
 
-    let mut img = ImageBuffer::<Rgba<u8>, Vec<u8>>::new(2, 2);
-    img.put_pixel(0, 0, Rgba([255, 0, 0, 255]));
-    img.put_pixel(1, 1, Rgba([0, 255, 0, 255]));
-    let mut png_bytes = Vec::new();
-    img.write_to(&mut Cursor::new(&mut png_bytes), ImageFormat::Png)
-        .unwrap();
+    let pixels = [255, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 255];
+    let png_bytes = coursecraft_ui_egui::coursecraft_media::encode_png_rgba(2, 2, &pixels).unwrap();
 
     let mut app = test_app(Some(cfg));
     let src = app.editor.import_image("photo.png", &png_bytes).unwrap();
