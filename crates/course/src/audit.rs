@@ -342,7 +342,10 @@ impl Audit<'_> {
     }
 
     fn check_shape_text(&mut self, slide: &Slide, object: &Object, below: &[&Object]) {
-        let ObjectKind::Shape { fill, .. } = &object.kind else {
+        let ObjectKind::Shape {
+            fill, fill_style, ..
+        } = &object.kind
+        else {
             return;
         };
         let frame = Frame::from_rect(&object.frame);
@@ -358,16 +361,22 @@ impl Audit<'_> {
             if frame.w <= 0.0 || frame.h <= 0.0 {
                 continue;
             }
-            let background = match parsed_fill {
-                // No fill, or a fill that is not a usable colour: measure what
-                // is behind the shape exactly as text objects do.
-                None => measure_background(self.course, slide, frame, below),
-                Some(fill) if fill.a == 0 => measure_background(self.course, slide, frame, below),
-                Some(fill) if fill.a == 255 => Background::Known(fill),
-                Some(fill) => match measure_background(self.course, slide, frame, below) {
-                    Background::Known(background) => Background::Known(fill.over(background)),
-                    Background::Unknown => Background::Unknown,
-                },
+            let background = if fill_style.is_some() || object.opacity < 1.0 {
+                Background::Unknown
+            } else {
+                match parsed_fill {
+                    // No fill, or a fill that is not a usable colour: measure what
+                    // is behind the shape exactly as text objects do.
+                    None => measure_background(self.course, slide, frame, below),
+                    Some(fill) if fill.a == 0 => {
+                        measure_background(self.course, slide, frame, below)
+                    }
+                    Some(fill) if fill.a == 255 => Background::Known(fill),
+                    Some(fill) => match measure_background(self.course, slide, frame, below) {
+                        Background::Known(background) => Background::Known(fill.over(background)),
+                        Background::Unknown => Background::Unknown,
+                    },
+                }
             };
             let subject = format!("Shape text {:?}", snippet(run.text));
             match background {
@@ -633,7 +642,7 @@ impl Audit<'_> {
     }
 
     fn check_focus_order(&mut self, slide: &Slide) {
-        let mut groups: BTreeMap<u32, Vec<&Object>> = BTreeMap::new();
+        let mut groups: BTreeMap<u32, Vec<&str>> = BTreeMap::new();
         for object in slide
             .objects
             .iter()
@@ -643,14 +652,22 @@ impl Audit<'_> {
                 continue;
             }
             if let Some(order) = object.focus_order {
-                groups.entry(order).or_default().push(object);
+                groups.entry(order).or_default().push(object.id.as_str());
             }
         }
-        for (order, objects) in groups {
-            if objects.len() < 2 {
+        for group in slide
+            .groups
+            .iter()
+            .chain(slide.layers.iter().flat_map(|l| l.groups.iter()))
+        {
+            if let Some(order) = group.focus_order {
+                groups.entry(order).or_default().push(group.id.as_str());
+            }
+        }
+        for (order, ids) in groups {
+            if ids.len() < 2 {
                 continue;
             }
-            let ids: Vec<&str> = objects.iter().map(|o| o.id.as_str()).collect();
             self.push(
                 AuditSeverity::Warning,
                 "focus-order",
@@ -969,6 +986,9 @@ fn measure_background(
         .unwrap_or(WHITE)
         .over(WHITE);
     for object in below {
+        if object.initial_state == "hidden" || object.opacity <= 0.0 {
+            continue;
+        }
         let Some(candidate) = Frame::from_rect(&object.frame) else {
             continue;
         };
@@ -977,12 +997,20 @@ fn measure_background(
         }
         match &object.kind {
             ObjectKind::Image { .. } | ObjectKind::Video { .. } => return Background::Unknown,
-            ObjectKind::Shape { fill, .. } => {
+            ObjectKind::Shape {
+                fill, fill_style, ..
+            } => {
+                if fill_style.is_some() {
+                    return Background::Unknown;
+                }
                 let Some(fill) = parse_color(fill) else {
                     continue;
                 };
                 if fill.a == 0 {
                     continue;
+                }
+                if object.opacity < 1.0 {
+                    return Background::Unknown;
                 }
                 if !candidate.contains(text) {
                     return Background::Unknown;
@@ -998,8 +1026,16 @@ fn measure_background(
 fn is_interactive(slide: &Slide, object: &Object) -> bool {
     matches!(
         object.kind,
-        ObjectKind::Button { .. } | ObjectKind::Marker { .. } | ObjectKind::ScrollPanel { .. }
-    ) || has_pointer_trigger(slide, &object.id)
+        ObjectKind::Button { .. }
+            | ObjectKind::Marker { .. }
+            | ObjectKind::ScrollPanel { .. }
+            | ObjectKind::TextEntry { .. }
+            | ObjectKind::Slider { .. }
+            | ObjectKind::Dial { .. }
+            | ObjectKind::Checkbox { .. }
+            | ObjectKind::RadioGroup { .. }
+    ) || object.drag.is_some()
+        || has_pointer_trigger(slide, &object.id)
         || is_question_target(slide, &object.id)
 }
 
@@ -1042,6 +1078,7 @@ fn all_triggers(slide: &Slide) -> impl Iterator<Item = &crate::Trigger> {
         .triggers
         .iter()
         .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
+        .filter(|trigger| !trigger.disabled)
 }
 
 fn has_description(object: &Object) -> bool {
@@ -1053,7 +1090,11 @@ fn has_description(object: &Object) -> bool {
 
 fn has_label(object: &Object) -> bool {
     match &object.kind {
-        ObjectKind::Button { label, .. } => !label.trim().is_empty(),
+        ObjectKind::Button { label, .. } | ObjectKind::Checkbox { label, .. } => {
+            !label.trim().is_empty()
+        }
+        ObjectKind::ScrollPanel { .. } => !object.name.trim().is_empty(),
+        ObjectKind::TextEntry { placeholder, .. } => !placeholder.trim().is_empty(),
         ObjectKind::Marker { title, body, .. } => {
             !title.trim().is_empty() || !body.trim().is_empty()
         }

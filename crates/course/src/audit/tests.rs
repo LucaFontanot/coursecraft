@@ -1272,3 +1272,240 @@ fn m50_s4_question_contrast_audit_checks_sequence_matching_likert_and_fillin() {
         "expected fill-in answer input contrast finding"
     );
 }
+
+#[test]
+fn m54_i17_disabled_triggers_ignored_by_autoplay_and_decorative_checks() {
+    let mut autoplay_course = empty_course();
+    slide(&mut autoplay_course)
+        .objects
+        .push(audio("narration", true, Some("n.vtt")));
+    slide(&mut autoplay_course).triggers.push(Trigger {
+        action: Action::PauseMedia {
+            object: "narration".to_owned(),
+        },
+        when: Event::TimelineEnds { layer: None },
+        condition: None,
+        disabled: true,
+    });
+    assert!(
+        has(&autoplay_course, "autoplay-control"),
+        "disabled PauseMedia trigger must not suppress autoplay-control"
+    );
+
+    let mut decorative_course = empty_course();
+    let mut deco_shape = shape("deco", "#2563EB", (0.0, 0.0, 120.0, 60.0));
+    deco_shape.decorative = true;
+    slide(&mut decorative_course).objects.push(deco_shape);
+    let mut click = click_trigger("deco");
+    click.disabled = true;
+    slide(&mut decorative_course).triggers.push(click);
+    assert!(
+        !has(&decorative_course, "decorative-interactive"),
+        "disabled Click trigger must not flag decorative object as decorative-interactive"
+    );
+}
+
+#[test]
+fn m54_i17_input_widgets_and_draggables_checked_as_interactive() {
+    let widgets: Vec<(&str, Object)> = vec![
+        (
+            "text_entry",
+            object(
+                "text_entry",
+                ObjectKind::TextEntry {
+                    variable: "v_text".to_owned(),
+                    placeholder: String::new(),
+                    multiline: false,
+                    max_chars: 0,
+                },
+                (0.0, 0.0, 20.0, 20.0),
+            ),
+        ),
+        (
+            "slider",
+            object(
+                "slider",
+                ObjectKind::Slider {
+                    variable: "v_slider".to_owned(),
+                    min: 0.0,
+                    max: 10.0,
+                    step: 1.0,
+                    orientation: crate::Orientation::Horizontal,
+                },
+                (0.0, 0.0, 20.0, 20.0),
+            ),
+        ),
+        (
+            "dial",
+            object(
+                "dial",
+                ObjectKind::Dial {
+                    variable: "v_dial".to_owned(),
+                    min: 0.0,
+                    max: 10.0,
+                    step: 1.0,
+                    start_angle: 0.0,
+                    end_angle: 270.0,
+                },
+                (0.0, 0.0, 20.0, 20.0),
+            ),
+        ),
+        (
+            "checkbox",
+            object(
+                "checkbox",
+                ObjectKind::Checkbox {
+                    variable: "v_check".to_owned(),
+                    label: String::new(),
+                },
+                (0.0, 0.0, 20.0, 20.0),
+            ),
+        ),
+        (
+            "radio",
+            object(
+                "radio",
+                ObjectKind::RadioGroup {
+                    variable: "v_radio".to_owned(),
+                    options: Vec::new(),
+                },
+                (0.0, 0.0, 20.0, 20.0),
+            ),
+        ),
+        ("draggable", {
+            let mut obj = shape("draggable", "#2563EB", (0.0, 0.0, 20.0, 20.0));
+            obj.drag = Some(crate::DragSpec::default());
+            obj
+        }),
+    ];
+
+    for (name, obj) in widgets {
+        let mut course = empty_course();
+        slide(&mut course).objects.push(obj.clone());
+        let list = findings(&course);
+        assert!(
+            list.iter().any(|f| f.check == "control-name"),
+            "{name} without label/description must emit control-name"
+        );
+        assert!(
+            list.iter().any(|f| f.check == "target-size"),
+            "{name} under 24x24 must emit target-size"
+        );
+
+        let mut labelled = empty_course();
+        let mut fixed = obj;
+        match &mut fixed.kind {
+            ObjectKind::Checkbox { label, .. } => *label = "Accept".to_owned(),
+            _ => fixed.description = Some("Input control".to_owned()),
+        }
+        slide(&mut labelled).objects.push(fixed);
+        assert!(
+            !has(&labelled, "control-name"),
+            "{name} with label/description must clear control-name"
+        );
+    }
+
+    let mut scroll_course = empty_course();
+    let mut scroll = object(
+        "scroll",
+        ObjectKind::ScrollPanel {
+            content_height: 400.0,
+            bar: crate::ScrollBar::Visible,
+        },
+        (0.0, 0.0, 200.0, 120.0),
+    );
+    scroll.name = "Lesson content".to_owned();
+    scroll.focus_order = Some(1);
+    slide(&mut scroll_course).objects.push(scroll);
+    assert!(
+        !has(&scroll_course, "control-name"),
+        "ScrollPanel with non-empty name must pass control-name"
+    );
+
+    slide(&mut scroll_course).groups.push(crate::Group {
+        id: "grp".to_owned(),
+        name: "Button group".to_owned(),
+        interactive: true,
+        initial_state: "normal".to_owned(),
+        focus_order: Some(1),
+        description: None,
+        entrance: None,
+        exit: None,
+        emphasis: Vec::new(),
+    });
+    let focus_findings = findings(&scroll_course);
+    let dup = focus_findings
+        .iter()
+        .find(|f| f.check == "focus-order")
+        .expect("duplicate focus_order between object and Group must warn");
+    assert!(dup.message.contains("\"scroll\"") && dup.message.contains("\"grp\""));
+}
+
+#[test]
+fn m54_i17_contrast_skips_hidden_shapes_and_marks_gradients_and_translucent_unknown() {
+    // 1. Text over a hidden dark shape measures contrast against the white slide background.
+    let mut hidden_bg_course = empty_course();
+    let mut hidden_dark = shape("hidden_dark", "#000000", (0.0, 0.0, 400.0, 100.0));
+    hidden_dark.initial_state = "hidden".to_owned();
+    slide(&mut hidden_bg_course).objects.push(hidden_dark);
+    slide(&mut hidden_bg_course)
+        .objects
+        .push(text("white_txt", "White", 20.0, "#FFFFFF"));
+    assert!(
+        has(&hidden_bg_course, "contrast"),
+        "white text over hidden dark shape on white slide must fail contrast"
+    );
+
+    // 2. Text over a gradient shape produces contrast-manual instead of a bogus solid contrast.
+    let mut grad_bg_course = empty_course();
+    let mut grad_shape = shape("grad_bg", "#000000", (0.0, 0.0, 400.0, 100.0));
+    if let ObjectKind::Shape { fill_style, .. } = &mut grad_shape.kind {
+        *fill_style = Some(crate::FillStyle::Linear {
+            angle: 0.0,
+            stops: vec![
+                crate::GradientStop {
+                    position: 0.0,
+                    color: Color("#000000".to_owned()),
+                },
+                crate::GradientStop {
+                    position: 1.0,
+                    color: Color("#FFFFFF".to_owned()),
+                },
+            ],
+        });
+    }
+    slide(&mut grad_bg_course).objects.push(grad_shape);
+    slide(&mut grad_bg_course)
+        .objects
+        .push(text("txt", "Hello", 20.0, "#FFFFFF"));
+    assert!(
+        has(&grad_bg_course, "contrast-unknown") && !has(&grad_bg_course, "contrast"),
+        "text over gradient shape must emit contrast-unknown"
+    );
+
+    // 3. Text inside a translucent (opacity < 1.0) or gradient shape produces contrast-unknown.
+    let mut translucent_shape_course = empty_course();
+    let mut trans_shape = shape("trans", "#000000", (0.0, 0.0, 400.0, 100.0));
+    trans_shape.opacity = 0.5;
+    if let ObjectKind::Shape { text, .. } = &mut trans_shape.kind {
+        *text = Some(crate::ShapeText {
+            text: "Hello".to_owned(),
+            style: TextStyle {
+                size: 20.0,
+                color: Color("#FFFFFF".to_owned()),
+                ..TextStyle::default()
+            },
+            runs: Vec::new(),
+            paragraphs: Vec::new(),
+            autofit: crate::Autofit::None,
+        });
+    }
+    slide(&mut translucent_shape_course)
+        .objects
+        .push(trans_shape);
+    assert!(
+        has(&translucent_shape_course, "contrast-unknown")
+            && !has(&translucent_shape_course, "contrast"),
+        "text inside translucent shape must emit contrast-unknown"
+    );
+}
