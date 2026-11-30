@@ -59,12 +59,12 @@ pub(crate) fn open_headless_host(path: &Path) -> Result<HeadlessHost, String> {
 
 /// Process JSON-RPC messages from `reader` and send responses to `writer`.
 pub fn serve<R: BufRead, W: Write>(
-    reader: R,
+    mut reader: R,
     mut writer: W,
     backend: &mut dyn McpBackend,
 ) -> std::io::Result<()> {
-    for line_res in reader.lines() {
-        let line = line_res?;
+    let mut line = String::new();
+    while coursecraft_control::read_line_capped(&mut reader, &mut line)?.is_some() {
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;

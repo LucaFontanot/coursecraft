@@ -172,6 +172,34 @@ impl HeadlessMediaSource {
     }
 }
 
+static HOST_TMP_COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn write_file_atomic(target: &Path, bytes: &[u8]) -> Result<(), HostError> {
+    let file_name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("file");
+    let counter = HOST_TMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = target.with_file_name(format!("{file_name}.tmp-{}-{counter}", std::process::id()));
+    let res = (|| -> Result<(), HostError> {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+            .map_err(|e| HostError::Io(e.to_string()))?;
+        std::io::Write::write_all(&mut file, bytes).map_err(|e| HostError::Io(e.to_string()))?;
+        std::io::Write::flush(&mut file).map_err(|e| HostError::Io(e.to_string()))?;
+        file.sync_all().map_err(|e| HostError::Io(e.to_string()))?;
+        drop(file);
+        std::fs::rename(&tmp, target).map_err(|e| HostError::Io(e.to_string()))?;
+        Ok(())
+    })();
+    if res.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    res
+}
+
 /// Write `media` into the `media/` folder next to a bare `.json` course. A file
 /// that already holds the same bytes is left alone.
 fn write_sibling_media(target: &Path, media: &[(String, Vec<u8>)]) -> Result<(), HostError> {
@@ -196,7 +224,7 @@ fn write_sibling_media(target: &Path, media: &[(String, Vec<u8>)]) -> Result<(),
         if let Some(parent) = file.parent() {
             std::fs::create_dir_all(parent).map_err(|e| HostError::Io(e.to_string()))?;
         }
-        std::fs::write(&file, bytes).map_err(|e| HostError::Io(e.to_string()))?;
+        write_file_atomic(&file, bytes)?;
     }
     Ok(())
 }
@@ -214,7 +242,8 @@ impl coursecraft_render::MediaSource for HeadlessMediaSource {
         drop(map);
 
         if let Some(ref p) = self.course_path
-            && let Some(bytes) = read_contained(&media_dir_of(p), src)
+            && let Some(media_dir) = media_dir_of(p)
+            && let Some(bytes) = read_contained(&media_dir, src)
         {
             return coursecraft_render::MediaFetch::Ready(bytes.into());
         }
@@ -224,8 +253,16 @@ impl coursecraft_render::MediaSource for HeadlessMediaSource {
 }
 
 /// The `media/` folder that belongs to a course path: inside a project folder,
-/// or beside a bare `course.json` or `.ccraft`.
-fn media_dir_of(course_path: &Path) -> PathBuf {
+/// or beside a bare `course.json`. Returns `None` for `.ccraft` archives, which
+/// are self-contained and must not read sibling `media/` folders.
+fn media_dir_of(course_path: &Path) -> Option<PathBuf> {
+    if course_path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("ccraft"))
+    {
+        return None;
+    }
     let course_dir = if course_path.is_dir() {
         course_path
     } else {
@@ -234,7 +271,56 @@ fn media_dir_of(course_path: &Path) -> PathBuf {
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."))
     };
-    course_dir.join("media")
+    Some(course_dir.join("media"))
+}
+
+fn read_sibling_media(path: &Path, course: &Course) -> Result<Vec<(String, Vec<u8>)>, HostError> {
+    let Some(media_dir) = media_dir_of(path) else {
+        return Ok(Vec::new());
+    };
+    let Ok(root) = std::fs::canonicalize(&media_dir) else {
+        return Ok(Vec::new());
+    };
+
+    let mut files = std::collections::BTreeSet::new();
+    let mut folders = std::collections::BTreeSet::new();
+    for reference in coursecraft_course::media_references(course) {
+        match reference.src.strip_suffix('/') {
+            Some(folder) if coursecraft_format::is_safe_relative_path(folder) => {
+                folders.insert(folder.to_owned());
+            }
+            Some(_) => {}
+            None if coursecraft_format::is_safe_relative_path(&reference.src) => {
+                files.insert(reference.src);
+            }
+            None => {}
+        }
+    }
+
+    let mut media: Vec<(String, Vec<u8>)> = files
+        .into_iter()
+        .filter_map(|src| read_contained(&root, &src).map(|bytes| (src, bytes)))
+        .collect();
+
+    for folder in folders {
+        if !root.join(&folder).is_dir() {
+            continue;
+        }
+        let found = coursecraft_format::read_media_folder(
+            &root,
+            &folder,
+            coursecraft_course::WEB_MAX_FILES,
+            coursecraft_course::WEB_MAX_BYTES,
+        )
+        .map_err(|e| HostError::Io(format!("web folder {folder}: {e}")))?;
+        for item in found {
+            if !media.iter().any(|(name, _)| name == &item.0) {
+                media.push(item);
+            }
+        }
+    }
+
+    Ok(media)
 }
 
 /// Read `media_dir/src` when it is a regular file that really lives inside
@@ -307,10 +393,9 @@ impl HeadlessHost {
         for r in coursecraft_course::media_references(&self.session.course) {
             if let Some(folder) = r.src.strip_suffix('/') {
                 // A web folder: every file under `media/<folder>/` goes with it.
-                let Some(path) = self.path.as_deref() else {
+                let Some(media_dir) = self.path.as_deref().and_then(media_dir_of) else {
                     continue;
                 };
-                let media_dir = media_dir_of(path);
                 if !media_dir.join(folder).is_dir() {
                     continue;
                 }
@@ -580,8 +665,7 @@ impl ControlHost for HeadlessHost {
                 // error before the course file or the clean mark changes.
                 let media = self.collect_media_for_save()?;
                 write_sibling_media(&target, &media)?;
-                std::fs::write(&target, format!("{json_text}\n"))
-                    .map_err(|e| HostError::Io(e.to_string()))?;
+                write_file_atomic(&target, format!("{json_text}\n").as_bytes())?;
             }
         }
 
@@ -620,7 +704,7 @@ impl ControlHost for HeadlessHost {
         } else {
             let text = std::fs::read_to_string(path).map_err(|e| HostError::Io(e.to_string()))?;
             let course = Course::from_json(&text).map_err(|e| HostError::Engine(e.to_string()))?;
-            new_media = Vec::new();
+            new_media = read_sibling_media(path, &course)?;
             course
         };
         self.media_source.set_in_memory(&new_media);

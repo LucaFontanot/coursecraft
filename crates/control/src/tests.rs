@@ -713,3 +713,68 @@ fn r2_02_headless_open_streaming_ccraft_and_errors() {
         "expected HostError::Engine, got {corrupt_err:?}"
     );
 }
+
+#[test]
+fn m53_b43_client_rejects_out_of_range_port_and_oversized_line() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+
+    let scratch = scratch_dir("m53-b43-client");
+
+    // Port > u16::MAX must be rejected as Discovery error rather than truncated.
+    std::fs::write(
+        scratch.join("control.json"),
+        r#"{"port": 70000, "token": "abc"}"#,
+    )
+    .expect("write control.json");
+    let err = ControlClient::connect_from_config(&scratch)
+        .err()
+        .expect("out-of-range port must fail");
+    assert!(
+        matches!(err, crate::ClientError::Discovery(_)),
+        "expected Discovery error, got {err:?}"
+    );
+
+    // Port 0 must also be rejected.
+    std::fs::write(
+        scratch.join("control.json"),
+        r#"{"port": 0, "token": "abc"}"#,
+    )
+    .expect("write control.json");
+    let err = ControlClient::connect_from_config(&scratch)
+        .err()
+        .expect("port 0 must fail");
+    assert!(
+        matches!(err, crate::ClientError::Discovery(_)),
+        "expected Discovery error, got {err:?}"
+    );
+
+    // Oversized response line (> 16 MiB) must be rejected by read_line_capped.
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    let handle = std::thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+            let mut req = String::new();
+            let _ = reader.read_line(&mut req);
+            let mut big = vec![b'a'; 16 * 1024 * 1024 + 64];
+            big.push(b'\n');
+            let _ = stream.write_all(&big);
+            let _ = stream.flush();
+        }
+    });
+
+    let mut client = ControlClient::connect(port, "tok").expect("connect");
+    let call_err = client
+        .call("session.info", json!({}))
+        .expect_err("oversized response must fail");
+    assert!(
+        matches!(
+            call_err,
+            crate::ClientError::Io(ref io_err) if io_err.kind() == std::io::ErrorKind::InvalidData
+        ),
+        "expected Io(InvalidData), got {call_err:?}"
+    );
+
+    let _ = handle.join();
+}

@@ -134,3 +134,79 @@ fn media_symlink_that_leaves_the_media_folder_is_not_served() {
         MediaFetch::Missing
     ));
 }
+
+#[test]
+fn m53_b44_headless_undo_after_save_as_preserves_deleted_media() {
+    use coursecraft_render::MediaFetch;
+
+    let dir = scratch("b44-undo-save-as");
+    let dir_a = dir.join("a");
+    let dir_b = dir.join("b");
+    std::fs::create_dir_all(dir_a.join("media")).expect("dir_a/media");
+    std::fs::create_dir_all(&dir_b).expect("dir_b");
+
+    std::fs::write(dir_a.join("course.json"), IMAGE_COURSE).expect("write course.json");
+    let png_bytes = b"\x89PNG\r\n\x1a\npic-bytes".to_vec();
+    std::fs::write(dir_a.join("media/pic.png"), &png_bytes).expect("write pic.png");
+
+    let mut host = HeadlessHost::open_path(&dir_a.join("course.json")).expect("open");
+
+    // Delete the image object, Save As to dir_b, then Undo.
+    host.run(
+        "object.delete",
+        &serde_json::json!({ "slide": "s1", "object": "img1" }),
+    )
+    .expect("delete img1");
+    host.save(Some(&dir_b.join("other.json"))).expect("save as");
+    host.undo().expect("undo delete");
+
+    match host.media().get("pic.png") {
+        MediaFetch::Ready(bytes) => assert_eq!(bytes.as_ref(), png_bytes.as_slice()),
+        other => panic!("expected Ready media bytes after undo, got {other:?}"),
+    }
+
+    // Saving in-place to dir_b should also write pic.png into dir_b/media/.
+    host.save(None).expect("save in dir_b");
+    assert_eq!(
+        std::fs::read(dir_b.join("media/pic.png")).expect("read dir_b/media/pic.png"),
+        png_bytes
+    );
+}
+
+#[test]
+fn m53_b44_ccraft_ignores_sibling_media_folder() {
+    use coursecraft_render::MediaFetch;
+
+    let dir = scratch("b44-ccraft-decoy");
+    std::fs::create_dir_all(dir.join("media/web/site")).expect("decoy media");
+    std::fs::write(dir.join("media/pic.png"), b"decoy-png").expect("decoy pic");
+    std::fs::write(dir.join("media/web/site/index.html"), b"decoy-html").expect("decoy html");
+
+    let img_course = Course::from_json(IMAGE_COURSE).expect("image course");
+    let ccraft_path = dir.join("empty-img.ccraft");
+    let bytes = coursecraft_format::save_project::<Vec<u8>>(&img_course, &[]).expect("save ccraft");
+    std::fs::write(&ccraft_path, bytes).expect("write ccraft");
+
+    let host = HeadlessHost::open_path(&ccraft_path).expect("open ccraft");
+    assert!(
+        matches!(host.media().get("pic.png"), MediaFetch::Missing),
+        ".ccraft must not read decoy sibling media/pic.png"
+    );
+
+    let web_course = Course::from_json(WEB_COURSE).expect("web course");
+    let web_ccraft = dir.join("empty-web.ccraft");
+    let web_bytes =
+        coursecraft_format::save_project::<Vec<u8>>(&web_course, &[]).expect("save web ccraft");
+    std::fs::write(&web_ccraft, web_bytes).expect("write web ccraft");
+
+    let mut web_host = HeadlessHost::open_path(&web_ccraft).expect("open web ccraft");
+    web_host.save(None).expect("save web ccraft");
+    let reopened =
+        coursecraft_format::open_project_from(std::fs::File::open(&web_ccraft).expect("open"))
+            .expect("reopen web ccraft");
+    assert!(
+        reopened.media.is_empty(),
+        ".ccraft save must not pull decoy sibling media/web/site: {:?}",
+        reopened.media
+    );
+}

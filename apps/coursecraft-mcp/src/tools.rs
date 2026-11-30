@@ -270,10 +270,11 @@ pub fn call_tool(
         }
 
         "course_inspect" => {
-            let pointer = args.get("pointer").and_then(Json::as_str);
             let mut params = serde_json::Map::new();
-            if let Some(p) = pointer {
-                params.insert("pointer".to_string(), Json::String(p.to_string()));
+            if let Some(pointer) = args.get("pointer")
+                && !pointer.is_null()
+            {
+                params.insert("pointer".to_string(), pointer.clone());
             }
             backend
                 .call("course.get", Json::Object(params))
@@ -307,8 +308,10 @@ pub fn call_tool(
                 .ok_or_else(|| "missing argument 'inputs'".to_string())?;
             let mut params = serde_json::Map::new();
             params.insert("inputs".to_string(), inputs.clone());
-            if let Some(ss) = args.get("start_slide").and_then(Json::as_str) {
-                params.insert("start_slide".to_string(), Json::String(ss.to_string()));
+            if let Some(ss) = args.get("start_slide")
+                && !ss.is_null()
+            {
+                params.insert("start_slide".to_string(), ss.clone());
             }
             backend
                 .call("preview.run_inputs", Json::Object(params))
@@ -321,8 +324,10 @@ pub fn call_tool(
 
         "selection_set" => {
             let mut params = serde_json::Map::new();
-            if let Some(slide) = args.get("slide").and_then(Json::as_str) {
-                params.insert("slide".to_string(), Json::String(slide.to_string()));
+            if let Some(slide) = args.get("slide")
+                && !slide.is_null()
+            {
+                params.insert("slide".to_string(), slide.clone());
             }
             if let Some(layer) = args.get("layer") {
                 params.insert("layer".to_string(), layer.clone());
@@ -349,8 +354,10 @@ pub fn call_tool(
 
         "file_save" => {
             let mut params = serde_json::Map::new();
-            if let Some(path) = args.get("path").and_then(Json::as_str) {
-                params.insert("path".to_string(), Json::String(path.to_string()));
+            if let Some(path) = args.get("path")
+                && !path.is_null()
+            {
+                params.insert("path".to_string(), path.clone());
             }
             backend
                 .call("file.save", Json::Object(params))
@@ -362,34 +369,52 @@ pub fn call_tool(
                 .get("path")
                 .and_then(Json::as_str)
                 .ok_or_else(|| "missing argument 'path'".to_string())?;
-            let force = args.get("force").and_then(Json::as_bool).unwrap_or(false);
+            let mut params = serde_json::Map::new();
+            params.insert("path".to_string(), Json::String(path.to_string()));
+            if let Some(force) = args.get("force")
+                && !force.is_null()
+            {
+                params.insert("force".to_string(), force.clone());
+            }
             backend
-                .call(
-                    "file.open",
-                    serde_json::json!({ "path": path, "force": force }),
-                )
+                .call("file.open", Json::Object(params))
                 .map(as_text_content)
         }
 
         "render_preview" => {
             let mut params = serde_json::Map::new();
-            if let Some(slide) = args.get("slide").and_then(Json::as_str) {
-                params.insert("slide".to_string(), Json::String(slide.to_string()));
+            if let Some(slide) = args.get("slide")
+                && !slide.is_null()
+            {
+                params.insert("slide".to_string(), slide.clone());
             }
-            let width = args.get("width").and_then(Json::as_u64).unwrap_or(960);
-            params.insert("width".to_string(), Json::Number(width.into()));
+            let width = if let Some(w) = args.get("width")
+                && !w.is_null()
+            {
+                params.insert("width".to_string(), w.clone());
+                w.as_u64().unwrap_or(960)
+            } else {
+                params.insert("width".to_string(), Json::Number(960.into()));
+                960
+            };
 
-            let mode_str = args
-                .get("mode")
-                .and_then(Json::as_str)
-                .unwrap_or("authoring");
-            params.insert("mode".to_string(), Json::String(mode_str.to_string()));
+            let mode_str = if let Some(m) = args.get("mode")
+                && !m.is_null()
+            {
+                params.insert("mode".to_string(), m.clone());
+                m.as_str().unwrap_or("authoring")
+            } else {
+                params.insert("mode".to_string(), Json::String("authoring".to_string()));
+                "authoring"
+            };
 
             if let Some(layers) = args.get("layers") {
                 params.insert("layers".to_string(), layers.clone());
             }
-            if let Some(at_ms) = args.get("at_ms").and_then(Json::as_u64) {
-                params.insert("at_ms".to_string(), Json::Number(at_ms.into()));
+            if let Some(at_ms) = args.get("at_ms")
+                && !at_ms.is_null()
+            {
+                params.insert("at_ms".to_string(), at_ms.clone());
             }
 
             let res = backend.call("render.slide", Json::Object(params))?;

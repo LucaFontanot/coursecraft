@@ -15,8 +15,11 @@ use crate::host::ControlHost;
 
 const MAX_CONNECTIONS: usize = 8;
 const MAX_LINE_BYTES: usize = 16 * 1024 * 1024; // 16 MiB
+const PRE_AUTH_READ_TIMEOUT: Duration = Duration::from_secs(5);
 const READ_TIMEOUT: Duration = Duration::from_secs(600); // 10 min
 const WRITE_TIMEOUT: Duration = Duration::from_secs(60);
+
+static DISCOVERY_TMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 /// Server errors.
 #[derive(Debug, thiserror::Error)]
@@ -190,7 +193,7 @@ fn handle_connection(
     request_tx: Sender<ServerRequest>,
     waker: Option<Waker>,
 ) {
-    let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
+    let _ = stream.set_read_timeout(Some(PRE_AUTH_READ_TIMEOUT));
     let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
     let _ = stream.set_nodelay(true);
 
@@ -200,6 +203,7 @@ fn handle_connection(
     };
     let mut reader = std::io::BufReader::new(reader_stream);
     let mut line_buf = String::new();
+    let mut authenticated = false;
 
     loop {
         match read_line_capped(&mut reader, &mut line_buf) {
@@ -240,6 +244,17 @@ fn handle_connection(
 
                 match reply_rx.recv() {
                     Ok(reply) => {
+                        if !authenticated {
+                            let is_unauthorized = reply
+                                .get("error")
+                                .and_then(|e| e.get("code"))
+                                .and_then(Json::as_i64)
+                                == Some(i64::from(crate::dispatch::CODE_UNAUTHORIZED));
+                            if !is_unauthorized {
+                                authenticated = true;
+                                let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
+                            }
+                        }
                         let mut out = match serde_json::to_string(&reply) {
                             Ok(s) => s,
                             Err(_) => break,
@@ -253,27 +268,41 @@ fn handle_connection(
                 }
             }
             Ok(None) => break, // Clean EOF
-            Err(_) => {
-                // Oversized line or I/O error: close connection
-                let err_resp = serde_json::json!({
-                    "jsonrpc": "2.0",
-                    "id": Json::Null,
-                    "error": {
-                        "code": crate::dispatch::CODE_PARSE_ERROR,
-                        "message": "line exceeded 16 MiB limit"
-                    }
-                });
-                let mut out = serde_json::to_string(&err_resp).unwrap_or_default();
-                out.push('\n');
-                let _ = stream.write_all(out.as_bytes());
-                let _ = stream.flush();
+            Err(e) => {
+                // Only report the 16 MiB error when the line actually exceeded the cap;
+                // read timeouts and other I/O errors close cleanly.
+                let is_oversized =
+                    e.kind() == std::io::ErrorKind::InvalidData && e.to_string().contains("16 MiB");
+                if is_oversized {
+                    let err_resp = serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": Json::Null,
+                        "error": {
+                            "code": crate::dispatch::CODE_PARSE_ERROR,
+                            "message": "line exceeded 16 MiB limit"
+                        }
+                    });
+                    let mut out = serde_json::to_string(&err_resp).unwrap_or_default();
+                    out.push('\n');
+                    let _ = stream.write_all(out.as_bytes());
+                    let _ = stream.flush();
+                }
                 break;
             }
         }
     }
 }
 
-fn read_line_capped<R: BufRead>(reader: &mut R, buf: &mut String) -> std::io::Result<Option<()>> {
+/// Read a single `\n`-terminated line into `buf`, capping at 16 MiB.
+///
+/// Returns `Ok(None)` on clean EOF with no buffered bytes.
+///
+/// # Errors
+/// Returns [`std::io::Error`] on I/O failure, invalid UTF-8, or if the line exceeds 16 MiB.
+pub fn read_line_capped<R: BufRead>(
+    reader: &mut R,
+    buf: &mut String,
+) -> std::io::Result<Option<()>> {
     buf.clear();
     let mut raw = Vec::new();
     loop {
@@ -337,9 +366,23 @@ fn write_discovery_file(
     token: &str,
     pid: u32,
 ) -> Result<(), std::io::Error> {
-    std::fs::create_dir_all(config_dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(config_dir)?;
+        std::fs::set_permissions(config_dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::create_dir_all(config_dir)?;
+    }
+
+    let counter = DISCOVERY_TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let target = config_dir.join("control.json");
-    let tmp = config_dir.join(format!("control.json.tmp-{pid}"));
+    let tmp = config_dir.join(format!("control.json.tmp-{pid}-{counter}"));
 
     let data = serde_json::json!({
         "port": port,
@@ -350,16 +393,23 @@ fn write_discovery_file(
     let text = serde_json::to_string_pretty(&data)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
 
-    std::fs::write(&tmp, text.as_bytes())?;
+    let res = (|| -> Result<(), std::io::Error> {
+        let mut opts = std::fs::OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut file = opts.open(&tmp)?;
+        file.write_all(text.as_bytes())?;
+        file.flush()?;
+        file.sync_all()?;
+        drop(file);
+        std::fs::rename(&tmp, &target)?;
+        Ok(())
+    })();
 
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let perms = std::fs::Permissions::from_mode(0o600);
-        let _ = std::fs::set_permissions(&tmp, perms);
-    }
-
-    let res = std::fs::rename(&tmp, &target);
     if res.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
@@ -522,6 +572,62 @@ mod tests {
         let loc = resolve_config_location(Some(&exe), Some(normal.clone()));
         assert_eq!(loc.dir, Some(normal));
         assert_eq!(loc.notice, None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn m53_b43_discovery_file_is_0600_and_pre_auth_idle_times_out() {
+        use std::io::Read;
+
+        let dir = std::env::temp_dir().join(format!(
+            "coursecraft-control-b43-server-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let server = ControlServer::start(Some(&dir)).expect("start server");
+        let control_path = dir.join("control.json");
+        assert!(control_path.is_file());
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let dir_mode = std::fs::metadata(&dir)
+                .expect("dir metadata")
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(dir_mode, 0o700, "config_dir must be 0o700");
+
+            let file_mode = std::fs::metadata(&control_path)
+                .expect("control.json metadata")
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(file_mode, 0o600, "control.json must be 0o600");
+        }
+
+        // Connect and stay idle without authenticating; server should close after PRE_AUTH_READ_TIMEOUT (5s).
+        let mut stream =
+            TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], server.port()))).expect("connect");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .expect("set read timeout");
+
+        let start = std::time::Instant::now();
+        let mut response = String::new();
+        let bytes_read = stream
+            .read_to_string(&mut response)
+            .expect("idle pre-auth connection should close cleanly");
+        let elapsed = start.elapsed();
+
+        assert_eq!(bytes_read, 0, "unexpected error payload: {response:?}");
+        assert!(
+            elapsed < Duration::from_secs(10),
+            "pre-auth idle connection took too long to close: {elapsed:?}"
+        );
+
+        drop(server);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

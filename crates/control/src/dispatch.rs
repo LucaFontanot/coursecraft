@@ -35,6 +35,55 @@ fn error(id: Json, code: i32, message: &str) -> Json {
     })
 }
 
+fn optional_str_param<'a>(
+    p_map: &'a serde_json::Map<String, Json>,
+    key: &str,
+    id: &Json,
+) -> Result<Option<&'a str>, Json> {
+    match p_map.get(key) {
+        None | Some(Json::Null) => Ok(None),
+        Some(Json::String(s)) => Ok(Some(s.as_str())),
+        Some(_) => Err(error(
+            id.clone(),
+            CODE_INVALID_PARAMS,
+            &format!("{key} must be a string"),
+        )),
+    }
+}
+
+fn optional_bool_param(
+    p_map: &serde_json::Map<String, Json>,
+    key: &str,
+    id: &Json,
+) -> Result<Option<bool>, Json> {
+    match p_map.get(key) {
+        None | Some(Json::Null) => Ok(None),
+        Some(Json::Bool(b)) => Ok(Some(*b)),
+        Some(_) => Err(error(
+            id.clone(),
+            CODE_INVALID_PARAMS,
+            &format!("{key} must be a boolean"),
+        )),
+    }
+}
+
+fn optional_nullable_str_param(
+    p_map: &serde_json::Map<String, Json>,
+    key: &str,
+    id: &Json,
+) -> Result<Option<Option<String>>, Json> {
+    match p_map.get(key) {
+        None => Ok(None),
+        Some(Json::Null) => Ok(Some(None)),
+        Some(Json::String(s)) => Ok(Some(Some(s.clone()))),
+        Some(_) => Err(error(
+            id.clone(),
+            CODE_INVALID_PARAMS,
+            &format!("{key} must be a string or null"),
+        )),
+    }
+}
+
 /// Pure method dispatch over a [`ControlHost`].
 ///
 /// Handles JSON-RPC 2.0 framing, token authorization, method execution, and error code translation.
@@ -114,7 +163,10 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
 
         "course.get" => {
             let course = host.course();
-            let pointer = p_map.get("pointer").and_then(Json::as_str);
+            let pointer = match optional_str_param(p_map, "pointer", &id) {
+                Ok(p) => p,
+                Err(e) => return e,
+            };
             if let Some(ptr) = pointer.filter(|p| !p.is_empty()) {
                 let normalized_ptr = if ptr.starts_with('/') {
                     ptr.to_string()
@@ -160,12 +212,18 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
         }
 
         "selection.set" => {
-            let slide = p_map
-                .get("slide")
-                .and_then(Json::as_str)
-                .map(str::to_string);
-            let layer = p_map.get("layer").map(|v| v.as_str().map(str::to_string));
-            let object = p_map.get("object").map(|v| v.as_str().map(str::to_string));
+            let slide = match optional_str_param(p_map, "slide", &id) {
+                Ok(s) => s.map(str::to_string),
+                Err(e) => return e,
+            };
+            let layer = match optional_nullable_str_param(p_map, "layer", &id) {
+                Ok(l) => l,
+                Err(e) => return e,
+            };
+            let object = match optional_nullable_str_param(p_map, "object", &id) {
+                Ok(o) => o,
+                Err(e) => return e,
+            };
 
             match host.set_selection(slide, layer, object) {
                 Ok(sel) => match serde_json::to_value(sel) {
@@ -191,7 +249,10 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
                         return error(id, CODE_INVALID_PARAMS, &format!("invalid inputs: {e}"));
                     }
                 };
-            let start_slide = p_map.get("start_slide").and_then(Json::as_str);
+            let start_slide = match optional_str_param(p_map, "start_slide", &id) {
+                Ok(s) => s,
+                Err(e) => return e,
+            };
 
             match host.preview_inputs(&inputs, start_slide) {
                 Ok(effects) => match serde_json::to_value(effects) {
@@ -203,7 +264,11 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
         }
 
         "file.save" => {
-            let path_opt = p_map.get("path").and_then(Json::as_str).map(Path::new);
+            let path_str = match optional_str_param(p_map, "path", &id) {
+                Ok(p) => p,
+                Err(e) => return e,
+            };
+            let path_opt = path_str.map(Path::new);
             match host.save(path_opt) {
                 Ok(saved_path) => success(
                     id,
@@ -223,7 +288,10 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
             let Some(path_str) = p_map.get("path").and_then(Json::as_str) else {
                 return error(id, CODE_INVALID_PARAMS, "missing file path");
             };
-            let force = p_map.get("force").and_then(Json::as_bool).unwrap_or(false);
+            let force = match optional_bool_param(p_map, "force", &id) {
+                Ok(f) => f.unwrap_or(false),
+                Err(e) => return e,
+            };
 
             match host.open(Path::new(path_str), force) {
                 Ok(title) => success(id, serde_json::json!({ "title": title })),
@@ -310,11 +378,11 @@ fn handle_render_slide(
     p_map: &serde_json::Map<String, Json>,
     id: &Json,
 ) -> Json {
-    let slide_id = p_map
-        .get("slide")
-        .and_then(Json::as_str)
-        .map(str::to_string)
-        .unwrap_or_else(|| host.selection().slide);
+    let slide_id = match optional_str_param(p_map, "slide", id) {
+        Ok(Some(s)) => s.to_string(),
+        Ok(None) => host.selection().slide,
+        Err(e) => return e,
+    };
 
     if slide_id.is_empty() {
         return error(id.clone(), CODE_INVALID_PARAMS, "missing or empty slide id");
@@ -326,32 +394,30 @@ fn handle_render_slide(
         .map(|s| s.title.clone())
         .unwrap_or_default();
 
-    let width = if let Some(w_val) = p_map.get("width") {
-        let Some(w) = w_val.as_u64() else {
-            return error(id.clone(), CODE_INVALID_PARAMS, "width must be an integer");
-        };
-        if w > 4096 {
-            return error(id.clone(), CODE_INVALID_PARAMS, "width cannot exceed 4096");
+    let width = match p_map.get("width") {
+        None | Some(Json::Null) => coursecraft_render::DEFAULT_RENDER_WIDTH,
+        Some(w_val) => {
+            let Some(w) = w_val.as_u64() else {
+                return error(id.clone(), CODE_INVALID_PARAMS, "width must be an integer");
+            };
+            if w > 4096 {
+                return error(id.clone(), CODE_INVALID_PARAMS, "width cannot exceed 4096");
+            }
+            w as u32
         }
-        w as u32
-    } else {
-        coursecraft_render::DEFAULT_RENDER_WIDTH
     };
 
-    let mode = if let Some(m_val) = p_map.get("mode").and_then(Json::as_str) {
-        match m_val {
-            "authoring" => coursecraft_render::RenderMode::Authoring,
-            "player" => coursecraft_render::RenderMode::Player,
-            other => {
-                return error(
-                    id.clone(),
-                    CODE_INVALID_PARAMS,
-                    &format!("unknown mode '{other}'; expected 'authoring' or 'player'"),
-                );
-            }
+    let mode = match optional_str_param(p_map, "mode", id) {
+        Ok(Some("authoring")) | Ok(None) => coursecraft_render::RenderMode::Authoring,
+        Ok(Some("player")) => coursecraft_render::RenderMode::Player,
+        Ok(Some(other)) => {
+            return error(
+                id.clone(),
+                CODE_INVALID_PARAMS,
+                &format!("unknown mode '{other}'; expected 'authoring' or 'player'"),
+            );
         }
-    } else {
-        coursecraft_render::RenderMode::Authoring
+        Err(e) => return e,
     };
 
     let mut layers = Vec::new();
@@ -363,10 +429,19 @@ fn handle_render_slide(
         }
     }
 
-    let at_ms = p_map
-        .get("at_ms")
-        .and_then(Json::as_u64)
-        .map(|ms| ms as u32);
+    let at_ms = match p_map.get("at_ms") {
+        None | Some(Json::Null) => None,
+        Some(v) => {
+            let Some(ms) = v.as_u64().and_then(|n| u32::try_from(n).ok()) else {
+                return error(
+                    id.clone(),
+                    CODE_INVALID_PARAMS,
+                    "at_ms must be a non-negative 32-bit integer",
+                );
+            };
+            Some(ms)
+        }
+    };
 
     let path_opt = p_map.get("path").and_then(Json::as_str);
 

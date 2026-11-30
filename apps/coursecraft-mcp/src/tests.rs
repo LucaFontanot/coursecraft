@@ -711,3 +711,128 @@ fn m52_b18_request_missing_or_non_string_method_returns_invalid_request() {
     assert_eq!(responses[2]["id"], Json::Null);
     assert_eq!(responses[2]["error"]["code"], -32600);
 }
+
+#[test]
+fn m53_b43_mcp_file_save_and_tools_reject_mistyped_params_without_overwriting() {
+    let dir = std::env::temp_dir().join(format!("coursecraft-mcp-b43-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    let course_path = dir.join("course.json");
+
+    let initial_course = Session::blank("Initial Title").course;
+    std::fs::write(
+        &course_path,
+        format!("{}\n", initial_course.to_json().expect("serialize")),
+    )
+    .expect("write initial course");
+
+    let mut host = HeadlessHost::open_path(&course_path).expect("open_path");
+
+    // Direct dispatch check: mistyped path returns -32602.
+    let dispatch_resp = coursecraft_control::dispatch(
+        &mut host,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "file.save",
+            "params": { "path": 123 }
+        }),
+        "",
+    );
+    assert_eq!(dispatch_resp["error"]["code"], -32602);
+
+    // Modify title in memory, then call MCP tools with mistyped args.
+    let messages = vec![
+        json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "command_run",
+                "arguments": { "id": "course.set_title", "params": { "title": "Modified Title" } }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "file_save",
+                "arguments": { "path": 123 }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "file_open",
+                "arguments": { "path": course_path.to_string_lossy(), "force": "yes" }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "course_inspect",
+                "arguments": { "pointer": 123 }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "render_preview",
+                "arguments": { "slide": 123 }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "render_preview",
+                "arguments": { "mode": 123 }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/call",
+            "params": {
+                "name": "render_preview",
+                "arguments": { "width": "wide" }
+            }
+        }),
+        json!({
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "tools/call",
+            "params": {
+                "name": "render_preview",
+                "arguments": { "at_ms": "now" }
+            }
+        }),
+    ];
+
+    let responses = run_mcp_exchange(&messages, &mut host);
+    assert_eq!(responses.len(), 8);
+    assert_ne!(responses[0]["result"]["isError"], true);
+    for (idx, resp) in responses.iter().enumerate().skip(1) {
+        assert_eq!(
+            resp["result"]["isError"],
+            true,
+            "tool call {} should have failed with isError: {resp:?}",
+            idx + 1
+        );
+    }
+
+    // Verify course.json on disk was NOT overwritten by file_save({"path": 123}).
+    let on_disk_text = std::fs::read_to_string(&course_path).expect("read course.json");
+    let on_disk_course = Course::from_json(&on_disk_text).expect("parse course.json");
+    assert_eq!(on_disk_course.title, "Initial Title");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

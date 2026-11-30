@@ -1,6 +1,6 @@
 //! Control channel client for connecting to a running CourseCraft editor.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::Path;
 use std::time::Duration;
@@ -71,10 +71,16 @@ impl ControlClient {
             ClientError::Discovery(format!("invalid JSON in {}: {e}", control_path.display()))
         })?;
 
-        let port =
-            val.get("port").and_then(Json::as_u64).ok_or_else(|| {
-                ClientError::Discovery("missing 'port' field in control.json".into())
-            })? as u16;
+        let raw_port = val
+            .get("port")
+            .and_then(Json::as_u64)
+            .ok_or_else(|| ClientError::Discovery("missing 'port' field in control.json".into()))?;
+        let port = u16::try_from(raw_port)
+            .ok()
+            .filter(|&p| p != 0)
+            .ok_or_else(|| {
+                ClientError::Discovery(format!("invalid 'port' field in control.json: {raw_port}"))
+            })?;
         let token = val.get("token").and_then(Json::as_str).ok_or_else(|| {
             ClientError::Discovery("missing 'token' field in control.json".into())
         })?;
@@ -115,8 +121,7 @@ impl ControlClient {
         self.stream.flush()?;
 
         let mut resp_line = String::new();
-        self.reader.read_line(&mut resp_line)?;
-        if resp_line.is_empty() {
+        if crate::server::read_line_capped(&mut self.reader, &mut resp_line)?.is_none() {
             return Err(ClientError::Disconnected);
         }
 
