@@ -3662,6 +3662,82 @@ fn replace_course_resets_selection() {
 }
 
 #[test]
+fn m54_i01_replace_course_clears_versions_video_durations_and_font_facts() {
+    let course1 = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course1);
+
+    // Populate per-project fields that must be cleared on replace_course.
+    harness.editor.ui.versions.open = true;
+    harness.editor.ui.versions.has_file = true;
+    harness.editor.ui.versions.folder_project = true;
+    harness
+        .editor
+        .ui
+        .versions
+        .rows
+        .push(crate::version_history::VersionRow {
+            id: "v1".into(),
+            when: "2026-11-11 15:30:45 UTC".into(),
+            size: "1.2 MB".into(),
+            slides: Some(3),
+        });
+    harness
+        .editor
+        .video_durations
+        .lock()
+        .expect("video_durations lock")
+        .insert("clip.mp4".into(), Some(12_000));
+    harness
+        .editor
+        .ui
+        .font_facts
+        .insert("font.ttf".into(), (true, Some("OFL".into())));
+    harness.editor.ui.pending_remove_font = Some(("CustomFont".into(), crate::FontStyle::Regular));
+    harness.editor.ui.pptx_import_report = Some("Imported 3 slides".into());
+    harness
+        .editor
+        .ui
+        .spell_ignored
+        .push("coursecraftword".into());
+    harness.editor.ui.web_url = "https://example.com".into();
+
+    // Populate session preferences that must survive replace_course.
+    let saved_hover = !harness.editor.ui.prefs.preview_choices_on_hover;
+    harness.editor.ui.prefs.preview_choices_on_hover = saved_hover;
+    harness.editor.ui.spell_words.push("customterm".into());
+
+    let course2 = Session::blank("Blank Course").course;
+    harness.editor.replace_course(course2);
+
+    assert!(!harness.editor.ui.versions.open);
+    assert!(!harness.editor.ui.versions.has_file);
+    assert!(!harness.editor.ui.versions.folder_project);
+    assert!(harness.editor.ui.versions.rows.is_empty());
+    assert!(
+        harness
+            .editor
+            .video_durations
+            .lock()
+            .expect("video_durations lock")
+            .is_empty()
+    );
+    assert!(harness.editor.ui.font_facts.is_empty());
+    assert!(harness.editor.ui.pending_remove_font.is_none());
+    assert!(harness.editor.ui.pptx_import_report.is_none());
+    assert!(harness.editor.ui.spell_ignored.is_empty());
+    assert!(harness.editor.ui.web_url.is_empty());
+
+    assert_eq!(
+        harness.editor.ui.prefs.preview_choices_on_hover,
+        saved_hover
+    );
+    assert_eq!(
+        harness.editor.ui.spell_words,
+        vec!["customterm".to_string()]
+    );
+}
+
+#[test]
 fn file_ops_disabled_on_web_flag() {
     let course = Course::from_json(COURSE_JSON).expect("valid course");
     let mut harness = TestHarness::new(course);

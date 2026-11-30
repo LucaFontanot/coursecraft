@@ -2279,9 +2279,16 @@ impl Editor {
         self.selection = Selection::new(first_slide);
         self.selection.repair(&self.session.course);
 
+        self.ui.slides_scroll_y = 0.0;
         self.ui.slides_scrolled_to = None;
         self.ui.last_known_slides = selection::slide_layout(&self.session.course);
         self.ui.pending_undo_redo = false;
+        self.ui.nudge_burst = None;
+        self.ui.slides_cursor = None;
+        self.ui.slides_scroll_stalled = 0;
+        self.ui.slides_scroll_gap = 0.0;
+        self.ui.zoom_drawn = None;
+        self.ui.save_after_commit = false;
         self.ui.slide_drag = None;
         self.ui.timeline.active_row_drag = None;
         self.ui.timeline.slide_cue_drag = None;
@@ -2290,15 +2297,24 @@ impl Editor {
         self.ui.timeline.pending_delete_cue = None;
         self.audio_waveforms.clear();
         self.audio_durations.clear();
+        match self.video_durations.lock() {
+            Ok(mut map) => map.clear(),
+            Err(poisoned) => poisoned.into_inner().clear(),
+        }
         self.ui.last_seen_revision = u64::MAX;
         self.ui.last_error = None;
         self.ui.error_history.clear();
+        self.ui.show_error_history_window = false;
+        self.ui.pptx_import_report = None;
+        self.ui.show_export_translation = false;
+        self.ui.translation_report = None;
         self.ui.placement_tool = None;
         self.ui.copied_triggers.clear();
         self.ui.rulers.drag = None;
         self.ui.placement_drag = None;
         self.ui.shape_gallery_query.clear();
         self.ui.shape_gallery_rects.clear();
+        self.ui.shape_gallery_draw_rects.clear();
         self.ui.shape_gallery_search_rect = None;
         self.ui.show_shape_gallery_window = false;
         self.ui.shape_gallery_category = None;
@@ -2306,9 +2322,14 @@ impl Editor {
         self.ui.interaction_gallery_rects.clear();
         self.ui.show_web_window = false;
         self.ui.insert_text.reset();
+        self.ui.web_url.clear();
         self.ui.web_error = None;
         self.ui.canvas_drag = None;
         self.ui.inline_edit = None;
+        self.ui.inline_edit_selection = None;
+        self.ui.inline_edit_yielded_to_panel = false;
+        self.ui.inline_edit_measured_size = None;
+        self.ui.inline_edit_live_rect = None;
         self.ui.crop_edit = None;
         self.ui.crop_drag = None;
         self.ui.scene_rename = None;
@@ -2319,6 +2340,11 @@ impl Editor {
         self.ui.properties_lists = PropertiesListCache::default();
         self.ui.media_refs_cache = MediaRefsCache::default();
         self.ui.spell_check = spell_check::SpellingState::default();
+        self.ui.spell_ignored.clear();
+        self.ui.spell_ignored_at.clear();
+        self.ui.spell_inline_debug.clear();
+        self.ui.spell_inline_rects.clear();
+        self.ui.spell_menu_pos = None;
         self.ui.slide_size_dialog = slide_size_dialog::SlideSizeState::default();
         self.ui.format_painter = None;
         self.ui.show_fonts_window = false;
@@ -2349,6 +2375,7 @@ impl Editor {
         self.ui.trigger_form = None;
         self.ui.show_course_settings_window = false;
         self.ui.show_theme_window = false;
+        self.ui.open_text_styles_window = false;
         self.ui.show_outline_dialog = false;
         self.ui.outline_text.clear();
         self.ui.outline_focus = false;
@@ -2378,11 +2405,17 @@ impl Editor {
         self.ui.scroll_to_object = None;
         self.ui.command_search.close();
         self.ui.last_active_area = ActiveArea::Canvas;
+        self.ui.canvas_context_pos = None;
         self.ui.clipboard = None;
         self.ui.clipboard_text = None;
         self.ui.clipboard_paste_count = 0;
+        self.ui.pending_paste_mode = None;
+        self.ui.pending_paste_frame = 0;
         self.ui.pending_copy_text = None;
         self.ui.status_message = None;
+        self.ui.versions = version_history::VersionHistoryState::default();
+        self.ui.font_facts.clear();
+        self.ui.pending_remove_font = None;
         self.ui.snap_guides.clear();
         self.ui.spacing_guides.clear();
         self.ui.group_focus = None;
