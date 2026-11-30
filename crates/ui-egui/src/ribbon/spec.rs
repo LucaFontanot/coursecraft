@@ -247,6 +247,8 @@ pub enum UiAction {
     RecordNarration,
     WebObject,
     Lottie,
+    /// Insert ▸ Icons: open the icon library picker.
+    Icon,
     TextBox,
     /// Insert ▸ Slide Number: the slide number reference (`%Course.SlideNumber%`).
     InsertSlideNumber,
@@ -337,6 +339,8 @@ pub enum Gallery {
     Exit,
     /// Emphasis: a pick adds one (it never shows as selected).
     Emphasis,
+    /// Table Tools › Design › Table Styles: presets in the theme colours.
+    TableStyles,
 }
 
 /// What an effect option acts on.
@@ -372,6 +376,7 @@ pub enum Context {
     Video,
     Audio,
     Table,
+    Icon,
     Question,
 }
 
@@ -386,6 +391,7 @@ impl Context {
             Context::Video => "Video Tools",
             Context::Audio => "Audio Tools",
             Context::Table => "Table Tools",
+            Context::Icon => "Icon Tools",
             Context::Question => "Question Tools",
         }
     }
@@ -413,6 +419,21 @@ pub enum ContextOp {
     ResetPicture,
     ImportCaptions,
     TableHeaderRow,
+    TableBandedRows,
+    /// Shading: the last colour on the selected cell (or the whole table).
+    TableShading,
+    /// Borders: all edges with the pen on the selected cell (or the whole table).
+    TableBorders,
+    /// Cell vertical alignment.
+    TableValign(coursecraft_course::VAlign),
+    /// Cell Margins ▾.
+    TableMargins,
+    /// Height of the selected cell's row, in slide pixels.
+    TableRowHeight,
+    /// Width of the selected cell's column, in slide pixels.
+    TableColumnWidth,
+    TableDistributeRows,
+    TableDistributeColumns,
     TableInsertAbove,
     TableInsertBelow,
     TableInsertLeft,
@@ -420,6 +441,12 @@ pub enum ContextOp {
     TableDeleteRow,
     TableDeleteColumn,
     TableSplit,
+    /// Open the icon picker to swap the selected icon's glyph.
+    IconChange,
+    /// Give the selected icons this library style.
+    IconStyle(coursecraft_course::IconStyle),
+    /// Give the selected icons this background shape, or none.
+    IconBackground(Option<coursecraft_course::IconBackgroundShape>),
     /// Open the Question panel.
     QuestionPanel,
     QuestionShuffle,
@@ -455,6 +482,12 @@ pub enum UiMenu {
     /// Effect Options ▾ of the Transitions, Entrance or Exit gallery, built from the registries
     /// (`gallery::effect_options_menu`).
     EffectOptions(Motion),
+    /// Table Tools › Shading ▾: colours and No Fill.
+    TableShading,
+    /// Table Tools › Borders ▾: which edges, and the pen's weight and colour.
+    TableBorders,
+    /// Table Tools › Cell Margins ▾: margin presets.
+    TableMargins,
 }
 
 /// Why a control whose feature exists is not wired to the ribbon yet (M37 step 2).
@@ -1265,12 +1298,15 @@ const INSERT: &[Group] = &[
                 Small,
                 NotPlanned("a stock asset library"),
             ),
-            item(
-                "insert.icons",
-                "Icons",
-                Icon::Shapes,
-                Small,
-                NotYet("a bundled icon set"),
+            helped(
+                item(
+                    "insert.icons",
+                    "Icons",
+                    Icon::Shapes,
+                    Small,
+                    Ui(UiAction::Icon),
+                ),
+                "Insert a vector icon from the Material Design icon library.",
             ),
             // Kept for possible future use; hidden from the UI by owner decision.
             item(
@@ -2659,6 +2695,123 @@ const BUTTON_FORMAT: &[Group] = &[
     PUBLISH,
 ];
 
+const ICON_FORMAT: &[Group] = &[
+    Group {
+        id: "icon_glyph",
+        label: "Icon",
+        launcher: None,
+        items: &[
+            helped(
+                item(
+                    "icon_fmt.change",
+                    "Change Icon",
+                    Icon::Shapes,
+                    Large,
+                    ctx(ContextOp::IconChange),
+                ),
+                "Pick another icon from the library; size, colours and triggers stay.",
+            ),
+            item(
+                "icon_fmt.filled",
+                "Filled",
+                Icon::Circle,
+                Small,
+                ctx(ContextOp::IconStyle(coursecraft_course::IconStyle::Filled)),
+            ),
+            item(
+                "icon_fmt.outlined",
+                "Outlined",
+                Icon::Circle,
+                Small,
+                ctx(ContextOp::IconStyle(
+                    coursecraft_course::IconStyle::Outlined,
+                )),
+            ),
+            item(
+                "icon_fmt.round",
+                "Round",
+                Icon::Circle,
+                Small,
+                ctx(ContextOp::IconStyle(coursecraft_course::IconStyle::Round)),
+            ),
+            item(
+                "icon_fmt.sharp",
+                "Sharp",
+                Icon::Square,
+                Small,
+                ctx(ContextOp::IconStyle(coursecraft_course::IconStyle::Sharp)),
+            ),
+        ],
+    },
+    Group {
+        id: "icon_styles",
+        label: "Icon Styles",
+        launcher: Some(Ui(UiAction::PanelAt(crate::dock::Panel::Format, None))),
+        items: &[
+            helped(
+                item(
+                    "icon_fmt.colors",
+                    "Icon Colors",
+                    Icon::Palette,
+                    Large,
+                    Ui(UiAction::PanelAt(crate::dock::Panel::Format, None)),
+                ),
+                "Set the icon's fill, outline and background colours in the Format panel.",
+            ),
+            item(
+                "icon_fmt.no_background",
+                "No Background",
+                Icon::X,
+                Small,
+                ctx(ContextOp::IconBackground(None)),
+            ),
+            item(
+                "icon_fmt.circle",
+                "Circle",
+                Icon::Circle,
+                Small,
+                ctx(ContextOp::IconBackground(Some(
+                    coursecraft_course::IconBackgroundShape::Circle,
+                ))),
+            ),
+            item(
+                "icon_fmt.square",
+                "Square",
+                Icon::Square,
+                Small,
+                ctx(ContextOp::IconBackground(Some(
+                    coursecraft_course::IconBackgroundShape::Square,
+                ))),
+            ),
+            item(
+                "icon_fmt.rounded",
+                "Rounded Square",
+                Icon::Rectangle,
+                Small,
+                ctx(ContextOp::IconBackground(Some(
+                    coursecraft_course::IconBackgroundShape::Rounded,
+                ))),
+            ),
+        ],
+    },
+    ARRANGE_AND_ALIGN,
+    Group {
+        id: "icon_size",
+        label: "Size",
+        launcher: Some(Ui(UiAction::PanelAt(
+            crate::dock::Panel::SizePosition,
+            Some(crate::panels::Section::Size),
+        ))),
+        items: &[
+            number("icon_fmt.x", "X", FrameField::X),
+            number("icon_fmt.y", "Y", FrameField::Y),
+            number("icon_fmt.width", "Width", FrameField::Width),
+            number("icon_fmt.height", "Height", FrameField::Height),
+        ],
+    },
+    PUBLISH,
+];
+
 const PICTURE_FORMAT: &[Group] = &[
     Group {
         id: "picture_adjust",
@@ -2956,42 +3109,65 @@ const TABLE_DESIGN: &[Group] = &[
         id: "table_style_options",
         label: "Table Style Options",
         launcher: None,
-        items: &[helped(
-            item(
-                "table_design.header_row",
-                "Header Row",
-                Icon::Rows,
-                Small,
-                ctx(ContextOp::TableHeaderRow),
+        items: &[
+            helped(
+                item(
+                    "table_design.header_row",
+                    "Header Row",
+                    Icon::Rows,
+                    Small,
+                    ctx(ContextOp::TableHeaderRow),
+                ),
+                "Format the first row as a header.",
             ),
-            "Format the first row as a header.",
-        )],
+            helped(
+                item(
+                    "table_design.banded_rows",
+                    "Banded Rows",
+                    Icon::Rows,
+                    Small,
+                    ctx(ContextOp::TableBandedRows),
+                ),
+                "Shade every other body row.",
+            ),
+        ],
     },
     Group {
         id: "table_styles",
         label: "Table Styles",
         launcher: Some(Ui(UiAction::PanelAt(crate::dock::Panel::Format, None))),
         items: &[
-            item(
-                "table_design.styles",
-                "Table Styles",
-                Icon::SquaresFour,
-                LargeSplit,
-                NotYet("table style presets"),
+            helped(
+                item(
+                    "table_design.styles",
+                    "Table Styles",
+                    Icon::SquaresFour,
+                    Kind::Gallery { tiles: 5 },
+                    Ui(UiAction::Gallery(Gallery::TableStyles)),
+                ),
+                "A built-in look for the whole table. It replaces the cells' own fills and borders.",
             ),
-            item(
-                "table_design.shading",
-                "Shading",
-                Icon::PaintBrush,
-                SmallSplit,
-                NotYet(WIRING_FORMAT),
+            helped(
+                split(
+                    "table_design.shading",
+                    "Shading",
+                    Icon::PaintBrush,
+                    SmallSplit,
+                    ctx(ContextOp::TableShading),
+                    Menu::Ui(UiMenu::TableShading),
+                ),
+                "Fill the selected cell, or every cell when none is selected.",
             ),
-            item(
-                "table_design.borders",
-                "Borders",
-                Icon::Square,
-                SmallSplit,
-                NotYet(WIRING_FORMAT),
+            helped(
+                split(
+                    "table_design.borders",
+                    "Borders",
+                    Icon::Square,
+                    SmallSplit,
+                    ctx(ContextOp::TableBorders),
+                    Menu::Ui(UiMenu::TableBorders),
+                ),
+                "Draw edges on the selected cell, or on the whole table, with the pen.",
             ),
         ],
     },
@@ -3079,17 +3255,37 @@ const TABLE_LAYOUT: &[Group] = &[
         items: &[
             item(
                 "table_layout.row_height",
-                "Row Height",
+                "Height",
                 Icon::ArrowsDownUp,
-                Small,
-                NotYet(WIRING_FORMAT),
+                Kind::Number { width: 56.0 },
+                ctx(ContextOp::TableRowHeight),
             ),
             item(
                 "table_layout.column_width",
-                "Column Width",
+                "Width",
                 Icon::ArrowsOut,
-                Small,
-                NotYet(WIRING_FORMAT),
+                Kind::Number { width: 56.0 },
+                ctx(ContextOp::TableColumnWidth),
+            ),
+            helped(
+                item(
+                    "table_layout.distribute_rows",
+                    "Distribute Rows",
+                    Icon::ArrowsDownUp,
+                    Small,
+                    ctx(ContextOp::TableDistributeRows),
+                ),
+                "Give every row the same height.",
+            ),
+            helped(
+                item(
+                    "table_layout.distribute_columns",
+                    "Distribute Columns",
+                    Icon::ArrowsOut,
+                    Small,
+                    ctx(ContextOp::TableDistributeColumns),
+                ),
+                "Give every column the same width.",
             ),
         ],
     },
@@ -3097,13 +3293,40 @@ const TABLE_LAYOUT: &[Group] = &[
         id: "table_alignment",
         label: "Alignment",
         launcher: None,
-        items: &[item(
-            "table_layout.align",
-            "Cell Alignment",
-            Icon::TextAlignCenter,
-            SmallSplit,
-            NotYet(WIRING_FORMAT),
-        )],
+        items: &[
+            item(
+                "table_layout.align_top",
+                "Align Top",
+                Icon::ArrowUp,
+                Toggle,
+                ctx(ContextOp::TableValign(coursecraft_course::VAlign::Top)),
+            ),
+            item(
+                "table_layout.align_middle",
+                "Center Vertically",
+                Icon::ArrowsDownUp,
+                Toggle,
+                ctx(ContextOp::TableValign(coursecraft_course::VAlign::Middle)),
+            ),
+            item(
+                "table_layout.align_bottom",
+                "Align Bottom",
+                Icon::ArrowDown,
+                Toggle,
+                ctx(ContextOp::TableValign(coursecraft_course::VAlign::Bottom)),
+            ),
+            helped(
+                split(
+                    "table_layout.margins",
+                    "Cell Margins",
+                    Icon::FrameCorners,
+                    SmallSplit,
+                    ctx(ContextOp::TableMargins),
+                    Menu::Ui(UiMenu::TableMargins),
+                ),
+                "Space between the cell edges and the text.",
+            ),
+        ],
     },
     PUBLISH,
 ];
@@ -3384,6 +3607,7 @@ pub const CONTEXT_TABS: &[ContextTab] = &[
     context_tab(Context::Audio, "audio_options", "Options", AUDIO_OPTIONS),
     context_tab(Context::Table, "table_design", "Design", TABLE_DESIGN),
     context_tab(Context::Table, "table_layout", "Layout", TABLE_LAYOUT),
+    context_tab(Context::Icon, "icon_format", "Format", ICON_FORMAT),
     context_tab(
         Context::Question,
         "question_design",

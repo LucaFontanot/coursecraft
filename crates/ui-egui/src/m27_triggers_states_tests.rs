@@ -657,7 +657,7 @@ fn d1_4_bug_d1_move_up_down_with_filter_and_selected_object_sort() {
             CourseEvent::HoverEnd {
                 object: "shape-1".to_owned(),
             },
-            Action::PauseTimeline,
+            Action::PauseTimeline { timeline: None },
         ),
         make_trig(
             CourseEvent::HoverStart {
@@ -694,7 +694,7 @@ fn d1_4_bug_d1_move_up_down_with_filter_and_selected_object_sort() {
             target: SlideTarget::Next
         }
     ));
-    assert!(matches!(trigs[4].action, Action::PauseTimeline));
+    assert!(matches!(trigs[4].action, Action::PauseTimeline { .. }));
 
     // Move Down on B1 (now at idx 2) should swap it back with B0 (idx 3)
     let down_pos = harness
@@ -711,7 +711,7 @@ fn d1_4_bug_d1_move_up_down_with_filter_and_selected_object_sort() {
         }
     ));
     assert!(matches!(trigs[3].action, Action::ExitCourse));
-    assert!(matches!(trigs[4].action, Action::PauseTimeline));
+    assert!(matches!(trigs[4].action, Action::PauseTimeline { .. }));
 
     // Undo restores original order
     undo_key(&mut harness);
@@ -738,7 +738,7 @@ fn d1_5_double_click_another_row_while_editor_already_open() {
         ),
         make_trig(
             CourseEvent::TimelineStarts { layer: None },
-            Action::PauseTimeline,
+            Action::PauseTimeline { timeline: None },
         ),
     ];
 
@@ -762,7 +762,7 @@ fn d1_5_double_click_another_row_while_editor_already_open() {
 
     let trigs = &harness.editor.session.course.slide("s1").unwrap().triggers;
     assert!(matches!(trigs[0].action, Action::ExitCourse));
-    assert!(matches!(trigs[1].action, Action::PauseTimeline));
+    assert!(matches!(trigs[1].action, Action::PauseTimeline { .. }));
 }
 
 #[test]

@@ -17,6 +17,7 @@ fn minimal_course(title: &str) -> Course {
             id: "scene1".into(),
             title: "Scene 1".into(),
             slides: vec![Slide {
+                hide_from_menu: false,
                 id: "slide1".into(),
                 title: "Slide 1".into(),
                 duration_ms: 5000,
@@ -57,6 +58,7 @@ fn minimal_course(title: &str) -> Course {
 fn ccraft_round_trip_keeps_fonts_and_their_media() {
     let mut course = minimal_course("Fonts");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: coursecraft_course::FontStyle::Bold,
         src: "fonts/lato-bold.ttf".into(),

@@ -19,6 +19,7 @@
 )]
 
 pub mod animation;
+mod builtins;
 mod draw;
 pub mod effects;
 mod run;
@@ -30,6 +31,7 @@ pub use animation::{
     SlideLook, Tint, TransitionSample, ease, sample_animation, sample_motion_path,
     sample_transition,
 };
+pub use builtins::TimeSpent;
 pub use suspend::{SUSPEND_PREFIX, SuspendError, decode_suspend, encode_suspend};
 pub use trace::{
     BlockReason, MAX_TRACE_ENTRIES_PER_INPUT, SkipReason, Trace, TraceEntry, TraceOutcome,
@@ -979,6 +981,10 @@ pub struct PlayerState {
     /// data.
     #[serde(default, skip_serializing_if = "HostInfo::is_empty")]
     pub host: HostInfo,
+    /// Runtime-only: time spent in the course, per scene and per slide, for the
+    /// `*.TimeSpentMs` built-ins. Never in suspend data.
+    #[serde(default, skip_serializing_if = "TimeSpent::is_empty")]
+    pub time_spent: TimeSpent,
     /// Runtime-only: the course-wide background track. Never in suspend data.
     #[serde(default, skip_serializing_if = "BackgroundState::is_idle")]
     pub background: BackgroundState,
@@ -1019,6 +1025,12 @@ pub(crate) enum SeekTarget {
 pub(crate) struct SlideCache<'c> {
     pub(crate) has_intersection_trigger: bool,
     pub(crate) pointer_trigger_objects: std::collections::HashSet<&'c str>,
+    /// Built-ins a `variable_changes` trigger on this slide listens to, with the
+    /// value last seen (`None` until the first look after entry).
+    pub(crate) builtins: Vec<(coursecraft_course::Builtin, Option<Value>)>,
+    /// The current slide's scene index (course order); drawn bank questions
+    /// belong to the scene they are drawn into.
+    pub(crate) scene: Option<usize>,
 }
 
 /// Precomputed play order for a validated course and draw seed, stored without
@@ -1297,6 +1309,7 @@ impl<'c> Player<'c> {
                 severity: Severity::Error,
                 path: "/slide".into(),
                 message: "saved slide index is outside this course".into(),
+                font: None,
             }]);
         }
         // Hosts rebuild a `Player` from its state every frame, so the learner's pause must
@@ -1681,6 +1694,24 @@ impl<'c> Player<'c> {
         &self.st.sequence
     }
 
+    /// Display order of the current question's choice rows (choice ids).
+    ///
+    /// The authored order, except for a multiple choice, multiple response or
+    /// true/false question with `shuffle` on: then the ids are shuffled once per
+    /// learner session, seeded by the slide id and the session's draw seed, so
+    /// the order holds across attempts, re-entry and resume. Empty when the
+    /// current slide has no question.
+    #[must_use]
+    pub fn choice_order(&self) -> Vec<String> {
+        let Some(slide) = self.current_slide() else {
+            return Vec::new();
+        };
+        let Some(question) = &slide.question else {
+            return Vec::new();
+        };
+        choice_order_for(&slide.id, question, self.st.draw_seed)
+    }
+
     /// Shuffled right-hand pair ids for the current matching question.
     ///
     /// Computed from the slide id and the attempt count. Empty for any other kind.
@@ -1744,11 +1775,20 @@ impl<'c> Player<'c> {
 
     /// The player settings in effect on the current slide: the course settings
     /// with the slide's `show_bar`, `show_nav`, `show_seekbar` and `show_menu`
-    /// overrides applied. Every host and the runtime read this, never
+    /// overrides applied. A question drawn from a bank takes its draw slide's
+    /// overrides first, then its own. Every host and the runtime read this, never
     /// `course.player` directly, for those flags.
     #[must_use]
     pub fn effective_player(&self) -> coursecraft_course::PlayerSettings {
-        self.course.player.for_slide(self.current_slide())
+        let slide = self.current_slide();
+        // A drawn question takes its draw slide's overrides first, then its own.
+        let origin = slide
+            .filter(|s| self.course.bank_slide(&s.id).is_some())
+            .and_then(|s| draw::draw_origin(self.course, self.st.draw_seed, &s.id));
+        match origin {
+            Some(draw) => self.course.player.for_slide(Some(draw)).for_slide(slide),
+            None => self.course.player.for_slide(slide),
+        }
     }
 
     /// Set the playback speed. Snaps to the nearest of 0.5, 0.75, 1, 1.25, 1.5
@@ -1918,7 +1958,7 @@ impl<'c> Player<'c> {
         let mut raw: u64 = 0;
         let mut max: u64 = 0;
         for s in &self.slides {
-            if let Some(q) = &s.question {
+            if let Some(q) = s.question.as_ref().filter(|q| !q.practice) {
                 max += u64::from(q.max_points());
                 raw += self
                     .st
@@ -1933,88 +1973,15 @@ impl<'c> Player<'c> {
     /// Read a variable value, resolving built-in variables or user variables.
     #[must_use]
     pub fn value(&self, name: &str) -> Option<Value> {
-        match name {
-            "Course.SlideNumber" => {
-                let num = if self.st.started {
-                    (self.st.slide.saturating_add(1)) as f64
-                } else {
-                    0.0
-                };
-                Some(Value::Number(num))
-            }
-            "Course.TotalSlides" => Some(Value::Number(self.slides.len() as f64)),
-            "Course.Progress" => {
-                let total = self.slides.len() as u64;
-                let progress = if total == 0 {
-                    0
-                } else {
-                    let visited = self
-                        .slides
-                        .iter()
-                        .filter(|s| self.st.visited.contains(&s.id))
-                        .count() as u64;
-                    visited
-                        .saturating_mul(100)
-                        .checked_div(total)
-                        .unwrap_or(0)
-                        .min(100)
-                };
-                Some(Value::Number(progress as f64))
-            }
-            "Course.ScorePoints" => {
-                let (raw, _) = self.score_points_and_max();
-                Some(Value::Number(raw as f64))
-            }
-            "Course.ScorePercent" => {
-                let (raw, max) = self.score_points_and_max();
-                let percent = if max == 0 {
-                    100
-                } else {
-                    raw.saturating_mul(100)
-                        .checked_div(max)
-                        .unwrap_or(100)
-                        .min(100)
-                };
-                Some(Value::Number(percent as f64))
-            }
-            "Slide.ElapsedMs" => Some(Value::Number(self.st.base.ms as f64)),
-            "Quiz.Passed" => {
-                let passed = match self.course.quiz {
-                    Some(qz) => {
-                        let (raw, max) = self.score_points_and_max();
-                        let percent = if max == 0 {
-                            100
-                        } else {
-                            raw.saturating_mul(100)
-                                .checked_div(max)
-                                .unwrap_or(100)
-                                .min(100)
-                        };
-                        percent >= u64::from(qz.passing_percent)
-                    }
-                    None => false,
-                };
-                Some(Value::Bool(passed))
-            }
-            "Quiz.PassingPercent" => Some(Value::Number(f64::from(
-                self.course.quiz.map_or(0, |q| q.passing_percent),
-            ))),
-            "Quiz.Attempts" => Some(Value::Number(self.st.quiz_attempts as f64)),
-            "Quiz.Reviewing" => Some(Value::Bool(self.st.reviewing_from.is_some())),
-            "Learner.Name" => Some(Value::Text(
-                self.st.host.learner_name.clone().unwrap_or_default(),
-            )),
-            "Course.Title" => Some(Value::Text(self.course.title.clone())),
-            "Course.Date" => Some(Value::Text(self.st.host.date.clone().unwrap_or_default())),
-            _ => {
-                if let Some(id) = coursecraft_course::timer_id_for_remaining_variable(name) {
-                    return self
-                        .timer_remaining_seconds(id)
-                        .map(|s| Value::Number(s as f64));
-                }
-                self.st.variables.get(name).cloned()
-            }
+        if let Some(b) = coursecraft_course::Builtin::from_name(name) {
+            return Some(self.builtin_value(b));
         }
+        if let Some(id) = coursecraft_course::timer_id_for_remaining_variable(name) {
+            return self
+                .timer_remaining_seconds(id)
+                .map(|s| Value::Number(s as f64));
+        }
+        self.st.variables.get(name).cloned()
     }
 
     /// Whole seconds remaining on timer `object`, rounded up. `None` when the
@@ -2346,6 +2313,38 @@ impl<'c> Player<'c> {
             clock_ms,
             duration_ms,
             self.course.slide_size,
+            self.reduced_motion(),
+        )
+    }
+
+    /// Sample the current slide question's entrance on the base timeline, over its
+    /// `frame` (the whole slide when it has none). `None` while the answer rows
+    /// are not on screen: before `timing.start_ms`, after `timing.end_ms`, or while
+    /// a layer hides base objects.
+    #[must_use]
+    pub fn sample_question(&self) -> Option<ObjectSample> {
+        let slide = self.current_slide()?;
+        let question = slide.question.as_ref()?;
+        if self.base_objects_hidden() {
+            return None;
+        }
+        let size = self.course.slide_size;
+        let frame = question.frame.unwrap_or(coursecraft_course::Rect {
+            x: 0.0,
+            y: 0.0,
+            w: size.w as f32,
+            h: size.h as f32,
+        });
+        sample_timed_anim_fields(
+            question.timing,
+            frame,
+            question.entrance.as_ref(),
+            None,
+            &[],
+            self.st.base.ms,
+            slide.duration_ms,
+            size,
+            (0, 1),
             self.reduced_motion(),
         )
     }
@@ -2810,10 +2809,32 @@ fn push_str_capped(out: &mut String, s: &str, max_len: usize) -> bool {
     out.len() < max_len
 }
 
+/// Display order of `question`'s choice rows on slide `slide_id` for a session
+/// with `seed` (see [`Player::choice_order`]).
+#[must_use]
+pub fn choice_order_for(
+    slide_id: &str,
+    question: &coursecraft_course::Question,
+    seed: u32,
+) -> Vec<String> {
+    let ids: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+    let shuffles = matches!(
+        question.kind,
+        QuestionKind::MultipleChoice | QuestionKind::MultipleResponse | QuestionKind::TrueFalse
+    );
+    if question.shuffle && shuffles && ids.len() > 1 {
+        run::shuffled_ids(&ids, run::seed_for(slide_id, seed))
+    } else {
+        ids
+    }
+}
+
 #[cfg(test)]
 mod bughunt_m26_a3_exit_transitions;
 #[cfg(test)]
 mod bughunt_r2_motion;
+#[cfg(test)]
+mod builtin_tests;
 #[cfg(test)]
 mod f23_media_timeline_tests;
 #[cfg(test)]

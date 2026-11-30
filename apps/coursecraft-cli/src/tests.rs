@@ -1457,9 +1457,6 @@ fn export_mp4_parses_its_arguments() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn export_mp4_writes_a_video_and_prints_a_report() {
-    if !cfg!(target_os = "macos") {
-        return;
-    }
     let dir = scratch_dir("test-cli-export-mp4");
     let out = dir.join("hello.mp4");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");

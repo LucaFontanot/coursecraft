@@ -13,19 +13,19 @@
 
 | Area | ✅ | 🟡 | ⛔ | 🚫 / — |
 |---|---|---|---|---|
-| Project and file | 7 | 2 | 1 | 2 |
-| Structure: scenes, slides, masters | 10 | 1 | 6 | 0 |
-| Text | 21 | 3 | 0 | 0 |
+| Project and file | 7 | 3 | 1 | 2 |
+| Structure: scenes, slides, masters | 11 | 1 | 6 | 0 |
+| Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 17 | 4 | 9 | 0 |
 | Media | 10 | 3 | 5 | 1 |
-| Interactivity | 12 | 3 | 2 | 0 |
+| Interactivity | 13 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 19 | 1 | 5 | 0 |
-| Questions and quizzes | 8 | 4 | 3 | 0 |
-| Player, preview, publish | 15 | 4 | 6 | 2 |
+| Questions and quizzes | 10 | 3 | 3 | 0 |
+| Player, preview, publish | 18 | 4 | 6 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
-| Assets and services | 0 | 0 | 1 | 7 |
-| **Total** | **136** | **35** | **46** | **12** |
+| Assets and services | 1 | 0 | 0 | 7 |
+| **Total** | **145** | **35** | **45** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -37,6 +37,7 @@ Counted from the tables below; recount when a row changes.
 | Recent projects | File › Open Recent (names) | 🟡 thumbnails missing | M38 |
 | Start screen / File page with start actions and Recent | File page from the File tab and on launch (`file_page.rs`, its Start section is the welcome screen), Recent with first-slide thumbnails; news to come | 🟡 news | M38 |
 | Import PowerPoint | File › Import | ✅ | — |
+| Open a Storyline project (`.story`) | File › Open (and drag and drop) imports it as a new unsaved project; `coursecraft-cli import-story` | 🟡 no curved paths, freeform questions or banks yet; see `docs/formats/story/knowledge-roadmap.md` | — |
 | Import questions (CSV / spreadsheet) | File › Import | ✅ | — |
 | Translation export / import (XLIFF) | File › Translation | ✅ | — |
 | Version history, autosave and recovery | `version_history.rs` | ✅ | — |
@@ -64,6 +65,7 @@ Counted from the tables below; recount when a row changes.
 | Feedback layouts | — | ⛔ | M41 |
 | Slide layers (new, duplicate, delete, dim, properties) | `layer.*` | ✅ | — |
 | Slide properties: advance, revisit, prev/next/submit | `slide.update`, `slide.set_player_overrides` | ✅ | — |
+| Hide slide from navigation (menu) | `slide.update` `{hide_from_menu}`: Slide inspector checkbox; the player menu skips the slide; imported from `.story` | ✅ | — |
 | Swipe gestures (prev/next) | — | ⛔ | M41 |
 | Focus order | Home › Slide › Focus Order window (`focus_order.rs`): the slide's Tab order from `coursecraft_render::focus_order_candidates`, Move Up/Down or drag inside a layer section (base first), Reset to default order; OK writes 1..n as one undo step. Text and pictures are not listed: the player reads them in drawing order, not `focus_order` (gap, not counted) | ✅ | — |
 | Themes: colours, fonts, gallery | `course.set_theme`, `theme.*`; Design › Themes gallery of built-in themes; Theme dialog uses the shared font picker; Design › Fonts ▾ offers font pairs and Create New Theme Fonts… | ✅ | — |
@@ -75,11 +77,12 @@ Counted from the tables below; recount when a row changes.
 | Text boxes, point text, placeholders, autofit | `object.add`, `object.set_autofit`, `text.set_paragraph` `{wrap}` (click places point text; Wrap Text in Home › Paragraph and Text panel › Text Box converts to area text) | ✅ | — |
 | Font family and size, grow/shrink | `text.style_range`; Home › Font through `text_format.rs` | ✅ | — |
 | Bold, italic, underline, strikethrough | `text.style_range` | ✅ | — |
+| Font weight (Thin 100 … Black 900) | `TextStyle.weight`, `TextRun.weight`, `text.style_range {weight}`; Weight ▾ in the Format inspector and the Text panel lists the weights the font has (course faces, installed faces, Inter's four) drawn in each weight; Bold clears a chosen weight; course fonts and auto-embedding keep each face's weight | ✅ | — |
 | Superscript, subscript | `text.style_range` | ✅ | — |
 | Character spacing | `letter_spacing` | ✅ | — |
 | Font colour with theme colours and eyedropper | `eyedropper.rs` | ✅ | — |
 | Text styles | `text_style.*` | ✅ | — |
-| Bullets, numbering, indent, line spacing, alignment | `text.set_paragraph(s)` (`number_scheme`, `start_at`); Home › Paragraph through `text_format.rs`; Numbering ▾ with 7 schemes and Start at | ✅ | — |
+| Bullets, numbering, indent, line spacing, alignment | `text.set_paragraph(s)` (`number_scheme`, `start_at`, `line_height`); Home › Paragraph through `text_format.rs`; Numbering ▾ with 7 schemes and Start at; Line Spacing ▾ with multiples, Exactly and At least | ✅ | — |
 | Find and replace | `course.find`, `course.replace` | ✅ | — |
 | Spelling | `spell_check.rs` (English dictionary; skips non-English course languages with a note) | ✅ | — |
 | Hyperlinks | `text.set_link` | ✅ | — |
@@ -160,15 +163,16 @@ Counted from the tables below; recount when a row changes.
 
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
-| Triggers: actions, events, conditions | `trigger.*` | ✅ | — |
+| Triggers: actions, events (including the learner picking a question choice), conditions | `trigger.*` | ✅ | — |
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
-| Variables | `variable.*` | ✅ | — |
+| Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%`; slide masters get the built-ins only | `variable.*`, `variables.rs` | ✅ | — |
+| Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (41, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |
 | Buttons, hotspots, markers | `object.add`, `object.set_marker`; no hotspot object yet (hotspot questions and the Hotspot reveal interaction only) | 🟡 | M38 |
 | Sliders, dials | `Slider`, `Dial` | ✅ | — |
 | Text entry, checkbox, radio buttons | `object.set_input` | ✅ | — |
 | Drag and drop | `object.set_drag` | ✅ | — |
 | Scrolling panel | `object.set_scroll_panel` | ✅ | — |
-| Tables | `table.*` | ✅ | — |
+| Tables | `table.*`; Table Tools › Design: Header Row, Banded Rows, Table Styles gallery (9 presets in the theme colours), Shading, Borders with pen weight and colour; › Layout: rows and columns, Split, Height and Width, Distribute Rows and Columns, vertical alignment, Cell Margins; per-cell fills, edges and margins | ✅ | — |
 | Interactions gallery (tabs, process, flip cards…) | `interaction.insert` | ✅ (CourseCraft extra) | — |
 | Timer, meter, motion path | `object.set_timer`, `object.set_meter`, `object.add_motion_path` | ✅ | — |
 | Glossary, resources | `glossary.*`, `resource.*` | ✅ | — |
@@ -183,7 +187,7 @@ Counted from the tables below; recount when a row changes.
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
 | Entrance and exit animations | `object.set_animation` (on objects, whole groups, and slide masters) | ✅ | — |
-| Animation duration and effect options (8 directions, shape, in/out, spokes, orientation) | `object.set_animation`; the Animate inspector's Entrance and Exit cards (`anim_panel.rs`) show one row of icon buttons per option the effect takes (including on a selected group) | ✅ | — |
+| Animation duration and effect options (8 directions, shape, in/out, spokes, orientation, distance, turn) | `object.set_animation`; the Animate inspector's Entrance and Exit cards (`anim_panel.rs`) show one row of icon buttons per option the effect takes (including on a selected group) | ✅ | — |
 | Preview an animation on the canvas | `anim_preview.rs`: plays the selected objects' or group's entrance, exit, or emphasis in place through the player's sampler, once on ▶ Preview or a pick, in a loop while an effect tile is hovered; Auto-preview turns the automatic ones off | ✅ | M46 |
 | Motion paths (add, duration, name, options) | `object.*motion_path` | ✅ | — |
 | Slide transitions and duration | `slide.set_transition` | ✅ | — |
@@ -193,7 +197,7 @@ Counted from the tables below; recount when a row changes.
 | Slide duration | `slide.set_duration` | ✅ | — |
 | Play / stop / zoom in timeline | `timeline_playback.rs` | ✅ | — |
 | Timeline shows current layer; group rows expand | `timeline.rs` (group bars also show group animation strips) | ✅ | — |
-| Full entrance gallery (16 effects) | Animations › Entrance / Exit galleries (`ribbon/gallery.rs`): 25 effects from the registry, each also as an exit | ✅ | M46 |
+| Full entrance gallery (16 effects) | Animations › Entrance / Exit galleries (`ribbon/gallery.rs`): 26 effects from the registry, each also as an exit | ✅ | M46 |
 | Effect icons and Effect Options menu | Each gallery tile draws its effect with the effect's own sample function (entrance green, exit red, plays on hover); Effect Options ▾ has one section per option of the effect, with icons (`ribbon/effect_art.rs`) | ✅ | M46 |
 | Transition effect options | Transitions › Effect Options ▾ and the Slide inspector: direction (eight), orientation, in/out, shape, spokes | ✅ | M46 |
 | Transitions pack (15 transitions) | `TransitionEffect`: Fade, Fade through black, Push, Cover, Uncover, Reveal, Wipe, Split, Zoom, Shape, Clock, Dissolve, Random bars, Blinds, Checkerboard, with drawn gallery icons | ✅ | M46 |
@@ -221,7 +225,8 @@ Counted from the tables below; recount when a row changes.
 | Question banks, draw from bank | `bank.*` | ✅ | — |
 | Results slide | `results.insert` | ✅ | — |
 | Certificate slide | `certificate.insert` | ✅ (CourseCraft extra) | — |
-| Feedback by choice | | 🟡 verify | M41 |
+| Feedback by choice | `question.set` with `Choice.feedback_layer`: the question form's Feedback list (By question / By choice) shows a layer picker per choice; played and imported from `.story` | ✅ | M41 |
+| Practice question (not scored) | `question.set` with `practice`: question form checkbox; left out of score and results; imported from `.story` | ✅ | — |
 | Scoring by choice | | 🟡 | M41 |
 | Insert Question dialog with filters and preview | new-slide popup | 🟡 | M38 |
 | Question form view (grid editor) | inspector | ⛔ | M41 |
@@ -234,7 +239,10 @@ Counted from the tables below; recount when a row changes.
 |---|---|---|---|
 | Player: menu, resources, glossary, notes tabs | Course settings | ✅ | — |
 | Player: title, logo, sidebar, seekbar modes, controls | Course settings | ✅ | — |
-| Player colours light/dark, accent from theme | Course settings | ✅ | — |
+| Player colours light/dark, accent from theme | Theme dialog › Player chrome: Dark and Light presets (`theme.player.mode`, ground, menu, end card) with a matching bar; bar and bar text colours stay free; accent from the theme | ✅ | — |
+| Player layouts: classic, fixed side menu (phones fall back to classic) | `course.set_player {layout}` (Course settings › Player layout) | ✅ | — |
+| Course image behind the Play button before the course starts | `course.set_player {cover}` (Course settings › General, Add… picks a file) | ✅ | — |
+| Publish quality: JPEG pictures | `course.set_publish_settings {image_quality}` (Course settings › General › Output quality) | ✅ | — |
 | Navigation modes (free, restricted, locked) | `course.set_player` (Course settings › Menu access) | ✅ | — |
 | Slides that override a course player setting, named under it, with Use on all slides | Course settings; `course.clear_slide_player_overrides` | ✅ | — |
 | Preview slide, scene, selected slides, course | preview popup | ✅ | — |
@@ -255,7 +263,7 @@ Counted from the tables below; recount when a row changes.
 | Logic Guard pre-flight checks and one-click fixes | Check Course (`status.rs`) and Publish pre-flight (`publish.rs`) | ✅ | M51 |
 | Course Autopilot automated learner proof (pass, fail, resume, bank draws) | Publish › Test course (`publish.rs`), `coursecraft-cli prove`, MCP `prove` | ✅ | M51 |
 | Swipe in player | — | ⛔ | M41 |
-| Publish quality setting | — | ⛔ | M43 |
+| Publish quality setting: video and audio | — (copied as they are; drawn as "Original files") | ⛔ | M43 |
 | Report to external LRS alongside LMS | | ⛔ verify | M43 |
 | Share for review with comments | — | 🚫 | — |
 | Hosted cloud delivery | — | — | — |
@@ -280,7 +288,7 @@ Counted from the tables below; recount when a row changes.
 | Right-click menus complete (canvas, timeline, scenes) | | 🟡 | M38 |
 | Collapse panels | | 🟡 | M38 |
 | Slide Properties in the Course Map | | 🟡 | M38 |
-| **Tabbed ribbon** with contextual tabs | on by default (`ribbon/`): every main tab and the File page, replacing the menu bar, and the contextual tabs (Drawing, Button, Picture, Video, Audio, Table, Question Tools; `ribbon/contextual.rs`) and the theme, transition and animation galleries (`ribbon/gallery.rs`), and the Slide Master tab in Master View; the other modes' tab strips to come | 🟡 | M38 |
+| **Tabbed ribbon** with contextual tabs | on by default (`ribbon/`): every main tab and the File page, replacing the menu bar, and the contextual tabs (Drawing, Button, Picture, Video, Audio, Table, Icon, Question Tools; `ribbon/contextual.rs`) and the theme, transition and animation galleries (`ribbon/gallery.rs`), and the Slide Master tab in Master View; the other modes' tab strips to come | 🟡 | M38 |
 | Settings panels from the ↘ launchers, opening by themselves for the work in hand | `panels.rs` (`docs/ui/panels.md`): Text; the other categories to come | 🟡 | M38–M43 |
 | Quick access toolbar | Save, Undo, Redo, Undo History left of the tab strip; Customize to come | 🟡 | M38 |
 | Collapse ribbon | double-click the open tab, Ctrl+F1 (not while a dialog or text field has focus); a click opens a tab and never collapses | ✅ | — |
@@ -309,7 +317,7 @@ Counted from the tables below; recount when a row changes.
 
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
-| Icon set | — | ⛔ an open-licence bundled set | M40 |
+| Icon set | Insert › Icons: Material Design icons by Google (Apache-2.0, `coursecraft-icons`, 2,171 icons, filled, outlined, round and sharp), searchable by name and category (`icon_ui.rs`); `icon.insert`, `icon.set`, `icon.search`; Icon Tools › Format tab and Format inspector section (style, fill, outline, background shape, padding); drawn as vectors by the shared renderer | ✅ | M40 |
 | Characters | — | 🚫 | — |
 | Stock photos, illustrations, videos | — | 🚫 | — |
 | Stock slide template library | — | 🚫 | — |

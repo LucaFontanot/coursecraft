@@ -200,6 +200,13 @@ enum Cmd {
         #[arg(long, value_enum, default_value = "scorm12")]
         standard: StandardArg,
     },
+    /// Import a Storyline (.story) project into a .ccraft project or a folder.
+    #[command(name = "import-story")]
+    ImportStory {
+        project: PathBuf,
+        #[arg(short, long)]
+        out: PathBuf,
+    },
     /// Import a PowerPoint (.pptx) presentation.
     #[command(name = "import-pptx")]
     ImportPptx {
@@ -207,7 +214,7 @@ enum Cmd {
         #[arg(short, long)]
         out: PathBuf,
     },
-    /// Export a course to an MP4 video (macOS and Windows).
+    /// Export a course to an MP4 video.
     #[command(name = "export-mp4")]
     ExportMp4 {
         /// Path to course.json or .ccraft archive.
@@ -1636,11 +1643,6 @@ fn run_export_mp4(
     width: u32,
     fps: u32,
 ) -> Res<(ExitCode, Option<String>)> {
-    if !cfg!(any(target_os = "macos", windows)) {
-        eprintln!("MP4 export needs macOS or Windows.");
-        return Ok((ExitCode::FAILURE, None));
-    }
-
     let loaded = load_project_any(&course)?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
@@ -1698,7 +1700,7 @@ fn run_export_mp4(
     _width: u32,
     _fps: u32,
 ) -> Res<(ExitCode, Option<String>)> {
-    eprintln!("MP4 export needs macOS or Windows.");
+    eprintln!("MP4 export needs the desktop app or CLI; the browser has no encoder.");
     Ok((ExitCode::FAILURE, None))
 }
 
@@ -2120,31 +2122,105 @@ impl coursecraft_publish::PublishFontProvider for CliFontProvider<'_> {
         let Some((_, face)) = self.0.resolve_face(family, media_style) else {
             return coursecraft_publish::PublishFontLookup::Missing;
         };
-        if face.embedding_restricted {
-            return coursecraft_publish::PublishFontLookup::Restricted;
-        }
-        let Some(bytes) = self.0.load_face_bytes(face) else {
-            return coursecraft_publish::PublishFontLookup::Unreadable;
-        };
-        let actual_style = match face.style {
-            FontFileStyle::Regular => FontStyle::Regular,
-            FontFileStyle::Bold => FontStyle::Bold,
-            FontFileStyle::Italic => FontStyle::Italic,
-            FontFileStyle::BoldItalic => FontStyle::BoldItalic,
-        };
-        let extension = if bytes.starts_with(b"OTTO") {
-            "otf"
-        } else if bytes.starts_with(b"ttcf") {
-            "ttc"
-        } else {
-            "ttf"
-        };
-        coursecraft_publish::PublishFontLookup::Found {
-            style: actual_style,
-            bytes: bytes.to_vec(),
-            extension,
-        }
+        found_face(self.0, face)
     }
+
+    fn lookup_font_weighted(
+        &self,
+        family: &str,
+        weight: u16,
+        italic: bool,
+    ) -> coursecraft_publish::PublishFontLookup {
+        let Some((_, face)) = self.0.resolve_weighted(family, weight, italic) else {
+            return coursecraft_publish::PublishFontLookup::Missing;
+        };
+        found_face(self.0, face)
+    }
+}
+
+/// The publish lookup result for one installed face.
+fn found_face(
+    index: &coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex,
+    face: &coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontFace,
+) -> coursecraft_publish::PublishFontLookup {
+    use coursecraft_course::FontStyle;
+    use coursecraft_ui_egui::coursecraft_media::FontFileStyle;
+    if face.embedding_restricted {
+        return coursecraft_publish::PublishFontLookup::Restricted;
+    }
+    let Some(bytes) = index.load_face_bytes(face) else {
+        return coursecraft_publish::PublishFontLookup::Unreadable;
+    };
+    let actual_style = match face.style {
+        FontFileStyle::Regular => FontStyle::Regular,
+        FontFileStyle::Bold => FontStyle::Bold,
+        FontFileStyle::Italic => FontStyle::Italic,
+        FontFileStyle::BoldItalic => FontStyle::BoldItalic,
+    };
+    let extension = if bytes.starts_with(b"OTTO") {
+        "otf"
+    } else if bytes.starts_with(b"ttcf") {
+        "ttc"
+    } else {
+        "ttf"
+    };
+    coursecraft_publish::PublishFontLookup::Found {
+        style: actual_style,
+        weight: Some(face.weight),
+        bytes: bytes.to_vec(),
+        extension,
+    }
+}
+
+/// Write an imported course and its media as a `.ccraft` file or a project folder.
+fn write_imported(
+    course: &coursecraft_course::Course,
+    media: &[(String, Vec<u8>)],
+    out: &Path,
+) -> Res<()> {
+    if out.to_string_lossy().ends_with(".ccraft") {
+        if let Some(parent) = out.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+        let zip_bytes = coursecraft_format::save_project(course, media)
+            .map_err(|e| format!("save project error: {e}"))?;
+        std::fs::write(out, zip_bytes).map_err(|e| format!("{}: {e}", out.display()))?;
+        return Ok(());
+    }
+    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let mut course_json = course.to_json().map_err(|e| e.to_string())?;
+    course_json.push('\n');
+    std::fs::write(out.join("course.json"), course_json)
+        .map_err(|e| format!("{}: {e}", out.join("course.json").display()))?;
+    for (path, data) in media {
+        if !coursecraft_format::is_safe_relative_path(path) {
+            return Err(format!("unsafe media path {path}"));
+        }
+        let dest = out.join("media").join(path);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
+        std::fs::write(&dest, data).map_err(|e| format!("{}: {e}", dest.display()))?;
+    }
+    Ok(())
+}
+
+fn run_import_story(project: PathBuf, out: PathBuf) -> Res<ExitCode> {
+    let bytes = std::fs::read(&project).map_err(|e| format!("{}: {e}", project.display()))?;
+    let title = project
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Imported course");
+    let imported = coursecraft_story::import_story(&bytes, title)
+        .map_err(|e| format!("{}: {e}", project.display()))?;
+    write_imported(&imported.course, &imported.media, &out)?;
+    for note in &imported.report.notes {
+        println!("{note}");
+    }
+    println!("{}", imported.report.summary_text());
+    Ok(ExitCode::SUCCESS)
 }
 
 fn run_import_pptx(deck: PathBuf, out: PathBuf) -> Res<ExitCode> {
@@ -2493,6 +2569,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
             standard,
         } => run_publish(course, player, out, out_dir, standard.into()),
         Cmd::ImportPptx { deck, out } => run_import_pptx(deck, out),
+        Cmd::ImportStory { project, out } => run_import_story(project, out),
         Cmd::ExportMp4 {
             course,
             out,

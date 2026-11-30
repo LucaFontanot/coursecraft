@@ -1026,7 +1026,7 @@ fn content_node(
         }
         // A path is a shape in the reading order: its description is its only
         // name, and with none it is decorative like an unnamed shape.
-        ObjectKind::Path { .. } => {
+        ObjectKind::Path { .. } | ObjectKind::Icon { .. } => {
             let text = object
                 .description
                 .as_deref()
@@ -2269,7 +2269,8 @@ fn item_text(item: &DrawItem) -> Option<String> {
         | Visual::ScrollPanel { .. }
         | Visual::HotspotMarker
         | Visual::RegionOutline { .. }
-        | Visual::Path(_) => None,
+        | Visual::Path(_)
+        | Visual::Icon(_) => None,
         Visual::Shape { text, .. } => text
             .as_ref()
             .map(|text| text.runs.iter().map(|run| run.text.as_str()).collect()),
@@ -2631,6 +2632,7 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
             (!placeholder.trim().is_empty()).then(|| placeholder.clone())
         }
         ObjectKind::Path { .. }
+        | ObjectKind::Icon { .. }
         | ObjectKind::RadioGroup { .. }
         | ObjectKind::Slider { .. }
         | ObjectKind::Dial { .. }
@@ -2667,7 +2669,7 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
         }
         ObjectKind::Button { label, .. } => (!label.is_empty()).then(|| player.display_text(label)),
         ObjectKind::Image { alt, .. } => (!alt.is_empty()).then(|| player.display_text(alt)),
-        ObjectKind::Path { .. } => object
+        ObjectKind::Path { .. } | ObjectKind::Icon { .. } => object
             .description
             .as_deref()
             .filter(|s| !s.is_empty())

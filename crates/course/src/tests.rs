@@ -340,18 +340,14 @@ fn builtin_variables_validation() {
         "{e:?}"
     );
 
-    // variable_changes trigger on a built-in is an error
+    // variable_changes trigger on a built-in is allowed: built-ins fire on change
     let e = mutate(|c| {
         let s = c.slide_mut("s-tabs").unwrap();
         s.triggers[0].when = crate::Event::VariableChanges {
             variable: "Slide.ElapsedMs".into(),
         };
     });
-    assert!(
-        e.iter()
-            .any(|m| m.contains("built-in variables do not fire variable_changes")),
-        "{e:?}"
-    );
+    assert!(!e.iter().any(|m| m.contains("variable_changes")), "{e:?}");
 
     // declaring a variable named like a built-in is rejected by the name rule
     let e = mutate(|c| {
@@ -463,6 +459,7 @@ fn text_style_underline_align_valign_round_trip() {
 #[test]
 fn text_run_serialization_and_round_trip() {
     let run = crate::TextRun {
+        weight: None,
         text: "hello".into(),
         bold: Some(true),
         italic: None,
@@ -527,6 +524,7 @@ fn hostile_validation_theme_and_runs() {
         if let crate::ObjectKind::Text { runs, text, .. } = &mut s.objects[0].kind {
             *runs = (0..1001)
                 .map(|i| crate::TextRun {
+                    weight: None,
                     text: format!("{i}"),
                     bold: None,
                     italic: None,
@@ -553,6 +551,7 @@ fn hostile_validation_theme_and_runs() {
         let s = course.slide_mut("s-intro").unwrap();
         if let crate::ObjectKind::Text { runs, text, .. } = &mut s.objects[0].kind {
             *runs = vec![crate::TextRun {
+                weight: None,
                 text: "Part A".into(),
                 bold: Some(true),
                 italic: None,
@@ -586,6 +585,7 @@ fn normalize_runs_table() {
 
     let empty = vec![
         crate::TextRun {
+            weight: None,
             text: "".into(),
             bold: Some(true),
             italic: None,
@@ -601,6 +601,7 @@ fn normalize_runs_table() {
             shadow: None,
         },
         crate::TextRun {
+            weight: None,
             text: "Hello ".into(),
             bold: Some(true),
             italic: None,
@@ -616,6 +617,7 @@ fn normalize_runs_table() {
             shadow: None,
         },
         crate::TextRun {
+            weight: None,
             text: "World".into(),
             bold: Some(true),
             italic: None,
@@ -643,6 +645,7 @@ fn apply_text_edit_table() {
 
     let runs = vec![
         crate::TextRun {
+            weight: None,
             text: "Hello ".into(),
             bold: Some(true),
             italic: None,
@@ -658,6 +661,7 @@ fn apply_text_edit_table() {
             shadow: None,
         },
         crate::TextRun {
+            weight: None,
             text: "World".into(),
             bold: None,
             italic: Some(true),
@@ -703,6 +707,7 @@ fn apply_text_edit_table() {
     // Multibyte characters safe
     let runs_mb = vec![
         crate::TextRun {
+            weight: None,
             text: "🦀".into(),
             bold: Some(true),
             italic: None,
@@ -718,6 +723,7 @@ fn apply_text_edit_table() {
             shadow: None,
         },
         crate::TextRun {
+            weight: None,
             text: "🚀".into(),
             bold: None,
             italic: Some(true),
@@ -2270,7 +2276,7 @@ fn a_jump_to_a_master_is_a_validation_error() {
 fn a_master_must_not_have_play_time_behaviour_or_media() {
     let mut c = Course::from_json(HELLO).unwrap();
     with_master(&mut c, "m1").triggers.push(Trigger {
-        action: crate::Action::PauseTimeline,
+        action: crate::Action::PauseTimeline { timeline: None },
         when: Event::TimelineStarts { layer: None },
         condition: None,
         disabled: false,
@@ -2389,6 +2395,7 @@ fn shape_with_outline_and_text() -> crate::ObjectKind {
             text: "Hello".to_owned(),
             style: crate::TextStyle::default(),
             runs: vec![crate::TextRun {
+                weight: None,
                 text: "Hello".to_owned(),
                 bold: Some(true),
                 italic: None,
@@ -2887,6 +2894,7 @@ fn paragraph_and_link_serde_defaults_and_omission() {
     );
 
     let plain = crate::TextRun {
+        weight: None,
         text: "plain".into(),
         bold: None,
         italic: None,
@@ -2994,6 +3002,7 @@ fn fonts_are_omitted_when_empty_and_round_trip() {
 
     let mut with_font = course;
     with_font.fonts.push(crate::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: crate::FontStyle::BoldItalic,
         src: "fonts/lato-bold-italic.ttf".into(),
@@ -3008,11 +3017,13 @@ fn fonts_are_omitted_when_empty_and_round_trip() {
 fn font_validation_rejects_duplicates_too_many_and_bad_names() {
     let mut course = Course::from_json(HELLO).unwrap();
     course.fonts.push(crate::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: crate::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
     });
     course.fonts.push(crate::FontFace {
+        weight: None,
         family: "lato".into(),
         style: crate::FontStyle::Regular,
         src: "fonts/lato-2.ttf".into(),
@@ -3028,6 +3039,7 @@ fn font_validation_rejects_duplicates_too_many_and_bad_names() {
     let mut course = Course::from_json(HELLO).unwrap();
     for i in 0..=crate::MAX_FONT_FACES {
         course.fonts.push(crate::FontFace {
+            weight: None,
             family: format!("Family{i}"),
             style: crate::FontStyle::Regular,
             src: format!("fonts/font{i}.ttf"),
@@ -3043,6 +3055,7 @@ fn font_validation_rejects_duplicates_too_many_and_bad_names() {
 
     let mut course = Course::from_json(HELLO).unwrap();
     course.fonts.push(crate::FontFace {
+        weight: None,
         family: "Bad\u{7}Name".into(),
         style: crate::FontStyle::Regular,
         src: "fonts/not-a-font.png".into(),
@@ -3065,6 +3078,7 @@ fn unknown_font_names_warn_and_known_course_families_do_not() {
     );
 
     course.fonts.push(crate::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: crate::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
@@ -3085,6 +3099,7 @@ fn links_are_validated_by_scheme_and_slide() {
         text: "Go".into(),
         style: crate::TextStyle::default(),
         runs: vec![crate::TextRun {
+            weight: None,
             text: "Go".into(),
             bold: None,
             italic: None,
@@ -3144,6 +3159,8 @@ fn table_kind(columns: Vec<f32>, rows: Vec<crate::TableRow>) -> crate::ObjectKin
         rows,
         borders: crate::TableBorders::default(),
         header_row: false,
+        banded_rows: false,
+        style: None,
     }
 }
 
@@ -3232,6 +3249,8 @@ fn table_validation_accepts_a_merged_header_table() {
         ],
         borders: crate::TableBorders::default(),
         header_row: true,
+        banded_rows: false,
+        style: None,
     };
     assert!(course.is_playable(), "{:#?}", course.validate());
 }
@@ -4711,6 +4730,7 @@ fn text_effects_default_omitted_and_letter_spacing_repaired() {
     let run: TextRun = serde_json::from_str(r#"{"text": "a", "letter_spacing": 99}"#).expect("run");
     assert_eq!(run.letter_spacing, Some(50.0));
     let back = serde_json::to_value(&TextRun {
+        weight: None,
         text: "a".into(),
         bold: None,
         italic: None,
@@ -4857,7 +4877,7 @@ fn variable_source_and_scene_target_validation() {
 
     // 1. Comparing a number variable to a text variable is a warning (not an error).
     c.scenes[0].slides[0].triggers.push(Trigger {
-        action: crate::Action::PauseTimeline,
+        action: crate::Action::PauseTimeline { timeline: None },
         when: Event::TimelineStarts { layer: None },
         condition: Some(crate::Condition::Compare {
             variable: "Score".into(),
@@ -5731,7 +5751,7 @@ fn u04_first_error_matches_validate_across_valid_and_invalid_courses() {
                 when: Event::VariableChanges {
                     variable: "missing_var".into(),
                 },
-                action: crate::Action::PauseTimeline,
+                action: crate::Action::PauseTimeline { timeline: None },
                 condition: None,
                 disabled: false,
             });
@@ -6454,6 +6474,7 @@ fn r1_01_visit_media_scopes_and_roles() {
         (MediaRole::Font, false, false),
         (MediaRole::BackgroundAudio, false, false),
         (MediaRole::PlayerLogo, false, false),
+        (MediaRole::PlayerCover, false, false),
         (MediaRole::ResourceFile, false, false),
     ];
     for (role, expect_image, expect_fetched) in roles {
@@ -6472,6 +6493,7 @@ fn r1_01_visit_media_scopes_and_roles() {
             | MediaRole::Font
             | MediaRole::BackgroundAudio
             | MediaRole::PlayerLogo
+            | MediaRole::PlayerCover
             | MediaRole::ResourceFile => {}
         }
         assert_eq!(
@@ -7245,6 +7267,8 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
                 }],
                 borders: crate::TableBorders::default(),
                 header_row: false,
+                banded_rows: false,
+                style: None,
             },
         ),
     ];
@@ -7439,7 +7463,7 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
             when: Event::Click {
                 object: "g-plain-norec".into(),
             },
-            action: crate::Action::PauseTimeline,
+            action: crate::Action::PauseTimeline { timeline: None },
             condition: None,
             disabled: false,
         });
@@ -7463,7 +7487,7 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
                 object: "g-inter".into(),
                 to: Some("missing-event-state".into()),
             },
-            action: crate::Action::PauseTimeline,
+            action: crate::Action::PauseTimeline { timeline: None },
             condition: None,
             disabled: false,
         });
@@ -7689,7 +7713,7 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
             when: Event::HoverStart {
                 object: "g-btn".into(),
             },
-            action: crate::Action::PauseTimeline,
+            action: crate::Action::PauseTimeline { timeline: None },
             condition: None,
             disabled: false,
         },
@@ -7697,7 +7721,7 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
             when: Event::HoverEnd {
                 object: "g-btn".into(),
             },
-            action: crate::Action::ResumeTimeline,
+            action: crate::Action::ResumeTimeline { timeline: None },
             condition: None,
             disabled: false,
         },
@@ -7718,7 +7742,7 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
                 object: "g-btn".into(),
                 to: Some("visited".into()),
             },
-            action: crate::Action::PauseTimeline,
+            action: crate::Action::PauseTimeline { timeline: None },
             condition: None,
             disabled: false,
         },
@@ -8487,6 +8511,33 @@ fn m47_s1_state_extra_path_table_bank_and_pairs_refs_are_found_without_run_dupli
 }
 
 #[test]
+fn a_prompt_object_round_trips_and_a_missing_one_warns() {
+    let mut course = Course::from_json(HELLO).expect("hello");
+    let raw = course.to_json().expect("serialize");
+    assert!(!raw.contains("prompt_object"), "omitted when unset");
+    let slide = course.slide_mut("s-quiz").expect("quiz slide");
+    let first = slide.objects.first().map(|o| o.id.clone());
+    let question = slide.question.as_mut().expect("question");
+    question.prompt_object = Some("missing".into());
+    let warns = |c: &Course| {
+        c.validate()
+            .into_iter()
+            .filter(|d| d.severity == Severity::Warning && d.message.contains("prompt_object"))
+            .count()
+    };
+    let round_tripped = Course::from_json(&course.to_json().expect("serialize")).expect("parse");
+    assert_eq!(warns(&round_tripped), 1);
+    assert!(errors(&round_tripped).is_empty());
+    if let Some(id) = first {
+        let slide = course.slide_mut("s-quiz").expect("quiz slide");
+        if let Some(q) = slide.question.as_mut() {
+            q.prompt_object = Some(id);
+        }
+        assert_eq!(warns(&course), 0, "a base-layer object");
+    }
+}
+
+#[test]
 fn m49_s1_group_animation_roundtrips_and_omits_when_unset() {
     let mut course = Course::from_json(HELLO).expect("parse hello");
     let minimal = make_group("g-min", false, "normal");
@@ -8967,4 +9018,34 @@ fn m54_i03_validate_cue_past_timeline_names_slide_or_layer_timeline() {
         e.iter().all(|m| !m.contains("video's known duration")),
         "{e:?}"
     );
+}
+
+#[test]
+fn a_timeline_target_round_trips_and_must_name_a_layer_of_the_slide() {
+    use crate::TimelineTarget;
+    let mut course = Course::from_json(HELLO).expect("hello");
+    let slide = course.slide_mut("s-intro").expect("intro slide");
+    slide.triggers.push(crate::Trigger {
+        when: crate::Event::TimelineStarts { layer: None },
+        action: crate::Action::ResumeTimeline {
+            timeline: Some(TimelineTarget::Slide),
+        },
+        condition: None,
+        disabled: false,
+    });
+    slide.triggers.push(crate::Trigger {
+        when: crate::Event::TimelineStarts { layer: None },
+        action: crate::Action::PauseTimeline {
+            timeline: Some(TimelineTarget::Layer("missing-layer".into())),
+        },
+        condition: None,
+        disabled: false,
+    });
+    let raw = course.to_json().expect("serialize");
+    assert!(raw.contains("\"timeline\": \"slide\""));
+    assert!(raw.contains("\"layer\": \"missing-layer\""));
+    let back = Course::from_json(&raw).expect("round-trip");
+    let errs = errors(&back);
+    assert_eq!(errs.len(), 1, "{errs:?}");
+    assert!(errs[0].contains("missing-layer"));
 }

@@ -370,3 +370,71 @@ fn inspector_bold_italic_underline_tooltips_follow_platform_shortcuts() {
         );
     }
 }
+
+fn title_weight(h: &TestHarness) -> (Option<bool>, Option<u16>) {
+    let slide = h.editor.session.course.slide("s-intro").expect("slide");
+    let (obj, _) = slide.object("title").expect("title");
+    match &obj.kind {
+        ObjectKind::Text { runs, style, .. } => runs
+            .first()
+            .map_or((Some(style.bold), style.weight), |r| (r.bold, r.weight)),
+        other => panic!("expected text, got {other:?}"),
+    }
+}
+
+#[test]
+fn weight_row_shows_and_a_weight_then_bold_round_trips() {
+    let mut h = TestHarness::new(hello());
+    select_title(&mut h);
+    let panel = h.right_panel_rect();
+    assert!(
+        h.find_text_in("Weight", panel).is_some(),
+        "the Format inspector has a Weight row"
+    );
+
+    assert!(crate::text_format::apply(
+        &mut h.editor,
+        &crate::text_format::Change::Weight(300)
+    ));
+    assert_eq!(title_weight(&h), (Some(false), Some(300)));
+    let state = crate::text_format::state(&h.editor).expect("state");
+    assert_eq!(state.weight, Some(300));
+
+    // Bold drops the chosen weight.
+    assert!(crate::text_format::apply(
+        &mut h.editor,
+        &crate::text_format::Change::Bold
+    ));
+    assert_eq!(title_weight(&h), (Some(true), None));
+    let state = crate::text_format::state(&h.editor).expect("state");
+    assert_eq!(state.weight, Some(700));
+}
+
+#[test]
+fn line_height_exactly_then_a_multiple_round_trips() {
+    use crate::text_format::{Change, apply, state};
+    use coursecraft_course::LineHeight;
+    let mut h = TestHarness::new(hello());
+    select_title(&mut h);
+    assert!(apply(
+        &mut h.editor,
+        &Change::LineHeight(LineHeight::Exactly(40.0))
+    ));
+    assert_eq!(
+        state(&h.editor).expect("state").line_height,
+        Some(LineHeight::Exactly(40.0))
+    );
+    assert!(apply(
+        &mut h.editor,
+        &Change::LineHeight(LineHeight::AtLeast(30.0))
+    ));
+    assert_eq!(
+        state(&h.editor).expect("state").line_height,
+        Some(LineHeight::AtLeast(30.0))
+    );
+    // A multiple from the list drops the height.
+    assert!(apply(&mut h.editor, &Change::LineSpacing(1.5)));
+    let now = state(&h.editor).expect("state");
+    assert_eq!(now.line_height, None);
+    assert_eq!(now.line_spacing, Some(1.5));
+}

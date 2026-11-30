@@ -946,6 +946,52 @@ fn test_import_pptx_replaces_project_with_untitled_dirty() {
 }
 
 #[test]
+fn opening_a_story_project_imports_it_as_a_new_unsaved_course() {
+    let dir = scratch_dir("test-app-open-story");
+    let story_path = dir.join("Old Course.story");
+    let file = std::fs::File::create(&story_path).unwrap();
+    let mut zip = coursecraft_pptx::zip::ZipWriter::new(file);
+    let opt = coursecraft_pptx::zip::write::SimpleFileOptions::default();
+    let parts: [(&str, &str); 3] = [
+        (
+            "story/story.xml",
+            r#"<story><sceneLst><scene name="Intro"><sldIdLst><sldId>R1</sldId></sldIdLst></scene></sceneLst></story>"#,
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="R1" /></Relationships>"#,
+        ),
+        (
+            "story/slides/slide.xml",
+            r#"<sld g="a" name="Welcome"><shapeLst /></sld>"#,
+        ),
+    ];
+    for (name, body) in parts {
+        zip.start_file(name, opt).unwrap();
+        std::io::Write::write_all(&mut zip, body.as_bytes()).unwrap();
+    }
+    zip.finish().unwrap();
+
+    let mut app = test_app(None);
+    app.project.path = Some(dir.join("existing.ccraft"));
+    app.project.saved_revision = app.editor.session.revision;
+
+    app.initiate_open(story_path);
+
+    assert_eq!(
+        app.project.path, None,
+        "Save must ask where to write the .ccraft"
+    );
+    assert!(app.project.is_dirty(&app.editor.session));
+    assert_eq!(app.editor.session.course.title, "Old Course");
+    assert_eq!(
+        app.editor.session.course.scenes[0].slides[0].title,
+        "Welcome"
+    );
+    assert!(app.editor.ui.pptx_import_report.is_some());
+}
+
+#[test]
 fn app_starts_in_welcome_mode_unless_blank_or_path() {
     let dir = scratch_dir("test-app-welcome-startup");
     let mut app = EditorApp::new_desktop(initial_course(false), Some(dir));
@@ -2164,4 +2210,58 @@ fn m53_b46_export_does_not_clobber_published_path() {
     app.finish_export_review(Ok(pdf_path.clone()));
     assert_eq!(app.exported_path.as_deref(), Some(pdf_path.as_path()));
     assert_eq!(app.published_path.as_deref(), Some(pub_zip.as_path()));
+}
+
+#[test]
+fn pick_player_image_adds_the_picture_and_sets_the_logo_or_course_image() {
+    let dir = scratch_dir("test-pick-player-image");
+    let picture = dir.join("cover.png");
+    std::fs::write(
+        &picture,
+        include_bytes!("../../../examples/showcase/media/banner.png"),
+    )
+    .unwrap();
+    let ctx = egui::Context::default();
+
+    let mut app = test_app(None);
+    app.test_picked_media_file = Some(picture.clone());
+    app.handle_request(
+        EditorRequest::PickPlayerImage {
+            target: coursecraft_ui_egui::PlayerImage::Cover,
+        },
+        &ctx,
+    );
+    let cover = app
+        .editor
+        .session
+        .course
+        .player
+        .cover
+        .clone()
+        .expect("course image set");
+    assert!(app.editor.media().iter().any(|(name, _)| name == &cover));
+
+    app.test_picked_media_file = Some(picture);
+    app.handle_request(
+        EditorRequest::PickPlayerImage {
+            target: coursecraft_ui_egui::PlayerImage::Logo,
+        },
+        &ctx,
+    );
+    assert!(app.editor.session.course.player.logo.is_some());
+
+    // A file that is not a picture is refused and changes nothing.
+    let text = dir.join("notes.txt");
+    std::fs::write(&text, b"hello").unwrap();
+    app.test_picked_media_file = Some(text);
+    app.handle_request(
+        EditorRequest::PickPlayerImage {
+            target: coursecraft_ui_egui::PlayerImage::Cover,
+        },
+        &ctx,
+    );
+    assert_eq!(
+        app.editor.session.course.player.cover.as_deref(),
+        Some(cover.as_str())
+    );
 }

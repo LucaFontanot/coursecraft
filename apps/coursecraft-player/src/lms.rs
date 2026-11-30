@@ -295,6 +295,21 @@ pub(crate) fn fresh_player(course: &'static Course) -> Result<Player<'static>, S
     Player::with_draw_seed(course, fresh_seed()).map_err(crate::app::format_issues)
 }
 
+/// The browser's wall clock and local UTC offset, for the time of each answer.
+fn wall_clock() -> Option<coursecraft_lms::WallClock> {
+    let now = js_sys::Date::new_0();
+    let unix_ms = now.get_time();
+    // `getTimezoneOffset` is UTC minus local time, in minutes.
+    let offset = -now.get_timezone_offset();
+    if !unix_ms.is_finite() || unix_ms < 0.0 || !offset.is_finite() || offset.abs() > 1_000.0 {
+        return None;
+    }
+    Some(coursecraft_lms::WallClock {
+        unix_ms: unix_ms as u64,
+        utc_offset_minutes: offset as i32,
+    })
+}
+
 /// Today's UTC date from the browser clock, as `YYYY-MM-DD`.
 pub(crate) fn today_date() -> String {
     let now_ms = js_sys::Date::now();
@@ -371,6 +386,9 @@ pub fn after_input(
     if let Ok(mut guard) = lms.try_borrow_mut() {
         let (bridge, api) = &mut *guard;
         let session_ms = crate::app::compute_session_ms(start_ms, now_ms());
+        if let Some(clock) = wall_clock() {
+            bridge.set_clock(clock);
+        }
         let warnings = bridge.after_input(api, course, state, effects, session_ms);
         for w in warnings {
             log_warn(&w);

@@ -217,7 +217,8 @@ fn event_object_ref(event: &Event) -> Option<&str> {
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
-        | Event::Submit => None,
+        | Event::Submit
+        | Event::ChoiceSelected { .. } => None,
     }
 }
 
@@ -245,8 +246,8 @@ fn action_refs_only_copied(action: &Action, copied: &BTreeSet<String>) -> bool {
         | Action::ShowLayer { .. }
         | Action::HideLayer { .. }
         | Action::SetVariable { .. }
-        | Action::PauseTimeline
-        | Action::ResumeTimeline
+        | Action::PauseTimeline { .. }
+        | Action::ResumeTimeline { .. }
         | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz

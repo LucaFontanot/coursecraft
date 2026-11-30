@@ -236,11 +236,13 @@ fn format_issues_joins_lines() {
             severity: coursecraft_course::Severity::Error,
             path: "course.title".into(),
             message: "title is required".into(),
+            font: None,
         },
         coursecraft_course::Issue {
             severity: coursecraft_course::Severity::Error,
             path: "course.slides[0]".into(),
             message: "missing id".into(),
+            font: None,
         },
     ];
     let formatted = format_issues(issues);

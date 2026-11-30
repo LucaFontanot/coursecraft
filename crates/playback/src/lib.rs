@@ -64,7 +64,7 @@ pub trait VideoDecoder {
 
 #[cfg(not(target_arch = "wasm32"))]
 struct RealDecoder {
-    file: coursecraft_video_native::VideoFile,
+    file: coursecraft_video::VideoFile,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -311,6 +311,11 @@ enum Pace {
     Drop,
 }
 
+/// Whether no frame has been published yet.
+fn no_frame(shared: &Arc<std::sync::Mutex<WorkerState>>) -> bool {
+    shared.lock().is_ok_and(|state| state.frame.is_none())
+}
+
 /// Decide what to do with a frame due at `due_ms` when the master clock
 /// reads `now_ms` and frames are `interval_ms` apart.
 fn pace_frame(due_ms: u64, now_ms: u64, interval_ms: u64) -> Pace {
@@ -336,11 +341,15 @@ fn play_one_frame<D: VideoDecoder, C: VideoClock>(
     duration: u64,
     position_ms: &mut u64,
     last_pts: &mut Option<u64>,
+    slow_decode: &mut bool,
     anchor_master_ms: u64,
     anchor_clock_ms: u64,
     rate: f32,
 ) -> bool {
-    match decoder.next_frame() {
+    let decode_started = clock.now_ms();
+    let next = decoder.next_frame();
+    let decode_ms = clock.now_ms().saturating_sub(decode_started);
+    match next {
         Ok(Some(frame)) => {
             let pts = frame.pts_ms;
             let interval = last_pts
@@ -348,9 +357,20 @@ fn play_one_frame<D: VideoDecoder, C: VideoClock>(
                 .filter(|gap| *gap > 0)
                 .unwrap_or(33);
             *last_pts = Some(pts);
+            // Two slow decodes in a row: the decoder cannot keep real time
+            // (one slow decode is a hiccup that dropping catches up on).
+            let behind = decode_ms > interval && *slow_decode;
+            *slow_decode = decode_ms > interval;
             let now = master_now(shared, clock, anchor_master_ms, anchor_clock_ms, rate);
             match pace_frame(pts, now, interval) {
                 Pace::Publish => publish_frame(shared, clock, frame, duration, position_ms),
+                Pace::Drop if behind || no_frame(shared) => {
+                    // Late because decoding one frame takes longer than showing
+                    // it: dropping would never catch up and the picture would
+                    // freeze, so a decoder slower than real time shows every
+                    // frame it makes.
+                    publish_frame(shared, clock, frame, duration, position_ms);
+                }
                 Pace::Drop => {
                     // More than one frame late: drop without publishing
                     // so video catches up to the master clock.
@@ -468,6 +488,8 @@ pub(crate) fn run_video_worker<D: VideoDecoder, C: VideoClock>(
     let mut rate: f32 = 1.0;
     // Previous frame's pts, for estimating the frame interval.
     let mut last_pts: Option<u64> = None;
+    // Whether the previous frame took longer to decode than to show.
+    let mut slow_decode = false;
     // Publish PCM for decoders that can decode synchronously (in-memory
     // fakes in tests). The real decoder returns `None` here because its
     // audio is decoded on a dedicated thread in
@@ -536,6 +558,11 @@ pub(crate) fn run_video_worker<D: VideoDecoder, C: VideoClock>(
                     state.position_ms = Some(position_ms);
                 }
             }
+            // Paused before any picture arrived (a play and a pause can both be
+            // waiting while the file opens): show the one at the position.
+            if !want && !playing && paused_seek.is_none() && no_frame(&shared) {
+                paused_seek = Some(position_ms);
+            }
         }
         let drained_seek = pending_seek;
         if let Some(ms) = pending_seek {
@@ -573,6 +600,7 @@ pub(crate) fn run_video_worker<D: VideoDecoder, C: VideoClock>(
                 duration,
                 &mut position_ms,
                 &mut last_pts,
+                &mut slow_decode,
                 anchor_master_ms,
                 anchor_clock_ms,
                 rate,
@@ -649,6 +677,10 @@ fn paused_command<D: VideoDecoder, C: VideoClock>(
             if let Ok(mut state) = shared.lock() {
                 state.playing = false;
                 state.position_ms = Some(*position_ms);
+            }
+            // Paused before any picture arrived: show the one at the position.
+            if no_frame(shared) {
+                *paused_seek = Some(*position_ms);
             }
             false
         }
@@ -792,7 +824,7 @@ pub fn media_duration_ms(kind: MediaKind, src: &str, bytes: &[u8]) -> Option<u64
                 let (tx, rx) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
                     let ms = write_video_bytes(&bytes)
-                        .and_then(|path| coursecraft_video_native::VideoFile::open(&path).ok())
+                        .and_then(|path| coursecraft_video::VideoFile::open(&path).ok())
                         .map(|file| file.duration_ms())
                         .filter(|ms| *ms > 0);
                     let _ = tx.send(ms);
@@ -1410,8 +1442,8 @@ impl RodioBackend {
             return false;
         }
         // `write_video_bytes` and `VideoFile::open` run on the worker thread,
-        // never here: writing up to 200 MiB and AVFoundation/Media Foundation
-        // first-use init must not block the UI thread.
+        // never here: writing up to 200 MiB and reading the file's tables
+        // must not block the UI thread.
         let (cmd_tx, cmd_rx) = std::sync::mpsc::channel::<WorkerCmd>();
         let shared = Arc::new(std::sync::Mutex::new(WorkerState {
             decoding: true,
@@ -1428,7 +1460,7 @@ impl RodioBackend {
                 }
                 return;
             };
-            let Ok(file) = coursecraft_video_native::VideoFile::open(&path) else {
+            let Ok(file) = coursecraft_video::VideoFile::open(&path) else {
                 if let Ok(mut state) = shared_thread.lock() {
                     state.failed = true;
                     state.decoding = false;
@@ -1442,8 +1474,7 @@ impl RodioBackend {
                 let audio_shared = Arc::clone(&shared_thread);
                 let audio_path = path.clone();
                 std::thread::spawn(move || {
-                    let Ok(Some(pcm)) =
-                        coursecraft_video_native::VideoFile::decode_audio(&audio_path)
+                    let Ok(Some(pcm)) = coursecraft_video::VideoFile::decode_audio(&audio_path)
                     else {
                         return;
                     };

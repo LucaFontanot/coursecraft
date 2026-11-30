@@ -11,6 +11,7 @@ coursecraft-course.workspace = true
 coursecraft-format.workspace = true
 coursecraft-scorm.workspace = true
 coursecraft-xapi.workspace = true
+image.workspace = true
 thiserror.workspace = true
 zip.workspace = true
 

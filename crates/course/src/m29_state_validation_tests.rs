@@ -270,6 +270,7 @@ fn tri_state_overrides_and_clear_flags_round_trip_json() {
         }),
         text_style: Some(crate::TextStyle::default()),
         runs: Some(vec![crate::TextRun {
+            weight: None,
             text: "Label".into(),
             bold: Some(true),
             italic: None,

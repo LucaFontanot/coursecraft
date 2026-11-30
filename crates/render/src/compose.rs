@@ -8,7 +8,7 @@ use coursecraft_course::{
     QuestionKind, ScrollBar, ShapeKind, Slide, TextStyle, TimerFormat, Timing, Value,
     clamp_panel_offset, format_timer_text, is_valid_link_url, shape_allows_text,
 };
-use coursecraft_logic::Player;
+use coursecraft_logic::{MediaPlaybackState, Player};
 
 use crate::color::parse_color;
 
@@ -56,6 +56,8 @@ pub struct ResolvedTextRun {
     pub size: f32,
     pub color: egui::Color32,
     pub bold: bool,
+    /// Font weight `100..=900`; `None` draws Bold when `bold`, else Regular.
+    pub weight: Option<u16>,
     pub italic: bool,
     pub underline: bool,
     pub strikethrough: bool,
@@ -117,6 +119,27 @@ pub fn link_group_rect(item: &DrawItem, index: usize) -> Option<egui::Rect> {
         union = Some(union.map_or(rect, |union| union.union(rect)));
     }
     union
+}
+
+/// A library icon ready to draw (course-model.md › Icons).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedIcon {
+    /// SVG path data in a 24×24 box.
+    pub path: String,
+    pub even_odd: bool,
+    pub fill: egui::Color32,
+    pub outline: Option<ResolvedOutline>,
+    pub background: Option<ResolvedIconBackground>,
+}
+
+/// The shape behind an icon.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedIconBackground {
+    pub shape: coursecraft_course::IconBackgroundShape,
+    pub fill: egui::Color32,
+    pub outline: Option<ResolvedOutline>,
+    /// Fraction of the frame's shorter side, already clamped to `0..=0.4`.
+    pub padding: f32,
 }
 
 /// Resolved outline of a shape.
@@ -181,6 +204,11 @@ pub struct ResolvedTableCell {
     pub fill: Option<egui::Color32>,
     pub row_span: u8,
     pub col_span: u8,
+    /// Edges drawn over the table lines: top, right, bottom, left. The cell's
+    /// own edge wins over the style's.
+    pub edges: [Option<ResolvedOutline>; 4],
+    /// Space around the text in slide pixels: left, top, right, bottom.
+    pub margins: [f32; 4],
 }
 
 /// One resolved table row.
@@ -314,6 +342,9 @@ pub enum Visual {
         src: String,
         poster: Option<String>,
         playing: bool,
+        /// Held by the running player (a timeline pause, the learner's pause or
+        /// a pausing cue): the picture stays without a play icon.
+        held: bool,
         show_placeholder: bool,
     },
     /// A web object. Only the published player shows the page; every other host
@@ -457,6 +488,8 @@ pub enum Visual {
     HotspotMarker,
     /// A drawn line, curve, freeform or connector.
     Path(ResolvedPath),
+    /// A vector icon from the icon library.
+    Icon(ResolvedIcon),
     /// A grid of rich-text cells with fills and borders.
     Table(ResolvedTable),
 }
@@ -702,6 +735,7 @@ pub fn resolve_text_runs(
             size: base_size,
             color: style_color,
             bold: style.bold,
+            weight: style.weight,
             italic: style.italic,
             underline: style.underline,
             strikethrough: style.strikethrough,
@@ -719,6 +753,7 @@ pub fn resolve_text_runs(
             size: base_size,
             color: style_color,
             bold: style.bold,
+            weight: style.weight,
             italic: style.italic,
             underline: style.underline,
             strikethrough: style.strikethrough,
@@ -750,6 +785,7 @@ pub fn resolve_text_runs(
                 size,
                 color,
                 bold: r.bold.unwrap_or(style.bold),
+                weight: coursecraft_course::run_weight(style, r),
                 italic: r.italic.unwrap_or(style.italic),
                 underline: r.underline.unwrap_or(style.underline),
                 strikethrough: r.strikethrough.unwrap_or(style.strikethrough),
@@ -907,27 +943,60 @@ fn resolve_glow(glow: &coursecraft_course::Glow) -> Option<ResolvedGlow> {
     })
 }
 
-/// Resolve a table, bolding the header row and giving it a faint accent wash
-/// when a cell has no fill of its own.
+/// A table's options as stored on the object.
+pub(crate) struct TableLook<'a> {
+    pub header_row: bool,
+    pub banded_rows: bool,
+    pub style: Option<&'a coursecraft_course::TableStyle>,
+}
+
+/// A cell margin, or the default when missing or out of range.
+fn cell_margin(value: f32) -> f32 {
+    if value.is_finite() && (0.0..=500.0).contains(&value) {
+        value
+    } else {
+        coursecraft_course::TABLE_CELL_MARGIN
+    }
+}
+
+/// Resolve a table. With a style, cells without a fill or edge of their own
+/// take the style's; without one the header row is bold and unfilled header
+/// cells get a faint accent wash.
 fn resolve_table(
     columns: &[f32],
     rows: &[coursecraft_course::TableRow],
     borders: &coursecraft_course::TableBorders,
-    header_row: bool,
+    look: &TableLook<'_>,
     accent: egui::Color32,
     theme: Option<&coursecraft_course::Theme>,
 ) -> ResolvedTable {
+    let header_row = look.header_row;
     let theme_font = theme.map(|theme| theme.font.as_str());
+    let theme_text = theme.map_or_else(
+        || coursecraft_course::Color("#000000".into()),
+        |t| t.text.clone(),
+    );
+    // Table-wide lines replace the style's grid.
+    let style_edges = borders.is_empty();
     let resolved_rows = rows
         .iter()
         .enumerate()
         .map(|(row_index, row)| {
             let header = header_row && row_index == 0;
+            let place = coursecraft_course::CellPlace::of(row_index, header_row, look.banded_rows);
+            let styled = look
+                .style
+                .map(|style| coursecraft_course::cell_look(style, place, &theme_text));
             let cells = row
                 .cells
                 .iter()
                 .map(|cell| {
-                    let style_color = parse_color(&cell.style.color).unwrap_or(DEFAULT_TEXT_COLOR);
+                    let own_color = parse_color(&cell.style.color).unwrap_or(DEFAULT_TEXT_COLOR);
+                    let style_color = styled
+                        .as_ref()
+                        .and_then(|l| l.text.as_ref())
+                        .and_then(parse_color)
+                        .unwrap_or(own_color);
                     let mut runs = resolve_text_runs(
                         &cell.text,
                         &cell.style,
@@ -937,21 +1006,31 @@ fn resolve_table(
                         accent,
                         theme_font,
                     );
-                    if header {
+                    let bold = styled.as_ref().map_or(header, |l| l.bold);
+                    if bold {
                         for run in &mut runs {
                             run.bold = true;
                         }
                     }
-                    let fill = cell.fill.as_ref().and_then(parse_color).or_else(|| {
-                        header.then(|| {
-                            egui::Color32::from_rgba_unmultiplied(
-                                accent.r(),
-                                accent.g(),
-                                accent.b(),
-                                38,
-                            )
-                        })
-                    });
+                    let style_fill = styled
+                        .as_ref()
+                        .and_then(|l| l.fill.as_ref())
+                        .and_then(parse_color);
+                    let fill = cell
+                        .fill
+                        .as_ref()
+                        .and_then(parse_color)
+                        .or(style_fill)
+                        .or_else(|| {
+                            (header && styled.is_none()).then(|| {
+                                egui::Color32::from_rgba_unmultiplied(
+                                    accent.r(),
+                                    accent.g(),
+                                    accent.b(),
+                                    38,
+                                )
+                            })
+                        });
                     ResolvedTableCell {
                         text: ResolvedCellText {
                             runs,
@@ -962,6 +1041,29 @@ fn resolve_table(
                         fill,
                         row_span: cell.row_span.max(1),
                         col_span: cell.col_span.max(1),
+                        edges: {
+                            let own = cell.borders.sides();
+                            std::array::from_fn(|side| {
+                                own[side].and_then(resolve_outline).or_else(|| {
+                                    styled
+                                        .as_ref()
+                                        .filter(|_| style_edges)
+                                        .and_then(|l| l.edges[side].as_ref())
+                                        .and_then(resolve_outline)
+                                })
+                            })
+                        },
+                        margins: cell.margins.map_or(
+                            [coursecraft_course::TABLE_CELL_MARGIN; 4],
+                            |m| {
+                                [
+                                    cell_margin(m.left),
+                                    cell_margin(m.top),
+                                    cell_margin(m.right),
+                                    cell_margin(m.bottom),
+                                ]
+                            },
+                        ),
                     }
                 })
                 .collect();
@@ -1199,15 +1301,16 @@ pub fn item_link_at(item: &DrawItem, point: egui::Pos2) -> Option<&ResolvedLinkR
     {
         return None;
     }
-    // Text is not mirrored horizontally (the painter turns it by the opposite
-    // angle instead), so undo exactly that transform, not the object's own.
-    let point = if item.flip_h {
+    // Text is never mirrored (the painter only turns it, by the opposite angle
+    // under one flip), so undo exactly that transform, not the object's own.
+    let point = if item.flip_h || item.flip_v {
         let centre = item.rect.center();
-        rotate_point(
-            flip_point(point, centre, false, item.flip_v),
-            centre,
-            item.rotation,
-        )
+        let turn = if item.flip_h == item.flip_v {
+            -item.rotation
+        } else {
+            item.rotation
+        };
+        rotate_point(point, centre, turn)
     } else {
         item_local_point(item, point)
     };
@@ -1598,8 +1701,16 @@ fn apply_runtime_media_state(item: &mut DrawItem, player: &Player<'_>, id: &str)
     if matches!(item.visual, Visual::Lottie { .. }) {
         item.media_time_ms = player.media_clock_ms(id);
     }
-    if let Visual::Video { playing, .. } = &mut item.visual {
+    if let Visual::Video { playing, held, .. } = &mut item.visual {
         *playing = player.is_media_playing(id);
+        *held = matches!(
+            player.media_state(id),
+            Some(
+                MediaPlaybackState::PausedByTimeline
+                    | MediaPlaybackState::PausedByPlayer
+                    | MediaPlaybackState::PausedAtCue
+            )
+        );
     }
 }
 
@@ -1686,6 +1797,58 @@ fn resolve_timer_visual(
         format,
         authoring: opts.authoring,
     }
+}
+
+/// An icon's colours with the current state's fill and outline applied.
+fn resolve_icon(kind: &ObjectKind, state_overrides: &ResolvedStateOverrides<'_>) -> Visual {
+    let ObjectKind::Icon {
+        path,
+        even_odd,
+        fill,
+        outline,
+        background,
+        ..
+    } = kind
+    else {
+        // Only called for icons; anything else draws nothing.
+        return Visual::Icon(ResolvedIcon {
+            path: String::new(),
+            even_odd: false,
+            fill: egui::Color32::TRANSPARENT,
+            outline: None,
+            background: None,
+        });
+    };
+    Visual::Icon(ResolvedIcon {
+        path: path.clone(),
+        even_odd: *even_odd,
+        fill: state_overrides
+            .fill
+            .and_then(parse_color)
+            .or_else(|| parse_color(fill))
+            .unwrap_or(FALLBACK_GREY),
+        outline: match state_overrides.outline {
+            NullableOverride::Set(o) => resolve_outline(o),
+            NullableOverride::Clear => None,
+            NullableOverride::Inherit => outline.as_ref().and_then(resolve_outline),
+        },
+        background: background.as_ref().and_then(|background| {
+            let fill = parse_color(&background.fill)?;
+            let padding = if background.padding.is_finite() {
+                background
+                    .padding
+                    .clamp(0.0, coursecraft_course::ICON_MAX_PADDING)
+            } else {
+                coursecraft_course::icon_padding()
+            };
+            Some(ResolvedIconBackground {
+                shape: background.shape,
+                fill,
+                outline: background.outline.as_ref().and_then(resolve_outline),
+                padding,
+            })
+        }),
+    })
 }
 
 fn compose_object_opts(
@@ -1852,14 +2015,21 @@ fn compose_object_opts(
             rows,
             borders,
             header_row,
+            banded_rows,
+            style,
         } => Visual::Table(resolve_table(
             columns,
             rows,
             borders,
-            *header_row,
+            &TableLook {
+                header_row: *header_row,
+                banded_rows: *banded_rows,
+                style: style.as_ref(),
+            },
             default_btn_color,
             theme,
         )),
+        ObjectKind::Icon { .. } => resolve_icon(&object.kind, &state_overrides),
         ObjectKind::Image {
             src,
             alt,
@@ -1889,6 +2059,7 @@ fn compose_object_opts(
             src: state_overrides.src.unwrap_or(src).to_string(),
             poster: poster.clone(),
             playing: false,
+            held: false,
             show_placeholder: opts.authoring,
         },
         ObjectKind::Web { source } => Visual::Web {
@@ -2432,6 +2603,7 @@ fn question_grid(
     slide_w: f32,
     slide_h: f32,
     frame: Option<&coursecraft_course::Rect>,
+    own_prompt: bool,
 ) -> QuestionGrid {
     let (slide_w, slide_h) = finite_slide(slide_w, slide_h);
     let Some(frame) = usable_question_frame(frame) else {
@@ -2446,9 +2618,14 @@ fn question_grid(
             available: (bottom - 160.0).max(0.0),
         };
     };
-    let prompt_h = (frame.height() * 0.3).clamp(0.0, 80.0);
+    // A prompt shown by its own object takes no room: the rows start at the top.
+    let (prompt_h, gap) = if own_prompt {
+        (0.0, 0.0)
+    } else {
+        ((frame.height() * 0.3).clamp(0.0, 80.0), 20.0)
+    };
     let prompt = egui::Rect::from_min_size(frame.min, egui::vec2(frame.width(), prompt_h));
-    let row_top = (prompt.max.y + 20.0).min(frame.max.y);
+    let row_top = (prompt.max.y + gap).min(frame.max.y);
     QuestionGrid {
         prompt,
         row_x: frame.min.x,
@@ -2469,7 +2646,7 @@ pub fn question_prompt_rect_in(
     slide_h: f32,
     frame: Option<&coursecraft_course::Rect>,
 ) -> egui::Rect {
-    question_grid(slide_w, slide_h, frame).prompt
+    question_grid(slide_w, slide_h, frame, false).prompt
 }
 
 fn sequence_button_rects(row: egui::Rect) -> (egui::Rect, egui::Rect) {
@@ -2493,6 +2670,8 @@ struct QuestionCompose<'a> {
     slide_h: f32,
     question: &'a Question,
     selected: &'a BTreeSet<String>,
+    /// Display order of the choice rows (see `Player::choice_order`).
+    choice_order: &'a [String],
     sequence: &'a [String],
     text_entry: &'a str,
     matches: &'a BTreeMap<String, String>,
@@ -2552,9 +2731,12 @@ pub fn question_prompt_rect(slide_w: f32, slide_h: f32) -> egui::Rect {
 fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
     let (slide_w, slide_h) = finite_slide(view.slide_w, view.slide_h);
     let question = view.question;
-    let grid = question_grid(slide_w, slide_h, question.frame.as_ref());
+    // A prompt shown by its own object, or a blank one (the slide's own text asks
+    // the question), takes no room: the rows start at the top of the frame.
+    let own_prompt = question.prompt_object.is_some() || question.prompt.trim().is_empty();
+    let grid = question_grid(slide_w, slide_h, question.frame.as_ref(), own_prompt);
     let prompt_rect = grid.prompt;
-    if question.kind != QuestionKind::Freeform || !question.prompt.is_empty() {
+    if !own_prompt && (question.kind != QuestionKind::Freeform || !question.prompt.is_empty()) {
         push_item(
             items,
             Hit::None,
@@ -2574,7 +2756,16 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
             let (row_h, stride) = row_metrics(&grid, question.choices.len());
             let multiple = question.kind == QuestionKind::MultipleResponse;
             let likert = question.kind == QuestionKind::Likert;
-            for (i, choice) in question.choices.iter().enumerate() {
+            let authored: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+            let order: &[String] = if is_permutation(view.choice_order, &authored) {
+                view.choice_order
+            } else {
+                &authored
+            };
+            let rows = order
+                .iter()
+                .filter_map(|id| question.choices.iter().find(|c| &c.id == id));
+            for (i, choice) in rows.enumerate() {
                 let selected = view.selected.contains(&choice.id);
                 let mark = (view.reviewing && !likert)
                     .then_some(if selected {
@@ -3434,13 +3625,19 @@ fn push_question_items(
     if base_hidden {
         return;
     }
+    let Some(sample) = player.sample_question() else {
+        return;
+    };
+    let first = items.len();
     let reviewing = player.is_reviewing() && player.state().answers.contains_key(&slide.id);
+    let choice_order = player.choice_order();
     compose_question(
         &QuestionCompose {
             slide_w: player.course().slide_size.w as f32,
             slide_h: player.course().slide_size.h as f32,
             question,
             selected: &player.state().selected,
+            choice_order: &choice_order,
             sequence: player.sequence_order(),
             text_entry: player.text_entry(),
             matches: &player.state().matches,
@@ -3454,7 +3651,31 @@ fn push_question_items(
         },
         items,
     );
+    // The rows appear as one block over the question's frame.
+    if sample != coursecraft_logic::ObjectSample::IDENTITY {
+        let size = &player.course().slide_size;
+        let frame = question.frame.map_or_else(
+            || {
+                egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(size.w as f32, size.h as f32),
+                )
+            },
+            |f| egui::Rect::from_min_size(egui::pos2(f.x, f.y), egui::vec2(f.w, f.h)),
+        );
+        let ga = std::sync::Arc::new(GroupAnim {
+            id: QUESTION_ANIM_ID.to_owned(),
+            frame,
+            sample,
+        });
+        for item in items.iter_mut().skip(first) {
+            item.group_anim = Some(ga.clone());
+        }
+    }
 }
+
+/// [`GroupAnim::id`] of the question's answer rows while they animate.
+pub const QUESTION_ANIM_ID: &str = "question";
 
 /// Compose the draw items for the current slide of `player` in bottom-to-top order.
 ///
@@ -4148,6 +4369,7 @@ pub fn compose_authoring_layers_with_override(
                 slide_h: course.slide_size.h as f32,
                 question: q,
                 selected: &no_selection,
+                choice_order: &authored,
                 sequence: &authored,
                 text_entry: "",
                 matches: &no_matches,

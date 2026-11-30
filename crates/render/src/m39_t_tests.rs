@@ -19,6 +19,7 @@ impl MediaSource for NoMedia {
 
 fn run(text: &str) -> ResolvedTextRun {
     ResolvedTextRun {
+        weight: None,
         text: text.to_owned(),
         size: 20.0,
         color: egui::Color32::BLACK,

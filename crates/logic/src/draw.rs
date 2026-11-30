@@ -17,13 +17,30 @@ use crate::run;
 /// that shuffled list in course order, so two draws from one bank never pick
 /// the same question. A missing or short bank draws what exists and never panics.
 pub(crate) fn play_order(course: &Course, seed: u32) -> Vec<&Slide> {
-    let mut out: Vec<&Slide> = Vec::new();
+    play_order_with_origin(course, seed)
+        .into_iter()
+        .map(|(slide, _)| slide)
+        .collect()
+}
+
+/// The draw slide that put bank slide `id` in the play order for `seed`, or
+/// `None` when `id` was not drawn (a scene slide, or not picked).
+pub(crate) fn draw_origin<'c>(course: &'c Course, seed: u32, id: &str) -> Option<&'c Slide> {
+    play_order_with_origin(course, seed)
+        .into_iter()
+        .find(|(slide, _)| slide.id == id)
+        .and_then(|(_, origin)| origin)
+}
+
+/// [`play_order`], each slide paired with the draw slide that drew it.
+fn play_order_with_origin(course: &Course, seed: u32) -> Vec<(&Slide, Option<&Slide>)> {
+    let mut out: Vec<(&Slide, Option<&Slide>)> = Vec::new();
     // Per bank: (shuffled ids, how many already taken from the front).
     let mut per_bank: BTreeMap<String, (Vec<String>, usize)> = BTreeMap::new();
 
     for slide in course.slides() {
         let Some(draw) = &slide.draw else {
-            out.push(slide);
+            out.push((slide, None));
             continue;
         };
         let Some(bank) = course.bank(&draw.bank) else {
@@ -47,7 +64,7 @@ pub(crate) fn play_order(course: &Course, seed: u32) -> Vec<&Slide> {
         *taken = end;
         for id in picks {
             if let Some(picked) = course.bank_slide(&id) {
-                out.push(picked);
+                out.push((picked, Some(slide)));
             }
         }
     }

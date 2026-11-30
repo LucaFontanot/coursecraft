@@ -59,6 +59,9 @@ pub mod font_picker;
 pub mod format_painter;
 pub mod history;
 pub(crate) mod hover_preview;
+pub mod icon_ui;
+#[cfg(test)]
+mod icon_ui_tests;
 pub mod input_insert;
 pub mod insert_text;
 pub mod interaction_gallery;
@@ -166,6 +169,8 @@ mod bughunt_stress;
 mod bughunt_undo;
 #[cfg(test)]
 mod canvas_speed_tests;
+#[cfg(test)]
+mod course_settings_tabs_tests;
 #[cfg(test)]
 mod daily_fixes_tests;
 #[cfg(test)]
@@ -391,6 +396,8 @@ mod ux_fix_a_tests;
 #[cfg(test)]
 mod var_compare_tests;
 #[cfg(test)]
+mod variables_panel_tests;
+#[cfg(test)]
 mod video_selection_tests;
 #[cfg(test)]
 mod walkthrough_tests;
@@ -559,6 +566,26 @@ impl AiPurpose {
     }
 }
 
+/// Which player picture a [`EditorRequest::PickPlayerImage`] sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerImage {
+    /// The logo in the control strip (`player.logo`).
+    Logo,
+    /// The picture behind the Play button before the course starts (`player.cover`).
+    Cover,
+}
+
+impl PlayerImage {
+    /// The `course.set_player` key this picture is stored under.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Logo => "logo",
+            Self::Cover => "cover",
+        }
+    }
+}
+
 /// Requests returned to the application shell.
 ///
 /// The editor never touches the filesystem directly; it delegates file operations,
@@ -578,6 +605,10 @@ pub enum EditorRequest {
     PickAudio,
     /// Choose the course-wide background audio track.
     PickBackgroundAudio,
+    /// Choose a picture file for the player logo or the course image.
+    PickPlayerImage {
+        target: PlayerImage,
+    },
     /// Choose a file (any type) for the resource with this id.
     PickResourceFile {
         resource: String,
@@ -1086,6 +1117,8 @@ pub struct UiState {
     pub canvas_drag: Option<CanvasDrag>,
     /// The table cell selected in the inspector and by a canvas click.
     pub table_cell: Option<(usize, usize)>,
+    /// Table Tools: the pen Borders draws with and the last Shading colour.
+    pub table_pen: ribbon::contextual::TablePen,
     pub inline_edit: Option<canvas::InlineEdit>,
     /// Last observed `(slide, object, selection_range, cursor_pos)` from inline edit.
     pub inline_edit_selection: Option<InlineEditSelection>,
@@ -1802,6 +1835,7 @@ impl Editor {
                 web_error: None,
                 canvas_drag: None,
                 table_cell: None,
+                table_pen: ribbon::contextual::TablePen::default(),
                 inline_edit: None,
                 inline_edit_selection: None,
                 inline_edit_yielded_to_panel: false,
@@ -2058,6 +2092,8 @@ impl Editor {
         provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
     ) {
         self.system_font_provider = provider;
+        // The installed fonts decide which font warnings stand.
+        self.refresh_validate_only();
     }
 
     /// Set the user's active theme preference.
@@ -3898,6 +3934,7 @@ impl Editor {
                 "src": src,
                 "family": info.family,
                 "style": style,
+                "weight": info.weight,
             }),
         );
         if result.is_none() {
@@ -3935,6 +3972,7 @@ impl Editor {
                     "src": face.src,
                     "family": new,
                     "style": face.style,
+                    "weight": face.weight_value(),
                 }),
             ));
         }
@@ -5157,11 +5195,28 @@ impl Editor {
     pub(crate) fn refresh_validate_only(&mut self) {
         #[cfg(test)]
         crate::guard_counters::note_validation_run();
+        // An installed font that allows embedding is copied into the package at
+        // publish, so text in it does not fall back to Inter: no warning.
+        let embeddable: std::collections::HashSet<String> = self
+            .ui
+            .system_fonts
+            .iter()
+            .flatten()
+            .filter(|f| !f.embedding_restricted)
+            .map(|f| f.name.trim().to_lowercase())
+            .collect();
         let engine_issues = self.session.validation_issues();
         let mut errs = 0usize;
         let mut warns = 0usize;
         let mut issues = Vec::with_capacity(engine_issues.len());
         for issue in engine_issues {
+            if issue
+                .font
+                .as_deref()
+                .is_some_and(|family| embeddable.contains(&family.trim().to_lowercase()))
+            {
+                continue;
+            }
             let severity = match issue.severity {
                 coursecraft_course::Severity::Error => {
                     errs += 1;
@@ -6116,6 +6171,7 @@ impl Editor {
         // Insert ▸ Symbol and Reference windows.
         insert_text::show_symbol_window(self, ui.ctx());
         insert_text::show_reference_window(self, ui.ctx());
+        icon_ui::show_icon_window(self, ui.ctx());
 
         // Delete-scene confirmation
         slides::show_scene_delete_dialog(self, ui.ctx());

@@ -78,6 +78,10 @@ pub struct QuestionState {
     pub scoring: Scoring,
     pub attempts: u32,
     pub shuffle: bool,
+    /// Practice (self-check): answered as usual, adds nothing to the quiz score.
+    pub practice: bool,
+    /// Feedback by choice: each choice names its own layer instead of correct/incorrect.
+    pub by_choice: bool,
     pub correct_layer: Option<String>,
     pub incorrect_layer: Option<String>,
     pub try_again_layer: Option<String>,
@@ -92,9 +96,16 @@ pub struct QuestionState {
     pub snap_to_center: bool,
     pub return_if_wrong: bool,
     pub one_per_target: bool,
+    pub drop_states_on_submit: bool,
     pub correct_when: Option<Condition>,
     /// The question's own frame, kept as authored; the panel does not edit it.
     pub frame: Option<coursecraft_course::Rect>,
+    /// The object that shows the prompt, kept as authored; the panel does not edit it.
+    pub prompt_object: Option<String>,
+    /// When the answer rows show; kept as loaded (no editor for it yet).
+    pub timing: coursecraft_course::Timing,
+    /// How the answer rows appear; kept as loaded (no editor for it yet).
+    pub entrance: Option<coursecraft_course::Animation>,
     pub selected_region: Option<String>,
 
     /// Prompt field rect for headless tests.
@@ -121,6 +132,8 @@ impl Default for QuestionState {
             scoring: Scoring::default(),
             attempts: 1,
             shuffle: false,
+            practice: false,
+            by_choice: false,
             correct_layer: None,
             incorrect_layer: None,
             try_again_layer: None,
@@ -135,8 +148,12 @@ impl Default for QuestionState {
             snap_to_center: true,
             return_if_wrong: false,
             one_per_target: true,
+            drop_states_on_submit: false,
             correct_when: None,
             frame: None,
+            prompt_object: None,
+            timing: coursecraft_course::Timing::default(),
+            entrance: None,
             selected_region: None,
             prompt_edit_rect: None,
             scroll_offset_y: 0.0,
@@ -179,6 +196,8 @@ impl QuestionState {
             self.scoring = q.scoring;
             self.attempts = q.attempts;
             self.shuffle = q.shuffle;
+            self.practice = q.practice;
+            self.by_choice = q.choices.iter().any(|c| c.feedback_layer.is_some());
             self.correct_layer = q.correct_layer.clone();
             self.incorrect_layer = q.incorrect_layer.clone();
             self.try_again_layer = q.try_again_layer.clone();
@@ -193,8 +212,12 @@ impl QuestionState {
             self.snap_to_center = q.snap_to_center;
             self.return_if_wrong = q.return_if_wrong;
             self.one_per_target = q.one_per_target;
+            self.drop_states_on_submit = q.drop_states_on_submit;
             self.correct_when = q.correct_when.clone();
             self.frame = q.frame;
+            self.prompt_object.clone_from(&q.prompt_object);
+            self.timing = q.timing;
+            self.entrance.clone_from(&q.entrance);
             if let Some(ref r_id) = self.selected_region {
                 if !q.regions.iter().any(|r| &r.id == r_id) {
                     self.selected_region = q.regions.first().map(|r| r.id.clone());
@@ -210,6 +233,8 @@ impl QuestionState {
             self.scoring = Scoring::default();
             self.attempts = 1;
             self.shuffle = false;
+            self.practice = false;
+            self.by_choice = false;
             self.correct_layer = None;
             self.incorrect_layer = None;
             self.try_again_layer = None;
@@ -224,8 +249,12 @@ impl QuestionState {
             self.snap_to_center = true;
             self.return_if_wrong = false;
             self.one_per_target = true;
+            self.drop_states_on_submit = false;
             self.correct_when = None;
             self.frame = None;
+            self.prompt_object = None;
+            self.timing = coursecraft_course::Timing::default();
+            self.entrance = None;
             self.selected_region = None;
         }
     }
@@ -241,6 +270,7 @@ impl QuestionState {
             scoring: self.scoring,
             attempts: self.attempts,
             shuffle: self.shuffle,
+            practice: self.practice,
             correct_layer: self.correct_layer.clone(),
             incorrect_layer: self.incorrect_layer.clone(),
             try_again_layer: self.try_again_layer.clone(),
@@ -255,8 +285,12 @@ impl QuestionState {
             snap_to_center: self.snap_to_center,
             return_if_wrong: self.return_if_wrong,
             one_per_target: self.one_per_target,
+            drop_states_on_submit: self.drop_states_on_submit,
             correct_when: self.correct_when.clone(),
             frame: self.frame,
+            prompt_object: self.prompt_object.clone(),
+            timing: self.timing,
+            entrance: self.entrance.clone(),
         }
     }
 }
@@ -878,6 +912,7 @@ fn show_choice_rows(
             let next_id = next_choice_id(&editor.ui.question.choices);
             let is_first = editor.ui.question.choices.is_empty();
             editor.ui.question.choices.push(Choice {
+                feedback_layer: None,
                 id: next_id,
                 text: String::new(),
                 correct: marks && is_first,
@@ -1224,6 +1259,7 @@ fn show_sequence(
             let next_id = next_choice_id(&editor.ui.question.choices);
             let label = format!("Item {}", n.saturating_add(1));
             editor.ui.question.choices.push(Choice {
+                feedback_layer: None,
                 id: next_id,
                 text: label,
                 correct: false,
@@ -2384,28 +2420,10 @@ fn show_settings(
         ui.horizontal(|ui| scoring_ui(editor, ui, committed));
         ui.horizontal(|ui| attempts_ui(editor, ui, slide, committed));
         ui.horizontal(|ui| shuffle_ui(editor, ui, committed));
-        ui.horizontal(|ui| {
-            let q = &mut editor.ui.question;
-            layer_picker(
-                ui,
-                "Correct layer",
-                "correct_layer_combo",
-                &mut q.correct_layer,
-                slide,
-                committed,
-            );
-        });
-        ui.horizontal(|ui| {
-            let q = &mut editor.ui.question;
-            layer_picker(
-                ui,
-                "Incorrect layer",
-                "incorrect_layer_combo",
-                &mut q.incorrect_layer,
-                slide,
-                committed,
-            );
-        });
+        if !is_survey {
+            ui.horizontal(|ui| practice_ui(editor, ui, committed));
+        }
+        feedback_rows(editor, ui, slide, committed, true);
         if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
             ui.horizontal(|ui| {
                 let q = &mut editor.ui.question;
@@ -2437,8 +2455,135 @@ fn show_settings(
         shuffle_ui(editor, ui, committed);
     });
     ui.add_space(4.0);
+    feedback_rows(editor, ui, slide, committed, false);
+    if !is_survey {
+        ui.horizontal(|ui| practice_ui(editor, ui, committed));
+    }
+    if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
+        ui.horizontal(|ui| {
+            let q = &mut editor.ui.question;
+            layer_picker(
+                ui,
+                "Try Again layer",
+                "try_again_layer_combo",
+                &mut q.try_again_layer,
+                slide,
+                committed,
+            );
+        });
+    }
+    let show_feedback = !by_choice_feedback(&editor.ui.question)
+        && editor.ui.question.correct_layer.is_none()
+        && editor.ui.question.incorrect_layer.is_none();
+    let show_try_again =
+        editor.ui.question.attempts != 1 && editor.ui.question.try_again_layer.is_none();
+    if show_feedback || show_try_again {
+        ui.horizontal(|ui| {
+            add_feedback_button(editor, ui, slide, structural);
+            add_try_again_button(editor, ui, slide, structural);
+        });
+    }
+}
+
+/// "Practice question": answered as usual but left out of the quiz score.
+fn practice_ui(editor: &mut crate::Editor, ui: &mut Ui, committed: &mut bool) {
+    if ui
+        .checkbox(&mut editor.ui.question.practice, "Practice (not scored)")
+        .on_hover_text("Answered and given feedback as usual, but adds nothing to the quiz score")
+        .changed()
+    {
+        *committed = true;
+    }
+}
+
+/// Whether the question takes feedback by choice (one pick, one layer per choice).
+fn takes_choice_feedback(kind: QuestionKind) -> bool {
+    matches!(kind, QuestionKind::MultipleChoice | QuestionKind::TrueFalse)
+}
+
+/// Whether the panel shows feedback by choice for the current question.
+fn by_choice_feedback(q: &QuestionState) -> bool {
+    takes_choice_feedback(q.kind) && q.by_choice
+}
+
+/// The feedback layer pickers: Feedback by question (a correct and an incorrect layer) or,
+/// for a pick-one question, by choice (a layer for each choice). `stacked` puts each picker
+/// on its own row.
+fn feedback_rows(
+    editor: &mut crate::Editor,
+    ui: &mut Ui,
+    slide: &Slide,
+    committed: &mut bool,
+    stacked: bool,
+) {
+    let q = &mut editor.ui.question;
+    if takes_choice_feedback(q.kind) {
+        ui.horizontal(|ui| {
+            ui.label("Feedback");
+            let mut by = q.by_choice;
+            let label = if by { "By choice" } else { "By question" };
+            crate::widgets::styled_combo(
+                ui,
+                "feedback_mode_combo",
+                ui.available_width().clamp(100.0, 140.0),
+            )
+            .selected_text(label)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut by, false, "By question");
+                ui.selectable_value(&mut by, true, "By choice");
+            });
+            if by != q.by_choice {
+                q.by_choice = by;
+                if !by && q.choices.iter().any(|c| c.feedback_layer.is_some()) {
+                    for c in &mut q.choices {
+                        c.feedback_layer = None;
+                    }
+                    *committed = true;
+                }
+            }
+        });
+    }
+    if by_choice_feedback(q) {
+        for (i, choice) in q.choices.iter_mut().enumerate() {
+            let text: String = choice.text.chars().take(24).collect();
+            let label = format!("{}. {}", i.saturating_add(1), text.trim());
+            ui.horizontal(|ui| {
+                layer_picker(
+                    ui,
+                    &label,
+                    &format!("choice_layer_combo_{i}"),
+                    &mut choice.feedback_layer,
+                    slide,
+                    committed,
+                );
+            });
+        }
+        return;
+    }
+    if stacked {
+        ui.horizontal(|ui| {
+            layer_picker(
+                ui,
+                "Correct layer",
+                "correct_layer_combo",
+                &mut q.correct_layer,
+                slide,
+                committed,
+            );
+        });
+        ui.horizontal(|ui| {
+            layer_picker(
+                ui,
+                "Incorrect layer",
+                "incorrect_layer_combo",
+                &mut q.incorrect_layer,
+                slide,
+                committed,
+            );
+        });
+        return;
+    }
     ui.horizontal(|ui| {
-        let q = &mut editor.ui.question;
         layer_picker(
             ui,
             "Correct layer",
@@ -2457,29 +2602,6 @@ fn show_settings(
             committed,
         );
     });
-    if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
-        ui.horizontal(|ui| {
-            let q = &mut editor.ui.question;
-            layer_picker(
-                ui,
-                "Try Again layer",
-                "try_again_layer_combo",
-                &mut q.try_again_layer,
-                slide,
-                committed,
-            );
-        });
-    }
-    let show_feedback =
-        editor.ui.question.correct_layer.is_none() && editor.ui.question.incorrect_layer.is_none();
-    let show_try_again =
-        editor.ui.question.attempts != 1 && editor.ui.question.try_again_layer.is_none();
-    if show_feedback || show_try_again {
-        ui.horizontal(|ui| {
-            add_feedback_button(editor, ui, slide, structural);
-            add_try_again_button(editor, ui, slide, structural);
-        });
-    }
 }
 
 /// Offer the two default feedback layers while the question has neither.
@@ -2489,7 +2611,10 @@ fn add_feedback_button(
     slide: &Slide,
     structural: &mut Vec<(&'static str, Json)>,
 ) {
-    if editor.ui.question.correct_layer.is_some() || editor.ui.question.incorrect_layer.is_some() {
+    if by_choice_feedback(&editor.ui.question)
+        || editor.ui.question.correct_layer.is_some()
+        || editor.ui.question.incorrect_layer.is_some()
+    {
         return;
     }
     if crate::quiet_primary_button(ui, "Add feedback layers").clicked() {

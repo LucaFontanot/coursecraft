@@ -36,6 +36,7 @@ pub enum MediaRole {
     Font,
     BackgroundAudio,
     PlayerLogo,
+    PlayerCover,
     ResourceFile,
 }
 
@@ -85,6 +86,7 @@ pub enum MediaOwner<'a> {
     },
     BackgroundAudio,
     PlayerLogo,
+    PlayerCover,
     Resource {
         id: &'a str,
         title: &'a str,
@@ -115,7 +117,7 @@ pub struct MediaRef<'a> {
 }
 
 /// Visit every media reference in `course` in canonical order:
-/// `fonts`, `background_audio`, `player.logo`, file `resources`, `scenes`
+/// `fonts`, `background_audio`, `player.logo`, `player.cover`, file `resources`, `scenes`
 /// (play order, 1-based), `masters`, `templates` (only for
 /// [`MediaScope::AllIncludingTemplates`]), and `banks`.
 pub fn visit_course_media<'a>(
@@ -146,6 +148,14 @@ pub fn visit_course_media<'a>(
             src: logo,
             role: MediaRole::PlayerLogo,
             owner: MediaOwner::PlayerLogo,
+            web_entry: None,
+        });
+    }
+    if let Some(cover) = &course.player.cover {
+        visit(MediaRef {
+            src: cover,
+            role: MediaRole::PlayerCover,
+            owner: MediaOwner::PlayerCover,
             web_entry: None,
         });
     }

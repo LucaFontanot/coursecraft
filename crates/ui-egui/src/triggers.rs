@@ -246,6 +246,17 @@ pub fn media_object_label(slide: &Slide, obj_id: &str) -> String {
 }
 
 /// Display name for a media object, including the reserved background track.
+/// "timeline", "slide timeline" or "timeline of layer <name>".
+fn timeline_name(slide: &Slide, timeline: &Option<coursecraft_course::TimelineTarget>) -> String {
+    match timeline {
+        None => "timeline".to_owned(),
+        Some(coursecraft_course::TimelineTarget::Slide) => "slide timeline".to_owned(),
+        Some(coursecraft_course::TimelineTarget::Layer(id)) => {
+            format!("timeline of layer {}", layer_name(slide, id))
+        }
+    }
+}
+
 fn media_object_name(slide: &Slide, obj_id: &str) -> String {
     if obj_id == BACKGROUND_AUDIO_ID {
         "background audio".to_owned()
@@ -359,8 +370,10 @@ pub fn describe_action(action: &Action, slide: &Slide) -> String {
             format!("Pause media {}", media_object_name(slide, object))
         }
         Action::StopMedia { object } => format!("Stop media {}", media_object_name(slide, object)),
-        Action::PauseTimeline => "Pause timeline".to_owned(),
-        Action::ResumeTimeline => "Resume timeline".to_owned(),
+        Action::PauseTimeline { timeline } => format!("Pause {}", timeline_name(slide, timeline)),
+        Action::ResumeTimeline { timeline } => {
+            format!("Resume {}", timeline_name(slide, timeline))
+        }
         Action::SubmitQuestion => "Submit question".to_owned(),
         Action::SubmitResults => "Submit results".to_owned(),
         Action::RetryQuiz => "Retry quiz".to_owned(),
@@ -518,6 +531,13 @@ pub fn describe_event(event: &Event, slide: &Slide) -> String {
             object_name(slide, b)
         ),
         Event::Submit => "the user submits".to_owned(),
+        Event::ChoiceSelected { choice } => match choice
+            .as_deref()
+            .and_then(|id| slide.question.as_ref()?.choices.iter().find(|c| c.id == id))
+        {
+            Some(c) => format!("the user selects the choice \"{}\"", c.text),
+            None => "the user selects a choice".to_owned(),
+        },
         Event::AnimationCompletes { object, path } => match path {
             Some(p) => format!("{} finishes moving along {p}", object_name(slide, object)),
             None => format!("{}'s entrance finishes", object_name(slide, object)),
@@ -756,10 +776,11 @@ impl ConditionNode {
                         ValueKind::Bool => (v.name.clone(), CmpOp::Eq, Value::Bool(true)),
                         ValueKind::Text => (v.name.clone(), CmpOp::Eq, Value::Text(String::new())),
                     },
-                    None => match coursecraft_course::BUILTIN_VARIABLES.first() {
-                        Some(&(name, _)) => (name.to_string(), CmpOp::Ge, Value::Number(0.0)),
-                        None => (String::new(), CmpOp::Eq, Value::Number(0.0)),
-                    },
+                    None => (
+                        crate::variables::DEFAULT_BUILTIN.name().to_owned(),
+                        CmpOp::Ge,
+                        Value::Number(0.0),
+                    ),
                 };
                 Self::Compare {
                     variable,
@@ -1007,6 +1028,7 @@ pub enum EventKindTag {
     ObjectsIntersect,
     ObjectsStopIntersecting,
     Submit,
+    ChoiceSelected,
     AnimationCompletes,
     MarkerOpened,
     MarkerClosed,
@@ -1032,6 +1054,7 @@ impl EventKindTag {
             Self::ObjectsIntersect => "Objects intersect",
             Self::ObjectsStopIntersecting => "Objects stop intersecting",
             Self::Submit => "User submits",
+            Self::ChoiceSelected => "User selects a choice",
             Self::AnimationCompletes => "Animation completes",
             Self::MarkerOpened => "Marker opens",
             Self::MarkerClosed => "Marker closes",
@@ -1039,7 +1062,7 @@ impl EventKindTag {
         }
     }
 
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 20] = [
         Self::Click,
         Self::HoverStart,
         Self::HoverEnd,
@@ -1055,6 +1078,7 @@ impl EventKindTag {
         Self::ObjectsIntersect,
         Self::ObjectsStopIntersecting,
         Self::Submit,
+        Self::ChoiceSelected,
         Self::AnimationCompletes,
         Self::MarkerOpened,
         Self::MarkerClosed,
@@ -1091,6 +1115,8 @@ pub struct TriggerFormState {
     pub set_var_val_num: f64,
     pub set_var_val_text: String,
     pub media_object: String,
+    /// The timeline a pause or resume names; kept as loaded (no control yet).
+    pub timeline_target: Option<coursecraft_course::TimelineTarget>,
     pub complete_status: CompletionStatus,
     pub open_url: String,
     pub move_path_object: String,
@@ -1202,6 +1228,7 @@ impl TriggerFormState {
             set_var_val_num: 0.0,
             set_var_val_text: String::new(),
             media_object: first_media_object_id(slide, course).unwrap_or_default(),
+            timeline_target: None,
             complete_status: CompletionStatus::Completed,
             open_url: String::new(),
             move_path_object: first_obj_id.clone(),
@@ -1333,8 +1360,14 @@ impl TriggerFormState {
                 s.action_tag = ActionTag::StopMedia;
                 s.media_object = object.clone();
             }
-            Action::PauseTimeline => s.action_tag = ActionTag::PauseTimeline,
-            Action::ResumeTimeline => s.action_tag = ActionTag::ResumeTimeline,
+            Action::PauseTimeline { timeline } => {
+                s.action_tag = ActionTag::PauseTimeline;
+                s.timeline_target = timeline.clone();
+            }
+            Action::ResumeTimeline { timeline } => {
+                s.action_tag = ActionTag::ResumeTimeline;
+                s.timeline_target = timeline.clone();
+            }
             Action::SubmitQuestion => s.action_tag = ActionTag::SubmitQuestion,
             Action::SubmitResults => s.action_tag = ActionTag::SubmitResults,
             Action::RetryQuiz => s.action_tag = ActionTag::RetryQuiz,
@@ -1456,6 +1489,10 @@ impl TriggerFormState {
                 s.event_timer_object = timer.clone();
             }
             Event::Submit => s.event_tag = EventKindTag::Submit,
+            Event::ChoiceSelected { choice } => {
+                s.event_tag = EventKindTag::ChoiceSelected;
+                s.event_object = choice.clone().unwrap_or_default();
+            }
             Event::AnimationCompletes { object, path } => {
                 s.event_tag = EventKindTag::AnimationCompletes;
                 s.anim_complete_object = object.clone();
@@ -1564,8 +1601,12 @@ impl TriggerFormState {
             ActionTag::StopMedia => Action::StopMedia {
                 object: self.media_object.clone(),
             },
-            ActionTag::PauseTimeline => Action::PauseTimeline,
-            ActionTag::ResumeTimeline => Action::ResumeTimeline,
+            ActionTag::PauseTimeline => Action::PauseTimeline {
+                timeline: self.timeline_target.clone(),
+            },
+            ActionTag::ResumeTimeline => Action::ResumeTimeline {
+                timeline: self.timeline_target.clone(),
+            },
             ActionTag::SubmitQuestion => Action::SubmitQuestion,
             ActionTag::SubmitResults => Action::SubmitResults,
             ActionTag::RetryQuiz => Action::RetryQuiz,
@@ -1699,6 +1740,9 @@ impl TriggerFormState {
                 b: self.event_intersect_other.clone(),
             },
             EventKindTag::Submit => Event::Submit,
+            EventKindTag::ChoiceSelected => Event::ChoiceSelected {
+                choice: Some(self.event_object.clone()).filter(|c| !c.is_empty()),
+            },
             EventKindTag::AnimationCompletes => {
                 if self.anim_complete_object.trim().is_empty() {
                     return Err("Target object cannot be empty".to_owned());
@@ -2604,7 +2648,8 @@ fn event_object_id(event: &Event) -> Option<&str> {
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
-        | Event::Submit => None,
+        | Event::Submit
+        | Event::ChoiceSelected { .. } => None,
     }
 }
 
@@ -3039,51 +3084,18 @@ pub(crate) fn render_action_fields(
                 });
                 if form.set_var_use_var {
                     if form.set_var_src_var.is_empty() {
-                        form.set_var_src_var = course
-                            .variables
-                            .first()
-                            .map(|v| v.name.clone())
-                            .or_else(|| {
-                                coursecraft_course::BUILTIN_VARIABLES
-                                    .first()
-                                    .map(|&(n, _)| n.to_string())
-                            })
-                            .unwrap_or_default();
+                        form.set_var_src_var = crate::variables::default_variable(course);
                     }
                     trigger_row(ui, "From variable", |ui| {
                         tall_combo(ui, "action_set_var_src_combo")
                             .selected_text(&form.set_var_src_var)
                             .show_ui(ui, |ui| {
-                                for v in &course.variables {
-                                    ui.selectable_value(
-                                        &mut form.set_var_src_var,
-                                        v.name.clone(),
-                                        &v.name,
-                                    );
-                                }
-                                if !course.variables.is_empty()
-                                    && !coursecraft_course::BUILTIN_VARIABLES.is_empty()
-                                {
-                                    ui.separator();
-                                }
-                                for &(name, _) in coursecraft_course::BUILTIN_VARIABLES {
-                                    ui.selectable_value(
-                                        &mut form.set_var_src_var,
-                                        name.to_string(),
-                                        name,
-                                    );
-                                }
-                                let timer_vars = slide_timer_remaining_vars(slide);
-                                if !timer_vars.is_empty() {
-                                    ui.separator();
-                                    for name in timer_vars {
-                                        ui.selectable_value(
-                                            &mut form.set_var_src_var,
-                                            name.clone(),
-                                            &name,
-                                        );
-                                    }
-                                }
+                                crate::variables::variable_choices(
+                                    ui,
+                                    &mut form.set_var_src_var,
+                                    course,
+                                    &slide_timer_remaining_vars(slide),
+                                );
                             });
                     });
                 } else {
@@ -3465,18 +3477,12 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
                 tall_combo(ui, "event_var_combo")
                     .selected_text(&form.event_var)
                     .show_ui(ui, |ui| {
-                        for v in &course.variables {
-                            ui.selectable_value(&mut form.event_var, v.name.clone(), &v.name);
-                        }
-                        let timer_vars = slide_timer_remaining_vars(slide);
-                        if !timer_vars.is_empty() {
-                            if !course.variables.is_empty() {
-                                ui.separator();
-                            }
-                            for name in timer_vars {
-                                ui.selectable_value(&mut form.event_var, name.clone(), &name);
-                            }
-                        }
+                        crate::variables::variable_choices(
+                            ui,
+                            &mut form.event_var,
+                            course,
+                            &slide_timer_remaining_vars(slide),
+                        );
                     });
             });
         }
@@ -3740,6 +3746,36 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
             });
         }
         EventKindTag::Submit => {}
+        EventKindTag::ChoiceSelected => {
+            let choices = slide
+                .question
+                .as_ref()
+                .map_or(&[][..], |q| q.choices.as_slice());
+            let label = |id: &str| {
+                choices
+                    .iter()
+                    .find(|c| c.id == id)
+                    .map_or_else(|| tl!("Any choice").to_string(), |c| c.text.clone())
+            };
+            trigger_row(ui, "Choice", |ui| {
+                tall_combo(ui, "event_choice_combo")
+                    .selected_text(label(&form.event_object))
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut form.event_object,
+                            String::new(),
+                            tl!("Any choice"),
+                        );
+                        for c in choices {
+                            ui.selectable_value(
+                                &mut form.event_object,
+                                c.id.clone(),
+                                c.text.clone(),
+                            );
+                        }
+                    });
+            });
+        }
         EventKindTag::AnimationCompletes => {
             trigger_row(ui, "Object", |ui| {
                 tall_combo(ui, "event_anim_complete_obj_combo")
@@ -3826,24 +3862,12 @@ pub(crate) fn render_condition_editor(
                 tall_combo(ui, ("var_picker", depth))
                     .selected_text(variable.as_str())
                     .show_ui(ui, |ui| {
-                        for v in &course.variables {
-                            ui.selectable_value(variable, v.name.clone(), &v.name);
-                        }
-                        if !course.variables.is_empty()
-                            && !coursecraft_course::BUILTIN_VARIABLES.is_empty()
-                        {
-                            ui.separator();
-                        }
-                        for &(name, _) in coursecraft_course::BUILTIN_VARIABLES {
-                            ui.selectable_value(variable, name.to_string(), name);
-                        }
-                        let timer_vars = slide_timer_remaining_vars(slide);
-                        if !timer_vars.is_empty() {
-                            ui.separator();
-                            for name in timer_vars {
-                                ui.selectable_value(variable, name.clone(), &name);
-                            }
-                        }
+                        crate::variables::variable_choices(
+                            ui,
+                            variable,
+                            course,
+                            &slide_timer_remaining_vars(slide),
+                        );
                     });
 
                 let var_kind = resolve_var_kind(variable, slide, course);
@@ -3915,16 +3939,7 @@ pub(crate) fn render_condition_editor(
                     });
                 if is_var != prev_is_var {
                     if is_var {
-                        let first_rhs = course
-                            .variables
-                            .first()
-                            .map(|v| v.name.clone())
-                            .or_else(|| {
-                                coursecraft_course::BUILTIN_VARIABLES
-                                    .first()
-                                    .map(|&(n, _)| n.to_string())
-                            })
-                            .unwrap_or_default();
+                        let first_rhs = crate::variables::default_variable(course);
                         *value = ValueSource::Variable {
                             variable: first_rhs,
                         };
@@ -3943,24 +3958,12 @@ pub(crate) fn render_condition_editor(
                         tall_combo(ui, ("cmp_rhs_var_picker", depth))
                             .selected_text(rhs_var.as_str())
                             .show_ui(ui, |ui| {
-                                for v in &course.variables {
-                                    ui.selectable_value(rhs_var, v.name.clone(), &v.name);
-                                }
-                                if !course.variables.is_empty()
-                                    && !coursecraft_course::BUILTIN_VARIABLES.is_empty()
-                                {
-                                    ui.separator();
-                                }
-                                for &(name, _) in coursecraft_course::BUILTIN_VARIABLES {
-                                    ui.selectable_value(rhs_var, name.to_string(), name);
-                                }
-                                let timer_vars = slide_timer_remaining_vars(slide);
-                                if !timer_vars.is_empty() {
-                                    ui.separator();
-                                    for name in timer_vars {
-                                        ui.selectable_value(rhs_var, name.clone(), &name);
-                                    }
-                                }
+                                crate::variables::variable_choices(
+                                    ui,
+                                    rhs_var,
+                                    course,
+                                    &slide_timer_remaining_vars(slide),
+                                );
                             });
                     }
                     ValueSource::Constant(const_val) => match var_kind {
@@ -4137,16 +4140,7 @@ fn render_condition_group(
     if depth < coursecraft_course::MAX_CONDITION_DEPTH {
         ui.horizontal(|ui| {
             if ui.button("+ Add comparison").clicked() {
-                let first_var = course
-                    .variables
-                    .first()
-                    .map(|v| v.name.clone())
-                    .or_else(|| {
-                        coursecraft_course::BUILTIN_VARIABLES
-                            .first()
-                            .map(|&(n, _)| n.to_string())
-                    })
-                    .unwrap_or_default();
+                let first_var = crate::variables::default_variable(course);
                 list.push(ConditionNode::Compare {
                     variable: first_var,
                     op: CmpOp::Eq,

@@ -2156,7 +2156,7 @@ fn question_delete_removes_submit_furniture_for_every_kind_and_undo_restores_it(
         );
         assert!(
             slide.triggers.iter().any(|t| {
-                t.action == Action::PauseTimeline
+                t.action == Action::PauseTimeline { timeline: None }
                     && t.when
                         == Event::Click {
                             object: "keep".to_owned(),
@@ -2225,7 +2225,7 @@ fn question_delete_keeps_a_submit_button_that_still_has_another_trigger() {
     );
     assert!(
         slide.triggers.iter().any(|t| {
-            t.action == Action::PauseTimeline
+            t.action == Action::PauseTimeline { timeline: None }
                 && t.when
                     == Event::Click {
                         object: submit_button.clone(),
@@ -8622,6 +8622,7 @@ fn build_test_state_with_all_extras() -> coursecraft_course::StateDef {
         ..coursecraft_course::TextStyle::default()
     };
     let base_runs = vec![coursecraft_course::TextRun {
+        weight: None,
         text: "Hi".to_owned(),
         bold: None,
         italic: None,
@@ -8946,6 +8947,7 @@ fn populate_missed_base_fields(s: &mut Session, crop: coursecraft_course::CropRe
         ..coursecraft_course::TextStyle::default()
     };
     let runs = vec![coursecraft_course::TextRun {
+        weight: None,
         text: "Ab".to_owned(),
         bold: None,
         italic: None,
@@ -11033,7 +11035,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 198, "unexpected registry command count");
+    assert_eq!(cmds.len(), 207, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -12549,7 +12551,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 198);
+    assert_eq!(reg.len(), 207);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -12686,6 +12688,9 @@ fn r5_01_registry_golden_lock() {
         ("object.apply_style", true, UndoScope::SingleSlide, true),
         ("object.set_drag", true, UndoScope::SingleSlide, true),
         ("object.set_lottie", true, UndoScope::SingleSlide, true),
+        ("icon.insert", true, UndoScope::SingleSlide, true),
+        ("icon.set", true, UndoScope::SingleSlide, true),
+        ("icon.search", false, UndoScope::FullCourse, false),
         ("object.set_web_source", true, UndoScope::SingleSlide, true),
         ("object.set_input", true, UndoScope::SingleSlide, true),
         ("object.set_marker", true, UndoScope::SingleSlide, true),
@@ -12778,6 +12783,9 @@ fn r5_01_registry_golden_lock() {
         ("table.split", true, UndoScope::SingleSlide, true),
         ("table.set_borders", true, UndoScope::SingleSlide, true),
         ("table.set_header_row", true, UndoScope::SingleSlide, true),
+        ("table.set_options", true, UndoScope::SingleSlide, true),
+        ("table.set_style", true, UndoScope::SingleSlide, true),
+        ("table.format_cells", true, UndoScope::SingleSlide, true),
         ("trigger.add", true, UndoScope::SingleSlide, false),
         ("trigger.update", true, UndoScope::SingleSlide, false),
         ("trigger.move", true, UndoScope::SingleSlide, false),
@@ -12793,6 +12801,9 @@ fn r5_01_registry_golden_lock() {
         ("glossary.sort", true, UndoScope::CourseHeader, false),
         ("variable.add", true, UndoScope::CourseHeader, false),
         ("variable.set_value", true, UndoScope::CourseHeader, false),
+        ("variable.rename", true, UndoScope::FullCourse, false),
+        ("variable.change_type", true, UndoScope::CourseHeader, false),
+        ("variable.duplicate", true, UndoScope::CourseHeader, false),
         ("variable.delete", true, UndoScope::FullCourse, false),
         ("interaction.insert", true, UndoScope::FullCourse, false),
         ("question.insert", true, UndoScope::SingleSlide, false),
@@ -12930,10 +12941,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 25_845, "registry golden table byte length");
+    assert_eq!(table.len(), 27_794, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        14_022_195_910_067_490_788,
+        12_302_115_636_645_984_011,
         "registry golden table FNV-1a hash"
     );
 }
@@ -16470,6 +16481,62 @@ fn m49_s1_copy_object_to_group_and_shift_group_emphasis_on_timing_update() {
 }
 
 #[test]
+fn table_format_cells_draws_a_range_rim_and_a_style_clears_cells() {
+    let (mut s, id) = table_session();
+    ok(
+        &mut s,
+        "table.format_cells",
+        json!({
+            "slide": "slide1", "object": id, "row": 0, "column": 0, "rows": 2, "columns": 2,
+            "fill": "#00FF00", "valign": "middle",
+            "margins": { "left": 20, "top": 15, "right": 20, "bottom": 15 },
+            "border": "outside", "line": { "color": "#FF0000", "width": 2 }
+        }),
+    );
+    let coursecraft_course::ObjectKind::Table { rows, .. } = &table_object(&s, &id).kind else {
+        panic!("table");
+    };
+    let top_left = &rows[0].cells[0];
+    assert!(top_left.fill.is_some() && top_left.margins.is_some());
+    assert_eq!(top_left.valign, coursecraft_course::VAlign::Middle);
+    assert!(top_left.borders.top.is_some() && top_left.borders.left.is_some());
+    assert!(top_left.borders.right.is_none() && top_left.borders.bottom.is_none());
+    let bottom_right = &rows[1].cells[1];
+    assert!(bottom_right.borders.right.is_some() && bottom_right.borders.bottom.is_some());
+    assert!(bottom_right.borders.top.is_none());
+    assert!(rows[2].cells[2].fill.is_none(), "outside the range");
+
+    ok(
+        &mut s,
+        "table.set_style",
+        json!({ "slide": "slide1", "object": id, "style": { "preset": "light2", "color": "#2F6FEB" } }),
+    );
+    ok(
+        &mut s,
+        "table.set_options",
+        json!({ "slide": "slide1", "object": id, "banded_rows": true }),
+    );
+    let coursecraft_course::ObjectKind::Table {
+        rows,
+        borders,
+        style,
+        banded_rows,
+        ..
+    } = &table_object(&s, &id).kind
+    else {
+        panic!("table");
+    };
+    assert!(style.is_some() && *banded_rows && borders.is_empty());
+    assert!(rows[0].cells[0].fill.is_none() && rows[0].cells[0].borders.is_empty());
+    assert!(rows[0].cells[0].margins.is_some(), "a style keeps margins");
+    let err = s.execute(
+        "table.format_cells",
+        &json!({ "slide": "slide1", "object": id, "row": 0, "column": 0, "border": "all" }),
+    );
+    assert!(err.is_err(), "a border change needs a line");
+}
+
+#[test]
 fn m50_s4_results_insert_works_for_question_bank_only_course() {
     let json = r#"{
         "schema_version": 1,
@@ -16694,4 +16761,65 @@ fn m54_i03_add_cue_past_timeline_mentions_timeline_duration() {
         msg.contains("timeline") && msg.contains("lengthen"),
         "unexpected error: {msg}"
     );
+}
+
+#[test]
+fn set_paragraphs_line_height_exact_minimum_and_back_to_multiple() {
+    let mut s = Session::blank("Line height");
+    let sid = s.course.scenes[0].slides[0].id.clone();
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": sid,
+            "id": "t1",
+            "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 },
+            "kind": { "type": "text", "text": "one\ntwo" }
+        }),
+    );
+    let first = |s: &Session| {
+        let (o, _) = s.course.slide(&sid).unwrap().object("t1").unwrap();
+        let ObjectKind::Text { paragraphs, .. } = &o.kind else {
+            panic!("not text");
+        };
+        paragraphs.first().cloned().unwrap_or_default()
+    };
+    ok(
+        &mut s,
+        "text.set_paragraphs",
+        json!({ "slide": sid, "object": "t1", "line_height": { "exactly": 40.0 } }),
+    );
+    assert_eq!(
+        first(&s).line_height,
+        Some(coursecraft_course::LineHeight::Exactly(40.0))
+    );
+    ok(
+        &mut s,
+        "text.set_paragraphs",
+        json!({ "slide": sid, "object": "t1", "line_height": { "at_least": 30.0 } }),
+    );
+    assert_eq!(
+        first(&s).line_height,
+        Some(coursecraft_course::LineHeight::AtLeast(30.0))
+    );
+    ok(
+        &mut s,
+        "text.set_paragraphs",
+        json!({ "slide": sid, "object": "t1", "line_spacing": 1.5 }),
+    );
+    assert_eq!(first(&s).line_height, None, "a multiple drops the height");
+    assert!((first(&s).line_spacing - 1.5).abs() < f32::EPSILON);
+    for bad in [
+        json!({ "exactly": 0.0 }),
+        json!({ "exactly": 500.0 }),
+        json!({ "twice": 2 }),
+    ] {
+        assert!(
+            s.execute(
+                "text.set_paragraphs",
+                &json!({ "slide": sid, "object": "t1", "line_height": bad }),
+            )
+            .is_err()
+        );
+    }
 }

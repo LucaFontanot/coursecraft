@@ -32,6 +32,7 @@ fn publish_settings_round_trips_every_lms_status_variant() {
         let settings = PublishSettings {
             standard: "scorm12".to_string(),
             lms_status: variant,
+            image_quality: None,
         };
         let json = serde_json::to_string(&settings).expect("serialize");
         if variant == LmsStatus::Auto {

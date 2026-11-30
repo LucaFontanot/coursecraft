@@ -355,3 +355,78 @@ fn home_arrange_menu_toggles_interactive_group() {
         "Home › Arrange menu must dispatch group.set_interactive"
     );
 }
+
+#[test]
+fn table_design_styles_bands_shades_and_layout_distributes() {
+    let mut h = harness(serde_json::json!([]), false);
+    crate::toolbar::insert_table(&mut h.editor);
+    frames(&mut h, 3);
+    let table = |h: &TestHarness| {
+        h.editor
+            .session
+            .course
+            .slide("sl1")
+            .expect("slide")
+            .objects
+            .iter()
+            .find(|o| matches!(o.kind, ObjectKind::Table { .. }))
+            .expect("a table")
+            .kind
+            .clone()
+    };
+    let ObjectKind::Table {
+        style, header_row, ..
+    } = table(&h)
+    else {
+        panic!("table");
+    };
+    assert!(style.is_some() && header_row, "a new table starts styled");
+    // The gallery's second tile is the first preset in the theme text colour.
+    super::gallery::apply(&mut h.editor, spec::Gallery::TableStyles, 1);
+    super::contextual::run(&mut h.editor, ContextOp::TableBandedRows, &mut Vec::new());
+    let ObjectKind::Table {
+        style,
+        banded_rows,
+        borders,
+        ..
+    } = table(&h)
+    else {
+        panic!("table");
+    };
+    assert_eq!(
+        style.map(|s| s.preset),
+        Some(coursecraft_course::TablePreset::Grid)
+    );
+    assert!(
+        !banded_rows,
+        "a new table starts banded; the toggle turns it off"
+    );
+    assert!(borders.is_empty());
+
+    h.editor.ui.table_cell = Some((1, 1));
+    h.editor.ui.table_pen.shading = "#FF0000".into();
+    super::contextual::run(&mut h.editor, ContextOp::TableShading, &mut Vec::new());
+    super::contextual::run(
+        &mut h.editor,
+        ContextOp::TableValign(coursecraft_course::VAlign::Bottom),
+        &mut Vec::new(),
+    );
+    assert!(super::contextual::selected(
+        &h.editor,
+        ContextOp::TableValign(coursecraft_course::VAlign::Bottom)
+    ));
+    super::contextual::run(
+        &mut h.editor,
+        ContextOp::TableDistributeColumns,
+        &mut Vec::new(),
+    );
+    let ObjectKind::Table { rows, columns, .. } = table(&h) else {
+        panic!("table");
+    };
+    assert_eq!(
+        rows[1].cells[1].fill.as_ref().map(|f| f.0.as_str()),
+        Some("#FF0000")
+    );
+    assert!(rows[0].cells[0].fill.is_none(), "only the selected cell");
+    assert!(columns.windows(2).all(|w| (w[0] - w[1]).abs() < 0.001));
+}

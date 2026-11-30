@@ -9,7 +9,12 @@
 //! `target/hello-course.zip`; also publishes the showcase as SCORM 2004 to
 //! `target/mock-lms/scorm2004/` and `target/showcase-2004.zip`), `perf` (run
 //! the ignored timing tests in release and write `target/perf/report.md`) and
-//! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline).
+//! `mock-ai` (a local OpenAI-compatible endpoint for trying AI features offline),
+//! `story-schema` (census of `.story` samples), `story-catalog` (sync or
+//! `--check` the `.story` field catalog) and `story-model` (generate or `--check` the
+//! typed `.story` model, or `--verify` it against a sample folder) and `story-import`
+//! (snapshot the import of a sample folder, or compare it with a snapshot),
+//! and `icons` (regenerate the bundled Material icon data, see `icons.rs`).
 
 #![deny(
     clippy::unwrap_used,
@@ -20,8 +25,12 @@
     clippy::unreachable
 )]
 
+mod icons;
 mod mock_ai;
 mod mock_lrs;
+mod story_catalog;
+mod story_import;
+mod story_model;
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -36,10 +45,11 @@ const LAYERS: &[(&str, u8, bool)] = &[
     // (name, layer, standalone)
     ("scorm", 0, true),
     ("spell", 0, true),
+    ("icons", 0, true),
     ("xapi", 0, true),
     ("course", 1, false),
     ("strict-lms", 1, false),
-    ("video-native", 1, true),
+    ("video", 1, true),
     ("logic", 2, false),
     ("media", 2, true),
     ("playback", 2, false),
@@ -47,6 +57,7 @@ const LAYERS: &[(&str, u8, bool)] = &[
     ("ai", 3, false),
     ("format", 3, false),
     ("pptx", 3, false),
+    ("story", 3, false),
     ("lms", 4, false),
     ("lti", 4, true),
     ("publish", 4, false),
@@ -138,6 +149,7 @@ fn cargo(args: &[&str]) -> bool {
 /// Crates that must keep building for the browser.
 const WASM_CRATES: &[&str] = &[
     "coursecraft-scorm",
+    "coursecraft-icons",
     "coursecraft-strict-lms",
     "coursecraft-course",
     "coursecraft-logic",
@@ -147,6 +159,7 @@ const WASM_CRATES: &[&str] = &[
     "coursecraft-ai",
     "coursecraft-format",
     "coursecraft-pptx",
+    "coursecraft-story",
     "coursecraft-lms",
     "coursecraft-publish",
     "coursecraft-export",
@@ -183,13 +196,9 @@ const DEP_SRC_CRATES: &[&str] = &[
     "wasm-bindgen-futures",
     "ehttp",
     "rfd",
-    "objc2",
-    "objc2-foundation",
-    "objc2-core-foundation",
-    "objc2-core-media",
-    "objc2-core-video",
-    "objc2-av-foundation",
-    "windows",
+    "craft-media",
+    "craft-video",
+    "craft-audio",
     "skrifa",
     "read-fonts",
     "resvg",
@@ -824,6 +833,78 @@ fn format_wasm_size_section(dist: &Path) -> String {
     out
 }
 
+/// Every `.story` file under `folder`, sorted.
+fn story_files(folder: std::path::PathBuf) -> Result<Vec<std::path::PathBuf>, String> {
+    let mut files = Vec::new();
+    let mut pending = vec![folder];
+    while let Some(dir) = pending.pop() {
+        let entries = std::fs::read_dir(&dir).map_err(|e| format!("cannot read folder: {e}"))?;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("story"))
+            {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    if files.is_empty() {
+        return Err("no .story files in the folder".into());
+    }
+    Ok(files)
+}
+
+/// `cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]`: census every
+/// `.story` under a local sample folder and write `census.md` and `census.json`
+/// (default `docs/formats/story/schema/`). Sample names are never printed or written.
+fn story_schema(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut folder: Option<std::path::PathBuf> = None;
+    let mut out = std::path::PathBuf::from("docs/formats/story/schema");
+    let mut min_files: u32 = 1;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "-o" | "--out" => out = args.next().ok_or("-o needs a folder")?.into(),
+            "--min-files" => {
+                min_files = args
+                    .next()
+                    .and_then(|n| n.parse().ok())
+                    .filter(|n| *n >= 1)
+                    .ok_or("--min-files needs a number of at least 1")?;
+            }
+            _ if folder.is_none() => folder = Some(arg.into()),
+            other => return Err(format!("unexpected argument {other}")),
+        }
+    }
+    let folder =
+        folder.ok_or("usage: cargo xtask story-schema <folder> [-o <dir>] [--min-files <n>]")?;
+    let files = story_files(folder)?;
+    let mut census = coursecraft_story::census::Census::new();
+    for (i, path) in files.iter().enumerate() {
+        match std::fs::read(path) {
+            Ok(bytes) => census.add_story(&bytes),
+            Err(e) => eprintln!("story-schema: project {} unreadable: {e}", i + 1),
+        }
+        println!("story-schema: {}/{} projects", i + 1, files.len());
+    }
+    std::fs::create_dir_all(&out).map_err(|e| format!("cannot create output folder: {e}"))?;
+    let json =
+        serde_json::to_string_pretty(&census.to_json(min_files)).map_err(|e| e.to_string())?;
+    std::fs::write(out.join("census.json"), json + "\n").map_err(|e| e.to_string())?;
+    std::fs::write(out.join("census.md"), census.to_markdown(min_files))
+        .map_err(|e| e.to_string())?;
+    println!(
+        "story-schema: {} elements from {} projects written to {}",
+        census.element_count(),
+        census.files(),
+        out.display()
+    );
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let task = std::env::args().nth(1).unwrap_or_default();
     let layers = || match check_layers() {
@@ -848,6 +929,18 @@ fn main() -> ExitCode {
         "package-example" => package_example()
             .map_err(|e| eprintln!("package-example: {e}"))
             .is_ok(),
+        "story-schema" => story_schema(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-schema: {e}"))
+            .is_ok(),
+        "story-import" => story_import::run(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-import: {e}"))
+            .is_ok(),
+        "story-model" => story_model::run(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-model: {e}"))
+            .is_ok(),
+        "story-catalog" => story_catalog::run(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-catalog: {e}"))
+            .is_ok(),
         "perf" => perf().map_err(|e| eprintln!("perf: {e}")).is_ok(),
         "mock-lrs" => match parse_port(std::env::args().skip(2)) {
             Ok(port) => mock_lrs::run(port)
@@ -867,6 +960,21 @@ fn main() -> ExitCode {
                 false
             }
         },
+        "icons" => match std::env::args().nth(2) {
+            Some(checkout) => {
+                let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .parent()
+                    .unwrap_or(Path::new("."));
+                icons::generate(Path::new(&checkout), workspace)
+                    .map(|summary| print!("{summary}"))
+                    .map_err(|e| eprintln!("icons: {e}"))
+                    .is_ok()
+            }
+            None => {
+                eprintln!("usage: cargo xtask icons <material-design-icons checkout>");
+                false
+            }
+        },
         "ci" => {
             cargo(&["fmt", "--all", "--check"])
                 && cargo(&[
@@ -879,11 +987,17 @@ fn main() -> ExitCode {
                 ])
                 && cargo(&["test", "--workspace"])
                 && layers()
+                && story_catalog::run(["--check".to_string()].into_iter())
+                    .map_err(|e| eprintln!("story-catalog: {e}"))
+                    .is_ok()
+                && story_model::run(["--check".to_string()].into_iter())
+                    .map_err(|e| eprintln!("story-model: {e}"))
+                    .is_ok()
                 && check_wasm()
         }
         _ => {
             eprintln!(
-                "usage: cargo xtask <layers|wasm|ci|dep-src|build-player|package-example|perf|mock-lrs|mock-ai>"
+                "usage: cargo xtask <layers|wasm|ci|icons|dep-src|build-player|package-example|perf|mock-lrs|mock-ai|story-schema|story-catalog|story-model|story-import>"
             );
             false
         }

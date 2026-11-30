@@ -287,9 +287,9 @@ pub fn run_javascript(player: &Player<'_>, code: &str) -> Vec<Input> {
     let mut values: HashMap<String, Value> = HashMap::new();
     let mut names: Vec<String> = course.variables.iter().map(|v| v.name.clone()).collect();
     names.extend(
-        coursecraft_course::BUILTIN_VARIABLES
+        coursecraft_course::BUILTINS
             .iter()
-            .map(|(name, _)| (*name).to_owned()),
+            .map(|b| b.name().to_owned()),
     );
     if let Some(slide) = player.current_slide() {
         for object in slide

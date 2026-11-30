@@ -1049,6 +1049,7 @@ fn table_graphic_frame_imports_grid_spans_header_and_borders() {
         rows,
         borders,
         header_row,
+        ..
     } = &object.kind
     else {
         panic!("expected a table");

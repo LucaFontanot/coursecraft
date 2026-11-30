@@ -168,3 +168,53 @@ fn clicking_a_drawn_row_selects_that_answer() {
     // Where the rows used to be (the old full-width grid) there is nothing to click now.
     assert!(click(pos2(200.0, 190.0)).is_empty());
 }
+
+#[test]
+fn a_prompt_shown_by_its_own_object_is_not_drawn_and_the_rows_start_at_the_top() {
+    let mut c = framed();
+    if let Some(q) = c.scenes[0].slides[0].question.as_mut() {
+        q.prompt_object = Some("title".to_owned());
+    }
+    let slide = c.slide("slide1").expect("slide");
+    let player = started(&c);
+    for (name, items) in [
+        ("player", compose(&player)),
+        ("authoring", compose_authoring(&c, slide, None)),
+    ] {
+        let found = question_items(&items);
+        assert!(
+            found
+                .iter()
+                .all(|i| !matches!(i.visual, Visual::Prompt { .. })),
+            "{name}: no prompt"
+        );
+        assert_eq!(found.len(), 4, "{name}: four rows");
+        assert!(
+            (found[0].rect.min.y - 100.0).abs() < 0.01,
+            "{name}: {:?}",
+            found[0].rect
+        );
+    }
+}
+
+#[test]
+fn shuffled_choice_rows_follow_the_session_order_top_to_bottom() {
+    let mut course = course(None);
+    if let Some(q) = course.scenes[0].slides[0].question.as_mut() {
+        q.shuffle = true;
+    }
+    let player = (0..16)
+        .filter_map(|seed| Player::with_draw_seed(&course, seed).ok())
+        .find(|p| p.choice_order() != ["a", "b", "c", "d"])
+        .expect("some seed shuffles");
+    let mut rows: Vec<(f32, String)> = compose(&player)
+        .into_iter()
+        .filter_map(|i| match (&i.visual, &i.hit) {
+            (Visual::ChoiceRow { .. }, Hit::Choice(id)) => Some((i.rect.min.y, id.clone())),
+            _ => None,
+        })
+        .collect();
+    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let shown: Vec<String> = rows.into_iter().map(|(_, id)| id).collect();
+    assert_eq!(shown, player.choice_order());
+}

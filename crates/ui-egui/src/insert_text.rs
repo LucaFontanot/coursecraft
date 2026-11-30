@@ -108,13 +108,15 @@ pub struct InsertTextState {
     pending_inline: String,
     pub(crate) symbol_rect: Option<Rect>,
     pub(crate) reference_rect: Option<Rect>,
+    /// The Insert ▸ Icons window (`crate::icon_ui`).
+    pub icon: crate::icon_ui::IconPickerState,
 }
 
 impl InsertTextState {
     /// Whether one of the two windows is open.
     #[must_use]
     pub fn any_window_open(&self) -> bool {
-        self.symbol_open || self.reference_open
+        self.symbol_open || self.reference_open || self.icon.open
     }
 
     /// Whether `pos` is over one of the open windows (as of the last frame they were drawn).
@@ -122,6 +124,7 @@ impl InsertTextState {
     pub fn window_contains(&self, pos: egui::Pos2) -> bool {
         (self.symbol_open && self.symbol_rect.is_some_and(|r| r.contains(pos)))
             || (self.reference_open && self.reference_rect.is_some_and(|r| r.contains(pos)))
+            || self.icon.contains(pos)
     }
 
     /// Take the text waiting for the in-place editor.
@@ -136,6 +139,8 @@ impl InsertTextState {
         self.pending_inline.clear();
         self.symbol_rect = None;
         self.reference_rect = None;
+        self.icon.open = false;
+        self.icon.rect = None;
     }
 
     fn note_recent(&mut self, c: char) {
@@ -289,24 +294,21 @@ pub struct ReferenceEntry {
     pub builtin: bool,
 }
 
-/// The variables a reference can name: the built-in ones, then the course's, with names that
+/// The variables a reference can name: the course's, then the built-in ones, with names that
 /// cannot be written as a reference left out.
 #[must_use]
 pub fn reference_entries(course: &Course) -> Vec<ReferenceEntry> {
-    let builtin = coursecraft_course::BUILTIN_VARIABLES
-        .iter()
-        .map(|&(name, kind)| ReferenceEntry {
-            name: name.to_owned(),
-            kind,
-            builtin: true,
-        });
+    let builtin = coursecraft_course::BUILTINS.iter().map(|b| ReferenceEntry {
+        name: b.name().to_owned(),
+        kind: b.kind(),
+        builtin: true,
+    });
     let own = course.variables.iter().map(|v| ReferenceEntry {
         name: v.name.clone(),
         kind: v.value.kind(),
         builtin: false,
     });
-    builtin
-        .chain(own)
+    own.chain(builtin)
         .filter(|entry| valid_reference_name(&entry.name))
         .collect()
 }
@@ -477,7 +479,12 @@ pub fn show_reference_window(editor: &mut crate::Editor, ctx: &egui::Context) {
         Err(reason) => tl!(reason),
         Ok(()) => tl!("Select or type a valid variable name"),
     };
-    let entries = reference_entries(&editor.session.course);
+    // A slide master shows built-in variables only.
+    let master = editor.ui.master_view;
+    let entries: Vec<ReferenceEntry> = reference_entries(&editor.session.course)
+        .into_iter()
+        .filter(|e| e.builtin || !master)
+        .collect();
     let response = Dialog::new(tl!("Reference"))
         .id(Id::unique("insert_reference_window"))
         .open(&mut open)
@@ -494,31 +501,52 @@ pub fn show_reference_window(editor: &mut crate::Editor, ctx: &egui::Context) {
                 ui.add_space(coursecraft_render::SPACE_SM);
                 let filter = state.reference_filter.trim().to_lowercase();
                 let mut any = false;
-                for entry in entries
-                    .iter()
-                    .filter(|e| filter.is_empty() || e.name.to_lowercase().contains(&filter))
-                {
-                    any = true;
-                    let is_selected = state.reference_selected.as_deref() == Some(&entry.name);
-                    let label = if entry.builtin {
-                        format!(
-                            "{}   ({}, {})",
-                            entry.name,
-                            kind_label(entry.kind),
-                            tl!("built in")
-                        )
-                    } else {
-                        format!("{}   ({})", entry.name, kind_label(entry.kind))
-                    };
-                    let response = ui.selectable_label(is_selected, label);
-                    if response.clicked() {
-                        state.reference_selected = Some(entry.name.clone());
-                    }
-                    if response.double_clicked() {
-                        state.reference_selected = Some(entry.name.clone());
-                        insert = Some(entry.name.clone());
-                    }
-                }
+                let mut group = None;
+                egui::ScrollArea::vertical()
+                    .id_salt("insert_reference_list")
+                    .max_height(320.0)
+                    .show(ui, |ui| {
+                        for entry in entries.iter().filter(|e| {
+                            filter.is_empty() || e.name.to_lowercase().contains(&filter)
+                        }) {
+                            let builtin = coursecraft_course::Builtin::from_name(&entry.name)
+                                .filter(|_| entry.builtin);
+                            if let Some(b) = builtin
+                                && group != Some(b.group())
+                            {
+                                group = Some(b.group());
+                                ui.label(
+                                    coursecraft_render::caption(tl!(b.group().label())).color(
+                                        coursecraft_render::palette(ui.ctx()).text_secondary,
+                                    ),
+                                );
+                            }
+                            any = true;
+                            let is_selected =
+                                state.reference_selected.as_deref() == Some(&entry.name);
+                            let label = if entry.builtin {
+                                format!(
+                                    "{}   ({}, {})",
+                                    entry.name,
+                                    kind_label(entry.kind),
+                                    tl!("built in")
+                                )
+                            } else {
+                                format!("{}   ({})", entry.name, kind_label(entry.kind))
+                            };
+                            let mut response = ui.selectable_label(is_selected, label);
+                            if let Some(b) = builtin {
+                                response = response.on_hover_text(tl!(b.description()));
+                            }
+                            if response.clicked() {
+                                state.reference_selected = Some(entry.name.clone());
+                            }
+                            if response.double_clicked() {
+                                state.reference_selected = Some(entry.name.clone());
+                                insert = Some(entry.name.clone());
+                            }
+                        }
+                    });
                 if !any {
                     ui.label(tl!("No variable matches the filter."));
                 }

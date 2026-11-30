@@ -20,6 +20,28 @@ pub trait SystemFontProvider: Send + Sync {
     /// Load the font face bytes for `(family, style)` if installed, falling
     /// back to `FontStyle::Regular` when the exact style is unavailable.
     fn load_face(&self, family: &str, style: FontStyle) -> Option<(FontStyle, SystemFontData)>;
+
+    /// Load the installed face of `family` closest to `weight` (`100..=900`),
+    /// upright or italic as asked when the family has it, with the weight it
+    /// draws at and whether the face is italic. Defaults to the regular or bold face.
+    fn load_face_weighted(
+        &self,
+        family: &str,
+        weight: u16,
+        italic: bool,
+    ) -> Option<(u16, bool, SystemFontData)> {
+        let (style, data) = self.load_face(family, style_for(weight >= 600, italic))?;
+        Some((
+            if style.is_bold() { 700 } else { 400 },
+            style.is_italic(),
+            data,
+        ))
+    }
+
+    /// The weights installed for `family` (upright, or italic), lightest first.
+    fn weights(&self, _family: &str, _italic: bool) -> Vec<u16> {
+        Vec::new()
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -60,6 +82,28 @@ impl SystemFontProvider for IndexFontProvider {
             },
         ))
     }
+
+    fn load_face_weighted(
+        &self,
+        family: &str,
+        weight: u16,
+        italic: bool,
+    ) -> Option<(u16, bool, SystemFontData)> {
+        let (_, face) = self.0.resolve_weighted(family, weight, italic)?;
+        let bytes = self.0.load_face_bytes(face)?;
+        Some((
+            face.weight,
+            face.italic,
+            SystemFontData {
+                bytes,
+                face_index: face.face_index,
+            },
+        ))
+    }
+
+    fn weights(&self, family: &str, italic: bool) -> Vec<u16> {
+        self.0.weights(family, italic)
+    }
 }
 
 use coursecraft_media::text_metrics::{INTER_BOLD, INTER_BOLD_ITALIC, INTER_ITALIC, INTER_REGULAR};
@@ -78,10 +122,16 @@ const INSTALLED_FAMILIES_ID: &str = "coursecraft-installed-font-families";
 const FONT_EPOCH_ID: &str = "coursecraft-font-epoch";
 /// `ctx.data` key holding the optional `Arc<dyn SystemFontProvider>`.
 const SYSTEM_PROVIDER_ID: &str = "coursecraft-system-font-provider";
-/// `ctx.data` key holding `(family_lower, FontStyle)` pairs already looked up
-/// via the system font provider, so missing or already-loaded faces are never
+/// `ctx.data` key holding the `(family, weight, italic)` lookups already made
+/// through the system font provider, so missing or loaded faces are never
 /// re-queried every frame.
-const TRIED_SYSTEM_FACES_ID: &str = "coursecraft-tried-system-faces";
+const TRIED_WEIGHTED_FACES_ID: &str = "coursecraft-tried-weighted-faces";
+/// `ctx.data` key holding the installed course faces' `(weight, italic)` per
+/// lower-cased family.
+const COURSE_WEIGHTS_ID: &str = "coursecraft-course-face-weights";
+/// `ctx.data` key holding the egui family names installed for an italic request
+/// from an upright face: text drawn with them is slanted by the layout instead.
+const SLANTED_FAMILIES_ID: &str = "coursecraft-slanted-font-families";
 /// `ctx.data` key holding `(cumulative_pass_nr, Arc<FontDefinitions>)` queued via
 /// `ctx.set_fonts` during the current pass, because egui only applies
 /// `set_fonts` at the start of the next pass. Without tracking it here, a
@@ -367,6 +417,9 @@ fn install_base(ctx: &egui::Context) {
         return;
     }
     set_fonts_and_track(ctx, base_definitions(), "inter_regular");
+    ctx.data_mut(|data| {
+        data.remove::<Arc<CourseWeights>>(egui::Id::unique(COURSE_WEIGHTS_ID));
+    });
     clear_tried_system_faces(ctx);
     store_course_font_key(ctx, (0, 0));
 }
@@ -411,26 +464,49 @@ fn system_font_provider(ctx: &egui::Context) -> Option<Arc<dyn SystemFontProvide
 
 fn clear_tried_system_faces(ctx: &egui::Context) {
     ctx.data_mut(|data| {
-        data.remove::<HashSet<(String, &'static str)>>(egui::Id::unique(TRIED_SYSTEM_FACES_ID));
+        data.remove::<HashSet<(String, u16, bool)>>(egui::Id::unique(TRIED_WEIGHTED_FACES_ID));
     });
 }
 
-fn was_system_face_tried(ctx: &egui::Context, key: &(String, &'static str)) -> bool {
+/// Installed course faces' `(weight, italic)` per lower-cased family.
+type CourseWeights = std::collections::HashMap<String, Vec<(u16, bool)>>;
+
+fn course_weights(ctx: &egui::Context, family: &str) -> Option<Vec<(u16, bool)>> {
+    let map =
+        ctx.data(|data| data.get_temp::<Arc<CourseWeights>>(egui::Id::unique(COURSE_WEIGHTS_ID)))?;
+    map.get(&family.trim().to_ascii_lowercase()).cloned()
+}
+
+fn mark_slanted(ctx: &egui::Context, family: &FontFamily) {
+    ctx.data_mut(|data| {
+        let id = egui::Id::unique(SLANTED_FAMILIES_ID);
+        let mut set = data.get_temp::<HashSet<String>>(id).unwrap_or_default();
+        if set.insert(family.to_string()) {
+            data.insert_temp(id, set);
+        }
+    });
+}
+
+fn is_slanted(ctx: &egui::Context, family: &FontFamily) -> bool {
     ctx.data(|data| {
-        data.get_temp::<HashSet<(String, &'static str)>>(egui::Id::unique(TRIED_SYSTEM_FACES_ID))
-            .is_some_and(|set| set.contains(key))
+        data.get_temp::<HashSet<String>>(egui::Id::unique(SLANTED_FAMILIES_ID))
+            .is_some_and(|set| set.contains(&family.to_string()))
     })
 }
 
-fn mark_system_face_tried(ctx: &egui::Context, key: (String, &'static str)) {
+/// Try a weighted system lookup once per `(family, weight, italic)`; true the first time.
+fn first_weighted_try(ctx: &egui::Context, key: (String, u16, bool)) -> bool {
     ctx.data_mut(|data| {
-        let id = egui::Id::unique(TRIED_SYSTEM_FACES_ID);
+        let id = egui::Id::unique(TRIED_WEIGHTED_FACES_ID);
         let mut set = data
-            .get_temp::<HashSet<(String, &'static str)>>(id)
+            .get_temp::<HashSet<(String, u16, bool)>>(id)
             .unwrap_or_default();
-        set.insert(key);
-        data.insert_temp(id, set);
-    });
+        let fresh = set.insert(key);
+        if fresh {
+            data.insert_temp(id, set);
+        }
+        fresh
+    })
 }
 
 /// Install the bundled Inter and Phosphor font families into an [`egui::Context`].
@@ -456,6 +532,32 @@ pub fn system_face_family(family: &str, style: FontStyle) -> FontFamily {
         .into(),
     )
 }
+/// A stable egui family name for one course face of a given weight.
+#[must_use]
+pub fn course_weight_family(family: &str, weight: u16, italic: bool) -> FontFamily {
+    FontFamily::Name(
+        format!(
+            "coursecraft-font:{}:w{weight}:{}",
+            family.trim().to_ascii_lowercase(),
+            if italic { "i" } else { "n" }
+        )
+        .into(),
+    )
+}
+
+/// A stable egui family name for an installed face asked for at a given weight.
+#[must_use]
+pub fn system_weight_family(family: &str, weight: u16, italic: bool) -> FontFamily {
+    FontFamily::Name(
+        format!(
+            "coursecraft-sysfont:{}:w{weight}:{}",
+            family.trim().to_ascii_lowercase(),
+            if italic { "i" } else { "n" }
+        )
+        .into(),
+    )
+}
+
 #[must_use]
 pub fn course_face_family(family: &str, style: FontStyle) -> FontFamily {
     FontFamily::Name(
@@ -484,6 +586,7 @@ fn course_font_key(course: &Course, media: &dyn MediaSource) -> (usize, u64) {
         };
         hash = fnv1a_str(hash, &face.family);
         hash = fnv1a_bytes(hash, &[style_tag, status]);
+        hash = fnv1a_bytes(hash, &face.weight_value().to_le_bytes());
         hash = fnv1a_str(hash, &face.src);
         hash = fnv1a_bytes(hash, &len.to_le_bytes());
     }
@@ -515,6 +618,7 @@ pub fn install_course_fonts(ctx: &egui::Context, course: &Course, media: &dyn Me
         .cloned()
         .unwrap_or_else(|| vec!["inter_regular".to_owned()]);
 
+    let mut weights: CourseWeights = std::collections::HashMap::new();
     for (index, face) in course.fonts.iter().enumerate() {
         let MediaFetch::Ready(bytes) = media.get(&face.src) else {
             continue;
@@ -530,6 +634,7 @@ pub fn install_course_fonts(ctx: &egui::Context, course: &Course, media: &dyn Me
                 (info.family.eq_ignore_ascii_case(&face.family)
                     || aliases.iter().any(|a| a.eq_ignore_ascii_case(&face.family)))
                     && to_course_style(info.style) == face.style
+                    && face.weight.is_none_or(|w| w == info.weight)
             })
             .or_else(|| {
                 faces.iter().find(|(_, info, aliases)| {
@@ -549,11 +654,28 @@ pub fn install_course_fonts(ctx: &egui::Context, course: &Course, media: &dyn Me
         // Inter follows the course face so a missing glyph never turns into a
         // box while the bundled font can draw it.
         list.extend(inter_fallback.iter().cloned());
+        let weight = face.weight_value();
+        let italic = face.style.is_italic();
+        let slot = weights
+            .entry(face.family.trim().to_ascii_lowercase())
+            .or_default();
+        if !slot.contains(&(weight, italic)) {
+            slot.push((weight, italic));
+        }
+        fonts.families.insert(
+            course_weight_family(&face.family, weight, italic),
+            list.clone(),
+        );
+        // The first face of each (family, style) keeps the style key.
         fonts
             .families
-            .insert(course_face_family(&face.family, face.style), list);
+            .entry(course_face_family(&face.family, face.style))
+            .or_insert(list);
     }
 
+    ctx.data_mut(|data| {
+        data.insert_temp(egui::Id::unique(COURSE_WEIGHTS_ID), Arc::new(weights));
+    });
     set_fonts_and_track(ctx, fonts, "inter_regular");
     clear_tried_system_faces(ctx);
     store_course_font_key(ctx, key);
@@ -596,13 +718,13 @@ fn family_exists(ctx: &egui::Context, family: &FontFamily) -> bool {
     ctx.fonts(|f| f.definitions().families.contains_key(family))
 }
 
-fn install_system_face_incrementally(
+/// Register `data` as egui family `target` (with Inter after it) unless it exists.
+fn install_system_data(
     ctx: &egui::Context,
-    family_name: &str,
-    style: FontStyle,
+    target: FontFamily,
+    data_key: String,
     data: SystemFontData,
 ) -> FontFamily {
-    let target = system_face_family(family_name, style);
     if family_exists(ctx, &target) {
         return target;
     }
@@ -618,11 +740,6 @@ fn install_system_face_incrementally(
             ctx.fonts(|f| f.definitions().clone())
         }
     };
-    let data_key = format!(
-        "sys-font:{}:{}",
-        family_name.trim().to_ascii_lowercase(),
-        style.as_str()
-    );
     let mut font_data = FontData::from_owned(data.bytes.to_vec());
     font_data.index = data.face_index;
     defs.font_data.insert(data_key.clone(), Arc::new(font_data));
@@ -643,7 +760,8 @@ fn install_system_face_incrementally(
 /// Choose a slide text font, resolving `family` to:
 /// 1. course-embedded face (exact style, then regular)
 /// 2. installed system face (exact style, then regular)
-/// 3. Inter (exact style, then proportional).
+/// 3. the base family of a name ending in a weight word (`Montserrat ExtraBold`)
+/// 4. Inter (exact style, then proportional).
 #[must_use]
 pub fn slide_font_named(
     ctx: &egui::Context,
@@ -652,44 +770,218 @@ pub fn slide_font_named(
     italic: bool,
     size: f32,
 ) -> FontId {
-    let name = family.map(str::trim).filter(|name| !name.is_empty());
+    slide_font_weighted(ctx, family, if bold { 700 } else { 400 }, italic, size)
+}
+
+/// Choose a slide text font for a weight `100..=900`: the same order as
+/// [`slide_font_named`], each step taking the face closest to `weight`.
+#[must_use]
+pub fn slide_font_weighted(
+    ctx: &egui::Context,
+    family: Option<&str>,
+    weight: u16,
+    italic: bool,
+    size: f32,
+) -> FontId {
+    slide_font_styled(ctx, family, weight, italic, size).0
+}
+
+/// [`slide_font_weighted`], and whether the text must be slanted by the layout
+/// (`TextFormat::italics`): true when italic was asked for and the chosen family
+/// has no italic face, so it draws an upright one.
+#[must_use]
+pub fn slide_font_styled(
+    ctx: &egui::Context,
+    family: Option<&str>,
+    weight: u16,
+    italic: bool,
+    size: f32,
+) -> (FontId, bool) {
+    let weight = weight.clamp(100, 900);
+    let name = family
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(|name| {
+            // Names are capped like course font families.
+            name.char_indices()
+                .nth(coursecraft_course::MAX_FONT_FAMILY_CHARS)
+                .map_or(name, |(i, _)| &name[..i])
+        });
 
     if let Some(name) = name
         && !name.eq_ignore_ascii_case("Inter")
         && !name.eq_ignore_ascii_case("Open Sans")
     {
-        let requested_style = style_for(bold, italic);
-        let exact = course_face_family(name, requested_style);
-        if family_exists(ctx, &exact) {
-            return FontId::new(size, exact);
+        if let Some(found) = heavy_fallback(ctx, name, weight, italic, size) {
+            return found;
         }
-        let regular = course_face_family(name, FontStyle::Regular);
-        if family_exists(ctx, &regular) {
-            return FontId::new(size, regular);
+        if let Some(found) = named_face(ctx, name, weight, italic, size) {
+            return found;
         }
+        // No font has the full name: a weight word at its end gives the base
+        // family at that weight. One split only, never recursive.
+        if let Some((base, named)) = coursecraft_course::split_font_weight(name) {
+            let weight = match weight {
+                400 => named,
+                700 => named.max(700),
+                other => other,
+            };
+            if let Some(found) = heavy_fallback(ctx, base, weight, italic, size) {
+                return found;
+            }
+            if let Some(found) = named_face(ctx, base, weight, italic, size) {
+                return found;
+            }
+            return (inter_font(ctx, weight, italic, size), false);
+        }
+    }
+    (inter_font(ctx, weight, italic, size), false)
+}
 
-        // Installed system font (desktop only, when a provider is registered).
-        let sys_exact = system_face_family(name, requested_style);
-        if family_exists(ctx, &sys_exact) {
-            return FontId::new(size, sys_exact);
-        }
-        let key = (name.to_ascii_lowercase(), requested_style.as_str());
-        if !was_system_face_tried(ctx, &key) {
-            mark_system_face_tried(ctx, key);
-            if let Some(provider) = system_font_provider(ctx)
-                && let Some((actual_style, data)) = provider.load_face(name, requested_style)
-            {
-                let installed = install_system_face_incrementally(ctx, name, actual_style, data);
-                return FontId::new(size, installed);
+/// A course face, else an installed face, of `name` closest to `weight`.
+/// Families drawn with the same letter widths, for a face this machine lacks.
+fn metric_aliases(name: &str) -> &'static [&'static str] {
+    match name.to_ascii_lowercase().as_str() {
+        "arial" | "helvetica" | "helvetica neue" => &["Liberation Sans", "Arimo"],
+        "times new roman" | "times" => &["Liberation Serif", "Tinos"],
+        "courier new" | "courier" => &["Liberation Mono", "Cousine"],
+        _ => &[],
+    }
+}
+
+/// Bold or heavier text in one of the core families (Arial, Times New Roman,
+/// Courier New and their peers) installed with light faces only: drawn with an
+/// installed metric-compatible family's bold instead of the regular face. `None`
+/// otherwise, and then a family's only face draws its bold text too.
+fn heavy_fallback(
+    ctx: &egui::Context,
+    name: &str,
+    weight: u16,
+    italic: bool,
+    size: f32,
+) -> Option<(FontId, bool)> {
+    // A course's own family draws with its own faces, bold or not.
+    if weight < 600 || course_weights(ctx, name).is_some_and(|f| !f.is_empty()) {
+        return None;
+    }
+    let has_bold = |family: &str| {
+        let both = [
+            font_weights(ctx, family, italic),
+            font_weights(ctx, family, !italic),
+        ];
+        let all: Vec<u16> = both.into_iter().flatten().collect();
+        (!all.is_empty()).then(|| all.iter().any(|w| *w >= 600))
+    };
+    if has_bold(name)? {
+        return None;
+    }
+    metric_aliases(name).iter().find_map(|alias| {
+        (has_bold(alias) == Some(true))
+            .then(|| named_face(ctx, alias, weight, italic, size))
+            .flatten()
+    })
+}
+
+fn named_face(
+    ctx: &egui::Context,
+    name: &str,
+    weight: u16,
+    italic: bool,
+    size: f32,
+) -> Option<(FontId, bool)> {
+    if let Some(faces) = course_weights(ctx, name) {
+        let same: Vec<u16> = faces
+            .iter()
+            .filter(|(_, i)| *i == italic)
+            .map(|(w, _)| *w)
+            .collect();
+        let (pool, slant) = if same.is_empty() {
+            (faces.iter().map(|(w, _)| *w).collect(), !italic)
+        } else {
+            (same, italic)
+        };
+        if let Some(w) = coursecraft_course::nearest_weight(pool, weight) {
+            let family = course_weight_family(name, w, slant);
+            if family_exists(ctx, &family) {
+                return Some((FontId::new(size, family), italic && !slant));
             }
         }
-        let sys_regular = system_face_family(name, FontStyle::Regular);
-        if family_exists(ctx, &sys_regular) {
-            return FontId::new(size, sys_regular);
+    }
+    // Old style keys (faces installed before weights were tracked).
+    let requested_style = style_for(weight >= 600, italic);
+    for style in [requested_style, FontStyle::Regular] {
+        let family = course_face_family(name, style);
+        if family_exists(ctx, &family) {
+            return Some((FontId::new(size, family), italic && !style.is_italic()));
         }
     }
 
-    let target = FontFamily::Name(inter_family(bold, italic).into());
+    // Installed system font (desktop only, when a provider is registered).
+    let target = system_weight_family(name, weight, italic);
+    if family_exists(ctx, &target) {
+        let slanted = italic && is_slanted(ctx, &target);
+        return Some((FontId::new(size, target), slanted));
+    }
+    if first_weighted_try(ctx, (name.to_ascii_lowercase(), weight, italic))
+        && let Some(provider) = system_font_provider(ctx)
+        && let Some((actual, face_italic, data)) = provider.load_face_weighted(name, weight, italic)
+    {
+        let slanted = italic && !face_italic;
+        if slanted {
+            mark_slanted(ctx, &target);
+        }
+        let data_key = format!(
+            "sys-font:{}:w{actual}:{}",
+            name.to_ascii_lowercase(),
+            if italic { "i" } else { "n" }
+        );
+        let installed = install_system_data(ctx, target, data_key, data);
+        return Some((FontId::new(size, installed), slanted));
+    }
+    None
+}
+
+/// The weights `family` can draw at without substitution, lightest first: its
+/// course faces, its installed faces (desktop), or Inter's four. Empty when the
+/// family is unknown here.
+#[must_use]
+pub fn font_weights(ctx: &egui::Context, family: &str, italic: bool) -> Vec<u16> {
+    let name = family.trim();
+    if name.is_empty()
+        || name.eq_ignore_ascii_case("Inter")
+        || name.eq_ignore_ascii_case("Open Sans")
+    {
+        return if italic {
+            vec![400, 700]
+        } else {
+            vec![400, 500, 600, 700]
+        };
+    }
+    let mut out: Vec<u16> = course_weights(ctx, name)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, i)| *i == italic)
+        .map(|(w, _)| w)
+        .collect();
+    if let Some(provider) = system_font_provider(ctx) {
+        out.extend(provider.weights(name, italic));
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The bundled Inter face closest to `weight`: regular, medium, semibold and bold
+/// upright; regular and bold italic.
+fn inter_font(ctx: &egui::Context, weight: u16, italic: bool, size: f32) -> FontId {
+    let name = match (italic, weight) {
+        (true, w) => inter_family(w >= 600, true),
+        (false, 0..=449) => "inter",
+        (false, 450..=549) => "inter-medium",
+        (false, 550..=649) => "inter-semibold",
+        (false, _) => "inter-bold",
+    };
+    let target = FontFamily::Name(name.into());
     let font_family = if family_exists(ctx, &target) {
         target
     } else {
@@ -751,6 +1043,64 @@ mod tests {
         assert!(!found.iter().any(|u| u.ch == '\u{2715}'));
     }
 
+    /// A machine with Arial's regular face only, and Liberation Sans in two weights.
+    struct RegularArialOnly;
+    impl SystemFontProvider for RegularArialOnly {
+        fn load_face(&self, family: &str, _: FontStyle) -> Option<(FontStyle, SystemFontData)> {
+            let (_, _, data) = self.load_face_weighted(family, 400, false)?;
+            Some((FontStyle::Regular, data))
+        }
+        fn load_face_weighted(
+            &self,
+            family: &str,
+            weight: u16,
+            _: bool,
+        ) -> Option<(u16, bool, SystemFontData)> {
+            let w = *coursecraft_course::nearest_weight(self.weights(family, false), weight)
+                .as_ref()?;
+            let bytes: Arc<[u8]> = Arc::from(if w >= 600 { INTER_BOLD } else { INTER_REGULAR });
+            Some((
+                w,
+                false,
+                SystemFontData {
+                    bytes,
+                    face_index: 0,
+                },
+            ))
+        }
+        fn weights(&self, family: &str, italic: bool) -> Vec<u16> {
+            match (family.to_ascii_lowercase().as_str(), italic) {
+                ("arial", false) => vec![400],
+                ("liberation sans", false) => vec![400, 700],
+                _ => Vec::new(),
+            }
+        }
+    }
+
+    #[test]
+    fn heavy_text_in_a_family_without_bold_faces_borrows_a_bold_one() {
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        set_system_font_provider(&ctx, Some(Arc::new(RegularArialOnly)));
+        let name = |f: &FontId| format!("{:?}", f.family);
+        let (black, _) = slide_font_styled(&ctx, Some("Arial Black"), 400, false, 20.0);
+        assert!(
+            name(&black).contains("liberation sans:w900"),
+            "{}",
+            name(&black)
+        );
+        let (bold, _) = slide_font_styled(&ctx, Some("Arial"), 700, false, 20.0);
+        let (other, _) = slide_font_styled(&ctx, Some("Helvetica Neue"), 700, false, 20.0);
+        assert!(!name(&other).contains("liberation"), "{}", name(&other));
+        assert!(
+            name(&bold).contains("liberation sans:w700"),
+            "{}",
+            name(&bold)
+        );
+        let (regular, _) = slide_font_styled(&ctx, Some("Arial"), 400, false, 20.0);
+        assert!(name(&regular).contains("arial:w400"), "{}", name(&regular));
+    }
+
     struct StaticFontMedia;
     impl MediaSource for StaticFontMedia {
         fn get(&self, src: &str) -> MediaFetch {
@@ -760,6 +1110,55 @@ mod tests {
                 MediaFetch::Missing
             }
         }
+    }
+
+    struct WeightedMedia;
+    impl MediaSource for WeightedMedia {
+        fn get(&self, src: &str) -> MediaFetch {
+            match src {
+                "fonts/light.ttf" => MediaFetch::Ready(Arc::from(INTER_REGULAR)),
+                "fonts/heavy.ttf" => MediaFetch::Ready(Arc::from(INTER_BOLD)),
+                _ => MediaFetch::Missing,
+            }
+        }
+    }
+
+    /// Course faces of one style at different weights: text takes the closest one.
+    #[test]
+    fn course_faces_resolve_by_nearest_weight() {
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        let course = Course::from_json(
+            r#"{"schema_version":1,"id":"w","title":"W","slide_size":{"w":1280,"h":720},
+              "fonts":[{"family":"Brand","style":"regular","weight":300,"src":"fonts/light.ttf"},
+                       {"family":"Brand","style":"regular","weight":800,"src":"fonts/heavy.ttf"}],
+              "scenes":[{"id":"sc0","title":"S","slides":[{"id":"s0","title":"S","objects":[]}]}]}"#,
+        )
+        .expect("course parses");
+        install_course_fonts(&ctx, &course, &WeightedMedia);
+        ctx.run_ui(egui::RawInput::default(), |_ui| {})
+            .drop_without_applying_deltas();
+
+        assert_eq!(font_weights(&ctx, "Brand", false), [300, 800]);
+        let at = |w: u16| slide_font_weighted(&ctx, Some("Brand"), w, false, 18.0).family;
+        assert_eq!(at(400), course_weight_family("Brand", 300, false));
+        assert_eq!(at(700), course_weight_family("Brand", 800, false));
+        // Bold text on the old API takes the heavy face too.
+        let bold = slide_font_named(&ctx, Some("Brand"), true, false, 18.0).family;
+        assert_eq!(bold, course_weight_family("Brand", 800, false));
+        // Inter's own weights for unknown fonts.
+        let medium = slide_font_weighted(&ctx, Some("Nope"), 500, false, 18.0).family;
+        assert_eq!(medium, FontFamily::Name("inter-medium".into()));
+        // Brand has no italic face: italic draws the upright one, slanted by layout.
+        let (italic, slanted) = slide_font_styled(&ctx, Some("Brand"), 300, true, 18.0);
+        assert_eq!(italic.family, course_weight_family("Brand", 300, false));
+        assert!(slanted);
+        assert!(!slide_font_styled(&ctx, Some("Brand"), 300, false, 18.0).1);
+        // Inter has real italic faces.
+        assert!(!slide_font_styled(&ctx, Some("Nope"), 400, true, 18.0).1);
+        // A long hostile name made of weight words resolves without recursion.
+        let long = "X Bold".repeat(5_000);
+        let _ = slide_font_weighted(&ctx, Some(&long), 400, false, 18.0);
     }
 
     /// s2 / M34-05: `font_epoch` increments on `install_fonts` and `install_course_fonts`
@@ -790,6 +1189,7 @@ mod tests {
         // Adding a course font face bumps font_epoch.
         let mut custom_course = empty_course.clone();
         custom_course.fonts.push(FontFace {
+            weight: None,
             family: "CustomBrand".into(),
             style: FontStyle::Regular,
             src: "fonts/custom.ttf".into(),
@@ -820,12 +1220,20 @@ mod tests {
             let custom = slide_font_named(&ctx, Some("CustomBrand"), false, false, 18.0);
             assert_eq!(
                 custom.family,
-                course_face_family("CustomBrand", FontStyle::Regular)
+                course_weight_family("CustomBrand", 400, false)
             );
             let inter = slide_font_named(&ctx, Some("Inter"), true, false, 18.0);
             assert_eq!(inter.family, FontFamily::Name("inter-bold".into()));
             let fallback = slide_font_named(&ctx, Some("UnknownFont"), false, false, 18.0);
             assert_eq!(fallback.family, FontFamily::Name("inter".into()));
+            // A weight in an unknown name: the base family, drawn bold.
+            let weighted = slide_font_named(&ctx, Some("CustomBrand Light"), false, false, 18.0);
+            assert_eq!(
+                weighted.family,
+                course_weight_family("CustomBrand", 400, false)
+            );
+            let heavy = slide_font_named(&ctx, Some("UnknownFont ExtraBold"), false, false, 18.0);
+            assert_eq!(heavy.family, FontFamily::Name("inter-bold".into()));
         }
 
         #[cfg(debug_assertions)]

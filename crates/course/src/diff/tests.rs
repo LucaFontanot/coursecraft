@@ -490,6 +490,7 @@ fn m53_b51_diff_tracks_lms_status_and_groups_poster_and_emphasis() {
     b.editor.last_publish = Some(crate::PublishSettings {
         standard: "scorm_1_2".to_owned(),
         lms_status: crate::LmsStatus::Auto,
+        image_quality: None,
     });
     assert!(diff(&a, &b).is_empty());
 
@@ -497,6 +498,7 @@ fn m53_b51_diff_tracks_lms_status_and_groups_poster_and_emphasis() {
     b.editor.last_publish = Some(crate::PublishSettings {
         standard: "scorm_1_2".to_owned(),
         lms_status: crate::LmsStatus::PassedFailed,
+        image_quality: None,
     });
     let lms_changes = sentences(&diff(&a, &b));
     assert!(

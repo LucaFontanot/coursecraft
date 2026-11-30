@@ -680,3 +680,41 @@ fn multi_select_and_timer_open_unified_font_picker() {
         "timer must open unified show_font_picker"
     );
 }
+
+#[test]
+fn installed_embeddable_fonts_raise_no_unknown_font_warning() {
+    let font_warnings = |harness: &TestHarness| {
+        harness
+            .editor
+            .ui
+            .validation_issues
+            .iter()
+            .filter(|i| i.message.contains("is not Inter or a course font"))
+            .count()
+    };
+    let mut harness = TestHarness::new(course_with_text("Arial", &[]));
+    harness.editor.refresh_validate_only();
+    assert_eq!(font_warnings(&harness), 1, "no installed fonts known yet");
+
+    harness.editor.ui.system_fonts = Some(vec![SystemFontChoice {
+        name: "Arial".to_owned(),
+        embedding_restricted: false,
+    }]);
+    harness.editor.set_system_font_provider(None);
+    assert_eq!(
+        font_warnings(&harness),
+        0,
+        "publish embeds an installed font, so it is not a warning"
+    );
+
+    harness.editor.ui.system_fonts = Some(vec![SystemFontChoice {
+        name: "arial".to_owned(),
+        embedding_restricted: true,
+    }]);
+    harness.editor.refresh_validate_only();
+    assert_eq!(
+        font_warnings(&harness),
+        1,
+        "a restricted font is not embedded, so learners see Inter"
+    );
+}

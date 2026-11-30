@@ -608,6 +608,9 @@ fn t8_5_drag_drop_combos_fit_long_names_and_twelve_item_popup() {
     raw["scenes"][0]["slides"][0]["objects"] = serde_json::Value::Array(objs);
     course = serde_json::from_value(raw).expect("deserialize");
     course.scenes[0].slides[0].question = Some(coursecraft_course::Question {
+        practice: false,
+        entrance: None,
+        timing: Default::default(),
         kind: QuestionKind::DragDrop,
         prompt: "Match each item".to_owned(),
         choices: vec![],
@@ -632,8 +635,10 @@ fn t8_5_drag_drop_combos_fit_long_names_and_twelve_item_popup() {
         snap_to_center: true,
         return_if_wrong: false,
         one_per_target: false,
+        drop_states_on_submit: false,
         correct_when: None,
         frame: None,
+        prompt_object: None,
     });
 
     let mut h = TestHarness::new_with_size(course, (1280.0, 800.0));

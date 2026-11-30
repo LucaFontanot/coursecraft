@@ -840,3 +840,41 @@ fn m53_b55_resolve_face_falls_back_to_only_face_for_heavy_single_weight_family()
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn system_index_keeps_every_weight_and_picks_the_nearest() {
+    use crate::system_fonts::SystemFontIndex;
+    let dir =
+        std::env::temp_dir().join(format!("coursecraft-media-weights-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("dir");
+    std::fs::write(dir.join("regular.ttf"), INTER_REGULAR).expect("write");
+    std::fs::write(dir.join("bold.ttf"), INTER_BOLD).expect("write");
+    std::fs::write(dir.join("italic.ttf"), INTER_ITALIC).expect("write");
+
+    let info = crate::font_info(INTER_BOLD).expect("info");
+    assert_eq!((info.weight, info.italic), (700, false));
+    assert!(crate::font_info(INTER_ITALIC).expect("info").italic);
+
+    let index = SystemFontIndex::from_folders(std::slice::from_ref(&dir));
+    assert_eq!(index.weights("Inter", false), [400, 700]);
+    assert_eq!(index.weights("Inter", true), [400]);
+    let weight_of = |w: u16, italic: bool| {
+        index
+            .resolve_weighted("Inter", w, italic)
+            .map(|(_, face)| (face.weight, face.italic))
+    };
+    // Up to 500 lighter faces win ties; above, heavier ones.
+    assert_eq!(weight_of(300, false), Some((400, false)));
+    assert_eq!(weight_of(550, false), Some((700, false)));
+    assert_eq!(weight_of(900, false), Some((700, false)));
+    // No bold italic installed: the italic face, not an upright one.
+    assert_eq!(weight_of(700, true), Some((400, true)));
+    // The old style lookup still finds the regular and bold faces.
+    let (_, bold) = index
+        .resolve_face("Inter", FontFileStyle::Bold)
+        .expect("bold");
+    assert_eq!(bold.weight, 700);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

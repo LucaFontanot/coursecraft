@@ -792,6 +792,7 @@ fn collect_object_units<'a>(
         } => push_marker_units(units, &prefix, title, body, runs),
         ObjectKind::Shape { text: None, .. }
         | ObjectKind::Path { .. }
+        | ObjectKind::Icon { .. }
         | ObjectKind::Audio { .. }
         | ObjectKind::Video { .. }
         | ObjectKind::Slider { .. }
@@ -1795,6 +1796,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
                     .and_then(|index| formatting.get(index))
                     .cloned()
                     .unwrap_or_else(|| TextRun {
+                        weight: None,
                         text: String::new(),
                         bold: None,
                         italic: None,
@@ -1845,6 +1847,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
                     .and_then(|index| formatting.get(index))
                     .cloned()
                     .unwrap_or_else(|| TextRun {
+                        weight: None,
                         text: String::new(),
                         bold: None,
                         italic: None,
@@ -1899,6 +1902,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
                     .and_then(|index| formatting.get(index))
                     .cloned()
                     .unwrap_or_else(|| TextRun {
+                        weight: None,
                         text: String::new(),
                         bold: None,
                         italic: None,
@@ -2068,6 +2072,7 @@ fn rebuild_runs(formatting: &[TextRun], target: &ParsedText) -> Vec<TextRun> {
             .and_then(|index| formatting.get(index))
             .cloned()
             .unwrap_or_else(|| TextRun {
+                weight: None,
                 text: String::new(),
                 bold: None,
                 italic: None,

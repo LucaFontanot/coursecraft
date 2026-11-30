@@ -179,6 +179,9 @@ fn audio(id: &str, autoplay: bool, captions: Option<&str>) -> Object {
 
 fn question(kind: QuestionKind, prompt: &str, choices: Vec<Choice>) -> Question {
     Question {
+        practice: false,
+        entrance: None,
+        timing: Default::default(),
         kind,
         prompt: prompt.to_owned(),
         choices,
@@ -200,14 +203,16 @@ fn question(kind: QuestionKind, prompt: &str, choices: Vec<Choice>) -> Question 
         snap_to_center: true,
         return_if_wrong: false,
         one_per_target: true,
+        drop_states_on_submit: false,
         correct_when: None,
         frame: None,
+        prompt_object: None,
     }
 }
 
 fn click_trigger(id: &str) -> Trigger {
     Trigger {
-        action: Action::PauseTimeline,
+        action: Action::PauseTimeline { timeline: None },
         when: Event::Click {
             object: id.to_owned(),
         },
@@ -508,6 +513,7 @@ fn runs_are_checked_separately_with_their_own_colours() {
         },
         runs: vec![
             TextRun {
+                weight: None,
                 text: "Readable".to_owned(),
                 bold: None,
                 italic: None,
@@ -523,6 +529,7 @@ fn runs_are_checked_separately_with_their_own_colours() {
                 shadow: None,
             },
             TextRun {
+                weight: None,
                 text: "Faint".to_owned(),
                 bold: None,
                 italic: None,
@@ -569,12 +576,14 @@ fn question_prompts_and_choices_use_theme_colours() {
         "Pick one",
         vec![
             Choice {
+                feedback_layer: None,
                 id: "a".to_owned(),
                 text: "First".to_owned(),
                 correct: true,
                 points: 0,
             },
             Choice {
+                feedback_layer: None,
                 id: "b".to_owned(),
                 text: "Second".to_owned(),
                 correct: false,

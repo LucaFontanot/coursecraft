@@ -115,6 +115,7 @@ fn push_warning(issues: &mut Vec<Issue>, path: String, message: String) {
         severity: Severity::Warning,
         path,
         message,
+        font: None,
     });
 }
 
@@ -820,6 +821,7 @@ impl Hash for EventKey<'_> {
                 path.hash(state);
             }
             Event::TimerEnds { timer } => timer.hash(state),
+            Event::ChoiceSelected { choice } => choice.hash(state),
         }
     }
 }

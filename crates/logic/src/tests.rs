@@ -60,6 +60,7 @@ fn link_clicks_run_open_url_and_slide_jumps_without_firing_object_clicks() {
             text: "Go".into(),
             style: TextStyle::default(),
             runs: vec![TextRun {
+                weight: None,
                 text: "Go".into(),
                 bold: None,
                 italic: None,
@@ -2238,7 +2239,7 @@ fn player_resume_keeps_an_author_base_pause_held() {
                 when: Event::Click {
                     object: "btn_next".into(),
                 },
-                action: Action::PauseTimeline,
+                action: Action::PauseTimeline { timeline: None },
                 condition: None,
                 disabled: false,
             },
@@ -2690,6 +2691,55 @@ fn builtins_at_entry_and_navigation() {
 }
 
 #[test]
+fn a_practice_question_adds_nothing_to_the_score() {
+    let mut c = course();
+    for slide in c.scenes.iter_mut().flat_map(|s| s.slides.iter_mut()) {
+        if let Some(q) = slide.question.as_mut() {
+            q.practice = true;
+        }
+    }
+    assert!(
+        !c.has_graded_questions(),
+        "practice questions are not graded"
+    );
+    let mut p = Player::new(&c).expect("player");
+    to_quiz(&mut p);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("btn-submit"));
+    assert_eq!(p.value("Course.ScorePoints"), Some(Value::Number(0.0)));
+    assert_eq!(
+        p.value("Course.ScorePercent"),
+        Some(Value::Number(100.0)),
+        "as a course with no scored questions"
+    );
+}
+
+#[test]
+fn builtins_pass_percent_and_pass_points() {
+    let mut c = course();
+    let p = Player::new(&c).expect("player");
+    assert_eq!(p.value("Quiz.PassingPercent"), Some(Value::Number(80.0)));
+    assert_eq!(
+        p.value("Quiz.PassingPoints"),
+        Some(Value::Number(8.0)),
+        "80% of 10"
+    );
+    if let Some(quiz) = c.quiz.as_mut() {
+        quiz.passing_percent = 65;
+    }
+    let p = Player::new(&c).expect("player");
+    assert_eq!(
+        p.value("Quiz.PassingPoints"),
+        Some(Value::Number(7.0)),
+        "6.5 points round up: 6 would not pass"
+    );
+    c.quiz = None;
+    let p = Player::new(&c).expect("player");
+    assert_eq!(p.value("Quiz.PassingPercent"), Some(Value::Number(0.0)));
+    assert_eq!(p.value("Quiz.PassingPoints"), Some(Value::Number(0.0)));
+}
+
+#[test]
 fn builtins_score_points_and_percent() {
     let c = course();
     let mut p = Player::new(&c).expect("player");
@@ -2728,7 +2778,7 @@ fn builtins_elapsed_ms_ticking_and_paused() {
     let mut c = course();
     // Add pause_timeline trigger to intro slide
     c.scenes[0].slides[0].triggers.push(Trigger {
-        action: Action::PauseTimeline,
+        action: Action::PauseTimeline { timeline: None },
         when: Event::Click {
             object: "title".into(),
         },
@@ -2783,9 +2833,7 @@ fn suspend_round_trip_contains_no_builtins() {
     // State variables must only contain user variables
     for k in state.variables.keys() {
         assert!(
-            !coursecraft_course::BUILTIN_VARIABLES
-                .iter()
-                .any(|&(b, _)| b == k),
+            coursecraft_course::Builtin::from_name(k).is_none(),
             "PlayerState.variables contained built-in: {k}"
         );
     }
@@ -2794,9 +2842,7 @@ fn suspend_round_trip_contains_no_builtins() {
     let decoded = decode_suspend(&c, &encoded).unwrap();
     for k in decoded.variables.keys() {
         assert!(
-            !coursecraft_course::BUILTIN_VARIABLES
-                .iter()
-                .any(|&(b, _)| b == k),
+            coursecraft_course::Builtin::from_name(k).is_none(),
             "Decoded variables contained built-in: {k}"
         );
     }
@@ -3361,7 +3407,7 @@ fn motion_path_pausing_and_timeline_end_and_reset() {
             }
     });
     s_mut.triggers.push(Trigger {
-        action: Action::PauseTimeline,
+        action: Action::PauseTimeline { timeline: None },
         when: Event::Click {
             object: "btn-about".into(),
         },
@@ -3369,7 +3415,7 @@ fn motion_path_pausing_and_timeline_end_and_reset() {
         disabled: false,
     });
     s_mut.triggers.push(Trigger {
-        action: Action::ResumeTimeline,
+        action: Action::ResumeTimeline { timeline: None },
         when: Event::HoverStart {
             object: "title".into(),
         },
@@ -4616,6 +4662,86 @@ fn hotspot_click_warns_outside_the_image_and_resets_on_slide_entry() {
     assert!(p.state().hotspot_markers.is_empty());
     let fx = submit(&mut p);
     assert!(fx.iter().any(|e| matches!(e, Effect::AnswerRequired)));
+}
+
+fn drop_states_course(on_submit: bool) -> Course {
+    let mut c = drag_course(serde_json::json!({ "drop_states_on_submit": on_submit }));
+    let slide = c
+        .scenes
+        .iter_mut()
+        .flat_map(|sc| sc.slides.iter_mut())
+        .find(|s| s.id == "s-quiz")
+        .expect("quiz slide");
+    for o in slide
+        .objects
+        .iter_mut()
+        .filter(|o| o.id == "card" || o.id == "chip")
+    {
+        o.states = serde_json::from_value(serde_json::json!([
+            { "name": "drop_correct" },
+            { "name": "drop_incorrect" }
+        ]))
+        .expect("states");
+    }
+    slide.triggers.push(
+        serde_json::from_value(serde_json::json!({
+            "when": { "event": "dropped_on", "object": "card", "target": "box" },
+            "action": { "action": "change_state", "object": "chip", "state": "drop_incorrect" }
+        }))
+        .expect("trigger"),
+    );
+    c
+}
+
+fn state_changes(effects: &[Effect]) -> Vec<(String, String)> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            Effect::StateChanged { object, state } => Some((object.clone(), state.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_dropped_question_item_fires_dropped_on_and_takes_its_drop_state() {
+    let c = drop_states_course(false);
+    let mut p = open_quiz(&c);
+    let fx = p.handle(&Input::DragDropped {
+        item: "card".into(),
+        target: Some("box".into()),
+        x: 0.0,
+        y: 0.0,
+    });
+    let changes = state_changes(&fx);
+    assert!(changes.contains(&("card".into(), "drop_correct".into())));
+    assert!(
+        changes.contains(&("chip".into(), "drop_incorrect".into())),
+        "the dropped_on trigger ran"
+    );
+    // Back home: the drop state goes too.
+    let fx = p.handle(&Input::DragDropped {
+        item: "card".into(),
+        target: None,
+        x: 0.0,
+        y: 0.0,
+    });
+    assert!(state_changes(&fx).contains(&("card".into(), "normal".into())));
+}
+
+#[test]
+fn drop_states_on_submit_wait_for_the_submit() {
+    let c = drop_states_course(true);
+    let mut p = open_quiz(&c);
+    let fx = p.handle(&Input::DragDropped {
+        item: "card".into(),
+        target: Some("decoy".into()),
+        x: 0.0,
+        y: 0.0,
+    });
+    assert!(!state_changes(&fx).iter().any(|(o, _)| o == "card"));
+    let fx = submit(&mut p);
+    assert!(state_changes(&fx).contains(&("card".into(), "drop_incorrect".into())));
 }
 
 #[test]
@@ -8361,6 +8487,18 @@ fn two_draws_from_one_bank_never_overlap_over_50_seeds() {
 }
 
 #[test]
+fn drawn_questions_follow_a_draw_slide_hidden_from_the_menu() {
+    let mut c = course_with_draw(5, 2, "s-draw");
+    let p = Player::new(&c).expect("player");
+    assert_eq!(p.value("Menu.TotalSlides"), Some(Value::Number(5.0)));
+    c.slide_mut("s-draw").expect("draw slide").hide_from_menu = true;
+    let p = Player::new(&c).expect("player");
+    // Both drawn questions leave the menu with their draw slide; they still play.
+    assert_eq!(p.value("Menu.TotalSlides"), Some(Value::Number(3.0)));
+    assert_eq!(p.play_order().len(), 5);
+}
+
+#[test]
 fn total_slides_and_max_count_only_drawn_questions() {
     let c = course_with_draw(5, 2, "s-draw");
     let mut p = Player::new(&c).expect("player");
@@ -8734,6 +8872,34 @@ fn retry_clears_answers_unlocks_lands_first_and_keeps_variables() {
     );
     // Quiz attempts are not reset by retry (submit_results already ran once).
     assert_eq!(p.value("Quiz.Attempts"), Some(Value::Number(1.0)));
+}
+
+#[test]
+fn retry_skips_practice_questions_and_keeps_their_answers() {
+    let mut c = retry_review_course();
+    if let Some(q) = c.scenes[0].slides[0].question.as_mut() {
+        q.practice = true;
+    }
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    answer_q1(&mut p);
+    p.handle(&Input::Jump {
+        slide: "s-q2".into(),
+    });
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&click("btn-submit"));
+    p.handle(&Input::Jump {
+        slide: "s-results".into(),
+    });
+    let fx = p.handle(&click("btn-retry"));
+    assert!(
+        has(&fx, &slide_entered("s-q2")),
+        "the first quiz question: {fx:?}"
+    );
+    assert!(
+        p.state().answers.contains_key("s-q1"),
+        "the practice answer stays"
+    );
 }
 
 #[test]
@@ -12005,6 +12171,7 @@ fn gb_03_course() -> Course {
     };
 
     let slide = Slide {
+        hide_from_menu: false,
         id: "s1".into(),
         title: "Interactive groups".into(),
         duration_ms: 5000,
@@ -12444,6 +12611,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
     };
 
     let slide = Slide {
+        hide_from_menu: false,
         id: "s1".into(),
         title: "Keyboard order".into(),
         duration_ms: 5000,
@@ -12805,6 +12973,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
     };
 
     let slide = Slide {
+        hide_from_menu: false,
         id: "s1".into(),
         title: "Suspend groups".into(),
         duration_ms: 5000,
@@ -14165,6 +14334,31 @@ fn m47_s1_display_text_and_validator_parser_agree() {
 }
 
 #[test]
+fn scene_slide_number_restarts_in_each_scene() {
+    let mut c = course();
+    let mut second = c.scenes[0].clone();
+    second.id = "scene-two".into();
+    second.slides = c.scenes[0].slides.split_off(2);
+    c.scenes.push(second);
+    let mut p = Player::new(&c).expect("player");
+    assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(0.0)));
+    assert_eq!(p.value("Scene.Number"), Some(Value::Number(0.0)));
+    p.handle(&Input::Start);
+    assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(1.0)));
+    assert_eq!(p.value("Scene.Number"), Some(Value::Number(1.0)));
+    p.handle(&Input::Tick { ms: 1000 });
+    p.handle(&click("btn-start"));
+    assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(2.0)));
+    for t in ["tab1", "tab2", "tab3"] {
+        p.handle(&click(t));
+    }
+    p.handle(&click("btn-next"));
+    assert_eq!(p.value("Course.SlideNumber"), Some(Value::Number(3.0)));
+    assert_eq!(p.value("Scene.SlideNumber"), Some(Value::Number(1.0)));
+    assert_eq!(p.value("Scene.Number"), Some(Value::Number(2.0)));
+}
+
+#[test]
 fn m49_s2_group_sample_uses_group_timing_and_bounding_box() {
     let json = r##"{
         "schema_version": 1,
@@ -14654,6 +14848,61 @@ fn m49_s4_next_wake_ms_wakes_for_master_animations() {
 }
 
 #[test]
+fn choices_wait_for_their_timing_fire_choice_selected_and_give_feedback_by_choice() {
+    let mut c = true_false_course();
+    {
+        let slide = c.slide_mut("s-quiz").expect("quiz slide");
+        for id in ["fb-true", "fb-false", "picked"] {
+            slide.layers.push(
+                serde_json::from_value(serde_json::json!({ "id": id, "name": id }))
+                    .expect("a layer"),
+            );
+        }
+        slide.triggers.push(
+            serde_json::from_value(serde_json::json!({
+                "action": { "action": "show_layer", "layer": "picked" },
+                "when": { "event": "choice_selected", "choice": "false" }
+            }))
+            .expect("a trigger"),
+        );
+        let question = slide.question.as_mut().expect("question");
+        question.timing.start_ms = 1000;
+        question.correct_layer = Some("fb-true".into());
+        for choice in &mut question.choices {
+            choice.feedback_layer = Some(format!("fb-{}", choice.id));
+        }
+    }
+
+    let mut p = open_quiz(&c);
+    let early = p.handle(&Input::SelectChoice {
+        choice: "false".into(),
+    });
+    assert!(
+        messages(&early).iter().any(|m| m.contains("not on screen")),
+        "{early:?}"
+    );
+    assert!(p.state().selected.is_empty());
+
+    p.handle(&Input::Tick { ms: 1000 });
+    let picked = p.handle(&Input::SelectChoice {
+        choice: "false".into(),
+    });
+    assert!(has(
+        &picked,
+        &Effect::LayerShown {
+            layer: "picked".into()
+        }
+    ));
+    let effects = submit(&mut p);
+    assert!(has(
+        &effects,
+        &Effect::LayerShown {
+            layer: "fb-false".into()
+        }
+    ));
+}
+
+#[test]
 fn m50_s4_quiz_passing_percent_tracks_course_quiz_setting() {
     let mut course = Course::from_json(
         r#"{
@@ -14874,4 +15123,178 @@ fn m52_b15_retry_quiz_from_second_question_clears_all_questions() {
         "q2 must also enter fresh with incorrect layer hidden"
     );
     assert_eq!(p.state().base.ms, 0, "q2 timeline must restart fresh");
+}
+
+/// A video slide that pauses at 250 ms under a layer whose button resumes the slide.
+fn layer_resumes_slide_course(resume: serde_json::Value) -> Course {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "c",
+        "title": "Layer resumes slide",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+            "id": "s1",
+            "title": "Video",
+            "duration_ms": 5000,
+            "objects": [{
+                "id": "vid",
+                "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0 },
+                "timing": { "start_ms": 0 }
+            }],
+            "layers": [{
+                "id": "intro",
+                "name": "Intro",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "go",
+                    "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0 },
+                    "timing": { "start_ms": 0 }
+                }],
+                "triggers": [
+                    { "when": { "event": "click", "object": "go" }, "action": resume },
+                    { "when": { "event": "click", "object": "go" }, "action": { "action": "hide_layer" } }
+                ]
+            }],
+            "triggers": [
+                { "when": { "event": "timeline_starts" }, "action": { "action": "show_layer", "layer": "intro" } },
+                { "when": { "event": "timeline_reaches", "ms": 250 }, "action": { "action": "pause_timeline" } }
+            ]
+        }]}]
+    });
+    Course::from_json(&json.to_string()).expect("course")
+}
+
+#[test]
+fn a_layer_button_can_resume_the_slide_timeline_and_its_video() {
+    let c = layer_resumes_slide_course(
+        serde_json::json!({ "action": "resume_timeline", "timeline": "slide" }),
+    );
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 500 });
+    assert!(p.state().base.paused, "the slide holds at 250 ms");
+    let out = p.handle(&click("go"));
+    assert!(!p.state().base.paused, "the slide runs again");
+    assert!(out.contains(&Effect::TimelineResumed { layer: None }));
+    assert!(out.contains(&Effect::Media {
+        object: "vid".into(),
+        op: MediaOp::Play
+    }));
+}
+
+#[test]
+fn a_resume_without_a_target_on_a_layer_leaves_the_slide_held() {
+    let c = layer_resumes_slide_course(serde_json::json!({ "action": "resume_timeline" }));
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 500 });
+    p.handle(&click("go"));
+    assert!(
+        p.state().base.paused,
+        "the layer's own timeline was not paused"
+    );
+}
+
+#[test]
+fn a_timeline_action_can_name_a_layer() {
+    let c = layer_resumes_slide_course(
+        serde_json::json!({ "action": "pause_timeline", "timeline": { "layer": "intro" } }),
+    );
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    let out = p.handle(&click("go"));
+    assert!(out.contains(&Effect::TimelinePaused {
+        layer: Some("intro".into())
+    }));
+}
+
+fn shuffle_course(shuffle: bool) -> Course {
+    let choices: Vec<serde_json::Value> = (1..=6)
+        .map(|i| serde_json::json!({ "id": format!("c{i}"), "text": format!("Choice {i}"), "correct": i == 1 }))
+        .collect();
+    let json = serde_json::json!({
+        "schema_version": 1, "id": "shuffle", "title": "Shuffle",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+            "id": "q1", "title": "Q1", "duration_ms": 5000,
+            "question": { "kind": "multiple_choice", "prompt": "Pick", "shuffle": shuffle, "choices": choices }
+        }]}]
+    });
+    Course::from_json(&json.to_string()).unwrap()
+}
+
+#[test]
+fn shuffled_choices_change_order_per_session_and_hold_within_one() {
+    let course = shuffle_course(true);
+    let authored: Vec<String> = (1..=6).map(|i| format!("c{i}")).collect();
+    let orders: Vec<Vec<String>> = (0..8)
+        .map(|seed| {
+            let p = Player::with_draw_seed(&course, seed).unwrap();
+            let order = p.choice_order();
+            let mut sorted = order.clone();
+            sorted.sort();
+            assert_eq!(sorted, authored, "a permutation of the choices");
+            assert_eq!(p.choice_order(), order, "stable within a session");
+            order
+        })
+        .collect();
+    assert!(
+        orders.iter().any(|o| *o != authored),
+        "some session is shuffled"
+    );
+    assert!(orders.iter().any(|o| *o != orders[0]), "sessions differ");
+}
+
+#[test]
+fn unshuffled_choices_keep_the_authored_order() {
+    let course = shuffle_course(false);
+    let p = Player::with_draw_seed(&course, 7).unwrap();
+    let authored: Vec<String> = (1..=6).map(|i| format!("c{i}")).collect();
+    assert_eq!(p.choice_order(), authored);
+}
+
+#[test]
+fn drawn_questions_take_the_draw_slides_player_overrides_then_their_own() {
+    let course = Course::from_json(
+        r#"{
+            "schema_version": 1, "id": "draw-player", "title": "Draw player",
+            "slide_size": { "w": 1280, "h": 720 },
+            "banks": [{ "id": "b1", "title": "Bank", "slides": [
+                { "id": "bs1", "title": "BS1", "duration_ms": 5000,
+                  "player": { "show_nav": false },
+                  "question": { "kind": "multiple_choice", "prompt": "Q1", "choices": [{ "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }] } },
+                { "id": "bs2", "title": "BS2", "duration_ms": 5000,
+                  "player": { "show_nav": false, "show_seekbar": true },
+                  "question": { "kind": "multiple_choice", "prompt": "Q2", "choices": [{ "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }] } }
+            ]}],
+            "scenes": [{ "id": "sc1", "title": "Scene", "slides": [
+                { "id": "draw", "title": "Draw", "duration_ms": 5000,
+                  "draw": { "bank": "b1", "count": 2 },
+                  "player": { "show_seekbar": false, "show_menu": false } }
+            ]}]
+        }"#,
+    )
+    .unwrap();
+    let mut p = Player::with_draw_seed(&course, 3).unwrap();
+    p.handle(&Input::Start);
+    let mut seen = Vec::new();
+    for _ in 0..2 {
+        let id = p.current_slide().map(|s| s.id.clone()).unwrap();
+        seen.push(id.clone());
+        let settings = p.effective_player();
+        assert!(!settings.show_menu, "{id}: from the draw slide");
+        assert!(!settings.show_nav, "{id}: its own");
+        assert_eq!(
+            settings.show_seekbar,
+            id == "bs2",
+            "{id}: its own override beats the draw slide's"
+        );
+        let other = if id == "bs1" { "bs2" } else { "bs1" };
+        p.handle(&Input::Jump {
+            slide: other.into(),
+        });
+    }
+    seen.sort();
+    assert_eq!(seen, ["bs1", "bs2"]);
 }

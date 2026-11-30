@@ -374,6 +374,7 @@ fn outline_text_slide() -> Slide {
         ));
     }
     Slide {
+        hide_from_menu: false,
         id: "shapes-outline-text".to_owned(),
         title: "Shapes: outline, dash, no fill and text".to_owned(),
         duration_ms: 5000,
@@ -434,6 +435,7 @@ fn adjust_slide(text_color: Color) -> Slide {
         ));
     }
     Slide {
+        hide_from_menu: false,
         id: "shapes-adjust".to_owned(),
         title: "Shapes: adjustment handles at non-default values".to_owned(),
         duration_ms: 5000,
@@ -546,6 +548,7 @@ fn category_slide(category: ShapeCategory, text_color: Color) -> Slide {
         ));
     }
     Slide {
+        hide_from_menu: false,
         id: format!("shapes-{}", category_slug(category)),
         title: format!("Shapes: {}", category.label()),
         duration_ms: 5000,
@@ -960,6 +963,7 @@ fn draw_slide(text_color: Color) -> Slide {
         text_color.clone(),
     ));
     Slide {
+        hide_from_menu: false,
         id: "shapes-draw".to_owned(),
         title: "Shapes: draw tools".to_owned(),
         duration_ms: 5000,
@@ -1372,6 +1376,8 @@ fn adjust_from_point_puts_the_handle_back_where_it_was_dragged() {
                 ShapeKind::ArrowUp | ShapeKind::ArrowDown | ShapeKind::ArrowUpDown => {
                     (handle.0 + 4.0, handle.1)
                 }
+                // The second cut starts at 0, its handle on the right edge: drag inwards.
+                ShapeKind::SnipDiagonal if index == 1 => (handle.0 - 4.0, handle.1),
                 _ => (handle.0 + 4.0, handle.1),
             };
             let values = crate::adjust_from_point(info.kind, w, h, &defaults, index, target);

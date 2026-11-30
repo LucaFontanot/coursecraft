@@ -210,6 +210,29 @@ pub(crate) fn is_strictly_convex_ccw(points: &[Pt]) -> bool {
     (total_turn - std::f64::consts::TAU).abs() <= 1e-2
 }
 
+/// Whether vertex `p` stops `a b c` from being cut as an ear: it lies inside the
+/// triangle, or on the new diagonal `a c` (a pinch point of a self-touching outline).
+/// A copy of `a` or `c`, such as a hole bridge's ends, does not block.
+fn blocks_ear(p: Pt, a: Pt, b: Pt, c: Pt) -> bool {
+    if point_in_triangle(p, a, b, c) {
+        return true;
+    }
+    let near = |q: Pt| distance(p, q) <= EPS;
+    !near(a) && !near(c) && on_segment(a, c, p)
+}
+
+/// The vertex at cursor `k` of the remaining polygon with its two neighbours.
+fn corner(points: &[Pt], indices: &[usize], k: usize) -> Option<(Pt, Pt, Pt)> {
+    let count = indices.len();
+    if count == 0 {
+        return None;
+    }
+    let prev = *indices.get((k + count - 1) % count)?;
+    let cur = *indices.get(k)?;
+    let next = *indices.get((k + 1) % count)?;
+    Some((*points.get(prev)?, *points.get(cur)?, *points.get(next)?))
+}
+
 /// Triangulate one simple polygon with a convex fan fast-path or ear clipping.
 /// Returns triangles in counter-clockwise order and never loops more than a fixed cap.
 fn triangulate_polygon(poly: &[Pt]) -> Vec<[Pt; 3]> {
@@ -234,90 +257,66 @@ fn triangulate_polygon(poly: &[Pt]) -> Vec<[Pt; 3]> {
     }
     let total = points.len();
     let mut indices: Vec<usize> = (0..total).collect();
-    let mut triangles = Vec::new();
-    let cap = total
-        .saturating_mul(total)
-        .saturating_mul(4)
-        .saturating_add(64);
+    let mut triangles = Vec::with_capacity(total.saturating_sub(2));
+    // Every clip or fallback resets `misses`, and a full pass without an ear ends
+    // in the fallback, so the loop runs at most about total² times.
+    let cap = total.saturating_mul(total).saturating_add(64);
     let mut guard = 0usize;
+    // The cursor keeps its place after a clip instead of starting over, so a
+    // polygon with many vertices is cut in about quadratic time, not cubic.
+    let mut k = 0usize;
+    let mut misses = 0usize;
 
     while indices.len() > 3 && guard < cap {
         guard = guard.saturating_add(1);
         let count = indices.len();
-        let mut clipped = false;
-        for k in 0..count {
-            let Some(&i_prev) = indices.get((k + count - 1) % count) else {
-                continue;
-            };
-            let Some(&i_cur) = indices.get(k) else {
-                continue;
-            };
-            let Some(&i_next) = indices.get((k + 1) % count) else {
-                continue;
-            };
-            let Some(&a) = points.get(i_prev) else {
-                continue;
-            };
-            let Some(&b) = points.get(i_cur) else {
-                continue;
-            };
-            let Some(&c) = points.get(i_next) else {
-                continue;
-            };
-            if cross(sub(b, a), sub(c, b)) <= EPS {
-                continue;
-            }
-            let mut ear = true;
-            for m in 0..count {
-                if m == k || m == (k + count - 1) % count || m == (k + 1) % count {
-                    continue;
-                }
-                let Some(&index) = indices.get(m) else {
-                    continue;
-                };
-                let Some(&p) = points.get(index) else {
-                    continue;
-                };
-                if point_in_triangle(p, a, b, c) {
-                    ear = false;
-                    break;
-                }
-            }
-            if ear {
-                triangles.push([a, b, c]);
-                indices.remove(k);
-                clipped = true;
-                break;
-            }
-        }
-        if !clipped {
+        if misses >= count {
             // Bad or degenerate input: clip any convex vertex so progress is
             // guaranteed, then let the cap end the loop.
-            for k in 0..count {
-                let Some(&i_prev) = indices.get((k + count - 1) % count) else {
-                    continue;
-                };
-                let Some(&i_cur) = indices.get(k) else {
-                    continue;
-                };
-                let Some(&i_next) = indices.get((k + 1) % count) else {
-                    continue;
-                };
-                let (Some(&a), Some(&b), Some(&c)) =
-                    (points.get(i_prev), points.get(i_cur), points.get(i_next))
-                else {
+            let mut clipped = false;
+            for j in 0..count {
+                let Some((a, b, c)) = corner(&points, &indices, j) else {
                     continue;
                 };
                 if cross(sub(b, a), sub(c, b)) > EPS {
                     triangles.push([a, b, c]);
-                    indices.remove(k);
+                    indices.remove(j);
                     clipped = true;
                     break;
                 }
             }
+            if !clipped {
+                break;
+            }
+            misses = 0;
+            continue;
         }
-        if !clipped {
-            break;
+        k %= count;
+        let Some((a, b, c)) = corner(&points, &indices, k) else {
+            k = k.saturating_add(1);
+            misses = misses.saturating_add(1);
+            continue;
+        };
+        let convex = cross(sub(b, a), sub(c, b)) > EPS;
+        let ear = convex
+            && (0..count).all(|m| {
+                if m == k || m == (k + count - 1) % count || m == (k + 1) % count {
+                    return true;
+                }
+                indices
+                    .get(m)
+                    .and_then(|&index| points.get(index))
+                    .is_none_or(|&p| !blocks_ear(p, a, b, c))
+            });
+        if ear {
+            triangles.push([a, b, c]);
+            indices.remove(k);
+            // Look at the previous vertex again: it has a new neighbour.
+            k = k.checked_sub(1).unwrap_or(indices.len().saturating_sub(1));
+            misses = 0;
+        } else {
+            k = k.saturating_add(1);
+            misses = misses.saturating_add(1);
         }
     }
 

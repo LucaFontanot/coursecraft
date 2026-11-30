@@ -168,6 +168,7 @@ struct RunKey {
     size_bits: u32,
     color: [u8; 4],
     bold: bool,
+    weight: Option<u16>,
     italic: bool,
     underline: bool,
     strikethrough: bool,
@@ -186,6 +187,7 @@ impl RunKey {
             size_bits: f32_bits(run.size),
             color: run.color.to_array(),
             bold: run.bold,
+            weight: run.weight,
             italic: run.italic,
             underline: run.underline,
             strikethrough: run.strikethrough,
@@ -202,6 +204,7 @@ impl RunKey {
         self.size_bits == f32_bits(run.size)
             && self.color == run.color.to_array()
             && self.bold == run.bold
+            && self.weight == run.weight
             && self.italic == run.italic
             && self.underline == run.underline
             && self.strikethrough == run.strikethrough
@@ -219,11 +222,19 @@ impl RunKey {
     }
 }
 
+fn line_height_key(p: &Paragraph) -> Option<(u8, u32)> {
+    p.line_height.map(|h| match h {
+        coursecraft_course::LineHeight::Exactly(v) => (1, f32_bits(v)),
+        coursecraft_course::LineHeight::AtLeast(v) => (2, f32_bits(v)),
+    })
+}
+
 #[derive(Clone, PartialEq, Eq)]
 struct ParagraphKey {
     list: u8,
     level: u8,
     line_spacing_bits: u32,
+    line_height: Option<(u8, u32)>,
     space_before_bits: u32,
     space_after_bits: u32,
     bullet: Option<String>,
@@ -239,6 +250,7 @@ impl ParagraphKey {
             list: list_kind_tag(p.list),
             level: p.level,
             line_spacing_bits: f32_bits(p.line_spacing),
+            line_height: line_height_key(p),
             space_before_bits: f32_bits(p.space_before),
             space_after_bits: f32_bits(p.space_after),
             bullet: p.bullet.clone(),
@@ -253,6 +265,7 @@ impl ParagraphKey {
         self.list == list_kind_tag(p.list)
             && self.level == p.level
             && self.line_spacing_bits == f32_bits(p.line_spacing)
+            && self.line_height == line_height_key(p)
             && self.space_before_bits == f32_bits(p.space_before)
             && self.space_after_bits == f32_bits(p.space_after)
             && self.bullet.as_deref() == p.bullet.as_deref()
@@ -318,6 +331,7 @@ impl BorrowedTextKey<'_> {
                     | (u8::from(run.underline) << 2)
                     | (u8::from(run.strikethrough) << 3),
             );
+            h.write_u32(u32::from(run.weight.unwrap_or(0)));
             h.write_u8(baseline_tag(run.baseline));
             h.write_u32(f32_bits(run.letter_spacing));
             match run.highlight {
@@ -351,6 +365,13 @@ impl BorrowedTextKey<'_> {
             h.write_u8(list_kind_tag(p.list));
             h.write_u8(p.level);
             h.write_u32(f32_bits(p.line_spacing));
+            match line_height_key(p) {
+                Some((kind, bits)) => {
+                    h.write_u8(kind);
+                    h.write_u32(bits);
+                }
+                None => h.write_u8(0),
+            }
             h.write_u32(f32_bits(p.space_before));
             h.write_u32(f32_bits(p.space_after));
             if let Some(b) = &p.bullet {
@@ -927,6 +948,7 @@ fn split_paragraphs(runs: &[ResolvedTextRun]) -> Vec<Vec<ResolvedTextRun>> {
                 size: template.size,
                 color: template.color,
                 bold: template.bold,
+                weight: template.weight,
                 italic: template.italic,
                 underline: false,
                 font: template.font.clone(),
@@ -939,6 +961,7 @@ fn split_paragraphs(runs: &[ResolvedTextRun]) -> Vec<Vec<ResolvedTextRun>> {
             });
         } else {
             paragraph.push(ResolvedTextRun {
+                weight: None,
                 text: " ".to_owned(),
                 size: FALLBACK_SIZE,
                 color: FALLBACK_COLOR,
@@ -1399,8 +1422,13 @@ fn marker_text(
     color: Color32,
 ) -> Option<(Arc<egui::Galley>, f32)> {
     let size = (marker_size.clamp(1.0, 400.0) * scale * shrink).max(1.0);
-    let font_id =
-        crate::font::slide_font_named(ctx, run.font.as_deref(), run.bold, run.italic, size);
+    let (font_id, slant) = crate::font::slide_font_styled(
+        ctx,
+        run.font.as_deref(),
+        coursecraft_course::effective_weight(run.bold, run.weight),
+        run.italic,
+        size,
+    );
     let mut job = LayoutJob {
         halign: egui::Align::RIGHT,
         break_on_newline: false,
@@ -1411,6 +1439,7 @@ fn marker_text(
         0.0,
         TextFormat {
             font_id,
+            italics: slant,
             color,
             ..Default::default()
         },
@@ -1418,6 +1447,21 @@ fn marker_text(
     let galley = ctx.fonts_mut(|fonts| fonts.layout_job(job));
     let width = galley.size().x;
     Some((galley, width))
+}
+
+#[allow(clippy::too_many_arguments)]
+/// A line's height for paragraph `style`: its exact or minimum height in slide
+/// pixels times `px_scale`, else its multiple of the font's `row_height`.
+fn paragraph_line_height(style: &Paragraph, row_height: f32, size: f32, px_scale: f32) -> f32 {
+    if let Some(height) = style.line_height {
+        return height.line(row_height, px_scale).max(1.0);
+    }
+    let spacing = if style.line_spacing.is_finite() {
+        style.line_spacing.clamp(0.8, 3.0)
+    } else {
+        1.0
+    };
+    (row_height * spacing).max(size * 0.5)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1449,18 +1493,14 @@ fn layout_at(
     for (index, paragraph_runs) in split.iter().enumerate() {
         let style = paragraphs.get(index).cloned().unwrap_or_default();
         let level = style.level.min(4);
-        let spacing = if style.line_spacing.is_finite() {
-            style.line_spacing.clamp(0.8, 3.0)
-        } else {
-            1.0
-        };
+        // Spaces are slide pixels, so they scale with the slide like the font sizes.
         let space_before = if style.space_before.is_finite() {
-            style.space_before.clamp(0.0, 200.0)
+            style.space_before.clamp(0.0, 200.0) * scale * shrink
         } else {
             0.0
         };
         let space_after = if style.space_after.is_finite() {
-            style.space_after.clamp(0.0, 200.0)
+            style.space_after.clamp(0.0, 200.0) * scale * shrink
         } else {
             0.0
         };
@@ -1516,10 +1556,15 @@ fn layout_at(
             } else {
                 Stroke::NONE
             };
-            let font_id =
-                crate::font::slide_font_named(ctx, run.font.as_deref(), run.bold, run.italic, size);
+            let (font_id, slant) = crate::font::slide_font_styled(
+                ctx,
+                run.font.as_deref(),
+                coursecraft_course::effective_weight(run.bold, run.weight),
+                run.italic,
+                size,
+            );
             let row_height = ctx.fonts_mut(|fonts| fonts.row_height(&font_id));
-            let line_height = (row_height * spacing).max(size * 0.5);
+            let line_height = paragraph_line_height(&style, row_height, size, scale * shrink);
             let underline = if run.underline || run.link.is_some() {
                 Stroke::new((scale * shrink).max(1.0), run.color)
             } else {
@@ -1539,6 +1584,7 @@ fn layout_at(
                     0.0,
                     TextFormat {
                         font_id: font_id.clone(),
+                        italics: slant,
                         color: shadow_color,
                         line_height: Some(line_height),
                         extra_letter_spacing: letter_spacing,
@@ -1552,6 +1598,7 @@ fn layout_at(
                 0.0,
                 TextFormat {
                     font_id,
+                    italics: slant,
                     color: run.color,
                     line_height: Some(line_height),
                     strikethrough: strike,
@@ -1668,10 +1715,11 @@ fn layout_at(
 
     let y_offset = match valign {
         VAlign::Top => 0.0,
-        VAlign::Middle => ((rect.height() - y).max(0.0)) * 0.5,
+        // Text taller than its box stays centred and spills out evenly above and below.
+        VAlign::Middle => (rect.height() - y) * 0.5,
         VAlign::Bottom => (rect.height() - y).max(0.0),
     };
-    if y_offset > 0.0 {
+    if y_offset != 0.0 {
         for paragraph in &mut laid {
             paragraph.pos.y += y_offset;
             if let Some(marker) = &mut paragraph.marker {
@@ -2168,23 +2216,24 @@ pub fn inline_edit_layout_job_with_wrap(
         } else {
             Stroke::NONE
         };
-        let font_id =
-            crate::font::slide_font_named(ctx, run.font.as_deref(), run.bold, run.italic, size);
+        let (font_id, slant) = crate::font::slide_font_styled(
+            ctx,
+            run.font.as_deref(),
+            coursecraft_course::effective_weight(run.bold, run.weight),
+            run.italic,
+            size,
+        );
         let row_height = ctx.fonts_mut(|fonts| fonts.row_height(&font_id));
 
         if run.text.is_empty() {
             let style = paragraphs.get(paragraph_index).cloned().unwrap_or_default();
-            let spacing = if style.line_spacing.is_finite() {
-                style.line_spacing.clamp(0.8, 3.0)
-            } else {
-                1.0
-            };
-            let line_height = (row_height * spacing).max(size * 0.5);
+            let line_height = paragraph_line_height(&style, row_height, size, scale * shrink);
             job.append(
                 "",
                 0.0,
                 TextFormat {
                     font_id,
+                    italics: slant,
                     color: run.color,
                     background: run.highlight.unwrap_or(Color32::TRANSPARENT),
                     line_height: Some(line_height),
@@ -2200,17 +2249,13 @@ pub fn inline_edit_layout_job_with_wrap(
 
         for piece in run.text.split_inclusive('\n') {
             let style = paragraphs.get(paragraph_index).cloned().unwrap_or_default();
-            let spacing = if style.line_spacing.is_finite() {
-                style.line_spacing.clamp(0.8, 3.0)
-            } else {
-                1.0
-            };
-            let line_height = (row_height * spacing).max(size * 0.5);
+            let line_height = paragraph_line_height(&style, row_height, size, scale * shrink);
             job.append(
                 piece,
                 0.0,
                 TextFormat {
                     font_id: font_id.clone(),
+                    italics: slant,
                     color: run.color,
                     background: run.highlight.unwrap_or(Color32::TRANSPARENT),
                     line_height: Some(line_height),

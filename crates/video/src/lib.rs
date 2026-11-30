@@ -1,0 +1,333 @@
+//! CourseCraft video (L1): decoding and MP4 writing in pure Rust, the same on every platform.
+//!
+//! - [`VideoFile`]: the first video track of an MP4/MOV or WebM/MKV file (H.264, HEVC, VP9 or
+//!   AV1) as RGBA frames, decoded in order or from a seek.
+//! - [`VideoFile::decode_audio`]: a file's whole audio track as 16-bit PCM.
+//! - [`mp4::Mp4Writer`]: H.264 video and AAC audio written to an MP4.
+//!
+//! The containers and codecs are craft-libs' clean-room crates (`craft-media`, `craft-video`,
+//! `craft-audio`), as in DeckCraft; no operating-system media framework is used.
+
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unimplemented,
+    clippy::todo,
+    clippy::unreachable
+)]
+
+mod decode;
+pub mod mp4;
+mod yuv;
+
+use std::collections::VecDeque;
+use std::fs::File;
+use std::path::{Path, PathBuf};
+
+use decode::{Codec, Demux, Pic, Track};
+
+/// Maximum decoded width in pixels unless the caller asks for less.
+pub const DEFAULT_MAX_WIDTH: u32 = 1280;
+/// Reject any side longer than this, from a hostile file.
+pub const MAX_DIMENSION: u32 = 8192;
+/// Audio is capped at 60 minutes of 16-bit interleaved PCM.
+pub const MAX_AUDIO_MS: u64 = 60 * 60 * 1000;
+
+/// Corrupt samples tolerated in a row before decoding gives up.
+const MAX_SAMPLE_ERRORS: u32 = 50;
+
+/// Error from the video decoder or writer. Hostile files become `Err`, never a panic.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VideoError(pub String);
+
+impl std::fmt::Display for VideoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "video decode failed: {}", self.0)
+    }
+}
+
+impl std::error::Error for VideoError {}
+
+/// One decoded video frame, RGBA with alpha 255.
+#[derive(Debug, Clone)]
+pub struct VideoFrame {
+    /// Presentation time in milliseconds.
+    pub pts_ms: u64,
+    /// Width in pixels (at most `max_width`).
+    pub width: u32,
+    /// Height in pixels, aspect preserved.
+    pub height: u32,
+    /// `width * height * 4` bytes, RGBA, row-major, no row padding.
+    pub rgba: Vec<u8>,
+}
+
+/// Whole audio track as 16-bit interleaved PCM.
+#[derive(Debug, Clone)]
+pub struct Pcm {
+    /// Sample rate in Hz.
+    pub sample_rate: u32,
+    /// Channel count.
+    pub channels: u16,
+    /// Interleaved signed 16-bit samples.
+    pub samples: Vec<i16>,
+}
+
+/// Scale `(width, height)` so the width is at most `max_width`, keeping the
+/// aspect ratio, rejecting zero or over-`MAX_DIMENSION` dimensions.
+fn scaled_size(width: u32, height: u32, max_width: u32) -> Result<(u32, u32), VideoError> {
+    if width == 0 || height == 0 {
+        return Err(VideoError(format!("empty frame {width}x{height}")));
+    }
+    if width > MAX_DIMENSION || height > MAX_DIMENSION {
+        return Err(VideoError(format!("frame too large {width}x{height}")));
+    }
+    let max_width = max_width.clamp(1, MAX_DIMENSION);
+    if width <= max_width {
+        return Ok((width, height));
+    }
+    // Keep the aspect ratio; round to nearest, at least 1.
+    let scale = f64::from(max_width) / f64::from(width);
+    let h = (f64::from(height) * scale)
+        .round()
+        .clamp(1.0, f64::from(MAX_DIMENSION)) as u32;
+    Ok((max_width, h))
+}
+
+/// A video file open for decoding. `&mut self` methods, so a decoder is only
+/// ever used from one thread at a time and can move between threads.
+pub struct VideoFile {
+    path: PathBuf,
+    file: File,
+    demux: Demux,
+    track: Track,
+    codec: Box<dyn Codec>,
+    max_width: u32,
+    /// Next sample to feed, in decode order.
+    next: usize,
+    /// Decoded pictures waiting, in presentation order.
+    ready: VecDeque<Pic>,
+    /// Pictures before this pts (ticks) are dropped, after a seek.
+    skip_before: Option<i64>,
+    eos: bool,
+    errors: u32,
+}
+
+impl std::fmt::Debug for VideoFile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VideoFile")
+            .field("path", &self.path)
+            .field("width", &self.track.width)
+            .field("height", &self.track.height)
+            .field("duration_ms", &self.track.duration_ms)
+            .field("has_audio", &self.track.has_audio)
+            .field("max_width", &self.max_width)
+            .finish()
+    }
+}
+
+impl VideoFile {
+    /// Open `path` and read its track info. Hostile files error, never panic.
+    pub fn open(path: &Path) -> Result<Self, VideoError> {
+        let file = File::open(path).map_err(|e| VideoError(format!("{}: {e}", path.display())))?;
+        let (demux, track, codec) = decode::open_track(&file)?;
+        scaled_size(track.width, track.height, DEFAULT_MAX_WIDTH)?;
+        Ok(Self {
+            path: path.to_path_buf(),
+            file,
+            demux,
+            track,
+            codec,
+            max_width: DEFAULT_MAX_WIDTH,
+            next: 0,
+            ready: VecDeque::new(),
+            skip_before: None,
+            eos: false,
+            errors: 0,
+        })
+    }
+
+    /// Width in pixels of the video track.
+    #[must_use]
+    pub fn width(&self) -> u32 {
+        self.track.width
+    }
+
+    /// Height in pixels of the video track.
+    #[must_use]
+    pub fn height(&self) -> u32 {
+        self.track.height
+    }
+
+    /// Duration in milliseconds.
+    #[must_use]
+    pub fn duration_ms(&self) -> u64 {
+        self.track.duration_ms
+    }
+
+    /// Whether an audio track exists.
+    #[must_use]
+    pub fn has_audio(&self) -> bool {
+        self.track.has_audio
+    }
+
+    /// Cap decoded frames at `max_width` (aspect preserved). Zero becomes 1.
+    pub fn set_max_width(&mut self, max_width: u32) {
+        self.max_width = max_width.clamp(1, MAX_DIMENSION);
+    }
+
+    /// Sequential decode from the current position. A new position is set by
+    /// [`Self::seek`]; `None` means end of stream.
+    pub fn next_frame(&mut self) -> Result<Option<VideoFrame>, VideoError> {
+        loop {
+            if let Some(pic) = self.ready.pop_front() {
+                if self.skip_before.is_some_and(|t| pic.pts < t) {
+                    continue;
+                }
+                return self.frame(pic).map(Some);
+            }
+            if self.eos {
+                return Ok(None);
+            }
+            let i = self.next;
+            let Some(&(pts, _)) = self.track.samples.get(i) else {
+                self.eos = true;
+                let pics = self.codec.flush();
+                self.queue(pics);
+                continue;
+            };
+            self.next += 1;
+            let data = self.demux.read(&self.file, i)?;
+            match self.codec.decode(&data, pts) {
+                Ok(pics) => {
+                    self.errors = 0;
+                    self.queue(pics);
+                }
+                Err(e) => {
+                    // A corrupt sample loses its picture; many in a row end the stream.
+                    self.errors += 1;
+                    log::debug!("video sample {i}: {}", e.0);
+                    if self.errors > MAX_SAMPLE_ERRORS {
+                        return Err(e);
+                    }
+                }
+            }
+        }
+    }
+
+    fn queue(&mut self, mut pics: Vec<Pic>) {
+        pics.sort_by_key(|p| p.pts);
+        self.ready.extend(pics);
+    }
+
+    fn frame(&self, pic: Pic) -> Result<VideoFrame, VideoError> {
+        let (w, h) = scaled_size(pic.width, pic.height, self.max_width)?;
+        let rgba = yuv::downscale(
+            pic.rgba,
+            pic.width as usize,
+            pic.height as usize,
+            w as usize,
+            h as usize,
+        );
+        if rgba.len() != (w as usize) * (h as usize) * 4 {
+            return Err(VideoError("decoded picture has the wrong size".to_string()));
+        }
+        Ok(VideoFrame {
+            pts_ms: self.track.ms(pic.pts),
+            width: w,
+            height: h,
+            rgba,
+        })
+    }
+
+    /// Seek to `ms` and reset sequential decoding from there: the next frame is
+    /// the one shown at `ms`.
+    pub fn seek(&mut self, ms: u64) -> Result<(), VideoError> {
+        let ms = ms.min(self.track.duration_ms.saturating_add(1_000_000));
+        let target = self.track.ticks(ms);
+        // Decoding restarts at the last sync sample at or before the target.
+        let start = self
+            .track
+            .samples
+            .iter()
+            .enumerate()
+            .filter(|(_, (pts, sync))| *sync && *pts <= target)
+            .map(|(i, _)| i)
+            .next_back()
+            .unwrap_or(0);
+        self.codec.reset();
+        self.ready.clear();
+        self.next = start;
+        self.eos = false;
+        self.errors = 0;
+        // Keep the frame on screen at `ms`: the one whose pts is the last at or before it.
+        self.skip_before = self
+            .track
+            .samples
+            .iter()
+            .map(|(pts, _)| *pts)
+            .filter(|pts| *pts <= target)
+            .max();
+        Ok(())
+    }
+
+    /// Seek and decode forward to the frame shown at `ms` (one frame tolerance).
+    pub fn frame_at(&mut self, ms: u64) -> Result<Option<VideoFrame>, VideoError> {
+        // Seeking to exactly the duration lands past the last frame; step
+        // back 1 ms so the final frame is returned instead of `None`.
+        let ms = if ms >= self.track.duration_ms && self.track.duration_ms > 0 {
+            self.track.duration_ms.saturating_sub(1)
+        } else {
+            ms
+        };
+        self.seek(ms)?;
+        self.next_frame()
+    }
+
+    /// Decode the whole audio track as 16-bit interleaved PCM, capped at 60
+    /// minutes. `None` when a video file has no audio track.
+    pub fn decode_audio(path: &Path) -> Result<Option<Pcm>, VideoError> {
+        let file = File::open(path).map_err(|e| VideoError(format!("{}: {e}", path.display())))?;
+        if decode::has_audio_track(&file) == Some(false) {
+            return Ok(None);
+        }
+        drop(file);
+        let bytes =
+            std::fs::read(path).map_err(|e| VideoError(format!("{}: {e}", path.display())))?;
+        let hint = path.extension().and_then(|e| e.to_str());
+        let mut options = craft_audio::DecodeOptions::default();
+        // 60 minutes of 48 kHz stereo; a longer or denser track is refused.
+        options.max_samples = MAX_AUDIO_MS * 48 * 2;
+        let (_, buffer) = craft_audio::decode_with(&bytes, hint, &options)
+            .map_err(|e| VideoError(format!("audio: {e}")))?;
+        Ok(Some(to_pcm(&buffer)))
+    }
+}
+
+/// Planar `f32` to interleaved 16-bit, capped at [`MAX_AUDIO_MS`].
+fn to_pcm(buffer: &craft_audio::AudioBuffer) -> Pcm {
+    let channels = buffer.num_channels().max(1);
+    let cap = usize::try_from(MAX_AUDIO_MS.saturating_mul(u64::from(buffer.sample_rate)) / 1000)
+        .unwrap_or(usize::MAX);
+    let frames = buffer.frames().min(cap);
+    let mut samples = Vec::with_capacity(frames.saturating_mul(usize::from(channels)));
+    for i in 0..frames {
+        for ch in &buffer.channels {
+            let v = ch.get(i).copied().unwrap_or(0.0);
+            let v = if v.is_finite() {
+                v.clamp(-1.0, 1.0)
+            } else {
+                0.0
+            };
+            samples.push((v * 32767.0).round() as i16);
+        }
+    }
+    Pcm {
+        sample_rate: buffer.sample_rate,
+        channels,
+        samples,
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -75,6 +75,7 @@ pub fn event_object_id(event: &Event) -> Option<String> {
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
+        | Event::ChoiceSelected { .. }
         | Event::Submit => None,
     }
 }

@@ -46,7 +46,7 @@ The editor's layout is specified in `docs/ui/` (start at `docs/ui/README.md`).
 - In docs, competitor names may describe comparable features ("what a Storyline author expects"), never "copied from" or "in the style of". The README carries the trademark notice.
 - Build parity test cases from courses **you made yourself**. Never use client or employer courses.
 - Standards come from public specs: ADL SCORM 1.2/2004, xAPI, cmi5, WCAG.
-- `.story` import touches a proprietary format and stays on hold until a legal check.
+- `.story` import touches a proprietary format. The format notes are in `docs/formats/story/` (own or openly shared samples only, never committed, never cited; see its README) and the importer is `coursecraft-story`, built for interoperability from saved files only. A legal check is still due before a release ships it; the exporter waits for it too.
 - Third-party assets must be permissively licensed, keep their licence file next to them, and get a row in `ATTRIBUTION.md`.
 
 ### Patent watch list
@@ -57,6 +57,7 @@ A patent check on 2026-11-11 found nothing that CourseCraft as built practises. 
 - **Automatic course from documents:** an AI pipeline that splits uploaded documents into blocks, summarises them, scores keywords and assembles a course is close to Docebo US11720617B2. Drafting from the author's outline, or the author's own agent reading a file, is fine.
 - **Screen recording and software simulation (M20):** Assima patents copying a running app's screens for training (US9570050B2, US12360646B2). Adobe's screenshot-and-mouse-path patent (US7086032B2) expired in 2024.
 - **Learner classification and adaptive content:** machine learning that classifies learners and reorders content is Adobe US10911553B2 (to 2038); knowledge tracing with hints is Adobe US10943497B2.
+- **Video codecs:** since 2026-11-29 `coursecraft-video` decodes H.264 and HEVC and encodes H.264 and AAC with craft-libs' own code instead of the operating system's licensed codecs, as DeckCraft does. These codecs are covered by patent pools (Via LA for AVC and AAC; Access Advance and Via LA for HEVC). VP9 and AV1 are offered royalty-free. Check the pools' terms before a commercial distribution of the app.
 
 ## Style
 

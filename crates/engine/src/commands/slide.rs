@@ -7,7 +7,7 @@ use coursecraft_course::{
     DashStyle, Event, Glue, Layer, Link, Object, ObjectKind, Outline, OutlineProblem,
     OutlineQuestion, OutlineSlide, Question, QuestionBank, QuestionKind, QuizSettings, Rect,
     RevisitMode, Scene, SeekMode, ShapeKind, Size, Slide, SlideTarget, TextRun, TextStyle, Theme,
-    Timing, Transition, Trigger, VAlign, Value,
+    TimelineTarget, Timing, Transition, Trigger, VAlign, Value,
 };
 use serde_json::{Value as Json, json};
 
@@ -237,6 +237,7 @@ pub(super) fn slide_add(s: &mut Session, p: &Json) -> Result<Json> {
         "title",
     )?;
     let new = Slide {
+        hide_from_menu: false,
         id: id.clone(),
         title,
         duration_ms: 5000,
@@ -306,7 +307,11 @@ pub(super) fn slide_update(s: &mut Session, p: &Json) -> Result<Json> {
     let revisit: Option<RevisitMode> = opt(C, p, "revisit")?;
     let notes: Option<String> = opt(C, p, "notes")?;
     let notes = notes.map(|n| text(C, n, "notes")).transpose()?;
+    let hide_from_menu: Option<bool> = opt(C, p, "hide_from_menu")?;
     let slide = slide_mut(s, &sid)?;
+    if let Some(hide) = hide_from_menu {
+        slide.hide_from_menu = hide;
+    }
     if let Some(n) = notes {
         slide.notes = n;
     }
@@ -593,6 +598,7 @@ pub(super) fn master_add(s: &mut Session, p: &Json) -> Result<Json> {
         return Err(bad(C, "title is empty"));
     }
     s.course.masters.push(Slide {
+        hide_from_menu: false,
         id: id.clone(),
         title,
         duration_ms: 5000,
@@ -804,6 +810,7 @@ pub(super) fn new_bank_slide_with_id(
     customise: &dyn Fn(&mut Question),
 ) -> Result<Slide> {
     let mut slide = Slide {
+        hide_from_menu: false,
         id,
         title,
         duration_ms: 5000,
@@ -963,6 +970,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let id = fresh_id("slide", s.course.all_slide_ids());
     let slide = Slide {
+        hide_from_menu: false,
         id: id.clone(),
         title: bank_title,
         duration_ms: 5000,
@@ -1486,6 +1494,7 @@ fn outline_slide(
         "title_content"
     };
     let mut slide = Slide {
+        hide_from_menu: false,
         id: id.to_owned(),
         title: os.title.clone(),
         duration_ms: 5000,
@@ -1564,6 +1573,7 @@ fn outline_question(q: &OutlineQuestion) -> Question {
         .iter()
         .enumerate()
         .map(|(i, c)| Choice {
+            feedback_layer: None,
             id: choice_id(i),
             text: c.text.clone(),
             correct: c.correct,
@@ -1674,6 +1684,7 @@ pub(super) fn kind_prefix(kind: &ObjectKind) -> &'static str {
         ObjectKind::Lottie { .. } => "lottie",
         ObjectKind::Button { .. } => "button",
         ObjectKind::Path { .. } => "path",
+        ObjectKind::Icon { .. } => "icon",
         ObjectKind::Table { .. } => "table",
     }
 }
@@ -1851,7 +1862,7 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
             remap_object(a, r) && remap_object(b, r)
         }
         Event::TimerEnds { timer } => remap_object(timer, r),
-        Event::Submit => true,
+        Event::Submit | Event::ChoiceSelected { .. } => true,
     }
 }
 
@@ -1893,9 +1904,13 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
                     .as_mut()
                     .is_none_or(|v| remap_value_source(v, r.objects, r.course))
         }
-        Action::PauseTimeline
-        | Action::ResumeTimeline
-        | Action::SubmitQuestion
+        Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
+            match timeline {
+                Some(TimelineTarget::Layer(id)) => remap_layer(id, r),
+                None | Some(TimelineTarget::Slide) => true,
+            }
+        }
+        Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz
@@ -2459,6 +2474,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     let second_x = first_x + button_width + gap;
 
     let mut slide = Slide {
+        hide_from_menu: false,
         id: id.to_owned(),
         title: "Results".to_owned(),
         duration_ms: 5000,
@@ -2703,6 +2719,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     };
 
     let mut slide = Slide {
+        hide_from_menu: false,
         id: id.to_owned(),
         title: "Certificate".to_owned(),
         duration_ms: 5000,

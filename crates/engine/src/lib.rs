@@ -262,6 +262,7 @@ impl Session {
                 id: "scene1".into(),
                 title: "Scene 1".into(),
                 slides: vec![Slide {
+                    hide_from_menu: false,
                     id: "slide1".into(),
                     title: "Slide 1".into(),
                     duration_ms: 5000,
@@ -931,6 +932,10 @@ mod csv_tests;
 #[cfg(test)]
 mod find_tests;
 #[cfg(test)]
+mod font_weight_tests;
+#[cfg(test)]
+mod icon_tests;
+#[cfg(test)]
 mod m27_all_commands_undo_tests;
 #[cfg(test)]
 mod m29_state_commands_tests;
@@ -950,3 +955,5 @@ mod tests;
 mod u21_publish_settings_tests;
 #[cfg(test)]
 mod undo_perf_tests;
+#[cfg(test)]
+mod variable_tests;

@@ -2,6 +2,46 @@
 
 use crate::{Color, Link, Paragraph, TextRun};
 
+/// Weight words a font family name may end with, and the weight each names.
+/// Longer words come before the words they end with.
+const WEIGHT_WORDS: [(&str, u16); 16] = [
+    ("ExtraBold", 800),
+    ("Extra Bold", 800),
+    ("UltraBold", 800),
+    ("SemiBold", 600),
+    ("Semi Bold", 600),
+    ("DemiBold", 600),
+    ("Black", 900),
+    ("Heavy", 900),
+    ("Bold", 700),
+    ("ExtraLight", 200),
+    ("Extra Light", 200),
+    ("UltraLight", 200),
+    ("Light", 300),
+    ("Medium", 500),
+    ("Thin", 100),
+    ("Regular", 400),
+];
+
+/// Split a weight word off a family name: `Montserrat ExtraBold` gives
+/// `("Montserrat", 800)`, `Lato Light` gives `("Lato", 300)`. Decks and
+/// projects often name one weight of a family as a family of its own; when no
+/// font has that name, the base family with the weight as bold is the closest
+/// match. `None` when the name ends in no weight word, or the word is the whole
+/// name. Callers try the full name first, so families such as `Arial Black`
+/// still match an installed font of that name.
+#[must_use]
+pub fn split_font_weight(family: &str) -> Option<(&str, u16)> {
+    let family = family.trim();
+    WEIGHT_WORDS.iter().find_map(|(word, weight)| {
+        let base = family
+            .strip_suffix(word)?
+            .strip_suffix([' ', '-'])?
+            .trim_end();
+        (!base.is_empty()).then_some((base, *weight))
+    })
+}
+
 /// Normalize a list of text runs:
 /// - drops empty runs (`text.is_empty()`)
 /// - merges adjacent runs that have identical overrides.
@@ -14,6 +54,7 @@ pub fn normalize_runs(runs: &[TextRun]) -> Vec<TextRun> {
         }
         if let Some(last) = result.last_mut()
             && last.bold == run.bold
+            && last.weight == run.weight
             && last.italic == run.italic
             && last.underline == run.underline
             && last.strikethrough == run.strikethrough
@@ -38,6 +79,9 @@ pub fn normalize_runs(runs: &[TextRun]) -> Vec<TextRun> {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TextRunPatch {
     pub bold: Option<bool>,
+    /// A font weight `100..=900`. `None` leaves it alone; `Some(None)` removes
+    /// the run's own weight.
+    pub weight: Option<Option<u16>>,
     pub italic: Option<bool>,
     pub underline: Option<bool>,
     pub strikethrough: Option<bool>,
@@ -184,6 +228,9 @@ fn strip_redundant_overrides(run: &mut TextRun, base: &crate::TextStyle) {
     if run.bold == Some(base.bold) {
         run.bold = None;
     }
+    if run.weight.is_some() && run.weight == base.weight {
+        run.weight = None;
+    }
     if run.italic == Some(base.italic) {
         run.italic = None;
     }
@@ -223,6 +270,7 @@ fn strip_redundant_overrides(run: &mut TextRun, base: &crate::TextStyle) {
 /// A run of `text` with no overrides.
 fn plain_run(text: String) -> TextRun {
     TextRun {
+        weight: None,
         text,
         bold: None,
         italic: None,
@@ -272,6 +320,9 @@ pub fn apply_style_to_range_with_base(
 fn apply_patch(styled: &mut TextRun, patch: &TextRunPatch) {
     if let Some(b) = patch.bold {
         styled.bold = Some(b);
+    }
+    if let Some(w) = patch.weight {
+        styled.weight = w;
     }
     if let Some(it) = patch.italic {
         styled.italic = Some(it);
@@ -728,4 +779,99 @@ pub fn apply_link_to_range(
         ..TextRunPatch::default()
     };
     apply_style_to_range(runs_or_plain, plain_text, char_range, &patch)
+}
+
+#[cfg(test)]
+mod weight_tests {
+    use super::split_font_weight;
+
+    #[test]
+    fn weight_words_split_off_family_names() {
+        assert_eq!(
+            split_font_weight("Montserrat ExtraBold"),
+            Some(("Montserrat", 800))
+        );
+        assert_eq!(
+            split_font_weight("Open Sans SemiBold"),
+            Some(("Open Sans", 600))
+        );
+        assert_eq!(split_font_weight("Roboto-Black"), Some(("Roboto", 900)));
+        assert_eq!(split_font_weight("Lato Light"), Some(("Lato", 300)));
+        assert_eq!(split_font_weight("Bold"), None);
+        assert_eq!(split_font_weight("Inter"), None);
+        assert_eq!(split_font_weight("Playbold"), None);
+    }
+}
+
+#[cfg(test)]
+mod font_weight_tests {
+    use crate::{
+        TextRun, TextRunPatch, TextStyle, apply_style_to_range_with_base, effective_weight,
+        nearest_weight, normalize_weight, run_weight,
+    };
+
+    fn run(text: &str) -> TextRun {
+        TextRun {
+            text: text.into(),
+            ..super::plain_run(String::new())
+        }
+    }
+
+    #[test]
+    fn weights_round_to_steps_and_resolve() {
+        assert_eq!(normalize_weight(350.0), Some(400));
+        assert_eq!(normalize_weight(1000.0), Some(900));
+        assert_eq!(normalize_weight(-5.0), Some(100));
+        assert_eq!(normalize_weight(f64::NAN), None);
+        assert_eq!(effective_weight(true, None), 700);
+        assert_eq!(effective_weight(true, Some(300)), 300);
+        assert_eq!(nearest_weight([300, 800], 400), Some(300));
+        assert_eq!(nearest_weight([400, 600], 500), Some(400));
+        assert_eq!(nearest_weight([400, 600], 700), Some(600));
+        assert_eq!(nearest_weight([], 400), None);
+
+        let light = TextStyle {
+            weight: Some(300),
+            ..TextStyle::default()
+        };
+        let mut r = run("a");
+        assert_eq!(run_weight(&light, &r), Some(300));
+        r.bold = Some(true);
+        assert_eq!(
+            run_weight(&light, &r),
+            None,
+            "bold over a Light style draws Bold"
+        );
+        r.weight = Some(900);
+        assert_eq!(run_weight(&light, &r), Some(900));
+    }
+
+    #[test]
+    fn weights_load_rounded_and_save_only_when_set() {
+        let style: TextStyle = serde_json::from_str(r#"{"weight": 349}"#).expect("style");
+        assert_eq!(style.weight, Some(300));
+        let json = serde_json::to_string(&TextStyle::default()).expect("json");
+        assert!(!json.contains("weight"));
+        let r: TextRun = serde_json::from_str(r#"{"text": "x", "weight": 800}"#).expect("run");
+        assert_eq!(r.weight, Some(800));
+        assert!(!r.is_plain());
+    }
+
+    #[test]
+    fn a_weight_patch_sets_and_clears_the_run_weight() {
+        let style = TextStyle::default();
+        let set = TextRunPatch {
+            weight: Some(Some(300)),
+            ..TextRunPatch::default()
+        };
+        let runs = apply_style_to_range_with_base(&[], "Hello", (0, 2), &set, Some(&style));
+        assert_eq!(runs[0].weight, Some(300));
+        assert_eq!(runs[1].weight, None);
+        let clear = TextRunPatch {
+            weight: Some(None),
+            ..TextRunPatch::default()
+        };
+        let runs = apply_style_to_range_with_base(&runs, "Hello", (0, 0), &clear, Some(&style));
+        assert!(runs.is_empty(), "clearing the weight leaves plain text");
+    }
 }

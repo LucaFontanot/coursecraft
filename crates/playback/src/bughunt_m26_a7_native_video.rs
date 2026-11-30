@@ -27,10 +27,8 @@ fn a7_10_native_playback_backend_rejects_hostile_bytes_safely() {
         backend.seek("v", 0);
         backend.seek("v", 5000);
 
-        // The first AVFoundation asset load in a fresh macOS process pays
-        // one-time codec/plugin init (~12-13 s on this machine, even for a
-        // valid MP4), while subsequent payloads finish in milliseconds. Allow
-        // 30 s per payload so cold init never flakes; a real hang still fails.
+        // Hostile payloads fail in milliseconds; 30 s per payload leaves room
+        // for a loaded machine, and a real hang still fails.
         let timeout = Duration::from_secs(30);
         let start = Instant::now();
         let mut finished = false;

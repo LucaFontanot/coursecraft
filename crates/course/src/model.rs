@@ -300,31 +300,6 @@ pub fn is_valid_trigger_key(key: &str) -> bool {
     VALID_TRIGGER_KEYS.contains(&key)
 }
 
-/// Built-in read-only variable names and kinds (see `docs/spec/triggers.md`).
-pub const BUILTIN_VARIABLES: &[(&str, ValueKind)] = &[
-    ("Course.SlideNumber", ValueKind::Number),
-    ("Course.TotalSlides", ValueKind::Number),
-    ("Course.Progress", ValueKind::Number),
-    ("Course.ScorePoints", ValueKind::Number),
-    ("Course.ScorePercent", ValueKind::Number),
-    ("Quiz.Passed", ValueKind::Bool),
-    ("Quiz.PassingPercent", ValueKind::Number),
-    ("Quiz.Attempts", ValueKind::Number),
-    ("Quiz.Reviewing", ValueKind::Bool),
-    ("Slide.ElapsedMs", ValueKind::Number),
-    ("Learner.Name", ValueKind::Text),
-    ("Course.Title", ValueKind::Text),
-    ("Course.Date", ValueKind::Text),
-];
-
-/// Look up the value kind of a built-in variable name.
-#[must_use]
-pub fn builtin_variable_kind(name: &str) -> Option<ValueKind> {
-    BUILTIN_VARIABLES
-        .iter()
-        .find_map(|&(n, k)| if n == name { Some(k) } else { None })
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Course {
@@ -474,7 +449,14 @@ pub struct PublishSettings {
     pub standard: String,
     #[serde(default, skip_serializing_if = "LmsStatus::is_default")]
     pub lms_status: LmsStatus,
+    /// JPEG quality (`MIN_IMAGE_QUALITY..=100`) publish re-encodes JPEG pictures
+    /// at. `None` keeps every picture as it is. Omitted when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_quality: Option<u8>,
 }
+
+/// The lowest JPEG quality publish accepts.
+pub const MIN_IMAGE_QUALITY: u8 = 10;
 
 /// How the base slide appears in the editor while a layer tab is active.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -614,6 +596,26 @@ impl FontStyle {
             Self::BoldItalic => "bold_italic",
         }
     }
+
+    /// True for `bold` and `bold_italic`.
+    #[must_use]
+    pub fn is_bold(self) -> bool {
+        matches!(self, Self::Bold | Self::BoldItalic)
+    }
+
+    /// True for `italic` and `bold_italic`.
+    #[must_use]
+    pub fn is_italic(self) -> bool {
+        matches!(self, Self::Italic | Self::BoldItalic)
+    }
+}
+
+impl FontFace {
+    /// The weight this face draws at.
+    #[must_use]
+    pub fn weight_value(&self) -> u16 {
+        effective_weight(self.style.is_bold(), self.weight)
+    }
 }
 
 /// One custom font file, copied into the project's `media/fonts/`.
@@ -623,6 +625,14 @@ pub struct FontFace {
     /// Family name read from the file, e.g. `Lato`.
     pub family: String,
     pub style: FontStyle,
+    /// The face's weight `100..=900`, read from the file. `None` means `700`
+    /// for the bold styles, else `400`. Omitted when `None`.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_weight",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub weight: Option<u16>,
     /// Media path under `fonts/`, e.g. `fonts/lato-regular.ttf`.
     pub src: String,
 }
@@ -748,6 +758,13 @@ pub struct PlayerSettings {
     /// A project-relative image shown at the left of the strip, at most 28 px high.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logo: Option<String>,
+    /// A project-relative image the web player shows behind the Play button
+    /// before the course starts, filling the frame. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<String>,
+    /// How the player arranges the slide, the control strip and the menu.
+    #[serde(default, skip_serializing_if = "PlayerLayout::is_default")]
+    pub layout: PlayerLayout,
     /// Show the slide title in the strip.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub show_title: bool,
@@ -782,6 +799,8 @@ impl Default for PlayerSettings {
             show_fullscreen: true,
             show_transcript: false,
             logo: None,
+            cover: None,
+            layout: PlayerLayout::Classic,
             show_title: true,
             show_volume: true,
             show_captions: true,
@@ -789,6 +808,27 @@ impl Default for PlayerSettings {
             next_requires: NextRequirement::Nothing,
             seekbar: SeekbarBehaviour::Free,
         }
+    }
+}
+
+/// How the player arranges the slide, the control strip and the slide menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlayerLayout {
+    /// The slide fills the frame; the menu opens as a drawer over it from the
+    /// strip's menu button.
+    #[default]
+    Classic,
+    /// The menu stays open in a column at the left and the slide fits beside
+    /// it; the strip has no menu button. Narrow frames fall back to `Classic`.
+    Sidebar,
+}
+
+impl PlayerLayout {
+    /// Returns `true` for the default layout (`Classic`).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::Classic
     }
 }
 
@@ -1059,6 +1099,10 @@ pub struct Slide {
     /// Per-slide player overrides. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<SlidePlayerOverrides>,
+    /// Left out of the player's slide menu; the slide still plays in order and can be
+    /// reached by navigation and triggers. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hide_from_menu: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1765,6 +1809,12 @@ pub struct AnimEffect {
     /// Horizontal or vertical (Split, Random bars, Blinds, Checkerboard, Swivel, Flip).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub orientation: Option<Orientation>,
+    /// How far the object travels, in slide pixels (Float & peek).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub distance: Option<u16>,
+    /// How far the object turns, in degrees clockwise (Spin, Spin & grow).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<u16>,
 }
 
 /// A side or corner of the slide or object.
@@ -2198,6 +2248,94 @@ where
 pub struct RadioOption {
     pub label: String,
     pub value: String,
+}
+
+// ---------------------------------------------------------------- library icons
+
+/// The side of the square box an icon's path is drawn in.
+pub const ICON_VIEW_BOX: f32 = 24.0;
+/// Upper bound on an icon's path data, in bytes.
+pub const ICON_MAX_PATH: usize = 64 * 1024;
+/// Upper bound on an icon's library name, in bytes.
+pub const ICON_MAX_NAME: usize = 64;
+/// Upper bound on [`IconBackground::padding`].
+pub const ICON_MAX_PADDING: f32 = 0.4;
+
+/// The default glyph colour of a new icon.
+#[must_use]
+pub fn icon_fill() -> Color {
+    Color("#1F1F1F".into())
+}
+
+/// The drawing style of a library icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IconStyle {
+    #[default]
+    Filled,
+    Outlined,
+    Round,
+    Sharp,
+}
+
+impl IconStyle {
+    /// Every style, in the library's order.
+    pub const ALL: [IconStyle; 4] = [Self::Filled, Self::Outlined, Self::Round, Self::Sharp];
+
+    /// Whether this is the default (`Filled`).
+    #[must_use]
+    pub const fn is_default(&self) -> bool {
+        matches!(self, Self::Filled)
+    }
+
+    /// The `course.json` name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Filled => "filled",
+            Self::Outlined => "outlined",
+            Self::Round => "round",
+            Self::Sharp => "sharp",
+        }
+    }
+}
+
+/// The shape behind an icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IconBackgroundShape {
+    #[default]
+    Circle,
+    Square,
+    Rounded,
+}
+
+impl IconBackgroundShape {
+    /// Every shape, in menu order.
+    pub const ALL: [IconBackgroundShape; 3] = [Self::Circle, Self::Square, Self::Rounded];
+}
+
+/// A filled shape behind an icon's glyph. It fills the frame (a circle uses the
+/// frame's shorter side), and the glyph is inset by `padding`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IconBackground {
+    #[serde(default)]
+    pub shape: IconBackgroundShape,
+    pub fill: Color,
+    /// A border around the shape. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline: Option<Outline>,
+    /// Space between the shape's edge and the glyph, as a fraction of the frame's
+    /// shorter side, `0..=0.4`. Default 0.2.
+    #[serde(default = "icon_padding")]
+    pub padding: f32,
+}
+
+/// The default [`IconBackground::padding`].
+#[must_use]
+pub fn icon_padding() -> f32 {
+    0.2
 }
 
 // ---------------------------------------------------------------- markers and panels
@@ -2803,6 +2941,29 @@ pub enum ObjectKind {
         #[serde(flatten)]
         path: Path,
     },
+    /// A vector icon from the bundled icon library (`coursecraft-icons`). The
+    /// object keeps its own path data, so the player draws it without the library.
+    Icon {
+        /// The library name (`arrow_forward`), used to change style or icon.
+        name: String,
+        /// The library style the path came from. Omitted when `filled`.
+        #[serde(default, skip_serializing_if = "IconStyle::is_default")]
+        style: IconStyle,
+        /// SVG path data in an [`ICON_VIEW_BOX`]-sized square, fitted into the frame.
+        path: String,
+        /// Fill the path with the even-odd rule instead of non-zero. Omitted when false.
+        #[serde(default, skip_serializing_if = "is_false")]
+        even_odd: bool,
+        /// The glyph's colour.
+        #[serde(default = "icon_fill")]
+        fill: Color,
+        /// A stroke along the glyph's edges, in slide pixels. Omitted when unset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        outline: Option<Outline>,
+        /// A shape drawn behind the glyph. Omitted when unset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        background: Option<IconBackground>,
+    },
     /// A grid of rich-text cells. Column widths and row heights are fractions
     /// summing to 1, normalised on load.
     Table {
@@ -2814,6 +2975,12 @@ pub enum ObjectKind {
         borders: TableBorders,
         #[serde(default, skip_serializing_if = "is_false")]
         header_row: bool,
+        /// Alternate body rows take the style's band look. Omitted when false.
+        #[serde(default, skip_serializing_if = "is_false")]
+        banded_rows: bool,
+        /// A built-in look for cells that set no fill or border of their own.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        style: Option<TableStyle>,
     },
 }
 
@@ -2847,6 +3014,92 @@ pub struct TableCell {
     pub col_span: u8,
     #[serde(default, skip_serializing_if = "is_default_valign")]
     pub valign: VAlign,
+    /// The cell's own edges; a set side wins over the table and style borders.
+    #[serde(default, skip_serializing_if = "CellBorders::is_empty")]
+    pub borders: CellBorders,
+    /// Space between the cell edge and its text, in slide pixels. Omitted
+    /// means 6 on every side.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub margins: Option<TextInsets>,
+}
+
+/// The four edges of one table cell. A missing edge falls back to the table.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CellBorders {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top: Option<Outline>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right: Option<Outline>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bottom: Option<Outline>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left: Option<Outline>,
+}
+
+impl CellBorders {
+    /// True when the cell sets no edge of its own.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.top.is_none() && self.right.is_none() && self.bottom.is_none() && self.left.is_none()
+    }
+
+    /// The edges in drawing order: top, right, bottom, left.
+    #[must_use]
+    pub fn sides(&self) -> [Option<&Outline>; 4] {
+        [
+            self.top.as_ref(),
+            self.right.as_ref(),
+            self.bottom.as_ref(),
+            self.left.as_ref(),
+        ]
+    }
+
+    /// The edges as mutable slots, in the order of [`CellBorders::sides`].
+    pub fn sides_mut(&mut self) -> [&mut Option<Outline>; 4] {
+        [
+            &mut self.top,
+            &mut self.right,
+            &mut self.bottom,
+            &mut self.left,
+        ]
+    }
+}
+
+/// Cell margin used when a cell sets none, in slide pixels.
+pub const TABLE_CELL_MARGIN: f32 = 6.0;
+
+/// A built-in table look: a preset drawn in one colour.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TableStyle {
+    pub preset: TablePreset,
+    /// `#RRGGBB` the preset is drawn in.
+    pub color: Color,
+}
+
+/// The table style presets, light to dark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TablePreset {
+    /// Plain grid in the theme text colour, no fills.
+    Grid,
+    /// No fills; a rule under the header and banded tints.
+    Light1,
+    /// Solid header, a thin grid in the colour, banded tints.
+    Light2,
+    /// Coloured header text and rules, no fills.
+    Light3,
+    /// Solid header, white body with banded tints, a grid in the colour.
+    Medium1,
+    /// Solid header, tinted body, white grid.
+    Medium2,
+    /// Dark header, tinted body, no grid.
+    Medium3,
+    /// Dark header and shaded body with white text.
+    Dark1,
+    /// Solid body in the colour with white text and a white grid.
+    Dark2,
 }
 
 impl Default for TableCell {
@@ -2860,6 +3113,8 @@ impl Default for TableCell {
             row_span: 1,
             col_span: 1,
             valign: VAlign::Top,
+            borders: CellBorders::default(),
+            margins: None,
         }
     }
 }
@@ -3027,6 +3282,14 @@ pub struct TextRun {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bold: Option<bool>,
+    /// Font weight `100..=900` (see [`TextStyle::weight`]). `None` inherits the
+    /// style's, as far as `bold` allows.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_weight",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub weight: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub italic: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3071,6 +3334,7 @@ impl TextRun {
         let Self {
             text: _,
             bold,
+            weight,
             italic,
             underline,
             strikethrough,
@@ -3084,6 +3348,7 @@ impl TextRun {
             shadow,
         } = self;
         bold.is_none()
+            && weight.is_none()
             && italic.is_none()
             && underline.is_none()
             && strikethrough.is_none()
@@ -3185,9 +3450,14 @@ pub struct Paragraph {
     /// Indent level, `0..=4`. Omitted when 0.
     #[serde(default, skip_serializing_if = "is_zero_u8")]
     pub level: u8,
-    /// Line height multiple, `0.8..=3`. Omitted when 1.
+    /// Line height multiple, `0.8..=3`. Omitted when 1. Ignored when
+    /// [`Paragraph::line_height`] is set.
     #[serde(default = "one_f32", skip_serializing_if = "is_one_f32")]
     pub line_spacing: f32,
+    /// A line height in slide pixels, exact or minimum, in place of the
+    /// multiple. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_height: Option<LineHeight>,
     /// Space above the paragraph in slide pixels, `0..=200`. Omitted when 0.
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub space_before: f32,
@@ -3217,6 +3487,7 @@ impl Default for Paragraph {
             list: ListKind::None,
             level: 0,
             line_spacing: 1.0,
+            line_height: None,
             space_before: 0.0,
             space_after: 0.0,
             bullet: None,
@@ -3224,6 +3495,45 @@ impl Default for Paragraph {
             bullet_size: None,
             number_scheme: None,
             start_at: None,
+        }
+    }
+}
+
+/// A paragraph's line height in slide pixels, `1..=400`:
+/// `{"exactly": px}` or `{"at_least": px}`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum LineHeight {
+    /// Every line is this tall, whatever its font size.
+    Exactly(f32),
+    /// Every line is at least this tall; a larger font makes it taller.
+    AtLeast(f32),
+}
+
+impl LineHeight {
+    /// Largest line height a file may hold, in slide pixels.
+    pub const MAX: f32 = 400.0;
+
+    /// The height in slide pixels.
+    #[must_use]
+    pub fn px(self) -> f32 {
+        match self {
+            Self::Exactly(v) | Self::AtLeast(v) => v,
+        }
+    }
+
+    /// The height of a line whose natural (single) height is `natural`, both
+    /// in the same units; `scale` turns slide pixels into those units.
+    #[must_use]
+    pub fn line(self, natural: f32, scale: f32) -> f32 {
+        let px = if self.px().is_finite() {
+            self.px().clamp(1.0, Self::MAX) * scale
+        } else {
+            natural
+        };
+        match self {
+            Self::Exactly(_) => px,
+            Self::AtLeast(_) => px.max(natural),
         }
     }
 }
@@ -3375,6 +3685,11 @@ pub enum PathStyle {
     Straight,
     /// A Catmull-Rom curve through the points.
     Curved,
+    /// Cubic Bézier segments: the first point starts the path, then each three points
+    /// are two control points and the segment's end. A straight segment repeats its
+    /// ends as controls. Points left over after the last full segment join straight.
+    /// The renderer flattens the curves at draw time, at the size they are drawn.
+    Bezier,
 }
 
 /// A decoration at the start or end of an open path.
@@ -4079,6 +4394,15 @@ pub struct TextStyle {
     pub color: Color,
     #[serde(default)]
     pub bold: bool,
+    /// Font weight `100..=900`, in steps of 100 (`300` Light, `400` Regular,
+    /// `700` Bold, `900` Black). `None` means `700` when `bold`, else `400`.
+    /// Read values are rounded to the nearest step. Omitted when `None`.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_weight",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub weight: Option<u16>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub italic: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -4170,6 +4494,62 @@ where
     Ok(clamp_letter_spacing(f32::deserialize(deserializer)?))
 }
 
+fn deserialize_weight<'de, D>(deserializer: D) -> Result<Option<u16>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<f64>::deserialize(deserializer)?.and_then(normalize_weight))
+}
+
+/// Round a font weight to the nearest of `100..=900` in steps of 100. `None`
+/// when it is not a finite number.
+#[must_use]
+pub fn normalize_weight(weight: f64) -> Option<u16> {
+    if !weight.is_finite() {
+        return None;
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let step = (weight / 100.0).round().clamp(1.0, 9.0) as u16;
+    Some(step * 100)
+}
+
+/// The weight text draws at: `weight`, else `700` when `bold`, else `400`.
+#[must_use]
+pub fn effective_weight(bold: bool, weight: Option<u16>) -> u16 {
+    weight.unwrap_or(if bold { 700 } else { 400 })
+}
+
+/// A run's own weight over its style's. A run that sets `bold` without a weight
+/// keeps the style's weight only when that weight agrees with it (a Light style
+/// made bold draws Bold, a Black style made not bold draws Regular).
+#[must_use]
+pub fn run_weight(style: &TextStyle, run: &TextRun) -> Option<u16> {
+    if run.weight.is_some() {
+        return run.weight;
+    }
+    match run.bold {
+        Some(true) => style.weight.filter(|w| *w >= 600),
+        Some(false) => style.weight.filter(|w| *w < 600),
+        None => style.weight,
+    }
+}
+
+/// The available weight closest to `target`, as CSS matches font weights: for
+/// targets up to 500, lighter faces first; above, heavier faces first. Ties
+/// go the same way.
+#[must_use]
+pub fn nearest_weight(available: impl IntoIterator<Item = u16>, target: u16) -> Option<u16> {
+    available.into_iter().min_by_key(|w| {
+        let d = w.abs_diff(target);
+        let wrong_side = if target <= 500 {
+            *w > target
+        } else {
+            *w < target
+        };
+        (d, wrong_side)
+    })
+}
+
 fn deserialize_run_letter_spacing<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -4220,6 +4600,7 @@ impl Default for TextStyle {
             size: default_size(),
             color: default_text_color(),
             bold: false,
+            weight: None,
             italic: false,
             underline: false,
             strikethrough: false,
@@ -4360,6 +4741,10 @@ pub struct PlayerTheme {
     pub bar: Color,
     #[serde(default = "default_bar_text_color")]
     pub bar_text: Color,
+    /// Light or dark player chrome: the ground around the slide, the menu
+    /// drawer and column, and the end card. Omitted when dark.
+    #[serde(default, skip_serializing_if = "ChromeMode::is_dark")]
+    pub mode: ChromeMode,
 }
 
 impl Default for PlayerTheme {
@@ -4367,9 +4752,31 @@ impl Default for PlayerTheme {
         Self {
             bar: default_bar_color(),
             bar_text: default_bar_text_color(),
+            mode: ChromeMode::Dark,
         }
     }
 }
+
+/// Light or dark player chrome.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChromeMode {
+    #[default]
+    Dark,
+    Light,
+}
+
+impl ChromeMode {
+    #[must_use]
+    pub fn is_dark(&self) -> bool {
+        *self == Self::Dark
+    }
+}
+
+/// Bar fill a light player chrome starts with.
+pub const LIGHT_BAR_COLOR: &str = "#FFFFFF";
+/// Bar text a light player chrome starts with.
+pub const LIGHT_BAR_TEXT_COLOR: &str = "#1D1D1F";
 
 pub fn default_bar_color() -> Color {
     Color("#1B1B1B".to_owned())
@@ -4388,6 +4795,14 @@ pub struct Timing {
     /// `None` = until the end of the slide (or layer).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_ms: Option<u32>,
+}
+
+impl Timing {
+    /// From the start of the timeline to its end.
+    #[must_use]
+    pub fn is_whole(&self) -> bool {
+        self.start_ms == 0 && self.end_ms.is_none()
+    }
 }
 
 /// Maximum number of emphasis animations on a single object.
@@ -4636,6 +5051,13 @@ pub enum Event {
     },
     /// The learner presses Submit on a question slide.
     Submit,
+    /// The learner selects one of the slide question's choices (multiple choice,
+    /// multiple response, true/false, Likert). `choice: None` = any choice.
+    /// Clearing a choice does not fire it.
+    ChoiceSelected {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        choice: Option<String>,
+    },
     /// An object's entrance animation or motion path finishes.
     AnimationCompletes {
         object: String,
@@ -4694,8 +5116,17 @@ pub enum Action {
         object: String,
         path: String,
     },
-    PauseTimeline,
-    ResumeTimeline,
+    /// Pause a timeline: the trigger owner's (its layer, or the base slide) unless
+    /// `timeline` names another one on the same slide.
+    PauseTimeline {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeline: Option<TimelineTarget>,
+    },
+    /// Resume a timeline, chosen as for [`Action::PauseTimeline { timeline: None }`].
+    ResumeTimeline {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeline: Option<TimelineTarget>,
+    },
     /// Grade the current slide's question.
     SubmitQuestion,
     /// Compute the quiz score and report pass/fail.
@@ -4742,6 +5173,17 @@ pub enum Action {
 
 /// Most bytes a `run_javascript` action may carry (64 KiB).
 pub const MAX_JAVASCRIPT_BYTES: usize = 64 * 1024;
+
+/// The timeline a `pause_timeline` or `resume_timeline` action names: `"slide"` for the
+/// base slide's, or `{"layer": id}` for a layer's on the same slide.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimelineTarget {
+    /// The base slide's timeline, also from a trigger on a layer.
+    Slide,
+    /// A layer's timeline, by id.
+    Layer(String),
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -4862,6 +5304,11 @@ pub struct Question {
     pub attempts: u32,
     #[serde(default)]
     pub shuffle: bool,
+    /// A practice (self-check) question: answered and given feedback as usual, but it
+    /// adds nothing to the quiz score and does not hold up quiz completion. Omitted
+    /// when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub practice: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub correct_layer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4901,6 +5348,10 @@ pub struct Question {
     /// Only one item may occupy a target. Omitted when true.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub one_per_target: bool,
+    /// Drag items take their `drop_correct` / `drop_incorrect` state when the
+    /// question is submitted rather than when dropped. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub drop_states_on_submit: bool,
     /// Freeform questions grade by this condition. Omitted when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub correct_when: Option<Condition>,
@@ -4908,6 +5359,20 @@ pub struct Question {
     /// unset: the prompt and rows then use the whole slide width, as before frames existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<Rect>,
+    /// Id of a base-layer object that shows the prompt in its own style. The player
+    /// then does not draw the prompt, and the answer rows start at the top of `frame`.
+    /// `prompt` still names the question for the LMS and assistive technology.
+    /// Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_object: Option<String>,
+    /// When the answer rows show on the base timeline. Omitted when they show from
+    /// the start of the slide to its end.
+    #[serde(default, skip_serializing_if = "Timing::is_whole")]
+    pub timing: Timing,
+    /// How the answer rows appear, played as one block over `frame`. Omitted when
+    /// they just show.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entrance: Option<Animation>,
 }
 
 fn default_points() -> u32 {
@@ -4967,6 +5432,12 @@ impl Question {
         )
     }
 
+    /// Whether the question counts toward the quiz score: graded and not practice.
+    #[must_use]
+    pub fn counts_toward_score(&self) -> bool {
+        !self.practice && self.max_points() > 0
+    }
+
     /// The most points this question can award.
     #[must_use]
     pub fn max_points(&self) -> u32 {
@@ -5003,6 +5474,11 @@ pub struct Choice {
     pub correct: bool,
     #[serde(default, skip_serializing_if = "is_zero_i32")]
     pub points: i32,
+    /// Layer shown when this choice is submitted, in place of the question's
+    /// correct or incorrect layer (feedback by choice). Multiple choice and
+    /// true/false only. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback_layer: Option<String>,
 }
 
 /// One row of a matching question. `id` identifies both the left item and its correct right.

@@ -159,6 +159,7 @@ pub(crate) struct SlideFieldPatch {
     pub(crate) master: Option<Option<String>>,
     pub(crate) revisit: Option<RevisitMode>,
     pub(crate) player: Option<Option<SlidePlayerOverrides>>,
+    pub(crate) hide_from_menu: Option<bool>,
 }
 
 impl SlideFieldPatch {
@@ -179,6 +180,7 @@ impl SlideFieldPatch {
             master: p_master,
             revisit: p_revisit,
             player: p_player,
+            hide_from_menu: p_hide_from_menu,
         } = self;
         let Slide {
             id,
@@ -197,6 +199,7 @@ impl SlideFieldPatch {
             master,
             revisit,
             player,
+            hide_from_menu,
         } = slide;
         swap_if_some(p_id, id);
         swap_if_some(p_title, title);
@@ -212,6 +215,7 @@ impl SlideFieldPatch {
         swap_if_some(p_master, master);
         swap_if_some(p_revisit, revisit);
         swap_if_some(p_player, player);
+        swap_if_some(p_hide_from_menu, hide_from_menu);
     }
 
     #[must_use]
@@ -305,6 +309,7 @@ impl SlideDelta {
             master: b_master,
             revisit: b_revisit,
             player: b_player,
+            hide_from_menu: b_hide_from_menu,
         } = before;
         let Slide {
             id: a_id,
@@ -323,6 +328,7 @@ impl SlideDelta {
             master: a_master,
             revisit: a_revisit,
             player: a_player,
+            hide_from_menu: a_hide_from_menu,
         } = after;
 
         let meta_changed = b_id != *a_id
@@ -338,7 +344,8 @@ impl SlideDelta {
             || b_notes != *a_notes
             || b_master != *a_master
             || b_revisit != *a_revisit
-            || b_player != *a_player;
+            || b_player != *a_player
+            || b_hide_from_menu != *a_hide_from_menu;
         let objects_eq = b_objects == *a_objects;
         let layers_eq = b_layers == *a_layers;
 
@@ -363,6 +370,7 @@ impl SlideDelta {
                 master: diff_field(b_master, a_master, &mut any),
                 revisit: diff_field(b_revisit, a_revisit, &mut any),
                 player: diff_field(b_player, a_player, &mut any),
+                hide_from_menu: diff_field(b_hide_from_menu, a_hide_from_menu, &mut any),
             };
             return Some(Self::Fields(Box::new(patch)));
         }
@@ -385,6 +393,7 @@ impl SlideDelta {
         }
 
         Some(Self::FullSlide(Box::new(Slide {
+            hide_from_menu: false,
             id: b_id,
             title: b_title,
             duration_ms: b_duration_ms,
@@ -1013,6 +1022,11 @@ impl CourseHeaderPatch {
             && let Some(logo) = &player.logo
         {
             total = total.saturating_add(logo.capacity());
+        }
+        if let Some(player) = &self.player
+            && let Some(cover) = &player.cover
+        {
+            total = total.saturating_add(cover.capacity());
         }
         if let Some(theme) = &self.theme {
             total = total.saturating_add(theme.font.capacity());
@@ -2788,6 +2802,7 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             .capacity()
             .saturating_add(estimate_vec_plain(options)),
         ObjectKind::Lottie { src, .. } => src.capacity(),
+        ObjectKind::Icon { name, path, .. } => name.capacity().saturating_add(path.capacity()),
         ObjectKind::TextEntry {
             variable,
             placeholder,
@@ -2905,6 +2920,7 @@ fn estimate_course(course: &Course) -> usize {
         .saturating_add(estimate_vec_plain(&course.variables))
         .saturating_add(estimate_opt_string(&course.start_slide))
         .saturating_add(estimate_opt_string(&course.player.logo))
+        .saturating_add(estimate_opt_string(&course.player.cover))
         .saturating_add(course.theme.font.capacity())
         .saturating_add(estimate_opt_string(&course.theme.heading_font))
         .saturating_add(estimate_vec_plain(&course.theme.palette))
@@ -3014,6 +3030,7 @@ mod tests {
 
     fn sample_slide() -> Slide {
         Slide {
+            hide_from_menu: false,
             id: "slide1".to_owned(),
             title: "Slide 1".to_owned(),
             duration_ms: 5000,
@@ -3320,9 +3337,13 @@ mod tests {
         // 9. question
         assert_slide_fields_roundtrip(&base, |s| {
             s.question = Some(Question {
+                practice: false,
+                entrance: None,
+                timing: Default::default(),
                 kind: QuestionKind::MultipleChoice,
                 prompt: "2 + 2?".to_owned(),
                 choices: vec![Choice {
+                    feedback_layer: None,
                     id: "a".to_owned(),
                     text: "4".to_owned(),
                     correct: true,
@@ -3346,8 +3367,10 @@ mod tests {
                 snap_to_center: true,
                 return_if_wrong: false,
                 one_per_target: true,
+                drop_states_on_submit: false,
                 correct_when: None,
                 frame: None,
+                prompt_object: None,
             });
         });
         // 10. draw
@@ -3463,6 +3486,7 @@ mod tests {
         // 12. fonts
         assert_header_field_roundtrip(&base, |c| {
             c.fonts.push(FontFace {
+                weight: None,
                 family: "Lato".to_owned(),
                 style: FontStyle::Regular,
                 src: "fonts/lato-regular.ttf".to_owned(),
@@ -3956,6 +3980,7 @@ mod tests {
             editor: None,
         }));
         let valid_slide_delta = SlideDelta::Fields(Box::new(SlideFieldPatch {
+            hide_from_menu: None,
             id: None,
             title: Some("Mutated Slide".to_owned()),
             duration_ms: None,

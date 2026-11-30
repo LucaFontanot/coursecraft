@@ -87,6 +87,14 @@ fn build_paragraph_metrics(paragraphs: &[Paragraph]) -> Vec<ParagraphMetrics> {
             };
             ParagraphMetrics {
                 line_spacing: p.line_spacing,
+                exact_line: match p.line_height {
+                    Some(coursecraft_course::LineHeight::Exactly(v)) => Some(v),
+                    _ => None,
+                },
+                min_line: match p.line_height {
+                    Some(coursecraft_course::LineHeight::AtLeast(v)) => Some(v),
+                    _ => None,
+                },
                 space_before: p.space_before,
                 space_after: p.space_after,
                 list_indent,
@@ -441,6 +449,20 @@ pub(super) fn text_style_range(s: &mut Session, p: &Json) -> Result<Json> {
     let color_str: Option<String> = opt(C, p, "color")?;
     let font: Option<String> = opt(C, p, "font")?;
     let shadow: Option<bool> = opt(C, p, "shadow")?;
+    // `weight` is `100..=900` (rounded to a step of 100), or `null` to remove the
+    // run's own weight. A weight also sets bold (600 and up) unless `bold` is given.
+    let weight: Option<Option<u16>> = match p.get("weight") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(value) => {
+            let w = value
+                .as_f64()
+                .and_then(coursecraft_course::normalize_weight)
+                .ok_or_else(|| bad(C, "weight must be a number from 100 to 900, or null"))?;
+            Some(Some(w))
+        }
+    };
+    let bold = bold.or_else(|| weight.flatten().map(|w| w >= 600));
     // `highlight` is a colour, or `null` to remove the highlight. Absent leaves it alone.
     let highlight: Option<Option<Color>> = match p.get("highlight") {
         None => None,
@@ -475,6 +497,7 @@ pub(super) fn text_style_range(s: &mut Session, p: &Json) -> Result<Json> {
     let (range_start, range_end) = clamped_range(start, end, parts.text.chars().count());
 
     let patch = TextRunPatch {
+        weight,
         bold,
         italic,
         underline,
@@ -713,6 +736,21 @@ pub(super) fn text_set_paragraphs(s: &mut Session, p: &Json) -> Result<Json> {
     let list_str: Option<String> = opt(C, p, "list")?;
     let level: Option<u8> = opt(C, p, "level")?;
     let line_spacing: Option<f32> = opt(C, p, "line_spacing")?;
+    // An exact or minimum height (`null` goes back to the multiple). Absent leaves it alone.
+    let line_height: Option<Option<coursecraft_course::LineHeight>> = match p.get("line_height") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(value) => {
+            let height: coursecraft_course::LineHeight = serde_json::from_value(value.clone())
+                .map_err(|e| bad(C, format!("`line_height`: {e}")))?;
+            if !height.px().is_finite()
+                || !(1.0..=coursecraft_course::LineHeight::MAX).contains(&height.px())
+            {
+                return Err(bad(C, "line_height must be finite and within 1..=400"));
+            }
+            Some(Some(height))
+        }
+    };
     let space_before: Option<f32> = opt(C, p, "space_before")?;
     let space_after: Option<f32> = opt(C, p, "space_after")?;
     // A numbering scheme (`null` goes back to the level's default) and the first number
@@ -781,7 +819,12 @@ pub(super) fn text_set_paragraphs(s: &mut Session, p: &Json) -> Result<Json> {
             paragraph.level = level;
         }
         if let Some(spacing) = line_spacing {
+            // Choosing a multiple drops an exact or minimum height.
             paragraph.line_spacing = spacing;
+            paragraph.line_height = None;
+        }
+        if let Some(height) = line_height {
+            paragraph.line_height = height;
         }
         if let Some(value) = space_before {
             paragraph.space_before = value;

@@ -110,10 +110,11 @@ Run `coursecraft-cli <command> --help` for every option. A `<course>` is a `cour
 | `commands` | List engine commands |
 | `manifest <course>` | Print the SCORM 1.2 `imsmanifest.xml` |
 | `publish <course> (-o <zip> \| --out-dir <dir>) [--player <dir>] [--standard <std>]` | Build a package (looks for `target/player-dist` if `--player` is omitted); `<std>` is `scorm12`, `scorm2004`, `cmi5`, `xapi`, `lti` or `web`. `-o` writes a zip file. `--out-dir` writes the unpacked files into a folder. You can give both. A `.ccraft` is published with its own media; a `course.json` or folder uses the `media/` folder beside it |
-| `export-mp4 <course> -o <file.mp4> [--width 1280] [--fps 30]` | Export a video for sharing (macOS and Windows). It prints a JSON report (`duration_ms`, `frames`, `skipped_questions`, `branch_slides`, `warnings`). It writes to a partial file first, so a failed or cancelled export never deletes an existing `<file.mp4>` |
+| `export-mp4 <course> -o <file.mp4> [--width 1280] [--fps 30]` | Export a video for sharing (H.264 and AAC in MP4, on every desktop platform). It prints a JSON report (`duration_ms`, `frames`, `skipped_questions`, `branch_slides`, `warnings`). It writes to a partial file first, so a failed or cancelled export never deletes an existing `<file.mp4>` |
 | `export-pdf <course> -o <file.pdf> [--layers] [--no-notes] [--no-text] [--width 1600]` | Export a PDF for review: one page per slide with its picture, notes and text |
 | `export-docx <course> -o <file.docx> [--layers] [--no-notes] [--no-text] [--width 1600]` | Export a Word document for review: one page per slide with its picture, notes and text |
 | `import-pptx <deck> -o <out>` | Import a PowerPoint file |
+| `import-story <project.story> -o <out>` | Import a Storyline project into a `.ccraft` file or a project folder, and list what was left out |
 | `import-questions <course> <file.csv> -o <out> [--bank <name>]` | Add quiz questions from a spreadsheet; see `examples/questions.csv`. `<out>` is a `.ccraft`, a `.json` (media goes into `media/` beside it) or a project folder, and is never the input |
 | `export-xliff <course> --target-language <tag> -o <file>` | Export strings for translation |
 | `import-xliff <course> <file> -o <out>` | Apply a translation to a copy. `<out>` is a `.ccraft`, a `.json` (media goes into `media/` beside it) or a project folder. The command refuses an `<out>` that is the input course or its folder |
@@ -244,10 +245,10 @@ course.validate      File/Check course        -          {}
 course.audit         -                        -          {}
 course.update        Project/Course settings… -          {"title"?: string, "id"?: string, "start_slide"?: id|null, "language"?: string|null}
 course.set_title     -                        -          {"title": string}
-course.set_player    Project/Player settings… -          {"show_bar"?: bool, "show_nav"?: bool, "show_menu"?: bool, "show_seekbar"?: bool, "show_speed"?: bool, "show_fullscreen"?: bool, "show_transcript"?: bool, "show_title"?: bool, "show_volume"?: bool, "show_captions"?: bool, "logo"?: string|null, "navigation"?: "free"|"restricted"|"locked", "next_requires"?: {"kind": "nothing"|"timeline_ends"|"variable", "name"?: string}, "seekbar"?: "free"|"locked"|"until_timeline_ends"}
+course.set_player    Project/Player settings… -          {"show_bar"?: bool, "show_nav"?: bool, "show_menu"?: bool, "show_seekbar"?: bool, "show_speed"?: bool, "show_fullscreen"?: bool, "show_transcript"?: bool, "show_title"?: bool, "show_volume"?: bool, "show_captions"?: bool, "logo"?: string|null, "cover"?: string|null, "layout"?: "classic"|"sidebar", "navigation"?: "free"|"restricted"|"locked", "next_requires"?: {"kind": "nothing"|"timeline_ends"|"variable", "name"?: string}, "seekbar"?: "free"|"locked"|"until_timeline_ends"}
 course.clear_slide_player_overrides -               -          {"field"?: "next_requires"|"show_bar"|"show_nav"|"show_seekbar"|"show_menu"}  (clears that per-slide override, or all of them, on every slide; returns {cleared})
 course.set_quiz      Project/Quiz settings…   -          {"passing_percent": 0..=100|null}
-course.set_publish_settings -                 -          {"standard"?: string, "lms_status"?: "auto"|"auto_keep_completed"|"passed_incomplete"|"passed_failed"|"completed_incomplete"|"completed_failed"}
+course.set_publish_settings -                 -          {"standard"?: string, "lms_status"?: "auto"|"auto_keep_completed"|"passed_incomplete"|"passed_failed"|"completed_incomplete"|"completed_failed", "image_quality"?: 10..=100|null}
 course.set_tracking  -                        -          {"slides_viewed"?: {"mode": "all"} | {"mode": "at_least", "count": 1..} | null, "quiz"?: {"slide"?: id | null} | null}
 course.set_background_audio -                        -          {"src"?: string | null, "volume"?: number, "loop"?: bool}
 course.add_finish_button -                        -          {}
@@ -256,10 +257,10 @@ theme.set_palette    -                        -          {"colors": [{"id"?: id,
 theme.set_palette_color -                     -          {"id": id, "color": "#RRGGBB", "recolor"?: bool}  (recolor defaults to true)
 text_style.create    -                        -          {"name": string, "from_object"?: {"slide": id, "object": id}, "style"?: TextStyle fields, "paragraphs"?: Paragraph|null}  (exactly one of from_object and style; from_object links the box; up to 50)
 text_style.update    -                        -          {"id": id, "name"?: string, "style"?: TextStyle fields, "paragraphs"?: Paragraph|null}  (partial style fields merge; re-applies to every linked box)
-text_style.delete    -                        -          {"id": id}  (unlinks boxes, keeps their look)
+text_style.delete    -                        -          {"id": id}  (unlinks boxes, keeps their look; on a built-in, normal/h1–h4, returns it to its default and keeps the links)
 text_style.apply     -                        -          {"id": id, "slide": id, "objects": id[], "clear_overrides"?: bool}
-course.set_theme     -                        -          {"accent"?: color, "background"?: color, "text"?: color, "font"?: string, "heading_font"?: string|null, "bar"?: color, "bar_text"?: color}
-course.add_font      -                        -          {"src": "fonts/<file>.ttf", "family": string, "style": "regular"|"bold"|"italic"|"bold_italic"}
+course.set_theme     -                        -          {"accent"?: color, "background"?: color, "text"?: color, "font"?: string, "heading_font"?: string|null, "bar"?: color, "bar_text"?: color, "player_mode"?: "dark"|"light"}
+course.add_font      -                        -          {"src": "fonts/<file>.ttf", "family": string, "style": "regular"|"bold"|"italic"|"bold_italic", "weight"?: 100..=900}
 course.remove_font   -                        -          {"family": string, "style"?: style} or {"src": "fonts/<file>.ttf"}
 course.export_xliff  -                        -          {"target_language": string}
 course.import_xliff  -                        -          {"xliff": string}
@@ -335,6 +336,9 @@ object.apply_style    -                        -          {"slide": id, "source_
 course.set_slide_size  -                       -          {"w": number, "h": number, "mode": "scale"|"fill"|"keep"}
 object.set_drag      -                        -          {"slide": id, "object"?: id, "objects"?: id[], "drag": DragSpec|null}
 object.set_lottie    -                        -          {"slide": id, "object"?: id, "objects"?: id[], "loop"?: bool, "autoplay"?: bool, "speed"?: number}
+icon.insert          -                        -          {"slide": id, "layer"?: id, "name": string, "style"?: "filled"|"outlined"|"round"|"sharp", "fill"?: color, "frame"?: Rect, "id"?: id}
+icon.set             -                        -          {"slide": id, "object"?: id, "objects"?: id[], "name"?: string, "style"?: "filled"|"outlined"|"round"|"sharp", "fill"?: color, "outline"?: Outline|null, "background"?: IconBackground|null}
+icon.search          -                        -          {"query"?: string, "category"?: string, "limit"?: number}
 object.set_web_source -                       -          {"slide": id, "object"?: id, "objects"?: id[], "source": WebSource}
 object.set_input     -                        -          {"slide": id, "object"?: id, "objects"?: id[], "patch": {variable?, placeholder?, multiline?, max_chars?, min?, max?, step?, orientation?, start_angle?, end_angle?, label?, options?}}
 object.set_marker    -                        -          {"slide": id, "object"?: id, "objects"?: id[], "patch": {title?, body?, runs?, paragraphs?, icon?, color?}}
@@ -373,11 +377,11 @@ object.add_motion_path -                        -          {"slide": id, "object
 object.update_motion_path -                        -          {"slide": id, "object": id, "path": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool}
 object.remove_motion_path -                        -          {"slide": id, "object": id, "path": id}
 text.set             -                        -          {"slide": id, "object": id, "text": string}
-text.style_range     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "bold"?: bool, "italic"?: bool, "underline"?: bool, "strikethrough"?: bool, "baseline"?: "normal"|"superscript"|"subscript", "letter_spacing"?: number, "size"?: number, "color"?: string, "font"?: string, "highlight"?: Color|null, "shadow"?: bool}
+text.style_range     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "bold"?: bool, "weight"?: 100..=900|null, "italic"?: bool, "underline"?: bool, "strikethrough"?: bool, "baseline"?: "normal"|"superscript"|"subscript", "letter_spacing"?: number, "size"?: number, "color"?: string, "font"?: string, "highlight"?: Color|null, "shadow"?: bool}
 text.clear_formatting -                       -          {"slide": id, "object": id, "start": usize, "end": usize, "row"?: usize, "column"?: usize}
 text.change_case     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "case": "sentence"|"lower"|"upper"|"title"|"toggle", "row"?: usize, "column"?: usize}
 text.set_paragraph   -                        -          {"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}}
-text.set_paragraphs  -                        -          {"slide": id, "object": id, "start"?: usize, "end"?: usize, "list"?: "none"|"bullet"|"number", "level"?: 0..4, "line_spacing"?: 0.8..3, "space_before"?: 0..200, "space_after"?: 0..200, "number_scheme"?: NumberScheme|null, "start_at"?: 1..99999|null}
+text.set_paragraphs  -                        -          {"slide": id, "object": id, "start"?: usize, "end"?: usize, "list"?: "none"|"bullet"|"number", "level"?: 0..4, "line_spacing"?: 0.8..3, "line_height"?: {"exactly": 1..400}|{"at_least": 1..400}|null, "space_before"?: 0..200, "space_after"?: 0..200, "number_scheme"?: NumberScheme|null, "start_at"?: 1..99999|null}
 text.set_link        -                        -          {"slide": id, "object": id, "start"?: usize, "end"?: usize, "link": Link|null}
 object.set_autofit   -                        -          {"slide": id, "object": id, "autofit": "none"|"shrink"|"grow"}
 table.set_cell       -                        -          {"slide": id, "object": id, "row": usize, "column": usize, "text"?: string, "runs"?: TextRun[], "paragraphs"?: Paragraph[], "fill"?: Color|null, "valign"?: "top"|"middle"|"bottom"}
@@ -390,6 +394,9 @@ table.merge          -                        -          {"slide": id, "object":
 table.split          -                        -          {"slide": id, "object": id, "row": usize, "column": usize}
 table.set_borders    -                        -          {"slide": id, "object": id, "outer"?: Outline|null, "inner"?: Outline|null}
 table.set_header_row -                        -          {"slide": id, "object": id, "header_row": bool}
+table.set_options    -                        -          {"slide": id, "object": id, "header_row"?: bool, "banded_rows"?: bool}
+table.set_style      -                        -          {"slide": id, "object": id, "style": {"preset": "grid"|"light1"|"light2"|"light3"|"medium1"|"medium2"|"medium3"|"dark1"|"dark2", "color": Color}|null, "keep_cells"?: bool}
+table.format_cells   -                        -          {"slide": id, "object": id, "row": usize, "column": usize, "rows"?: usize, "columns"?: usize, "fill"?: Color|null, "margins"?: {"left": number, "top": number, "right": number, "bottom": number}|null, "valign"?: "top"|"middle"|"bottom", "border"?: "all"|"outside"|"inside"|"top"|"bottom"|"left"|"right"|"inside_horizontal"|"inside_vertical", "line"?: Outline|null}
 trigger.add          Insert/Trigger           -          {"slide": id, "layer"?: id, "trigger": Trigger, "index"?: usize}
 trigger.update       -                        -          {"slide": id, "layer"?: id, "index": usize, "trigger": Trigger}
 trigger.move         -                        -          {"slide": id, "layer"?: id, "from": usize, "to": usize}
@@ -405,6 +412,9 @@ glossary.move        -                        -          {"id": id, "to": usize}
 glossary.sort        -                        -          {}
 variable.add         Project/Variables        -          {"name": string, "value": bool|number|string}
 variable.set_value   -                        -          {"name": string, "value": bool|number|string}
+variable.rename      -                        -          {"name": string, "new_name": string}
+variable.change_type -                        -          {"name": string, "value": bool|number|string}
+variable.duplicate   -                        -          {"name": string, "new_name"?: string}
 variable.delete      -                        -          {"name": string}
 question.insert      Insert/Question          -          {"slide": id, "kind"?: QuestionKind}
 results.insert       Insert/Results slide     -          {"after"?: slide id}
@@ -433,7 +443,7 @@ question.add_drag_item -                        -          {"slide": id, "item":
 question.update_drag_item -                        -          {"slide": id, "item": string, "target": string}
 question.remove_drag_item -                        -          {"slide": id, "item": string}
 question.set_drop_targets -                        -          {"slide": id, "targets": [string]}
-question.set_drag_options -                        -          {"slide": id, "snap_to_center"?: bool, "return_if_wrong"?: bool, "one_per_target"?: bool}
+question.set_drag_options -                        -          {"slide": id, "snap_to_center"?: bool, "return_if_wrong"?: bool, "one_per_target"?: bool, "drop_states_on_submit"?: bool}
 course.find          Edit/Find and replace…   Ctrl+F     {"query": string, "case"?: bool, "whole_word"?: bool}
 course.replace       -                        -          {"query": string, "replacement": string, "case"?: bool, "whole_word"?: bool, "only"?: [{"slide"?: id, "object"?: id, "layer"?: id, "field": string}]}
 ```
@@ -482,7 +492,7 @@ A `table` is a grid of rich-text cells:
 }
 ```
 
-Column widths and row heights are fractions and are normalised to sum to 1 when loaded. A row keeps one cell per column even when a merge covers it; covered cells stay empty and are not drawn. Use `table.set_cell`, `table.insert_row`, `table.delete_row`, `table.insert_column`, `table.delete_column`, `table.resize`, `table.merge`, `table.split`, `table.set_borders` and `table.set_header_row` rather than writing a table through `object.update`. `text.set`, `text.style_range`, `text.set_paragraph`, `text.set_paragraphs` and `text.set_link` also accept `row` and `column` to format one table cell. See [course-model.md](spec/course-model.md#tables).
+Column widths and row heights are fractions and are normalised to sum to 1 when loaded. A row keeps one cell per column even when a merge covers it; covered cells stay empty and are not drawn. Use `table.set_cell`, `table.insert_row`, `table.delete_row`, `table.insert_column`, `table.delete_column`, `table.resize`, `table.merge`, `table.split`, `table.set_borders`, `table.set_header_row`, `table.set_options`, `table.set_style` and `table.format_cells` rather than writing a table through `object.update`. `table.format_cells` sets fill, margins, vertical alignment and edges on a range of cells; `border` picks which edges of the range take `line` (`null` clears them). `table.set_style` applies a built-in look and clears the cells' own fills and edges unless `keep_cells` is true. `text.set`, `text.style_range`, `text.set_paragraph`, `text.set_paragraphs` and `text.set_link` also accept `row` and `column` to format one table cell. See [course-model.md](spec/course-model.md#tables).
 
 A shape or button may add `fill_style` instead of drawing its solid `fill`:
 

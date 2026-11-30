@@ -38,10 +38,13 @@ pub mod shape_geometry;
 pub mod snapshot;
 pub mod text_layout;
 pub mod ticker;
+pub mod vector_icon;
 pub mod view;
 
 #[cfg(test)]
 mod bughunt_m26_render;
+#[cfg(test)]
+mod icon_render_tests;
 #[cfg(test)]
 mod justify_tests;
 #[cfg(test)]
@@ -118,9 +121,10 @@ pub use focus::{
 #[cfg(not(target_arch = "wasm32"))]
 pub use font::IndexFontProvider;
 pub use font::{
-    SystemFontData, SystemFontProvider, UndrawableChar, course_face_family, font_epoch,
-    install_course_fonts, install_fonts, set_system_font_provider, slide_font, slide_font_named,
-    system_face_family, undrawable_chars,
+    SystemFontData, SystemFontProvider, UndrawableChar, course_face_family, course_weight_family,
+    font_epoch, font_weights, install_course_fonts, install_fonts, set_system_font_provider,
+    slide_font, slide_font_named, slide_font_styled, slide_font_weighted, system_face_family,
+    system_weight_family, undrawable_chars,
 };
 pub use icons::{Icon, icon, icon_fill, icon_text};
 pub use layout::SlideTransform;

@@ -581,6 +581,44 @@ impl EditorApp {
         }
     }
 
+    /// Copy a picture file into the project and use it as the player logo or
+    /// the course image.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn pick_player_image(&mut self, target: coursecraft_ui_egui::PlayerImage) {
+        #[cfg(test)]
+        let picked = self.test_picked_media_file.take();
+        #[cfg(not(test))]
+        let picked = rfd::FileDialog::new()
+            .add_filter(
+                "Images (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg)",
+                &["png", "jpg", "jpeg", "webp", "gif", "svg"],
+            )
+            .pick_file();
+        let Some(path) = picked else {
+            return;
+        };
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("picture.png")
+            .to_string();
+        let Ok(bytes) = std::fs::read(&path) else {
+            self.editor.set_status(format!("Couldn't read {name}."));
+            return;
+        };
+        if !coursecraft_course::is_image_src(&name) {
+            self.editor
+                .set_status(format!("{name} is not a picture CourseCraft can show."));
+            return;
+        }
+        if let Some(src) = self.editor.add_media_bytes(&name, &bytes) {
+            self.editor.run(
+                "course.set_player",
+                serde_json::json!({ target.key(): src }),
+            );
+        }
+    }
+
     /// Copy any file into the project and point resource `resource` at it.
     #[cfg(not(target_arch = "wasm32"))]
     fn pick_resource_file(&mut self, resource: &str) {
@@ -1095,6 +1133,10 @@ impl EditorApp {
     }
 
     fn initiate_open(&mut self, path: PathBuf) {
+        if has_extension_ignore_ascii_case(&path, "story") {
+            self.import_story_file(&path);
+            return;
+        }
         if let Some(prompt) = restore_prompt_for_path(&path) {
             self.restore_prompt = Some(prompt);
         } else {
@@ -1448,6 +1490,7 @@ impl EditorApp {
             EditorRequest::PickAudio => self.pick_audio(false),
             EditorRequest::PickBackgroundAudio => self.pick_audio(true),
             EditorRequest::PickResourceFile { resource } => self.pick_resource_file(&resource),
+            EditorRequest::PickPlayerImage { target } => self.pick_player_image(target),
             EditorRequest::PickVideo => {
                 if let Some(path) = files::pick_video_file() {
                     let name = path
@@ -1786,6 +1829,10 @@ impl EditorApp {
             }
             if lower.ends_with(".pptx") {
                 self.guard_unsaved(PendingAction::ImportPptxPath(path.to_path_buf()), ctx);
+                continue;
+            }
+            if lower.ends_with(".story") {
+                self.guard_unsaved(PendingAction::OpenPath(path.to_path_buf()), ctx);
                 continue;
             }
             let is_font = lower.ends_with(".ttf") || lower.ends_with(".otf");
@@ -2748,6 +2795,44 @@ impl EditorApp {
             Err(message) => self
                 .editor
                 .set_document_error(format!("Couldn't open {name}. {message}")),
+        }
+    }
+
+    /// Read a Storyline `.story` project and open it as a new, unsaved course.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn import_story_file(&mut self, path: &Path) {
+        let title = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("Imported course");
+        match std::fs::read(path) {
+            Ok(bytes) => self.finish_import_story(&bytes, title),
+            Err(e) => {
+                let msg = format!("Failed to read Storyline project: {e}");
+                self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
+                self.editor.ui.error_history.push(msg);
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn finish_import_story(&mut self, bytes: &[u8], title: &str) {
+        match coursecraft_story::import_story(bytes, title) {
+            Ok(imported) => {
+                self.editor.replace_course(imported.course);
+                self.editor.set_media(into_arc_media(imported.media));
+                self.project = Project::new(self.editor.session.revision);
+                // Not saved yet: closing prompts, and Save asks where to write the .ccraft.
+                self.project.saved_revision = u64::MAX;
+                self.reset_autosaver();
+                self.editor
+                    .set_import_report(imported.report.summary_text());
+            }
+            Err(e) => {
+                let msg = format!("Failed to import Storyline project: {e}");
+                self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
+                self.editor.ui.error_history.push(msg);
+            }
         }
     }
 

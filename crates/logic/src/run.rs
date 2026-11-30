@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, VecDeque};
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Cue, Event, Layer, Link,
     MAX_CONDITION_DEPTH, ObjectKind, QuestionKind, RevisitMode, Scoring, SeekMode, Slide,
-    SlideTarget, Trigger, Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
+    SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp, clamp_panel_offset,
+    is_valid_link_url,
 };
 
 use crate::{
@@ -15,7 +16,7 @@ use crate::{
 
 /// An event waiting to be matched against triggers, tagged with the slide
 /// visit (epoch) it belongs to.
-struct Fired {
+pub(crate) struct Fired {
     epoch: u64,
     event: Event,
     /// Hide this layer after the event's triggers finish, for
@@ -26,7 +27,7 @@ struct Fired {
     cue_pause: Option<String>,
 }
 
-type Queue = VecDeque<Fired>;
+pub(crate) type Queue = VecDeque<Fired>;
 
 /// One timeline being advanced by a tick: the base slide or a visible layer.
 #[derive(Clone, Copy)]
@@ -195,9 +196,26 @@ impl<'c> Player<'c> {
                 _ => {}
             }
         }
+        let mut builtins: Vec<(coursecraft_course::Builtin, Option<Value>)> = Vec::new();
+        for t in slide
+            .triggers
+            .iter()
+            .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+            .filter(|t| !t.disabled)
+        {
+            if let Event::VariableChanges { variable } = &t.when
+                && let Some(b) = coursecraft_course::Builtin::from_name(variable)
+                && !builtins.iter().any(|(seen, _)| *seen == b)
+            {
+                builtins.push((b, None));
+            }
+        }
+        let scene = self.play_scene_of(self.st.slide);
         self.slide_cache = crate::SlideCache {
             has_intersection_trigger,
             pointer_trigger_objects,
+            builtins,
+            scene,
         };
     }
 }
@@ -212,6 +230,7 @@ fn matches(pattern: &Event, fired: &Event) -> bool {
             },
             Event::StateChanges { object: b, .. },
         ) => a == b,
+        (Event::ChoiceSelected { choice: None }, Event::ChoiceSelected { .. }) => true,
         (
             Event::KeyPressed {
                 key: pat_key,
@@ -548,7 +567,7 @@ impl<'c> Player<'c> {
                 });
                 return;
             }
-            Input::SelectChoice { choice } => self.select_choice(choice, out),
+            Input::SelectChoice { choice } => self.select_choice(choice, &mut q, out),
             Input::Submit => self.push(&mut q, Event::Submit),
             Input::Next | Input::Previous => {
                 if self.st.lightbox.is_some() {
@@ -655,8 +674,7 @@ impl<'c> Player<'c> {
                 self.jump(&SlideTarget::Id(slide.clone()), &mut q, out);
             }
             Input::DragDropped { item, target, x, y } => {
-                self.drag_dropped(item, target.as_deref(), *x, *y, out);
-                return;
+                self.drag_dropped(item, target.as_deref(), *x, *y, &mut q, out);
             }
             Input::ObjectDropped { object, x, y } => {
                 self.object_dropped(object, *x, *y, &mut q, out);
@@ -722,7 +740,7 @@ impl<'c> Player<'c> {
                         Effect::QuestionAnswered { slide, .. }
                             if self.slides.iter().any(|s| {
                                 s.id == *slide
-                                    && s.question.as_ref().is_some_and(|q| q.max_points() > 0)
+                                    && s.question.as_ref().is_some_and(coursecraft_course::Question::counts_toward_score)
                             })
                     )
                 });
@@ -730,7 +748,10 @@ impl<'c> Player<'c> {
                     let mut has_graded = false;
                     let mut all_locked = true;
                     for s in &self.slides {
-                        if s.question.as_ref().is_some_and(|q| q.max_points() > 0) {
+                        if s.question
+                            .as_ref()
+                            .is_some_and(coursecraft_course::Question::counts_toward_score)
+                        {
                             has_graded = true;
                             if !self.question_locked_on_slide(s) {
                                 all_locked = false;
@@ -841,7 +862,7 @@ impl<'c> Player<'c> {
         }
     }
 
-    fn push(&self, q: &mut Queue, event: Event) {
+    pub(crate) fn push(&self, q: &mut Queue, event: Event) {
         q.push_back(Fired {
             epoch: self.st.epoch,
             event,
@@ -956,6 +977,9 @@ impl<'c> Player<'c> {
                 .as_ref()
                 .map(|_| self.st.visible_layers.clone());
             self.fire(&fired, q, out, trace.as_deref_mut());
+            if self.st.epoch == fired.epoch && !self.st.exited {
+                self.queue_builtin_changes(q);
+            }
             // Actions move frames or change what is visible (state, layers, drops):
             // pairs are recomputed after every event, not only after ticks and clicks.
             if self.st.epoch == fired.epoch && !self.st.exited {
@@ -1218,9 +1242,22 @@ impl<'c> Player<'c> {
             Action::PauseMedia { object } => self.pause_media(object, out),
             Action::StopMedia { object } => self.stop_media(object, out),
             Action::MoveOnPath { object, path } => self.move_on_path(object, path, out),
-            Action::PauseTimeline | Action::ResumeTimeline => {
-                let paused = matches!(a, Action::PauseTimeline);
-                self.pause(owner, paused, out);
+            Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
+                let paused = matches!(a, Action::PauseTimeline { .. });
+                match timeline {
+                    None => self.pause(owner, paused, out),
+                    Some(TimelineTarget::Slide) => self.pause(None, paused, out),
+                    Some(TimelineTarget::Layer(layer)) => {
+                        if self
+                            .slide()
+                            .is_some_and(|s| s.layers.iter().any(|l| l.id == *layer))
+                        {
+                            self.pause(Some(layer), paused, out);
+                        } else {
+                            warn(out, format!("layer {layer:?} is not on this slide"));
+                        }
+                    }
+                }
             }
             Action::SubmitQuestion => self.grade(q, out),
             Action::SubmitResults => self.results(out),
@@ -2209,11 +2246,18 @@ impl<'c> Player<'c> {
             && let (Some(question), Some(answer)) =
                 (&slide.question, self.st.answers.get(&slide.id).copied())
         {
-            let outcome = if answer.correct {
-                question.correct_layer.clone()
-            } else {
-                question.incorrect_layer.clone()
-            };
+            let by_choice = self
+                .st
+                .review_answers
+                .get(&slide.id)
+                .and_then(|a| choice_feedback(question, &a.selected));
+            let outcome = by_choice.or_else(|| {
+                if answer.correct {
+                    question.correct_layer.clone()
+                } else {
+                    question.incorrect_layer.clone()
+                }
+            });
             if let Some(layer) = outcome
                 && !self.st.visible_layers.contains(&layer)
             {
@@ -2221,6 +2265,8 @@ impl<'c> Player<'c> {
             }
         }
         self.check_intersections(q);
+        // Record the built-ins this slide watches; entering fires no change.
+        self.queue_builtin_changes(q);
     }
 
     fn check_intersections(&mut self, q: &mut Queue) {
@@ -2493,6 +2539,23 @@ impl<'c> Player<'c> {
                     self.st.object_offsets.remove(item);
                 }
                 self.st.drops.clear();
+                // Drag items leave their drop states with their targets.
+                let slide_id = slide.id.clone();
+                if let Some(states) = self.st.object_states.get_mut(&slide_id) {
+                    let mut reset: Vec<String> = states
+                        .iter()
+                        .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
+                        .map(|(o, _)| o.clone())
+                        .collect();
+                    reset.sort();
+                    for object in reset {
+                        states.insert(object.clone(), "normal".to_owned());
+                        out.push(Effect::StateChanged {
+                            object,
+                            state: "normal".to_owned(),
+                        });
+                    }
+                }
             }
         }
     }
@@ -3738,6 +3801,8 @@ impl<'c> Player<'c> {
         self.advance_timers(slide, base_before, base_after, &layer_deltas, q, out);
         self.advance_running_paths(dt, q);
         self.check_intersections(q);
+        self.count_time_spent(dt);
+        self.queue_builtin_changes(q);
     }
 
     /// Advance every timer on the slide by the distance its owning clock
@@ -4365,12 +4430,16 @@ impl<'c> Player<'c> {
         self.question_locked_on(slide)
     }
 
-    fn select_choice(&mut self, choice: &str, out: &mut Vec<Effect>) {
+    fn select_choice(&mut self, choice: &str, q: &mut Queue, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;
         };
+        if !self.question_on_screen(question) {
+            warn(out, "the question's choices are not on screen yet");
+            return;
+        }
         if !is_choice_kind(question.kind) {
             warn(out, "select_choice does not apply to this question");
             return;
@@ -4394,6 +4463,14 @@ impl<'c> Player<'c> {
                 choice: choice.to_owned(),
                 selected,
             });
+            if selected {
+                self.push(
+                    q,
+                    Event::ChoiceSelected {
+                        choice: Some(choice.to_owned()),
+                    },
+                );
+            }
             return;
         }
         for prev in std::mem::take(&mut self.st.selected) {
@@ -4409,6 +4486,19 @@ impl<'c> Player<'c> {
             choice: choice.to_owned(),
             selected: true,
         });
+        self.push(
+            q,
+            Event::ChoiceSelected {
+                choice: Some(choice.to_owned()),
+            },
+        );
+    }
+
+    /// Whether the question's answer rows are inside their timing window on the
+    /// base timeline, so the learner can see and pick them.
+    fn question_on_screen(&self, question: &coursecraft_course::Question) -> bool {
+        let at = self.st.base.ms;
+        at >= question.timing.start_ms && question.timing.end_ms.is_none_or(|end| at < end)
     }
 
     fn text_entered(&mut self, text: &str, out: &mut Vec<Effect>) {
@@ -4560,6 +4650,7 @@ impl<'c> Player<'c> {
         target: Option<&str>,
         x: f32,
         y: f32,
+        q: &mut Queue,
         out: &mut Vec<Effect>,
     ) {
         let Some(slide) = self.slide() else { return };
@@ -4624,11 +4715,11 @@ impl<'c> Player<'c> {
         };
 
         let Some(target_id) = accepted else {
-            self.send_home(item, out);
+            self.send_home(item, q, out);
             return;
         };
         if return_if_wrong && target_id != correct_target {
-            self.send_home(item, out);
+            self.send_home(item, q, out);
             return;
         }
         let Some((target_object, target_layer)) = slide.object(&target_id) else {
@@ -4687,19 +4778,32 @@ impl<'c> Player<'c> {
         self.st.object_offsets.insert(item.to_owned(), offset);
         out.push(Effect::ItemDropped {
             item: item.to_owned(),
-            target: Some(target_id),
+            target: Some(target_id.clone()),
             offset,
         });
+        let states_now = !question.drop_states_on_submit;
+        let on_own = target_id == correct_target;
         for other in bumped {
             out.push(Effect::ItemDropped {
-                item: other,
+                item: other.clone(),
                 target: None,
                 offset: (0.0, 0.0),
             });
+            self.set_drop_state(&other, None, q, out);
         }
+        if states_now {
+            self.set_drop_state(item, Some(on_own), q, out);
+        }
+        self.push(
+            q,
+            Event::DroppedOn {
+                object: item.to_owned(),
+                target: target_id,
+            },
+        );
     }
 
-    fn send_home(&mut self, item: &str, out: &mut Vec<Effect>) {
+    fn send_home(&mut self, item: &str, q: &mut Queue, out: &mut Vec<Effect>) {
         self.st.drops.remove(item);
         self.st.object_offsets.remove(item);
         out.push(Effect::ItemDropped {
@@ -4707,6 +4811,41 @@ impl<'c> Player<'c> {
             target: None,
             offset: (0.0, 0.0),
         });
+        self.set_drop_state(item, None, q, out);
+    }
+
+    /// A drag item's built-in drop state: `drop_correct` or `drop_incorrect` once it
+    /// sits on a target (`Some(correct)`), only when the item defines that state;
+    /// back to `normal` when it leaves its target (`None`), only from those two.
+    fn set_drop_state(
+        &mut self,
+        item: &str,
+        correct: Option<bool>,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) {
+        let Some(slide) = self.slide() else { return };
+        let Some((object, _)) = slide.object(item) else {
+            return;
+        };
+        let current = self
+            .st
+            .object_states
+            .get(&slide.id)
+            .and_then(|m| m.get(item))
+            .map(String::as_str);
+        let want = match correct {
+            Some(true) => "drop_correct",
+            Some(false) => "drop_incorrect",
+            None => "normal",
+        };
+        let applies = match correct {
+            Some(_) => object.has_state(want),
+            None => matches!(current, Some("drop_correct" | "drop_incorrect")),
+        };
+        if applies {
+            self.set_state(item, want, q, out);
+        }
     }
 
     fn object_dropped(
@@ -4908,13 +5047,15 @@ impl<'c> Player<'c> {
         let prev = self.st.answers.get(&slide_id).map_or(0, |a| a.attempts);
         let attempts = prev.saturating_add(1);
         let still_open = !correct && (limit == 0 || attempts < limit);
-        let feedback = if correct {
-            question.correct_layer.clone()
-        } else if still_open && question.try_again_layer.is_some() {
-            question.try_again_layer.clone()
-        } else {
-            question.incorrect_layer.clone()
-        };
+        let feedback = choice_feedback(question, &self.st.selected).or_else(|| {
+            if correct {
+                question.correct_layer.clone()
+            } else if still_open && question.try_again_layer.is_some() {
+                question.try_again_layer.clone()
+            } else {
+                question.incorrect_layer.clone()
+            }
+        });
         let points = awarded_points(
             question,
             correct,
@@ -4966,6 +5107,21 @@ impl<'c> Player<'c> {
         if kind == QuestionKind::Sequence && still_open {
             self.st.sequence = sequence_order(&choice_ids, seed_for(&slide_id, attempts));
         }
+        if kind == QuestionKind::DragDrop && question.drop_states_on_submit {
+            let placed: Vec<(String, bool)> = question
+                .drag_items
+                .iter()
+                .filter_map(|d| {
+                    self.st
+                        .drops
+                        .get(&d.item)
+                        .map(|t| (d.item.clone(), *t == d.target))
+                })
+                .collect();
+            for (item, on_own) in placed {
+                self.set_drop_state(&item, Some(on_own), q, out);
+            }
+        }
         if let Some(layer) = feedback {
             self.show_layer(&layer, q, out);
         }
@@ -4995,11 +5151,30 @@ impl<'c> Player<'c> {
         out.push(Effect::Completion { status });
     }
 
-    /// First play-order slide with a question that has been answered.
+    /// Whether `slide` holds a question the quiz covers: any question but a practice
+    /// one, or any question at all when every question is practice (`quiz` is
+    /// [`Self::has_quiz_questions`]). Practice questions stay out of retry and review.
+    fn in_quiz(slide: &Slide, quiz: bool) -> bool {
+        slide
+            .question
+            .as_ref()
+            .is_some_and(|q| !quiz || !q.practice)
+    }
+
+    /// Whether the course has a question that is not practice, in a scene or a bank.
+    fn has_quiz_questions(&self) -> bool {
+        self.course
+            .slides()
+            .chain(self.course.banks.iter().flat_map(|b| b.slides.iter()))
+            .any(|s| s.question.as_ref().is_some_and(|q| !q.practice))
+    }
+
+    /// First play-order slide with a quiz question that has been answered.
     fn first_answered_question(&self) -> Option<usize> {
+        let graded = self.has_quiz_questions();
         self.slides
             .iter()
-            .position(|s| s.question.is_some() && self.st.answers.contains_key(&s.id))
+            .position(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
     }
 
     fn retry_quiz(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
@@ -5013,10 +5188,18 @@ impl<'c> Player<'c> {
             return;
         }
         self.close_lightbox(false, out);
+        let graded = self.has_quiz_questions();
+        let course = self.course;
+        // Answers to questions outside the quiz (practice) are kept.
+        let keep = |id: &String| {
+            course
+                .play_slide(id)
+                .is_some_and(|s| s.question.is_some() && !Self::in_quiz(s, graded))
+        };
         let was_reviewing = self.st.reviewing_from.is_some();
         self.st.reviewing_from = None;
-        self.st.answers.clear();
-        self.st.review_answers.clear();
+        self.st.answers.retain(|id, _| keep(id));
+        self.st.review_answers.retain(|id, _| keep(id));
         self.st.selected.clear();
         self.st.text_entry.clear();
         self.st.sequence.clear();
@@ -5039,7 +5222,7 @@ impl<'c> Player<'c> {
         let question_ids: Vec<String> = self
             .slides
             .iter()
-            .filter(|s| s.question.is_some())
+            .filter(|s| Self::in_quiz(s, graded))
             .map(|s| s.id.clone())
             .collect();
         for id in &question_ids {
@@ -5059,7 +5242,7 @@ impl<'c> Player<'c> {
         if was_reviewing {
             out.push(Effect::ReviewChanged { reviewing: false });
         }
-        if let Some(idx) = self.slides.iter().position(|s| s.question.is_some()) {
+        if let Some(idx) = self.slides.iter().position(|s| Self::in_quiz(s, graded)) {
             if let Some(prev) = prev_id {
                 if self.slides.get(idx).is_some_and(|next| next.id != prev) {
                     if self.st.visit_history.len() >= 50 {
@@ -5124,18 +5307,16 @@ impl<'c> Player<'c> {
             return false;
         }
         let cur = self.st.slide;
+        let graded = self.has_quiz_questions();
+        let reviewed = |i: usize| {
+            self.slides
+                .get(i)
+                .is_some_and(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
+        };
         let target = if forward {
-            (cur.saturating_add(1)..self.slides.len()).find(|&i| {
-                self.slides
-                    .get(i)
-                    .is_some_and(|s| s.question.is_some() && self.st.answers.contains_key(&s.id))
-            })
+            (cur.saturating_add(1)..self.slides.len()).find(|&i| reviewed(i))
         } else {
-            (0..cur).rev().find(|&i| {
-                self.slides
-                    .get(i)
-                    .is_some_and(|s| s.question.is_some() && self.st.answers.contains_key(&s.id))
-            })
+            (0..cur).rev().find(|&i| reviewed(i))
         };
         match target {
             Some(idx) => {
@@ -5155,6 +5336,27 @@ impl<'c> Player<'c> {
 
 const TEXT_CAP: usize = 2000;
 const SHORT_ANSWER_CAP: usize = 250;
+
+/// The layer the one selected choice shows when submitted (feedback by choice),
+/// for multiple choice and true/false.
+fn choice_feedback(
+    question: &coursecraft_course::Question,
+    selected: &std::collections::BTreeSet<String>,
+) -> Option<String> {
+    if !matches!(
+        question.kind,
+        QuestionKind::MultipleChoice | QuestionKind::TrueFalse
+    ) || selected.len() != 1
+    {
+        return None;
+    }
+    let id = selected.iter().next()?;
+    question
+        .choices
+        .iter()
+        .find(|c| &c.id == id)
+        .and_then(|c| c.feedback_layer.clone())
+}
 
 fn is_choice_kind(kind: QuestionKind) -> bool {
     matches!(

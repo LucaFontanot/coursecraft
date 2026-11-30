@@ -9,6 +9,7 @@ use crate::{Course, ListKind, NamedTextStyle, Object, ObjectKind, Paragraph, Tex
 pub fn clear_run_look(runs: &mut [TextRun]) {
     for run in runs {
         run.bold = None;
+        run.weight = None;
         run.italic = None;
         run.underline = None;
         run.strikethrough = None;
@@ -55,7 +56,22 @@ pub fn apply_named_style(
     else {
         return false;
     };
-    *style = named.style.clone();
+    if is_builtin_text_style(&named.id) {
+        // Typography only: the box keeps its alignment, wrap and insets.
+        let n = &named.style;
+        style.font.clone_from(&n.font);
+        style.size = n.size;
+        style.color = n.color.clone();
+        style.bold = n.bold;
+        style.weight = n.weight;
+        style.italic = n.italic;
+        style.underline = n.underline;
+        style.strikethrough = n.strikethrough;
+        style.baseline = n.baseline;
+        style.letter_spacing = n.letter_spacing;
+    } else {
+        *style = named.style.clone();
+    }
     *text_style = Some(named.id.clone());
     if let Some(wanted) = &named.paragraphs {
         let mut list = crate::text::paragraphs_for(text, paragraphs);
@@ -107,10 +123,15 @@ pub fn style_link(course: &Course, object: &Object) -> StyleLink {
     let Some(id) = text_style else {
         return StyleLink::None;
     };
-    let Some(named) = course.text_styles.iter().find(|s| &s.id == id) else {
+    let Some(named) = text_style_by_id(course, id) else {
         return StyleLink::Missing;
     };
-    if *style != named.style {
+    let same = if is_builtin_text_style(id) {
+        same_typography(style, &named.style)
+    } else {
+        *style == named.style
+    };
+    if !same {
         return StyleLink::Modified;
     }
     let Some(wanted) = &named.paragraphs else {
@@ -127,6 +148,7 @@ pub fn style_link(course: &Course, object: &Object) -> StyleLink {
 
 fn apply_paragraph_style(paragraph: &mut Paragraph, wanted: &Paragraph) {
     paragraph.line_spacing = wanted.line_spacing;
+    paragraph.line_height = wanted.line_height;
     paragraph.space_before = wanted.space_before;
     paragraph.space_after = wanted.space_after;
     if wanted.list != ListKind::None {
@@ -161,6 +183,7 @@ fn apply_paragraph_style(paragraph: &mut Paragraph, wanted: &Paragraph) {
 fn paragraph_matches_style(p: &Paragraph, wanted: &Paragraph) -> bool {
     let list_active = wanted.list != ListKind::None;
     p.line_spacing == wanted.line_spacing
+        && p.line_height == wanted.line_height
         && p.space_before == wanted.space_before
         && p.space_after == wanted.space_after
         && (!list_active || p.list == wanted.list)
@@ -172,4 +195,100 @@ fn paragraph_matches_style(p: &Paragraph, wanted: &Paragraph) -> bool {
         && ((!list_active && wanted.number_scheme.is_none())
             || p.number_scheme == wanted.number_scheme)
         && ((!list_active && wanted.start_at.is_none()) || p.start_at == wanted.start_at)
+}
+
+// ------------------------------------------------------------ built-in styles
+
+/// Ids of the built-in text styles every course offers, in menu order:
+/// Normal Text and Heading 1 to 4. A course holds one in `text_styles` only
+/// once it was changed (or imported); until then [`builtin_text_style`] gives
+/// its default look.
+pub const BUILTIN_TEXT_STYLES: [&str; 5] = ["normal", "h1", "h2", "h3", "h4"];
+
+/// Whether `id` names a built-in text style.
+#[must_use]
+pub fn is_builtin_text_style(id: &str) -> bool {
+    BUILTIN_TEXT_STYLES.contains(&id)
+}
+
+/// The default look of a built-in text style, from the course theme: Normal
+/// Text is the body font at 20 px; headings use the heading font at 48, 40,
+/// 32 and 28 px with space before and after (32/16, 24/12, 16/8, 8/8 px).
+/// `None` when `id` is not a built-in.
+#[must_use]
+pub fn builtin_text_style(id: &str, theme: &crate::Theme) -> Option<NamedTextStyle> {
+    let (name, size, before, after) = match id {
+        "normal" => ("Normal Text", 20.0, 0.0, 0.0),
+        "h1" => ("Heading 1", 48.0, 32.0, 16.0),
+        "h2" => ("Heading 2", 40.0, 24.0, 12.0),
+        "h3" => ("Heading 3", 32.0, 16.0, 8.0),
+        "h4" => ("Heading 4", 28.0, 8.0, 8.0),
+        _ => return None,
+    };
+    let font = if id == "normal" {
+        theme.font.clone()
+    } else {
+        theme.heading_font_or_body().to_owned()
+    };
+    let paragraphs = (before > 0.0 || after > 0.0).then(|| Paragraph {
+        space_before: before,
+        space_after: after,
+        ..Paragraph::default()
+    });
+    Some(NamedTextStyle {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        style: TextStyle {
+            font,
+            size,
+            color: theme.text.clone(),
+            ..TextStyle::default()
+        },
+        paragraphs,
+    })
+}
+
+/// The style `id` names: the course's own entry, else a built-in's default.
+#[must_use]
+pub fn text_style_by_id(course: &Course, id: &str) -> Option<NamedTextStyle> {
+    course
+        .text_styles
+        .iter()
+        .find(|s| s.id == id)
+        .cloned()
+        .or_else(|| builtin_text_style(id, &course.theme))
+}
+
+/// Every style the course offers: the built-ins first (the course's own
+/// entry where it has one), then its other styles in their order.
+#[must_use]
+pub fn all_text_styles(course: &Course) -> Vec<NamedTextStyle> {
+    let mut out: Vec<NamedTextStyle> = BUILTIN_TEXT_STYLES
+        .iter()
+        .filter_map(|id| text_style_by_id(course, id))
+        .collect();
+    out.extend(
+        course
+            .text_styles
+            .iter()
+            .filter(|s| !is_builtin_text_style(&s.id))
+            .cloned(),
+    );
+    out
+}
+
+/// Whether two base styles look the same in the parts a built-in style sets:
+/// font, size, colour, weight, italic, underline, strikethrough, baseline and
+/// letter spacing. A built-in leaves the box's alignment, wrap and insets alone.
+fn same_typography(a: &TextStyle, b: &TextStyle) -> bool {
+    a.font == b.font
+        && a.size == b.size
+        && a.color == b.color
+        && a.bold == b.bold
+        && a.weight == b.weight
+        && a.italic == b.italic
+        && a.underline == b.underline
+        && a.strikethrough == b.strikethrough
+        && a.baseline == b.baseline
+        && a.letter_spacing == b.letter_spacing
 }

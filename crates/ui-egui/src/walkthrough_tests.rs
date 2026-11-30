@@ -272,6 +272,11 @@ fn configure_course_settings(harness: &mut TestHarness) {
         .expect("Course ID field");
     harness.set_field(id_pos, "hello-course");
 
+    let quiz_tab = harness
+        .find_text_last("Quiz settings")
+        .expect("Quiz settings tab");
+    harness.click_at(quiz_tab);
+    harness.idle_frame();
     let quiz_chk = (0..10)
         .find_map(|_| {
             if let Some(p) = harness.find_text("Enable quiz grading and passing percentage") {
@@ -1055,8 +1060,14 @@ fn build_quiz_slide(harness: &mut TestHarness) {
     harness.click_at(b_label + vec2(15.0, 0.0));
     harness.idle_frame();
 
-    // Scroll down to reveal attempts and layer combos
-    harness.scroll_over(pos2(600.0, 750.0), -200.0);
+    // Scroll down to reveal attempts and layer combos, a step at a time so the
+    // attempts row stays in view above them.
+    for _ in 0..10 {
+        if harness.find_text("Incorrect layer").is_some() {
+            break;
+        }
+        harness.scroll_over(pos2(600.0, 750.0), -60.0);
+    }
 
     // Attempts: 2
     let att_pos = harness

@@ -17,16 +17,21 @@ use crate::{EngineError, Result, Session};
 /// `insert_question` defaults.
 pub(super) fn default_multiple_choice_question() -> Question {
     Question {
+        practice: false,
+        entrance: None,
+        timing: Default::default(),
         kind: QuestionKind::MultipleChoice,
         prompt: "Enter question prompt here".to_owned(),
         choices: vec![
             Choice {
+                feedback_layer: None,
                 id: "a".to_owned(),
                 text: "Choice 1".to_owned(),
                 correct: true,
                 points: 0,
             },
             Choice {
+                feedback_layer: None,
                 id: "b".to_owned(),
                 text: "Choice 2".to_owned(),
                 correct: false,
@@ -51,8 +56,10 @@ pub(super) fn default_multiple_choice_question() -> Question {
         snap_to_center: true,
         return_if_wrong: false,
         one_per_target: true,
+        drop_states_on_submit: false,
         correct_when: None,
         frame: None,
+        prompt_object: None,
     }
 }
 
@@ -806,6 +813,7 @@ fn push_choice(choices: &mut Vec<Choice>, label: &str, correct: bool) {
     let n = choices.len().saturating_add(1);
     let id = fresh_choice_id(choices);
     choices.push(Choice {
+        feedback_layer: None,
         id,
         text: format!("{label} {n}"),
         correct,
@@ -870,12 +878,14 @@ pub(super) fn apply_question_kind(
         QuestionKind::TrueFalse => {
             q.choices = vec![
                 Choice {
+                    feedback_layer: None,
                     id: "true".into(),
                     text: "True".into(),
                     correct: true,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "false".into(),
                     text: "False".into(),
                     correct: false,
@@ -1002,30 +1012,35 @@ pub(super) fn apply_question_kind(
         QuestionKind::Likert => {
             q.choices = vec![
                 Choice {
+                    feedback_layer: None,
                     id: "1".into(),
                     text: "Strongly disagree".into(),
                     correct: false,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "2".into(),
                     text: "Disagree".into(),
                     correct: false,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "3".into(),
                     text: "Neutral".into(),
                     correct: false,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "4".into(),
                     text: "Agree".into(),
                     correct: false,
                     points: 0,
                 },
                 Choice {
+                    feedback_layer: None,
                     id: "5".into(),
                     text: "Strongly agree".into(),
                     correct: false,
@@ -1632,6 +1647,7 @@ pub(super) fn question_set_drag_options(s: &mut Session, p: &Json) -> Result<Jso
     let snap_to_center: Option<bool> = opt(C, p, "snap_to_center")?;
     let return_if_wrong: Option<bool> = opt(C, p, "return_if_wrong")?;
     let one_per_target: Option<bool> = opt(C, p, "one_per_target")?;
+    let drop_states_on_submit: Option<bool> = opt(C, p, "drop_states_on_submit")?;
 
     let q = question_of(s, &sid)?;
     require_kind(q, QuestionKind::DragDrop, C)?;
@@ -1643,6 +1659,9 @@ pub(super) fn question_set_drag_options(s: &mut Session, p: &Json) -> Result<Jso
     }
     if let Some(v) = one_per_target {
         q.one_per_target = v;
+    }
+    if let Some(v) = drop_states_on_submit {
+        q.drop_states_on_submit = v;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)

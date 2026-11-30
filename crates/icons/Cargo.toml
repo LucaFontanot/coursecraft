@@ -1,0 +1,12 @@
+[package]
+name = "coursecraft-icons"
+description = "The bundled Material Design icon library (Apache-2.0, Google) as SVG path data. Standalone: no workspace dependencies."
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+rust-version.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

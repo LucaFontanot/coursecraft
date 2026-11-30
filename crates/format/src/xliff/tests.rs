@@ -665,6 +665,7 @@ fn fill_xliff_keeps_master_text_rich_runs_and_references() {
             style: Default::default(),
             runs: vec![
                 TextRun {
+                    weight: None,
                     text: "Master ".to_owned(),
                     bold: Some(true),
                     italic: None,
@@ -680,6 +681,7 @@ fn fill_xliff_keeps_master_text_rich_runs_and_references() {
                     shadow: None,
                 },
                 TextRun {
+                    weight: None,
                     text: "body".to_owned(),
                     bold: None,
                     italic: Some(true),

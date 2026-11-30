@@ -26,6 +26,7 @@ switch to its tab, except when the object is just inserted.
 | Video Tools | **Options** | a video |
 | Audio Tools | **Options** | an audio object |
 | Table Tools | **Design**, **Layout** | a table or a table cell |
+| Icon Tools | **Format** | a library icon |
 | Question Tools | **Design** | the slide is a question slide (any selection) |
 
 Several captions can show at once (Question Tools + Drawing Tools). If the current tab disappears
@@ -49,7 +50,7 @@ Modes replace the tab strip:
 |---|---|---|---|---|---|
 | Insert Shapes | shape gallery | G | `object.add` `{shape}` | ✅ | `shape_gallery.rs` |
 | | Change Shape | SS | `object.update` `{shape}` | ⛔ | keep size and format, change geometry |
-| | Edit Points | S | `ContextOp::EditPoints` | ✅ | a freeform (path) selected |
+| | Edit Points | S | `ContextOp::EditPoints` | ✅ | a freeform (path) selected; not a `bezier` path (an imported vector graphic), which is moved and resized by its frame |
 | | Text Box | S | `object.add` `{text}` | ✅ | |
 | Shape Styles ↘ | style gallery | G | `object.apply_style` | ✅ | drawn disabled until the galleries; ↘ opens the Shape Style panel |
 | | Shape Fill | SS | `object.set_fill_style` | ✅ | opens the Shape Style panel at Fill |
@@ -141,12 +142,33 @@ CourseCraft already has the commands.
 
 | Tab | Group | Controls | Action | Status |
 |---|---|---|---|---|
-| Design | Table Style Options | Header Row (K) | `table.set_header_row` | ✅ wired |
-| | Table Styles | gallery, Shading, Borders | `table.set_cell`, `table.set_borders` | 🟡 |
+| Design | Table Style Options | Header Row (K), Banded Rows (K) | `table.set_header_row`, `table.set_options` | ✅ wired |
+| | Table Styles | gallery: No Style, then 9 presets (Grid, Light 1–3, Medium 1–3, Dark 1–2) in the theme text, accent and palette colours; a pick clears the cells' own fills and edges | `table.set_style` | ✅ wired |
+| | | Shading ▾: colour picker, No Fill; the button repeats the last colour | `table.format_cells` `{fill}` | ✅ wired, on the selected cell or the whole table |
+| | | Borders ▾: All, Outside, Inside, Top, Bottom, Left, Right, Inside Horizontal, Inside Vertical, No Border; Pen Weight, Pen Color | `table.format_cells` `{border, line}` | ✅ wired, on the selected cell or the whole table |
 | Layout | Rows & Columns | Insert Above/Below/Left/Right, Delete | `table.insert_row`, `table.insert_column`, `table.delete_row`, `table.delete_column` | ✅ wired, at the selected cell |
 | | Merge | Merge Cells, Split Cells | `table.merge`, `table.split` | 🟡 Split ✅ wired; Merge needs a range of cells selected ⛔ |
-| | Cell Size | row height, column width | `table.resize` | ✅ drawn disabled: ribbon wiring |
-| | Alignment | cell text alignment | `table.set_cell` | 🟡 |
+| | Cell Size | Height, Width of the selected cell's row and column (slide px; the others share the rest), Distribute Rows, Distribute Columns | `table.resize` | ✅ wired |
+| | Alignment | Align Top, Center Vertically, Align Bottom; Cell Margins ▾ (Normal 6, None 0, Narrow 3, Wide 12 px) | `table.format_cells` `{valign, margins}` | ✅ wired, on the selected cell or the whole table |
+
+A new table starts with the Medium 2 style in the theme accent, a header row and banded rows.
+
+## Icon Tools › Format
+
+Shown for a library icon (Insert › Icons, course-model.md › Icons). The Format inspector has the
+matching **Icon** section (`icon_ui::inspector_section`): Icon name, Style, Fill, Outline (with
+Outline Color and Outline Width), Background (None, Circle, Square, Rounded Square) with Background
+Color, Padding and Background Border. Every edit there is one `icon.set`.
+
+| Group | Control | Kind | Action | Status | Notes |
+|---|---|---|---|---|---|
+| Icon | Change Icon | L | `ContextOp::IconChange`, then `icon.set` `{name}` | ✅ | opens the Icons window on this icon; size, colours and triggers stay |
+| | Filled, Outlined, Round, Sharp | S | `icon.set` `{style}` | ✅ | on for the selected icons' style; disabled when an icon lacks the style |
+| Icon Styles ↘ | Icon Colors | L | `UiAction::PanelAt(Format, None)` | ✅ | opens the Format inspector's Icon section (fill, outline, background colours) |
+| | No Background, Circle, Square, Rounded Square | S | `icon.set` `{background}` | ✅ | keeps the background colour; a new background is white with 20% padding |
+| Arrange and Align | as Drawing Tools | | | ✅ | Rotate holds the flips (`object.set_rotation`, `object.flip`) |
+| Size ↘ | X, Y, Width, Height | N | `object.set_frame` | ✅ | ↘ opens the Size and Position panel |
+| Publish | Preview | LS | | ✅ | |
 
 ## Question Tools › Design
 

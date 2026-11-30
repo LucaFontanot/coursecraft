@@ -72,7 +72,7 @@ fn m50_s2_triggers_tab_keeps_execution_order_and_allows_up_down_when_selected() 
             object: "b1".into(),
         },
         condition: None,
-        action: Action::PauseTimeline,
+        action: Action::PauseTimeline { timeline: None },
         disabled: false,
     });
     slide.triggers.push(Trigger {
@@ -80,7 +80,7 @@ fn m50_s2_triggers_tab_keeps_execution_order_and_allows_up_down_when_selected() 
             object: "b2".into(),
         },
         condition: None,
-        action: Action::ResumeTimeline,
+        action: Action::ResumeTimeline { timeline: None },
         disabled: false,
     });
     slide.triggers.push(Trigger {
@@ -131,7 +131,7 @@ fn m50_s2_triggers_tab_keeps_execution_order_and_allows_up_down_when_selected() 
     h.idle_frame();
     assert_eq!(
         h.editor.session.course.slide("s1").unwrap().triggers[0].action,
-        Action::ResumeTimeline,
+        Action::ResumeTimeline { timeline: None },
         "middle row should move up past unselected row"
     );
 
@@ -147,7 +147,7 @@ fn m50_s2_triggers_tab_keeps_execution_order_and_allows_up_down_when_selected() 
     h.idle_frame();
     assert_eq!(
         h.editor.session.course.slide("s1").unwrap().triggers[1].action,
-        Action::ResumeTimeline,
+        Action::ResumeTimeline { timeline: None },
         "selected row should move down past unselected row"
     );
 
@@ -529,11 +529,17 @@ fn m50_s2_media_and_marker_pickers_filter_and_timer_remaining_listed() {
     let popup_item = h
         .find_text("Course.TotalSlides")
         .expect("SetVariable source popup should list built-ins");
-    h.scroll_over(popup_item, -600.0);
-    h.idle_frame();
-    let timer_item = h
-        .find_text("Timer.tmr1.Remaining")
-        .expect("SetVariable source combo must list Timer.tmr1.Remaining");
+    // Timers come after every built-in: scroll to the end of the list.
+    let mut timer_item = None;
+    for _ in 0..20 {
+        timer_item = h.find_text("Timer.tmr1.Remaining");
+        if timer_item.is_some() {
+            break;
+        }
+        h.scroll_over(popup_item, -600.0);
+        h.idle_frame();
+    }
+    let timer_item = timer_item.expect("SetVariable source combo must list Timer.tmr1.Remaining");
     h.click_at(timer_item);
     h.idle_frame();
     assert_eq!(
@@ -662,7 +668,7 @@ fn m50_s2_check_course_trigger_link_opens_triggers_tab() {
             object: "missing_obj".into(),
         },
         condition: None,
-        action: Action::PauseTimeline,
+        action: Action::PauseTimeline { timeline: None },
         disabled: false,
     });
 

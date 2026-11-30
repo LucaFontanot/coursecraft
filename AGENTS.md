@@ -15,12 +15,13 @@ It is built to the conventions of the ArtCraft Crafting Apps (storytold) so it c
 | `docs/ui/README.md` | Editor UI contract: ribbon tabs, groups and buttons (built or drawn disabled), panels, dialogs |
 | `docs/ui/localization.md` | Interface localization with craft-i18n: `tl!`, string rules, offered languages |
 | `docs/ui/feature-parity.md` | Authoring feature status, feature by feature, with the milestone that closes each gap |
+| `docs/formats/story/` | `.story` format notes, the importer (`coursecraft-story`) and the knowledge roadmap; read its rules first |
 | `docs/cli.md` | CLI and MCP setup for agents, and every command |
 | `docs/contributing.md` | Gate, add-a-command checklist, clean-room rules |
 
 ## Golden rules
 
-1. **Never crash.** No `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` in non-test code; `unsafe_code = "forbid"` everywhere except `coursecraft-video-native`, which calls the OS video frameworks. Every crate root carries the `#![deny(clippy::unwrap_used, …)]` block. Input-derived numbers are hostile.
+1. **Never crash.** No `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` in non-test code; `unsafe_code = "forbid"` everywhere. Every crate root carries the `#![deny(clippy::unwrap_used, …)]` block. Input-derived numbers are hostile.
 2. **Everything is a command.** Editing behaviour lives in `coursecraft-engine` with an id; UIs only dispatch.
 3. **One runtime.** Don't add play-time behaviour anywhere but `coursecraft-logic`.
 4. **Layering is enforced:** `cargo xtask layers`. Register new crates in `xtask/src/main.rs`.

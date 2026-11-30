@@ -2878,6 +2878,7 @@ fn paint_without_install_fonts_falls_back_without_panic() {
             rect: egui::Rect::from_min_size(egui::pos2(10.0, 10.0), egui::vec2(200.0, 50.0)),
             visual: Visual::Text {
                 runs: vec![crate::compose::ResolvedTextRun {
+                    weight: None,
                     highlight: None,
                     shadow: false,
                     text: "Fallback test".to_owned(),
@@ -3131,6 +3132,7 @@ fn text_layout_bullets_hanging_indent_and_wrapping() {
     let ctx = text_layout_context();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(120.0, 200.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "A long bullet line that wraps at least once in this narrow box".into(),
@@ -3180,6 +3182,7 @@ fn text_layout_numbering_restarts_and_formats_by_level() {
     let ctx = text_layout_context();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 400.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree\nfour".into(),
@@ -3243,6 +3246,7 @@ fn text_layout_numbering_restarts_and_formats_by_level() {
     );
 
     let level_runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree".into(),
@@ -3304,6 +3308,7 @@ fn text_layout_line_spacing_changes_height() {
     let ctx = text_layout_context();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 400.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree".into(),
@@ -3353,12 +3358,118 @@ fn text_layout_line_spacing_changes_height() {
 }
 
 #[test]
+fn text_layout_exact_and_minimum_line_heights() {
+    use coursecraft_course::{Autofit, LineHeight, Paragraph, VAlign};
+
+    let ctx = text_layout_context();
+    let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 800.0));
+    let run = |size: f32| crate::compose::ResolvedTextRun {
+        weight: None,
+        highlight: None,
+        shadow: false,
+        text: "one\ntwo\nthree".into(),
+        size,
+        color: Color32::BLACK,
+        bold: false,
+        italic: false,
+        underline: false,
+        link: None,
+        font: None,
+        strikethrough: false,
+        baseline: coursecraft_course::Baseline::Normal,
+        letter_spacing: 0.0,
+    };
+    let height = |size: f32, line: LineHeight, scale: f32| {
+        let paragraphs: Vec<Paragraph> = (0..3)
+            .map(|_| Paragraph {
+                line_height: Some(line),
+                ..Paragraph::default()
+            })
+            .collect();
+        crate::text_layout::layout_text(
+            &ctx,
+            rect,
+            scale,
+            &[run(size)],
+            &paragraphs,
+            coursecraft_course::Align::Left,
+            VAlign::Top,
+            Autofit::None,
+        )
+        .height
+    };
+    // Exactly: three lines of 50 px whatever the font size, scaled with the slide.
+    for size in [10.0, 20.0, 40.0] {
+        let h = height(size, LineHeight::Exactly(50.0), 1.0);
+        assert!((h - 150.0).abs() < 1.0, "size {size}: {h}");
+    }
+    let half = height(20.0, LineHeight::Exactly(50.0), 0.5);
+    assert!((half - 75.0).abs() < 1.0, "half scale: {half}");
+    // At least: the minimum for small text, the font's own row for large text.
+    let small = height(10.0, LineHeight::AtLeast(50.0), 1.0);
+    assert!((small - 150.0).abs() < 1.0, "small: {small}");
+    let large = height(80.0, LineHeight::AtLeast(50.0), 1.0);
+    assert!(large > 200.0, "large text grows its lines: {large}");
+}
+
+#[test]
+fn text_layout_paragraph_spaces_scale_with_the_slide() {
+    use coursecraft_course::{Autofit, Paragraph, VAlign};
+
+    let ctx = text_layout_context();
+    let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
+        highlight: None,
+        shadow: false,
+        text: "one\ntwo".into(),
+        size: 20.0,
+        color: Color32::BLACK,
+        bold: false,
+        italic: false,
+        underline: false,
+        link: None,
+        font: None,
+        strikethrough: false,
+        baseline: coursecraft_course::Baseline::Normal,
+        letter_spacing: 0.0,
+    }];
+    let paragraphs = vec![
+        Paragraph {
+            space_after: 60.0,
+            ..Paragraph::default()
+        },
+        Paragraph::default(),
+    ];
+    let gap = |scale: f32| {
+        let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0 * scale, 800.0 * scale));
+        let laid = crate::text_layout::layout_text(
+            &ctx,
+            rect,
+            scale,
+            &runs,
+            &paragraphs,
+            coursecraft_course::Align::Left,
+            VAlign::Top,
+            Autofit::None,
+        );
+        laid.paragraphs[1].pos.y - laid.paragraphs[0].pos.y
+    };
+    // Spaces are slide pixels: at half scale the whole step halves, as the row does.
+    let (full, half) = (gap(1.0), gap(0.5));
+    assert!(
+        (half * 2.0 - full).abs() < 2.0,
+        "the step between paragraphs should halve at half scale: {full} vs {half}"
+    );
+}
+
+#[test]
 fn text_layout_shrink_stops_at_forty_percent_and_fits() {
     use coursecraft_course::{Autofit, VAlign};
 
     let ctx = text_layout_context();
     let narrow = Rect::from_min_size(pos2(0.0, 0.0), vec2(160.0, 110.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight".into(),
@@ -3430,6 +3541,7 @@ fn keyboard_focus_reaches_text_links() {
         text: "Go".into(),
         style: TextStyle::default(),
         runs: vec![TextRun {
+            weight: None,
             text: "Go".into(),
             bold: None,
             italic: None,
@@ -3468,6 +3580,7 @@ fn keyboard_focus_reaches_text_links() {
 fn runs_produce_layout_sections_with_format() {
     let runs = vec![
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "Bold part ".into(),
@@ -3483,6 +3596,7 @@ fn runs_produce_layout_sections_with_format() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "italic underline part ".into(),
@@ -3498,6 +3612,7 @@ fn runs_produce_layout_sections_with_format() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "large part".into(),
@@ -6753,6 +6868,7 @@ fn slide_font_resolves_exact_face_then_regular_then_inter() {
 
     let mut course = Course::from_json(HELLO_JSON).expect("course");
     course.fonts.push(FontFace {
+        weight: None,
         family: "Loud".into(),
         style: FontStyle::Regular,
         src: "fonts/loud.ttf".into(),
@@ -6766,20 +6882,17 @@ fn slide_font_resolves_exact_face_then_regular_then_inter() {
     let exact = crate::slide_font_named(&ctx, Some("Loud"), false, false, 20.0);
     assert_eq!(
         exact.family,
-        crate::course_face_family("Loud", FontStyle::Regular)
+        crate::course_weight_family("Loud", 400, false)
     );
 
     // No bold face: the family's regular face is used.
     let bold = crate::slide_font_named(&ctx, Some("Loud"), true, false, 20.0);
-    assert_eq!(
-        bold.family,
-        crate::course_face_family("Loud", FontStyle::Regular)
-    );
+    assert_eq!(bold.family, crate::course_weight_family("Loud", 400, false));
 
     let italic = crate::slide_font_named(&ctx, Some("Loud"), false, true, 20.0);
     assert_eq!(
         italic.family,
-        crate::course_face_family("Loud", FontStyle::Regular)
+        crate::course_weight_family("Loud", 400, false)
     );
 
     let unknown = crate::slide_font_named(&ctx, Some("Missing"), false, false, 20.0);
@@ -6837,6 +6950,7 @@ fn offscreen_render_differs_between_inter_and_a_course_font() {
     let loud_course = course_with_font_text(
         "Loud",
         vec![coursecraft_course::FontFace {
+            weight: None,
             family: "Loud".into(),
             style: coursecraft_course::FontStyle::Regular,
             src: "fonts/loud.ttf".into(),
@@ -8135,6 +8249,7 @@ fn video_frame_draws_as_texture_instead_of_poster() {
                 src: "clip.mp4".to_owned(),
                 poster: None,
                 playing: false,
+                held: false,
                 show_placeholder: false,
             },
             dimmed: false,
@@ -8445,6 +8560,7 @@ fn compose_authoring_draw_slide_shows_the_draw_card_text() {
 
 fn effect_run(text: &str) -> crate::compose::ResolvedTextRun {
     crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: text.into(),
@@ -8642,6 +8758,7 @@ fn text_layout_custom_bullets_numbering_schemes_start_at_and_nested_continuation
     let ctx = text_layout_context();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(500.0, 500.0));
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "one\ntwo\nthree\nsubA\nsubB\nfour\nrom1\nrom2\nalpha1\nstart5".into(),
@@ -8747,6 +8864,7 @@ fn underline_segments_cover_only_underlined_chars_and_stay_continuous() {
     let rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(500.0, 200.0));
     let runs = vec![
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "bold+ ".into(),
@@ -8762,6 +8880,7 @@ fn underline_segments_cover_only_underlined_chars_and_stay_continuous() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "italic".into(),
@@ -8777,6 +8896,7 @@ fn underline_segments_cover_only_underlined_chars_and_stay_continuous() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: " + underline\nnext ".into(),
@@ -8792,6 +8912,7 @@ fn underline_segments_cover_only_underlined_chars_and_stay_continuous() {
             letter_spacing: 0.0,
         },
         crate::compose::ResolvedTextRun {
+            weight: None,
             highlight: None,
             shadow: false,
             text: "part".into(),
@@ -9133,6 +9254,7 @@ fn u03_base_definitions_covers_player_chrome_glyphs_without_default_fonts() {
 
     // Verify `▶` is handled by text_layout's vector bullet renderer without missing-glyph boxes.
     let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "Arrow bullet item".to_owned(),
@@ -9568,12 +9690,14 @@ fn u08_mid_pass_course_font_install_does_not_poison_text_layout_cache() {
     )
     .expect("course parses");
     course.fonts.push(FontFace {
+        weight: None,
         family: "WideCustom".into(),
         style: FontStyle::Regular,
         src: "fonts/wide.ttf".into(),
     });
 
     let runs = vec![ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "WWWWWWWWWWWWWW".to_owned(),
@@ -9646,6 +9770,7 @@ fn u08_mid_pass_course_font_install_does_not_poison_text_layout_cache() {
         .drop_without_applying_deltas();
 
     let earlier_runs = vec![ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "Earlier slide text".to_owned(),
@@ -10177,6 +10302,7 @@ fn pt_02_skrifa_matches_egui_unwrapped_layout() {
                     italic: bool,
                     letter_spacing: f32,
                     baseline: Baseline| ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: text.to_owned(),
@@ -10269,6 +10395,7 @@ fn pt_08_inline_edit_layout_job_respects_wrap_false() {
 
     let ctx = text_layout_context();
     let run = ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "A long unwrapped point text line that must never wrap".to_owned(),
@@ -10324,6 +10451,7 @@ fn pt_08_inline_edit_layout_job_respects_wrap_false() {
 
     // Explicit newlines still break lines when wrap=false and multiline=true.
     let multiline_run = ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: "First line\nSecond line".to_owned(),
@@ -10795,4 +10923,165 @@ fn m53_b54_failed_lottie_emits_media_ended_and_stops_spinning() {
     assert!(!player.is_media_playing("once_missing"));
     assert!(!player.is_media_playing("loop_corrupt"));
     assert_ne!(player.next_wake_ms(), Some(0));
+}
+
+#[test]
+fn middle_text_taller_than_its_box_spills_evenly() {
+    use coursecraft_course::{Autofit, VAlign};
+
+    let ctx = text_layout_context();
+    // A 32 px digit in a box only 20 px tall, like a number in a padded circle.
+    let rect = Rect::from_min_size(pos2(0.0, 100.0), vec2(80.0, 20.0));
+    let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
+        highlight: None,
+        shadow: false,
+        text: "3".into(),
+        size: 32.0,
+        color: Color32::BLACK,
+        bold: false,
+        italic: false,
+        underline: false,
+        link: None,
+        font: None,
+        strikethrough: false,
+        baseline: coursecraft_course::Baseline::Normal,
+        letter_spacing: 0.0,
+    }];
+    let laid = crate::text_layout::layout_text(
+        &ctx,
+        rect,
+        1.0,
+        &runs,
+        &[],
+        coursecraft_course::Align::Center,
+        VAlign::Middle,
+        Autofit::None,
+    );
+    let p = laid.paragraphs.first().expect("paragraph");
+    let h = p.galley.size().y;
+    assert!(h > rect.height(), "the line must overflow: {h}");
+    let centre = p.pos.y + h * 0.5;
+    assert!(
+        (centre - rect.center().y).abs() < 0.5,
+        "centred on the box: {centre} vs {}",
+        rect.center().y
+    );
+}
+
+#[test]
+fn a_table_style_fills_and_edges_cells_that_set_none_of_their_own() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "styled-table",
+        "title": "Table",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{ "id": "scene1", "title": "Scene 1", "slides": [{
+            "id": "slide1", "title": "Slide 1", "duration_ms": 5000,
+            "objects": [{
+                "id": "table1",
+                "kind": {
+                    "type": "table",
+                    "columns": [0.5, 0.5],
+                    "rows": [
+                        { "height": 0.34, "cells": [{ "text": "H" }, { "text": "H2" }] },
+                        { "height": 0.33, "cells": [
+                            { "text": "A", "fill": "#00FF00",
+                              "borders": { "left": { "color": "#FF0000", "width": 3 } },
+                              "margins": { "left": 20, "top": 15, "right": 20, "bottom": 15 } },
+                            { "text": "B" }
+                        ] },
+                        { "height": 0.33, "cells": [{ "text": "C" }, { "text": "D" }] }
+                    ],
+                    "header_row": true,
+                    "banded_rows": true,
+                    "style": { "preset": "medium2", "color": "#2F6FEB" }
+                },
+                "frame": { "x": 100, "y": 100, "w": 400, "h": 300 }
+            }]
+        }]}]
+    });
+    let course = Course::from_json(&json.to_string()).expect("valid styled table");
+    assert!(
+        course
+            .validate()
+            .iter()
+            .all(|i| i.severity != coursecraft_course::Severity::Error)
+    );
+    let slide = course.play_slide("slide1").expect("slide");
+    let (object, _) = slide.object("table1").expect("table");
+    let item = crate::compose_object_with_theme(object, "normal", Some(&course.theme))
+        .expect("composed table");
+    let Visual::Table(table) = item.visual else {
+        panic!("expected a table");
+    };
+    let header = &table.rows[0].cells[0];
+    assert_eq!(header.fill, Some(Color32::from_rgb(0x2F, 0x6F, 0xEB)));
+    assert!(
+        header
+            .text
+            .runs
+            .iter()
+            .all(|run| run.bold && run.color == Color32::WHITE)
+    );
+    assert!(
+        header.edges.iter().all(Option::is_some),
+        "the style's white grid"
+    );
+    let own = &table.rows[1].cells[0];
+    assert_eq!(
+        own.fill,
+        Some(Color32::from_rgb(0, 0xFF, 0)),
+        "own fill wins"
+    );
+    assert_eq!(
+        own.edges[3].as_ref().map(|e| e.color),
+        Some(Color32::from_rgb(0xFF, 0, 0))
+    );
+    assert_eq!(own.margins, [20.0, 15.0, 20.0, 15.0]);
+    let body = &table.rows[1].cells[1];
+    let band = &table.rows[2].cells[1];
+    assert!(body.fill.is_some() && band.fill.is_some() && body.fill != band.fill);
+    assert_eq!(body.margins, [coursecraft_course::TABLE_CELL_MARGIN; 4]);
+}
+
+#[test]
+fn a_video_held_by_a_timeline_pause_draws_without_a_play_icon() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "c",
+        "title": "Held video",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+            "id": "s1",
+            "title": "Video",
+            "duration_ms": 5000,
+            "objects": [{
+                "id": "vid1",
+                "kind": { "type": "video", "src": "sample.mp4", "autoplay": true },
+                "frame": { "x": 0.0, "y": 0.0, "w": 640.0, "h": 360.0 },
+                "timing": { "start_ms": 0 }
+            }],
+            "triggers": [
+                { "when": { "event": "timeline_reaches", "ms": 250 }, "action": { "action": "pause_timeline" } }
+            ]
+        }]}]
+    });
+    let course = Course::from_json(&json.to_string()).unwrap();
+    let mut player = coursecraft_logic::Player::new(&course).unwrap();
+    player.handle(&coursecraft_logic::Input::Start);
+    let video = |player: &coursecraft_logic::Player<'_>| {
+        compose(player)
+            .into_iter()
+            .find_map(|item| match item.visual {
+                Visual::Video { playing, held, .. } => Some((playing, held)),
+                _ => None,
+            })
+    };
+    assert_eq!(video(&player), Some((true, false)), "playing");
+    player.handle(&coursecraft_logic::Input::Tick { ms: 500 });
+    assert_eq!(
+        video(&player),
+        Some((false, true)),
+        "held by the pause, no icon"
+    );
 }

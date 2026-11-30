@@ -8,8 +8,8 @@ use serde::Serialize;
 
 use crate::{
     Action, Condition, Course, Event, Group, Layer, Object, ObjectKind, QuestionKind, QuizTracking,
-    SCHEMA_VERSION, Scoring, Slide, SlideTarget, SlidesViewedTracking, StateExtraKind, ValueKind,
-    ValueSource, VarOp,
+    SCHEMA_VERSION, Scoring, Slide, SlideTarget, SlidesViewedTracking, StateExtraKind,
+    TimelineTarget, ValueKind, ValueSource, VarOp,
 };
 
 /// Conditions nested deeper than this are rejected (and the player refuses them).
@@ -27,6 +27,10 @@ pub struct Issue {
     pub severity: Severity,
     pub path: String,
     pub message: String,
+    /// The family an unknown-font warning is about, so a host that knows the
+    /// installed fonts (and embeds them at publish) can drop the warning.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -140,6 +144,7 @@ impl<'a> Ctx<'a> {
             severity: Severity::Error,
             path,
             message: message.into(),
+            font: None,
         });
     }
 
@@ -153,6 +158,7 @@ impl<'a> Ctx<'a> {
             severity: Severity::Error,
             path,
             message: message.into(),
+            font: None,
         });
     }
 
@@ -165,6 +171,20 @@ impl<'a> Ctx<'a> {
             severity: Severity::Warning,
             path,
             message: message.into(),
+            font: None,
+        });
+    }
+
+    fn warn_font_at(&mut self, suffix: &str, family: &str, message: String) {
+        if self.skip_warnings || self.should_stop() {
+            return;
+        }
+        let path = self.materialize_path(Some(suffix));
+        self.issues.push(Issue {
+            severity: Severity::Warning,
+            path,
+            message,
+            font: Some(family.to_owned()),
         });
     }
 
@@ -177,6 +197,7 @@ impl<'a> Ctx<'a> {
             severity: Severity::Warning,
             path,
             message: message.into(),
+            font: None,
         });
     }
 }
@@ -585,11 +606,12 @@ fn check_course_fonts(course: &Course, cx: &mut Ctx<'_>) {
                 } else if family.chars().any(char::is_control) {
                     cx.err_at("family", "font family must not contain control characters");
                 }
-                let key = (family.to_ascii_lowercase(), face.style);
+                let key = (family.to_ascii_lowercase(), face.style, face.weight_value());
                 if !seen.insert(key) {
                     cx.err(format!(
-                        "duplicate font face for family {family:?} and style {:?}",
-                        face.style
+                        "duplicate font face for family {family:?}, style {:?} and weight {}",
+                        face.style,
+                        face.weight_value()
                     ));
                 }
                 let src = face.src.trim();
@@ -651,8 +673,9 @@ fn check_font_name(course: &Course, cx: &mut Ctx<'_>, name: &str, suffix: &str) 
     if name.is_empty() {
         cx.warn_at(suffix, "font name is empty; Inter is used instead");
     } else if !course.has_font_family(name) {
-        cx.warn_at(
+        cx.warn_font_at(
             suffix,
+            name,
             format!("font {name:?} is not Inter or a course font; Inter is used instead"),
         );
     }
@@ -1003,6 +1026,7 @@ fn check_single_slide_draw_total(
                 "draw counts from bank {:?} add up to {total}, more than the bank size {size}",
                 bank.id
             ),
+            font: None,
         })
     } else {
         None
@@ -1594,7 +1618,8 @@ fn slide_has_unsupported_script(slide: &Slide) -> bool {
             | ObjectKind::ScrollPanel { .. }
             | ObjectKind::Timer { .. }
             | ObjectKind::ProgressMeter { .. }
-            | ObjectKind::Path { .. } => false,
+            | ObjectKind::Path { .. }
+            | ObjectKind::Icon { .. } => false,
         }) || o.states.iter().any(|state| {
             state.text.as_deref().is_some_and(bad)
                 || state
@@ -1994,6 +2019,15 @@ fn check_paragraphs(cx: &mut Ctx<'_>, paragraphs: &[crate::Paragraph]) {
                         "line_spacing must be finite and within 0.8..=3",
                     );
                 }
+                if let Some(height) = paragraph.line_height
+                    && (!height.px().is_finite()
+                        || !(1.0..=crate::LineHeight::MAX).contains(&height.px()))
+                {
+                    cx.err_at(
+                        "line_height",
+                        "line_height must be finite and within 1..=400",
+                    );
+                }
                 for (name, value) in [
                     ("space_before", paragraph.space_before),
                     ("space_after", paragraph.space_after),
@@ -2130,6 +2164,81 @@ fn check_gradient_stops(cx: &mut Ctx<'_>, stops: &[crate::GradientStop]) {
             }
         }
     });
+}
+
+/// An icon's name, path data, colours and background (see course-model.md › Icons).
+fn check_icon(
+    cx: &mut Ctx<'_>,
+    name: &str,
+    path: &str,
+    fill: &crate::Color,
+    outline: Option<&crate::Outline>,
+    background: Option<&crate::IconBackground>,
+) {
+    if name.is_empty()
+        || name.len() > crate::ICON_MAX_NAME
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    {
+        cx.err_at(
+            "name",
+            format!(
+                "icon name must be 1..={} characters of a-z, 0-9 and _",
+                crate::ICON_MAX_NAME
+            ),
+        );
+    }
+    if path.trim().is_empty() || path.len() > crate::ICON_MAX_PATH {
+        cx.err_at(
+            "path",
+            format!(
+                "icon path must be non-empty and at most {} bytes",
+                crate::ICON_MAX_PATH
+            ),
+        );
+    } else if !path
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b" \t\r\n,.-+".contains(&b))
+    {
+        cx.err_at(
+            "path",
+            "icon path may only hold SVG path commands and numbers",
+        );
+    }
+    if !fill.is_valid() {
+        cx.err_at(
+            "fill",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
+        );
+    }
+    if let Some(outline) = outline {
+        cx.with_field("outline", |cx| check_outline(cx, outline));
+    }
+    if let Some(background) = background {
+        cx.with_field("background", |cx| {
+            if !background.fill.is_valid() {
+                cx.err_at(
+                    "fill",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", background.fill.0),
+                );
+            }
+            if !background.padding.is_finite()
+                || !(0.0..=crate::ICON_MAX_PADDING).contains(&background.padding)
+            {
+                cx.err_at(
+                    "padding",
+                    format!(
+                        "icon background padding must be finite and within 0..={}",
+                        crate::ICON_MAX_PADDING
+                    ),
+                );
+            }
+            if let Some(outline) = &background.outline {
+                cx.with_field("outline", |cx| check_outline(cx, outline));
+            }
+        });
+    }
 }
 
 fn check_outline(cx: &mut Ctx<'_>, outline: &crate::Outline) {
@@ -2391,12 +2500,50 @@ fn check_table_cell(
         );
     }
     check_font_name(course, cx, &cell.style.font, "style/font");
+    for (name, edge) in ["top", "right", "bottom", "left"]
+        .into_iter()
+        .zip(cell.borders.sides())
+    {
+        let Some(outline) = edge else {
+            continue;
+        };
+        cx.with_field("borders", |cx| {
+            cx.with_field(name, |cx| check_table_line(cx, outline));
+        });
+    }
+    if let Some(m) = &cell.margins
+        && ![m.left, m.top, m.right, m.bottom]
+            .iter()
+            .all(|v| v.is_finite() && (0.0..=MAX_CELL_MARGIN).contains(v))
+    {
+        cx.err_at(
+            "margins",
+            format!("cell margins must be finite and within 0..={MAX_CELL_MARGIN}"),
+        );
+    }
     if !cx.should_stop() {
         check_text_runs(course, cx, Some(&cell.text), &cell.runs);
     }
     if !cx.should_stop() {
         check_paragraphs(cx, &cell.paragraphs);
     }
+}
+
+/// Largest cell margin, in slide pixels.
+const MAX_CELL_MARGIN: f32 = 500.0;
+
+/// One table line: a valid colour and a width within `0..=50`.
+fn check_table_line(cx: &mut Ctx<'_>, outline: &crate::Outline) {
+    if !outline.color.is_valid() {
+        cx.err_at(
+            "color",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", outline.color.0),
+        );
+    }
+    if !outline.width.is_finite() || !(0.0..=50.0).contains(&outline.width) {
+        cx.err_at("width", "border width must be finite and within 0..=50");
+    }
+    check_dash_pattern(cx, outline.dash_pattern.as_deref());
 }
 
 fn check_table(
@@ -3111,6 +3258,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             if !cx.skip_warnings
                 && let Some(id) = text_style
                 && !course.text_styles.iter().any(|named| &named.id == id)
+                && !crate::is_builtin_text_style(id)
             {
                 cx.warn_at(
                     "kind/text_style",
@@ -3231,6 +3379,18 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
         ObjectKind::ScrollPanel { content_height, .. } => {
             check_scroll_panel_object(cx, *content_height, o.frame.h)
         }
+        ObjectKind::Icon {
+            name,
+            path,
+            fill,
+            outline,
+            background,
+            ..
+        } => {
+            cx.with_field("kind", |cx| {
+                check_icon(cx, name, path, fill, outline.as_ref(), background.as_ref());
+            });
+        }
         ObjectKind::Path { path } => {
             check_path(course, cx, path);
         }
@@ -3238,9 +3398,18 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             columns,
             rows,
             borders,
-            header_row: _,
+            style,
+            ..
         } => {
             check_table(course, cx, columns, rows, borders);
+            if let Some(style) = style
+                && !style.color.is_valid()
+            {
+                cx.err_at(
+                    "kind/style/color",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
+                );
+            }
         }
         ObjectKind::Button { fill_style, .. } => {
             if let Some(fill_style) = fill_style {
@@ -3870,10 +4039,12 @@ fn check_object_motion_paths(cx: &mut Ctx<'_>, o: &Object) {
                     && path.relative
                     && let Some(first) = path.points.first()
                     && (first.x != 0.0 || first.y != 0.0)
+                    // A path that ends at {0,0} brings the object in to where it sits.
+                    && path.points.last().is_none_or(|l| l.x != 0.0 || l.y != 0.0)
                     && first.x.is_finite()
                     && first.y.is_finite()
                 {
-                    cx.warn_at("points/0", "relative motion path start point should be {0,0}");
+                    cx.warn_at("points/0", "relative motion path should start or end at {0,0}");
                 }
             });
             if cx.should_stop() {
@@ -4053,7 +4224,7 @@ fn check_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, e: &Event) {
             if crate::is_timer_remaining_variable_on(slide, variable) {
                 // `Timer.<id>.Remaining` fires once per whole-second change.
             } else if crate::builtin_variable_kind(variable).is_some() {
-                cx.err("built-in variables do not fire variable_changes");
+                // Built-ins fire when their value changes (clocks once a second).
             } else if course.variable(variable).is_none() {
                 cx.err(format!("variable {variable:?} does not exist"));
             }
@@ -4095,6 +4266,22 @@ fn check_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, e: &Event) {
                 cx.warn("submit trigger on a slide without a question never fires");
             }
         }
+        Event::ChoiceSelected { choice } => match &slide.question {
+            None => {
+                if !cx.skip_warnings {
+                    cx.warn("choice_selected trigger on a slide without a question never fires");
+                }
+            }
+            Some(q) => {
+                if let Some(id) = choice
+                    && !q.choices.iter().any(|c| &c.id == id)
+                {
+                    cx.err(format!(
+                        "choice {id:?} is not a choice of this slide's question"
+                    ));
+                }
+            }
+        },
         Event::AnimationCompletes { object, path } => {
             if check_object_ref(cx, slide, object).is_some()
                 && let (Some(path_id), Some((obj, _))) = (path, slide.object(object))
@@ -4135,8 +4322,12 @@ fn check_action(
             Some(_) => {}
         },
         Action::JumpToSlide { .. }
-        | Action::PauseTimeline
-        | Action::ResumeTimeline
+        | Action::PauseTimeline {
+            timeline: None | Some(TimelineTarget::Slide),
+        }
+        | Action::ResumeTimeline {
+            timeline: None | Some(TimelineTarget::Slide),
+        }
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz
@@ -4153,6 +4344,12 @@ fn check_action(
             }
         }
         Action::ShowLayer { layer } => check_layer_ref(cx, slide, layer),
+        Action::PauseTimeline {
+            timeline: Some(TimelineTarget::Layer(l)),
+        }
+        | Action::ResumeTimeline {
+            timeline: Some(TimelineTarget::Layer(l)),
+        } => check_layer_ref(cx, slide, l),
         Action::HideLayer { layer: Some(l) } => check_layer_ref(cx, slide, l),
         Action::HideLayer { layer: None } => {
             if owner.is_none() {
@@ -4395,6 +4592,14 @@ fn check_logo(course: &Course, cx: &mut Ctx<'_>) {
         cx.err_at(
             "player/logo",
             format!("player logo {logo:?} must be a safe relative path to an image"),
+        );
+    }
+    if let Some(cover) = &course.player.cover
+        && !crate::is_image_src(cover)
+    {
+        cx.err_at(
+            "player/cover",
+            format!("course image {cover:?} must be a safe relative path to an image"),
         );
     }
 }
@@ -4940,7 +5145,12 @@ fn check_question(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
 }
 
 fn check_question_layers(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
-    for l in [&q.correct_layer, &q.incorrect_layer].into_iter().flatten() {
+    let by_choice = q.choices.iter().filter_map(|c| c.feedback_layer.as_ref());
+    for l in [&q.correct_layer, &q.incorrect_layer]
+        .into_iter()
+        .flatten()
+        .chain(by_choice)
+    {
         check_layer_ref(cx, slide, l);
         if cx.should_stop() {
             return;
@@ -4952,6 +5162,21 @@ fn check_question_layers(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
     {
         cx.warn(format!(
             "try_again_layer {l:?} is not on slide {:?}",
+            slide.id
+        ));
+    }
+    if let Some(end) = q.timing.end_ms
+        && end <= q.timing.start_ms
+    {
+        cx.err("question timing end_ms must be after start_ms");
+    }
+    check_animations(cx, q.entrance.as_ref(), None, &[], "a question");
+    if !cx.skip_warnings
+        && let Some(id) = &q.prompt_object
+        && !matches!(slide.object(id), Some((_, None)))
+    {
+        cx.warn(format!(
+            "prompt_object {id:?} is not a base-layer object on slide {:?}",
             slide.id
         ));
     }

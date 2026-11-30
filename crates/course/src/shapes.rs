@@ -1678,10 +1678,11 @@ pub fn adjust_spec(kind: ShapeKind) -> AdjustSpec {
         ShapeKind::RoundedRectangle
         | ShapeKind::SnipSingleCorner
         | ShapeKind::SnipSameSide
-        | ShapeKind::SnipDiagonal
         | ShapeKind::RoundSingleCorner
         | ShapeKind::RoundSameSide
         | ShapeKind::RoundDiagonal => spec(&[0.1], &[0.0], &[0.5]),
+        // Top-left/bottom-right cut, then top-right/bottom-left cut.
+        ShapeKind::SnipDiagonal => spec(&[0.1, 0.0], &[0.0, 0.0], &[0.5, 0.5]),
         ShapeKind::SnipRound => spec(&[0.1, 0.1], &[0.0, 0.0], &[0.5, 0.5]),
         ShapeKind::CalloutRectangle | ShapeKind::CalloutRounded | ShapeKind::CalloutOval => {
             spec(&[0.14, 1.0], &[-2.0, -2.0], &[3.0, 3.0])

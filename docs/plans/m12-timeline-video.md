@@ -1,5 +1,7 @@
 # Video on the timeline
 
+> **Superseded (2026-11-29):** `coursecraft-video-native` and its OS decoders and encoders were replaced by `coursecraft-video`, which decodes and encodes in pure Rust through craft-libs on every platform (Linux included). See `docs/architecture.md`. The rest of this plan is kept as history.
+
 Goal: an author sees real video in the editor. Dragging the timeline playhead shows that frame on the canvas, and Play on the timeline plays the video with sound, so placing cue points (M12 step 5) doesn't need a trip to Preview. The desktop preview and desktop player use the same decoder, so video stops being a poster there. This brings forward the "video in the desktop editor and preview" item of M14.
 
 Decision (the user, 2026-11-09): use the decoders built into the operating system, AVFoundation on macOS and Media Foundation on Windows, instead of bundling one. That gives hardware speed and every format the OS plays. It needs FFI, so `coursecraft-video-native` is the one crate exempt from `unsafe_code = "forbid"`. Its public API is safe, each `unsafe` block has a SAFETY comment, and it's the only place OS video calls live.

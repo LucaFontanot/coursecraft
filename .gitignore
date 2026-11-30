@@ -10,3 +10,6 @@ examples/healthy-habits/flow/*.mp4
 
 # Editor autosave files written next to a course
 *.autosave.ccraft
+
+# Storyline project samples for format analysis (never committed, see docs/formats/story/README.md)
+*.story

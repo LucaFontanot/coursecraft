@@ -20,6 +20,7 @@ coursecraft-render = { path = "crates/render" }
 coursecraft-ai = { path = "crates/ai" }
 coursecraft-format = { path = "crates/format" }
 coursecraft-pptx = { path = "crates/pptx" }
+coursecraft-story = { path = "crates/story" }
 coursecraft-control = { path = "crates/control" }
 coursecraft-lms = { path = "crates/lms" }
 coursecraft-lti = { path = "crates/lti" }
@@ -30,10 +31,11 @@ coursecraft-cli = { path = "apps/coursecraft-cli" }
 coursecraft-mcp = { path = "apps/coursecraft-mcp" }
 coursecraft-media = { path = "crates/media" }
 coursecraft-playback = { path = "crates/playback" }
-coursecraft-video-native = { path = "crates/video-native" }
+coursecraft-video = { path = "crates/video" }
 coursecraft-xapi = { path = "crates/xapi" }
 coursecraft-spell = { path = "crates/spell" }
 coursecraft-strict-lms = { path = "crates/strict-lms" }
+coursecraft-icons = { path = "crates/icons" }
 
 # external
 serde = { version = "1", features = ["derive"] }
@@ -48,6 +50,17 @@ craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f30
 craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
 # Windows metafiles (EMF, WMF, EMF+): clip-art pictures, converted to SVG.
 craft-metafile = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
+# Craft suite file-format crates: OPC packages, bounded XML and DrawingML colours (.story import).
+# Pure-Rust containers and codecs for video: MP4/MOV and Matroska/WebM demux and the MP4 muxer,
+# the H.264, HEVC, VP9 and AV1 decoders, the H.264 encoder, and the audio decoders and AAC encoder.
+# Same commit as the other craft-libs crates.
+craft-media = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0", default-features = false, features = ["isobmff", "matroska"] }
+craft-video = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0", default-features = false, features = ["h264", "hevc-decode", "vp9-decode", "av1-decode", "threads"] }
+craft-audio = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0", default-features = false, features = ["decode", "aac-encode"] }
+craft-opc = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
+craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
+craft-drawingml = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0" }
+sha2 = "0.10"
 # The Craft suite's update check, prompt and self-update, as DeckCraft uses it.
 craft-update = { git = "https://github.com/storytold/craft-libs", rev = "63196e66f3033a6623eb629af95a104d26986725", version = "=0.1.0", features = ["egui"] }
 egui = "0.37"
@@ -69,7 +82,8 @@ velato = { version = "0.12", default-features = false }
 kurbo = "0.13"
 peniko = "0.6"
 # Raster images embedded in SVGs (data URLs only; sizes checked in coursecraft-media).
-resvg = { version = "0.49", default-features = false, features = ["raster-images"] }
+roxmltree = "0.21"
+resvg = { version = "0.49", default-features = false, features = ["raster-images", "text"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 semver = "1"
 
@@ -103,6 +117,11 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 2
 debug = false
+
+# Video frames are converted and scaled pixel by pixel in coursecraft-video: unoptimised,
+# a debug build plays 1080p video at a few frames per second.
+[profile.dev.package.coursecraft-video]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

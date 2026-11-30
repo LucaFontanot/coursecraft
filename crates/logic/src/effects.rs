@@ -89,6 +89,7 @@ impls! {
     "dissolve" => dissolve,
     "blinds" => blinds,
     "peek" => peek,
+    "float_peek" => float_peek,
     "expand" => expand,
     "rise" => rise,
     "spin" => spin,
@@ -620,6 +621,31 @@ fn peek(effect: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
     }
 }
 
+/// Float & peek: the object travels `distance` px from `from` over the whole animation and is
+/// revealed from its leading edge, as Peek in is, over the first half of the eased progress.
+fn float_peek(effect: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
+    let (vx, vy) = from(effect).vector();
+    let distance = f32::from(effect.distance().unwrap_or(100));
+    let away = 1.0 - ctx.travel();
+    let r = (ctx.shown() * 2.0).min(1.0);
+    let clip = match from(effect) {
+        Direction::Left => (1.0 - r, 0.0, 1.0, 1.0),
+        Direction::Right => (0.0, 0.0, r, 1.0),
+        Direction::Top => (0.0, 1.0 - r, 1.0, 1.0),
+        _ => (0.0, 0.0, 1.0, r),
+    };
+    ObjectSample {
+        offset: (vx * distance * away, vy * distance * away),
+        clip: (r < 1.0).then_some(ClipFrac {
+            min_x: clip.0,
+            min_y: clip.1,
+            max_x: clip.2,
+            max_y: clip.3,
+        }),
+        ..ObjectSample::IDENTITY
+    }
+}
+
 fn expand(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
     let s = ctx.shown();
     ObjectSample {
@@ -641,23 +667,28 @@ fn rise(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
     }
 }
 
-fn spin(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
+/// Spin and Spin & grow turn `turn` degrees clockwise as they show.
+fn spin(effect: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
     let s = ctx.shown();
     ObjectSample {
-        rotation_deg: -360.0 * (1.0 - s),
+        rotation_deg: -turn(effect) * (1.0 - s),
         opacity: s,
         ..ObjectSample::IDENTITY
     }
 }
 
-fn spin_grow(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
+fn spin_grow(effect: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
     let s = ctx.shown();
     ObjectSample {
-        rotation_deg: -360.0 * (1.0 - s),
+        rotation_deg: -turn(effect) * (1.0 - s),
         scale: ObjectSample::uniform(s),
         opacity: s,
         ..ObjectSample::IDENTITY
     }
+}
+
+fn turn(effect: &AnimEffect) -> f32 {
+    f32::from(effect.turn().unwrap_or(360))
 }
 
 fn grow_turn(_: &AnimEffect, ctx: &EffectCtx) -> ObjectSample {
@@ -1118,6 +1149,28 @@ mod tests {
                     })
                     .collect();
             }
+            if let Some((_, allowed)) = def.distance() {
+                variants = variants
+                    .iter()
+                    .flat_map(|v| {
+                        allowed.iter().map(|&x| AnimEffect {
+                            distance: Some(x),
+                            ..v.clone()
+                        })
+                    })
+                    .collect();
+            }
+            if let Some((_, allowed)) = def.turn() {
+                variants = variants
+                    .iter()
+                    .flat_map(|v| {
+                        allowed.iter().map(|&x| AnimEffect {
+                            turn: Some(x),
+                            ..v.clone()
+                        })
+                    })
+                    .collect();
+            }
             out.extend(variants);
         }
         out
@@ -1409,6 +1462,73 @@ mod tests {
             TransitionEffect::Push {
                 from: Direction::Left
             }
+        );
+    }
+
+    #[test]
+    fn spin_and_spin_grow_turn_their_turn_clockwise() {
+        for id in ["spin", "spin_grow"] {
+            let half = AnimEffect {
+                turn: Some(180),
+                ..AnimEffect::new(id)
+            };
+            let start = sample_effect(&half, &ctx_at(0.0));
+            assert!((start.rotation_deg + 180.0).abs() < 1e-3, "{id}: {start:?}");
+            let mid = sample_effect(&half, &ctx_at(0.5));
+            assert!((mid.rotation_deg + 90.0).abs() < 1e-3, "{id}: {mid:?}");
+            assert_eq!(sample_effect(&half, &ctx_at(1.0)), ObjectSample::IDENTITY);
+            let unset = AnimEffect {
+                turn: None,
+                ..AnimEffect::new(id)
+            };
+            let start = sample_effect(&unset, &ctx_at(0.0));
+            assert!(
+                (start.rotation_deg + 360.0).abs() < 1e-3,
+                "one turn by default"
+            );
+            let wild = AnimEffect {
+                turn: Some(60_000),
+                ..AnimEffect::new(id)
+            };
+            let start = sample_effect(&wild, &ctx_at(0.0));
+            assert!(
+                (start.rotation_deg + 360.0).abs() < 1e-3,
+                "out of range plays the default"
+            );
+        }
+    }
+
+    #[test]
+    fn float_peek_travels_its_distance_and_reveals_in_the_first_half() {
+        let e = AnimEffect {
+            distance: Some(84),
+            ..AnimEffect::with_from("float_peek", Direction::Top)
+        };
+        let start = sample_effect(&e, &ctx_at(0.0));
+        assert!((start.offset.1 + 84.0).abs() < 1e-3, "{start:?}");
+        let clip = start.clip.expect("hidden at the start");
+        assert!(
+            (clip.min_y - 1.0).abs() < 1e-3,
+            "leading (bottom) edge first"
+        );
+        let quarter = sample_effect(&e, &ctx_at(0.25));
+        let clip = quarter.clip.expect("half revealed");
+        assert!((clip.min_y - 0.5).abs() < 1e-3, "{quarter:?}");
+        let half = sample_effect(&e, &ctx_at(0.5));
+        assert_eq!(half.clip, None, "fully revealed at half way");
+        assert!(
+            (half.offset.1 + 42.0).abs() < 1e-3,
+            "still travelling: {half:?}"
+        );
+        assert_eq!(sample_effect(&e, &ctx_at(1.0)), ObjectSample::IDENTITY);
+        let far = AnimEffect {
+            distance: Some(9_000),
+            ..e.clone()
+        };
+        let s = sample_effect(&far, &ctx_at(0.0));
+        assert!(
+            (s.offset.1 + 100.0).abs() < 1e-3,
+            "out of range plays the default"
         );
     }
 }

@@ -26,6 +26,7 @@ fn text_ctx() -> egui::Context {
 
 fn plain_run(text: &str, size: f32) -> ResolvedTextRun {
     ResolvedTextRun {
+        weight: None,
         highlight: None,
         shadow: false,
         text: text.to_owned(),

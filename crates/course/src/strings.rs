@@ -422,6 +422,7 @@ fn walk_object<S: StringSink>(
         }
         ObjectKind::Shape { text: None, .. }
         | ObjectKind::Path { .. }
+        | ObjectKind::Icon { .. }
         | ObjectKind::Audio { .. }
         | ObjectKind::Video { .. }
         | ObjectKind::Slider { .. }
@@ -1400,6 +1401,7 @@ mod tests {
         let mut text = "H2O".to_owned();
         let mut runs = vec![
             TextRun {
+                weight: None,
                 text: "H".to_owned(),
                 bold: None,
                 italic: None,
@@ -1415,6 +1417,7 @@ mod tests {
                 font: None,
             },
             TextRun {
+                weight: None,
                 text: "2".to_owned(),
                 bold: None,
                 italic: None,
@@ -1430,6 +1433,7 @@ mod tests {
                 font: Some("Georgia".to_owned()),
             },
             TextRun {
+                weight: None,
                 text: "O".to_owned(),
                 bold: None,
                 italic: None,

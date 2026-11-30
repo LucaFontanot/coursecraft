@@ -19,6 +19,9 @@ const MAX_ENTRIES: usize = 10_000;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SystemFontFace {
     pub style: FontFileStyle,
+    /// Weight `100..=900`.
+    pub weight: u16,
+    pub italic: bool,
     pub path: PathBuf,
     pub face_index: u32,
     pub embedding_restricted: bool,
@@ -41,6 +44,9 @@ pub struct SystemFontIndex {
     families: Vec<SystemFontFamily>,
     /// Lower-cased family name / alias -> index into `families`.
     lookup: HashMap<String, usize>,
+    /// Lower-cased legacy name of one face (`montserrat extrabold`) -> that
+    /// face's weight. The name also resolves to its family through `lookup`.
+    face_weights: HashMap<String, u16>,
     /// Cached file bytes keyed by path, loaded on first use.
     bytes_cache: Mutex<HashMap<PathBuf, Arc<[u8]>>>,
 }
@@ -149,6 +155,7 @@ impl SystemFontIndex {
 
         let mut families: Vec<SystemFontFamily> = Vec::new();
         let mut lookup: HashMap<String, usize> = HashMap::new();
+        let mut face_weights: HashMap<String, u16> = HashMap::new();
 
         for path in files {
             let Ok(bytes) = std::fs::read(&path) else {
@@ -160,6 +167,8 @@ impl SystemFontIndex {
             for (face_index, info, aliases) in faces {
                 let face = SystemFontFace {
                     style: info.style,
+                    weight: info.weight,
+                    italic: info.italic,
                     path: path.clone(),
                     face_index,
                     embedding_restricted: info.embedding_restricted,
@@ -167,7 +176,11 @@ impl SystemFontIndex {
                 let key = info.family.to_lowercase();
                 let idx = if let Some(&existing_idx) = lookup.get(&key) {
                     let family = &mut families[existing_idx];
-                    if !family.faces.iter().any(|f| f.style == info.style) {
+                    if !family
+                        .faces
+                        .iter()
+                        .any(|f| f.weight == info.weight && f.italic == info.italic)
+                    {
                         family.faces.push(face);
                     }
                     family.embedding_restricted |= info.embedding_restricted;
@@ -191,6 +204,11 @@ impl SystemFontIndex {
                 for alias in aliases {
                     lookup.entry(alias.to_lowercase()).or_insert(idx);
                 }
+                if let Some(name) = &info.face_family {
+                    face_weights
+                        .entry(name.to_lowercase())
+                        .or_insert(info.weight);
+                }
             }
         }
 
@@ -207,6 +225,7 @@ impl SystemFontIndex {
         Self {
             families,
             lookup,
+            face_weights,
             bytes_cache: Mutex::new(HashMap::new()),
         }
     }
@@ -249,22 +268,69 @@ impl SystemFontIndex {
         self.find_family(family).is_some()
     }
 
-    /// Resolve a family and style to a face, falling back to `Regular` if the
-    /// exact style is not installed.
+    /// Resolve a family and style to a face: the regular or bold weight closest
+    /// to the style's, upright or italic as asked when the family has it.
     #[must_use]
     pub fn resolve_face(
         &self,
         family: &str,
         style: FontFileStyle,
     ) -> Option<(&SystemFontFamily, &SystemFontFace)> {
+        let bold = matches!(style, FontFileStyle::Bold | FontFileStyle::BoldItalic);
+        let italic = matches!(style, FontFileStyle::Italic | FontFileStyle::BoldItalic);
+        self.resolve_weighted(family, if bold { 700 } else { 400 }, italic)
+    }
+
+    /// Resolve a family to the face closest to `weight` (`100..=900`), upright
+    /// or italic as asked when the family has it. A name that is one face's
+    /// legacy family (`Montserrat ExtraBold`) asks for that face's weight when
+    /// `weight` is the regular 400, and at least it when `weight` is the bold 700.
+    #[must_use]
+    pub fn resolve_weighted(
+        &self,
+        family: &str,
+        weight: u16,
+        italic: bool,
+    ) -> Option<(&SystemFontFamily, &SystemFontFace)> {
         let fam = self.find_family(family)?;
-        let face = fam
+        let target = match self.face_weights.get(&family.trim().to_lowercase()) {
+            Some(named) if weight == 400 => *named,
+            Some(named) if weight == 700 => (*named).max(700),
+            _ => weight,
+        };
+        let same_slant: Vec<&SystemFontFace> =
+            fam.faces.iter().filter(|f| f.italic == italic).collect();
+        let pool: Vec<&SystemFontFace> = if same_slant.is_empty() {
+            fam.faces.iter().collect()
+        } else {
+            same_slant
+        };
+        let face = pool.into_iter().min_by_key(|f| {
+            let wrong_side = if target <= 500 {
+                f.weight > target
+            } else {
+                f.weight < target
+            };
+            (f.weight.abs_diff(target), wrong_side)
+        })?;
+        Some((fam, face))
+    }
+
+    /// The weights installed for `family`, upright or italic, lightest first.
+    #[must_use]
+    pub fn weights(&self, family: &str, italic: bool) -> Vec<u16> {
+        let Some(fam) = self.find_family(family) else {
+            return Vec::new();
+        };
+        let mut out: Vec<u16> = fam
             .faces
             .iter()
-            .find(|f| f.style == style)
-            .or_else(|| fam.faces.iter().find(|f| f.style == FontFileStyle::Regular))
-            .or_else(|| fam.faces.first())?;
-        Some((fam, face))
+            .filter(|f| f.italic == italic)
+            .map(|f| f.weight)
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out
     }
 
     /// Load and cache the bytes for `face`. Returns `None` if the file was

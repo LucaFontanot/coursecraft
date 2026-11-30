@@ -16,7 +16,7 @@ Source of truth: `crates/course/src/model.rs`. Example: `examples/hello-course/c
 Course
 ├─ schema_version (1), id, title, slide_size {w,h}=1280×720
 ├─ theme?           {accent="#2F6FEB", background="#FFFFFF", text="#1F1F1F", font="Inter",
-│                    player {bar="#1B1B1B", bar_text="#FFFFFF"}}
+│                    player {bar="#1B1B1B", bar_text="#FFFFFF", mode=dark}}
 ├─ variables[]      {name, value: bool|number|text}
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
 │                    like Course.Progress and Slide.ElapsedMs are computed by logic)
@@ -27,6 +27,9 @@ Course
 │                    show_transcript=false (notes shown as a transcript tab),
 │                    show_title, show_volume, show_captions (default true),
 │                    logo? (project-relative image src, shown in the strip, max 28 pt high),
+│                    cover? (project-relative image src, the course image behind the web
+│                            player's Play button; omitted when unset),
+│                    layout=classic (classic|sidebar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
 │                    next_requires={"kind":"nothing"} (nothing|timeline_ends|variable{name}),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free)}
@@ -39,7 +42,7 @@ Course
 ├─ fonts[]?         {family, style: regular|bold|italic|bold_italic, src} (omitted when empty)
 ├─ background_audio? {src, volume=0.5, loop=true} (omitted when unset)
 ├─ start_slide?     slide id (default: first slide)
-├─ editor?          {last_publish?: {standard, lms_status?="auto"}} (omitted when default)
+├─ editor?          {last_publish?: {standard, lms_status?="auto", image_quality?}} (omitted when default)
 ├─ scenes[] {id, title}
    └─ slides[] {id, title, duration_ms=5000, background?, transition?, notes?, master?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
@@ -52,9 +55,9 @@ Course
       │   ├─ groups[]?
       │   └─ triggers[]
       ├─ triggers[]     base-layer triggers
-      └─ question?  {kind, prompt, choices[{id,text,correct,points=0}], points=10,
+      └─ question?  {kind, prompt, choices[{id,text,correct,points=0,feedback_layer?}], points=10,
                      scoring=all_or_nothing (all_or_nothing|per_answer|partial),
-                     attempts=1 (0 = unlimited), shuffle, correct_layer?, incorrect_layer?,
+                     attempts=1 (0 = unlimited), shuffle, practice=false, correct_layer?, incorrect_layer?,
                      accepted[]?, case_sensitive?, pairs[{id,left,right}]?}
 ├─ masters[]?    Slide (omitted when empty)
 ├─ templates[]?  Slide (omitted when empty)
@@ -85,9 +88,10 @@ Course
 | `progress_meter` | `variable`, `min`, `max`, `style?` (`bar` default, `ring`), `show_value?` (default false) |
 | `button` | `label`, `fill`, `fill_style?` |
 | `path` | `points [{x,y}]`, `style?`, `closed?`, `fill?`, `outline {color, width, dash?}`, `start_end?`, `end_end?`, `connector?` |
-| `table` | `columns [number]`, `rows [{height, cells [{text, style?, runs?, paragraphs?, fill?, row_span?, col_span?, valign?}]}]`, `borders?`, `header_row?` |
+| `icon` | `name`, `style?` (`filled` default, `outlined`, `round`, `sharp`), `path`, `even_odd?`, `fill?` (default `#1F1F1F`), `outline? {color, width, dash?}`, `background? {shape?, fill, outline?, padding?}` (see [Icons](#icons)) |
+| `table` | `columns [number]`, `rows [{height, cells [{text, style?, runs?, paragraphs?, fill?, row_span?, col_span?, valign?, borders?, margins?}]}]`, `borders?`, `header_row?`, `banded_rows?`, `style?` |
 
-Colours are `#RRGGBB` or `#RRGGBBAA`. `style.font`, a run's `font` and `theme.font` name `Inter` (the legacy `Open Sans` also means Inter) or any family in `course.fonts`; an unknown name falls back to Inter and validation reports a warning. `style.italic`, `style.underline` and `style.strikethrough` default to false and are omitted when false. `style.baseline` is `normal` (default, omitted), `superscript` or `subscript`; those draw at 65% size, raised or lowered. `style.letter_spacing` is extra space after each letter in points, default 0 (omitted), repaired to 0 when not finite and clamped to -5..=50. A run may override each of the three; omitted overrides inherit the style. A run may also set `highlight` (a colour drawn as a filled box behind its letters, one box per line) and `shadow` (`true` draws the letters again behind them, moved by 1.5% of the font size and at least 1 px, in black at 45% of the run's opacity). Both are omitted when unset; there is no style-level default, so `shadow: false` and no highlight collapse back to the plain run. An invalid `highlight` colour is a validation error. `style.align` defaults to `left` (`left`, `center`, `right`) and `style.valign` defaults to `top` (`top`, `middle`, `bottom`), omitted when default. Media `src` (such as `Image.src`) is a relative path under the project's `media/` folder, and the editor stores imported files there.
+Colours are `#RRGGBB` or `#RRGGBBAA`. `style.font`, a run's `font` and `theme.font` name `Inter` (the legacy `Open Sans` also means Inter) or any family in `course.fonts`; an unknown name falls back to Inter and validation reports a warning. Bold or heavier text in an installed core family (Arial and Helvetica, Times New Roman, Courier New; not one of `course.fonts`) that has only lighter faces on the machine draws with an installed metric-compatible family's bold (Liberation Sans or Arimo, Liberation Serif or Tinos, Liberation Mono or Cousine); any other family with one face draws its bold text with that face. `style.weight` is the font weight, `100..=900` in steps of 100 (`300` Light, `400` Regular, `700` Bold, `900` Black); other numbers are rounded to the nearest step when read, and it is omitted when unset. Unset, text draws at `700` when `style.bold`, else `400`. A run's `weight` overrides the style's; a run that sets `bold` without a `weight` keeps the style's weight only when it agrees (a Light style made bold draws Bold). `text.style_range {weight}` also sets `bold` (true from 600) unless `bold` is given, and Bold in the editor clears a chosen weight. `style.italic`, `style.underline` and `style.strikethrough` default to false and are omitted when false. Italic text in a family with no italic face draws the upright face slanted. `style.baseline` is `normal` (default, omitted), `superscript` or `subscript`; those draw at 65% size, raised or lowered. `style.letter_spacing` is extra space after each letter in points, default 0 (omitted), repaired to 0 when not finite and clamped to -5..=50. A run may override each of the three; omitted overrides inherit the style. A run may also set `highlight` (a colour drawn as a filled box behind its letters, one box per line) and `shadow` (`true` draws the letters again behind them, moved by 1.5% of the font size and at least 1 px, in black at 45% of the run's opacity). Both are omitted when unset; there is no style-level default, so `shadow: false` and no highlight collapse back to the plain run. An invalid `highlight` colour is a validation error. `style.align` defaults to `left` (`left`, `center`, `right`) and `style.valign` defaults to `top` (`top`, `middle`, `bottom`), omitted when default. Text taller than its box (after insets) spills past the bottom when `top`, evenly above and below when `middle`, and past the bottom when `bottom`. Media `src` (such as `Image.src`) is a relative path under the project's `media/` folder, and the editor stores imported files there.
 
 `point_text` on `text` objects (and state-extra `text` items) is an optional boolean (default `false`, omitted when `false`). A point-text box uses `style.wrap: false` and `autofit: none`, auto-fits its frame width and height to its content on text or style edits, and converts to fixed-width area text (`point_text: false`) when wrap is turned on or its width is resized.
 
@@ -133,6 +137,18 @@ A `lottie` object plays a `.json` or `.lottie` file under `media/` through the s
 - Hostile-input limits: the file is at most 10 MiB, JSON depth and element count are bounded before parsing, the composition is at most 4096×4096, at most 240 fps and 100,000 frames, and at most 5,000 layers. A file that fails shows a placeholder with the reason; it never crashes.
 - Parsed compositions are cached per `src`. A file is refused with a message when precompositions and repeaters would draw more than 500,000 shapes in one frame (repeaters in one group multiply, so four 256-copy repeaters are refused). Rendering stops with a warning when one frame would exceed 120,000 triangles. Fills use the shape code's even-odd triangulator (non-zero is emulated by dropping same-winding nested contours); Lottie masks clip to the mask path's bounding box.
 - The editor's Insert ▸ Media menu accepts `.json` and `.lottie`, sizes the new object from the composition and shows Loop, Autoplay and Speed in the inspector. `object.set_lottie` takes `{slide, object|objects, loop?, autoplay?, speed?}` and is one undo step.
+
+### Icons
+
+An `icon` object is a vector glyph from CourseCraft's bundled icon library: Google's Material Design icons (Apache License 2.0, `crates/icons`, about 2,170 icons in 18 categories, each in up to four styles: `filled`, `outlined`, `round` and `sharp`). The object stores its own SVG path data, so the player, exports and every older or newer editor draw it without the library.
+
+- `name` is the library name (`arrow_forward`): 1..=64 characters of `a-z`, `0-9` and `_`. It is what `icon.set` uses to change the style or swap the glyph; drawing never reads it.
+- `path` is SVG path data in a 24×24 box (commands `M L H V C S Q T A Z`, upper and lower case, and numbers), at most 64 KiB. Validation rejects any other character. Path data that fails to parse draws only the background and never crashes.
+- `even_odd` fills with the even-odd rule; otherwise non-zero. Omitted when false.
+- `fill` is the glyph colour (`#1F1F1F` when omitted on load). `outline` strokes the glyph's edges in slide pixels, like a shape outline (`0..=50`).
+- `background` draws a shape behind the glyph: `shape` is `circle` (default; a circle of the frame's shorter side, centred), `square` (the frame) or `rounded` (the frame with corners of 20% of the shorter side). `fill` is required, `outline` is optional, and `padding` (default 0.2, `0..=0.4`) insets the glyph by that fraction of the shorter side.
+- The 24×24 box is fitted into the frame (inset by the background padding) preserving its aspect ratio and centred. Rotation, flips, opacity, shadow, glow, states, animations and triggers apply as to any visual object. An icon may be an interactive group member.
+- Commands: `icon.insert {slide, layer?, name, style?, fill?, frame?, id?}` looks the icon up in the library and adds it (96×96 at the slide centre when `frame` is omitted), selecting the requested style or, when the icon lacks it, the first style it has; `icon.set {slide, object|objects, name?, style?, fill?, outline?: Outline|null, background?: IconBackground|null}` changes glyph, style and colours in one undo step (a name or style the library lacks is an error); `icon.search {query?, category?, limit?}` lists matching library icons and their styles without changing the course. Size, rotation, flips and opacity use `object.set_frame`, `object.set_rotation`, `object.flip` and `object.set_opacity`.
 
 ### Interactive video cues
 
@@ -263,7 +279,7 @@ An object may set `rotation` (clockwise degrees), `flip_h` and `flip_v` (mirror 
 - `rotation` is normalised into `0..360` when loaded and when a command stores it. A non-finite value in a loaded file is repaired to 0. A value of 0 is omitted.
 - `flip_h` and `flip_v` default to false and are omitted when false.
 - Rotation and flips are presentational: they are drawn identically on the canvas, in preview, in the player and in the offscreen renderer. Audio objects ignore them because they have no visible body in the player.
-- The item is painted as usual, then its meshes are rotated and mirrored about the frame centre. Glyphs are not mirrored horizontally by `flip_h`, as in PowerPoint: the box, its outline and its picture or fill mirror, while the text, its shadow and its glow stay readable and turn with the box. A mirrored object (one flip) turns counter-clockwise on screen for a positive `rotation`, because the flip comes after the rotation; links on text follow the same transform. Animations and motion paths apply to the already-rotated item.
+- The item is painted as usual, then its meshes are rotated and mirrored about the frame centre. Glyphs are never mirrored by `flip_h` or `flip_v`: the box, its outline and its picture or fill mirror, while the text, its shadow and its glow stay upright and readable and turn with the box. A mirrored object (one flip) turns counter-clockwise on screen for a positive `rotation`, because the flip comes after the rotation; with both flips the text keeps `rotation`. Links on text follow the same transform. Animations and motion paths apply to the already-rotated item.
 - Hit testing, hover, the focus ring and drag-and-drop targets use the exact rotated frame. Marquee selection, smart guides and snapping use the rotated bounding box.
 - `object.set_rotation` takes `{slide, object|objects, degrees}`; `object.flip` takes `{slide, object|objects, axis}` where `axis` is `horizontal` or `vertical` and flips. Both are undoable and act on every object in `objects`.
 - PowerPoint import keeps `a:xfrm@rot` (60000ths of a degree), `flipH` and `flipV` on shapes, pictures and connectors. A group's rotation adds to its children's and rotates their centres about the group centre; a group's flips also compose into the children.
@@ -303,14 +319,16 @@ An author can add TrueType or OpenType files with File ▸ Add font…, or throu
 ```
 
 - `style` is `regular`, `bold`, `italic` or `bold_italic`. A family may register any subset of faces.
+- `weight` (`100..=900`, optional) is the face's weight read from the file (OS/2 `usWeightClass`); omitted when it is the style's own (`700` for the bold styles, else `400`). A family may register several faces of one style at different weights (Light, Regular, Medium…); `(family, style, weight)` is unique.
 - At most 40 faces per course. A family name is trimmed, stripped of control characters, and 1–64 characters. `(family, style)` is unique, compared case-insensitively.
 - `src` is a safe relative media path under `fonts/` ending in `.ttf`, `.otf`, `.ttc` or `.otc`. The file must parse as TrueType/OpenType and be at most 15 MiB. The editor validates the bytes before copying them and the `course.add_font` command enforces the model rules.
-- `TextStyle.font`, `TextRun.font` and `Theme.font` may name `Inter`, a registered course family, or (on desktop) an installed system font. A run's `font` overrides its style. Rendering resolves a family in order:
-  1. course-embedded face (exact `(family, bold, italic)`, then `regular`),
-  2. installed system face on desktop (exact `(family, bold, italic)`, then `regular`; absent in the web player),
-  3. `Inter` (exact bold/italic, then regular).
+- `TextStyle.font`, `TextRun.font` and `Theme.font` may name `Inter`, a registered course family, or (on desktop) an installed system font. A run's `font` overrides its style. Rendering resolves a family at the text's weight in order:
+  1. course-embedded face: the registered face of that family closest to the weight (CSS order: up to 500, lighter faces first; above, heavier first), upright or italic as asked when the family has it,
+  2. installed system face on desktop, chosen the same way (absent in the web player); a name that is one face's legacy family (`Montserrat ExtraBold`) asks for that face's weight when the text is Regular, and at least Bold when it is bold,
+  3. when the name ends in a weight word (`ExtraBold`, `SemiBold`, `Bold`, `Black`, `Light`, `Medium`…, after a space or hyphen) and steps 1–2 found nothing, the base family through steps 1–2 once, at the word's weight (`Montserrat ExtraBold` → `Montserrat` 800; bold text at least 700), then Inter at that weight,
+  4. `Inter`: Regular, Medium, Semibold or Bold upright, Regular or Bold italic, whichever is closest.
   An unknown or missing family renders in `Inter`.
-- Fonts are media: they are kept by `.ccraft` save/load, checked for missing files, and shipped by every publish standard. At publish on desktop, installed system font faces used by the course's text (whose OS/2 `fsType` permits embedding) are auto-embedded into the published package; restricted or missing fonts are warned (`Learners without <font> will see Inter.`) along with `Font licences are your responsibility.`. The player loads embedded fonts from `media/`.
+- Fonts are media: they are kept by `.ccraft` save/load, checked for missing files, and shipped by every publish standard. At publish on desktop, installed system font faces used by the course's text (whose OS/2 `fsType` permits embedding) are auto-embedded into the published package; restricted or missing fonts are warned (`Learners without <font> will see Inter.`) along with `Font licences are your responsibility.`. The player loads embedded fonts from `media/`. Validation warns about a font name that is neither Inter nor a course family, and the issue names the family (`font`, omitted on other issues); the desktop editor leaves out the warnings for installed families that permit embedding, since publishing embeds them, and keeps them for restricted or missing ones.
 - `course.add_font` takes `{src, family, style}` and is undoable. `course.remove_font` takes `{family, style?}` or `{src}` and is undoable. Removing a font used by text is confirmed by the editor first; that text then falls back to Inter.
 - PowerPoint import extracts `p:embeddedFontLst` (including ECMA-376 `.fntdata` obfuscated parts) into `course.fonts`, keeps each run's `a:latin@typeface` in `TextRun.font`, and reports fonts used by the deck or its theme (`a:majorFont`/`a:minorFont`) that are neither embedded nor installed: `"Add these fonts to keep the look: … (shown as Inter)."`
 
@@ -330,7 +348,7 @@ Geometry is computed for the object's frame. Details such as corner radii and ar
 
 Hit testing stays the object's frame (rotated and flipped when the object is), not the visible contour, so a click in a hole or beside a concave edge still selects the shape. PowerPoint import maps `prstGeom/@prst` names through each catalog row's `ooxml` list; unknown preset geometry keeps the old custom-geometry fallback. Rotation and flips import as described above.
 
-`adjust` carries the kind's adjustment values, in the order its handles appear. Values are unitless and clamped per kind when a command stores them and again when they are drawn; non-finite values fall back to the kind's default and extra values are ignored. Callout tail points are fractions of the width and height and may sit outside the frame; angle values are radians. An empty list means the kind's defaults, and the field is omitted when empty, so a plain shape saves exactly as before. PowerPoint `a:avLst/a:gd` values import where the preset has a known mapping (most are 1/100000 of `min(w, h)`, star inner radii are 1/50000 of the outer radius, and angles are 60000ths of a degree); unknown presets keep the defaults. A rectangular, rounded or oval callout is a single contour with its wedge spliced into the nearest side, so an outline never draws through the bubble.
+`adjust` carries the kind's adjustment values, in the order its handles appear. `snip_diagonal` takes two: the top-left/bottom-right cut (default 0.1) and the top-right/bottom-left cut (default 0, so one-value files draw as before). Values are unitless and clamped per kind when a command stores them and again when they are drawn; non-finite values fall back to the kind's default and extra values are ignored. Callout tail points are fractions of the width and height and may sit outside the frame; angle values are radians. An empty list means the kind's defaults, and the field is omitted when empty, so a plain shape saves exactly as before. PowerPoint `a:avLst/a:gd` values import where the preset has a known mapping (most are 1/100000 of `min(w, h)`, star inner radii are 1/50000 of the outer radius, and angles are 60000ths of a degree); unknown presets keep the defaults. A rectangular, rounded or oval callout is a single contour with its wedge spliced into the nearest side, so an outline never draws through the bubble.
 
 ### Shape outlines, unfilled shapes and text
 
@@ -347,7 +365,7 @@ A `path` is a drawn line, curve, freeform, scribble or connector. Points are fra
 | field | meaning |
 |---|---|
 | `points` | 2 to 2000 `{x, y}` fractions in `0..=1` |
-| `style` | `straight` (default) joins points with straight segments; `curved` is a Catmull-Rom curve through them |
+| `style` | `straight` (default) joins points with straight segments; `curved` is a Catmull-Rom curve through them; `bezier` reads them as cubic Bézier segments (see below) |
 | `closed` | join the last point to the first; default false, omitted |
 | `fill` | `#RRGGBB`/`#RRGGBBAA`, only on a closed path; omitted otherwise |
 | `outline` | `{color, width, dash?}` with the shape outline rules: width `0..=50` slide px |
@@ -361,7 +379,7 @@ A glue `site` is 0 top centre, 1 right centre, 2 bottom centre or 3 left centre;
 
 A path may carry `text` (a `ShapeText`, validated like shape text), extra `subpaths` (holes, each with 2..=2000 finite points) and a `fill_style` (gradient, picture or pattern fill for a closed path). Its `description` is its accessible name; a path with no description is ignored by assistive technology, like an unnamed shape. `StateDef.fill` overrides a closed path's fill; other state overrides do not apply. Text localisation ignores paths except for their descriptions.
 
-Straight joins points directly. Curved is a Catmull-Rom spline converted to cubic Béziers and sampled adaptively with a hard cap. A connector's `points` hold its routed result: straight is a direct line, elbow leaves each glued site along its side for at least 20 px and joins with right-angle segments, and curved uses the site directions for its cubic controls. Near-duplicate points are dropped before geometry, so hostile files cannot divide by zero. Line ends are sized from the stroke width with a minimum size; a filled head stops the band short so a translucent colour does not double up.
+Straight joins points directly. Curved is a Catmull-Rom spline converted to cubic Béziers and sampled adaptively with a hard cap. Bezier is a chain of cubic segments: the first point starts the path, then each three points are two control points and the segment's end. A straight segment repeats its ends as controls. Points left over after the last full segment join straight, and `subpaths` use the same reading. The renderer samples the curves when it draws, at the size it draws them, so a vector graphic stays smooth at any zoom and carries only its real points. A connector's `points` hold its routed result: straight is a direct line, elbow leaves each glued site along its side for at least 20 px and joins with right-angle segments, and curved uses the site directions for its cubic controls. Near-duplicate points are dropped before geometry, so hostile files cannot divide by zero. Line ends are sized from the stroke width with a minimum size; a filled head stops the band short so a translucent colour does not double up.
 
 A closed path fills with the even-odd rule. A self-intersecting or otherwise degenerate path may fill nothing; its outline still draws and nothing panics or hangs.
 
@@ -403,8 +421,14 @@ A `table` is a grid of rich-text cells with fills and borders.
 | `cell.text` / `style` / `runs` / `paragraphs` | the same rich-text model as a text box; `valign` is top, middle or bottom |
 | `cell.fill` | optional `#RRGGBB`/`#RRGGBBAA`; omitted means no fill |
 | `cell.row_span` / `cell.col_span` | merge size, 1 to the table bounds; omitted when 1 |
+| `cell.borders` | optional `{top?, right?, bottom?, left?}`, each `{color, width, dash?}` with the shape outline rules; a set edge draws over the table lines |
+| `cell.margins` | optional `{left, top, right, bottom}` space around the text in slide pixels, `0..=500`; omitted means 6 on every side |
 | `borders.outer` / `borders.inner` | optional `{color, width, dash?}` with the shape outline rules |
-| `header_row` | bold the first row and give unfilled header cells a 15 % theme-accent wash; omitted when false |
+| `header_row` | the first row is the header; omitted when false |
+| `banded_rows` | every other body row takes the style's band look; omitted when false |
+| `style` | optional `{preset, color}`: a built-in look drawn in one `#RRGGBB` colour; omitted when unset |
+
+**Table styles.** `preset` is one of `grid`, `light1`, `light2`, `light3`, `medium1`, `medium2`, `medium3`, `dark1`, `dark2` (gallery order, light to dark). A style gives each cell a fill, a text colour, bold for the header and four edges, from tints and shades of `color` (`grid` uses the theme text colour). The cell's own `fill` and `borders` edges win over the style. The style's edges are used only when the table sets no `borders`. Without a style, a header row is bold and its unfilled cells get a 15 % theme-accent wash.
 
 Non-finite or negative fractions are repaired to 0 and then normalised; an all-zero or empty list becomes equal fractions. Spans must stay inside the grid. Covered cells are kept in the JSON so every row still has one entry per column, but they are empty and are not drawn. Table borders honour the outline `dash` and `dash_pattern`. Text wraps inside the cell with 6 slide pixels of padding; a row keeps its fraction and overflowing text is clipped in the player and marked on the editor canvas. Rotation, flips, opacity, shadow and glow apply to the whole table. On the web the access layer emits a real table, with header-row cells as column headers, and keyboard focus treats the table as one stop. XLIFF and find/replace cover each cell's text.
 
@@ -437,7 +461,7 @@ Layer options beyond the basic flags are omitted from JSON when default, so exis
 - `allow_seek` is `auto` (default), `yes` or `no`, and decides whether the learner's seekbar moves this layer's clock.
 - `revisit` is `auto` (default), `reset` or `resume`, and decides what showing the layer again does to its clock and object states.
 
-`Slide.player` is an optional struct of per-slide player overrides, omitted when unset. Its `next_requires` (same shape as `player.next_requires`) replaces the course rule on that slide. Its `show_bar`, `show_nav`, `show_seekbar` and `show_menu` (each true, false or unset) replace the course flags of the same name on that slide. A `variable` rule must name a true/false variable. `PlayerSettings::for_slide` is the one resolver of these overrides; `course.clear_slide_player_overrides` removes one (or all) on every slide. See "Player navigation modes" in `triggers.md`.
+`Slide.player` is an optional struct of per-slide player overrides, omitted when unset. Its `next_requires` (same shape as `player.next_requires`) replaces the course rule on that slide. Its `show_bar`, `show_nav`, `show_seekbar` and `show_menu` (each true, false or unset) replace the course flags of the same name on that slide. On a draw slide they also apply to every question it draws; a bank slide's own overrides win over them. A `variable` rule must name a true/false variable. `PlayerSettings::for_slide` is the one resolver of these overrides; `course.clear_slide_player_overrides` removes one (or all) on every slide. See "Player navigation modes" in `triggers.md`.
 
 `Slide.revisit` uses the same `auto | reset | resume` values and applies when entering an already-visited slide. See `triggers.md` for the runtime rules.
 
@@ -560,10 +584,11 @@ Run formatting commands. `text.style_range` takes `highlight` (a colour, or `nul
 
 ```json
 { "list": "bullet" | "number" | "none", "level": 0..4, "line_spacing": 0.8..=3,
+  "line_height": { "exactly": 1..=400 } | { "at_least": 1..=400 },
   "space_before": 0..=200, "space_after": 0..=200 }
 ```
 
-`list` defaults to `none`, `level` to 0, `line_spacing` to 1, and both spaces to 0; every default is omitted. `line_spacing` multiplies the row height, and the spaces are slide pixels above and below the paragraph. Bullets use `•`, `◦`, `▪` by level; numbers use `1.`, `a.`, `i.` by level and restart after a non-numbered paragraph or a level change. Editing text keeps the list aligned: a paragraph created by splitting copies the style it split from, and joining paragraphs keeps the first one's style. `text.set` and the editor do this automatically.
+`list` defaults to `none`, `level` to 0, `line_spacing` to 1, and both spaces to 0; every default is omitted. `line_spacing` multiplies the row height, and the spaces are slide pixels above and below the paragraph. `line_height` (omitted when unset) replaces the multiple with a height in slide pixels: `exactly` makes every line of the paragraph that tall whatever its font size (a larger font overlaps the line above), and `at_least` makes every line at least that tall, taller when its font needs it. Empty lines take it too. `text.set_paragraphs` sets it with `line_height` (`null` removes it); setting `line_spacing` removes it. Bullets use `•`, `◦`, `▪` by level; numbers use `1.`, `a.`, `i.` by level and restart after a non-numbered paragraph or a level change. Editing text keeps the list aligned: a paragraph created by splitting copies the style it split from, and joining paragraphs keeps the first one's style. `text.set` and the editor do this automatically.
 
 A run may carry `link`, either `{ "type": "url", "url": "https://…" }` or `{ "type": "slide", "slide": "slide-id" }`. A URL must start with `http://`, `https://` or `mailto:`; a slide must exist. An invalid link is a validation error and is dropped by the renderer. Clicking a link in preview or the player runs the same effect as the `open_url` / `jump_to_slide` actions (see `triggers.md`), and does not fire the object's own click triggers. Links are underlined in the theme accent unless the run sets its own colour, are in the keyboard focus order after their object, and are announced as links on the web.
 
@@ -587,13 +612,13 @@ Objects may define entrance and exit animations, and one or more motion paths:
 }
 ```
 
-- **Effects (`AnimEffect`):** `{ "type": id, ...options }`. The ids and the options each one takes come from the effect registry (`crates/course/src/effects.rs`, listed by the `animation.effects` command): 25 effects. Options: `from` (a side or corner: `left`, `right`, `top`, `bottom`, `top_left`, `top_right`, `bottom_left`, `bottom_right`), `shape` (`circle`, `box`, `diamond`, `plus`), `inout` (`in` closes from the edges, `out` opens from the centre), `spokes` (1, 2, 3, 4 or 8) and `orientation` (`horizontal`, `vertical`). Each effect takes only some options and some values (`peek` and `float` take sides only, `strips` corners only); a value the effect doesn't allow plays its default. Editors write every option the effect takes, at its default when not chosen. The same stored id is used for `entrance` and `exit` (`fly_in` is shown as "Fly In" for entrances and "Fly Out" for exits). Unknown fields are refused when parsing. An unknown `type` (a file from a newer version) still opens: the validator warns and it plays as `fade`. An option the effect doesn't take is a warning and is ignored. `object.set_animation` refuses both.
+- **Effects (`AnimEffect`):** `{ "type": id, ...options }`. The ids and the options each one takes come from the effect registry (`crates/course/src/effects.rs`, listed by the `animation.effects` command): 26 effects. Options: `from` (a side or corner: `left`, `right`, `top`, `bottom`, `top_left`, `top_right`, `bottom_left`, `bottom_right`), `shape` (`circle`, `box`, `diamond`, `plus`), `inout` (`in` closes from the edges, `out` opens from the centre), `spokes` (1, 2, 3, 4 or 8), `orientation` (`horizontal`, `vertical`) and `distance` (travel in slide pixels, 1–4000; `float_peek` only, default 100, the menu offers 50, 100, 150, 200 and 300), `turn` (degrees clockwise, 1–3600; `spin` and `spin_grow`, default 360, the menu offers 90, 180, 360 and 720). Each effect takes only some options and some values (`peek`, `float` and `float_peek` take sides only, `strips` corners only); a value the effect doesn't allow plays its default. Editors write every option the effect takes, at its default when not chosen. The same stored id is used for `entrance` and `exit` (`fly_in` is shown as "Fly In" for entrances and "Fly Out" for exits). Unknown fields are refused when parsing. An unknown `type` (a file from a newer version) still opens: the validator warns and it plays as `fade`. An option the effect doesn't take is a warning and is ignored. `object.set_animation` refuses both.
 - **Emphasis (`Emphasis`):** `{ "effect": { "type": id }, "start_ms": u32, "duration_ms": u32, "easing"?: Easing, "repeat"?: u8 }`. `start_ms` (default 0) is on the object's timeline; `duration_ms` (default 1000, 1–60000) is one pass; `repeat` (default 1, 1–20) passes play back to back; `easing` defaults to `linear` and is omitted then. Ids come from the emphasis registry (`EMPHASIS`, also listed by `animation.effects` under `emphasis`): `pulse`, `grow_shrink`, `teeter`, `spin`, `shake`, `heartbeat`, `jump`, `blink`, `transparency`, `darken`, `lighten`, `color_pulse`. An unknown id warns and plays as `pulse`; `object.add_emphasis` and `object.set_emphasis` refuse it. `object.update` with a new `timing.start_ms` shifts every emphasis `start_ms` by the same amount (saturating, never before the new start). `object.copy_animation` keeps each emphasis offset from the source start (an emphasis before the source start counts as offset 0) and clamps the pass into the target window. Deleting an object clears the id of a plain group (one without a group record) left with a single member.
 - **Direction (`Direction`):** `left`, `right`, `top`, `bottom`, `top_left`, `top_right`, `bottom_left`, `bottom_right` (default `bottom`). For exits, `from` indicates the direction the object leaves toward. Transitions that move or wipe (`push`, `cover`, `uncover`, `reveal`, `wipe`) accept every value too (a corner moves or sweeps diagonally).
 - **Easing (`Easing`):** `linear`, `ease_in`, `ease_out` (default), `ease_in_out`, `overshoot`, `bounce`, `elastic`.
 - **Sequence (`Animation.sequence`):** `as_one` (default, omitted), `by_paragraph`, `by_letter`: how an entrance or exit plays over the object's text.
 - **Duration (`duration_ms`):** default 500 ms for animations, 1000 ms for motion paths (allowed 1–60000 ms).
-- **Motion paths:** polyline points (`Point {x, y}`). `relative: true` (default) means points are offsets from the object's current position; the first point should be `{0, 0}`. `relative: false` means absolute slide coordinates. Limit: 2–100 points per path, at most 20 paths per object.
+- **Motion paths:** polyline points (`Point {x, y}`). `relative: true` (default) means points are offsets from the object's current position; the first point should be `{0, 0}`, or the last one for a path that brings the object in from elsewhere to where it sits (the object is drawn at the first point while the path runs). `relative: false` means absolute slide coordinates. Limit: 2–100 points per path, at most 20 paths per object.
 
 ## Slide Transitions
 
@@ -614,11 +639,15 @@ Slides optionally specify a transition when navigated to:
 Slides optionally contain speaker / slide notes:
 - `notes`: `String` (defaults to empty, omitted when empty).
 
+## Hidden from the menu
+
+- `hide_from_menu`: `bool` (default false, omitted when false). The player's slide menu lists no row for the slide. It still plays in order and can be reached by Next, Prev, `jump_to_slide` and other triggers. Questions drawn from a bank follow their draw slide: when every draw slide that draws from a bank is hidden from the menu, its drawn questions are hidden too.
+
 When importing presentations from PowerPoint (.pptx), speaker notes defined on the slide's notes page body placeholder are imported into this field. The editor displays notes read-only in slide properties.
 
 ## Theme
 
-`Course.theme` defines global visual styling (`accent`, `background`, `text`, `font`, `heading_font`, and `player { bar, bar_text }`), skipped when equal to default values. `theme.heading_font` is an optional family name, omitted when absent: headings use it, and everything else uses `font`. Layout title placeholders and the Results slide title take their font from `heading_font` (falling back to `font`) when the slide is built; text already on a slide keeps its own concrete font. It follows the same naming rule as `font` (Inter or a course font, otherwise a validation warning at `/theme/heading_font`), and publishing embeds its font. `course.set_theme` takes `heading_font`: a string sets it, `null` or an empty string clears it; it joins the other theme keys in one undo step. `Slide.background` optionally overrides `theme.background` for an individual slide.
+`Course.theme` defines global visual styling (`accent`, `background`, `text`, `font`, `heading_font`, and `player { bar, bar_text, mode }`), skipped when equal to default values. `theme.player.mode` is `dark` (default, omitted) or `light`: it picks the colours of the player chrome around the slide (the ground, the menu drawer and side column, the end card); the bar keeps `bar` and `bar_text`. The editor's Light and Dark presets set `mode` with a matching bar (`#FFFFFF` / `#1D1D1F` for light, the defaults for dark) in one `course.set_theme` step (`player_mode`), and the colours stay free to change. `theme.heading_font` is an optional family name, omitted when absent: headings use it, and everything else uses `font`. Layout title placeholders and the Results slide title take their font from `heading_font` (falling back to `font`) when the slide is built; text already on a slide keeps its own concrete font. It follows the same naming rule as `font` (Inter or a course font, otherwise a validation warning at `/theme/heading_font`), and publishing embeds its font. `course.set_theme` takes `heading_font`: a string sets it, `null` or an empty string clears it; it joins the other theme keys in one undo step. `Slide.background` optionally overrides `theme.background` for an individual slide.
 
 ### Palette
 
@@ -629,6 +658,8 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 `Course.text_styles: [{ "id", "name", "style", "paragraphs"? }]` holds up to 50 named styles. `style` is a full `TextStyle` (font, size, colour, bold, italic, underline, strikethrough, baseline, letter spacing, align, valign). `paragraphs` is optional paragraph formatting (line spacing, space before and after, and a list kind and level that are applied only when not the default). A text object may carry `text_style: <id>`, a link to a style; the field is omitted when unset. Like the palette, a style is an authoring aid: the object's own `style` and `paragraphs` are what render, so the renderer and player ignore the link.
 
 Applying a style copies it into the object's base style and sets the link; per-range overrides in `runs` are kept unless `clear_overrides` is set. Changing a linked object by hand keeps the link, and the editor marks it "modified". `text_style.update` rewrites every linked object in the course, hand-changed ones included, and keeps per-range overrides. `text_style.delete` unlinks objects and leaves their look unchanged. A link to a style that does not exist is a validation warning, not an error, and the object keeps its own look.
+
+Every course also offers five built-in styles with reserved ids: `normal` (Normal Text), `h1`, `h2`, `h3` and `h4` (Heading 1 to 4). A course holds one in `text_styles` only once it is changed (or imported); until then its default look comes from the theme: Normal Text is `theme.font` at 20 px, and the headings use the heading font (`theme.heading_font`, else `theme.font`) at 48, 40, 32 and 28 px with space before and after of 32/16, 24/12, 16/8 and 8/8 px, all in `theme.text`. A link to a built-in is never missing. A built-in sets the type only (font, size, colour, weight, italic, underline, strikethrough, baseline, letter spacing, and its paragraph spacing): applying one keeps the box's alignment, wrap and insets, and "modified" compares only those parts. `text_style.apply` with a built-in id applies its current look without storing it; `text_style.update` stores it first. `text_style.delete` on a built-in drops the course's version, so it returns to its default look, and its boxes stay linked (the result says `"reset": true`); it cannot be removed, and deleting one the course does not hold fails.
 
 ## States
 
@@ -656,9 +687,17 @@ Validation limits and warnings: an object may have at most 32 custom states (`MA
 
 `kind` is one of `multiple_choice`, `multiple_response`, `true_false`, `fill_in`, `sequence`, `matching`, `hotspot`, `drag_drop`, `likert`, `short_answer`, `essay`, `freeform`.
 
-`accepted`, `pairs`, `regions`, `drag_items`, and `drop_targets` are omitted when empty. `case_sensitive` and `return_if_wrong` are omitted when false. `hotspot_image` is omitted when absent. `markers` is omitted when `1`. `snap_to_center` and `one_per_target` are omitted when true. `correct_when` is omitted when absent. A course that does not use these fields serializes unchanged.
+`accepted`, `pairs`, `regions`, `drag_items`, and `drop_targets` are omitted when empty. `case_sensitive` and `return_if_wrong` are omitted when false. `hotspot_image` is omitted when absent. `markers` is omitted when `1`. `snap_to_center` and `one_per_target` are omitted when true. `drop_states_on_submit` is omitted when false. `correct_when` is omitted when absent. A course that does not use these fields serializes unchanged.
 
 `frame` is an optional `{x, y, w, h}` in slide pixels, omitted when unset. Without it the prompt and the answer rows use the whole slide width: the prompt at (80, 60), 80 px high, and the rows from y = 160 down to 24 px above the slide's bottom edge, at most 900 px wide. With a frame, the prompt sits at the frame's top-left, as wide as the frame and at most 80 px high (30 % of the frame's height when that is less), and the rows follow 20 px below it, at most 900 px wide. All rows stay inside the frame: row height and gap shrink as for the default layout, using the frame's height. A frame with a non-finite value or a size that is not positive is ignored. Clicks, focus rings and the accessibility tree use the drawn rows, so they follow the frame. Set it with `question.set`.
+
+`prompt_object` is an optional id of a base-layer object that shows the prompt in its own style, omitted when unset. The player then does not draw the prompt: the answer rows start at the top of `frame` (or at y = 160 without a frame). A blank `prompt` (only spaces, or empty) is drawn the same way: nothing, with the rows from the top. `prompt` still names the question for the LMS record and assistive technology. An id that is not a base-layer object on the slide is a validation warning. Importers use it for a prompt box drawn by the source tool.
+
+`timing` (`{start_ms, end_ms?}`, omitted when the rows show for the whole slide) and `entrance` (an animation, omitted when none) time the answer rows on the base timeline: they show from `start_ms` and play `entrance` as one block over `frame`. Before then the learner cannot pick a choice. `end_ms` must be after `start_ms`.
+
+A choice may name a `feedback_layer` (a layer id on the slide, omitted when unset). For multiple choice and true/false, submitting that one choice shows its layer instead of the correct or incorrect layer (feedback by choice). A layer id that is not on the slide is a validation error.
+
+`practice` (default false, omitted when false) marks a self-check question: it is answered, locked and given feedback as usual, but it adds nothing to `Course.ScorePoints`, `Course.ScorePercent` or the results, and the course quiz does not wait for it.
 
 Each choice may carry `points` (integer, -1000..=1000, default 0). `scoring` is `all_or_nothing` (default), `per_answer` or `partial`; validation restricts which kinds each applies to. `Question::max_points()` reports the question's value.
 
@@ -671,7 +710,7 @@ Each choice may carry `points` (integer, -1000..=1000, default 0). `scoring` is 
 | `sequence` | `choices` are the items **in the correct order** (2–20). `correct` must be false; the validator **warns** if one is set. `shuffle` is ignored (the player always shuffles) and **warns** if set |
 | `matching` | `choices` must be empty. `pairs`: 2–20 `{id, left, right}` with unique ids and non-empty texts. The correct answer pairs each left with its own pair's right. `shuffle` is ignored and **warns** if set |
 | `hotspot` | `choices` must be empty. `hotspot_image` names a base-layer `image` object on the same slide. `regions`: 1–20 `{id, shape, x, y, w, h, correct}` in slide coordinates. `shape` is `rect` or `ellipse`. At least one region is `correct`. Each of `x`, `y`, `w`, `h` is finite; `x` and `y` are within ±100000; `w` and `h` are greater than 0 and at most 100000. `markers` is how many markers the learner may place (default 1, range 1–10) |
-| `drag_drop` | `choices` must be empty. `drag_items`: 1–20 `{item, target}`. `item` and `target` are ids of base-layer objects on the same slide. Item ids are unique. An item is not its own target and is not another item's target. `drop_targets`: 1–20 unique base-layer object ids that accept drops; every `drag_items` target is in the list (extra ids are distractors). No object is both an item and a drop target. `snap_to_center` defaults to true, `return_if_wrong` to false, `one_per_target` to true |
+| `drag_drop` | `choices` must be empty. `drag_items`: 1–20 `{item, target}`. `item` and `target` are ids of base-layer objects on the same slide. Item ids are unique. An item is not its own target and is not another item's target. `drop_targets`: 1–20 unique base-layer object ids that accept drops; every `drag_items` target is in the list (extra ids are distractors). No object is both an item and a drop target. `snap_to_center` defaults to true, `return_if_wrong` to false, `one_per_target` to true. A drag item may define the states `drop_correct` and `drop_incorrect`, which the player sets when the item lands on its own target or on another one; `drop_states_on_submit` (default false) makes the player wait for the submit (see triggers.md) |
 | `likert` | `choices`: 2–11. No choice may be `correct`. A scale of labelled choices, pick one. Not graded and worth no points |
 | `short_answer` | `choices` must be empty. One line of free text. Not graded and worth no points |
 | `essay` | `choices` must be empty. Several lines of free text. Not graded and worth no points |
@@ -697,9 +736,9 @@ Pair ids and hotspot region ids follow the id rule below (1–128 characters of 
       { "object_state": { "object": "tab2", "state": "visited", "is": false } } ] } }
 ```
 
-Actions: `jump_to_slide {target: "next"|"previous"|{"id": …}}`, `show_layer`, `hide_layer`, `change_state`, `set_variable {variable, op, value}`, `play/pause/stop_media`, `pause/resume_timeline`, `submit_question`, `submit_results`, `complete_course {status}`, `exit_course`, `open_url` (http(s) and mailto only), `move_on_path {object, path}`, `run_javascript {code}`, `lightbox_slide {slide}` and `close_lightbox`.
+Actions: `jump_to_slide {target: "next"|"previous"|{"id": …}}`, `show_layer`, `hide_layer`, `change_state`, `set_variable {variable, op, value}`, `play/pause/stop_media`, `pause/resume_timeline {timeline?: "slide" | {"layer": id}}` (the owner's timeline when omitted), `submit_question`, `submit_results`, `complete_course {status}`, `exit_course`, `open_url` (http(s) and mailto only), `move_on_path {object, path}`, `run_javascript {code}`, `lightbox_slide {slide}` and `close_lightbox`.
 
-Events: `timeline_starts`, `timeline_ends`, `timeline_reaches {ms}` (each with optional `layer`), `click`, `hover_start`, `hover_end`, `media_ends`, `state_changes {object, to?}`, `variable_changes`, `key_pressed {key, object?}`, `dropped_on {object, target}`, `objects_intersect {a, b}`, `objects_stop_intersecting {a, b}`, `submit`, `animation_completes {object, path?}`.
+Events: `timeline_starts`, `timeline_ends`, `timeline_reaches {ms}` (each with optional `layer`), `click`, `hover_start`, `hover_end`, `media_ends`, `state_changes {object, to?}`, `variable_changes`, `key_pressed {key, object?}`, `dropped_on {object, target}`, `objects_intersect {a, b}`, `objects_stop_intersecting {a, b}`, `submit`, `choice_selected {choice?}` (the slide question's choice becomes selected; no `choice` = any), `animation_completes {object, path?}`.
 
 ## Validation
 
@@ -725,10 +764,15 @@ Any breaking change bumps `SCHEMA_VERSION` and ships a migration in `coursecraft
 
 ## Editor publish settings
 
-`editor.last_publish` is optional and omitted when unset. It stores `{standard, lms_status?}`:
+`editor.last_publish` is optional and omitted when unset. It stores `{standard, lms_status?, image_quality?}`:
 
 - `standard`: last chosen publish target (`"scorm12"`, `"scorm2004"`, `"cmi5"`, `"xapi"`, `"lti"`, `"web"`).
 - `lms_status` (optional, default `"auto"`, omitted when default): how SCORM 1.2 maps runtime completion (`Passed`, `Failed`, `Completed`, `Incomplete`) to `cmi.core.lesson_status` (`"auto"`, `"auto_keep_completed"`, `"passed_incomplete"`, `"passed_failed"`, `"completed_incomplete"`, `"completed_failed"`). `"auto"` lets a failed quiz show as `failed` even after `completed`; `"auto_keep_completed"` reports the same values but keeps a reported `completed` (see `docs/spec/triggers.md`). Ignored by SCORM 2004, cmi5, xAPI, LTI, and Web.
+- `image_quality` (optional, `10..=100`, omitted when unset): publish re-encodes every `.jpg` / `.jpeg` picture the player draws (slide, layer, state and master pictures, the logo and the course image) at this JPEG quality, and keeps a picture's original bytes when it does not decode, is larger than 40 megapixels, or the result would not be smaller. Resource files are downloads and always keep their bytes; other picture formats, video and audio are copied as they are. Unset keeps every file as it is.
+
+## Player layout and course image
+
+`player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
 
 ## Slide size
 

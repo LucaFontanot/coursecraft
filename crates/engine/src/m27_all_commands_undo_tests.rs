@@ -83,6 +83,7 @@ fn make_text_obj(id: &str, text: &str, x: f32, y: f32) -> Object {
 
 fn plain_run(text: &str) -> coursecraft_course::TextRun {
     coursecraft_course::TextRun {
+        weight: None,
         text: text.into(),
         bold: None,
         italic: None,
@@ -116,6 +117,7 @@ fn make_shape_obj(id: &str, x: f32, y: f32, w: f32, h: f32, fill: &str) -> Objec
 
 fn make_empty_slide(id: &str, title: &str) -> Slide {
     Slide {
+        hide_from_menu: false,
         id: id.into(),
         title: title.into(),
         duration_ms: 5000,
@@ -137,6 +139,9 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
 
 fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
     Question {
+        practice: false,
+        entrance: None,
+        timing: Default::default(),
         kind,
         prompt: prompt.into(),
         choices: Vec::new(),
@@ -158,8 +163,10 @@ fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
         snap_to_center: true,
         return_if_wrong: false,
         one_per_target: true,
+        drop_states_on_submit: false,
         correct_when: None,
         frame: None,
+        prompt_object: None,
     }
 }
 
@@ -173,6 +180,7 @@ fn make_table_obj(id: &str) -> Object {
         valign: Default::default(),
         col_span: 1,
         row_span: 1,
+        ..TableCell::default()
     };
     let mut r0c0 = cell("H0");
     r0c0.col_span = 2;
@@ -197,6 +205,8 @@ fn make_table_obj(id: &str) -> Object {
             ],
             borders: TableBorders::default(),
             header_row: false,
+            banded_rows: false,
+            style: None,
         },
         Rect {
             x: 50.0,
@@ -254,6 +264,7 @@ fn fixture_session() -> Session {
         paragraphs: None,
     }];
     c.fonts = vec![FontFace {
+        weight: None,
         src: "fonts/custom.ttf".into(),
         family: "CustomFont".into(),
         style: FontStyle::Regular,
@@ -322,12 +333,14 @@ fn fixture_session() -> Session {
     let mut bq = make_empty_question(QuestionKind::TrueFalse, "Is Rust safe?");
     bq.choices = vec![
         Choice {
+            feedback_layer: None,
             id: "t".into(),
             text: "True".into(),
             correct: true,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "f".into(),
             text: "False".into(),
             correct: false,
@@ -505,6 +518,25 @@ fn fixture_session() -> Session {
         },
     );
 
+    let obj_icon = base_object(
+        "obj_icon",
+        ObjectKind::Icon {
+            name: "home".into(),
+            style: coursecraft_course::IconStyle::Filled,
+            path: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z".into(),
+            even_odd: false,
+            fill: coursecraft_course::icon_fill(),
+            outline: None,
+            background: None,
+        },
+        Rect {
+            x: 1000.0,
+            y: 500.0,
+            w: 96.0,
+            h: 96.0,
+        },
+    );
+
     let obj_web = base_object(
         "obj_web",
         ObjectKind::Web {
@@ -641,7 +673,7 @@ fn fixture_session() -> Session {
     s1.objects = vec![
         obj_shape, obj_shape2, obj_shape3, obj_g1, obj_g2, obj_text, obj_pic, obj_video,
         obj_lottie, obj_web, obj_input, obj_marker, obj_scroll, obj_timer, obj_meter, obj_path,
-        obj_table, obj_ig1, obj_ig2,
+        obj_table, obj_ig1, obj_ig2, obj_icon,
     ];
     s1.groups = vec![Group {
         id: "grp_btn".into(),
@@ -723,12 +755,14 @@ fn fixture_session() -> Session {
     let mut q_mc = make_empty_question(QuestionKind::MultipleChoice, "Pick A");
     q_mc.choices = vec![
         Choice {
+            feedback_layer: None,
             id: "c1".into(),
             text: "A".into(),
             correct: true,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "c2".into(),
             text: "B".into(),
             correct: false,
@@ -767,18 +801,21 @@ fn fixture_session() -> Session {
     let mut q_seq = make_empty_question(QuestionKind::Sequence, "Order");
     q_seq.choices = vec![
         Choice {
+            feedback_layer: None,
             id: "sq1".into(),
             text: "First".into(),
             correct: true,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "sq2".into(),
             text: "Second".into(),
             correct: true,
             points: 0,
         },
         Choice {
+            feedback_layer: None,
             id: "sq3".into(),
             text: "Third".into(),
             correct: true,
@@ -1210,6 +1247,15 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "slide": "slide1", "object": "obj_lottie", "loop": false, "speed": 1.5 }),
         ),
         (
+            "icon.insert",
+            json!({ "slide": "slide1", "name": "arrow_forward", "style": "round", "fill": "#FFFFFF" }),
+        ),
+        (
+            "icon.set",
+            json!({ "slide": "slide1", "object": "obj_icon", "style": "outlined", "fill": "#0070C0",
+                    "background": { "shape": "circle", "fill": "#FFFFFF" } }),
+        ),
+        (
             "object.set_web_source",
             json!({ "slide": "slide1", "object": "obj_web", "source": { "type": "url", "url": "https://example.org" } }),
         ),
@@ -1459,6 +1505,18 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "slide": "slide1", "object": "obj_table", "header_row": true }),
         ),
         (
+            "table.set_options",
+            json!({ "slide": "slide1", "object": "obj_table", "banded_rows": true }),
+        ),
+        (
+            "table.set_style",
+            json!({ "slide": "slide1", "object": "obj_table", "style": { "preset": "medium2", "color": "#2F6FEB" } }),
+        ),
+        (
+            "table.format_cells",
+            json!({ "slide": "slide1", "object": "obj_table", "row": 0, "column": 0, "rows": 2, "columns": 2, "fill": "#00FF00", "border": "outside", "line": { "color": "#FF0000", "width": 2 } }),
+        ),
+        (
             "trigger.add",
             json!({
                 "slide": "slide1",
@@ -1514,6 +1572,15 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "name": "score_flag", "value": false }),
         ),
         ("variable.set_value", json!({ "name": "var1", "value": 42 })),
+        (
+            "variable.rename",
+            json!({ "name": "var1", "new_name": "var1_renamed" }),
+        ),
+        (
+            "variable.change_type",
+            json!({ "name": "var_unused", "value": "text" }),
+        ),
+        ("variable.duplicate", json!({ "name": "var_unused" })),
         ("variable.delete", json!({ "name": "var_unused" })),
         (
             "interaction.insert",

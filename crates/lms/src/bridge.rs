@@ -11,7 +11,7 @@ use crate::interaction::{
     InteractionKind, InteractionRecord, Response, deduplicate_id_list, deduplicate_pair_list,
     interaction_record, truncate_utf16, unique_sanitized_id,
 };
-use crate::time::{format_scaled_score, format_session_time, format_session_time_iso};
+use crate::time::{WallClock, format_scaled_score, format_session_time, format_session_time_iso};
 
 /// Maximum number of characters allowed for SCORM 1.2 `cmi.suspend_data`.
 pub const SUSPEND_LIMIT: usize = 4096;
@@ -55,6 +55,8 @@ struct InteractionMapping {
     text_limit: Option<usize>,
     escape_text: bool,
     case_prefix: bool,
+    /// The element that takes the answer's wall-clock time (`time` / `timestamp`).
+    time_key: &'static str,
 }
 
 /// Every standard-specific data-model name, value and limit in one place.
@@ -115,6 +117,7 @@ impl CmiMapping {
                     text_limit: None,
                     escape_text: false,
                     case_prefix: false,
+                    time_key: "time",
                 },
             },
             Standard::Scorm2004 => Self {
@@ -153,6 +156,7 @@ impl CmiMapping {
                     text_limit: Some(250),
                     escape_text: true,
                     case_prefix: true,
+                    time_key: "timestamp",
                 },
             },
         }
@@ -283,6 +287,7 @@ impl CmiMapping {
         index: u64,
         id: &str,
         record: &InteractionRecord,
+        timing: AnswerTiming,
         warnings: &mut Vec<String>,
     ) -> bool {
         let base = format!("cmi.interactions.{index}");
@@ -338,6 +343,34 @@ impl CmiMapping {
             self.interaction.result_wrong
         };
         set_cmi(api, &format!("{base}.result"), result, warnings);
+        if !record.objective.is_empty() {
+            let objective = truncate_utf16(&record.objective, self.interaction.id_limit);
+            set_cmi(
+                api,
+                &format!("{base}.objectives.0.id"),
+                &objective,
+                warnings,
+            );
+        }
+        if let Some(ms) = timing.latency_ms {
+            let latency = match self.standard {
+                Standard::Scorm12 => format_session_time(ms),
+                Standard::Scorm2004 => format_session_time_iso(ms),
+            };
+            set_cmi(api, &format!("{base}.latency"), &latency, warnings);
+        }
+        let when = timing.clock.and_then(|c| match self.standard {
+            Standard::Scorm12 => c.scorm12_time(),
+            Standard::Scorm2004 => c.iso_timestamp(),
+        });
+        if let Some(when) = when {
+            set_cmi(
+                api,
+                &format!("{base}.{}", self.interaction.time_key),
+                &when,
+                warnings,
+            );
+        }
         true
     }
 
@@ -430,6 +463,18 @@ pub struct LmsBridge {
     interaction_index: Option<u64>,
     /// Interaction IDs already emitted in this session, to prevent collisions.
     seen_interaction_ids: HashSet<String>,
+    /// Session time when the current slide was entered, for answer latency.
+    slide_entered_ms: Option<u64>,
+    /// The learner's clock, for the time of each answer; set by the host.
+    clock: Option<WallClock>,
+}
+
+/// When an answer was given, for its interaction record.
+#[derive(Debug, Clone, Copy, Default)]
+struct AnswerTiming {
+    /// From entering the slide to submitting.
+    latency_ms: Option<u64>,
+    clock: Option<WallClock>,
 }
 
 impl LmsBridge {
@@ -446,6 +491,12 @@ impl LmsBridge {
             mapping: CmiMapping::for_standard(standard),
             ..Self::default()
         }
+    }
+
+    /// Set the learner's wall clock before handing over an input's effects, so
+    /// each answer reports when it was given. Without it the time is left out.
+    pub fn set_clock(&mut self, clock: WallClock) {
+        self.clock = Some(clock);
     }
 
     /// Configure how SCORM 1.2 maps runtime status to `cmi.core.lesson_status`.
@@ -636,6 +687,7 @@ impl LmsBridge {
                     needs_commit = true;
                 }
                 Effect::SlideEntered { slide } => {
+                    self.slide_entered_ms = Some(session_ms);
                     self.mapping.write_location(api, slide, &mut warnings);
                     durable_changed = true;
                     needs_commit = true;
@@ -649,7 +701,13 @@ impl LmsBridge {
                     durable_changed = true;
                 }
                 Effect::QuestionAnswered { slide, .. } => {
-                    self.write_interaction(api, course, state, slide, &mut warnings);
+                    let timing = AnswerTiming {
+                        latency_ms: self
+                            .slide_entered_ms
+                            .map(|entered| session_ms.saturating_sub(entered)),
+                        clock: self.clock,
+                    };
+                    self.write_interaction(api, course, state, slide, timing, &mut warnings);
                     durable_changed = true;
                     needs_commit = true;
                 }
@@ -884,6 +942,7 @@ impl LmsBridge {
         course: &Course,
         state: &PlayerState,
         slide: &str,
+        timing: AnswerTiming,
         warnings: &mut Vec<String>,
     ) {
         let Some(index) = self.interaction_index else {
@@ -900,7 +959,7 @@ impl LmsBridge {
         );
         if self
             .mapping
-            .write_interaction(api, index, &id, &record, warnings)
+            .write_interaction(api, index, &id, &record, timing, warnings)
         {
             self.interaction_index = Some(index.saturating_add(1));
         }

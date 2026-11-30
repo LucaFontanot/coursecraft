@@ -168,6 +168,18 @@ fn style_index(c: &Course, id: &str) -> Result<usize> {
         .ok_or_else(|| EngineError::NotFound(format!("text style {id:?} does not exist")))
 }
 
+/// [`style_index`], adding a built-in style (`normal`, `h1` … `h4`) with its
+/// default look first when the course does not hold it yet.
+fn style_index_or_builtin(c: &mut Course, id: &str) -> Result<usize> {
+    if let Ok(i) = style_index(c, id) {
+        return Ok(i);
+    }
+    let named = coursecraft_course::builtin_text_style(id, &c.theme)
+        .ok_or_else(|| EngineError::NotFound(format!("text style {id:?} does not exist")))?;
+    c.text_styles.push(named);
+    Ok(c.text_styles.len().saturating_sub(1))
+}
+
 /// Every slide of the course: scenes, masters, templates and bank slides.
 fn all_slides_mut(course: &mut Course) -> impl Iterator<Item = &mut Slide> {
     course
@@ -373,7 +385,7 @@ pub(super) fn text_style_update(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "text_style.update";
     let was_valid = s.is_playable();
     let id: String = req(C, p, "id")?;
-    let index = style_index(&s.course, &id)?;
+    let index = style_index_or_builtin(&mut s.course, &id)?;
     let name: Option<String> = opt(C, p, "name")?;
     let style: Option<Json> = opt(C, p, "style")?;
     let current = s
@@ -411,12 +423,17 @@ pub(super) fn text_style_update(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// `text_style.delete {id}`: remove the style and unlink its boxes. Their look
-/// stays as it is.
+/// stays as it is. A built-in style cannot be removed: deleting one drops the
+/// course's own version of it, so it returns to its default look, and its
+/// boxes stay linked.
 pub(super) fn text_style_delete(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "text_style.delete";
     let id: String = req(C, p, "id")?;
     let index = style_index(&s.course, &id)?;
     s.course.text_styles.remove(index);
+    if coursecraft_course::is_builtin_text_style(&id) {
+        return Ok(json!({ "unlinked": 0, "reset": true }));
+    }
     let mut unlinked = 0;
     for slide in all_slides_mut(&mut s.course) {
         for object in slide_objects_mut(slide) {
@@ -441,12 +458,9 @@ pub(super) fn text_style_apply(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let objects = objects_param(C, p)?;
     let clear: bool = opt(C, p, "clear_overrides")?.unwrap_or(false);
-    let index = style_index(&s.course, &id)?;
-    let named = s
-        .course
-        .text_styles
-        .get(index)
-        .cloned()
+    // A built-in the course does not hold applies its default look; the course
+    // only stores it once it is changed.
+    let named = coursecraft_course::text_style_by_id(&s.course, &id)
         .ok_or_else(|| EngineError::NotFound(format!("text style {id:?} does not exist")))?;
     let slide = slide_mut(s, &sid)?;
     for oid in &objects {

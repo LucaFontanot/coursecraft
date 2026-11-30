@@ -1,0 +1,19 @@
+[package]
+name = "coursecraft-video"
+description = "CourseCraft video (L1): MP4/MOV and WebM/MKV decoding to RGBA frames and PCM, and H.264/AAC MP4 writing, in pure Rust through craft-libs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+log.workspace = true
+craft-media.workspace = true
+craft-video.workspace = true
+craft-audio.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

@@ -165,6 +165,7 @@ fn d5_2_non_mutating_commands_and_noop_mutations_do_not_touch_undo_or_redo() {
             }
             "course.export_xliff" => serde_json::json!({ "target_language": "fr" }),
             "course.find" => serde_json::json!({ "query": "Slide" }),
+            "icon.search" => serde_json::json!({ "query": "home" }),
             "slide.info" => serde_json::json!({ "slide": "s1" }),
             "object.info" => serde_json::json!({ "slide": "s1", "object": "shape-a" }),
             other => panic!("unhandled non-mutating command in D5.2: {other}"),

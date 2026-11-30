@@ -1,0 +1,2053 @@
+//! Import tests on small packages built here, field by field, from the format
+//! notes. No sample project is ever committed (see `docs/formats/story/README.md`).
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::io::Write as _;
+
+use coursecraft_course::{Action, Condition, Direction, Event, ObjectKind, SlideTarget};
+
+use crate::hash::md5_hex;
+use crate::{NoteKind, StoryError, import_story};
+
+const PNG_1X1: &[u8] = &[
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+    0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0,
+    0x1F, 0x00, 0x05, 0x00, 0x01, 0xFF, 0x89, 0x99, 0x3D, 0x1D, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45,
+    0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+];
+
+fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let mut out = std::io::Cursor::new(Vec::new());
+    {
+        let mut w = zip::ZipWriter::new(&mut out);
+        let opts = zip::write::SimpleFileOptions::default();
+        for (name, bytes) in parts {
+            w.start_file(*name, opts).unwrap();
+            w.write_all(bytes).unwrap();
+        }
+        w.finish().unwrap();
+    }
+    out.into_inner()
+}
+
+/// XML-escape a document so it can sit as text content, as rich text does.
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn doc(text: &str, size: u32) -> String {
+    esc(&format!(
+        r##"<Document><Content><Block><Style Justification="Center" /><Span Text="{text}"><Style FontSize="{size}" FontIsBold="True" ForegroundColor="#112233" /></Span></Block></Content></Document>"##
+    ))
+}
+
+const VAR_SCORE: &str = "11111111-0000-0000-0000-000000000001";
+const VAR_NAME: &str = "11111111-0000-0000-0000-000000000002";
+const SLIDE_A: &str = "22222222-0000-0000-0000-000000000001";
+const SLIDE_B: &str = "22222222-0000-0000-0000-000000000002";
+const BUTTON: &str = "33333333-0000-0000-0000-000000000001";
+const LAYER: &str = "44444444-0000-0000-0000-000000000001";
+const ASSET: &str = "55555555-0000-0000-0000-000000000001";
+
+fn story_xml(media_hash: &str, media_len: usize) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><story id="p">
+<varLst>
+  <var g="{VAR_SCORE}" name="Score" dataType="num" val="3" type="user" />
+  <var g="{VAR_NAME}" name="Learner Name!" dataType="text" val="" type="user" />
+  <var g="99999999-0000-0000-0000-000000000009" name="Project.Progress" dataType="num" val="0" type="builtIn" />
+</varLst>
+<mediaLst><mediaLst>
+  <media g="{ASSET}" type="Png" bytes="{bytes}"><md5Checksum><stream>{media_hash}</stream></md5Checksum></media>
+</mediaLst></mediaLst>
+<sceneLst>
+  <scene g="s1" name="Intro"><sldIdLst><sldId>RslideA</sldId><sldId>RslideB</sldId></sldIdLst></scene>
+</sceneLst>
+<propLst><prop id="15"><sz w="1280" h="720" /></prop></propLst>
+</story>"#,
+        bytes = media_len
+    )
+}
+
+fn slide_a() -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="Welcome">
+<tmProps min="4000" />
+<shapeLst>
+  <textBox g="t1" name="Title"><tmCtxLst><txtTmCtx start="500" dur="1000" untilEnd="false" /></tmCtxLst>
+    <loc l="100" t="50" r="600" b="150" /><text>{title}</text>
+    <animEffect><entr><fly dur="PT0.75S" dir="l" easingType="cubic" easingDir="out" /></entr></animEffect></textBox>
+  <btn g="{BUTTON}" name="Next"><loc l="10" t="10" r="110" b="60" />
+    <bG><solidFill><clr><schemeClr val="accent2" /></clr></solidFill></bG><text>{label}</text>
+    <stateLst><state name="Normal" /><state name="Hover"><shapeLst><btn><bG><solidFill><clr><srgbClr val="FF0000" /></clr></solidFill></bG></btn></shapeLst></state></stateLst>
+    <trigLst>
+      <trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="next"><slide jumpG="{SLIDE_B}" /></data>
+        <condLst><trigCond dataType="value" op="gte" varG="{VAR_SCORE}" floatVal1="2" andOr="and" /></condLst></trig>
+      <trig type="user"><data event="OnClick" action="adjustVar" actSubType="audio"><other varG="{VAR_SCORE}" op="add" dblVal="1" /></data><condLst /></trig>
+      <trig type="user"><data event="OnClick" action="showSubSlide" actSubType="spec"><sldLayer showG="{LAYER}" /></data></trig>
+    </trigLst></btn>
+  <pic g="p1" name="Picture" assetG="{ASSET}"><loc l="200" t="200" r="300" b="300" /><alt>A dot</alt></pic>
+  <dragDropIntr g="q1" />
+</shapeLst>
+<sldLayerLst><sldLayer g="{LAYER}" name="Details" modal="true" pause="true" hideEnd="false"><tmProps min="2000" />
+  <shapeLst><textBox g="t2"><loc l="0" t="0" r="10" b="10" /><text>{more}</text></textBox></shapeLst>
+  <trigLst><trig type="user"><data event="OnTimelineEvent" action="hideSubSlide" actSubType="me"><other time="PT1.5S" /></data></trig></trigLst>
+</sldLayer></sldLayerLst>
+<trigLst><trig type="user"><data event="OnNextButtonClick" action="jumpToSlide" actSubType="next" /></trig>
+  <trig type="user"><data event="OnDrop" action="jumpToSlide" actSubType="next" /></trig></trigLst>
+<trans dur="PT0.5S"><fade type="smooth" /></trans>
+<note>{note}</note>
+</sld>"#,
+        title = doc("Hello", 24),
+        label = doc("Go", 14),
+        more = doc("More", 12),
+        note =
+            esc(r#"<Document><Content><Block><Span Text="Say hi" /></Block></Content></Document>"#),
+    )
+}
+
+fn slide_b() -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_B}" name=""><shapeLst /></sld>"#
+    )
+}
+
+fn package() -> Vec<u8> {
+    package_with(PNG_1X1)
+}
+
+/// The test project with `media` as the picture's file.
+fn package_with(media: &[u8]) -> Vec<u8> {
+    let hash = md5_hex(media);
+    zip(&[
+        ("story/story.xml", story_xml(&hash, media.len()).into_bytes()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="RslideA" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="RslideB" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide_a().into_bytes()),
+        ("story/slides/slide2.xml", slide_b().into_bytes()),
+        ("story/media/R5abcdefghij.jpg", media.to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ])
+}
+
+#[test]
+fn scenes_slides_and_size_come_from_the_project_part() {
+    let imported = import_story(&package(), "Fallback").unwrap();
+    let c = &imported.course;
+    assert_eq!(c.title, "Fallback");
+    assert_eq!((c.slide_size.w, c.slide_size.h), (1280, 720));
+    assert_eq!(c.scenes.len(), 1);
+    assert_eq!(c.scenes[0].title, "Intro");
+    let slides = &c.scenes[0].slides;
+    assert_eq!(slides.len(), 2);
+    assert_eq!(slides[0].title, "Welcome");
+    assert_eq!(slides[0].duration_ms, 4000);
+    assert_eq!(slides[1].title, "Slide 2");
+    assert_eq!(slides[0].notes, "Say hi");
+    assert!(slides[0].transition.is_some());
+    assert_eq!(imported.report.slides, 2);
+}
+
+#[test]
+fn user_variables_import_with_safe_names_and_built_ins_do_not() {
+    let c = import_story(&package(), "T").unwrap().course;
+    let names: Vec<&str> = c.variables.iter().map(|v| v.name.as_str()).collect();
+    assert_eq!(names, ["Score", "Learner_Name_"]);
+}
+
+#[test]
+fn rich_text_keeps_size_colour_weight_alignment_and_timing() {
+    let c = import_story(&package(), "T").unwrap().course;
+    let title = &c.scenes[0].slides[0].objects[0];
+    let ObjectKind::Text { text, style, .. } = &title.kind else {
+        panic!("title is not text: {:?}", title.kind);
+    };
+    assert_eq!(text, "Hello");
+    assert!((style.size - 32.0).abs() < 0.01, "24 pt is 32 slide px");
+    assert_eq!(style.color.0, "#112233");
+    assert!(style.bold);
+    assert_eq!(format!("{:?}", style.align), "Center");
+    assert_eq!(title.frame.x, 100.0);
+    assert_eq!(title.frame.w, 500.0);
+    assert_eq!(title.timing.start_ms, 500);
+    assert_eq!(title.timing.end_ms, Some(1500));
+    let entrance = title.entrance.as_ref().unwrap();
+    assert_eq!(entrance.effect.id, "fly_in");
+    assert_eq!(entrance.duration_ms, 750);
+}
+
+#[test]
+fn buttons_become_shapes_with_scheme_fill_text_and_states() {
+    let c = import_story(&package(), "T").unwrap().course;
+    let button = &c.scenes[0].slides[0].objects[1];
+    let ObjectKind::Shape { fill, text, .. } = &button.kind else {
+        panic!("button is not a shape");
+    };
+    assert_eq!(fill.0, "#C0504D", "accent2 of the default palette");
+    assert_eq!(text.as_ref().unwrap().text, "Go");
+    assert_eq!(button.states.len(), 1);
+    assert_eq!(button.states[0].name, "hover");
+    assert_eq!(button.states[0].fill.as_ref().unwrap().0, "#FF0000");
+}
+
+#[test]
+fn pictures_find_their_file_through_the_library_hash() {
+    let imported = import_story(&package(), "T").unwrap();
+    let pic = &imported.course.scenes[0].slides[0].objects[2];
+    let ObjectKind::Image { src, alt, .. } = &pic.kind else {
+        panic!("not an image");
+    };
+    assert_eq!(
+        src, "R5abcdefghij.png",
+        "extension from the bytes, not the part name"
+    );
+    assert_eq!(alt, "A dot");
+    assert_eq!(imported.media.len(), 1);
+    assert_eq!(imported.media[0].1, PNG_1X1);
+}
+
+/// A 100 × 50 pt clip-art picture: a red square, written as EMF or WMF.
+fn clip_art(wmf: bool) -> Vec<u8> {
+    use craft_metafile::write::{self, Op};
+    use kurbo::Shape as _;
+    let square = kurbo::Rect::new(10.0, 10.0, 30.0, 30.0).to_path(0.1);
+    let ops = [Op::Fill {
+        path: square,
+        even_odd: false,
+        rgb: [255, 0, 0],
+    }];
+    let region = kurbo::Rect::new(0.0, 0.0, 100.0, 50.0);
+    if wmf {
+        write::wmf(&ops, region).expect("WMF written").bytes
+    } else {
+        write::emf(&ops, region, "test", "clip art").expect("EMF written")
+    }
+}
+
+#[test]
+fn emf_and_wmf_clip_art_import_as_svg() {
+    for wmf in [false, true] {
+        let imported = import_story(&package_with(&clip_art(wmf)), "T").unwrap();
+        let pic = &imported.course.scenes[0].slides[0].objects[2];
+        let ObjectKind::Image { src, .. } = &pic.kind else {
+            panic!("not an image");
+        };
+        assert_eq!(src, "R5abcdefghij.svg");
+        assert_eq!(imported.media.len(), 1);
+        let (w, h) = coursecraft_media::svg_natural_size(&imported.media[0].1).unwrap();
+        assert!(w > 0.0 && h > 0.0);
+        assert!(
+            !imported
+                .report
+                .notes
+                .iter()
+                .any(|n| n.kind == NoteKind::Media),
+            "{:?}",
+            imported.report.notes
+        );
+    }
+}
+
+#[test]
+fn broken_clip_art_is_reported_not_fatal() {
+    let mut emf = clip_art(false);
+    emf.truncate(60);
+    let imported = import_story(&package_with(&emf), "T").unwrap();
+    let objects = &imported.course.scenes[0].slides[0].objects;
+    assert!(
+        !objects
+            .iter()
+            .any(|o| matches!(o.kind, ObjectKind::Image { .. }))
+    );
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.kind == NoteKind::Media)
+    );
+}
+
+#[test]
+fn triggers_map_targets_conditions_and_layers() {
+    let c = import_story(&package(), "T").unwrap().course;
+    let slide = &c.scenes[0].slides[0];
+    let triggers = &slide.triggers;
+    assert_eq!(triggers.len(), 3, "{triggers:#?}");
+    let jump = &triggers[0];
+    assert!(matches!(&jump.when, Event::Click { object } if object == &slide.objects[1].id));
+    assert!(
+        matches!(&jump.action, Action::JumpToSlide { target: SlideTarget::Id(id) } if id == "slide2")
+    );
+    assert!(
+        matches!(&jump.condition, Some(Condition::Compare { variable, .. }) if variable == "Score")
+    );
+    assert!(
+        matches!(&triggers[1].action, Action::SetVariable { variable, .. } if variable == "Score")
+    );
+    let layer = &slide.layers[0];
+    assert!(matches!(&triggers[2].action, Action::ShowLayer { layer: l } if l == &layer.id));
+    assert_eq!(layer.name, "Details");
+    assert!(layer.prevent_base_clicks && layer.pause_base_timeline);
+    assert!(matches!(
+        &layer.triggers[0].when,
+        Event::TimelineReaches { ms: 1500, layer: Some(l), .. } if l == &layer.id
+    ));
+}
+
+#[test]
+fn what_has_no_equivalent_is_reported_not_imported() {
+    let report = import_story(&package(), "T").unwrap().report;
+    assert!(
+        report
+            .notes
+            .iter()
+            .any(|n| n.kind == NoteKind::Trigger && n.detail.starts_with("event OnDrop"))
+    );
+    assert!(report.notes.iter().any(|n| n.kind == NoteKind::Question));
+    // The player's own Next button needs no trigger and is not reported.
+    assert!(
+        !report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("OnNextButtonClick"))
+    );
+    assert!(
+        report
+            .summary_text()
+            .starts_with("Imported 2 slides in 1 scene with 1 media file.")
+    );
+}
+
+#[test]
+fn bytes_that_are_not_a_package_are_refused() {
+    assert!(matches!(
+        import_story(b"not a zip", "T"),
+        Err(StoryError::Package(_))
+    ));
+}
+
+#[test]
+fn a_package_without_a_project_part_is_refused() {
+    let bytes = zip(&[("hello.txt", b"hi".to_vec())]);
+    assert_eq!(import_story(&bytes, "T"), Err(StoryError::MissingProject));
+}
+
+#[test]
+fn a_project_without_slides_is_refused() {
+    let bytes = zip(&[("story/story.xml", b"<story><sceneLst /></story>".to_vec())]);
+    assert_eq!(import_story(&bytes, "T"), Err(StoryError::NoSlides));
+}
+
+#[test]
+fn malformed_rich_text_is_skipped_without_failing() {
+    let slide = format!(
+        r#"<sld g="{SLIDE_A}"><shapeLst><textBox g="x"><loc l="0" t="0" r="1" b="1" /><text>{}</text></textBox></shapeLst></sld>"#,
+        esc("<Document><Content><Block>")
+    );
+    let bytes = zip(&[
+        ("story/story.xml", br#"<story><sceneLst><scene name="S"><sldIdLst><sldId>R1</sldId></sldIdLst></scene></sceneLst></story>"#.to_vec()),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide.into_bytes()),
+    ]);
+    let c = import_story(&bytes, "T").unwrap().course;
+    assert!(c.scenes[0].slides[0].objects.is_empty());
+}
+
+#[test]
+fn looks_like_story_checks_for_the_project_part() {
+    assert!(crate::looks_like_story(&package()));
+    assert!(!crate::looks_like_story(&zip(&[("a.txt", b"a".to_vec())])));
+    assert!(!crate::looks_like_story(b"nope"));
+}
+
+/// A project whose only slide names its layout by the layout's `internalG`; the
+/// slide, the layout and the master each may paint a background.
+fn themed_package(slide_bg: &str, layout_bg: &str) -> Vec<u8> {
+    themed_package_with(slide_bg, layout_bg, ["", "", ""])
+}
+
+/// [`themed_package`] with objects in the master's, the layout's and the slide's
+/// `shapeLst`, in that order.
+fn themed_package_with(slide_bg: &str, layout_bg: &str, shapes: [&str; 3]) -> Vec<u8> {
+    let [master_shapes, layout_shapes, slide_shapes] = shapes;
+    let rels = |body: &str| {
+        format!(
+            r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{body}</Relationships>"#
+        )
+        .into_bytes()
+    };
+    zip(&[
+        (
+            "_rels/.rels",
+            rels(r#"<Relationship Type="main" Target="/story/story.xml" Id="R1" />"#),
+        ),
+        (
+            "story/story.xml",
+            br#"<story id="p"><sceneLst><scene g="s1" name="S"><sldIdLst><sldId>Rs</sldId></sldIdLst></scene></sceneLst></story>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            rels(
+                r#"<Relationship Type="slide" Target="/story/slides/slide.xml" Id="Rs" /><Relationship Type="theme" Target="/story/theme/theme.xml" Id="Rt" />"#,
+            ),
+        ),
+        ("story/theme/theme.xml", b"<theme />".to_vec()),
+        (
+            "story/theme/_rels/theme.xml.rels",
+            rels(
+                r#"<Relationship Type="slideMaster" Target="/story/slideMasters/slideMaster.xml" Id="Rm0" /><Relationship Type="slideMaster" Target="/story/slideMasters/slideMaster2.xml" Id="Rm" />"#,
+            ),
+        ),
+        (
+            "story/slideMasters/slideMaster.xml",
+            br#"<master g="m0"><bg><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill></bg></master>"#.to_vec(),
+        ),
+        (
+            "story/slideMasters/slideMaster2.xml",
+            format!(r#"<master g="m1" name="Clean"><bg><solidFill><clr><schemeClr val="dk2" /></clr></solidFill></bg><clrLst><dk2><srgbClr val="001F35" /></dk2></clrLst><shapeLst>{master_shapes}</shapeLst></master>"#).into_bytes(),
+        ),
+        (
+            "story/slideMasters/_rels/slideMaster2.xml.rels",
+            rels(r#"<Relationship Type="slideLayout" Target="/story/slideLayouts/slideLayout.xml" Id="Rl" />"#),
+        ),
+        (
+            "story/slideLayouts/slideLayout.xml",
+            format!(r#"<layout g="66666666-0000-0000-0000-000000000001" internalG="66666666-0000-0000-0000-000000000002" name="Title Only" showMasterSp="false"><bg>{layout_bg}</bg><shapeLst>{layout_shapes}</shapeLst></layout>"#).into_bytes(),
+        ),
+        (
+            "story/slides/slide.xml",
+            format!(r#"<sld g="{SLIDE_A}" layoutG="66666666-0000-0000-0000-000000000002" name="A" showMasterSp="false"><bg>{slide_bg}</bg><shapeLst>{slide_shapes}</shapeLst></sld>"#).into_bytes(),
+        ),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ])
+}
+
+#[test]
+fn slides_inherit_the_background_of_their_layout_or_master() {
+    let bg = |slide: &str, layout: &str| {
+        let c = import_story(&themed_package(slide, layout), "T")
+            .unwrap()
+            .course;
+        c.scenes[0].slides[0].background.clone().unwrap().0
+    };
+    let fill = |hex: &str| format!(r#"<solidFill><clr><srgbClr val="{hex}" /></clr></solidFill>"#);
+    assert_eq!(bg("", ""), "#001F35", "the master's, in its own palette");
+    assert_eq!(bg("", &fill("112233")), "#112233", "the layout's");
+    assert_eq!(
+        bg(&fill("445566"), &fill("112233")),
+        "#445566",
+        "the slide's own"
+    );
+}
+
+/// A pill button whose Normal state carries its own look, and a text that flies in
+/// along a reversed path with letter spacing.
+fn styled_package() -> Vec<u8> {
+    let normal = esc(
+        r##"<Document><Content><Block><Style /><Span Text="Start"><Style FontSize="10" ForegroundColor="#000000" /></Span></Block></Content></Document>"##,
+    );
+    let base = esc(
+        r##"<Document><Content><Block><Style /><Span Text="Old"><Style FontSize="10" /></Span></Block></Content></Document>"##,
+    );
+    let spaced = esc(
+        r##"<Document><Content><Block><Style Justification="Left" /><Span Text="SPACED"><Style FontSize="15" FontIsItalic="True" Spacing="3" /></Span></Block></Content></Document>"##,
+    );
+    let first = esc(
+        r##"<Content><Block><Style /><Span Text="First&#xA;"><Style FontSize="15" /></Span></Block><Block><Style /><Span Text=""><Style FontSize="15" /></Span></Block></Content>"##,
+    );
+    let second = esc(
+        r##"<Content><Block><Style /><Span Text="Second"><Style FontSize="15" /></Span></Block></Content>"##,
+    );
+    let slide = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="S"><shapeLst>
+  <roundRect g="b1" name="Pill" initState="Normal" horzAlign="c" vertAlign="m">
+    <stateLst>
+      <state name="Normal"><shapeLst><roundRect><bG><solidFill><clr><srgbClr val="FFC20D" /></clr></solidFill></bG><text>{normal}</text></roundRect></shapeLst></state>
+      <state name="Hover"><shapeLst><roundRect><bG><solidFill><clr><srgbClr val="FFE905" /></clr></solidFill></bG></roundRect></shapeLst></state>
+    </stateLst>
+    <bG><solidFill><clr><srgbClr val="FFEA00" /></clr></solidFill></bG>
+    <loc l="0" t="0" r="372" b="72" /><text>{base}</text>
+    <rndC rTL="0.5" rTR="0.5" rBL="0.5" rBR="0.5" usePc="true" /></roundRect>
+  <textBox g="t1" name="Spaced"><loc l="100" t="200" r="600" b="260" /><text>{spaced}</text></textBox>
+  <linePath g="m1" shapeG="t1" aniDur="PT1S" reverse="true"><loc l="0" t="0" r="0" b="90" /></linePath>
+  <textBox g="t2" name="Peek"><tmCtxLst><txtTmCtx start="1000" dur="2000" /></tmCtxLst><loc l="100" t="300" r="600" b="360" /><text>{spaced}</text>
+    <animEffect><entr><wipe dur="PT0.5S" lvl="txt1" dir="none" wd="t" /></entr></animEffect>
+    <parLst><p><tmCtxLst><paraTmCtx start="2250" dur="750" /></tmCtxLst></p></parLst>
+    <trigLst><trig type="user"><data event="OnStart" action="Move"><other moveG="t2" motionPathG="m2" time="PT0S" /></data><condLst /></trig></trigLst></textBox>
+  <linePath g="m2" shapeG="t2" aniDur="PT1S" reverse="true" easingType="cubic" easingDir="out"><loc l="0" t="0" r="1" b="-88" /></linePath>
+  <textBox g="t3" name="Paras" state="107047"><tmCtxLst><txtTmCtx start="5000" dur="2000" /></tmCtxLst><loc l="0" t="0" r="400" b="100" /><text>{spaced}</text>
+    <animEffect><entr><fade dur="PT0.5S" lvl="txt1" dir="none" /></entr></animEffect>
+    <bounds l="30" t="7" r="370" b="92" />
+    <parLst>
+      <p start="7" end="13"><tmCtxLst><paraTmCtx start="2500" /></tmCtxLst><fmtText>{second}</fmtText></p>
+      <p start="0" end="6"><tmCtxLst><paraTmCtx start="1500" /></tmCtxLst><fmtText>{first}</fmtText></p>
+    </parLst></textBox>
+</shapeLst>
+<trigLst><trig type="user"><data event="OnTimelineStart" action="moveOnPath"><other motionPathG="m1" /></data></trig></trigLst>
+</sld>"#
+    );
+    zip(&[
+        ("story/story.xml", story_xml(&md5_hex(PNG_1X1), PNG_1X1.len()).into_bytes()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="RslideA" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="RslideB" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide.into_bytes()),
+        ("story/slides/slide2.xml", slide_b().into_bytes()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ])
+}
+
+#[test]
+fn the_normal_state_gives_the_look_and_rounded_corners_carry_over() {
+    let c = import_story(&styled_package(), "T").unwrap().course;
+    let pill = &c.scenes[0].slides[0].objects[0];
+    let ObjectKind::Shape {
+        fill, text, adjust, ..
+    } = &pill.kind
+    else {
+        panic!("pill is not a shape: {:?}", pill.kind);
+    };
+    assert_eq!(fill.0, "#FFC20D", "the Normal state's fill, not the base's");
+    assert_eq!(adjust, &vec![0.5]);
+    let text = text.as_ref().unwrap();
+    assert_eq!(text.text, "Start");
+    assert_eq!(
+        format!("{:?}", text.style.align),
+        "Center",
+        "from horzAlign"
+    );
+    let hover = pill.states.iter().find(|s| s.name == "hover").unwrap();
+    assert_eq!(hover.fill.as_ref().unwrap().0, "#FFE905");
+}
+
+#[test]
+fn spacing_is_in_points_and_a_reversed_path_arrives_where_the_object_sits() {
+    let c = import_story(&styled_package(), "T").unwrap().course;
+    let t = &c.scenes[0].slides[0].objects[1];
+    let ObjectKind::Text { style, .. } = &t.kind else {
+        panic!("not text");
+    };
+    assert!((style.size - 20.0).abs() < 0.01);
+    assert!((style.letter_spacing - 4.0).abs() < 0.01);
+    assert!(style.italic);
+    let path = &t.motion_paths[0];
+    assert_eq!((path.points[0].x, path.points[0].y), (0.0, 90.0));
+    assert_eq!((path.points[1].x, path.points[1].y), (0.0, 0.0));
+}
+
+#[test]
+fn a_path_that_brings_its_object_in_becomes_the_entrance() {
+    let c = import_story(&styled_package(), "T").unwrap().course;
+    let slide = &c.scenes[0].slides[0];
+    let t = &slide.objects[2];
+    let entrance = t.entrance.as_ref().unwrap();
+    assert_eq!(entrance.effect.id, "float_peek", "a wipe that travels");
+    assert_eq!(
+        format!("{:?}", entrance.effect.from),
+        "Some(Top)",
+        "it comes from where the path starts"
+    );
+    assert_eq!(entrance.effect.distance, Some(88), "the path's length");
+    assert_eq!(entrance.duration_ms, 1000, "the longer of the two");
+    assert_eq!(
+        t.timing.start_ms, 2250,
+        "played by paragraph, it starts with its first paragraph"
+    );
+    assert!(t.motion_paths.is_empty());
+    assert!(
+        !slide
+            .triggers
+            .iter()
+            .any(|tr| format!("{:?}", tr.action).contains("MoveOnPath")
+                && format!("{:?}", tr.action).contains(&t.id)),
+        "the move trigger is folded too"
+    );
+}
+
+#[test]
+fn paragraphs_read_in_text_order_with_their_padding_hidden_flag_and_first_start() {
+    let c = import_story(&styled_package(), "T").unwrap().course;
+    let t = &c.scenes[0].slides[0].objects[3];
+    let ObjectKind::Text { text, style, .. } = &t.kind else {
+        panic!("not text: {:?}", t.kind);
+    };
+    assert_eq!(
+        text, "First\nSecond",
+        "ordered by start, the paragraph's own break dropped"
+    );
+    let ins = style.insets.unwrap();
+    assert_eq!(
+        (ins.left, ins.top, ins.right, ins.bottom),
+        (30.0, 7.0, 30.0, 8.0)
+    );
+    assert_eq!(t.initial_state, "hidden", "state bit 0x20");
+    assert!(t.editor_hidden, "the timeline eye is off");
+    assert_eq!(
+        t.timing.start_ms, 1500,
+        "the first paragraph's start, even before the object's own"
+    );
+}
+
+#[test]
+fn master_and_layout_objects_draw_on_their_slides() {
+    let text = |g: &str, state: u32, words: &str| {
+        format!(
+            r#"<textBox g="{g}" name="{g}" state="{state}"><loc l="0" t="0" r="100" b="20" /><text>{}</text></textBox>"#,
+            doc(words, 12)
+        )
+    };
+    let master = format!(
+        "{}{}",
+        text("footer", 0, "Page %Scene.SlideNumber%"),
+        text("note", 0x20, "Hidden")
+    );
+    let layout = format!(
+        r#"{}<oval g="dot" name="Dot"><loc l="5" t="5" r="15" b="15" /><animEffect><entr><fade dur="PT0.25S" /></entr></animEffect></oval>"#,
+        r#"<ph g="title"><loc l="0" t="30" r="100" b="60" /></ph>"#
+    );
+    let c = import_story(&themed_package_with("", "", [&master, &layout, ""]), "T")
+        .unwrap()
+        .course;
+    assert_eq!(c.masters.len(), 1);
+    let m = &c.masters[0];
+    assert_eq!(m.title, "Title Only");
+    let names: Vec<&str> = m.objects.iter().map(|o| o.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["footer", "note", "Dot"],
+        "placeholders are not drawn"
+    );
+    assert_eq!(m.objects[1].initial_state, "hidden");
+    assert!(m.objects[1].editor_hidden);
+    assert!(
+        m.objects[2].entrance.is_some(),
+        "an animated layout object plays on the master"
+    );
+    let slide = &c.scenes[0].slides[0];
+    assert_eq!(slide.master.as_deref(), Some(m.id.as_str()));
+    assert!(slide.objects.is_empty());
+}
+
+#[test]
+fn a_layout_button_takes_clicks_on_every_slide() {
+    let layout = r#"<oval g="next" name="Next"><loc l="0" t="0" r="50" b="20" /><trigLst><trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="next" /><condLst /></trig></trigLst></oval>"#;
+    let c = import_story(&themed_package_with("", "", ["", layout, ""]), "T")
+        .unwrap()
+        .course;
+    let slide = &c.scenes[0].slides[0];
+    let button = slide
+        .objects
+        .iter()
+        .find(|o| o.name == "Next")
+        .expect("a layout object with a trigger is copied onto the slide");
+    let t = serde_json::to_value(&slide.triggers).unwrap();
+    assert_eq!(t[0]["when"]["event"], "click");
+    assert_eq!(t[0]["when"]["object"], button.id.as_str());
+    assert_eq!(t[0]["action"]["action"], "jump_to_slide");
+    assert_eq!(t[0]["action"]["target"], "next");
+}
+
+#[test]
+fn a_group_plays_its_entrance_as_one() {
+    let member = |g: &str, start: u32, anim: &str| {
+        format!(
+            r#"<oval g="{g}" name="{g}" parentG="grp"><tmCtxLst><txtTmCtx start="{start}" dur="1000" /></tmCtxLst><loc l="0" t="0" r="72" b="72" />{anim}</oval>"#
+        )
+    };
+    let shapes = format!(
+        r#"<group g="grp" name="Group"><tmCtxLst><tmCtx start="0" dur="9000" /></tmCtxLst><loc l="0" t="0" r="72" b="72" /><animEffect><entr><shpMask dur="PT0.75S" mask="circle" maskDir="out" /></entr></animEffect></group>{}{}"#,
+        member("disc", 3500, "<animEffect />"),
+        member(
+            "digit",
+            3500,
+            r#"<animEffect><entr><fade dur="PT0.5S" /></entr></animEffect>"#
+        )
+    );
+    let c = import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
+        .unwrap()
+        .course;
+    let slide = &c.scenes[0].slides[0];
+    let objs = &slide.objects;
+    let disc = objs.iter().find(|o| o.name == "disc").unwrap();
+    let digit = objs.iter().find(|o| o.name == "digit").unwrap();
+    let group = slide.groups.first().expect("a group record");
+    assert_eq!(disc.group.as_deref(), Some(group.id.as_str()));
+    assert_eq!(digit.group.as_deref(), Some(group.id.as_str()));
+    let group_in = group.entrance.as_ref().expect("the group's entrance");
+    assert_eq!(group_in.effect.id, "shape");
+    assert_eq!(group_in.duration_ms, 750);
+    assert!(
+        disc.entrance.is_none(),
+        "the group plays it, not each member"
+    );
+    assert_eq!(disc.timing.start_ms, 3500, "its own start, not the group's");
+    assert_eq!(
+        digit.entrance.as_ref().unwrap().duration_ms,
+        500,
+        "its own entrance wins"
+    );
+}
+
+#[test]
+fn a_group_that_travels_in_floats_and_peeks_as_one() {
+    let member = |g: &str| {
+        format!(
+            r#"<oval g="{g}" name="{g}" parentG="grp"><loc l="0" t="0" r="50" b="50" /><animEffect /></oval>"#
+        )
+    };
+    let shapes = format!(
+        r#"<group g="grp" name="Icon"><loc l="0" t="0" r="100" b="100" />
+<animEffect><entr><wipe dur="PT0.25S" dir="none" wd="t" /></entr></animEffect>
+<trigLst><trig type="user"><data event="OnStart" action="Move"><other moveG="grp" motionPathG="p1" time="PT0S" /></data><condLst /></trig></trigLst></group>
+{}{}
+<linePath g="p1" shapeG="grp" aniDur="PT2S" reverse="true" easingType="quin" easingDir="out"><loc l="0" t="0" r="0" b="-84" /></linePath>"#,
+        member("a"),
+        member("b")
+    );
+    let c = import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
+        .unwrap()
+        .course;
+    let slide = &c.scenes[0].slides[0];
+    let group = slide.groups.first().expect("a group record");
+    assert!(
+        slide
+            .objects
+            .iter()
+            .all(|o| o.group.as_deref() == Some(group.id.as_str()) && o.entrance.is_none()),
+        "the pieces stay one group and do not animate on their own"
+    );
+    let entrance = group.entrance.as_ref().expect("the group's entrance");
+    assert_eq!(entrance.effect.id, "float_peek");
+    assert_eq!(format!("{:?}", entrance.effect.from), "Some(Top)");
+    assert_eq!(entrance.effect.distance, Some(84));
+    assert_eq!(entrance.duration_ms, 2000, "the longer of wipe and travel");
+    assert!(
+        slide.triggers.is_empty(),
+        "the starter trigger is folded in"
+    );
+}
+
+#[test]
+fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
+    // A line and one cubic, closed: types 0, 1, 3, 3, 3|0x80.
+    let shapes = r#"<importedVector g="v" name="Gear"><loc l="0" t="0" r="50" b="50" />
+<points><point x="0" y="0" /><point x="100" y="0" /><point x="100" y="50" /><point x="50" y="100" /><point x="0" y="100" /></points><types>AAEDA4M=</types>
+<bG><solidFill><clr><srgbClr val="FFFFFF" /><alpha val="15000" /></clr></solidFill><noLine /></bG></importedVector>
+<oval g="o" name="Ring"><loc l="0" t="0" r="10" b="10" /><bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill><gradLine><stops><stop pos="0"><clr><srgbClr val="FFEA00" /></clr></stop><stop pos="100"><clr><srgbClr val="FBB544" /></clr></stop></stops></gradLine><lineStyle w="10" /></bG></oval>"#;
+    let c = import_story(&themed_package_with("", "", ["", "", shapes]), "T")
+        .unwrap()
+        .course;
+    let objs = &c.scenes[0].slides[0].objects;
+    let ObjectKind::Path { path } = &objs[0].kind else {
+        panic!("a path")
+    };
+    assert_eq!(path.style, coursecraft_course::PathStyle::Bezier);
+    let pts: Vec<(f32, f32)> = path.points.iter().map(|p| (p.x, p.y)).collect();
+    assert_eq!(
+        pts,
+        [
+            (0.0, 0.0),
+            (0.0, 0.0),
+            (1.0, 0.0),
+            (1.0, 0.0),
+            (1.0, 0.5),
+            (0.5, 1.0),
+            (0.0, 1.0)
+        ],
+        "the start, a line with its ends as controls, then the curve's own controls"
+    );
+    assert!(path.closed);
+    assert_eq!(
+        path.fill.as_ref().map(|f| f.0.as_str()),
+        Some("#FFFFFF26"),
+        "the alpha beside the colour"
+    );
+    let ObjectKind::Shape { outline, .. } = &objs[1].kind else {
+        panic!("a shape")
+    };
+    let outline = outline.as_ref().expect("a gradient line");
+    assert_eq!(outline.color.0, "#FFEA00", "its first stop");
+}
+
+#[test]
+fn a_question_keeps_its_prompt_box_and_reads_choices_from_their_normal_state() {
+    let layout = format!(
+        r#"<ph g="phg"><loc l="0" t="0" r="100" b="20" /><text>{}</text><defaults font="Montserrat ExtraBold" sz="12"><foreClr><schemeClr val="lt1" /></foreClr></defaults></ph>"#,
+        doc("Question Title", 12)
+    );
+    let radio = |g: &str, words: &str, correct: bool| {
+        format!(
+            r#"<radio g="{g}" name="Radio" parentG="q"><loc l="500" t="400" r="1600" b="470" /><text></text><stateLst><radioShapeState name="Normal"><shapeLst><radio g="{g}n"><text>{}</text></radio></shapeLst><text></text></radioShapeState></stateLst><scoreData correct="{correct}" /></radio>"#,
+            doc(words, 10)
+        )
+    };
+    let slide = format!(
+        r#"<textBox g="title" name="Title" autoFit="def" wrap="none"><loc l="500" t="200" r="1700" b="300" /><text>Which one?</text><ph g="phg" type="title" /><plain>Which one?</plain></textBox>
+<multiChoiceIntr g="q" name="Question"><loc l="506" t="370" r="1647" b="712" /><childLst><g>a</g><g>b</g></childLst><intrProps titleBoxG="title" attempts="one" corPts="1" /></multiChoiceIntr>{}{}"#,
+        radio("a", "First", false),
+        radio("b", "Second", true)
+    );
+    let c = import_story(&themed_package_with("", "", ["", &layout, &slide]), "T")
+        .unwrap()
+        .course;
+    let s = &c.scenes[0].slides[0];
+    let q = s.question.as_ref().expect("a question");
+    let texts: Vec<&str> = q.choices.iter().map(|c| c.text.as_str()).collect();
+    assert_eq!(texts, ["First", "Second"]);
+    assert_eq!(q.prompt, "Which one?");
+    let frame = q.frame.expect("the choice list's place");
+    assert_eq!(
+        (frame.x, frame.y, frame.w, frame.h),
+        (506.0, 370.0, 1141.0, 342.0)
+    );
+    let title_id = q.prompt_object.as_deref().expect("the prompt box");
+    let (title, layer) = s.object(title_id).expect("on the slide");
+    assert!(layer.is_none(), "on the base layer");
+    let ObjectKind::Text { text, style, .. } = &title.kind else {
+        panic!("a text")
+    };
+    assert_eq!(text, "Which one?");
+    assert_eq!(style.color.0, "#FFFFFF", "the placeholder's colour");
+    assert!(
+        style.wrap,
+        "a question title wraps although its box says wrap=none"
+    );
+    assert!(style.font.contains("Montserrat"), "{}", style.font);
+}
+
+#[test]
+fn a_table_keeps_its_grid_cell_looks_and_merges() {
+    let doc = |text: &str| {
+        let d = format!(
+            r##"<Document><Content><Block><Span Text="{text}"><Style FontSize="12" ForegroundColor="#FFFFFF" /></Span></Block></Content></Document>"##
+        );
+        d.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    };
+    let edge = |side: &str| {
+        format!(
+            r#"<{side} dashType="Solid" weight="0.5"><themeColor><srgbClr val="D5DCE4" /></themeColor></{side}>"#
+        )
+    };
+    let edges = format!(
+        "{}{}{}{}",
+        edge("bottomBorder"),
+        edge("leftBorder"),
+        edge("rightBorder"),
+        edge("topBorder")
+    );
+    let cell = |text: &str, span: u8, covered: bool, fill: &str| {
+        format!(
+            r#"<tableCell rowSpan="1" columnSpan="{span}" verticalMerge="false" horizontalMerge="{covered}" text="{}"><style verticalAlign="Middle"><background><fillColor><srgbClr val="{fill}" /></fillColor></background>{edges}<margins l="20" t="15" r="20" b="15" /></style></tableCell>"#,
+            doc(text)
+        )
+    };
+    let shapes = format!(
+        r#"<table g="tbl" name="Table 0"><tmCtxLst><txtTmCtx start="0" dur="5000" /></tmCtxLst><loc l="100" t="200" r="700" b="400" /><prstGeom><tableShapeRenderer /></prstGeom><table bandedRows="true" headerRow="false"><columns><tableColumn width="200" /><tableColumn width="400" /></columns><rows><tableRow height="75"><cells>{}{}</cells></tableRow><tableRow height="25"><cells>{}{}</cells></tableRow></rows></table></table>"#,
+        cell("Compito", 2, false, "001F35"),
+        cell("", 1, true, "001F35"),
+        cell("A", 1, false, "FFFFFF"),
+        cell("B", 1, false, "EEF1F5"),
+    );
+    let result = import_story(&themed_package_with("", "", ["", "", &shapes]), "T").unwrap();
+    let c = result.course;
+    let table = c.scenes[0].slides[0]
+        .objects
+        .iter()
+        .find(|o| o.name == "Table 0")
+        .expect("the table is imported");
+    let coursecraft_course::ObjectKind::Table {
+        columns,
+        rows,
+        banded_rows,
+        header_row,
+        style,
+        ..
+    } = &table.kind
+    else {
+        panic!("a table");
+    };
+    assert_eq!(columns.len(), 2);
+    assert!((columns[0] - 1.0 / 3.0).abs() < 0.001);
+    assert!((rows[0].height - 0.75).abs() < 0.001);
+    assert!(*banded_rows && !*header_row && style.is_none());
+    let head = &rows[0].cells[0];
+    assert_eq!(head.text, "Compito");
+    assert_eq!(head.col_span, 2);
+    assert_eq!(head.fill.as_ref().map(|f| f.0.as_str()), Some("#001F35"));
+    assert_eq!(head.valign, coursecraft_course::VAlign::Middle);
+    let top = head.borders.top.as_ref().expect("own top edge");
+    assert_eq!(top.color.0, "#D5DCE4");
+    assert!((top.width - 0.5).abs() < 0.001);
+    let m = head.margins.expect("own margins");
+    assert_eq!((m.left, m.top, m.right, m.bottom), (20.0, 15.0, 20.0, 15.0));
+    let covered = &rows[0].cells[1];
+    assert!(covered.text.is_empty() && covered.col_span == 1);
+    assert_eq!(rows[1].cells[1].text, "B");
+    assert!(
+        c.validate()
+            .iter()
+            .all(|i| i.severity != coursecraft_course::Severity::Error)
+    );
+}
+
+#[test]
+fn self_checks_outside_the_results_scene_are_practice_and_unlisted_slides_leave_the_menu() {
+    let question = |g: &str| {
+        format!(
+            r#"<sld g="{g}" name=""><shapeLst><multiChoiceIntr g="q{g}"><loc l="0" t="0" r="100" b="100" /><childLst><g>a{g}</g><g>b{g}</g></childLst><intrProps attempts="one" corPts="1" /></multiChoiceIntr><radio g="a{g}" parentG="q{g}"><loc l="0" t="0" r="10" b="10" /><plain>Yes</plain><scoreData correct="true" /></radio><radio g="b{g}" parentG="q{g}"><loc l="0" t="20" r="10" b="30" /><plain>No</plain><scoreData correct="false" /></radio></shapeLst><sldLayerLst><feedBackLayer g="f{g}" name="" defaultName="Incorrect"><shapeLst /></feedBackLayer></sldLayerLst></sld>"#
+        )
+    };
+    let story = r#"<story id="p"><sceneLst><scene g="s1" name="Module"><sldIdLst><sldId>R1</sldId></sldIdLst></scene><scene g="s2" name="Final"><sldIdLst><sldId>R2</sldId><sldId>R3</sldId></sldIdLst></scene></sceneLst>
+<toc g="t"><entryLst><tocSceneEntry refG="s1"><entryLst /></tocSceneEntry><tocSceneEntry refG="s2"><entryLst><tocSlideEntry refG="r" /></entryLst></tocSceneEntry></entryLst><deleted><tocSlideEntry refG="sa" /><tocSlideEntry refG="sb" /></deleted></toc>
+<quizMgr><quizLst><quiz g="qz" resultSldG="r" resultMode="qstn"><questionIdLst /><dataLst /></quiz></quizLst></quizMgr></story>"#;
+    let results = r#"<sld g="r" name="Results"><shapeLst><rsltsIntr g="ri" quizG="qz"><loc l="0" t="0" r="100" b="100" /></rsltsIntr></shapeLst></sld>"#;
+    let bytes = zip(&[
+        ("story/story.xml", story.as_bytes().to_vec()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R0" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide1.xml" Id="R1" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="R2" /><Relationship Type="slide" Target="/story/slides/slide3.xml" Id="R3" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide1.xml", question("sa").into_bytes()),
+        ("story/slides/slide2.xml", question("sb").into_bytes()),
+        ("story/slides/slide3.xml", results.as_bytes().to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ]);
+    let c = import_story(&bytes, "T").unwrap().course;
+    let module = &c.scenes[0].slides[0];
+    let final_q = &c.scenes[1].slides[0];
+    let results = &c.scenes[1].slides[1];
+    assert!(
+        module.hide_from_menu && final_q.hide_from_menu,
+        "in toc › deleted"
+    );
+    assert!(!results.hide_from_menu, "still in the menu");
+    assert!(
+        module.question.as_ref().unwrap().practice,
+        "outside the results slide's scene: a self-check"
+    );
+    assert!(
+        !final_q.question.as_ref().unwrap().practice,
+        "beside the results slide: scored"
+    );
+    assert_eq!(
+        module.layers[0].name, "Incorrect",
+        "named as the feedback it was made as"
+    );
+}
+
+#[test]
+fn a_bank_its_draw_and_the_results_slide_import_as_a_scored_quiz() {
+    let question = |g: &str| {
+        format!(
+            r#"<sld g="{g}" name=""><shapeLst><multiChoiceIntr g="q{g}"><loc l="0" t="0" r="100" b="100" /><childLst><g>a{g}</g><g>b{g}</g></childLst><intrProps attempts="one" corPts="1" /></multiChoiceIntr><radio g="a{g}" parentG="q{g}"><loc l="0" t="0" r="10" b="10" /><plain>Yes</plain><scoreData correct="true" /></radio><radio g="b{g}" parentG="q{g}"><loc l="0" t="20" r="10" b="30" /><plain>No</plain><scoreData correct="false" /></radio></shapeLst></sld>"#
+        )
+    };
+    let story = r#"<story id="p"><varLst><var g="vpp" name="Quiz1.PassPoints" dataType="num" val="0" type="prop" /><var g="vsp" name="Quiz1.ScorePoints" dataType="num" val="0" type="prop" /><var g="vpc" name="Quiz1.PassPercent" dataType="num" val="0" type="prop" /></varLst>
+<sceneLst><scene g="s1" name="Menu"><sldIdLst><sldId>R1</sldId></sldIdLst></scene><scene g="s2" name="Final"><sldIdLst><sldId>R2</sldId><sldId>R3</sldId></sldIdLst></scene></sceneLst>
+<quizMgr trackMode="Slides, Results" slidesViewedNumber="100" slidesViewedUnit="Percentage"><bankLst><scene g="b1" name="" desc="Default Question Bank"><sldIdLst><sldId>R4</sldId><sldId>R5</sldId><sldId>R6</sldId></sldIdLst><bankProps rand="false" include="-1" /></scene></bankLst>
+<quizLst><quiz g="qz" name="Quiz1" passScore="60" resultSldG="r"><questionIdLst /><dataLst /></quiz></quizLst></quizMgr></story>"#;
+    let menu = r#"<sld g="m" name="Menu"><shapeLst><btn g="go" name="Go"><loc l="0" t="0" r="10" b="10" /><trigLst><trig type="user"><data event="OnClick" action="jumpToScene" actSubType="next"><slide /><scene jumpG="s2" /></data></trig></trigLst></btn></shapeLst>
+<trigLst><trig type="user"><data event="OnNextButtonClick" action="jumpToScene" actSubType="next"><slide /><scene /></data></trig></trigLst></sld>"#;
+    let draw = r#"<bankSld g="d" name="Draw from Question Bank 1" bankG="b1" incCnt="-1" rnd="true"><shapeLst /></bankSld>"#;
+    let results = format!(
+        r#"<sld g="r" name="Results"><shapeLst><rsltsIntr g="ri"><loc l="0" t="0" r="100" b="100" /></rsltsIntr><textBox g="pass" name="Pass"><loc l="0" t="0" r="100" b="20" /><text>{}</text></textBox></shapeLst>
+<sldLayerLst><sldLayer g="ok" name="Success"><shapeLst><btn g="rev" name="Review"><loc l="0" t="0" r="10" b="10" /><trigLst><reviewQuizTrig type="user"><data event="OnClick" action="ReviewQuizSL" actSubType="next" /></reviewQuizTrig></trigLst></btn></shapeLst></sldLayer></sldLayerLst>
+<trigLst><trig type="user"><data event="OnStart" action="showSubSlide" actSubType="next"><sldLayer showG="ok" /></data><condLst><trigCond op="gte" varG="vsp" varG2="vpp" dataType="var" andOr="and" /></condLst></trig>
+<submitQuizTrig type="user"><data event="OnStart" action="SubmitQuizSL" actSubType="next" /></submitQuizTrig></trigLst></sld>"#,
+        doc("Pass: %Quiz1.PassPercent%%", 12)
+    );
+    let rels: String = (1..=6)
+        .map(|i| {
+            format!(
+                r#"<Relationship Type="slide" Target="/story/slides/slide{i}.xml" Id="R{i}" />"#
+            )
+        })
+        .collect();
+    let bytes = zip(&[
+        ("story/story.xml", story.as_bytes().to_vec()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R0" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            format!(r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{rels}</Relationships>"#).into_bytes(),
+        ),
+        ("story/slides/slide1.xml", menu.as_bytes().to_vec()),
+        ("story/slides/slide2.xml", draw.as_bytes().to_vec()),
+        ("story/slides/slide3.xml", results.into_bytes()),
+        ("story/slides/slide4.xml", question("qa").into_bytes()),
+        ("story/slides/slide5.xml", question("qb").into_bytes()),
+        ("story/slides/slide6.xml", br#"<sld g="x" name="Intro"><shapeLst /></sld>"#.to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ]);
+    let imported = import_story(&bytes, "T").unwrap();
+    let notes: Vec<&str> = imported
+        .report
+        .notes
+        .iter()
+        .map(|n| n.detail.as_str())
+        .collect();
+    assert_eq!(
+        notes,
+        ["bank slide without a question"],
+        "nothing else is lost"
+    );
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let bank = &c["banks"][0];
+    assert_eq!(bank["title"], "Default Question Bank");
+    assert_eq!(
+        bank["slides"].as_array().unwrap().len(),
+        2,
+        "questions only"
+    );
+    let final_scene = &c["scenes"][1]["slides"];
+    assert_eq!(
+        final_scene[0]["draw"],
+        serde_json::json!({ "bank": "bank1", "count": 2 }),
+        "draws the whole bank"
+    );
+    let results_id = final_scene[1]["id"].as_str().unwrap();
+    assert_eq!(c["quiz"]["passing_percent"], 60);
+    assert_eq!(c["tracking"]["quiz"]["slide"], results_id);
+    assert_eq!(c["tracking"]["slides_viewed"]["mode"], "all");
+    let menu = &c["scenes"][0]["slides"][0];
+    let jumps = menu["triggers"].as_array().unwrap();
+    assert_eq!(
+        jumps.len(),
+        1,
+        "Next to the next scene is the player's own Next"
+    );
+    assert_eq!(
+        jumps[0]["action"]["target"]["id"], final_scene[0]["id"],
+        "a scene jump goes to the scene's first slide"
+    );
+    let r = &final_scene[1];
+    let text = serde_json::to_string(&r["objects"]).unwrap();
+    assert!(text.contains("%Quiz.PassingPercent%%"), "{text}");
+    assert!(!text.contains("Quiz1."), "{text}");
+    let actions: Vec<&str> = r["triggers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|t| t["action"]["action"].as_str())
+        .collect();
+    assert_eq!(actions, ["show_layer", "submit_results"]);
+    assert_eq!(
+        r["triggers"][0]["condition"]["compare"],
+        serde_json::json!({ "variable": "Course.ScorePoints", "op": "ge", "value": { "variable": "Quiz.PassingPoints" } })
+    );
+    assert_eq!(
+        r["layers"][0]["triggers"][0]["action"]["action"],
+        "review_quiz"
+    );
+}
+
+#[test]
+fn a_layer_keeps_its_group_records_and_text_plays_its_placeholders_entrance() {
+    let layout = r#"<ph g="pht"><loc l="0" t="0" r="100" b="20" /><animEffect><entr><wipe dur="PT0.5S" dir="none" wd="l" /></entr></animEffect><ph type="title" /></ph>"#;
+    let member = |g: &str| {
+        format!(
+            r#"<oval g="{g}" name="{g}" parentG="gear"><loc l="0" t="0" r="72" b="72" /><animEffect /></oval>"#
+        )
+    };
+    let slide = format!(
+        r#"</shapeLst><sldLayerLst><sldLayer g="la" name="Gears"><shapeLst><group g="gear" name="Gear&#xD;&#xA;"><loc l="0" t="0" r="72" b="72" /><animEffect><entr><spinGrow dur="PT1S" amt="half" sd="clock" /></entr></animEffect></group>{}{}<textBox g="tt" name="Title"><loc l="0" t="100" r="400" b="160" /><text>{}</text><ph g="pht" type="title" /><animEffect /></textBox></shapeLst></sldLayer></sldLayerLst><shapeLst>"#,
+        member("cog"),
+        member("hub"),
+        doc("Wrong", 12)
+    );
+    let c = import_story(&themed_package_with("", "", ["", layout, &slide]), "T")
+        .unwrap()
+        .course;
+    let s = &c.scenes[0].slides[0];
+    assert!(s.groups.is_empty(), "the base uses no group");
+    let layer = &s.layers[0];
+    let group = layer.groups.first().expect("the layer's group record");
+    assert_eq!(group.name, "Gear");
+    let spin = group.entrance.as_ref().expect("the group's entrance");
+    assert_eq!(spin.effect.id, "spin_grow");
+    assert_eq!(spin.effect.turn, Some(180), "a half turn");
+    assert_eq!(spin.duration_ms, 1000);
+    let title = layer.objects.iter().find(|o| o.name == "Title").unwrap();
+    let wipe = title.entrance.as_ref().expect("the placeholder's entrance");
+    assert_eq!(wipe.effect.id, "wipe");
+    assert_eq!(wipe.effect.from, Some(Direction::Left));
+}
+
+#[test]
+fn a_question_times_its_rows_gives_feedback_by_choice_and_enables_submit_on_a_pick() {
+    let plain_doc =
+        esc(r#"<Document><Content><Block><Span Text="Which one?" /></Block></Content></Document>"#);
+    let layout = format!(
+        r#"<ph g="phg"><loc l="0" t="0" r="100" b="20" /><text>{}</text><ph type="title" /><defaults font="Montserrat ExtraBold" sz="12"><foreClr><schemeClr val="lt1" /></foreClr></defaults></ph><ph g="phi"><loc l="0" t="0" r="100" b="20" /><animEffect><entr><fade dur="PT0.5S" /></entr></animEffect><ph type="text" subType="Interaction" /></ph>"#,
+        doc("Question Title", 12)
+    );
+    let radio = |g: &str, words: &str, correct: bool, layer: &str| {
+        format!(
+            r#"<radio g="{g}" name="Radio" parentG="q"><tmCtxLst><txtTmCtx start="2750" dur="2250" untilEnd="true" /></tmCtxLst><loc l="500" t="400" r="1600" b="470" /><text>{}</text><scoreData correct="{correct}" feedBkG="{layer}" /></radio>"#,
+            doc(words, 10)
+        )
+    };
+    let slide = format!(
+        r#"<textBox g="title" name="Title"><loc l="500" t="200" r="1700" b="300" /><text>{plain_doc}</text><ph g="phg" type="title" /><plain>Which one?</plain></textBox>
+<multiChoiceIntr g="q" name="Question"><loc l="506" t="370" r="1647" b="712" /><childLst><g>a</g><g>b</g></childLst><intrProps feedbk="choice" titleBoxG="title" attempts="one" corPts="1" /></multiChoiceIntr>{}{}
+<btn g="btn" name="Submit" initState="Disabled"><loc l="800" t="900" r="1000" b="960" /><trigLst><trig><data enabled="true" event="OnStateChange" action="changeShapeState"><shape setStateG="btn" setStateName="Normal" stateInclude="any" statesNot="are" stateName="Selected"><stateLst><g>a</g><g>b</g></stateLst></shape></data></trig></trigLst></btn>
+</shapeLst><sldLayerLst><feedBackLayer g="fa" name="Wrong"><shapeLst /></feedBackLayer><feedBackLayer g="fb" name="Right"><shapeLst /></feedBackLayer></sldLayerLst><shapeLst>"#,
+        radio("a", "First", false, "fa"),
+        radio("b", "Second", true, "fb")
+    );
+    let c = import_story(&themed_package_with("", "", ["", &layout, &slide]), "T")
+        .unwrap()
+        .course;
+    let s = &c.scenes[0].slides[0];
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(
+        q.timing.start_ms, 2750,
+        "the rows show with the first choice"
+    );
+    let entrance = q
+        .entrance
+        .as_ref()
+        .expect("the list placeholder's entrance");
+    assert_eq!(entrance.duration_ms, 500);
+    let layers: Vec<Option<&str>> = q
+        .choices
+        .iter()
+        .map(|c| c.feedback_layer.as_deref())
+        .collect();
+    let ids: Vec<&str> = s.layers.iter().map(|l| l.id.as_str()).collect();
+    assert_eq!(layers, [Some(ids[0]), Some(ids[1])], "feedback by choice");
+
+    let (title, _) = s.object(q.prompt_object.as_deref().unwrap()).unwrap();
+    let ObjectKind::Text { style, .. } = &title.kind else {
+        panic!("a text")
+    };
+    assert_eq!(
+        style.color.0, "#FFFFFF",
+        "unstyled text takes the placeholder's look"
+    );
+    assert!(style.font.contains("Montserrat"), "{}", style.font);
+
+    let pick = s
+        .triggers
+        .iter()
+        .find(|t| matches!(t.when, Event::ChoiceSelected { choice: None }))
+        .expect("watching the choices become Selected is picking a choice");
+    assert!(matches!(&pick.action, Action::ChangeState { state, .. } if state == "normal"));
+}
+
+/// The test project with one slide made of `bg` and `shapes`.
+fn one_slide(bg: &str, shapes: &str) -> Vec<u8> {
+    one_slide_with(bg, shapes, &[])
+}
+
+fn one_slide_with(bg: &str, shapes: &str, extra: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let hash = md5_hex(PNG_1X1);
+    let slide = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="One">{bg}<shapeLst>{shapes}</shapeLst></sld>"#
+    );
+    let mut parts: Vec<(&str, Vec<u8>)> = vec![
+        ("story/story.xml", story_xml(&hash, PNG_1X1.len()).into_bytes()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="RslideA" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="RslideB" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide.into_bytes()),
+        ("story/slides/slide2.xml", slide_b().into_bytes()),
+        ("story/media/R5abcdefghij.jpg", PNG_1X1.to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ];
+    parts.extend(extra.iter().map(|(name, bytes)| (*name, bytes.clone())));
+    zip(&parts)
+}
+
+#[test]
+fn picture_backgrounds_shadows_corner_cuts_and_flips_import() {
+    use coursecraft_course::{FillStyle, ShapeKind};
+    let shapes = r#"
+  <snipDiagCorner g="d1" name="Card"><loc l="100" t="100" r="500" b="300" />
+    <bG><solidFill><clr><srgbClr val="0070C0" /></clr></solidFill>
+      <shdw sz="100" blur="7" angle="45" dist="10"><preset val="none" mode="offBr" /><clr><srgbClr val="000000" /><alpha val="30000" /></clr></shdw></bG>
+    <prstGeom><snipDiagCorner vertexSet="true" l="0" r="0.075" /></prstGeom></snipDiagCorner>
+  <snipSingleCorner g="d2" name="Side"><loc l="90" t="300" r="10" b="100" />
+    <bG><shdw dist="-3.4028235E+38"><preset val="cstm" mode="cstm" /></shdw></bG>
+    <prstGeom><snipSingleCorner vertexSet="false" corner="0.2" /></prstGeom></snipSingleCorner>
+  <minus g="d3" name="Line"><loc l="10" t="10" r="60" b="20" /></minus>"#;
+    let bg = format!(r#"<bg><picFill tile="false" trans="90" assetG="{ASSET}" /></bg>"#);
+    let imported = import_story(&one_slide(&bg, shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let back = &s.objects[0];
+    assert!((back.opacity - 0.1).abs() < 1e-6, "trans is transparency");
+    assert_eq!((back.frame.w, back.frame.h), (1280.0, 720.0));
+    assert!(matches!(
+        &back.kind,
+        ObjectKind::Shape {
+            fill_style: Some(FillStyle::Picture { .. }),
+            ..
+        }
+    ));
+
+    let card = &s.objects[1];
+    let ObjectKind::Shape { shape, adjust, .. } = &card.kind else {
+        panic!("a shape")
+    };
+    assert_eq!(*shape, ShapeKind::SnipDiagonal);
+    assert_eq!(adjust, &[0.0, 0.075], "l cuts one diagonal, r the other");
+    let shadow = card.shadow.as_ref().expect("an off… mode casts a shadow");
+    assert!((shadow.offset_x - 7.07).abs() < 0.01 && (shadow.offset_y - 7.07).abs() < 0.01);
+    assert_eq!(shadow.blur, 7.0);
+    assert_eq!(shadow.color.0, "#0000004D");
+
+    let side = &s.objects[2];
+    assert!(side.flip_h && side.flip_v, "both sides swapped");
+    assert!(side.shadow.is_none(), "cstm with unset values casts none");
+    let ObjectKind::Shape { adjust, .. } = &side.kind else {
+        panic!("a shape")
+    };
+    assert_eq!(adjust, &[0.2]);
+
+    assert!(matches!(
+        &s.objects[3].kind,
+        ObjectKind::Shape {
+            shape: ShapeKind::MathMinus,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn state_icons_join_their_object_and_hover_text_changes_colour() {
+    let label = |colour: &str| {
+        esc(&format!(
+            r##"<Document><Content><Block><Span Text="Go"><Style ForegroundColor="{colour}" /></Span></Block></Content></Document>"##
+        ))
+    };
+    let copy = |fill: &str, colour: &str| {
+        format!(
+            r#"<snipSingleCorner><loc l="0" t="0" r="200" b="80" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG><text>{}</text></snipSingleCorner>"#,
+            label(colour)
+        )
+    };
+    let icon = |fill: &str| {
+        format!(
+            r#"<oval name="Icon"><loc l="150" t="20" r="190" b="60" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG></oval>"#
+        )
+    };
+    let shapes = format!(
+        r#"<snipSingleCorner g="b1" name="Go"><loc l="100" t="500" r="300" b="580" />
+    <bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill></bG><text>{base}</text>
+    <stateLst>
+      <state name="Normal"><shapeLst>{n}{ni}</shapeLst></state>
+      <state name="Hover"><shapeLst>{h}{hi}</shapeLst></state>
+    </stateLst></snipSingleCorner>"#,
+        base = label("#4D4D4D"),
+        n = copy("FFFFFF", "#4D4D4D"),
+        ni = icon("4D4D4D"),
+        h = copy("4D4D4D", "#FFFFFF"),
+        hi = icon("FFFFFF"),
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(s.objects.len(), 2, "the button and its icon");
+    let (button, icon) = (&s.objects[0], &s.objects[1]);
+    let group = button.group.as_deref().expect("grouped");
+    assert_eq!(icon.group.as_deref(), Some(group));
+    assert!(s.groups.iter().any(|g| g.id == group && g.interactive));
+    assert_eq!(
+        (icon.frame.x, icon.frame.y),
+        (250.0, 520.0),
+        "placed inside the object"
+    );
+    assert_eq!(icon.states.len(), 1);
+    assert_eq!(
+        icon.states[0].fill.as_ref().map(|c| c.0.as_str()),
+        Some("#FFFFFF")
+    );
+    let hover = &button.states[0];
+    assert_eq!(hover.name, "hover");
+    let style = hover.text_style.as_ref().expect("the label turns white");
+    assert_eq!(style.color.0, "#FFFFFF");
+}
+
+#[test]
+fn check_boxes_import_with_their_box_and_unlock_when_all_are_selected() {
+    use coursecraft_course::{ShapeKind, StateExtraKind};
+    let text = |words: &str| {
+        esc(&format!(
+            r#"<Document><Content><Block><Span Text="{words}" /></Block></Content></Document>"#
+        ))
+    };
+    let check = |g: &str, top: u32, words: &str| {
+        let copy = format!(
+            r#"<checkBox><loc l="0" t="0" r="600" b="70" /><bG><noFill /><noLine /></bG><text>{}</text><bounds l="72" t="17" r="580" b="53" /><btnBg><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill><solidLine><clr><srgbClr val="111111" /></clr></solidLine><lineStyle w="2" /><foreClr><srgbClr val="222222" /></foreClr></btnBg></checkBox>"#,
+            text(words)
+        );
+        format!(
+            r#"<checkBox g="{g}" name="Check Box"><loc l="100" t="{top}" r="700" b="{}" /><bounds l="72" t="17" r="580" b="97" /><stateLst><checkShapeState name="Normal"><shapeLst>{copy}</shapeLst></checkShapeState><checkShapeState name="Selected"><shapeLst>{copy}</shapeLst></checkShapeState></stateLst></checkBox>"#,
+            top + 70
+        )
+    };
+    let shapes = format!(
+        r#"{}{}<roundRect g="next" name="Cover"><loc l="800" t="900" r="1000" b="960" /><trigLst><trig><data enabled="true" event="OnStateChange" action="changeShapeState"><shape setStateG="next" setStateName="Hidden" stateInclude="all" statesNot="are" stateName="Selected"><stateLst><g>c1</g><g>c2</g></stateLst></shape></data></trig></trigLst></roundRect>"#,
+        check("c1", 300, "First"),
+        check("c2", 400, "Second")
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(s.objects.len(), 5, "two labels, two boxes and the cover");
+    let (label, b) = (&s.objects[0], &s.objects[1]);
+    let ObjectKind::Shape { fill, text, .. } = &label.kind else {
+        panic!("a shape")
+    };
+    assert_eq!(fill.0, "#00000000", "the label is clear");
+    let insets = text
+        .as_ref()
+        .and_then(|t| t.style.insets)
+        .expect("the copy's text bounds");
+    assert_eq!((insets.left, insets.top, insets.bottom), (72.0, 17.0, 17.0));
+    assert!(label.states.iter().any(|st| st.name == "selected"));
+    let group = label.group.as_deref().expect("grouped");
+    assert_eq!(b.group.as_deref(), Some(group));
+    let ObjectKind::Shape { fill, outline, .. } = &b.kind else {
+        panic!("the box is a shape")
+    };
+    assert_eq!(fill.0, "#FFFFFF");
+    assert_eq!(
+        outline.as_ref().map(|o| o.color.0.as_str()),
+        Some("#111111")
+    );
+    assert_eq!(b.frame.w, b.frame.h, "square");
+    assert!(
+        (b.frame.y + b.frame.h / 2.0 - 335.0).abs() < 0.01,
+        "centred on the label"
+    );
+    let selected = &b.states[0];
+    assert_eq!(selected.name, "selected");
+    assert!(matches!(
+        &selected.extras[0].kind,
+        StateExtraKind::Shape { shape: ShapeKind::CheckMark, fill, .. } if fill.0 == "#222222"
+    ));
+
+    let cover = &s.objects[4];
+    assert_eq!(s.triggers.len(), 2, "one trigger per watched check box");
+    for t in &s.triggers {
+        let Event::StateChanges { object, to } = &t.when else {
+            panic!("a state change")
+        };
+        assert!(
+            s.groups.iter().any(|g| &g.id == object),
+            "watched through its group"
+        );
+        assert_eq!(to.as_deref(), Some("selected"));
+        let Some(Condition::ObjectState {
+            object: other,
+            state,
+            is: true,
+        }) = &t.condition
+        else {
+            panic!("the other box must be selected already: {:?}", t.condition)
+        };
+        assert_eq!(state, "selected");
+        assert!(
+            s.objects
+                .iter()
+                .any(|o| &o.id == other && o.group.as_deref() != Some(object))
+        );
+        assert!(
+            matches!(&t.action, Action::ChangeState { object, state } if *object == cover.id && state == "hidden")
+        );
+    }
+}
+
+#[test]
+fn rotated_shadows_paragraph_ends_and_line_rules_import() {
+    let body = esc(
+        r#"<Document><Content><Block><Style LineSpacingRule="Exactly" LineSpacing="10" /><Span Text="One&#xA;"><Style FontSize="10" /></Span></Block><Block><Style LineSpacingRule="Multiple" LineSpacing="23" SpacingBefore="3" /><Span Text="Two"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<roundRect g="r" name="Card" rot="180"><loc l="100" t="100" r="500" b="400" /><bG><shdw blur="7" angle="45" dist="10"><preset val="none" mode="offBr" /><clr><srgbClr val="000000" /></clr></shdw></bG></roundRect><textBox g="t" name="Body"><loc l="100" t="500" r="900" b="700" /><text>{body}</text></textBox>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let shadow = s.objects[0].shadow.as_ref().expect("a shadow");
+    assert!(
+        (shadow.offset_x + 7.07).abs() < 0.01 && (shadow.offset_y + 7.07).abs() < 0.01,
+        "turned back so it still falls bottom-right: {shadow:?}"
+    );
+    let ObjectKind::Text {
+        text, paragraphs, ..
+    } = &s.objects[1].kind
+    else {
+        panic!("a text")
+    };
+    assert_eq!(
+        text, "One\nTwo",
+        "a paragraph's closing break draws no extra line"
+    );
+    assert_eq!(paragraphs.len(), 2);
+    assert_eq!(
+        paragraphs[0].line_height,
+        Some(coursecraft_course::LineHeight::Exactly(13.3)),
+        "10 pt exactly is 13.3 slide px"
+    );
+    assert!(
+        (paragraphs[1].line_spacing - 1.15).abs() < 0.001,
+        "23 is 1.15 lines"
+    );
+    assert!(paragraphs[1].space_before > 0.0);
+    assert_eq!(
+        paragraphs[0].space_before, 0.0,
+        "the first paragraph's is ignored"
+    );
+}
+
+#[test]
+fn a_break_ending_a_shape_paragraph_draws_an_empty_line_and_a_text_box_drops_it() {
+    let body = esc(
+        r#"<Document><Content><Block><Style SpacingBefore="6" SpacingAfter="6"><ListStyle ListType="Bullet" BulletChar="•" /></Style><Span Text="One&#xA;"><Style FontSize="10" /></Span></Block><Block><Style SpacingBefore="6" SpacingAfter="6"><ListStyle ListType="Bullet" BulletChar="•" /></Style><Span Text="Two"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<roundRect g="r" name="Card"><loc l="0" t="0" r="400" b="300" /><text>{body}</text></roundRect><textBox g="t" name="Box"><loc l="0" t="400" r="400" b="700" /><text>{body}</text></textBox>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let objects = &c["scenes"][0]["slides"][0]["objects"];
+    let card = &objects[0]["kind"]["text"];
+    assert_eq!(card["text"], "One\n\nTwo");
+    let p = card["paragraphs"].as_array().unwrap();
+    assert_eq!(p.len(), 3, "{p:?}");
+    assert_eq!(p[0]["list"], "bullet");
+    assert!(
+        p[0].get("space_after").is_none(),
+        "the block's space after goes on its last line: {p:?}"
+    );
+    assert!(
+        p[1].get("list").is_none() && p[1].get("space_before").is_none(),
+        "the empty line has no marker and no space before: {p:?}"
+    );
+    assert_eq!(p[1]["space_after"].as_f64(), Some(8.0));
+    assert_eq!(p[2]["list"], "bullet");
+    assert_eq!(
+        objects[1]["kind"]["text"], "One\nTwo",
+        "a text box ends the paragraph there"
+    );
+}
+
+#[test]
+fn shape_line_breaks_keep_their_paragraph_look_and_plain_state_copies_keep_the_base_look() {
+    // A block ending in a break of its own draws an empty line in the block's look.
+    let body = esc(
+        r#"<Document><Content><Block><Style LineSpacingRule="Multiple" LineSpacing="21" SpacingAfter="4" /><Span Text="Title"><Style FontSize="14" /></Span><Span Text="&#xA;"><Style FontSize="10" /></Span></Block><Block><Style /><Span Text="Body"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let label = esc(
+        r#"<Document><Content><Block><Span Text="Label"><Style FontFamily="Arial" FontSize="16" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<roundRect g="r" name="Card"><loc l="100" t="100" r="500" b="400" /><text>{body}</text></roundRect><roundRect g="h" name="Hovered"><loc l="100" t="500" r="500" b="600" /><text>{label}</text><stateLst><state name="Hover"><shapeLst><roundRect g="hc"><loc l="0" t="0" r="400" b="100" /><bG><solidFill><srgbClr val="FF0000" /></solidFill></bG><plain>Label</plain></roundRect></shapeLst></state></stateLst></roundRect>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let objects = &c["scenes"][0]["slides"][0]["objects"];
+    let text = &objects[0]["kind"]["text"];
+    assert_eq!(text["text"], "Title\n\nBody");
+    let paragraphs = text["paragraphs"].as_array().unwrap();
+    assert_eq!(
+        paragraphs.len(),
+        3,
+        "one entry per drawn line: {paragraphs:?}"
+    );
+    assert_eq!(
+        paragraphs[1]["line_spacing"], paragraphs[0]["line_spacing"],
+        "the empty line keeps its block's look"
+    );
+    assert!(
+        paragraphs[2].get("line_spacing").is_none(),
+        "the body keeps single spacing"
+    );
+    let hover = &objects[1]["states"][0];
+    assert_eq!(hover["name"], "hover");
+    assert!(
+        hover.get("text_style").is_none() && hover.get("runs").is_none(),
+        "a copy holding plain text only keeps the base look: {hover}"
+    );
+}
+
+#[test]
+fn audio_started_by_triggers_waits_and_media_actions_name_their_own_target() {
+    // `advMode="user"`: the audio waits for a trigger. The pause action's
+    // element keeps a stale reference for play and stop; `pauseG` names its target.
+    let shapes = format!(
+        r#"<tts g="narration" name="Narration" assetG="{ASSET}"><loc l="-40" t="0" r="-10" b="30" /><sndProps volume="100" advMode="user" /></tts>
+  <sound g="music" name="Music" assetG="{ASSET}"><loc l="-40" t="40" r="-10" b="70" /><sndProps volume="100" advMode="auto" /></sound>
+  <oval g="mute" name="Mute"><loc l="0" t="0" r="50" b="50" /><trigLst>
+    <trig type="user"><data event="OnClick" action="pauseMedia" actSubType="audio"><audio playG="gone" stopG="gone" pauseG="narration" /></data></trig>
+    <trig type="user"><data event="OnClick" action="playMedia" actSubType="audio"><audio playG="music" pauseG="narration" /></data></trig>
+  </trigLst></oval>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let slide = &c["scenes"][0]["slides"][0];
+    let objects = slide["objects"].as_array().unwrap();
+    let by_name = |n: &str| {
+        objects
+            .iter()
+            .find(|o| o["name"] == n)
+            .unwrap_or_else(|| panic!("{n}: {objects:?}"))
+    };
+    assert_eq!(by_name("Narration")["kind"]["autoplay"], false);
+    assert_eq!(by_name("Music")["kind"]["autoplay"], true);
+    let narration = by_name("Narration")["id"].clone();
+    let music = by_name("Music")["id"].clone();
+    let actions: Vec<_> = slide["triggers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| (t["action"]["action"].clone(), t["action"]["object"].clone()))
+        .collect();
+    assert_eq!(
+        actions,
+        vec![
+            (serde_json::json!("pause_media"), narration),
+            (serde_json::json!("play_media"), music)
+        ]
+    );
+}
+
+#[test]
+fn a_shape_paragraph_with_its_own_line_rule_or_style_ends_like_a_text_box() {
+    let body = esc(
+        r#"<Document><Content><Block><Style StyleKey="H2" /><Span Text="Title&#xA;"><Style FontSize="14" /></Span></Block><Block><Style LineSpacingRule="Multiple" LineSpacing="21" /><Span Text="Body&#xA;"><Style FontSize="10" /></Span></Block><Block><Span Text="End"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<snipDiagCorner g="r" name="Card"><loc l="0" t="0" r="400" b="300" /><text>{body}</text></snipDiagCorner>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let text = &c["scenes"][0]["slides"][0]["objects"][0]["kind"]["text"];
+    assert_eq!(text["text"], "Title\nBody\nEnd");
+}
+
+#[test]
+fn a_text_box_with_a_fill_draws_its_box_as_a_rectangle() {
+    let body = esc(
+        r#"<Document><Content><Block><Span Text="Heading"><Style FontSize="12" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<textBox g="b" name="Box" vertAlign="t"><bG><solidFill><clr><srgbClr val="0071BC" /></clr></solidFill><noLine /></bG><loc l="0" t="0" r="400" b="200" /><text>{body}</text></textBox><textBox g="p" name="Plain"><bG><noFill /><noLine /></bG><loc l="0" t="300" r="400" b="400" /><text>{body}</text></textBox>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let objects = &c["scenes"][0]["slides"][0]["objects"];
+    let boxed = &objects[0]["kind"];
+    assert_eq!(boxed["type"], "shape");
+    assert_eq!(boxed["shape"], "rectangle");
+    assert_eq!(boxed["fill"], "#0071BC");
+    assert_eq!(boxed["text"]["text"], "Heading");
+    // Top-aligned like the text box, not centred like a shape.
+    assert!(boxed["text"]["style"].get("valign").is_none());
+    assert_eq!(objects[1]["kind"]["type"], "text");
+}
+
+#[test]
+fn a_state_copy_brings_its_outline_text_area_empty_text_and_vector_extras() {
+    let num = esc(
+        r#"<Document><Content><Block><Style StyleKey="Button" /><Span Text="1"><Style FontSize="12" /></Span></Block></Content></Document>"#,
+    );
+    let empty = esc(
+        r#"<Document><Content><Block><Style StyleKey="Button" /><Span Text=""><Style FontSize="12" /></Span></Block></Content></Document>"#,
+    );
+    let look = |fill: &str, line: &str| {
+        format!(
+            r#"<bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill><solidLine><clr><srgbClr val="{line}" /></clr></solidLine><lineStyle w="3" /></bG>"#
+        )
+    };
+    let normal = look("0000AA", "FFFFFF");
+    let visited = look("CCCCCC", "0000AA");
+    let shapes = format!(
+        r#"<oval g="o" name="Dot" horzAlign="c" vertAlign="m"><bG><solidFill><clr><srgbClr val="00AAFF" /></clr></solidFill><noLine /></bG><loc l="100" t="100" r="165" b="165" /><text>{num}</text><textMargin l="10" t="5" r="10" b="5" /><bounds l="21" t="17" r="59" b="65" /><margins l="9" t="9" r="9" b="9" /><stateLst><state name="Normal"><shapeLst><oval g="n" name="Dot">{normal}<loc l="0" t="0" r="65" b="65" /><text>{num}</text><textMargin l="9" t="5" r="9" b="5" /><bounds l="18" t="14" r="47" b="51" /><margins l="9" t="9" r="9" b="9" /></oval></shapeLst></state><state name="Visited"><shapeLst><oval g="v" name="Dot">{visited}<loc l="0" t="0" r="65" b="65" /><text>{empty}</text><plain /></oval><importedVector g="t" name="Tick"><bG><solidFill><clr><srgbClr val="000000" /></clr></solidFill><noLine /></bG><loc l="15" t="16" r="51" b="49" /><points><point x="0" y="20" /><point x="5" y="15" /><point x="10" y="20" /><point x="25" y="0" /><point x="30" y="5" /><point x="10" y="30" /></points><types>AAEBAQGB</types></importedVector></shapeLst></state></stateLst></oval>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let dot = &c["scenes"][0]["slides"][0]["objects"][0];
+    assert_eq!(dot["kind"]["fill"], "#0000AA");
+    assert_eq!(dot["kind"]["outline"]["color"], "#FFFFFF");
+    // The Normal copy's text area, centred, not the object's stale one.
+    let insets = &dot["kind"]["text"]["style"]["insets"];
+    assert_eq!(insets["left"], insets["right"]);
+    let visited = dot["states"]
+        .as_array()
+        .and_then(|s| s.iter().find(|s| s["name"] == "visited"))
+        .unwrap();
+    assert_eq!(visited["fill"], "#CCCCCC");
+    assert_eq!(visited["outline"]["color"], "#0000AA");
+    assert_eq!(visited["text"], "");
+    let tick = &visited["extras"][0];
+    assert_eq!(tick["kind"]["type"], "path");
+    assert_eq!(tick["frame"]["x"], 15.0);
+    assert_eq!(tick["frame"]["w"], 36.0);
+}
+
+#[test]
+fn a_bare_or_doubled_break_alone_in_the_last_span_only_ends_its_paragraph() {
+    let body = esc(
+        r#"<Document><Content><Block><Style StyleKey="H3" /><Span Text="Title"><Style FontSize="12" /></Span><Span Text="&#xA;" /></Block><Block><Span Text="Line&#xD;"><Style FontSize="10" /></Span><Span Text="&#xA;"><Style FontSize="10" /></Span></Block><Block><Span Text="End"><Style FontSize="10" /></Span></Block></Content></Document>"#,
+    );
+    let shapes = format!(
+        r#"<textBox g="b" name="Box"><loc l="0" t="0" r="400" b="300" /><text>{body}</text></textBox>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let text = &c["scenes"][0]["slides"][0]["objects"][0]["kind"]["text"];
+    assert_eq!(text, "Title\nLine\n\nEnd");
+}
+
+#[test]
+fn a_true_false_question_lists_its_rows_top_down_and_keeps_choice_clicks() {
+    use coursecraft_course::{Action, QuestionKind};
+    // `childLst` lists False first; True sits higher on the slide.
+    let shapes = r#"<trueFalseIntr g="q"><loc l="100" t="600" r="400" b="800" /><childLst><g>f</g><g>t</g></childLst><intrProps attempts="unlimited" corPts="10" /></trueFalseIntr>
+<radio g="t" name="Radio Button" parentG="q"><loc l="100" t="600" r="400" b="664" /><plain>True</plain><scoreData correct="true" pts="0" />
+<trigLst><trig type="user"><data event="OnClick" action="changeShapeState"><shape setStateG="submit" setStateName="Normal" /></data></trig></trigLst></radio>
+<radio g="f" name="Radio Button" parentG="q"><loc l="100" t="664" r="400" b="728" /><plain>False</plain><scoreData correct="false" pts="0" /></radio>
+<roundRect g="submit" name="Submit" initState="Disabled"><loc l="100" t="900" r="300" b="960" /><stateLst><state name="Disabled"><shapeLst><roundRect><loc l="0" t="0" r="200" b="60" /></roundRect></shapeLst></state></stateLst></roundRect>"#;
+    let imported = import_story(&one_slide("", shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(q.kind, QuestionKind::TrueFalse);
+    let rows: Vec<_> = q
+        .choices
+        .iter()
+        .map(|c| (c.text.as_str(), c.correct))
+        .collect();
+    assert_eq!(rows, vec![("True", true), ("False", false)]);
+    assert!(s.triggers.iter().any(|t| matches!(
+        (&t.when, &t.action),
+        (Event::ChoiceSelected { choice: Some(c) }, Action::ChangeState { state, .. })
+            if *c == q.choices[0].id && state == "normal"
+    )));
+}
+
+#[test]
+fn a_drag_and_drop_question_pairs_items_with_targets_and_keeps_drop_triggers() {
+    use coursecraft_course::{Action, QuestionKind};
+    let item = |g: &str, top: u32| {
+        format!(
+            r#"<snipDiagCorner g="{g}" name="Item {g}"><loc l="1400" t="{top}" r="1700" b="{}" /><plain>{g}</plain>
+<trigLst><trig type="user"><data event="OnDrop" action="changeShapeState"><shape setStateG="submit" setStateName="Normal"><dropLst><g>ta</g><g>tb</g></dropLst></shape></data></trig></trigLst>
+<stateLst><state name="Drop Correct"><shapeLst><snipDiagCorner><loc l="0" t="0" r="300" b="60" /></snipDiagCorner></shapeLst></state></stateLst></snipDiagCorner>"#,
+            top + 60
+        )
+    };
+    let target = |g: &str, top: u32| {
+        format!(
+            r#"<rect g="{g}" name="Target {g}"><loc l="800" t="{top}" r="1100" b="{}" /><bG><solidLine><clr><srgbClr val="000000" /></clr></solidLine><lineStyle w="4" dash="sqDot" /></bG><plain>Drop here</plain></rect>"#,
+            top + 60
+        )
+    };
+    let shapes = format!(
+        r#"<dragDropIntr g="q"><loc l="30" t="30" r="1890" b="1050" /><intrProps attempts="unlimited" corPts="10" />
+<choices><intrFreeChoice shpG="ia" matchShpG="ta"><scoringData correct="false" /></intrFreeChoice><intrFreeChoice shpG="ib" matchShpG="tb"><scoringData correct="false" /></intrFreeChoice></choices>
+<dragDrop snapTarget="true" onlyOne="true" delay="true" /></dragDropIntr>
+{}{}{}{}
+<roundRect g="submit" name="Submit" initState="Disabled"><loc l="100" t="900" r="300" b="960" /><stateLst><state name="Disabled"><shapeLst><roundRect><loc l="0" t="0" r="200" b="60" /></roundRect></shapeLst></state></stateLst></roundRect>"#,
+        item("ia", 200),
+        item("ib", 300),
+        target("ta", 200),
+        target("tb", 300)
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let id = |name: &str| {
+        s.objects
+            .iter()
+            .find(|o| o.name == name)
+            .map(|o| o.id.clone())
+            .expect("object")
+    };
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(q.kind, QuestionKind::DragDrop);
+    let pairs: Vec<_> = q
+        .drag_items
+        .iter()
+        .map(|d| (d.item.clone(), d.target.clone()))
+        .collect();
+    assert_eq!(
+        pairs,
+        vec![
+            (id("Item ia"), id("Target ta")),
+            (id("Item ib"), id("Target tb"))
+        ]
+    );
+    assert_eq!(q.drop_targets, vec![id("Target ta"), id("Target tb")]);
+    assert!(q.drop_states_on_submit && q.snap_to_center && q.one_per_target);
+    let item_a = s
+        .objects
+        .iter()
+        .find(|o| o.name == "Item ia")
+        .expect("item");
+    assert!(item_a.has_state("drop_correct"));
+    // One `dropped_on` trigger per item and target.
+    let drops = s
+        .triggers
+        .iter()
+        .filter(|t| {
+            matches!(
+                (&t.when, &t.action),
+                (Event::DroppedOn { .. }, Action::ChangeState { state, .. }) if state == "normal"
+            )
+        })
+        .count();
+    assert_eq!(drops, 4);
+    let outline = serde_json::to_value(
+        &s.objects
+            .iter()
+            .find(|o| o.name == "Target ta")
+            .expect("target")
+            .kind,
+    )
+    .expect("json");
+    assert_eq!(outline["outline"]["dash"], "dot");
+}
+
+#[test]
+fn a_question_title_box_draws_on_the_slide_as_the_prompt() {
+    let shapes = r#"<multiChoiceIntr g="q"><loc l="100" t="400" r="900" b="800" /><childLst><g>a</g><g>b</g></childLst><intrProps titleBoxG="title" /></multiChoiceIntr>
+<intrTitleTextBox g="title" name="Slide Title"><loc l="100" t="300" r="900" b="380" /><plain>Pick one</plain></intrTitleTextBox>
+<radio g="a" name="Radio Button" parentG="q"><loc l="100" t="400" r="900" b="464" /><plain>A</plain><scoreData correct="true" pts="0" /></radio>
+<radio g="b" name="Radio Button" parentG="q"><loc l="100" t="464" r="900" b="528" /><plain>B</plain><scoreData correct="false" pts="0" /></radio>"#;
+    let imported = import_story(&one_slide("", shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let title = s
+        .objects
+        .iter()
+        .find(|o| o.name == "Slide Title")
+        .expect("the title box is an object");
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(q.prompt_object.as_deref(), Some(title.id.as_str()));
+}
+
+#[test]
+fn a_group_with_a_click_trigger_is_one_button() {
+    use coursecraft_course::Action;
+    let shapes = r#"<group g="grp" name="Tile"><loc l="0" t="0" r="300" b="300" /><childLst><g>lbl</g><g>pic</g></childLst>
+<trigLst><trig type="user"><data event="OnClick" action="showSubSlide" actSubType="spec"><sldLayer showG="la" /></data></trig></trigLst></group>
+<textBox g="lbl" name="Label" parentG="grp"><loc l="0" t="200" r="300" b="260" /><plain>Tile</plain></textBox>
+<roundRect g="pic" name="Icon" parentG="grp"><loc l="50" t="0" r="250" b="200" /><stateLst><state name="Visited"><shapeLst><roundRect><loc l="0" t="0" r="200" b="200" /><bG><solidFill><clr><srgbClr val="BFBFBF" /></clr></solidFill></bG></roundRect></shapeLst></state></stateLst></roundRect>"#;
+    let layers =
+        r#"<sldLayerLst><sldLayer g="la" name="Callout"><shapeLst /></sldLayer></sldLayerLst>"#;
+    let imported = import_story(&one_slide(layers, shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let group = s.groups.first().expect("a group record");
+    assert!(group.interactive, "a clicked group is a button");
+    assert!(
+        s.objects
+            .iter()
+            .all(|o| o.group.as_deref() == Some(group.id.as_str()))
+    );
+    assert!(s.triggers.iter().any(|t| matches!(
+        (&t.when, &t.action),
+        (Event::Click { object }, Action::ShowLayer { layer, .. })
+            if *object == group.id && *layer == s.layers[0].id
+    )));
+}
+
+#[test]
+fn a_freeform_pick_one_grades_its_radio_buttons_and_finds_its_feedback_layers() {
+    use coursecraft_course::{Action, QuestionKind, ShapeKind};
+    let radio = |g: &str, top: u32| {
+        format!(
+            r#"<radio g="{g}" name="Radio Button" grpId="Pick One"><loc l="100" t="{top}" r="700" b="{}" /><textMargin l="39" t="10" r="19" b="10" /><bounds l="72" t="17" r="580" b="53" /><plain>Choice {g}</plain><stateLst><radioShapeState name="Selected"><shapeLst><radio><loc l="0" t="0" r="600" b="70" /></radio></shapeLst></radioShapeState></stateLst></radio>"#,
+            top + 70
+        )
+    };
+    // `corFbG` names no layer any more: the layer made as Correct stands for it.
+    let shapes = format!(
+        r#"<freePickOneIntr g="q"><loc l="30" t="30" r="1890" b="1050" /><intrProps attempts="unlimited" corPts="10" corFbG="gone" /><choices><intrFreeChoice shpG="r1"><scoringData correct="false" /></intrFreeChoice><intrFreeChoice shpG="r2"><scoringData correct="true" /></intrFreeChoice></choices></freePickOneIntr>{}{}<roundRect g="submit" name="Submit"><loc l="800" t="900" r="1000" b="960" /><trigLst><trig><data enabled="true" event="OnClick" action="submitInteraction" /></trig></trigLst></roundRect><textBox g="t" name="Prompt"><loc l="0" t="0" r="500" b="55" /><bounds l="51" t="1" r="450" b="56" /><plain>Pick</plain></textBox>"#,
+        radio("r1", 300),
+        radio("r2", 400)
+    );
+    let layers = r#"<sldLayerLst><feedBackLayer g="fb" name="" defaultName="Correct"><shapeLst /></feedBackLayer></sldLayerLst>"#;
+    let imported = import_story(&one_slide(layers, &shapes), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(
+        s.objects.len(),
+        6,
+        "two labels, two boxes, the button, the text"
+    );
+    let b = &s.objects[1];
+    assert!(matches!(
+        &b.kind,
+        ObjectKind::Shape {
+            shape: ShapeKind::Ellipse,
+            ..
+        }
+    ));
+    let (g1, g2) = (
+        s.objects[0].group.clone().expect("grouped"),
+        s.objects[2].group.clone().expect("grouped"),
+    );
+    let q = s.question.as_ref().expect("a question");
+    assert_eq!(q.kind, QuestionKind::Freeform);
+    assert_eq!(q.attempts, 0, "unlimited");
+    assert_eq!(q.correct_layer, Some(s.layers[0].id.clone()));
+    assert!(matches!(
+        &q.correct_when,
+        Some(Condition::ObjectState { object, state, is: true }) if *object == g2 && state == "selected"
+    ));
+    // Selecting one radio button clears the other; the button submits.
+    let clears: Vec<_> = s
+        .triggers
+        .iter()
+        .filter_map(|t| match (&t.when, &t.action) {
+            (
+                Event::Click { object },
+                Action::ChangeState {
+                    object: other,
+                    state,
+                },
+            ) => {
+                assert_eq!(state, "normal");
+                Some((object.clone(), other.clone()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(clears, vec![(g1.clone(), g2.clone()), (g2, g1)]);
+    assert!(
+        s.triggers
+            .iter()
+            .any(|t| matches!(t.action, Action::SubmitQuestion))
+    );
+    // Text measured a pixel past its box keeps its margins.
+    let ObjectKind::Text { style, .. } = &s.objects[5].kind else {
+        panic!("text")
+    };
+    let insets = style.insets.expect("insets");
+    assert_eq!((insets.left, insets.top, insets.bottom), (51.0, 1.0, 0.0));
+}
+
+#[test]
+fn gallery_variants_of_scheme_colours_are_decoded() {
+    let shapes = r#"<roundRect g="b" name="Button"><loc l="0" t="0" r="200" b="60" /><bG><solidFill><clr><schemeClr val="lt1" /><grad val="8" /></clr></solidFill></bG></roundRect>"#;
+    let imported = import_story(&one_slide("", shapes), "T").unwrap();
+    let ObjectKind::Shape { fill, .. } = &imported.course.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("a shape")
+    };
+    assert_eq!(fill.0, "#BFBFBF", "white, darker 25%");
+}
+
+#[test]
+fn a_timeline_action_keeps_the_timeline_it_names() {
+    use coursecraft_course::{Action, TimelineTarget};
+    let button = |g: &str, act: &str, attr: &str, target: &str| {
+        format!(
+            r#"<roundRect g="{g}" name="Button"><loc l="0" t="0" r="100" b="40" /><trigLst><trig type="user"><data event="OnClick" action="{act}"><other {attr}="{target}" /></data></trig></trigLst></roundRect>"#
+        )
+    };
+    let layers = format!(
+        r#"<sldLayerLst><sldLayer g="la" name="Popup"><shapeLst>{}{}{}</shapeLst></sldLayer></sldLayerLst>"#,
+        button("b1", "ResumeTimeline", "resumeG", SLIDE_A),
+        button("b2", "PauseTimeline", "pauseG", "la"),
+        button(
+            "b3",
+            "ResumeTimeline",
+            "resumeG",
+            "00000000-0000-0000-0000-000000000000"
+        ),
+    );
+    let imported = import_story(&one_slide(&layers, ""), "T").unwrap();
+    let layer = &imported.course.scenes[0].slides[0].layers[0];
+    let actions: Vec<&Action> = layer.triggers.iter().map(|t| &t.action).collect();
+    assert_eq!(
+        actions,
+        [
+            &Action::ResumeTimeline {
+                timeline: Some(TimelineTarget::Slide)
+            },
+            &Action::PauseTimeline {
+                timeline: Some(TimelineTarget::Layer(layer.id.clone()))
+            },
+            &Action::ResumeTimeline { timeline: None },
+        ]
+    );
+}
+
+#[test]
+fn a_group_inside_a_state_binds_its_icon_shapes_without_a_note() {
+    let copy = |fill: &str| {
+        format!(
+            r#"<snipSingleCorner><loc l="0" t="0" r="200" b="80" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG></snipSingleCorner>"#
+        )
+    };
+    let icon = |g: &str, fill: &str| {
+        format!(
+            r#"<oval name="Icon" parentG="{g}"><loc l="150" t="20" r="190" b="60" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG></oval>"#
+        )
+    };
+    let group = |g: &str| {
+        format!(r#"<group g="{g}" name="Group"><loc l="150" t="20" r="190" b="60" /></group>"#)
+    };
+    // The group is stored after its member in Normal and before it in Hover.
+    let shapes = format!(
+        r#"<snipSingleCorner g="b1" name="Go"><loc l="100" t="500" r="300" b="580" />
+    <bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill></bG>
+    <stateLst>
+      <state name="Normal"><shapeLst>{n}{ni}{ng}</shapeLst></state>
+      <state name="Hover"><shapeLst>{h}{hg}{hi}</shapeLst></state>
+    </stateLst></snipSingleCorner>"#,
+        n = copy("FFFFFF"),
+        ni = icon("gn", "4D4D4D"),
+        ng = group("gn"),
+        h = copy("4D4D4D"),
+        hg = group("gh"),
+        hi = icon("gh", "FFFFFF"),
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    assert!(
+        imported.report.notes.is_empty(),
+        "{:?}",
+        imported.report.notes
+    );
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(s.objects.len(), 2, "the button and its icon");
+    let icon = &s.objects[1];
+    assert_eq!(
+        icon.states
+            .first()
+            .and_then(|st| st.fill.as_ref())
+            .map(|c| c.0.as_str()),
+        Some("#FFFFFF"),
+        "the icon's hover colour lines up with its Normal shape"
+    );
+}
+
+#[test]
+fn a_state_watch_ignores_an_object_deleted_from_the_slide() {
+    let check = |g: &str, top: u32| {
+        format!(
+            r#"<roundRect g="{g}" name="Box"><loc l="100" t="{top}" r="200" b="{}" /><stateLst><state name="Selected"><shapeLst><roundRect><loc l="0" t="0" r="100" b="50" /></roundRect></shapeLst></state></stateLst></roundRect>"#,
+            top + 50
+        )
+    };
+    let shapes = format!(
+        r#"{}{}<roundRect g="next" name="Cover"><loc l="800" t="900" r="1000" b="960" /><trigLst><trig><data enabled="true" event="OnStateChange" action="changeShapeState"><shape setStateG="next" setStateName="Hidden" stateInclude="all" statesNot="are" stateName="Selected"><stateLst><g>c1</g><g>c2</g><g>gone</g></stateLst></shape></data></trig></trigLst></roundRect>"#,
+        check("c1", 300),
+        check("c2", 400)
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    assert!(
+        imported.report.notes.is_empty(),
+        "{:?}",
+        imported.report.notes
+    );
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(
+        s.triggers.len(),
+        2,
+        "one trigger per box still on the slide"
+    );
+}
+
+#[test]
+fn nav_data_hides_previous_next_and_menu_but_keeps_the_seekbar() {
+    let nav = r#"<navData prev="false" prevGesture="false" next="false" nextGesture="false" submit="true" default="true" menu="false" res="true" seek="false" replay="true" play="true" />"#;
+    let c = import_story(&one_slide(nav, ""), "T").unwrap().course;
+    let player = c.scenes[0].slides[0].player.as_ref().expect("overrides");
+    assert_eq!(player.show_nav, Some(false));
+    assert_eq!(
+        player.show_seekbar, None,
+        "seek=false is published with the seekbar on"
+    );
+    assert_eq!(player.show_menu, Some(false));
+    assert_eq!(player.show_bar, None);
+
+    let one_way = r#"<navData prev="false" next="true" menu="true" seek="true" />"#;
+    let c = import_story(&one_slide(one_way, ""), "T").unwrap().course;
+    assert!(
+        c.scenes[0].slides[0].player.is_none(),
+        "Next still shows, so the shared switch stays on"
+    );
+}
+
+#[test]
+fn player_props_import_layout_menu_flow_controls_and_the_light_preset() {
+    let props = r#"<?xml version="1.0" encoding="utf-8"?><player name="P"><control_options><optiongroups>
+<optiongroup name="sidebaroptions"><options><option name="sidebar_enabled" value="true"><options><option name="sidebarpos" value="left"><options /></option><option name="closed" value="false"><options /></option></options></option><optionlist name="tabs"><listitems><listitem name="outline" value="true" group="sidebar" /></listitems></optionlist></options></optiongroup>
+<optiongroup name="menuoptions"><options><option name="flow" value="restricted"><options /></option></options></optiongroup>
+<optiongroup name="controls"><options><option name="volume" value="false"><options /></option><option name="seekbar" value="true"><options><option name="readonly" value="true"><options /></option><option name="readonlyOnce" value="true"><options /></option></options></option><option name="closed_captions" value="true"><options /></option><option name="playbackSpeedControl" value="false"><options /></option><option name="fullScreenToggle" value="false"><options /></option></options></optiongroup>
+<optiongroup name="bottombaroptions"><options><option name="bottombar_enabled" value="true"><options /></option></options></optiongroup>
+</optiongroups></control_options><themeKind>light</themeKind></player>"#;
+    let bytes = one_slide_with(
+        "",
+        "",
+        &[("story/playerProps.xml", props.as_bytes().to_vec())],
+    );
+    let c = import_story(&bytes, "T").unwrap().course;
+    let p = &c.player;
+    assert_eq!(p.layout, coursecraft_course::PlayerLayout::Sidebar);
+    assert_eq!(p.navigation, coursecraft_course::NavMode::Restricted);
+    assert_eq!(
+        p.seekbar,
+        coursecraft_course::SeekbarBehaviour::UntilTimelineEnds
+    );
+    assert!(!p.show_volume && !p.show_speed && !p.show_fullscreen);
+    assert!(p.show_bar && p.show_menu && p.show_seekbar && p.show_captions);
+    let chrome = &c.theme.player;
+    assert_eq!(chrome.mode, coursecraft_course::ChromeMode::Light);
+    assert_eq!(chrome.bar.0, coursecraft_course::LIGHT_BAR_COLOR);
+}
+
+#[test]
+fn a_project_without_player_props_keeps_the_default_player() {
+    let c = import_story(&one_slide("", ""), "T").unwrap().course;
+    assert_eq!(c.player, coursecraft_course::PlayerSettings::default());
+    assert_eq!(c.theme.player, coursecraft_course::PlayerTheme::default());
+}
+
+#[test]
+fn the_most_used_master_gives_the_course_theme_colours_and_palette() {
+    let c = import_story(&themed_package("", ""), "T").unwrap().course;
+    let theme = &c.theme;
+    assert_eq!(theme.background.0, "#FFFFFF", "lt1, the Office default");
+    let dark2 = theme
+        .palette
+        .iter()
+        .find(|p| p.id == "dk2")
+        .expect("dk2 in the palette");
+    assert_eq!(dark2.color.0, "#001F35", "the master's own slot");
+    assert_eq!(theme.palette.len(), 10);
+    assert_eq!(theme.player, coursecraft_course::PlayerTheme::default());
+}

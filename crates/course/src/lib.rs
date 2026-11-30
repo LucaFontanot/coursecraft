@@ -16,6 +16,7 @@
 )]
 
 mod audit;
+mod builtins;
 mod connector_route;
 mod course_map;
 mod diff;
@@ -29,16 +30,24 @@ mod player_settings;
 pub mod recolor;
 mod shapes;
 pub mod strings;
+pub mod table_style;
 pub mod text;
 mod validate;
+mod variable_refs;
 
+pub use builtins::{
+    BUILTINS, Builtin, BuiltinGroup, builtin_variable_kind, language_is_right_to_left,
+};
 pub use connector_route::{
     CONNECTOR_MIN_LEAD, connector_site, connector_site_direction, route_connector,
 };
 pub use effects::{
-    EFFECTS, EMPHASIS, EffectCategory, EffectDef, EffectOptionDef, EmphasisDef, FALLBACK_EFFECT,
-    FALLBACK_EMPHASIS, OPTION_FIELDS, TRANSITIONS, TransitionDef, effect_def, emphasis_def,
-    transition_def,
+    DISTANCE_RANGE, EFFECTS, EMPHASIS, EffectCategory, EffectDef, EffectOptionDef, EmphasisDef,
+    FALLBACK_EFFECT, FALLBACK_EMPHASIS, OPTION_FIELDS, TRANSITIONS, TURN_RANGE, TransitionDef,
+    effect_def, emphasis_def, transition_def,
+};
+pub use variable_refs::{
+    rename_variable, variable_use_counts, visit_variable_fields, visit_variable_fields_mut,
 };
 
 pub use course_map::{
@@ -51,7 +60,8 @@ pub use media::{
     visit_object_media, visit_slide_media,
 };
 pub use named_styles::{
-    StyleLink, apply_named_style, clear_run_look, style_link, style_of_text_box,
+    BUILTIN_TEXT_STYLES, StyleLink, all_text_styles, apply_named_style, builtin_text_style,
+    clear_run_look, is_builtin_text_style, style_link, style_of_text_box, text_style_by_id,
 };
 pub use recolor::{RecolorError, normalize_hex, recolor_course, same_rgb};
 
@@ -65,39 +75,42 @@ pub use audit::{
 pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::{
     Action, Align, AnimEffect, Animation, Autofit, BACKGROUND_AUDIO_ID, BUILTIN_STATES,
-    BUILTIN_VARIABLES, BackgroundAudio, BankDraw, BaseSlideView, Baseline, CHROME_STRINGS, Choice,
-    CmpOp, Color, CompletionStatus, Condition, ConnectorStyle, Course, CropRect, Cue,
+    BackgroundAudio, BankDraw, BaseSlideView, Baseline, CHROME_STRINGS, CellBorders, Choice,
+    ChromeMode, CmpOp, Color, CompletionStatus, Condition, ConnectorStyle, Course, CropRect, Cue,
     DEFAULT_TIMER_DURATION_MS, DashStyle, Direction, DragItem, DragSpec, Easing, EditorSettings,
     Emphasis, EmphasisEffect, Event, FillStyle, FontFace, FontStyle, GlossaryEntry, Glow, Glue,
-    GradientStop, Group, Guide, HotspotRegion, HotspotShape, InOut, InputKind, LOTTIE_MAX_SPEED,
-    LOTTIE_MIN_SPEED, Layer, LineEnd, LineJoin, Link, ListKind, LmsStatus, MAX_CUES,
-    MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
-    MAX_GRADIENT_STOPS, MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING,
-    MAX_OBJECT_FRAME_SIZE, MAX_PALETTE_COLORS, MAX_RADIO_OPTIONS, MAX_SCROLL_CONTENT_HEIGHT,
-    MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATES_PER_OBJECT, MAX_TEXT_STYLES,
-    MAX_TIMELINE_DURATION_MS, MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_LETTER_SPACING,
-    MIN_RADIO_OPTIONS, MarkerIcon, MatchPair, MeterStyle, MotionPath, NamedTextStyle, NavMode,
-    NextRequirement, NumberScheme, Object, ObjectKind, Orientation, Outline, PATH_MAX_POINTS,
-    PATH_MIN_POINTS, PaletteColor, Paragraph, Path, PathPoint, PathStyle, PathSubpath,
-    PictureFillMode, PlayerSettings, PlayerTheme, Point, PublishSettings, Question, QuestionBank,
+    GradientStop, Group, Guide, HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING,
+    ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
+    LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LineEnd,
+    LineHeight, LineJoin, Link, ListKind, LmsStatus, MAX_CUES, MAX_EMPHASIS_PER_OBJECT,
+    MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_GRADIENT_STOPS,
+    MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_OBJECT_FRAME_SIZE,
+    MAX_PALETTE_COLORS, MAX_RADIO_OPTIONS, MAX_SCROLL_CONTENT_HEIGHT, MAX_STATE_EXTRAS,
+    MAX_STATE_NAME_CHARS, MAX_STATES_PER_OBJECT, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
+    MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY, MIN_LETTER_SPACING, MIN_RADIO_OPTIONS,
+    MarkerIcon, MatchPair, MeterStyle, MotionPath, NamedTextStyle, NavMode, NextRequirement,
+    NumberScheme, Object, ObjectKind, Orientation, Outline, PATH_MAX_POINTS, PATH_MIN_POINTS,
+    PaletteColor, Paragraph, Path, PathPoint, PathStyle, PathSubpath, PictureFillMode,
+    PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishSettings, Question, QuestionBank,
     QuestionKind, QuizSettings, QuizTracking, RadioOption, Rect, Resource, ResourceTarget,
     RevealShape, RevisitMode, SCHEMA_VERSION, Scene, Scoring, ScrollBar, SeekMode,
     SeekbarBehaviour, Sequence, Shadow, ShapeKind, ShapeText, Size, Slide, SlideCue,
     SlidePlayerOverrides, SlideTarget, SlidesViewedTracking, StateDef, StateExtra, StateExtraKind,
-    TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TableBorders, TableCell, TableRow,
-    TextDirection, TextInsets, TextRun, TextStyle, Theme, TimerFormat, Timing, TrackingSettings,
-    Transition, TransitionEffect, Trigger, Trim, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind,
-    ValueSource, VarOp, VariableDef, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource,
-    builtin_variable_kind, clamp_letter_spacing, clamp_lottie_speed, clamp_opacity,
-    clamp_panel_offset, d500, d1000, default_accent_color, default_background_color,
-    default_bar_color, default_bar_text_color, default_theme_font, default_theme_text_color, fill,
-    format_timer_text, is_image_src, is_language_tag_valid, is_safe_media_path,
-    is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key, is_valid_web_entry,
-    is_valid_web_folder_path, is_valid_web_url, normalize_rotation, normalize_table_fractions,
-    path_frame_and_points, safe_clamp, safe_clamp_ord, script_unsupported, snap_to_step,
-    sort_and_repair_cues, table_cell_is_visible, table_cell_owners, table_fraction_offsets,
-    timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable,
-    web_folder_within_caps,
+    TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TableBorders,
+    TableCell, TablePreset, TableRow, TableStyle, TextDirection, TextInsets, TextRun, TextStyle,
+    Theme, TimelineTarget, TimerFormat, Timing, TrackingSettings, Transition, TransitionEffect,
+    Trigger, Trim, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef,
+    WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, clamp_letter_spacing,
+    clamp_lottie_speed, clamp_opacity, clamp_panel_offset, d500, d1000, default_accent_color,
+    default_background_color, default_bar_color, default_bar_text_color, default_theme_font,
+    default_theme_text_color, effective_weight, fill, format_timer_text, icon_fill, icon_padding,
+    is_image_src, is_language_tag_valid, is_safe_media_path, is_timer_remaining_variable_on,
+    is_valid_link_url, is_valid_trigger_key, is_valid_web_entry, is_valid_web_folder_path,
+    is_valid_web_url, nearest_weight, normalize_rotation, normalize_table_fractions,
+    normalize_weight, path_frame_and_points, run_weight, safe_clamp, safe_clamp_ord,
+    script_unsupported, snap_to_step, sort_and_repair_cues, table_cell_is_visible,
+    table_cell_owners, table_fraction_offsets, timer_id_for_remaining_variable,
+    timer_remaining_seconds, timer_remaining_variable, web_folder_within_caps,
 };
 pub use outline::{
     CourseOutline, MAX_BODY_LINES, MAX_CHOICES, MAX_LINE_BYTES, MAX_OUTLINE_SLIDES, OutlineChoice,
@@ -114,10 +127,12 @@ pub use strings::{
     course_strings, find_in_course, find_matches, parse_variable_reference_at, replace_in_target,
     snippet, string_mut, variable_reference_spans,
 };
+pub use table_style::{CellLook, CellPlace, TABLE_PRESETS, cell_look};
 pub use text::{
     CaseChange, TextRunPatch, align_paragraphs, apply_link_to_range, apply_style_to_range,
     apply_style_to_range_with_base, apply_text_edit, change_case_in_range,
     clear_formatting_in_range, normalize_runs, paragraph_range_at, paragraphs_for,
+    split_font_weight,
 };
 pub use validate::{Issue, MAX_CONDITION_DEPTH, Severity};
 
@@ -167,6 +182,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
             }
             MediaOwner::BackgroundAudio => ("Course ▸ Background audio".to_owned(), None, None),
             MediaOwner::PlayerLogo => ("Course ▸ Player logo".to_owned(), None, None),
+            MediaOwner::PlayerCover => ("Course ▸ Course image".to_owned(), None, None),
             MediaOwner::Resource { title, .. } => (format!("Resources ▸ {title}"), None, None),
             MediaOwner::Object {
                 container,
@@ -317,6 +333,28 @@ impl Course {
             .find(|s| s.id == id)
     }
 
+    /// Whether the player's slide menu leaves `slide` out: its own
+    /// `hide_from_menu`, or, for a bank slide, every draw slide that draws
+    /// from its bank is hidden from the menu.
+    #[must_use]
+    pub fn hidden_from_menu(&self, slide: &Slide) -> bool {
+        if slide.hide_from_menu {
+            return true;
+        }
+        let Some(bank) = self
+            .banks
+            .iter()
+            .find(|bank| bank.slides.iter().any(|s| s.id == slide.id))
+        else {
+            return false;
+        };
+        let mut draws = self
+            .slides()
+            .filter(|s| s.draw.as_ref().is_some_and(|d| d.bank == bank.id))
+            .peekable();
+        draws.peek().is_some() && draws.all(|s| s.hide_from_menu)
+    }
+
     /// Every slide id in the course: scenes, masters, templates and banks.
     /// Slide ids are unique across all of them.
     pub fn all_slide_ids(&self) -> impl Iterator<Item = &str> {
@@ -450,17 +488,22 @@ impl Course {
     #[must_use]
     pub fn has_graded_questions(&self) -> bool {
         self.slides().any(|slide| {
-            if slide.question.as_ref().is_some_and(|q| q.max_points() > 0) {
+            if slide
+                .question
+                .as_ref()
+                .is_some_and(Question::counts_toward_score)
+            {
                 return true;
             }
             if let Some(draw) = &slide.draw
                 && draw.count > 0
                 && let Some(bank) = self.bank(&draw.bank)
             {
-                return bank
-                    .slides
-                    .iter()
-                    .any(|bs| bs.question.as_ref().is_some_and(|q| q.max_points() > 0));
+                return bank.slides.iter().any(|bs| {
+                    bs.question
+                        .as_ref()
+                        .is_some_and(Question::counts_toward_score)
+                });
             }
             false
         })
@@ -745,6 +788,8 @@ impl Object {
 mod anim_window_tests;
 #[cfg(test)]
 mod bughunt_m25_strings;
+#[cfg(test)]
+mod icon_tests;
 #[cfg(test)]
 mod m29_state_validation_tests;
 #[cfg(test)]

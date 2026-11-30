@@ -209,6 +209,7 @@ pub const WINDOWS: &[WindowSpec] = &[
     }),
     window!("theme", "Theme", |e| e.ui.show_theme_window = true),
     window!("palette", "Palette", |e| e.ui.show_theme_window = true),
+    window!("icons", "Icons", crate::icon_ui::open_picker),
     window!("text-styles", "Text styles", |e| {
         e.ui.open_text_styles_window = true;
     }),
@@ -297,7 +298,7 @@ pub const WINDOWS: &[WindowSpec] = &[
         e.ui.error_history = vec!["Could not save the file.".to_owned()];
         e.ui.show_error_history_window = true;
     }),
-    window!("pptx-report", "PowerPoint import report", |e| {
+    window!("pptx-report", "Import report", |e| {
         e.ui.pptx_import_report = Some("Imported 4 slides.".to_owned());
     }),
     window!("trigger-editor", "Trigger", open_trigger_editor),

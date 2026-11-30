@@ -516,16 +516,17 @@ fn reference_names_follow_the_reference_rules() {
 }
 
 #[test]
-fn reference_entries_list_built_in_then_course_variables_without_invalid_names() {
+fn reference_entries_list_course_variables_then_built_in_without_invalid_names() {
     let entries = insert_text::reference_entries(&course());
-    let builtin = coursecraft_course::BUILTIN_VARIABLES.len();
-    assert!(entries[..builtin].iter().all(|e| e.builtin));
-    assert!(entries[builtin..].iter().all(|e| !e.builtin));
-    let names: Vec<&str> = entries[builtin..].iter().map(|e| e.name.as_str()).collect();
+    let own = 3;
+    assert_eq!(entries.len(), own + coursecraft_course::BUILTINS.len());
+    assert!(entries[..own].iter().all(|e| !e.builtin));
+    assert!(entries[own..].iter().all(|e| e.builtin));
+    let names: Vec<&str> = entries[..own].iter().map(|e| e.name.as_str()).collect();
     assert_eq!(names, vec!["Score", "Passed", "Learner_Alias"]);
-    assert_eq!(entries[builtin].kind, ValueKind::Number);
-    assert_eq!(entries[builtin + 1].kind, ValueKind::Bool);
-    assert_eq!(entries[builtin + 2].kind, ValueKind::Text);
+    assert_eq!(entries[0].kind, ValueKind::Number);
+    assert_eq!(entries[1].kind, ValueKind::Bool);
+    assert_eq!(entries[2].kind, ValueKind::Text);
     assert!(entries.iter().any(|e| e.name == "Course.TotalSlides"));
 }
 

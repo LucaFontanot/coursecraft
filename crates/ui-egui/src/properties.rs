@@ -974,6 +974,8 @@ impl PropertiesState {
                         .map_or_else(|| "#2F6FEB".into(), |fill| fill.0.clone());
                     self.path_connector = path.connector;
                 }
+                // The icon section reads the object directly (`crate::icon_ui`).
+                ObjectKind::Icon { .. } => {}
                 ObjectKind::Image { src, alt, .. } => {
                     self.image_src = edit_state
                         .and_then(|s| s.src.clone())
@@ -2248,6 +2250,111 @@ pub struct PendingCaretStyle {
 
 /// The run that typing at `cursor_char` would inherit: at `0`, the first
 /// non-empty run; otherwise the run containing the character before the caret.
+/// The weight text draws at in `range` (an empty range reads the run at the
+/// caret); `None` where it is mixed.
+pub(crate) fn weight_for_range(
+    runs: &[TextRun],
+    style: &TextStyle,
+    range: (usize, usize),
+) -> Option<u16> {
+    let of = |run: Option<&TextRun>| match run {
+        Some(r) => coursecraft_course::effective_weight(
+            r.bold.unwrap_or(style.bold),
+            coursecraft_course::run_weight(style, r),
+        ),
+        None => coursecraft_course::effective_weight(style.bold, style.weight),
+    };
+    let (start, end) = (range.0.min(range.1), range.0.max(range.1));
+    if runs.is_empty() {
+        return Some(of(None));
+    }
+    if start == end {
+        return Some(of(run_at_caret(runs, start)));
+    }
+    let mut offset = 0usize;
+    let mut found: Option<u16> = None;
+    for run in runs {
+        let run_start = offset;
+        offset = offset.saturating_add(run.text.chars().count());
+        if offset <= start || run_start >= end {
+            continue;
+        }
+        let w = of(Some(run));
+        match found {
+            None => found = Some(w),
+            Some(f) if f != w => return None,
+            Some(_) => {}
+        }
+    }
+    found.or(Some(of(None)))
+}
+
+/// Font weights and their names, lightest first.
+pub(crate) const WEIGHTS: [(u16, &str); 9] = [
+    (100, "Thin"),
+    (200, "Extra Light"),
+    (300, "Light"),
+    (400, "Regular"),
+    (500, "Medium"),
+    (600, "Semibold"),
+    (700, "Bold"),
+    (800, "Extra Bold"),
+    (900, "Black"),
+];
+
+/// The name of a weight, with its number (`Light (300)`).
+pub(crate) fn weight_label(weight: u16) -> String {
+    let name = WEIGHTS
+        .iter()
+        .find(|(w, _)| *w == weight)
+        .map_or("", |(_, name)| tl!(name));
+    craft_i18n::fmt(
+        tl!("{name} ({weight})"),
+        &[("name", name), ("weight", &weight.to_string())],
+    )
+}
+
+/// A weight picker listing the weights `family` has (all nine when they are not
+/// known here), each drawn in that weight. Returns the weight picked.
+pub(crate) fn weight_combo(
+    ui: &mut Ui,
+    id_prefix: &str,
+    family: &str,
+    italic: bool,
+    current: Option<u16>,
+) -> Option<u16> {
+    let mut offered = coursecraft_render::font_weights(ui.ctx(), family, italic);
+    if offered.is_empty() {
+        offered = WEIGHTS.iter().map(|(w, _)| *w).collect();
+    }
+    if let Some(c) = current
+        && !offered.contains(&c)
+    {
+        offered.push(c);
+        offered.sort_unstable();
+    }
+    let shown = current.map_or_else(|| tl!("Mixed").to_owned(), weight_label);
+    let mut picked = None;
+    crate::widgets::styled_combo(ui, ("prop_font_weight", id_prefix), 120.0)
+        .selected_text(shown)
+        .show_ui(ui, |ui| {
+            for w in offered {
+                let font = coursecraft_render::slide_font_weighted(
+                    ui.ctx(),
+                    Some(family),
+                    w,
+                    italic,
+                    ui.text_style_height(&egui::TextStyle::Body),
+                );
+                let label = RichText::new(weight_label(w)).font(font);
+                if ui.selectable_label(current == Some(w), label).clicked() {
+                    picked = Some(w);
+                }
+            }
+        });
+    picked.filter(|w| current != Some(*w))
+}
+
 pub(crate) fn run_at_caret(runs: &[TextRun], cursor_char: usize) -> Option<&TextRun> {
     if cursor_char == 0 {
         return runs.iter().find(|r| !r.text.is_empty());
@@ -5153,6 +5260,40 @@ fn show_multi_properties(
             }
         });
 
+        // One weight when every text box draws at the same one.
+        let mut weights = objects.iter().filter_map(|object| match &object.kind {
+            ObjectKind::Text {
+                text, style, runs, ..
+            } => Some(weight_for_range(runs, style, (0, text.chars().count()))),
+            _ => None,
+        });
+        let first_weight = weights.next().flatten();
+        let multi_weight = first_weight.filter(|w| weights.all(|o| o == Some(*w)));
+        let multi_family = if props.multi_font_mixed || props.multi_font.is_empty() {
+            "Inter".to_owned()
+        } else {
+            props.multi_font.clone()
+        };
+        inspector_row(ui, "Weight", |ui| {
+            if let Some(w) = weight_combo(ui, "multi_text", &multi_family, false, multi_weight) {
+                for object in &objects {
+                    if matches!(object.kind, ObjectKind::Text { .. }) {
+                        actions_to_run.push((
+                            "text.style_range",
+                            serde_json::json!({
+                                "slide": slide.id,
+                                "object": object.id,
+                                "start": 0,
+                                "end": 0,
+                                "weight": w,
+                                "bold": w >= 600,
+                            }),
+                        ));
+                    }
+                }
+            }
+        });
+
         inspector_row(ui, "Style", |ui| {
             let bold_tip = crate::menu::tooltip_with_shortcut(
                 ui.ctx(),
@@ -5180,6 +5321,7 @@ fn show_multi_properties(
                                 "start": 0,
                                 "end": 0,
                                 "bold": value,
+                                "weight": null,
                             }),
                         ));
                     }
@@ -6653,6 +6795,60 @@ fn show_text_controls(
         }
     });
 
+    let weight_range = match target {
+        TextStyleTarget::Selection(s, e) => (s, e),
+        TextStyleTarget::Caret(pos) => (pos, pos),
+        TextStyleTarget::WholeObject => (0, total_chars),
+    };
+    let mut weight_now = weight_for_range(runs, style, weight_range);
+    if let TextStyleTarget::Caret(pos) = target
+        && let Some(pending) = props.pending_caret_style.as_ref().filter(|p| {
+            p.slide == slide_id && p.object == obj_id && p.cell == cell && p.cursor == pos
+        })
+        && let Some(w) = pending.patch.weight
+    {
+        weight_now = Some(w.unwrap_or(if tri_bold == Some(true) { 700 } else { 400 }));
+    }
+    inspector_row(ui, "Weight", |ui| {
+        if let Some(w) = weight_combo(
+            ui,
+            id_prefix,
+            &current_font,
+            tri_italic == Some(true),
+            weight_now,
+        ) {
+            if let TextStyleTarget::Caret(pos) = target {
+                let entry = props
+                    .pending_caret_style
+                    .get_or_insert_with(|| PendingCaretStyle {
+                        slide: slide_id.to_owned(),
+                        object: obj_id.to_owned(),
+                        cell,
+                        cursor: pos,
+                        patch: coursecraft_course::TextRunPatch::default(),
+                    });
+                entry.slide = slide_id.to_owned();
+                entry.object = obj_id.to_owned();
+                entry.cell = cell;
+                entry.cursor = pos;
+                entry.patch.weight = Some(Some(w));
+                entry.patch.bold = Some(w >= 600);
+            } else {
+                action_to_run = Some((
+                    "text.style_range",
+                    serde_json::json!({
+                        "slide": slide_id,
+                        "object": obj_id,
+                        "start": char_range.0,
+                        "end": char_range.1,
+                        "weight": w,
+                        "bold": w >= 600,
+                    }),
+                ));
+            }
+        }
+    });
+
     if include_box_controls
         && let Some(autofit) = autofit
         && let Some(action) = show_autofit_row(ui, slide_id, obj_id, id_prefix, autofit)
@@ -6694,7 +6890,10 @@ fn show_text_controls(
         {
             let next = tri_bold != Some(true);
             if let TextStyleTarget::Caret(pos) = target {
-                set_pending(props, pos, &|p| p.bold = Some(next));
+                set_pending(props, pos, &|p| {
+                    p.bold = Some(next);
+                    p.weight = Some(None);
+                });
             } else {
                 action_to_run = Some((
                     "text.style_range",
@@ -6704,6 +6903,7 @@ fn show_text_controls(
                         "start": char_range.0,
                         "end": char_range.1,
                         "bold": next,
+                        "weight": null,
                     }),
                 ));
             }
@@ -10378,7 +10578,16 @@ fn show_object_properties(
             let base_kind = serde_json::to_value(&obj.kind).unwrap_or(Json::Null);
             inspector_row(ui, "Points", |ui| {
                 ui.label(format!("{}", path.points.len()));
-                if ui.button("Edit points").clicked() {
+                if ui
+                    .add_enabled(
+                        crate::canvas::path_points_editable(path),
+                        egui::Button::new("Edit points"),
+                    )
+                    .on_disabled_hover_text(tl!(
+                        "A vector graphic is moved and resized by its frame"
+                    ))
+                    .clicked()
+                {
                     edit_points_requested = true;
                 }
             });
@@ -10581,6 +10790,7 @@ fn show_object_properties(
                         .selected_text(match props.path_style {
                             coursecraft_course::PathStyle::Straight => "Straight",
                             coursecraft_course::PathStyle::Curved => "Curved",
+                            coursecraft_course::PathStyle::Bezier => tl!("Bézier"),
                         })
                         .show_ui(ui, |ui| {
                             for (style, label) in [
@@ -11045,6 +11255,11 @@ fn show_object_properties(
                 }
             });
         }
+        ObjectKind::Icon { .. } => {
+            if let Some(action) = crate::icon_ui::inspector_section(ui, &slide.id, obj) {
+                action_to_run = Some(action);
+            }
+        }
         ObjectKind::TextEntry { .. }
         | ObjectKind::Slider { .. }
         | ObjectKind::Dial { .. }
@@ -11177,6 +11392,7 @@ fn show_object_properties(
             rows,
             borders,
             header_row,
+            ..
         } => {
             show_table_controls(
                 ui,
@@ -12183,6 +12399,24 @@ fn show_slide_properties(
                     serde_json::json!({
                         "slide": slide.id,
                         "revisit": value,
+                    }),
+                ));
+            }
+        });
+
+        inspector_row(ui, "", |ui| {
+            let mut hide = slide.hide_from_menu;
+            let resp = ui
+                .checkbox(&mut hide, tl!("Hide slide from navigation"))
+                .on_hover_text(tl!(
+                    "Leaves the slide out of the player's slide menu; it still plays in order"
+                ));
+            if resp.changed() {
+                action_to_run = Some((
+                    "slide.update",
+                    serde_json::json!({
+                        "slide": slide.id,
+                        "hide_from_menu": hide,
                     }),
                 ));
             }

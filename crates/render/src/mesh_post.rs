@@ -48,14 +48,21 @@ impl MeshPost<'_> {
         }
     }
 
-    /// The pass for the text of a horizontally flipped item: not mirrored
-    /// horizontally. The item's own pass rotates and then mirrors, which turns the
-    /// object the other way on screen; text that skips the mirror must be turned
-    /// by the opposite angle to stay glued to its object.
+    /// The pass for the text of a flipped item: never mirrored. The item's own
+    /// pass rotates and then mirrors; one mirror turns the object the other way
+    /// on screen, so text that skips it is turned by the opposite angle to stay
+    /// glued to its object. Two mirrors cancel and the text keeps the angle.
     pub(crate) fn unmirrored_text(self) -> Self {
+        // One flip turns the object the other way; two flips cancel out.
+        let rotation = if self.flip_h == self.flip_v {
+            self.rotation
+        } else {
+            -self.rotation
+        };
         Self {
-            rotation: -self.rotation,
+            rotation,
             flip_h: false,
+            flip_v: false,
             ..self
         }
     }
@@ -326,6 +333,17 @@ fn push_fan(out: &mut Mesh, poly: &[Vertex]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_of_a_flipped_item_is_never_mirrored() {
+        let c = pos2(50.0, 50.0);
+        let one = MeshPost::turn(c, 30.0, false, true).unmirrored_text();
+        assert!(!one.flip_h && !one.flip_v);
+        assert_eq!(one.rotation, -30.0, "one flip turns the other way");
+        let both = MeshPost::turn(c, 30.0, true, true).unmirrored_text();
+        assert!(!both.flip_h && !both.flip_v);
+        assert_eq!(both.rotation, 30.0, "two flips cancel");
+    }
 
     fn quad(rect: Rect, color: Color32) -> Mesh {
         let mut m = Mesh::default();

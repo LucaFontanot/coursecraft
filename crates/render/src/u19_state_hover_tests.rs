@@ -553,3 +553,136 @@ fn gb_06_interactive_group_shared_hover_down_and_disabled() {
     assert_eq!(pixel_at(&excluded_img, 320, 150), [0xFF, 0xFF, 0xFF, 0xFF]);
     assert_eq!(pixel_at(&excluded_img, 740, 150), [0xFF, 0xFF, 0xFF, 0xFF]);
 }
+
+fn frame_inputs(
+    ctx: &egui::Context,
+    view: &mut SlideView,
+    player: &Player<'_>,
+    events: Vec<Event>,
+    time: f64,
+) -> Vec<Input> {
+    let raw = RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 720.0))),
+        events,
+        time: Some(time),
+        ..Default::default()
+    };
+    let mut inputs = Vec::new();
+    let mut out = ctx.run_ui(raw, |ui| {
+        inputs = view.show(ui, player, None);
+    });
+    out.textures_delta.clear();
+    inputs
+}
+
+#[test]
+fn a_group_clicked_to_visited_still_shows_its_hover_src() {
+    let raw = serde_json::json!({
+        "schema_version": 1,
+        "id": "c-u19-visited",
+        "title": "Visited hover",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "scene-1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "groups": [{ "id": "g1", "interactive": true }],
+                "objects": [{
+                    "id": "img-1",
+                    "name": "Picture 1",
+                    "group": "g1",
+                    "frame": { "x": 100, "y": 100, "w": 200, "h": 200 },
+                    "kind": { "type": "image", "src": "base.png" },
+                    "states": [
+                        { "name": "hover", "src": "hover.png" },
+                        { "name": "visited", "src": "visited.png" }
+                    ]
+                }]
+            }]
+        }]
+    });
+    let course: Course = serde_json::from_value(raw).expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let ctx = egui::Context::default();
+    let mut view = SlideView::new();
+    let mut t = 0.0;
+    let mut step = |view: &mut SlideView, player: &mut Player<'_>, events: Vec<Event>| {
+        t += 0.1;
+        for input in frame_inputs(&ctx, view, player, events, t) {
+            player.handle(&input);
+        }
+    };
+    step(&mut view, &mut player, pointer_move(200.0, 200.0));
+    step(&mut view, &mut player, pointer_press(200.0, 200.0));
+    step(
+        &mut view,
+        &mut player,
+        vec![Event::PointerButton {
+            pos: egui::pos2(200.0, 200.0),
+            button: PointerButton::Primary,
+            pressed: false,
+            modifiers: Modifiers::NONE,
+        }],
+    );
+    step(&mut view, &mut player, vec![]);
+    assert_eq!(player.object_state("g1"), Some("visited"));
+    assert!(
+        matches!(item_visual(&view, "g1"), Visual::Image { src, .. } if src == "hover.png"),
+        "still hovered: got {:?}",
+        item_visual(&view, "g1")
+    );
+    step(&mut view, &mut player, pointer_move(10.0, 10.0));
+    step(&mut view, &mut player, pointer_move(200.0, 200.0));
+    assert!(
+        matches!(item_visual(&view, "g1"), Visual::Image { src, .. } if src == "hover.png"),
+        "hovered again: got {:?}",
+        item_visual(&view, "g1")
+    );
+}
+
+#[test]
+fn hovering_a_visited_group_image_shows_its_hover_src() {
+    let raw = serde_json::json!({
+        "schema_version": 1,
+        "id": "c-u19-visited",
+        "title": "Visited hover",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "scene-1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "groups": [{ "id": "g1", "interactive": true, "initial_state": "visited" }],
+                "objects": [{
+                    "id": "img-1",
+                    "name": "Picture 1",
+                    "group": "g1",
+                    "frame": { "x": 100, "y": 100, "w": 200, "h": 200 },
+                    "kind": { "type": "image", "src": "base.png" },
+                    "states": [
+                        { "name": "hover", "src": "hover.png" },
+                        { "name": "visited", "src": "visited.png" }
+                    ]
+                }]
+            }]
+        }]
+    });
+    let course: Course = serde_json::from_value(raw).expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let ctx = egui::Context::default();
+    let mut view = SlideView::new();
+    run_slide_frame(&ctx, &mut view, &player, vec![], 0.0);
+    assert!(matches!(item_visual(&view, "g1"), Visual::Image { src, .. } if src == "visited.png"));
+    run_slide_frame(&ctx, &mut view, &player, pointer_move(200.0, 200.0), 0.1);
+
+    assert!(
+        matches!(item_visual(&view, "g1"), Visual::Image { src, .. } if src == "hover.png"),
+        "got {:?}",
+        item_visual(&view, "g1")
+    );
+}

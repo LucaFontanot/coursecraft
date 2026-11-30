@@ -19,6 +19,7 @@ fn minimal_course(title: &str) -> Course {
             id: "scene1".into(),
             title: "Scene 1".into(),
             slides: vec![Slide {
+                hide_from_menu: false,
                 id: "slide1".into(),
                 title: "Slide 1".into(),
                 duration_ms: 5000,
@@ -457,6 +458,7 @@ fn course_with_svg_image_packaged_under_media() {
 fn course_fonts_ship_as_media() {
     let mut course = minimal_course("Fonts");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: coursecraft_course::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
@@ -2034,6 +2036,7 @@ fn auto_embed_fonts_embeds_allowed_skips_restricted_and_warns_for_unembedded() {
         fn lookup_font(&self, family: &str, style: FontStyle) -> crate::PublishFontLookup {
             match family {
                 "OpenDisplay" => crate::PublishFontLookup::Found {
+                    weight: None,
                     style,
                     bytes: b"TTF-BYTES".to_vec(),
                     extension: "ttf",
@@ -3361,6 +3364,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
     {
         let mut c = base_empty.clone();
         c.fonts.push(FontFace {
+            weight: None,
             family: "Lato".into(),
             style: FontStyle::Regular,
             src: String::new(),
@@ -3390,6 +3394,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
         looping: true,
     });
     base_empty.fonts.push(FontFace {
+        weight: None,
         family: "Lato".into(),
         style: FontStyle::Regular,
         src: "fonts/missing.ttf".into(),
@@ -4033,6 +4038,7 @@ fn m39_collect_used_font_faces_includes_the_theme_heading_font() {
 fn m39_publish_ships_the_heading_font_face() {
     let mut course = minimal_course("Heading font");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lora".into(),
         style: coursecraft_course::FontStyle::Regular,
         src: "fonts/lora.ttf".into(),
@@ -4050,6 +4056,85 @@ fn m39_publish_ships_the_heading_font_face() {
     };
     let files = build_package(&input).expect("package builds");
     assert!(files.iter().any(|f| f.path == "media/fonts/lora.ttf"));
+}
+
+#[test]
+fn auto_embed_fonts_embeds_the_face_of_each_weight_used() {
+    use coursecraft_course::FontStyle;
+
+    struct WeightedProvider;
+    impl crate::PublishFontProvider for WeightedProvider {
+        fn lookup_font(&self, _family: &str, _style: FontStyle) -> crate::PublishFontLookup {
+            crate::PublishFontLookup::Missing
+        }
+        fn lookup_font_weighted(
+            &self,
+            _family: &str,
+            weight: u16,
+            italic: bool,
+        ) -> crate::PublishFontLookup {
+            crate::PublishFontLookup::Found {
+                style: if weight >= 600 {
+                    FontStyle::Bold
+                } else {
+                    FontStyle::Regular
+                },
+                weight: Some(weight),
+                bytes: format!("TTF-{weight}-{italic}").into_bytes(),
+                extension: "ttf",
+            }
+        }
+    }
+
+    let mut course = minimal_course("Weights");
+    let obj: coursecraft_course::Object = serde_json::from_value(serde_json::json!({
+        "id": "t1",
+        "name": "T1",
+        "kind": {
+            "type": "text",
+            "text": "Light Heavy",
+            "style": { "font": "Brand", "size": 18, "color": "#000000", "weight": 300 },
+            "runs": [
+                { "text": "Light " },
+                { "text": "Heavy", "weight": 800, "bold": true }
+            ]
+        },
+        "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 40.0 }
+    }))
+    .expect("valid object");
+    course.scenes[0].slides[0].objects.push(obj);
+
+    assert_eq!(
+        crate::collect_used_font_weights(&course),
+        [
+            ("Brand".to_owned(), 300, false),
+            ("Brand".to_owned(), 800, false)
+        ]
+    );
+    let res = crate::auto_embed_fonts(&course, Some(&WeightedProvider));
+    let faces: Vec<(FontStyle, Option<u16>, &str)> = res
+        .course
+        .fonts
+        .iter()
+        .map(|f| (f.style, f.weight, f.src.as_str()))
+        .collect();
+    assert_eq!(
+        faces,
+        [
+            (
+                FontStyle::Regular,
+                Some(300),
+                "fonts/brand-regular-w300.ttf"
+            ),
+            (FontStyle::Bold, Some(800), "fonts/brand-bold-w800.ttf"),
+        ]
+    );
+    assert!(
+        !res.course
+            .validate()
+            .iter()
+            .any(|i| i.severity == coursecraft_course::Severity::Error)
+    );
 }
 
 #[test]
@@ -4076,4 +4161,94 @@ fn m50_s4_xapi_cmi5_and_tincan_use_course_language() {
     let tincan_xml_str = tr_12_find_text(&xapi_files, "tincan.xml");
     assert!(tincan_xml_str.contains(r#"<name lang="fr">"#));
     assert!(!tincan_xml_str.contains(r#"lang="en-US""#));
+}
+
+/// A noisy 64×64 picture encoded as a JPEG at `quality`.
+fn noisy_jpeg(quality: u8) -> Vec<u8> {
+    let mut seed: u32 = 0x1234_5678;
+    let picture = image::RgbImage::from_fn(64, 64, |x, y| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let noise = (seed >> 24) as u8;
+        image::Rgb([
+            (x as u8).wrapping_mul(4) ^ noise,
+            (y as u8).wrapping_mul(4),
+            noise,
+        ])
+    });
+    let mut out = Vec::new();
+    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
+    picture.write_with_encoder(encoder).expect("encode");
+    out
+}
+
+#[test]
+fn recompress_jpeg_makes_a_picture_smaller_or_keeps_it() {
+    let original = noisy_jpeg(100);
+    let smaller = recompress_jpeg(&original, 30).expect("re-encoded");
+    assert!(smaller.len() < original.len());
+    assert!(image::load_from_memory(&smaller).is_ok(), "still a picture");
+    // Re-encoding a low-quality picture at a high quality would grow it: keep it.
+    let low = noisy_jpeg(20);
+    assert!(recompress_jpeg(&low, 100).is_none());
+    // Hostile bytes never panic and are kept.
+    assert!(recompress_jpeg(b"not a jpeg", 50).is_none());
+    assert!(recompress_jpeg(&[0xFF, 0xD8, 0xFF], 50).is_none());
+}
+
+#[test]
+fn publish_reencodes_slide_jpegs_at_the_chosen_quality_but_not_resource_files() {
+    let mut course = minimal_course("Quality");
+    let picture: Object = serde_json::from_value(serde_json::json!({
+        "id": "img1",
+        "kind": { "type": "image", "src": "pic.jpg", "alt": "A picture" },
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 100 }
+    }))
+    .expect("object");
+    course.scenes[0].slides[0].objects.push(picture);
+    course.resources.push(
+        serde_json::from_value(serde_json::json!({
+            "id": "r1",
+            "title": "Handout",
+            "target": { "kind": "file", "src": "handout.jpg" }
+        }))
+        .expect("resource"),
+    );
+    let bytes: Arc<[u8]> = Arc::from(noisy_jpeg(100));
+    let media = |src: &str| -> Option<Arc<[u8]>> {
+        matches!(src, "pic.jpg" | "handout.jpg").then(|| Arc::clone(&bytes))
+    };
+    let package = |course: &Course| {
+        let course_json = course.to_json().expect("serialize");
+        let input = PackageInput {
+            course,
+            course_json: &course_json,
+            player_files: &fake_player(),
+            media: &media,
+        };
+        build_package(&input).expect("package builds")
+    };
+    let size_of = |files: &[PackageFile], path: &str| {
+        files
+            .iter()
+            .find(|f| f.path == path)
+            .map(|f| f.bytes.len())
+            .expect("file packaged")
+    };
+
+    // Without a quality, every picture ships as it is.
+    let files = package(&course);
+    assert_eq!(size_of(&files, "media/pic.jpg"), bytes.len());
+
+    course.editor.last_publish = Some(coursecraft_course::PublishSettings {
+        standard: "scorm12".into(),
+        lms_status: coursecraft_course::LmsStatus::Auto,
+        image_quality: Some(30),
+    });
+    let files = package(&course);
+    assert!(size_of(&files, "media/pic.jpg") < bytes.len());
+    assert_eq!(
+        size_of(&files, "media/handout.jpg"),
+        bytes.len(),
+        "a resource file is a download and keeps its bytes"
+    );
 }

@@ -1522,6 +1522,7 @@ pub fn import_pptx_with_limits(
             .unwrap_or_else(|| format!("Slide {slide_idx}"));
 
         let slide = Slide {
+            hide_from_menu: false,
             id: format!("slide{slide_idx}"),
             title: final_title,
             duration_ms: slide_duration_ms,
@@ -1731,6 +1732,7 @@ fn import_embedded_fonts(
             used_paths.insert(candidate.to_ascii_lowercase());
             imported_media.push((candidate.clone(), bytes));
             faces.push(FontFace {
+                weight: None,
                 family: family.clone(),
                 style,
                 src: candidate,
@@ -3482,6 +3484,7 @@ fn process_table(frame_node: &XmlNode, transform: GroupTransform, cx: &mut Slide
                             row_span: u8::try_from(row_span.max(1)).unwrap_or(u8::MAX),
                             col_span: u8::try_from(col_span.max(1)).unwrap_or(u8::MAX),
                             valign: info.style.valign,
+                            ..TableCell::default()
                         }
                     })
                     .unwrap_or_else(|| TableCell {
@@ -3542,6 +3545,8 @@ fn process_table(frame_node: &XmlNode, transform: GroupTransform, cx: &mut Slide
             rows,
             borders,
             header_row: first_row,
+            banded_rows: false,
+            style: None,
         },
         frame,
         timing: Timing::default(),
@@ -5653,6 +5658,7 @@ fn extract_text_runs(
                 last.text.push('\n');
             } else {
                 runs.push(TextRun {
+                    weight: None,
                     text: "\n".to_string(),
                     bold: None,
                     italic: None,
@@ -5700,6 +5706,7 @@ fn extract_text_runs(
                     let t_text = child.child("t").map(|t| t.text.as_str()).unwrap_or("");
                     if !t_text.is_empty() {
                         runs.push(TextRun {
+                            weight: None,
                             text: t_text.to_string(),
                             bold: run_props.bold.or(para_defaults.bold),
                             italic: run_props.italic.or(para_defaults.italic),
@@ -5723,6 +5730,7 @@ fn extract_text_runs(
                         last.text.push('\n');
                     } else {
                         runs.push(TextRun {
+                            weight: None,
                             text: "\n".to_string(),
                             bold: None,
                             italic: None,
@@ -5750,6 +5758,7 @@ fn extract_text_runs(
     // Paragraph default: the first explicit/inherited run size, else 18pt default.
     let default_size = runs.iter().find_map(|r| r.size).unwrap_or(default_18pt_px);
     let style = TextStyle {
+        weight: None,
         font: "Inter".to_string(),
         size: default_size,
         color: Color("#1F1F1F".to_string()),
@@ -5850,33 +5859,37 @@ fn paragraph_from(
         }
     });
 
-    let line_spacing = p_pr_chain
-        .iter()
-        .find_map(|pr| {
-            let spc = pr.child("lnSpc")?;
-            if let Some(val) = spc
-                .child("spcPct")
-                .and_then(|pct| pct.attr("val"))
-                .and_then(|value| value.trim().parse::<f64>().ok())
-                .filter(|v| v.is_finite())
-            {
-                return Some((val / 100_000.0) as f32);
-            }
-            if let Some(pts) = spc
-                .child("spcPts")
-                .and_then(|p| p.attr("val"))
-                .and_then(|value| value.trim().parse::<f64>().ok())
-                .filter(|v| v.is_finite() && *v > 0.0)
-            {
-                let exact_px = (pts / 100.0) * (4.0 / 3.0) * layout.font_scale();
-                let base_px = f64::from(para_base_px.max(1.0));
-                return Some((exact_px / base_px) as f32);
-            }
-            None
-        })
-        .filter(|value| value.is_finite())
-        .map(|value| value.clamp(0.8, 3.0))
-        .unwrap_or(1.0);
+    // `spcPct` is a multiple; `spcPts` is PowerPoint's exact line height.
+    enum Spacing {
+        Multiple(f32),
+        Exactly(f32),
+    }
+    let spacing = p_pr_chain.iter().find_map(|pr| {
+        let spc = pr.child("lnSpc")?;
+        if let Some(val) = spc
+            .child("spcPct")
+            .and_then(|pct| pct.attr("val"))
+            .and_then(|value| value.trim().parse::<f64>().ok())
+            .filter(|v| v.is_finite())
+        {
+            return Some(Spacing::Multiple(
+                ((val / 100_000.0) as f32).clamp(0.8, 3.0),
+            ));
+        }
+        spc.child("spcPts")
+            .and_then(|p| p.attr("val"))
+            .and_then(|value| value.trim().parse::<f64>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .map(|pts| {
+                let px = (pts / 100.0) * (4.0 / 3.0) * layout.font_scale();
+                Spacing::Exactly((px as f32).clamp(1.0, coursecraft_course::LineHeight::MAX))
+            })
+    });
+    let (line_spacing, line_height) = match spacing {
+        Some(Spacing::Multiple(m)) if m.is_finite() => (m, None),
+        Some(Spacing::Exactly(px)) => (1.0, Some(coursecraft_course::LineHeight::Exactly(px))),
+        _ => (1.0, None),
+    };
     let space = |name: &str| -> f32 {
         p_pr_chain
             .iter()
@@ -5895,6 +5908,7 @@ fn paragraph_from(
         list,
         level,
         line_spacing,
+        line_height,
         space_before: space("spcBef"),
         space_after: space("spcAft"),
         bullet,

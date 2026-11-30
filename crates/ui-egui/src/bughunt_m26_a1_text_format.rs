@@ -167,6 +167,8 @@ fn a1_2_table_cell_font_size_letter_spacing_and_line_spacing() {
             ],
             borders: TableBorders::default(),
             header_row: false,
+            banded_rows: false,
+            style: None,
         },
     );
     course.scenes[0].slides[0].objects.push(table);

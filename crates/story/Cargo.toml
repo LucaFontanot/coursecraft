@@ -1,0 +1,25 @@
+[package]
+name = "coursecraft-story"
+description = "CourseCraft .story project conversion (L3): read a Storyline 360 project into a Course plus media, safely."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+coursecraft-course.workspace = true
+coursecraft-media.workspace = true
+craft-drawingml.workspace = true
+craft-opc.workspace = true
+craft-xml.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+craft-metafile = { workspace = true, features = ["write"] }
+kurbo.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

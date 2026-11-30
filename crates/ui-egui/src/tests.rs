@@ -157,12 +157,14 @@ fn piece_1d_to_question_carries_per_answer_scoring_and_choice_points() {
         prompt: "p".to_owned(),
         choices: vec![
             Choice {
+                feedback_layer: None,
                 id: "a".to_owned(),
                 text: "x".to_owned(),
                 correct: true,
                 points: 5,
             },
             Choice {
+                feedback_layer: None,
                 id: "b".to_owned(),
                 text: "y".to_owned(),
                 correct: false,
@@ -2731,6 +2733,7 @@ fn describe_covers_all_action_and_event_variants() {
     };
 
     let slide = Slide {
+        hide_from_menu: false,
         id: "s1".to_owned(),
         title: "Slide 1".to_owned(),
         duration_ms: 5000,
@@ -2930,8 +2933,8 @@ fn describe_covers_all_action_and_event_variants() {
             },
             "Stop media btn-start",
         ),
-        (Action::PauseTimeline, "Pause timeline"),
-        (Action::ResumeTimeline, "Resume timeline"),
+        (Action::PauseTimeline { timeline: None }, "Pause timeline"),
+        (Action::ResumeTimeline { timeline: None }, "Resume timeline"),
         (Action::SubmitQuestion, "Submit question"),
         (Action::SubmitResults, "Submit results"),
         (
@@ -3104,7 +3107,7 @@ fn describe_covers_all_action_and_event_variants() {
 
     for (ev, expected_when) in events {
         let trig = Trigger {
-            action: Action::PauseTimeline,
+            action: Action::PauseTimeline { timeline: None },
             when: ev,
             condition: None,
             disabled: false,
@@ -3415,18 +3418,21 @@ fn adding_multiple_choice_question_with_choices_commits_question_set() {
         prompt: "You see a spill in the corridor. What do you do first?".to_owned(),
         choices: vec![
             Choice {
+                feedback_layer: None,
                 id: "a".to_owned(),
                 text: "Walk around it".to_owned(),
                 correct: false,
                 points: 0,
             },
             Choice {
+                feedback_layer: None,
                 id: "b".to_owned(),
                 text: "Clean it or mark it, then report it".to_owned(),
                 correct: true,
                 points: 0,
             },
             Choice {
+                feedback_layer: None,
                 id: "c".to_owned(),
                 text: "Email facilities tomorrow".to_owned(),
                 correct: false,
@@ -3777,6 +3783,7 @@ fn m54_i01_replace_course_invalidates_spell_cache_video_probe_publish_and_audit(
             family: "Inter".into(),
             style: crate::FontStyle::Regular,
             src: "media/inter.ttf".into(),
+            weight: None,
         },
         std::sync::Arc::from([0u8, 1, 2]),
     ));
@@ -3939,6 +3946,7 @@ fn question_tab_scrolls_with_mouse_wheel_in_small_window() {
             .question
             .choices
             .push(coursecraft_course::Choice {
+                feedback_layer: None,
                 id: String::new(),
                 text: "extra".into(),
                 correct: false,
@@ -4621,6 +4629,7 @@ fn course_settings_player_bar_switch_disables_bar_options_and_updates_course() {
     let course = Course::from_json(COURSE_JSON).expect("valid course");
     let mut harness = TestHarness::new_with_size(course, (1280.0, 1100.0));
     harness.editor.ui.show_course_settings_window = true;
+    harness.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Player;
     for _ in 0..5 {
         harness.idle_frame();
     }
@@ -4656,6 +4665,7 @@ fn b12_course_settings_seekbar_combo_disabled_with_tooltip_when_bar_or_seekbar_o
     let course = Course::from_json(COURSE_JSON).expect("valid course");
     let mut harness = TestHarness::new_with_size(course, (1280.0, 1100.0));
     harness.editor.ui.show_course_settings_window = true;
+    harness.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Player;
     for _ in 0..5 {
         harness.idle_frame();
     }
@@ -5899,6 +5909,7 @@ fn font_picker_lists_inter_and_a_course_family() {
 
     let mut course = Course::from_json(COURSE_JSON).expect("valid course");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: coursecraft_course::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
@@ -6269,6 +6280,7 @@ fn typing_in_styled_text_preserves_runs() {
 fn theme_dialog_picks_course_font_and_resets_to_defaults() {
     let mut course = Course::from_json(COURSE_JSON).expect("valid course");
     course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
         family: "Lato".into(),
         style: coursecraft_course::FontStyle::Regular,
         src: "fonts/lato.ttf".into(),
@@ -9970,6 +9982,7 @@ fn course_settings_offers_to_report_the_score_when_missing() {
     // The window grew with the player options; give it room so nothing scrolls.
     harness.screen_rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 1100.0));
     harness.editor.ui.show_course_settings_window = true;
+    harness.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
     for _ in 0..5 {
         harness.idle_frame();
     }
@@ -12131,8 +12144,9 @@ fn entering_and_leaving_master_view_restores_the_slide_and_hides_tabs() {
             .tab_rects
             .contains_key("Triggers")
     );
+    // Masters keep the Variables tab: they show built-in variables.
     assert!(
-        !harness
+        harness
             .editor
             .ui
             .timeline
@@ -21293,7 +21307,7 @@ fn setup_gb_13_group_slide(
         when: coursecraft_course::Event::Click {
             object: label_id.clone(),
         },
-        action: coursecraft_course::Action::PauseTimeline,
+        action: coursecraft_course::Action::PauseTimeline { timeline: None },
         condition: None,
         disabled: false,
     };
@@ -21737,6 +21751,7 @@ fn tr_15_tracking_ui_course_settings_and_inspector() {
 
     // 1. Course Settings: initially no tracking and no triggers -> banner is visible.
     h.editor.ui.show_course_settings_window = true;
+    h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
     for _ in 0..3 {
         h.idle_frame();
     }
@@ -21748,7 +21763,7 @@ fn tr_15_tracking_ui_course_settings_and_inspector() {
         "missing-result banner should be visible initially"
     );
 
-    let pos = h.find_text("Course title").expect("Course title");
+    let pos = h.screen_rect.center();
     h.scroll_over(pos, -250.0);
     h.idle_frame();
 
@@ -21772,7 +21787,7 @@ fn tr_15_tracking_ui_course_settings_and_inspector() {
         .is_none(),
         "banner must clear once valid Slides viewed tracking is enabled"
     );
-    let pos = h.find_text("Course title").expect("Course title");
+    let pos = h.screen_rect.center();
     h.scroll_over(pos, -250.0);
     h.idle_frame();
 
@@ -21862,10 +21877,11 @@ fn tr_15_tracking_ui_results_combo_publish_undo_and_web() {
 
     // 1. Toggle Quiz result on in Course Settings -> automatically picks the first results slide.
     h.editor.ui.show_course_settings_window = true;
+    h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
     for _ in 0..3 {
         h.idle_frame();
     }
-    let pos = h.find_text("Course title").expect("Course title");
+    let pos = h.screen_rect.center();
     h.scroll_over(pos, -250.0);
     h.idle_frame();
 
@@ -21971,10 +21987,11 @@ fn tr_15_tracking_ui_custom_and_missing_quiz_slide_labels() {
         serde_json::json!({ "quiz": { "slide": custom_slide_id } }),
     );
     h.editor.ui.show_course_settings_window = true;
+    h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Tracking;
     for _ in 0..3 {
         h.idle_frame();
     }
-    let pos = h.find_text("Course title").expect("Course title");
+    let pos = h.screen_rect.center();
     h.scroll_over(pos, -250.0);
     h.idle_frame();
     assert!(
@@ -22025,5 +22042,34 @@ fn inline_button_label_edit_uses_the_painted_label_colour() {
         crate::canvas::inline_button_label_color_for_test(&button).as_deref(),
         Some("#ffffff"),
         "a light fill must not get white text while editing"
+    );
+}
+
+#[test]
+fn theme_dialog_player_presets_set_the_mode_and_bar_colours() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.editor.ui.show_theme_window = true;
+    harness.idle_frame();
+    harness.idle_frame();
+
+    let light = harness.find_text("Light").expect("Light preset");
+    harness.click_at(light);
+    harness.idle_frame();
+    let player = &harness.editor.session.course.theme.player;
+    assert_eq!(player.mode, coursecraft_course::ChromeMode::Light);
+    assert_eq!(player.bar.0, coursecraft_course::LIGHT_BAR_COLOR);
+    assert_eq!(player.bar_text.0, coursecraft_course::LIGHT_BAR_TEXT_COLOR);
+    assert_eq!(
+        harness.editor.ui.theme_dialog.bar,
+        coursecraft_course::LIGHT_BAR_COLOR
+    );
+
+    let dark = harness.find_text("Dark").expect("Dark preset");
+    harness.click_at(dark);
+    harness.idle_frame();
+    assert_eq!(
+        harness.editor.session.course.theme.player,
+        coursecraft_course::PlayerTheme::default()
     );
 }

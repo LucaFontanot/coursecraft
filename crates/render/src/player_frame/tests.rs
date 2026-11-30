@@ -1118,6 +1118,42 @@ fn next_is_disabled_while_the_slide_requirement_is_unmet() {
 }
 
 #[test]
+fn slides_hidden_from_the_menu_get_no_row() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    let hidden = course.slides().nth(1).expect("second slide").id.clone();
+    if let Some(slide) = course
+        .scenes
+        .iter_mut()
+        .flat_map(|s| s.slides.iter_mut())
+        .find(|s| s.id == hidden)
+    {
+        slide.hide_from_menu = true;
+    }
+    let boxed: &'static Course = Box::leak(Box::new(course));
+    let mut player = Player::new(boxed).expect("valid player");
+    player.handle(&Input::Start);
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    harness.run(&player, vec![key(egui::Key::M)]);
+    harness.run(&player, Vec::new());
+    harness.run(&player, Vec::new());
+    let first = boxed.slides().next().expect("first slide").id.clone();
+    assert!(
+        harness
+            .frame
+            .chrome_rect(&ChromeButton::DrawerRow(first))
+            .is_some()
+    );
+    assert!(
+        harness
+            .frame
+            .chrome_rect(&ChromeButton::DrawerRow(hidden))
+            .is_none(),
+        "a hidden slide still plays but is not listed"
+    );
+}
+
+#[test]
 fn locked_menu_rows_send_nothing() {
     let mut course = Course::from_json(HELLO_JSON).expect("valid course");
     course.player.navigation = coursecraft_course::NavMode::Locked;
@@ -3557,14 +3593,14 @@ fn m50_s3_player_chrome_contrast_on_light_and_dark_accents() {
         crate::design::contrast_ratio(dark_fg, dark_accent) >= 4.5,
         "expected contrasting_fg on dark accent to have >= 4.5 contrast"
     );
-    let drawer_icon = super::accent_on_dark(dark_accent, super::DRAWER_BG);
+    let drawer_icon = super::accent_on(dark_accent, super::ChromePalette::DARK.drawer_bg);
     assert!(
-        crate::design::contrast_ratio(drawer_icon, super::DRAWER_BG) >= 3.0,
+        crate::design::contrast_ratio(drawer_icon, super::ChromePalette::DARK.drawer_bg) >= 3.0,
         "expected accent_on_dark on DRAWER_BG to have >= 3.0 contrast"
     );
-    let ended_icon = super::accent_on_dark(dark_accent, super::ENDED_CARD_FILL);
+    let ended_icon = super::accent_on(dark_accent, super::ChromePalette::DARK.ended_card);
     assert!(
-        crate::design::contrast_ratio(ended_icon, super::ENDED_CARD_FILL) >= 3.0,
+        crate::design::contrast_ratio(ended_icon, super::ChromePalette::DARK.ended_card) >= 3.0,
         "expected accent_on_dark on ENDED_CARD_FILL to have >= 3.0 contrast"
     );
 
@@ -3670,7 +3706,7 @@ fn m50_s3_player_chrome_contrast_on_light_and_dark_accents() {
         .find(|(text, _, _)| text == &check_glyph)
         .expect("painted ended card CheckCircle glyph");
     assert!(
-        crate::design::contrast_ratio(check_color, super::ENDED_CARD_FILL) >= 3.0,
+        crate::design::contrast_ratio(check_color, super::ChromePalette::DARK.ended_card) >= 3.0,
         "ended card CheckCircle color {check_color:?} must contrast with ENDED_CARD_FILL"
     );
 }
@@ -3781,4 +3817,183 @@ fn m54_i05_outline_menu_clicks_work_when_show_nav_is_false() {
             .any(|input| matches!(input, Input::GoTo { .. })),
         "restricted unvisited slide must not emit GoTo"
     );
+}
+
+fn sidebar_course() -> Player<'static> {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    course.player.layout = coursecraft_course::PlayerLayout::Sidebar;
+    let boxed: &'static Course = Box::leak(Box::new(course));
+    let mut player = Player::new(boxed).expect("valid player");
+    player.handle(&Input::Start);
+    player
+}
+
+#[test]
+fn sidebar_layout_keeps_the_menu_open_beside_the_slide() {
+    let player = sidebar_course();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    let output = harness.run(&player, Vec::new());
+    let dock = harness.frame.drawer_rect().expect("menu column is painted");
+    assert!(
+        dock.left().abs() < 0.5,
+        "the column sits at the left: {dock:?}"
+    );
+    assert!((dock.width() - super::DRAWER_WIDTH).abs() < 0.5);
+    assert!(
+        output.slide_rect.left() >= dock.right() - 0.5,
+        "the slide fits beside the column: {:?} vs {dock:?}",
+        output.slide_rect
+    );
+    let strip = harness.frame.strip_rect().expect("strip is painted");
+    assert!(
+        strip.left() >= dock.right(),
+        "the strip sits beside the column"
+    );
+    assert!(
+        harness.frame.chrome_rect(&ChromeButton::Outline).is_none(),
+        "the strip has no menu button"
+    );
+    assert!(
+        harness
+            .frame
+            .chrome_rect(&ChromeButton::DrawerClose)
+            .is_none(),
+        "the column has no close button"
+    );
+    assert!(
+        !harness.frame.drawer_open(),
+        "the column is not the modal drawer"
+    );
+}
+
+#[test]
+fn sidebar_menu_rows_navigate_and_the_column_stays_open() {
+    let player = sidebar_course();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    harness.run(&player, Vec::new());
+    let target = player
+        .play_order()
+        .get(1)
+        .map(|s| s.id.clone())
+        .expect("a second slide");
+    let row = harness
+        .frame
+        .chrome_rect(&ChromeButton::DrawerRow(target.clone()))
+        .expect("menu row is laid out");
+    let output = harness.run(&player, click(row.center()));
+    assert!(
+        output
+            .inputs
+            .iter()
+            .any(|i| matches!(i, Input::GoTo { slide } if *slide == target)),
+        "{:?}",
+        output.inputs
+    );
+    harness.run(&player, Vec::new());
+    assert!(harness.frame.drawer_rect().is_some(), "the column stays");
+}
+
+#[test]
+fn sidebar_layout_ignores_the_menu_key_and_escape() {
+    let player = sidebar_course();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    harness.run(&player, vec![key(egui::Key::M)]);
+    harness.run(&player, vec![key(egui::Key::Escape)]);
+    harness.run(&player, Vec::new());
+    assert!(harness.frame.drawer_rect().is_some());
+    assert!(!harness.frame.drawer_open());
+}
+
+#[test]
+fn sidebar_layout_falls_back_to_the_drawer_in_a_narrow_frame() {
+    let player = sidebar_course();
+    let mut harness = Harness::new(600.0, 720.0);
+    harness.run(&player, Vec::new());
+    harness.run(&player, Vec::new());
+    assert!(harness.frame.drawer_rect().is_none());
+    assert!(
+        harness.frame.chrome_rect(&ChromeButton::Outline).is_some(),
+        "the narrow strip keeps its menu button"
+    );
+}
+
+#[test]
+fn sidebar_menu_rows_join_the_focus_order() {
+    let player = sidebar_course();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    harness.run(&player, Vec::new());
+    let visibility = harness.frame.chrome_visibility();
+    assert!(visibility.docked_menu);
+    let list = crate::focus::build_list_with_visibility(
+        &player,
+        true,
+        false,
+        false,
+        visibility,
+        harness.frame.drawer_view(),
+    );
+    let first = player
+        .play_order()
+        .first()
+        .map(|s| s.id.clone())
+        .expect("slide");
+    assert!(list.contains(&FocusTarget::Chrome(ChromeButton::DrawerRow(first))));
+    assert!(!list.contains(&FocusTarget::Chrome(ChromeButton::DrawerClose)));
+}
+
+#[test]
+fn cover_uv_crops_the_overflow_evenly() {
+    // A wide picture in a square area keeps the middle columns.
+    let uv = super::cover_uv(vec2(200.0, 100.0), vec2(100.0, 100.0));
+    assert!((uv.left() - 0.25).abs() < 1e-4 && (uv.right() - 0.75).abs() < 1e-4);
+    assert!(uv.top().abs() < 1e-4 && (uv.bottom() - 1.0).abs() < 1e-4);
+    // A tall picture in a wide area keeps the middle rows.
+    let uv = super::cover_uv(vec2(100.0, 200.0), vec2(200.0, 100.0));
+    assert!((uv.top() - 0.375).abs() < 1e-4 && (uv.bottom() - 0.625).abs() < 1e-4);
+    // Degenerate sizes use the whole picture.
+    let uv = super::cover_uv(vec2(0.0, 100.0), vec2(200.0, 100.0));
+    assert_eq!(uv, Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)));
+}
+
+#[test]
+fn sidebar_layout_falls_back_on_phone_sizes() {
+    // Upright phone, sideways phone: both keep the classic drawer.
+    for (w, h) in [(390.0, 844.0), (844.0, 390.0), (932.0, 430.0)] {
+        let player = sidebar_course();
+        let mut harness = Harness::new(w, h);
+        harness.run(&player, Vec::new());
+        harness.run(&player, Vec::new());
+        assert!(
+            harness.frame.drawer_rect().is_none(),
+            "{w}x{h} must not dock the menu"
+        );
+    }
+    // A tablet held sideways docks it.
+    let player = sidebar_course();
+    let mut harness = Harness::new(1024.0, 768.0);
+    harness.run(&player, Vec::new());
+    harness.run(&player, Vec::new());
+    assert!(harness.frame.drawer_rect().is_some());
+}
+
+#[test]
+fn light_chrome_darkens_a_pale_accent_and_keeps_text_readable() {
+    let light = super::ChromePalette::LIGHT;
+    let yellow = egui::Color32::from_rgb(0xFF, 0xC2, 0x0D);
+    let icon = super::accent_on(yellow, light.drawer_bg);
+    assert!(crate::design::contrast_ratio(icon, light.drawer_bg) >= 3.0);
+    for text in [
+        light.drawer_text,
+        light.drawer_secondary,
+        light.drawer_tertiary,
+    ] {
+        assert!(crate::design::contrast_ratio(text, light.drawer_bg) >= 4.5);
+    }
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    course.theme.player.mode = coursecraft_course::ChromeMode::Light;
+    assert_eq!(super::ChromePalette::for_course(&course), light);
 }
