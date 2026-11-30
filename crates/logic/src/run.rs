@@ -2453,8 +2453,12 @@ impl<'c> Player<'c> {
                 self.save_layer_clock(&other);
                 self.st.layer_clocks.remove(&other);
                 self.stop_layer_media(&other, out);
-                out.push(Effect::LayerHidden { layer: other });
+                out.push(Effect::LayerHidden {
+                    layer: other.clone(),
+                });
+                self.clear_try_again_if_needed(&other, out);
             }
+            self.clear_stale_marker();
         }
         // `slide.layers` runs back to front, and visible layers stay in that
         // authored order however they were shown. Insert this id in its place
@@ -2494,6 +2498,7 @@ impl<'c> Player<'c> {
         }
         self.st.visible_layers.insert(at, id.to_owned());
         self.st.layer_clocks.insert(id.to_owned(), clock);
+        self.clear_stale_marker();
         self.seed_cues(layer.objects.iter());
         out.push(Effect::LayerShown {
             layer: id.to_owned(),
@@ -2520,44 +2525,59 @@ impl<'c> Player<'c> {
             self.save_layer_clock(id);
             self.st.layer_clocks.remove(id);
             self.stop_layer_media(id, out);
+            self.clear_stale_marker();
             out.push(Effect::LayerHidden {
                 layer: id.to_owned(),
             });
             self.update_base_media_pause_state(was_base_paused, out);
-            if let Some(slide) = self.slide()
-                && !self.question_locked_on_slide(slide)
-                && slide
-                    .question
-                    .as_ref()
-                    .and_then(|q| q.try_again_layer.as_deref())
-                    == Some(id)
-            {
-                self.st.selected.clear();
-                self.st.text_entry.clear();
-                self.st.matches.clear();
-                self.st.hotspot_markers.clear();
-                for item in self.st.drops.keys() {
-                    self.st.object_offsets.remove(item);
-                }
-                self.st.drops.clear();
-                // Drag items leave their drop states with their targets.
-                let slide_id = slide.id.clone();
-                if let Some(states) = self.st.object_states.get_mut(&slide_id) {
-                    let mut reset: Vec<String> = states
-                        .iter()
-                        .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
-                        .map(|(o, _)| o.clone())
-                        .collect();
-                    reset.sort();
-                    for object in reset {
-                        states.insert(object.clone(), "normal".to_owned());
-                        out.push(Effect::StateChanged {
-                            object,
-                            state: "normal".to_owned(),
-                        });
-                    }
+            self.clear_try_again_if_needed(id, out);
+        }
+    }
+
+    fn clear_try_again_if_needed(&mut self, id: &str, out: &mut Vec<Effect>) {
+        if let Some(slide) = self.slide()
+            && !self.question_locked_on_slide(slide)
+            && slide
+                .question
+                .as_ref()
+                .and_then(|q| q.try_again_layer.as_deref())
+                == Some(id)
+        {
+            self.st.selected.clear();
+            self.st.text_entry.clear();
+            self.st.matches.clear();
+            self.st.hotspot_markers.clear();
+            for item in self.st.drops.keys() {
+                self.st.object_offsets.remove(item);
+            }
+            self.st.drops.clear();
+            // Drag items leave their drop states with their targets.
+            let slide_id = slide.id.clone();
+            if let Some(states) = self.st.object_states.get_mut(&slide_id) {
+                let mut reset: Vec<String> = states
+                    .iter()
+                    .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
+                    .map(|(o, _)| o.clone())
+                    .collect();
+                reset.sort();
+                for object in reset {
+                    states.insert(object.clone(), "normal".to_owned());
+                    out.push(Effect::StateChanged {
+                        object,
+                        state: "normal".to_owned(),
+                    });
                 }
             }
+        }
+    }
+
+    /// Silently clear `marker_open` if the open marker is no longer live or is
+    /// disabled, so Escape is never captured by an invisible or disabled marker.
+    fn clear_stale_marker(&mut self) {
+        if let Some(open) = self.st.marker_open.clone()
+            && (!self.object_is_live(&open) || self.object_state(&open) == Some("disabled"))
+        {
+            self.st.marker_open = None;
         }
     }
 
@@ -2577,6 +2597,7 @@ impl<'c> Player<'c> {
                 return;
             }
             states.insert(group_id.clone(), state.to_owned());
+            self.clear_stale_marker();
             out.push(Effect::StateChanged {
                 object: group_id.clone(),
                 state: state.to_owned(),
@@ -2603,6 +2624,7 @@ impl<'c> Player<'c> {
             return;
         }
         states.insert(object.to_owned(), state.to_owned());
+        self.clear_stale_marker();
         out.push(Effect::StateChanged {
             object: object.to_owned(),
             state: state.to_owned(),
@@ -3798,6 +3820,7 @@ impl<'c> Player<'c> {
             self.st.layer_clocks.insert(id, next);
         }
 
+        self.clear_stale_marker();
         self.note_timeline_completed();
         self.advance_timers(slide, base_before, base_after, &layer_deltas, q, out);
         self.advance_running_paths(dt, q);
@@ -4208,6 +4231,7 @@ impl<'c> Player<'c> {
         if self.st.epoch != epoch || self.st.exited {
             return; // a cue jumped to another slide; this seek belongs to the old one
         }
+        self.clear_stale_marker();
         self.check_intersections(q);
         // Run the events the seek crossed first: a jump or exit among them ends this seek.
         self.process(q, out, trace);
@@ -4282,6 +4306,7 @@ impl<'c> Player<'c> {
             return;
         }
         self.st.layer_clocks.insert(id.to_owned(), next);
+        self.clear_stale_marker();
         self.check_intersections(q);
         // Run the events the seek crossed first: a jump, exit or hide among them ends this seek.
         self.process(q, out, trace);

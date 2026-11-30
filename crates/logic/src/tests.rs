@@ -16021,3 +16021,316 @@ fn m55b_b39_3_player_seek_across_timing_boundary_recomputes_intersections() {
     assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
     assert_eq!(p.variable("exited"), Some(&Value::Number(1.0)));
 }
+
+#[test]
+fn m55b_b39_4_hide_layer_and_show_layer_clear_stale_marker_silently() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-4-marker-layers",
+            "title": "B39.4 Marker Layers",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [
+                        {
+                            "id": "m_base",
+                            "kind": { "type": "marker", "title": "Base", "body": "Base body" },
+                            "frame": { "x": 40.0, "y": 40.0, "w": 32.0, "h": 32.0 }
+                        }
+                    ],
+                    "layers": [
+                        {
+                            "id": "layer_a",
+                            "name": "Layer A",
+                            "objects": [
+                                {
+                                    "id": "m_a",
+                                    "kind": { "type": "marker", "title": "A", "body": "A body" },
+                                    "frame": { "x": 40.0, "y": 120.0, "w": 32.0, "h": 32.0 }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "layer_b",
+                            "name": "Layer B",
+                            "hide_other_layers": true,
+                            "objects": []
+                        },
+                        {
+                            "id": "layer_c",
+                            "name": "Layer C",
+                            "hide_base_objects": true,
+                            "objects": []
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "show_layer", "layer": "layer_a" },
+                            "when": { "event": "key_pressed", "key": "1" }
+                        },
+                        {
+                            "action": { "action": "hide_layer", "layer": "layer_a" },
+                            "when": { "event": "key_pressed", "key": "2" }
+                        },
+                        {
+                            "action": { "action": "show_layer", "layer": "layer_b" },
+                            "when": { "event": "key_pressed", "key": "3" }
+                        },
+                        {
+                            "action": { "action": "show_layer", "layer": "layer_c" },
+                            "when": { "event": "key_pressed", "key": "4" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+
+    // 1. Open marker on layer A, then hide layer A -> silent clear.
+    p.handle(&Input::KeyPressed { key: "1".into() });
+    p.handle(&Input::MarkerToggled {
+        object: "m_a".into(),
+    });
+    assert_eq!(p.marker_open(), Some("m_a"));
+    let effects = p.handle(&Input::KeyPressed { key: "2".into() });
+    assert_eq!(p.marker_open(), None);
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, Effect::MarkerClosed { .. })),
+        "hiding a layer must clear marker_open silently: {effects:?}"
+    );
+
+    // 2. Open marker on layer A, then show layer B (hide_other_layers: true) -> silent clear.
+    p.handle(&Input::KeyPressed { key: "1".into() });
+    p.handle(&Input::MarkerToggled {
+        object: "m_a".into(),
+    });
+    assert_eq!(p.marker_open(), Some("m_a"));
+    let effects = p.handle(&Input::KeyPressed { key: "3".into() });
+    assert_eq!(p.marker_open(), None);
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, Effect::MarkerClosed { .. })),
+        "hide_other_layers must clear marker_open silently: {effects:?}"
+    );
+
+    // 3. Open base marker, then show layer C (hide_base_objects: true) -> silent clear.
+    p.handle(&Input::MarkerToggled {
+        object: "m_base".into(),
+    });
+    assert_eq!(p.marker_open(), Some("m_base"));
+    let effects = p.handle(&Input::KeyPressed { key: "4".into() });
+    assert_eq!(p.marker_open(), None);
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, Effect::MarkerClosed { .. })),
+        "hide_base_objects must clear marker_open silently: {effects:?}"
+    );
+}
+
+#[test]
+fn m55b_b39_4_set_state_tick_and_seek_clear_stale_marker() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-4-marker-state-time",
+            "title": "B39.4 Marker State And Time",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 3000,
+                    "objects": [
+                        {
+                            "id": "m_state",
+                            "kind": { "type": "marker", "title": "S", "body": "Body" },
+                            "frame": { "x": 40.0, "y": 40.0, "w": 32.0, "h": 32.0 },
+                            "states": [
+                                { "name": "hidden" },
+                                { "name": "disabled" }
+                            ]
+                        },
+                        {
+                            "id": "m_win",
+                            "kind": { "type": "marker", "title": "W", "body": "Body" },
+                            "frame": { "x": 40.0, "y": 100.0, "w": 32.0, "h": 32.0 },
+                            "timing": { "start_ms": 0, "end_ms": 1000 }
+                        },
+                        {
+                            "id": "m_seek",
+                            "kind": { "type": "marker", "title": "K", "body": "Body" },
+                            "frame": { "x": 40.0, "y": 160.0, "w": 32.0, "h": 32.0 },
+                            "timing": { "start_ms": 500, "end_ms": 2000 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "change_state", "object": "m_state", "state": "hidden" },
+                            "when": { "event": "key_pressed", "key": "1" }
+                        },
+                        {
+                            "action": { "action": "change_state", "object": "m_state", "state": "disabled" },
+                            "when": { "event": "key_pressed", "key": "2" }
+                        },
+                        {
+                            "action": { "action": "change_state", "object": "m_state", "state": "normal" },
+                            "when": { "event": "key_pressed", "key": "3" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+
+    // 1. State -> hidden clears marker_open.
+    p.handle(&Input::MarkerToggled {
+        object: "m_state".into(),
+    });
+    assert_eq!(p.marker_open(), Some("m_state"));
+    p.handle(&Input::KeyPressed { key: "1".into() });
+    assert_eq!(p.marker_open(), None);
+
+    // 2. State -> disabled clears marker_open.
+    p.handle(&Input::KeyPressed { key: "3".into() });
+    p.handle(&Input::MarkerToggled {
+        object: "m_state".into(),
+    });
+    assert_eq!(p.marker_open(), Some("m_state"));
+    p.handle(&Input::KeyPressed { key: "2".into() });
+    assert_eq!(p.marker_open(), None);
+
+    // 3. Tick past timing window end_ms clears marker_open.
+    p.handle(&Input::MarkerToggled {
+        object: "m_win".into(),
+    });
+    assert_eq!(p.marker_open(), Some("m_win"));
+    p.handle(&Input::Tick { ms: 1000 });
+    assert_eq!(p.marker_open(), None);
+
+    // 4. Seek to timing window, open marker, then seek before start_ms clears marker_open.
+    p.handle(&Input::PlayerSeek { ms: 1000 });
+    p.handle(&Input::MarkerToggled {
+        object: "m_seek".into(),
+    });
+    assert_eq!(p.marker_open(), Some("m_seek"));
+    p.handle(&Input::PlayerSeek { ms: 200 });
+    assert_eq!(p.marker_open(), None);
+}
+
+#[test]
+fn m55b_b39_4_show_layer_hide_other_layers_resets_try_again_choices() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-4-try-again",
+            "title": "B39.4 Try Again",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Question",
+                    "objects": [
+                        {
+                            "id": "c_right",
+                            "kind": { "type": "button", "label": "Right" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 100.0, "h": 40.0 }
+                        },
+                        {
+                            "id": "c_wrong",
+                            "kind": { "type": "button", "label": "Wrong" },
+                            "frame": { "x": 100.0, "y": 160.0, "w": 100.0, "h": 40.0 }
+                        },
+                        {
+                            "id": "btn_submit",
+                            "kind": { "type": "button", "label": "Submit" },
+                            "frame": { "x": 200.0, "y": 100.0, "w": 80.0, "h": 40.0 }
+                        },
+                        {
+                            "id": "btn_other",
+                            "kind": { "type": "button", "label": "Other" },
+                            "frame": { "x": 300.0, "y": 100.0, "w": 100.0, "h": 40.0 }
+                        }
+                    ],
+                    "layers": [
+                        {
+                            "id": "try_again",
+                            "name": "Try Again",
+                            "objects": []
+                        },
+                        {
+                            "id": "other_layer",
+                            "name": "Other",
+                            "hide_other_layers": true,
+                            "objects": []
+                        }
+                    ],
+                    "question": {
+                        "kind": "multiple_choice",
+                        "prompt": "Pick one.",
+                        "choices": [
+                            { "id": "c_right", "text": "Right", "correct": true },
+                            { "id": "c_wrong", "text": "Wrong", "correct": false }
+                        ],
+                        "attempts": 2,
+                        "try_again_layer": "try_again"
+                    },
+                    "triggers": [
+                        {
+                            "action": { "action": "submit_question" },
+                            "when": { "event": "click", "object": "btn_submit" }
+                        },
+                        {
+                            "action": { "action": "show_layer", "layer": "other_layer" },
+                            "when": { "event": "click", "object": "btn_other" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::SelectChoice {
+        choice: "c_wrong".into(),
+    });
+    p.handle(&Input::Click {
+        object: "btn_submit".into(),
+    });
+    assert!(p.state().visible_layers.iter().any(|l| l == "try_again"));
+    assert!(p.state().selected.contains("c_wrong"));
+
+    p.handle(&Input::Click {
+        object: "btn_other".into(),
+    });
+    assert!(!p.state().visible_layers.iter().any(|l| l == "try_again"));
+    assert!(
+        p.state().selected.is_empty(),
+        "hiding try_again via hide_other_layers must clear selected choices"
+    );
+}

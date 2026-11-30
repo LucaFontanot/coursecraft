@@ -1650,3 +1650,59 @@ fn m53_b48_focus_manager_paint_wraps_parent_not_state_extra() {
         "focus ring must wrap parent (200x80), not state extra (20x20): got {ring:?}"
     );
 }
+
+#[test]
+fn m55b_b39_4_escape_not_consumed_after_open_marker_layer_hides() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "S",
+        "objects": [],
+        "layers": [{
+            "id": "l1",
+            "name": "L1",
+            "objects": [{
+                "id": "m1",
+                "kind": { "type": "marker", "title": "M", "body": "Body" },
+                "frame": { "x": 200, "y": 100, "w": 32, "h": 32 }
+            }]
+        }],
+        "triggers": [
+            {
+                "action": { "action": "show_layer", "layer": "l1" },
+                "when": { "event": "key_pressed", "key": "1" }
+            },
+            {
+                "action": { "action": "hide_layer", "layer": "l1" },
+                "when": { "event": "key_pressed", "key": "2" }
+            },
+            {
+                "action": { "action": "show_layer", "layer": "l1" },
+                "when": { "event": "key_pressed", "key": "escape" }
+            }
+        ]
+    }]));
+    let mut player = player(&c);
+    player.handle(&Input::KeyPressed { key: "1".into() });
+    player.handle(&Input::MarkerToggled {
+        object: "m1".into(),
+    });
+    assert_eq!(player.marker_open(), Some("m1"));
+
+    player.handle(&Input::KeyPressed { key: "2".into() });
+    assert_eq!(player.marker_open(), None);
+
+    let ctx = egui::Context::default();
+    let mut focus = FocusManager::new();
+    focus.set_chrome_visibility(super::ChromeVisibility::none());
+    let inputs = press(&ctx, &mut focus, &player, egui::Key::Escape);
+    assert!(
+        !inputs.contains(&Input::MarkersClosed),
+        "stale marker must not emit MarkersClosed: {inputs:?}"
+    );
+    assert!(
+        inputs.contains(&Input::KeyPressed {
+            key: "escape".into()
+        }),
+        "Escape must not be consumed by stale marker: {inputs:?}"
+    );
+}

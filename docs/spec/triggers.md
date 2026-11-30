@@ -295,6 +295,7 @@ A `marker` opens a small label card. The renderer sends `marker_toggled {object}
 4. Opening emits `Effect::MarkerOpened {object}` and the `marker_opened {object}` event. Closing emits `Effect::MarkerClosed {object}` and `marker_closed {object}`. Triggers for both events run normally.
 5. Only one marker on a slide is open at a time. The open marker is player state, is reset on slide entry and is never written to `suspend_data`.
 6. Clicking any other object closes an open marker before that object's own click triggers run. Background clicks and Escape send `markers_closed`, which closes it if open and does nothing otherwise.
+7. If the open marker stops being live (its layer hides, a layer with `hide_base_objects` covers it, its state becomes `hidden`, or it leaves its timing window or finishes an exit animation) or its state becomes `disabled`, `marker_open` clears silently with no event or effect.
 
 The renderer draws the label card above the other objects of its own layer: a base marker stays below any visible layer, and a marker on a layer is above that layer. The card is not a hit target; the dot remains the marker's target.
 
