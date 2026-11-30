@@ -1,4 +1,4 @@
-use crate::audio::{decode_pcm, reencode_audio, resample};
+use crate::audio::{decode_pcm, decode_pcm_limited, header_duration_ms, reencode_audio, resample};
 use crate::settings::{AudioCodec, AudioSettings, Channels};
 use craft_audio::AudioBuffer;
 
@@ -220,4 +220,29 @@ fn hostile_sample_rate_is_rejected() {
     assert!(resample(&buf(48_000), 0).is_err());
     assert!(resample(&buf(384_000), 24_000).is_ok());
     assert!(resample(&buf(8_000), 96_000).is_ok());
+}
+
+#[test]
+fn decode_pcm_limited_refuses_audio_over_the_limit() {
+    // One second of stereo at 8 kHz: 16 000 samples.
+    let bytes = wav(
+        8_000,
+        &[tone(8_000, 1.0, 440.0, 1), tone(8_000, 1.0, 660.0, 2)],
+    );
+    let pcm = decode_pcm_limited(&bytes, Some("wav"), 16_000).unwrap();
+    assert_eq!(pcm.samples.len(), 16_000);
+    assert!(decode_pcm_limited(&bytes, Some("wav"), 15_999).is_err());
+    assert!(decode_pcm_limited(&bytes, Some("wav"), 0).is_err());
+    // decode_pcm keeps its own cap and decodes the same audio.
+    assert_eq!(decode_pcm(&bytes, Some("wav")).unwrap(), pcm);
+}
+
+#[test]
+fn header_duration_reads_the_length_without_decoding() {
+    let bytes = wav(8_000, &[tone(8_000, 10.0, 440.0, 3)]);
+    assert_eq!(
+        header_duration_ms(&bytes, Some("wav")).unwrap(),
+        Some(10_000)
+    );
+    assert!(header_duration_ms(b"not audio", Some("mp3")).is_err());
 }

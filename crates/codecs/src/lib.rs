@@ -19,7 +19,9 @@ pub mod audio;
 pub mod estimate;
 pub mod settings;
 
-pub use audio::{CodecError, Pcm, decode_pcm, reencode_audio};
+pub use audio::{
+    CodecError, Pcm, decode_pcm, decode_pcm_limited, header_duration_ms, reencode_audio,
+};
 pub use estimate::{EstimateItem, MediaKind, estimate};
 
 pub use settings::{

@@ -24,14 +24,30 @@ const CACHE_SAMPLES: usize = 64 * 1024 * 1024;
 /// name apart without reading the whole file on the UI thread.
 const KEY_SAMPLE_BYTES: usize = 64 * 1024;
 
-/// Decodes a sound file to PCM. `None` (with a warning) when the file cannot
-/// be decoded or holds no samples.
-pub(crate) fn decode_sound(src: &str, bytes: &[u8]) -> Option<SoundPcm> {
-    let ext = std::path::Path::new(src)
+/// Most samples (all channels counted) one sound may decode to: the whole
+/// cache budget. A longer sound is refused before it is decoded, so a long or
+/// hostile file cannot exhaust memory; the sound then reports ended.
+pub(crate) const MAX_SOUND_SAMPLES: u64 = CACHE_SAMPLES as u64;
+
+/// The lower-case extension of `src`, the decoder's format hint.
+pub(crate) fn ext_hint(src: &str) -> Option<String> {
+    std::path::Path::new(src)
         .extension()
         .and_then(|ext| ext.to_str())
-        .map(str::to_ascii_lowercase);
-    match coursecraft_codecs::decode_pcm(bytes, ext.as_deref()) {
+        .map(str::to_ascii_lowercase)
+}
+
+/// Decodes a sound file to PCM. `None` (with a warning) when the file cannot
+/// be decoded, holds no samples or is over [`MAX_SOUND_SAMPLES`].
+pub(crate) fn decode_sound(src: &str, bytes: &[u8]) -> Option<SoundPcm> {
+    decode_sound_limited(src, bytes, MAX_SOUND_SAMPLES)
+}
+
+/// [`decode_sound`] with another sample budget. The header's rate, channels
+/// and length are checked against it before anything is decoded.
+pub(crate) fn decode_sound_limited(src: &str, bytes: &[u8], max_samples: u64) -> Option<SoundPcm> {
+    let ext = ext_hint(src);
+    match coursecraft_codecs::decode_pcm_limited(bytes, ext.as_deref(), max_samples) {
         Ok(pcm) if pcm.sample_rate > 0 && pcm.channels > 0 && !pcm.samples.is_empty() => {
             Some(Arc::new(pcm))
         }
