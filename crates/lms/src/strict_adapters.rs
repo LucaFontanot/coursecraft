@@ -309,22 +309,109 @@ mod tests {
 
     #[test]
     fn m55a_m01_lrs_adapter_routes_and_404s() {
-        let mut api = StrictLrsAdapter::new(StrictLrs::new());
+        use coursecraft_strict_lms::{Flavor, LaunchSpec, build_cmi5_launch_data};
+
+        let mut lrs = StrictLrs::new();
+        let actor = serde_json::json!({
+            "objectType": "Agent",
+            "account": { "homePage": "https://lms.example", "name": "alice" }
+        });
+        lrs.register_launch(
+            LaunchSpec {
+                flavor: Flavor::Cmi5,
+                activity_id: "https://lms.example/act".to_owned(),
+                actor,
+                registration: Some("11111111-1111-4111-8111-111111111111".to_owned()),
+                launch_mode: "Normal".to_owned(),
+                mastery_score: None,
+                session_id: "sess-1".to_owned(),
+                grouping_ids: vec![],
+                fetch_id: Some("f-route".to_owned()),
+                auth_token: None,
+            },
+            Some(build_cmi5_launch_data(
+                "https://lms.example/act",
+                "sess-1",
+                "Normal",
+                None,
+                None,
+            )),
+        );
+
+        let mut api = StrictLrsAdapter::new(lrs);
+        assert_eq!(api.now_iso(), DEFAULT_NOW_ISO);
+        api = api.with_now_iso("2026-11-25T08:00:00Z");
+        assert_eq!(api.now_iso(), "2026-11-25T08:00:00Z");
+
+        // 1. /fetch/<id> route
         api.send(LrsRequest {
             id: 1,
+            method: LrsMethod::Post,
+            url: "https://lrs.example/fetch/f-route".to_owned(),
+            headers: vec![],
+            body: None,
+            keepalive: false,
+        });
+        let fetch_resps = api.poll();
+        assert_eq!(fetch_resps.len(), 1);
+        assert_eq!(fetch_resps[0].id, 1);
+        assert_eq!(fetch_resps[0].status, 200);
+        let auth_val = serde_json::from_str::<serde_json::Value>(&fetch_resps[0].body)
+            .expect("fetch body is JSON");
+        let token = auth_val["auth-token"].as_str().expect("auth-token present");
+        let auth_headers = vec![
+            ("Authorization".to_owned(), format!("Basic {token}")),
+            ("X-Experience-API-Version".to_owned(), "1.0.3".to_owned()),
+        ];
+
+        // 2. /activities/state route with query string
+        let state_url = "https://lrs.example/xapi/activities/state\
+            ?activityId=https%3A%2F%2Flms.example%2Fact\
+            &agent=%7B%22objectType%22%3A%22Agent%22%2C%22account%22%3A%7B%22homePage%22%3A%22https%3A%2F%2Flms.example%22%2C%22name%22%3A%22alice%22%7D%7D\
+            &registration=11111111-1111-4111-8111-111111111111\
+            &stateId=LMS.LaunchData";
+        api.send(LrsRequest {
+            id: 2,
+            method: LrsMethod::Get,
+            url: state_url.to_owned(),
+            headers: auth_headers.clone(),
+            body: None,
+            keepalive: false,
+        });
+
+        // 3. /statements route (empty body reaches StrictLrs validator -> 400, not 404)
+        api.send(LrsRequest {
+            id: 3,
+            method: LrsMethod::Post,
+            url: "https://lrs.example/xapi/statements".to_owned(),
+            headers: auth_headers,
+            body: Some(String::new()),
+            keepalive: false,
+        });
+
+        // 4. Unknown path -> 404 fallback
+        api.send(LrsRequest {
+            id: 4,
             method: LrsMethod::Get,
             url: "https://lrs.example/xapi/unknown".to_owned(),
             headers: vec![],
             body: None,
             keepalive: false,
         });
+
         let resps = api.poll();
-        assert_eq!(resps.len(), 1);
-        assert_eq!(resps[0].id, 1);
-        assert_eq!(resps[0].status, 404);
-        assert_eq!(resps[0].body, "not found");
-        assert_eq!(api.requests().len(), 1);
+        assert_eq!(resps.len(), 3);
+        assert_eq!(resps[0].id, 2);
+        assert_eq!(resps[0].status, 200);
+        assert!(resps[0].body.contains("Normal"));
+        assert_eq!(resps[1].id, 3);
+        assert_eq!(resps[1].status, 400);
+        assert_eq!(resps[2].id, 4);
+        assert_eq!(resps[2].status, 404);
+        assert_eq!(resps[2].body, "not found");
+        assert!(api.poll().is_empty());
+        assert_eq!(api.requests().len(), 4);
         assert_eq!(api.new_uuid(), "00000000-0000-4000-8000-000000000001");
-        assert_eq!(api.now_iso(), DEFAULT_NOW_ISO);
+        assert_eq!(api.new_uuid(), "00000000-0000-4000-8000-000000000002");
     }
 }

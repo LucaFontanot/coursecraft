@@ -1397,7 +1397,7 @@ fn make_lrs_adapter(lrs: StrictLrs) -> StrictLrsAdapter {
 
 struct FaultInjectingLrsAdapter {
     inner: StrictLrsAdapter,
-    extra_inbox: Vec<LrsResponse>,
+    inbox: VecDeque<LrsResponse>,
     held_fetch: VecDeque<LrsResponse>,
     hold_fetch: bool,
     inject_statement_statuses: VecDeque<u16>,
@@ -1408,7 +1408,7 @@ impl FaultInjectingLrsAdapter {
     fn new(lrs: StrictLrs) -> Self {
         Self {
             inner: make_lrs_adapter(lrs),
-            extra_inbox: Vec::new(),
+            inbox: VecDeque::new(),
             held_fetch: VecDeque::new(),
             hold_fetch: false,
             inject_statement_statuses: VecDeque::new(),
@@ -1436,7 +1436,7 @@ impl LrsApi for FaultInjectingLrsAdapter {
         if path.ends_with("/statements")
             && let Some(status) = self.inject_statement_statuses.pop_front()
         {
-            self.extra_inbox.push(LrsResponse {
+            self.inbox.push_back(LrsResponse {
                 id: request.id,
                 status,
                 body: format!("{{\"injected\":{status}}}"),
@@ -1444,12 +1444,11 @@ impl LrsApi for FaultInjectingLrsAdapter {
             return;
         }
         self.inner.send(request);
+        self.inbox.extend(self.inner.poll());
     }
 
     fn poll(&mut self) -> Vec<LrsResponse> {
-        let mut out = self.inner.poll();
-        out.append(&mut self.extra_inbox);
-        out
+        self.inbox.drain(..).collect()
     }
 
     fn now_iso(&mut self) -> String {
@@ -2398,7 +2397,7 @@ fn b3_8_cmi5_handshake_timeout_and_reused_fetch() {
 
     // Deliver the held late fetch response; bridge must ignore it.
     let late = api_a.held_fetch.drain(..).collect::<Vec<_>>();
-    api_a.extra_inbox.extend(late);
+    api_a.inbox.extend(late);
     let reqs_before = api_a.requests.len();
     let _ = bridge_a.tick(&mut api_a, &course, 200 + HANDSHAKE_TIMEOUT_MS);
     assert_eq!(
