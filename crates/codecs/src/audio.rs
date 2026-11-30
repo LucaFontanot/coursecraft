@@ -1,0 +1,377 @@
+//! Audio: decode any supported file to PCM, and re-encode it for publish (downmix, resample,
+//! AAC in M4A, MP3 or Ogg Opus).
+
+use craft_audio::opus::encoder::Encoder as OpusEncoder;
+use craft_audio::{
+    AudioBuffer, AudioInfo, CodecId, Container, DecodeOptions, EncodeFormat, EncodeOptions,
+};
+use craft_media::ogg::{PageWriter, opus_tags};
+
+use crate::Encoded;
+use crate::settings::{AudioCodec, AudioSettings, Channels};
+
+/// The longest audio [`decode_pcm`] decodes, in seconds: anything longer is refused.
+pub const MAX_DECODE_SECS: u64 = 60 * 60;
+/// The highest sample rate and channel count the decode limit is computed for, so a hostile
+/// header cannot raise it.
+const LIMIT_RATE: u64 = 192_000;
+const LIMIT_CHANNELS: u64 = 8;
+/// Ogg serial number of the streams written here (any value is valid for a single stream).
+const OGG_SERIAL: u32 = 0x4343_4F50;
+/// Opus works at 48 kHz.
+const OPUS_RATE: u32 = 48_000;
+
+/// Why audio could not be decoded or encoded.
+#[derive(Debug, thiserror::Error)]
+pub enum CodecError {
+    /// The codec library refused the input or the settings.
+    #[error(transparent)]
+    Audio(#[from] craft_audio::AudioError),
+    /// The Opus encoder refused the input or the settings.
+    #[error("opus encode failed: {0}")]
+    Opus(String),
+    /// The input decoded to nothing usable (no channels, no sample rate).
+    #[error("no audio: {0}")]
+    Empty(&'static str),
+}
+
+/// Decoded audio.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pcm {
+    /// Sample rate in Hz (never 0).
+    pub sample_rate: u32,
+    /// Channel count (never 0).
+    pub channels: u16,
+    /// Interleaved samples, frame-major (`L0 R0 L1 R1 …`).
+    pub samples: Vec<f32>,
+}
+
+/// Decodes `bytes` (any format craft-audio reads; `ext_hint` is the file extension, if known)
+/// to interleaved PCM. Audio longer than [`MAX_DECODE_SECS`] is refused.
+pub fn decode_pcm(bytes: &[u8], ext_hint: Option<&str>) -> Result<Pcm, CodecError> {
+    let (_, buf) = decode_buffer(bytes, ext_hint)?;
+    Ok(Pcm {
+        sample_rate: buf.sample_rate,
+        channels: buf.num_channels(),
+        samples: buf.interleaved(),
+    })
+}
+
+fn decode_buffer(
+    bytes: &[u8],
+    ext_hint: Option<&str>,
+) -> Result<(AudioInfo, AudioBuffer), CodecError> {
+    let info = craft_audio::Decoder::from_bytes(bytes, ext_hint, &DecodeOptions::default())?
+        .info()
+        .clone();
+    let rate = u64::from(info.sample_rate).clamp(1, LIMIT_RATE);
+    let channels = u64::from(info.channels).clamp(1, LIMIT_CHANNELS);
+    let limit = MAX_DECODE_SECS
+        .saturating_mul(rate)
+        .saturating_mul(channels);
+    let (info, buf) = craft_audio::decode_with(
+        bytes,
+        ext_hint,
+        &DecodeOptions::default().with_max_samples(limit),
+    )?;
+    if buf.sample_rate == 0 {
+        return Err(CodecError::Empty("sample rate is 0"));
+    }
+    if buf.channels.is_empty() || buf.frames() == 0 {
+        return Err(CodecError::Empty("no samples"));
+    }
+    Ok((info, buf))
+}
+
+/// Re-encodes a sound for publish. `None` means "ship the original": the settings keep it as it
+/// is, it cannot be decoded or encoded, or the result is not smaller.
+pub fn reencode_audio(bytes: &[u8], ext_hint: Option<&str>, s: &AudioSettings) -> Option<Encoded> {
+    let changes_signal = s.channels != Channels::Keep || s.sample_rate.is_some();
+    if s.codec == AudioCodec::Original && !changes_signal {
+        return None;
+    }
+    let (info, buf) = decode_buffer(bytes, ext_hint).ok()?;
+    let codec = match s.codec {
+        AudioCodec::Original => same_codec(&info)?,
+        c => c,
+    };
+    let buf = match s.channels {
+        Channels::Keep => buf,
+        Channels::Mono => downmix(&buf),
+        Channels::MonoWhenVoice if channels_identical(&buf) => downmix(&buf),
+        Channels::MonoWhenVoice => buf,
+    };
+    let encoded = encode(&buf, codec, s).ok()?;
+    (encoded.bytes.len() < bytes.len()).then_some(encoded)
+}
+
+/// The codec to write when the settings keep the codec but change the signal: the input's own,
+/// when it is one written here.
+fn same_codec(info: &AudioInfo) -> Option<AudioCodec> {
+    match (info.container, info.codec) {
+        (Container::Mp4, CodecId::Aac) => Some(AudioCodec::Aac),
+        (_, CodecId::Mp3) => Some(AudioCodec::Mp3),
+        (Container::Ogg, CodecId::Opus) => Some(AudioCodec::Opus),
+        _ => None,
+    }
+}
+
+fn encode(buf: &AudioBuffer, codec: AudioCodec, s: &AudioSettings) -> Result<Encoded, CodecError> {
+    let bps = s.bitrate_kbps.clamp(6, 512).saturating_mul(1000);
+    let wanted = s.sample_rate.unwrap_or(buf.sample_rate);
+    match codec {
+        AudioCodec::Aac | AudioCodec::Original => {
+            encode_file(buf, EncodeFormat::Aac, wanted, bps, 8)
+        }
+        AudioCodec::Mp3 => encode_file(buf, EncodeFormat::Mp3, wanted, bps, 2),
+        AudioCodec::Opus => {
+            let buf = keep_channels(buf, 2);
+            let buf = resample(&buf, OPUS_RATE);
+            Ok(Encoded {
+                bytes: encode_ogg_opus(&buf, bps)?,
+                ext: "opus",
+            })
+        }
+    }
+}
+
+fn encode_file(
+    buf: &AudioBuffer,
+    format: EncodeFormat,
+    wanted: u32,
+    bps: u32,
+    max_channels: usize,
+) -> Result<Encoded, CodecError> {
+    let buf = keep_channels(buf, max_channels);
+    let rate = supported_rate(format, wanted);
+    let buf = resample(&buf, rate);
+    let bytes = craft_audio::encode(&buf, &EncodeOptions::new(format).with_bitrate(bps))?;
+    Ok(Encoded {
+        bytes,
+        ext: format.extension(),
+    })
+}
+
+/// `wanted` when the format takes it, else the lowest rate above it the format takes (or its
+/// highest).
+fn supported_rate(format: EncodeFormat, wanted: u32) -> u32 {
+    match format.sample_rates() {
+        Some(rates) if !rates.contains(&wanted) => rates
+            .iter()
+            .copied()
+            .find(|&r| r >= wanted)
+            .or_else(|| rates.last().copied())
+            .unwrap_or(wanted),
+        _ => wanted,
+    }
+}
+
+/// The first `max` channels (front left and right in WAV order) of a buffer with more.
+fn keep_channels(buf: &AudioBuffer, max: usize) -> AudioBuffer {
+    if buf.channels.len() <= max {
+        return buf.clone();
+    }
+    AudioBuffer {
+        sample_rate: buf.sample_rate,
+        channels: buf.channels.iter().take(max).cloned().collect(),
+    }
+}
+
+/// The average of every channel.
+fn downmix(buf: &AudioBuffer) -> AudioBuffer {
+    if buf.channels.len() <= 1 {
+        return buf.clone();
+    }
+    let n = buf.channels.len() as f32;
+    let mono = (0..buf.frames()).map(|f| {
+        buf.channels
+            .iter()
+            .map(|c| c.get(f).copied().unwrap_or(0.0))
+            .sum::<f32>()
+            / n
+    });
+    AudioBuffer {
+        sample_rate: buf.sample_rate,
+        channels: vec![mono.collect()],
+    }
+}
+
+/// Whether every channel carries the same signal as the first: the largest difference is below
+/// 1/1000 of the peak, or the correlation is above 0.999.
+fn channels_identical(buf: &AudioBuffer) -> bool {
+    let Some(first) = buf.channels.first() else {
+        return false;
+    };
+    let peak = buf.peak();
+    buf.channels.iter().skip(1).all(|other| {
+        let max_diff = first
+            .iter()
+            .zip(other)
+            .fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        max_diff <= 1e-3 * peak || correlation(first, other) > 0.999
+    })
+}
+
+fn correlation(a: &[f32], b: &[f32]) -> f64 {
+    let (mut ab, mut aa, mut bb) = (0.0f64, 0.0f64, 0.0f64);
+    for (&x, &y) in a.iter().zip(b) {
+        let (x, y) = (f64::from(x), f64::from(y));
+        ab += x * y;
+        aa += x * x;
+        bb += y * y;
+    }
+    if aa <= 0.0 || bb <= 0.0 {
+        return 0.0;
+    }
+    ab / (aa * bb).sqrt()
+}
+
+/// Encodes `buf` (48 kHz, mono or stereo) as an Ogg Opus file (RFC 7845) at `bitrate_bps`.
+pub fn encode_ogg_opus(buf: &AudioBuffer, bitrate_bps: u32) -> Result<Vec<u8>, CodecError> {
+    if buf.sample_rate != OPUS_RATE {
+        return Err(CodecError::Opus(format!(
+            "needs 48 kHz input, got {} Hz",
+            buf.sample_rate
+        )));
+    }
+    let channels = u8::try_from(buf.channels.len())
+        .map_err(|_| CodecError::Opus("too many channels".into()))?;
+    let mut enc =
+        OpusEncoder::new(channels, bitrate_bps).map_err(|e| CodecError::Opus(e.to_string()))?;
+    let pre_skip = u64::from(enc.pre_skip());
+    let frames = buf.frames() as u64;
+    let mut pcm = buf.interleaved();
+    // The encoder's delay comes out as the pre-skip, so it is fed that much silence more, padded
+    // to whole 20 ms packets.
+    let frame = OpusEncoder::FRAME_SIZE;
+    let needed = usize::try_from(frames.saturating_add(pre_skip))
+        .map_err(|_| CodecError::Empty("too long"))?;
+    let padded = needed.div_ceil(frame).saturating_mul(frame);
+    pcm.resize(padded.saturating_mul(usize::from(channels)), 0.0);
+
+    let mut writer = PageWriter::new(OGG_SERIAL);
+    let mut out = writer.header(&enc.opus_head());
+    out.extend(writer.header(&opus_tags(
+        concat!("CourseCraft ", env!("CARGO_PKG_VERSION")),
+        &[],
+    )));
+    let mut granule = 0i64;
+    for chunk in pcm.chunks_exact(frame * usize::from(channels)) {
+        let packet = enc
+            .encode_float(chunk)
+            .map_err(|e| CodecError::Opus(e.to_string()))?;
+        granule = granule.saturating_add(frame as i64);
+        out.extend(writer.packet(&packet, granule));
+    }
+    let end = i64::try_from(frames.saturating_add(pre_skip)).unwrap_or(i64::MAX);
+    out.extend(writer.finish(Some(end)));
+    Ok(out)
+}
+
+/// Half the length of the resampling filter, in input samples at the output's band limit.
+const SINC_ZERO_CROSSINGS: f64 = 16.0;
+/// Filter phases kept in the table; finer phases are rounded to the nearest of these.
+const MAX_PHASES: u64 = 1024;
+
+/// Resamples `buf` to `rate` with a linear-phase windowed-sinc (Blackman) low-pass filter.
+pub fn resample(buf: &AudioBuffer, rate: u32) -> AudioBuffer {
+    let from = buf.sample_rate;
+    if from == rate || from == 0 || rate == 0 {
+        return buf.clone();
+    }
+    let g = gcd(u64::from(from), u64::from(rate));
+    let (up, down) = (u64::from(rate) / g, u64::from(from) / g);
+    let filter = Filter::new(up, down);
+    let channels = buf
+        .channels
+        .iter()
+        .map(|c| filter.run(c, up, down))
+        .collect();
+    AudioBuffer {
+        sample_rate: rate,
+        channels,
+    }
+}
+
+fn gcd(mut a: u64, mut b: u64) -> u64 {
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a.max(1)
+}
+
+/// A polyphase table: `phases` rows of `taps` coefficients, each row summing to 1.
+struct Filter {
+    phases: u64,
+    half: usize,
+    table: Vec<f32>,
+}
+
+impl Filter {
+    fn new(up: u64, down: u64) -> Self {
+        let cutoff = (up as f64 / down as f64).min(1.0);
+        let half_width = SINC_ZERO_CROSSINGS / cutoff;
+        let half = half_width.ceil() as usize;
+        let phases = up.min(MAX_PHASES);
+        let mut table = Vec::with_capacity(phases as usize * 2 * half);
+        for p in 0..phases {
+            let frac = p as f64 / phases as f64;
+            let row: Vec<f64> = (0..2 * half)
+                .map(|j| {
+                    // Distance from the output instant to input sample `center + j - half + 1`.
+                    let d = frac - (j as f64 - half as f64 + 1.0);
+                    cutoff * sinc(cutoff * d) * blackman(d / half_width)
+                })
+                .collect();
+            let sum: f64 = row.iter().sum();
+            let norm = if sum.abs() > 1e-12 { sum } else { 1.0 };
+            table.extend(row.iter().map(|c| (c / norm) as f32));
+        }
+        Self {
+            phases,
+            half,
+            table,
+        }
+    }
+
+    fn run(&self, input: &[f32], up: u64, down: u64) -> Vec<f32> {
+        let out_len = (input.len() as u64).saturating_mul(up).div_ceil(down);
+        let taps = 2 * self.half;
+        let mut out = Vec::with_capacity(usize::try_from(out_len).unwrap_or(0));
+        for n in 0..out_len {
+            let pos = n.saturating_mul(down);
+            let center = (pos / up) as i64;
+            let phase = (pos % up).saturating_mul(self.phases) / up;
+            let start = phase as usize * taps;
+            let row = self.table.get(start..start + taps).unwrap_or(&[]);
+            let first = center - self.half as i64 + 1;
+            let mut acc = 0.0f32;
+            for (j, c) in row.iter().enumerate() {
+                let k = first + j as i64;
+                if let Some(x) = usize::try_from(k).ok().and_then(|k| input.get(k)) {
+                    acc += x * c;
+                }
+            }
+            out.push(acc);
+        }
+        out
+    }
+}
+
+fn sinc(x: f64) -> f64 {
+    if x.abs() < 1e-12 {
+        1.0
+    } else {
+        let px = std::f64::consts::PI * x;
+        px.sin() / px
+    }
+}
+
+/// The Blackman window over `x` in [-1, 1], 0 outside.
+fn blackman(x: f64) -> f64 {
+    if x.abs() >= 1.0 {
+        return 0.0;
+    }
+    let t = std::f64::consts::PI * (x + 1.0);
+    0.42 - 0.5 * t.cos() + 0.08 * (2.0 * t).cos()
+}

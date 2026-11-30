@@ -15,7 +15,10 @@
 )]
 #![forbid(unsafe_code)]
 
+pub mod audio;
 pub mod settings;
+
+pub use audio::{CodecError, Pcm, decode_pcm, reencode_audio};
 
 pub use settings::{
     AudioCodec, AudioSettings, Channels, MaxSide, OutputQuality, PictureCodec, PictureSettings,
