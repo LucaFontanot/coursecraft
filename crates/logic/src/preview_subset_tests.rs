@@ -205,3 +205,217 @@ fn multi_slide_subset_navigates_within_subset_and_blocks_outside() {
         vec!["s1", "s3"]
     );
 }
+
+fn two_question_course_with_course_quiz_tracking() -> Course {
+    let json = r#"{
+        "schema_version": 1,
+        "id": "m54-i08-quiz",
+        "title": "M54 I08 Quiz",
+        "slide_size": { "w": 1280, "h": 720 },
+        "quiz": { "passing_percent": 50 },
+        "tracking": { "quiz": { "slide": null } },
+        "scenes": [
+            {
+                "id": "sc1",
+                "title": "Scene 1",
+                "slides": [
+                    {
+                        "id": "q1",
+                        "title": "Q1",
+                        "duration_ms": 5000,
+                        "question": {
+                            "kind": "multiple_choice",
+                            "prompt": "Pick A.",
+                            "choices": [
+                                { "id": "a", "text": "A", "correct": true },
+                                { "id": "b", "text": "B" }
+                            ],
+                            "points": 10,
+                            "attempts": 1
+                        },
+                        "objects": [
+                            {
+                                "id": "btn_submit_1",
+                                "kind": { "type": "button", "label": "Submit" },
+                                "frame": { "x": 100, "y": 100, "w": 120, "h": 40 }
+                            }
+                        ],
+                        "triggers": [
+                            {
+                                "when": { "event": "click", "object": "btn_submit_1" },
+                                "action": { "action": "submit_question" }
+                            }
+                        ]
+                    },
+                    {
+                        "id": "q2",
+                        "title": "Q2",
+                        "duration_ms": 5000,
+                        "question": {
+                            "kind": "multiple_choice",
+                            "prompt": "Pick A.",
+                            "choices": [
+                                { "id": "a", "text": "A", "correct": true },
+                                { "id": "b", "text": "B" }
+                            ],
+                            "points": 10,
+                            "attempts": 1
+                        },
+                        "objects": [
+                            {
+                                "id": "btn_submit_2",
+                                "kind": { "type": "button", "label": "Submit" },
+                                "frame": { "x": 100, "y": 100, "w": 120, "h": 40 }
+                            }
+                        ],
+                        "triggers": [
+                            {
+                                "when": { "event": "click", "object": "btn_submit_2" },
+                                "action": { "action": "submit_question" }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }"#;
+    Course::from_json(json).expect("valid two-question course")
+}
+
+#[test]
+fn m54_i08_single_question_preview_subset_does_not_submit_course_quiz() {
+    let course = two_question_course_with_course_quiz_tracking();
+    let mut player =
+        Player::with_preview_subset(&course, 0, &["q1".to_owned()]).expect("valid subset");
+    player.handle(&Input::Start);
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx = player.handle(&Input::Click {
+        object: "btn_submit_1".into(),
+    });
+    assert!(fx.iter().any(|e| matches!(
+        e,
+        Effect::QuestionAnswered { slide, correct: true, .. } if slide == "q1"
+    )));
+    assert!(!fx.iter().any(|e| matches!(e, Effect::Score { .. })));
+    assert!(!fx.iter().any(|e| matches!(e, Effect::Completion { .. })));
+    assert_eq!(player.state().quiz_attempts, 0);
+}
+
+#[test]
+fn m54_i08_full_graded_subset_still_submits_course_quiz() {
+    let course = two_question_course_with_course_quiz_tracking();
+    let mut player = Player::with_preview_subset(&course, 0, &["q1".to_owned(), "q2".to_owned()])
+        .expect("valid subset");
+    player.handle(&Input::Start);
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx1 = player.handle(&Input::Click {
+        object: "btn_submit_1".into(),
+    });
+    assert!(!fx1.iter().any(|e| matches!(e, Effect::Score { .. })));
+
+    player.handle(&Input::Next);
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx2 = player.handle(&Input::Click {
+        object: "btn_submit_2".into(),
+    });
+    assert!(fx2.iter().any(|e| matches!(e, Effect::Score { .. })));
+    assert!(fx2.iter().any(|e| matches!(
+        e,
+        Effect::Completion {
+            status: CompletionStatus::Passed
+        }
+    )));
+    assert_eq!(player.state().quiz_attempts, 1);
+}
+
+#[test]
+fn m54_i08_preview_subset_omitting_graded_bank_draw_does_not_submit_course_quiz() {
+    let json = r#"{
+        "schema_version": 1,
+        "id": "m54-i08-bank-quiz",
+        "title": "M54 I08 Bank Quiz",
+        "slide_size": { "w": 1280, "h": 720 },
+        "quiz": { "passing_percent": 50 },
+        "tracking": { "quiz": { "slide": null } },
+        "banks": [
+            {
+                "id": "b1",
+                "title": "Bank 1",
+                "slides": [
+                    {
+                        "id": "bq1",
+                        "title": "Bank Q1",
+                        "duration_ms": 5000,
+                        "question": {
+                            "kind": "multiple_choice",
+                            "prompt": "Pick A.",
+                            "choices": [
+                                { "id": "a", "text": "A", "correct": true },
+                                { "id": "b", "text": "B" }
+                            ],
+                            "points": 10,
+                            "attempts": 1
+                        }
+                    }
+                ]
+            }
+        ],
+        "scenes": [
+            {
+                "id": "sc1",
+                "title": "Scene 1",
+                "slides": [
+                    {
+                        "id": "q1",
+                        "title": "Q1",
+                        "duration_ms": 5000,
+                        "question": {
+                            "kind": "multiple_choice",
+                            "prompt": "Pick A.",
+                            "choices": [
+                                { "id": "a", "text": "A", "correct": true },
+                                { "id": "b", "text": "B" }
+                            ],
+                            "points": 10,
+                            "attempts": 1
+                        },
+                        "objects": [
+                            {
+                                "id": "btn_submit_1",
+                                "kind": { "type": "button", "label": "Submit" },
+                                "frame": { "x": 100, "y": 100, "w": 120, "h": 40 }
+                            }
+                        ],
+                        "triggers": [
+                            {
+                                "when": { "event": "click", "object": "btn_submit_1" },
+                                "action": { "action": "submit_question" }
+                            }
+                        ]
+                    },
+                    {
+                        "id": "draw1",
+                        "title": "Draw 1",
+                        "duration_ms": 5000,
+                        "draw": { "bank": "b1", "count": 1 }
+                    }
+                ]
+            }
+        ]
+    }"#;
+    let course = Course::from_json(json).expect("valid bank course");
+    let mut player =
+        Player::with_preview_subset(&course, 0, &["q1".to_owned()]).expect("valid subset");
+    player.handle(&Input::Start);
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx = player.handle(&Input::Click {
+        object: "btn_submit_1".into(),
+    });
+    assert!(fx.iter().any(|e| matches!(
+        e,
+        Effect::QuestionAnswered { slide, correct: true, .. } if slide == "q1"
+    )));
+    assert!(!fx.iter().any(|e| matches!(e, Effect::Score { .. })));
+    assert!(!fx.iter().any(|e| matches!(e, Effect::Completion { .. })));
+    assert_eq!(player.state().quiz_attempts, 0);
+}

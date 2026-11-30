@@ -726,7 +726,7 @@ impl<'c> Player<'c> {
                             })
                     )
                 });
-                if graded_answered {
+                if graded_answered && !self.preview_subset_omits_graded_question() {
                     let mut has_graded = false;
                     let mut all_locked = true;
                     for s in &self.slides {
@@ -766,6 +766,50 @@ impl<'c> Player<'c> {
                 });
             }
         }
+    }
+
+    fn preview_subset_omits_graded_question(&self) -> bool {
+        if self.preview_subset.is_none() {
+            return false;
+        }
+        let mut bank_needed: BTreeMap<&str, usize> = BTreeMap::new();
+        for scene in &self.course.scenes {
+            for slide in &scene.slides {
+                if let Some(draw) = &slide.draw {
+                    let Some(bank) = self.course.bank(&draw.bank) else {
+                        continue;
+                    };
+                    if bank
+                        .slides
+                        .iter()
+                        .any(|s| s.question.as_ref().is_some_and(|q| q.max_points() > 0))
+                    {
+                        let entry = bank_needed.entry(draw.bank.as_str()).or_insert(0);
+                        *entry = entry
+                            .saturating_add(draw.count as usize)
+                            .min(bank.slides.len());
+                    }
+                } else if slide.question.as_ref().is_some_and(|q| q.max_points() > 0)
+                    && !self.slides.iter().any(|s| s.id == slide.id)
+                {
+                    return true;
+                }
+            }
+        }
+        for (bank_id, needed) in bank_needed {
+            let Some(bank) = self.course.bank(bank_id) else {
+                continue;
+            };
+            let present = self
+                .slides
+                .iter()
+                .filter(|s| bank.slides.iter().any(|bs| bs.id == s.id))
+                .count();
+            if present < needed {
+                return true;
+            }
+        }
+        false
     }
 
     /// Open a resource: an external link, or a packaged file under `media/`.
