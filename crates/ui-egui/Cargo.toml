@@ -9,6 +9,7 @@ build = "build.rs"
 
 [dependencies]
 coursecraft-course.workspace = true
+coursecraft-codecs.workspace = true
 coursecraft-icons.workspace = true
 coursecraft-logic.workspace = true
 coursecraft-media.workspace = true
@@ -17,6 +18,7 @@ coursecraft-render.workspace = true
 coursecraft-ai.workspace = true
 coursecraft-format.workspace = true
 coursecraft-playback.workspace = true
+coursecraft-publish.workspace = true
 coursecraft-spell.workspace = true
 egui.workspace = true
 craft-ui = { workspace = true, features = ["serde"] }
