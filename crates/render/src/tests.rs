@@ -11085,3 +11085,99 @@ fn a_video_held_by_a_timeline_pause_draws_without_a_play_icon() {
         "held by the pause, no icon"
     );
 }
+
+#[test]
+fn m55b_b39_5_table_link_has_tab_stop_cell_focus_rect_hit_test_and_access_rect() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "b39-5-render-table-link",
+        "title": "Render Table Link",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{ "id": "sc1", "title": "Scene", "slides": [{
+            "id": "s1",
+            "title": "Slide",
+            "objects": [{
+                "id": "tbl",
+                "kind": {
+                    "type": "table",
+                    "columns": [0.5, 0.5],
+                    "rows": [
+                        {
+                            "height": 0.5,
+                            "cells": [
+                                { "text": "Header", "col_span": 2 },
+                                {
+                                    "text": "Covered",
+                                    "runs": [{
+                                        "text": "Covered",
+                                        "link": { "type": "url", "url": "https://example.com/hidden" }
+                                    }]
+                                }
+                            ]
+                        },
+                        {
+                            "height": 0.5,
+                            "cells": [
+                                { "text": "Plain" },
+                                {
+                                    "text": "Cell Link",
+                                    "runs": [{
+                                        "text": "Cell Link",
+                                        "link": { "type": "url", "url": "https://example.com/cell" }
+                                    }]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
+            }]
+        }]}]
+    });
+    let course = Course::from_json(&json.to_string()).expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+
+    let mut items = compose(&player);
+    let ctx = text_layout_context();
+    crate::text_layout::fill_item_links(&ctx, &mut items);
+
+    let targets = crate::focus::build_list(&player, false, false, false);
+    assert!(
+        targets.iter().any(|t| matches!(
+            t,
+            crate::focus::FocusTarget::Link { object, index: 0, .. } if object == "tbl"
+        )),
+        "expected FocusTarget::Link for tbl index 0 in {targets:?}"
+    );
+
+    let table_item = items
+        .iter()
+        .find(|item| item.hit == Hit::Object("tbl".into()))
+        .expect("table item");
+    let rect =
+        crate::compose::link_group_rect(table_item, 0).expect("table link rect must be Some");
+    assert!(
+        rect.min.x >= 200.0 && rect.min.y >= 100.0 && rect.max.x <= 400.0 && rect.max.y <= 200.0,
+        "link rect {rect:?} must lie inside bottom-right cell [200..400, 100..200]"
+    );
+
+    let hit = crate::compose::item_link_at(table_item, rect.center())
+        .expect("hit test at link center must succeed");
+    assert_eq!(
+        hit.link,
+        coursecraft_course::Link::Url {
+            url: "https://example.com/cell".into()
+        }
+    );
+
+    let frame = crate::PlayerFrame::new();
+    let tree = crate::access::build_access_tree(&player, &frame, &items, false, false);
+    let link_nodes: Vec<_> = tree
+        .nodes
+        .iter()
+        .filter(|n| matches!(n.role, crate::access::AccessRole::Link))
+        .collect();
+    assert_eq!(link_nodes.len(), 1, "expected exactly 1 link access node");
+    assert_eq!(link_nodes[0].rect, rect);
+}

@@ -3359,7 +3359,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 );
             }
         }
-        ObjectKind::Web { source } => check_web_source(cx, source),
+        ObjectKind::Web { source, .. } => check_web_source(cx, source),
         ObjectKind::TextEntry { .. }
         | ObjectKind::Slider { .. }
         | ObjectKind::Dial { .. }

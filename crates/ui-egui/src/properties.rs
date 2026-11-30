@@ -1044,7 +1044,7 @@ impl PropertiesState {
                     self.lottie_autoplay = *autoplay;
                     self.lottie_speed = *speed;
                 }
-                ObjectKind::Web { source } => match source {
+                ObjectKind::Web { source, .. } => match source {
                     coursecraft_course::WebSource::Url { url } => {
                         self.web_is_url = true;
                         self.web_url = url.clone();
@@ -3242,7 +3242,7 @@ fn collect_interactive_kind_edits(
 ) {
     let state_name: Option<&str> = None;
     match &obj.kind {
-        ObjectKind::Web { source } => {
+        ObjectKind::Web { source, .. } => {
             if state_name.is_none() {
                 if props.web_is_url {
                     let url = props.web_url.trim();
@@ -11276,7 +11276,7 @@ fn show_object_properties(
                 actions_to_run,
             );
         }
-        ObjectKind::Web { source } => {
+        ObjectKind::Web { source, trusted } => {
             let p = coursecraft_render::palette(ui.ctx());
             inspector_row(ui, "Source", |ui| {
                 ui.horizontal(|ui| {
@@ -11332,6 +11332,25 @@ fn show_object_properties(
                         commit_web_folder(props, &slide.id, &obj.id, source, &mut action_to_run);
                     }
                 });
+            }
+            if matches!(source, coursecraft_course::WebSource::Folder { .. }) {
+                ui.add_space(coursecraft_render::SPACE_SM);
+                let mut is_trusted = *trusted;
+                let cb = ui
+                    .checkbox(&mut is_trusted, tl!("Trust this content"))
+                    .on_hover_text(tl!(
+                        "Allows saved progress, browser storage, and modern module scripts. The content can also read the learner's LMS session and change scores, so only tick this for content you made or trust."
+                    ));
+                if cb.changed() {
+                    action_to_run = Some((
+                        "object.set_web_trusted",
+                        serde_json::json!({
+                            "slide": slide.id,
+                            "object": obj.id,
+                            "trusted": is_trusted,
+                        }),
+                    ));
+                }
             }
         }
         ObjectKind::Timer { .. } => {

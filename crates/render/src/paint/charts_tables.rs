@@ -172,7 +172,9 @@ pub(super) fn draw_draw_card(
 }
 
 /// Which anchor cell owns each slot of a resolved table grid.
-fn table_owner_grid(table: &crate::compose::ResolvedTable) -> Vec<Vec<Option<(usize, usize)>>> {
+pub(crate) fn table_owner_grid(
+    table: &crate::compose::ResolvedTable,
+) -> Vec<Vec<Option<(usize, usize)>>> {
     let columns = table.columns.len();
     let mut owners = vec![vec![None; columns]; table.rows.len()];
     for row in 0..table.rows.len() {
@@ -210,7 +212,7 @@ fn table_owner_grid(table: &crate::compose::ResolvedTable) -> Vec<Vec<Option<(us
     owners
 }
 
-fn fraction_rect(
+pub(crate) fn fraction_rect(
     frame: Rect,
     col_offsets: &[(f32, f32)],
     row_offsets: &[(f32, f32)],
@@ -482,7 +484,7 @@ fn paint_cell_edges(
 
 /// The text area of a cell: its rectangle less the margins, which never
 /// take more than half of either side.
-fn cell_text_rect(rect: Rect, margins: [f32; 4], scale: f32) -> Rect {
+pub(crate) fn cell_text_rect(rect: Rect, margins: [f32; 4], scale: f32) -> Rect {
     let [left, top, right, bottom] = margins.map(|m| m * scale);
     let half_w = rect.width() * 0.5;
     let half_h = rect.height() * 0.5;

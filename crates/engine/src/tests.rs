@@ -6146,7 +6146,8 @@ fn set_web_source_changes_kind_and_undoes_in_one_step() {
         coursecraft_course::ObjectKind::Web {
             source: coursecraft_course::WebSource::Url {
                 url: "https://example.com".into()
-            }
+            },
+            trusted: false,
         }
     );
 
@@ -6172,7 +6173,8 @@ fn set_web_source_changes_kind_and_undoes_in_one_step() {
             source: coursecraft_course::WebSource::Folder {
                 path: "web/site".into(),
                 entry: "index.html".into()
-            }
+            },
+            trusted: false,
         }
     );
     assert_eq!(s.undo_len(), before + 1);
@@ -6189,7 +6191,8 @@ fn set_web_source_changes_kind_and_undoes_in_one_step() {
         coursecraft_course::ObjectKind::Web {
             source: coursecraft_course::WebSource::Url {
                 url: "https://example.com".into()
-            }
+            },
+            trusted: false,
         }
     );
 
@@ -6204,6 +6207,209 @@ fn set_web_source_changes_kind_and_undoes_in_one_step() {
         )
         .is_err(),
         "an invalid source must be refused and leave the course unchanged"
+    );
+}
+
+#[test]
+fn m55b_b42_set_web_trusted_toggles_folder_and_undoes() {
+    let mut s = Session::blank("WebTrust");
+    let id = ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "kind": {
+                "type": "web",
+                "source": { "type": "folder", "path": "web/site", "entry": "index.html" }
+            },
+            "frame": { "x": 10, "y": 10, "w": 320, "h": 240 }
+        }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    let before = s.undo_len();
+    ok(
+        &mut s,
+        "object.set_web_trusted",
+        json!({ "slide": "slide1", "object": id.clone(), "trusted": true }),
+    );
+    assert_eq!(s.undo_len(), before + 1);
+    assert_eq!(
+        s.course
+            .slide("slide1")
+            .unwrap()
+            .object(&id)
+            .unwrap()
+            .0
+            .kind,
+        coursecraft_course::ObjectKind::Web {
+            source: coursecraft_course::WebSource::Folder {
+                path: "web/site".into(),
+                entry: "index.html".into(),
+            },
+            trusted: true,
+        }
+    );
+
+    ok(&mut s, "edit.undo", json!({}));
+    assert_eq!(
+        s.course
+            .slide("slide1")
+            .unwrap()
+            .object(&id)
+            .unwrap()
+            .0
+            .kind,
+        coursecraft_course::ObjectKind::Web {
+            source: coursecraft_course::WebSource::Folder {
+                path: "web/site".into(),
+                entry: "index.html".into(),
+            },
+            trusted: false,
+        }
+    );
+}
+
+#[test]
+fn m55b_b42_set_web_trusted_refuses_url_source() {
+    let mut s = Session::blank("WebTrustUrl");
+    let id = ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "kind": {
+                "type": "web",
+                "source": { "type": "url", "url": "https://example.com" }
+            },
+            "frame": { "x": 10, "y": 10, "w": 320, "h": 240 }
+        }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    let err = s
+        .execute(
+            "object.set_web_trusted",
+            &json!({ "slide": "slide1", "object": id, "trusted": true }),
+        )
+        .unwrap_err();
+    assert!(
+        err.to_string().contains("URL"),
+        "expected clear URL error, got: {err}"
+    );
+}
+
+#[test]
+fn m55b_b42_set_web_source_resets_trusted_on_url_or_folder_change_keeps_on_entry() {
+    let mut s = Session::blank("WebTrustReset");
+    let id = ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "kind": {
+                "type": "web",
+                "source": { "type": "folder", "path": "web/site", "entry": "index.html" }
+            },
+            "frame": { "x": 10, "y": 10, "w": 320, "h": 240 }
+        }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    ok(
+        &mut s,
+        "object.set_web_trusted",
+        json!({ "slide": "slide1", "object": id.clone(), "trusted": true }),
+    );
+    // Changing only entry on the same folder path preserves trusted = true.
+    ok(
+        &mut s,
+        "object.set_web_source",
+        json!({
+            "slide": "slide1",
+            "object": id.clone(),
+            "source": { "type": "folder", "path": "web/site", "entry": "start.html" }
+        }),
+    );
+    assert_eq!(
+        s.course
+            .slide("slide1")
+            .unwrap()
+            .object(&id)
+            .unwrap()
+            .0
+            .kind,
+        coursecraft_course::ObjectKind::Web {
+            source: coursecraft_course::WebSource::Folder {
+                path: "web/site".into(),
+                entry: "start.html".into(),
+            },
+            trusted: true,
+        }
+    );
+
+    // Changing folder path resets trusted = false.
+    ok(
+        &mut s,
+        "object.set_web_source",
+        json!({
+            "slide": "slide1",
+            "object": id.clone(),
+            "source": { "type": "folder", "path": "web/other", "entry": "index.html" }
+        }),
+    );
+    assert_eq!(
+        s.course
+            .slide("slide1")
+            .unwrap()
+            .object(&id)
+            .unwrap()
+            .0
+            .kind,
+        coursecraft_course::ObjectKind::Web {
+            source: coursecraft_course::WebSource::Folder {
+                path: "web/other".into(),
+                entry: "index.html".into(),
+            },
+            trusted: false,
+        }
+    );
+
+    // Re-trust, then switch to URL -> resets trusted = false.
+    ok(
+        &mut s,
+        "object.set_web_trusted",
+        json!({ "slide": "slide1", "object": id.clone(), "trusted": true }),
+    );
+    ok(
+        &mut s,
+        "object.set_web_source",
+        json!({
+            "slide": "slide1",
+            "object": id.clone(),
+            "source": { "type": "url", "url": "https://example.com" }
+        }),
+    );
+    assert_eq!(
+        s.course
+            .slide("slide1")
+            .unwrap()
+            .object(&id)
+            .unwrap()
+            .0
+            .kind,
+        coursecraft_course::ObjectKind::Web {
+            source: coursecraft_course::WebSource::Url {
+                url: "https://example.com".into(),
+            },
+            trusted: false,
+        }
     );
 }
 
@@ -11035,7 +11241,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 207, "unexpected registry command count");
+    assert_eq!(cmds.len(), 208, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -12551,7 +12757,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 207);
+    assert_eq!(reg.len(), 208);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -12692,6 +12898,7 @@ fn r5_01_registry_golden_lock() {
         ("icon.set", true, UndoScope::SingleSlide, true),
         ("icon.search", false, UndoScope::FullCourse, false),
         ("object.set_web_source", true, UndoScope::SingleSlide, true),
+        ("object.set_web_trusted", true, UndoScope::SingleSlide, true),
         ("object.set_input", true, UndoScope::SingleSlide, true),
         ("object.set_marker", true, UndoScope::SingleSlide, true),
         ("object.set_panel", true, UndoScope::SingleSlide, true),
@@ -12941,10 +13148,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 27_794, "registry golden table byte length");
+    assert_eq!(table.len(), 27_923, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        12_302_115_636_645_984_011,
+        2_468_856_204_122_933_069,
         "registry golden table FNV-1a hash"
     );
 }

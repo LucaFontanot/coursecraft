@@ -1609,6 +1609,7 @@ fn web_urls_must_be_https_with_a_host() {
     ] {
         let course = course_with_media(crate::ObjectKind::Web {
             source: crate::WebSource::Url { url: url.into() },
+            trusted: false,
         });
         assert!(
             errors(&course)
@@ -1623,6 +1624,7 @@ fn web_urls_must_be_https_with_a_host() {
         source: crate::WebSource::Url {
             url: "https://example.com/lesson?x=1".into(),
         },
+        trusted: false,
     });
     assert_eq!(errors(&course), Vec::<String>::new());
 }
@@ -1642,6 +1644,7 @@ fn web_folder_paths_must_stay_inside_media_web_and_entry_must_be_relative() {
                 path: path.into(),
                 entry: "index.html".into(),
             },
+            trusted: false,
         });
         assert!(
             errors(&course)
@@ -1658,6 +1661,7 @@ fn web_folder_paths_must_stay_inside_media_web_and_entry_must_be_relative() {
                 path: "web/site".into(),
                 entry: entry.into(),
             },
+            trusted: false,
         });
         assert!(
             errors(&course)
@@ -1673,6 +1677,7 @@ fn web_folder_paths_must_stay_inside_media_web_and_entry_must_be_relative() {
             path: "web/site".into(),
             entry: "index.html".into(),
         },
+        trusted: false,
     });
     assert_eq!(errors(&course), Vec::<String>::new());
 }
@@ -1690,7 +1695,8 @@ fn web_folder_entry_defaults_to_index_html_and_round_trips() {
             source: crate::WebSource::Folder {
                 path: "web/site".into(),
                 entry: "index.html".into()
-            }
+            },
+            trusted: false,
         }
     );
     let value = serde_json::to_value(&kind).expect("serialize");
@@ -1698,6 +1704,43 @@ fn web_folder_entry_defaults_to_index_html_and_round_trips() {
         value["source"].get("entry").is_none(),
         "the default entry is omitted"
     );
+}
+
+#[test]
+fn m55b_b42_web_trusted_round_trip() {
+    let untrusted: crate::ObjectKind = serde_json::from_value(serde_json::json!({
+        "type": "web",
+        "source": { "type": "folder", "path": "web/site" }
+    }))
+    .expect("missing trusted deserializes");
+    assert_eq!(
+        untrusted,
+        crate::ObjectKind::Web {
+            source: crate::WebSource::Folder {
+                path: "web/site".into(),
+                entry: "index.html".into(),
+            },
+            trusted: false,
+        }
+    );
+    let untrusted_val = serde_json::to_value(&untrusted).expect("serialize untrusted");
+    assert!(
+        untrusted_val.get("trusted").is_none(),
+        "trusted: false is omitted on serialization"
+    );
+
+    let trusted = crate::ObjectKind::Web {
+        source: crate::WebSource::Folder {
+            path: "web/site".into(),
+            entry: "index.html".into(),
+        },
+        trusted: true,
+    };
+    let trusted_val = serde_json::to_value(&trusted).expect("serialize trusted");
+    assert_eq!(trusted_val.get("trusted"), Some(&serde_json::json!(true)));
+    let round_tripped: crate::ObjectKind =
+        serde_json::from_value(trusted_val).expect("round-trip trusted");
+    assert_eq!(round_tripped, trusted);
 }
 
 #[test]
@@ -7222,6 +7265,7 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
                 source: crate::WebSource::Url {
                     url: "https://example.com".into(),
                 },
+                trusted: false,
             },
         ),
         (

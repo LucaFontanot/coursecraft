@@ -1650,3 +1650,200 @@ fn m53_b48_focus_manager_paint_wraps_parent_not_state_extra() {
         "focus ring must wrap parent (200x80), not state extra (20x20): got {ring:?}"
     );
 }
+
+#[test]
+fn m55b_b39_4_escape_not_consumed_after_open_marker_layer_hides() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "S",
+        "objects": [],
+        "layers": [{
+            "id": "l1",
+            "name": "L1",
+            "objects": [{
+                "id": "m1",
+                "kind": { "type": "marker", "title": "M", "body": "Body" },
+                "frame": { "x": 200, "y": 100, "w": 32, "h": 32 }
+            }]
+        }],
+        "triggers": [
+            {
+                "action": { "action": "show_layer", "layer": "l1" },
+                "when": { "event": "key_pressed", "key": "1" }
+            },
+            {
+                "action": { "action": "hide_layer", "layer": "l1" },
+                "when": { "event": "key_pressed", "key": "2" }
+            },
+            {
+                "action": { "action": "show_layer", "layer": "l1" },
+                "when": { "event": "key_pressed", "key": "escape" }
+            }
+        ]
+    }]));
+    let mut player = player(&c);
+    player.handle(&Input::KeyPressed { key: "1".into() });
+    player.handle(&Input::MarkerToggled {
+        object: "m1".into(),
+    });
+    assert_eq!(player.marker_open(), Some("m1"));
+
+    player.handle(&Input::KeyPressed { key: "2".into() });
+    assert_eq!(player.marker_open(), None);
+
+    let ctx = egui::Context::default();
+    let mut focus = FocusManager::new();
+    focus.set_chrome_visibility(super::ChromeVisibility::none());
+    let inputs = press(&ctx, &mut focus, &player, egui::Key::Escape);
+    assert!(
+        !inputs.contains(&Input::MarkersClosed),
+        "stale marker must not emit MarkersClosed: {inputs:?}"
+    );
+    assert!(
+        inputs.contains(&Input::KeyPressed {
+            key: "escape".into()
+        }),
+        "Escape must not be consumed by stale marker: {inputs:?}"
+    );
+}
+
+#[test]
+fn m55b_b39_5_state_and_path_links_reachable_by_tab_with_focus_rect() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "S",
+        "objects": [
+            {
+                "id": "txt1",
+                "kind": { "type": "text", "text": "Plain" },
+                "frame": { "x": 100, "y": 100, "w": 220, "h": 40 },
+                "states": [{
+                    "name": "linked",
+                    "runs": [{
+                        "text": "State link",
+                        "link": { "type": "url", "url": "https://example.com/state" }
+                    }]
+                }],
+                "initial_state": "linked"
+            },
+            {
+                "id": "p1",
+                "kind": {
+                    "type": "path",
+                    "points": [{ "x": 0.0, "y": 0.0 }, { "x": 1.0, "y": 1.0 }],
+                    "outline": { "color": "#000000", "width": 2.0, "dash": "solid" },
+                    "text": {
+                        "text": "Path link",
+                        "runs": [{
+                            "text": "Path link",
+                            "link": { "type": "url", "url": "https://example.com/path" }
+                        }]
+                    }
+                },
+                "frame": { "x": 100, "y": 180, "w": 220, "h": 60 }
+            }
+        ]
+    }]));
+    let player = player(&c);
+    let mut items = crate::compose::compose(&player);
+    let ctx = egui::Context::default();
+    crate::install_fonts(&ctx);
+    ctx.run_ui(egui::RawInput::default(), |_ui| {
+        crate::text_layout::fill_item_links(&ctx, &mut items);
+    })
+    .drop_without_applying_deltas();
+
+    let targets = build_list(&player, false, false, false);
+    assert!(targets.contains(&FocusTarget::Link {
+        object: "txt1".into(),
+        index: 0,
+        link: coursecraft_course::Link::Url {
+            url: "https://example.com/state".into()
+        }
+    }));
+    assert!(targets.contains(&FocusTarget::Link {
+        object: "p1".into(),
+        index: 0,
+        link: coursecraft_course::Link::Url {
+            url: "https://example.com/path".into()
+        }
+    }));
+
+    let txt_item = items
+        .iter()
+        .find(|it| matches!(it.visual, crate::compose::Visual::Text { .. }) && !it.is_state_extra)
+        .expect("txt1 item");
+    assert!(
+        crate::compose::link_group_rect(txt_item, 0).is_some(),
+        "state-overridden text link must have a focus rect"
+    );
+
+    let path_item = items
+        .iter()
+        .find(|it| matches!(it.visual, crate::compose::Visual::Path(_)) && !it.is_state_extra)
+        .expect("p1 item");
+    assert!(
+        crate::compose::link_group_rect(path_item, 0).is_some(),
+        "path text link must have a focus rect"
+    );
+}
+
+#[test]
+fn m55b_b39_5_state_extra_link_does_not_add_focus_stop_or_access_node() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "S",
+        "objects": [{
+            "id": "shp1",
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#EEEEEE" },
+            "frame": { "x": 100, "y": 100, "w": 220, "h": 80 },
+            "states": [{
+                "name": "Selected",
+                "extras": [{
+                    "id": "extra_txt",
+                    "kind": {
+                        "type": "text",
+                        "text": "Extra link",
+                        "runs": [{
+                            "text": "Extra link",
+                            "link": { "type": "url", "url": "https://example.com/extra" }
+                        }]
+                    },
+                    "frame": { "x": 10, "y": 10, "w": 180, "h": 30 }
+                }]
+            }],
+            "initial_state": "Selected"
+        }]
+    }]));
+    let player = player(&c);
+    assert!(
+        player.object_links("shp1").is_empty(),
+        "state extra links must not appear in player.object_links"
+    );
+
+    let mut items = crate::compose::compose(&player);
+    let ctx = egui::Context::default();
+    crate::install_fonts(&ctx);
+    ctx.run_ui(egui::RawInput::default(), |_ui| {
+        crate::text_layout::fill_item_links(&ctx, &mut items);
+    })
+    .drop_without_applying_deltas();
+
+    let targets = build_list(&player, false, false, false);
+    assert!(
+        !targets
+            .iter()
+            .any(|t| matches!(t, FocusTarget::Link { .. })),
+        "state extra link must not create a FocusTarget::Link: {targets:?}"
+    );
+
+    let frame = crate::PlayerFrame::new();
+    let tree = crate::access::build_access_tree(&player, &frame, &items, false, false);
+    assert!(
+        !tree
+            .nodes
+            .iter()
+            .any(|n| matches!(n.role, crate::access::AccessRole::Link)),
+        "state extra link must not create an AccessRole::Link node"
+    );
+}

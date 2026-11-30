@@ -146,7 +146,7 @@ Counted from the tables below; recount when a row changes.
 | Video from file, from website | `object.add`, `web_insert.rs` | ✅ | — |
 | Video play options, controls, volume | `object.set_media` | ✅ | — |
 | Video cue points and in-video questions | `video.*` | ✅ | — |
-| Web object | `object.add` | ✅ | — |
+| Web object | `object.add`, `object.set_web_source`, `object.set_web_trusted` | ✅ | — |
 | Media library (list, replace, unused) | `media_library.rs` | ✅ | — |
 | Lottie animation | `object.set_lottie` | ✅ (CourseCraft extra) | — |
 | Audio / video editor | trim only | 🟡 | M40 |

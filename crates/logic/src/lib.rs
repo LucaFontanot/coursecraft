@@ -2245,6 +2245,15 @@ impl<'c> Player<'c> {
             }
         };
 
+        if slide
+            .group_of_object(&obj.id)
+            .is_some_and(|(group, group_layer)| {
+                crate::run::group_finished_exit(slide, group, group_layer, clock_ms, duration_ms)
+            })
+        {
+            return None;
+        }
+
         let anim_sample = sample_timed_animation_reduced(
             obj,
             clock_ms,
@@ -2360,6 +2369,20 @@ impl<'c> Player<'c> {
         let slide = self.current_slide()?;
         let master = self.course.master(slide.master.as_deref()?)?;
         let obj = master.objects.iter().find(|o| o.id == object_id)?;
+        if master
+            .group_of_object(&obj.id)
+            .is_some_and(|(group, group_layer)| {
+                crate::run::group_finished_exit(
+                    master,
+                    group,
+                    group_layer,
+                    self.st.base.ms,
+                    slide.duration_ms,
+                )
+            })
+        {
+            return None;
+        }
         sample_timed_animation_reduced(
             obj,
             self.st.base.ms,
@@ -2380,6 +2403,20 @@ impl<'c> Player<'c> {
         let slide = self.current_slide()?;
         let master = self.course.master(slide.master.as_deref()?)?;
         let obj = master.objects.iter().find(|o| o.id == object_id)?;
+        if master
+            .group_of_object(&obj.id)
+            .is_some_and(|(group, group_layer)| {
+                crate::run::group_finished_exit(
+                    master,
+                    group,
+                    group_layer,
+                    self.st.base.ms,
+                    slide.duration_ms,
+                )
+            })
+        {
+            return None;
+        }
         sample_timed_parts_reduced(
             obj,
             self.st.base.ms,
@@ -2478,9 +2515,6 @@ impl<'c> Player<'c> {
             return None;
         }
         let sample = self.sample_object(object_id)?;
-        if sample.opacity <= 0.0 {
-            return None;
-        }
         let cx = obj.frame.x + sample.offset.0 + obj.frame.w * 0.5;
         let cy = obj.frame.y + sample.offset.1 + obj.frame.h * 0.5;
         let w = (obj.frame.w * sample.scale.0).abs();

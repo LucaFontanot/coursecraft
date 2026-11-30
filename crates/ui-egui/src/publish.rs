@@ -410,6 +410,18 @@ pub fn show_publish_dialog(
                 crate::tracking_ui::show_tracking_controls(editor, ui, !busy, "publish_tracking");
             }
 
+            let untrusted_web = untrusted_folder_web_objects(&editor.session.course);
+            if !untrusted_web.is_empty() {
+                ui.add_space(SPACE_SM);
+                for (where_label, obj_label) in &untrusted_web {
+                    let note = crate::i18n::translate_with(
+                        "{name} ({slide}): runs locked down. Tick \"Trust this content\" if it needs saved progress.",
+                        &[("name", obj_label), ("slide", where_label)],
+                    );
+                    ui.label(small(note).color(p.text_secondary));
+                }
+            }
+
             let warnings = editor.ui.validation_warnings;
             let audit_errors = editor
                 .ui
@@ -986,4 +998,51 @@ fn show_autopilot_report(editor: &mut Editor, ui: &mut egui::Ui, report: &Autopi
         };
         ui.label(small(text).color(p.text_secondary));
     }
+}
+
+/// Returns `(container_label, object_label)` for each untrusted folder web object
+/// in the publishable scope (scenes, masters, and question banks; excludes templates).
+pub(crate) fn untrusted_folder_web_objects(course: &Course) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut collect_slide = |slide: &coursecraft_course::Slide| {
+        let container_label = if slide.title.trim().is_empty() {
+            slide.id.clone()
+        } else {
+            slide.title.clone()
+        };
+        let mut check_objects = |objects: &[coursecraft_course::Object]| {
+            for obj in objects {
+                if let coursecraft_course::ObjectKind::Web {
+                    source: coursecraft_course::WebSource::Folder { path, .. },
+                    trusted: false,
+                } = &obj.kind
+                {
+                    let obj_label = if obj.name.trim().is_empty() {
+                        path.clone()
+                    } else {
+                        obj.name.clone()
+                    };
+                    out.push((container_label.clone(), obj_label));
+                }
+            }
+        };
+        check_objects(&slide.objects);
+        for layer in &slide.layers {
+            check_objects(&layer.objects);
+        }
+    };
+    for scene in &course.scenes {
+        for slide in &scene.slides {
+            collect_slide(slide);
+        }
+    }
+    for master in &course.masters {
+        collect_slide(master);
+    }
+    for bank in &course.banks {
+        for slide in &bank.slides {
+            collect_slide(slide);
+        }
+    }
+    out
 }

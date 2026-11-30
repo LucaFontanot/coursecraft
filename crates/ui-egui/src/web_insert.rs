@@ -34,7 +34,11 @@ pub fn insert_web_object(editor: &mut Editor, source: WebSource) -> Option<Strin
         editor.set_status("Select a slide first");
         return None;
     }
-    let kind = serde_json::to_value(ObjectKind::Web { source }).ok()?;
+    let kind = serde_json::to_value(ObjectKind::Web {
+        source,
+        trusted: false,
+    })
+    .ok()?;
     let result = editor.run(
         "object.add",
         serde_json::json!({

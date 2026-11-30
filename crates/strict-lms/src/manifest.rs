@@ -488,6 +488,7 @@ fn validate_scorm_manifest(
     }
 
     validate_scorm_orgs_and_resources(&parsed, is_2004, &mut violations);
+    validate_scorm_file_hrefs(&parsed, &mut violations);
     if let Some(pkg_files) = package_files {
         validate_scorm_file_list(&parsed, pkg_files, &mut violations);
     }
@@ -586,11 +587,28 @@ fn validate_scorm_orgs_and_resources(
             ));
         }
         let href = res.attrs.get("href").map(String::as_str).unwrap_or("");
-        if !is_relative_package_path(href) {
+        if let Err(reason) = decode_scorm_href(href) {
             violations.push(manifest_violation(
                 "MANIFEST-RESOURCE-HREF",
                 "/manifest/resources/resource/@href",
-                format!("resource href `{href}` must be a relative path"),
+                format!("resource href `{href}` is invalid: {reason}"),
+            ));
+        }
+    }
+}
+
+fn validate_scorm_file_hrefs(parsed: &[XmlElem], violations: &mut Vec<Violation>) {
+    for file_elem in parsed.iter().filter(|e| local_name(&e.name) == "file") {
+        let href = file_elem
+            .attrs
+            .get("href")
+            .map(String::as_str)
+            .unwrap_or("");
+        if let Err(reason) = decode_scorm_href(href) {
+            violations.push(manifest_violation(
+                "MANIFEST-FILE-HREF",
+                "/manifest/resources/resource/file/@href",
+                format!("file href `{href}` is invalid: {reason}"),
             ));
         }
     }
@@ -601,13 +619,14 @@ fn validate_scorm_file_list(
     package_files: &[&str],
     violations: &mut Vec<Violation>,
 ) {
-    let listed: Vec<&str> = parsed
+    let listed: Vec<String> = parsed
         .iter()
         .filter(|e| local_name(&e.name) == "file")
         .filter_map(|e| e.attrs.get("href").map(String::as_str))
+        .filter_map(|href| decode_scorm_href(href).ok())
         .collect();
 
-    if listed.contains(&"imsmanifest.xml") {
+    if listed.iter().any(|p| p == "imsmanifest.xml") {
         violations.push(manifest_violation(
             "MANIFEST-SELF-LISTED",
             "/manifest/resources/resource/file/@href",
@@ -616,10 +635,10 @@ fn validate_scorm_file_list(
     }
 
     let pkg_set: HashSet<&str> = package_files.iter().copied().collect();
-    let listed_set: HashSet<&str> = listed.iter().copied().collect();
+    let listed_set: HashSet<&str> = listed.iter().map(String::as_str).collect();
 
     for href in &listed {
-        if !pkg_set.contains(href) {
+        if !pkg_set.contains(href.as_str()) {
             violations.push(manifest_violation(
                 "MANIFEST-MISSING-FILE",
                 "/manifest/resources/resource/file/@href",
@@ -725,6 +744,70 @@ fn is_iri(s: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
         && !s.chars().any(char::is_whitespace)
+}
+
+fn is_unreserved_uri_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~')
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        _ => None,
+    }
+}
+
+fn decode_scorm_href(href: &str) -> Result<String, &'static str> {
+    if href.is_empty() || href.starts_with('/') || href.ends_with('/') {
+        return Err("href must be a non-empty relative path without leading or trailing '/'");
+    }
+    let mut decoded_segments = Vec::new();
+    for raw_seg in href.split('/') {
+        if raw_seg.is_empty() {
+            return Err("href must not contain empty path segments");
+        }
+        let bytes = raw_seg.as_bytes();
+        let mut out = Vec::with_capacity(bytes.len());
+        let mut i = 0;
+        while let Some(&b) = bytes.get(i) {
+            if is_unreserved_uri_byte(b) {
+                out.push(b);
+                i += 1;
+            } else if b == b'%' {
+                let Some(&hi) = bytes.get(i + 1) else {
+                    return Err("truncated percent-escape in href");
+                };
+                let Some(&lo) = bytes.get(i + 2) else {
+                    return Err("truncated percent-escape in href");
+                };
+                let (Some(h), Some(l)) = (hex_val(hi), hex_val(lo)) else {
+                    return Err("invalid hex digit in percent-escape");
+                };
+                out.push((h << 4) | l);
+                i += 3;
+            } else {
+                return Err("unencoded unsafe character in href");
+            }
+        }
+        let seg = String::from_utf8(out).map_err(|_| "invalid UTF-8 in percent-encoded href")?;
+        if seg.is_empty()
+            || seg == ".."
+            || seg.contains('/')
+            || seg.contains('\\')
+            || seg.contains(':')
+            || seg.chars().any(char::is_control)
+        {
+            return Err("unsafe decoded path segment in href");
+        }
+        decoded_segments.push(seg);
+    }
+    let decoded = decoded_segments.join("/");
+    if !is_relative_package_path(&decoded) {
+        return Err("href is not a valid relative package path");
+    }
+    Ok(decoded)
 }
 
 fn is_relative_package_path(p: &str) -> bool {

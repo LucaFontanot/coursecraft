@@ -5,6 +5,7 @@ mod controls;
 mod effects;
 mod shapes;
 
+pub(crate) use charts_tables::{cell_text_rect, fraction_rect, table_owner_grid};
 pub use controls::{
     dial_point, progress_bar_fill_rect, progress_ring_point, slider_fill_rect, slider_thumb_center,
     slider_track_rect, value_fraction,

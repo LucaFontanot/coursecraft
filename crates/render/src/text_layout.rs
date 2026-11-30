@@ -2096,6 +2096,58 @@ pub fn fill_item_links(ctx: &Context, items: &mut [DrawItem]) {
                     found.extend(to_fractions(frame, links));
                 }
             }
+            Visual::Table(table) if !table.columns.is_empty() && !table.rows.is_empty() => {
+                let col_offsets = coursecraft_course::table_fraction_offsets(&table.columns);
+                let heights: Vec<f32> = table.rows.iter().map(|row| row.height).collect();
+                let row_offsets = coursecraft_course::table_fraction_offsets(&heights);
+                let owners = crate::paint::table_owner_grid(table);
+                for (row_index, row) in table.rows.iter().enumerate() {
+                    for (column, cell) in row.cells.iter().enumerate() {
+                        let owner = owners
+                            .get(row_index)
+                            .and_then(|line| line.get(column))
+                            .copied()
+                            .flatten();
+                        if owner != Some((row_index, column)) {
+                            continue;
+                        }
+                        let Some(rect) = crate::paint::fraction_rect(
+                            frame,
+                            &col_offsets,
+                            &row_offsets,
+                            row_index,
+                            column,
+                            usize::from(cell.row_span.max(1)),
+                            usize::from(cell.col_span.max(1)),
+                        ) else {
+                            continue;
+                        };
+                        let inner = crate::paint::cell_text_rect(rect, cell.margins, 1.0);
+                        if !inner.is_positive() {
+                            continue;
+                        }
+                        let laid = layout_text(
+                            ctx,
+                            inner,
+                            1.0,
+                            &cell.text.runs,
+                            &cell.text.paragraphs,
+                            cell.text.align,
+                            cell.text.valign,
+                            Autofit::None,
+                        );
+                        let clipped_links = laid
+                            .links
+                            .into_iter()
+                            .filter_map(|mut link| {
+                                link.rect = link.rect.intersect(rect);
+                                link.rect.is_positive().then_some(link)
+                            })
+                            .collect();
+                        found.extend(to_fractions(frame, clipped_links));
+                    }
+                }
+            }
             _ => {}
         }
         item.links = found;

@@ -119,7 +119,7 @@ fn object_in_timing_window(obj: &coursecraft_course::Object, t: u32, duration_ms
     obj.timing.start_ms <= t && obj.timing.end_ms.is_none_or(|end| t < end) && !exited
 }
 
-fn group_finished_exit(
+pub(crate) fn group_finished_exit(
     slide: &Slide,
     group: &coursecraft_course::Group,
     layer: Option<&str>,
@@ -144,17 +144,7 @@ fn object_visible_end_ms(obj: &coursecraft_course::Object, duration_ms: u32) -> 
         .or_else(|| obj.exit.is_some().then_some(duration_ms))
 }
 
-/// Links carried by an object's text, in run order. Adjacent runs with the same
-/// link are one target, so a link split by formatting is still one tab stop.
-fn object_links(object: &coursecraft_course::Object) -> Vec<Link> {
-    let runs: &[coursecraft_course::TextRun] = match &object.kind {
-        ObjectKind::Text { runs, .. } => runs,
-        ObjectKind::Shape {
-            text: Some(text), ..
-        } => &text.runs,
-        _ => return Vec::new(),
-    };
-    let mut out: Vec<Link> = Vec::new();
+fn push_run_links(runs: &[coursecraft_course::TextRun], out: &mut Vec<Link>) {
     for run in runs {
         let Some(link) = &run.link else {
             continue;
@@ -163,6 +153,69 @@ fn object_links(object: &coursecraft_course::Object) -> Vec<Link> {
             continue;
         }
         out.push(link.clone());
+    }
+}
+
+fn effective_state_runs<'a>(
+    base_runs: &'a [coursecraft_course::TextRun],
+    state: Option<&'a coursecraft_course::StateDef>,
+) -> &'a [coursecraft_course::TextRun] {
+    let Some(st) = state else {
+        return base_runs;
+    };
+    if let Some(runs) = &st.runs {
+        if runs.is_empty() {
+            &[]
+        } else {
+            runs.as_slice()
+        }
+    } else if st.text.is_some() {
+        &[]
+    } else {
+        base_runs
+    }
+}
+
+/// Links carried by an object's text, in run order. Adjacent runs with the same
+/// link are one target, so a link split by formatting is still one tab stop.
+fn object_links(object: &coursecraft_course::Object, active_state: Option<&str>) -> Vec<Link> {
+    let state = active_state
+        .filter(|&name| name != "normal")
+        .and_then(|name| object.states.iter().find(|s| s.name == name));
+    let mut out: Vec<Link> = Vec::new();
+    match &object.kind {
+        ObjectKind::Text { runs, .. } => {
+            push_run_links(effective_state_runs(runs, state), &mut out);
+        }
+        ObjectKind::Shape { shape, text, .. } if coursecraft_course::shape_allows_text(*shape) => {
+            let base_runs = text.as_ref().map_or(&[][..], |t| t.runs.as_slice());
+            push_run_links(effective_state_runs(base_runs, state), &mut out);
+        }
+        ObjectKind::Path { path } => {
+            if let Some(text) = &path.text {
+                push_run_links(effective_state_runs(&text.runs, state), &mut out);
+            }
+        }
+        ObjectKind::Table { columns, rows, .. } => {
+            if columns.is_empty() || rows.is_empty() {
+                return Vec::new();
+            }
+            let owners = coursecraft_course::table_cell_owners(rows, columns.len());
+            for (row_index, row) in rows.iter().enumerate() {
+                for (column, cell) in row.cells.iter().enumerate() {
+                    let owner = owners
+                        .get(row_index)
+                        .and_then(|line| line.get(column))
+                        .copied()
+                        .flatten();
+                    if owner != Some((row_index, column)) {
+                        continue;
+                    }
+                    push_run_links(&cell.runs, &mut out);
+                }
+            }
+        }
+        _ => {}
     }
     out
 }
@@ -1004,6 +1057,7 @@ impl<'c> Player<'c> {
                 && !self.st.exited
             {
                 self.hide_layer(&layer, out);
+                self.check_intersections(q);
             }
         }
     }
@@ -2452,8 +2506,12 @@ impl<'c> Player<'c> {
                 self.save_layer_clock(&other);
                 self.st.layer_clocks.remove(&other);
                 self.stop_layer_media(&other, out);
-                out.push(Effect::LayerHidden { layer: other });
+                out.push(Effect::LayerHidden {
+                    layer: other.clone(),
+                });
+                self.clear_try_again_if_needed(&other, out);
             }
+            self.clear_stale_marker();
         }
         // `slide.layers` runs back to front, and visible layers stay in that
         // authored order however they were shown. Insert this id in its place
@@ -2493,6 +2551,7 @@ impl<'c> Player<'c> {
         }
         self.st.visible_layers.insert(at, id.to_owned());
         self.st.layer_clocks.insert(id.to_owned(), clock);
+        self.clear_stale_marker();
         self.seed_cues(layer.objects.iter());
         out.push(Effect::LayerShown {
             layer: id.to_owned(),
@@ -2519,44 +2578,59 @@ impl<'c> Player<'c> {
             self.save_layer_clock(id);
             self.st.layer_clocks.remove(id);
             self.stop_layer_media(id, out);
+            self.clear_stale_marker();
             out.push(Effect::LayerHidden {
                 layer: id.to_owned(),
             });
             self.update_base_media_pause_state(was_base_paused, out);
-            if let Some(slide) = self.slide()
-                && !self.question_locked_on_slide(slide)
-                && slide
-                    .question
-                    .as_ref()
-                    .and_then(|q| q.try_again_layer.as_deref())
-                    == Some(id)
-            {
-                self.st.selected.clear();
-                self.st.text_entry.clear();
-                self.st.matches.clear();
-                self.st.hotspot_markers.clear();
-                for item in self.st.drops.keys() {
-                    self.st.object_offsets.remove(item);
-                }
-                self.st.drops.clear();
-                // Drag items leave their drop states with their targets.
-                let slide_id = slide.id.clone();
-                if let Some(states) = self.st.object_states.get_mut(&slide_id) {
-                    let mut reset: Vec<String> = states
-                        .iter()
-                        .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
-                        .map(|(o, _)| o.clone())
-                        .collect();
-                    reset.sort();
-                    for object in reset {
-                        states.insert(object.clone(), "normal".to_owned());
-                        out.push(Effect::StateChanged {
-                            object,
-                            state: "normal".to_owned(),
-                        });
-                    }
+            self.clear_try_again_if_needed(id, out);
+        }
+    }
+
+    fn clear_try_again_if_needed(&mut self, id: &str, out: &mut Vec<Effect>) {
+        if let Some(slide) = self.slide()
+            && !self.question_locked_on_slide(slide)
+            && slide
+                .question
+                .as_ref()
+                .and_then(|q| q.try_again_layer.as_deref())
+                == Some(id)
+        {
+            self.st.selected.clear();
+            self.st.text_entry.clear();
+            self.st.matches.clear();
+            self.st.hotspot_markers.clear();
+            for item in self.st.drops.keys() {
+                self.st.object_offsets.remove(item);
+            }
+            self.st.drops.clear();
+            // Drag items leave their drop states with their targets.
+            let slide_id = slide.id.clone();
+            if let Some(states) = self.st.object_states.get_mut(&slide_id) {
+                let mut reset: Vec<String> = states
+                    .iter()
+                    .filter(|(_, s)| matches!(s.as_str(), "drop_correct" | "drop_incorrect"))
+                    .map(|(o, _)| o.clone())
+                    .collect();
+                reset.sort();
+                for object in reset {
+                    states.insert(object.clone(), "normal".to_owned());
+                    out.push(Effect::StateChanged {
+                        object,
+                        state: "normal".to_owned(),
+                    });
                 }
             }
+        }
+    }
+
+    /// Silently clear `marker_open` if the open marker is no longer live or is
+    /// disabled, so Escape is never captured by an invisible or disabled marker.
+    fn clear_stale_marker(&mut self) {
+        if let Some(open) = self.st.marker_open.clone()
+            && (!self.object_is_live(&open) || self.object_state(&open) == Some("disabled"))
+        {
+            self.st.marker_open = None;
         }
     }
 
@@ -2576,6 +2650,7 @@ impl<'c> Player<'c> {
                 return;
             }
             states.insert(group_id.clone(), state.to_owned());
+            self.clear_stale_marker();
             out.push(Effect::StateChanged {
                 object: group_id.clone(),
                 state: state.to_owned(),
@@ -2602,6 +2677,7 @@ impl<'c> Player<'c> {
             return;
         }
         states.insert(object.to_owned(), state.to_owned());
+        self.clear_stale_marker();
         out.push(Effect::StateChanged {
             object: object.to_owned(),
             state: state.to_owned(),
@@ -3276,7 +3352,7 @@ impl<'c> Player<'c> {
             ) {
                 return;
             }
-            let links = object_links(obj);
+            let links = object_links(obj, self.object_state(&obj.id));
             if !links.is_empty() {
                 out.push((obj.id.clone(), links));
             }
@@ -3303,7 +3379,7 @@ impl<'c> Player<'c> {
         let Some((obj, _)) = slide.object(object) else {
             return Vec::new();
         };
-        object_links(obj)
+        object_links(obj, self.object_state(&obj.id))
     }
 
     /// Objects on the current slide that a click reaches right now and that
@@ -3797,6 +3873,7 @@ impl<'c> Player<'c> {
             self.st.layer_clocks.insert(id, next);
         }
 
+        self.clear_stale_marker();
         self.note_timeline_completed();
         self.advance_timers(slide, base_before, base_after, &layer_deltas, q, out);
         self.advance_running_paths(dt, q);
@@ -4207,6 +4284,8 @@ impl<'c> Player<'c> {
         if self.st.epoch != epoch || self.st.exited {
             return; // a cue jumped to another slide; this seek belongs to the old one
         }
+        self.clear_stale_marker();
+        self.check_intersections(q);
         // Run the events the seek crossed first: a jump or exit among them ends this seek.
         self.process(q, out, trace);
         if self.st.epoch != epoch || self.st.exited {
@@ -4280,6 +4359,8 @@ impl<'c> Player<'c> {
             return;
         }
         self.st.layer_clocks.insert(id.to_owned(), next);
+        self.clear_stale_marker();
+        self.check_intersections(q);
         // Run the events the seek crossed first: a jump, exit or hide among them ends this seek.
         self.process(q, out, trace);
         if self.st.epoch != epoch
@@ -4801,6 +4882,7 @@ impl<'c> Player<'c> {
                 target: target_id,
             },
         );
+        self.check_intersections(q);
     }
 
     fn send_home(&mut self, item: &str, q: &mut Queue, out: &mut Vec<Effect>) {
@@ -4812,6 +4894,7 @@ impl<'c> Player<'c> {
             offset: (0.0, 0.0),
         });
         self.set_drop_state(item, None, q, out);
+        self.check_intersections(q);
     }
 
     /// A drag item's built-in drop state: `drop_correct` or `drop_incorrect` once it

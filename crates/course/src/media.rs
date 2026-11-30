@@ -319,6 +319,7 @@ fn visit_object_with_owner<'a>(
         }
         ObjectKind::Web {
             source: WebSource::Folder { path, entry },
+            ..
         } => {
             visit(MediaRef {
                 src: path,

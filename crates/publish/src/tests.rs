@@ -86,6 +86,7 @@ fn web_object(id: &str, path: &str, entry: &str) -> Object {
                 path: path.into(),
                 entry: entry.into(),
             },
+            trusted: false,
         },
         frame: Rect {
             x: 0.0,

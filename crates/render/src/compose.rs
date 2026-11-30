@@ -2062,7 +2062,7 @@ fn compose_object_opts(
             held: false,
             show_placeholder: opts.authoring,
         },
-        ObjectKind::Web { source } => Visual::Web {
+        ObjectKind::Web { source, .. } => Visual::Web {
             label: source.label(),
         },
         ObjectKind::TextEntry {

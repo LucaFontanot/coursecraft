@@ -28,6 +28,22 @@ pub(crate) fn web_object_key(slide_id: &str, object_id: &str) -> (String, String
     (slide_id.to_owned(), object_id.to_owned())
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn web_object_sandbox(
+    source: &coursecraft_course::WebSource,
+    trusted: bool,
+) -> &'static str {
+    match source {
+        coursecraft_course::WebSource::Folder { .. } if !trusted => {
+            "allow-scripts allow-forms allow-popups"
+        }
+        coursecraft_course::WebSource::Folder { .. }
+        | coursecraft_course::WebSource::Url { .. } => {
+            "allow-scripts allow-same-origin allow-forms allow-popups"
+        }
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 mod web_object;
 #[cfg(any(target_arch = "wasm32", test))]
