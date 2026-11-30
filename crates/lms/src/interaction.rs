@@ -84,7 +84,9 @@ pub fn interaction_record(
     let learner = state.last_response.as_ref()?;
     let answer = state.answers.get(&slide.id)?;
 
-    let id_map = question_id_map(question);
+    let mut id_map = QuestionIds::from_question(question);
+    let correct = correct_responses(question, &mut id_map);
+    let learner = response_of(question, learner, &mut id_map);
 
     Some(InteractionRecord {
         id: format!("{}_a{}", sanitize_identifier(&slide.id), answer.attempts),
@@ -92,8 +94,8 @@ pub fn interaction_record(
         attempt: answer.attempts,
         kind: kind_of(question.kind),
         description: question.prompt.clone(),
-        learner: response_of(question, learner, &id_map),
-        correct: correct_responses(question, &id_map),
+        learner,
+        correct,
         case_sensitive: question.case_sensitive,
         is_correct: answer.correct,
         weighting: question.max_points(),
@@ -101,6 +103,12 @@ pub fn interaction_record(
         survey: question.is_survey(),
     })
 }
+
+/// SCORM 2004 `short_identifier_type` smallest permitted maximum (UTF-16 code units).
+const SHORT_ID_LIMIT: usize = 250;
+
+/// Upper bound on linear collision probes in [`unique_sanitized_id`].
+const MAX_ID_PROBES: u32 = 10_000;
 
 /// Keep only `[A-Za-z0-9_:-]`, replacing anything else with `_`.
 #[must_use]
@@ -131,7 +139,7 @@ pub(crate) fn truncate_utf16(value: &str, max: usize) -> String {
         units = units.saturating_add(ch_units);
         end = idx + ch.len_utf8();
     }
-    value[..end].to_owned()
+    value.get(..end).unwrap_or(value).to_owned()
 }
 
 fn fnv1a_32(value: &str) -> u32 {
@@ -143,9 +151,19 @@ fn fnv1a_32(value: &str) -> u32 {
     hash
 }
 
+fn append_within_limit(prefix: &str, suffix: &str, max_len: usize) -> String {
+    let prefix_max = max_len.saturating_sub(suffix.len());
+    let mut out = truncate_utf16(prefix, prefix_max);
+    out.push_str(suffix);
+    truncate_utf16(&out, max_len)
+}
+
 /// Sanitize `raw` and ensure uniqueness against `seen` within `max_len` UTF-16
 /// code units, appending a deterministic FNV-1a hex suffix on collision.
 pub(crate) fn unique_sanitized_id(raw: &str, seen: &mut HashSet<String>, max_len: usize) -> String {
+    if max_len == 0 {
+        return String::new();
+    }
     let sanitized = sanitize_identifier(raw);
     let base = truncate_utf16(&sanitized, max_len);
     if !seen.contains(&base) {
@@ -155,49 +173,45 @@ pub(crate) fn unique_sanitized_id(raw: &str, seen: &mut HashSet<String>, max_len
 
     let hash = fnv1a_32(raw);
     let suffix = format!("_{hash:08x}");
-    let prefix_max = max_len.saturating_sub(suffix.len());
-    let candidate = truncate_utf16(
-        &format!("{}{suffix}", truncate_utf16(&sanitized, prefix_max)),
-        max_len,
-    );
+    let candidate = append_within_limit(&sanitized, &suffix, max_len);
     if !seen.contains(&candidate) {
         seen.insert(candidate.clone());
         return candidate;
     }
 
-    for n in 1u32.. {
+    for n in 1u32..=MAX_ID_PROBES {
         let probe_suffix = format!("_{hash:08x}_{n}");
-        let probe_prefix_max = max_len.saturating_sub(probe_suffix.len());
-        let probe = truncate_utf16(
-            &format!(
-                "{}{probe_suffix}",
-                truncate_utf16(&sanitized, probe_prefix_max)
-            ),
-            max_len,
-        );
+        let probe = if probe_suffix.len() <= max_len {
+            append_within_limit(&sanitized, &probe_suffix, max_len)
+        } else {
+            let counter = format!("_{n:x}");
+            if counter.len() <= max_len {
+                append_within_limit(&sanitized, &counter, max_len)
+            } else {
+                let start = counter.len().saturating_sub(max_len);
+                counter.get(start..).unwrap_or("").to_owned()
+            }
+        };
         if !seen.contains(&probe) {
             seen.insert(probe.clone());
             return probe;
         }
     }
 
-    base
+    candidate
 }
 
 pub(crate) fn deduplicate_id_list(ids: &[String]) -> Vec<String> {
     let mut seen = HashSet::new();
-    let mut local_map: HashMap<&str, String> = HashMap::new();
-    ids.iter()
-        .map(|id| {
-            if let Some(mapped) = local_map.get(id.as_str()) {
-                mapped.clone()
-            } else {
-                let unique = unique_sanitized_id(id, &mut seen, usize::MAX);
-                local_map.insert(id.as_str(), unique.clone());
-                unique
-            }
-        })
-        .collect()
+    let mut emitted = HashSet::new();
+    let mut out = Vec::with_capacity(ids.len());
+    for id in ids {
+        if !emitted.insert(id.as_str()) {
+            continue;
+        }
+        out.push(unique_sanitized_id(id, &mut seen, SHORT_ID_LIMIT));
+    }
+    out
 }
 
 pub(crate) fn deduplicate_pair_list(pairs: &[(String, String)]) -> Vec<(String, String)> {
@@ -208,14 +222,14 @@ pub(crate) fn deduplicate_pair_list(pairs: &[(String, String)]) -> Vec<(String, 
         let mapped_left = if let Some(mapped) = local_map.get(left.as_str()) {
             mapped.clone()
         } else {
-            let unique = unique_sanitized_id(left, &mut seen, usize::MAX);
+            let unique = unique_sanitized_id(left, &mut seen, SHORT_ID_LIMIT);
             local_map.insert(left.as_str(), unique.clone());
             unique
         };
         let mapped_right = if let Some(mapped) = local_map.get(right.as_str()) {
             mapped.clone()
         } else {
-            let unique = unique_sanitized_id(right, &mut seen, usize::MAX);
+            let unique = unique_sanitized_id(right, &mut seen, SHORT_ID_LIMIT);
             local_map.insert(right.as_str(), unique.clone());
             unique
         };
@@ -287,42 +301,47 @@ fn true_false_value(question: &Question, id: &str) -> bool {
     }
 }
 
-fn question_id_map(question: &Question) -> HashMap<String, String> {
-    let mut seen = HashSet::new();
-    let mut map = HashMap::new();
-    let mut register = |raw: &str| {
-        if !map.contains_key(raw) {
-            let unique = unique_sanitized_id(raw, &mut seen, usize::MAX);
-            map.insert(raw.to_owned(), unique);
-        }
-    };
-    for c in &question.choices {
-        register(&c.id);
-    }
-    for r in &question.regions {
-        register(&r.id);
-    }
-    for p in &question.pairs {
-        register(&p.id);
-    }
-    for d in &question.drag_items {
-        register(&d.item);
-        register(&d.target);
-    }
-    map
+struct QuestionIds {
+    map: HashMap<String, String>,
+    seen: HashSet<String>,
 }
 
-fn map_id(id_map: &HashMap<String, String>, raw: &str) -> String {
-    id_map
-        .get(raw)
-        .cloned()
-        .unwrap_or_else(|| sanitize_identifier(raw))
+impl QuestionIds {
+    fn from_question(question: &Question) -> Self {
+        let mut ids = Self {
+            map: HashMap::new(),
+            seen: HashSet::new(),
+        };
+        for c in &question.choices {
+            ids.register(&c.id);
+        }
+        for r in &question.regions {
+            ids.register(&r.id);
+        }
+        for p in &question.pairs {
+            ids.register(&p.id);
+        }
+        for d in &question.drag_items {
+            ids.register(&d.item);
+            ids.register(&d.target);
+        }
+        ids
+    }
+
+    fn register(&mut self, raw: &str) -> String {
+        if let Some(mapped) = self.map.get(raw) {
+            return mapped.clone();
+        }
+        let unique = unique_sanitized_id(raw, &mut self.seen, SHORT_ID_LIMIT);
+        self.map.insert(raw.to_owned(), unique.clone());
+        unique
+    }
 }
 
 fn response_of(
     question: &Question,
     response: &LearnerResponse,
-    id_map: &HashMap<String, String>,
+    id_map: &mut QuestionIds,
 ) -> Response {
     match response {
         LearnerResponse::Choices(ids) if question.kind == QuestionKind::TrueFalse => {
@@ -331,19 +350,19 @@ fn response_of(
         LearnerResponse::Choices(ids)
         | LearnerResponse::Sequence(ids)
         | LearnerResponse::Regions(ids) => {
-            Response::Ids(ids.iter().map(|id| map_id(id_map, id)).collect())
+            Response::Ids(ids.iter().map(|id| id_map.register(id)).collect())
         }
         LearnerResponse::Text(text) => Response::Text(text.clone()),
         LearnerResponse::Pairs(pairs) => Response::Pairs(
             pairs
                 .iter()
-                .map(|(left, right)| (map_id(id_map, left), map_id(id_map, right)))
+                .map(|(left, right)| (id_map.register(left), id_map.register(right)))
                 .collect(),
         ),
     }
 }
 
-fn correct_responses(question: &Question, id_map: &HashMap<String, String>) -> Vec<Response> {
+fn correct_responses(question: &Question, id_map: &mut QuestionIds) -> Vec<Response> {
     match question.kind {
         QuestionKind::TrueFalse => {
             let value = question
@@ -357,14 +376,14 @@ fn correct_responses(question: &Question, id_map: &HashMap<String, String>) -> V
             .choices
             .iter()
             .filter(|c| c.correct)
-            .map(|c| Response::Ids(vec![map_id(id_map, &c.id)]))
+            .map(|c| Response::Ids(vec![id_map.register(&c.id)]))
             .collect(),
         QuestionKind::MultipleResponse => vec![Response::Ids(
             question
                 .choices
                 .iter()
                 .filter(|c| c.correct)
-                .map(|c| map_id(id_map, &c.id))
+                .map(|c| id_map.register(&c.id))
                 .collect(),
         )],
         QuestionKind::FillIn => question
@@ -376,7 +395,7 @@ fn correct_responses(question: &Question, id_map: &HashMap<String, String>) -> V
             question
                 .choices
                 .iter()
-                .map(|c| map_id(id_map, &c.id))
+                .map(|c| id_map.register(&c.id))
                 .collect(),
         )],
         QuestionKind::Matching => vec![Response::Pairs(
@@ -384,7 +403,7 @@ fn correct_responses(question: &Question, id_map: &HashMap<String, String>) -> V
                 .pairs
                 .iter()
                 .map(|p| {
-                    let id = map_id(id_map, &p.id);
+                    let id = id_map.register(&p.id);
                     (id.clone(), id)
                 })
                 .collect(),
@@ -394,7 +413,7 @@ fn correct_responses(question: &Question, id_map: &HashMap<String, String>) -> V
                 .regions
                 .iter()
                 .filter(|r| r.correct)
-                .map(|r| map_id(id_map, &r.id))
+                .map(|r| id_map.register(&r.id))
                 .collect();
             if question.markers == 1 {
                 correct
@@ -409,7 +428,7 @@ fn correct_responses(question: &Question, id_map: &HashMap<String, String>) -> V
             question
                 .drag_items
                 .iter()
-                .map(|d| (map_id(id_map, &d.item), map_id(id_map, &d.target)))
+                .map(|d| (id_map.register(&d.item), id_map.register(&d.target)))
                 .collect(),
         )],
         QuestionKind::Likert | QuestionKind::ShortAnswer | QuestionKind::Essay => vec![],

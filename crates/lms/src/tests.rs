@@ -3032,3 +3032,75 @@ fn m53_b38_colliding_choice_ids_and_interaction_ids_pass_strict_scorm2004() {
         api.inner.violations()
     );
 }
+
+#[test]
+fn m53_b38_unique_sanitized_id_small_limit_terminates_and_long_choice_ids_pass_strict_2004() {
+    use std::collections::HashSet;
+
+    use crate::interaction::unique_sanitized_id;
+
+    // Small max_len (< hash suffix length) must terminate quickly and produce distinct IDs.
+    let mut seen = HashSet::new();
+    let mut produced = HashSet::new();
+    for raw in ["ab.1", "ab/1", "ab?1", "ab*1"] {
+        let id = unique_sanitized_id(raw, &mut seen, 4);
+        assert!(id.encode_utf16().count() <= 4, "id too long: {id}");
+        assert!(produced.insert(id.clone()), "duplicate id: {id}");
+    }
+    let mut empty_seen = HashSet::new();
+    assert_eq!(unique_sanitized_id("abc", &mut empty_seen, 0), "");
+
+    // Choice IDs exceeding SCORM 2004's 250-unit short_identifier_type limit that collide
+    // after truncation (plus an unknown colliding learner ID) must stay <= 250 and unique.
+    let long_a = format!("{}.1", "c".repeat(255));
+    let long_b = format!("{}/1", "c".repeat(255));
+    let long_unknown = format!("{}?1", "c".repeat(255));
+    let mut course = showcase_course();
+    if let Some(question) = course
+        .slide_mut("s-q-mr")
+        .and_then(|slide| slide.question.as_mut())
+    {
+        question.choices = vec![
+            coursecraft_course::Choice {
+                id: long_a.clone(),
+                text: "One".into(),
+                correct: true,
+                points: 0,
+            },
+            coursecraft_course::Choice {
+                id: long_b.clone(),
+                text: "Two".into(),
+                correct: true,
+                points: 0,
+            },
+        ];
+    }
+
+    let mut api = Strict2004TestApi::new();
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let (_, w) = bridge.start(&mut api, &course);
+    assert!(w.is_empty(), "{w:?}");
+
+    let state = answered_state(
+        "s-q-mr",
+        LearnerResponse::Choices(vec![long_a, long_b, long_unknown]),
+        1,
+        false,
+    );
+    let w1 = bridge.after_input(&mut api, &course, &state, &[answered_effect("s-q-mr")], 100);
+    assert!(w1.is_empty(), "{w1:?}");
+
+    let learner = api.get_value("cmi.interactions.0.learner_response");
+    let parts: Vec<&str> = learner.split("[,]").collect();
+    assert_eq!(parts.len(), 3);
+    let unique_parts: HashSet<&str> = parts.iter().copied().collect();
+    assert_eq!(unique_parts.len(), 3);
+    assert!(parts.iter().all(|p| p.encode_utf16().count() <= 250));
+
+    let _ = bridge.finish_session(&mut api, 200);
+    assert!(
+        api.inner.violations().is_empty(),
+        "strict SCORM 2004 violations: {:?}",
+        api.inner.violations()
+    );
+}

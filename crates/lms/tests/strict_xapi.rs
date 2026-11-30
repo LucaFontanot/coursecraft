@@ -699,13 +699,43 @@ fn m53_b37_cmi5_keepalive_budget_and_order_pass_strict_lrs() {
         warnings.iter().any(|w| w.contains("dropped")),
         "expected drop warning: {warnings:?}"
     );
-    let total_keepalive_bytes: usize = api
-        .requests
+    let keepalive: Vec<&LrsRequest> = api.requests.iter().filter(|r| r.keepalive).collect();
+    assert_eq!(
+        keepalive
+            .iter()
+            .filter(|r| r.method == LrsMethod::Post)
+            .count(),
+        1,
+        "expected one keepalive statement POST"
+    );
+    assert_eq!(
+        keepalive
+            .iter()
+            .filter(|r| r.method == LrsMethod::Put)
+            .count(),
+        1,
+        "expected one keepalive progress PUT"
+    );
+    let total_keepalive_bytes: usize = keepalive
         .iter()
-        .filter(|r| r.keepalive)
         .map(|r| r.body.as_ref().map_or(0, String::len))
         .sum();
     assert!(total_keepalive_bytes <= coursecraft_lms::MAX_KEEPALIVE_BODY);
+
+    let verbs: Vec<&str> = api
+        .lrs
+        .statements()
+        .iter()
+        .filter_map(|s| s["verb"]["id"].as_str())
+        .filter_map(|v| v.rsplit('/').next())
+        .collect();
+    assert_eq!(verbs.first().copied(), Some("initialized"));
+    assert_eq!(verbs.last().copied(), Some("terminated"));
+    assert!(verbs.contains(&"passed"), "missing passed verb: {verbs:?}");
+    assert!(
+        verbs.contains(&"completed"),
+        "missing completed verb: {verbs:?}"
+    );
     assert!(
         api.lrs.violations().is_empty(),
         "strict cmi5 violations: {:?}",

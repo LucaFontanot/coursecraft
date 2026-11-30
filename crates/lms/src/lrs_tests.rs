@@ -1808,7 +1808,22 @@ fn m53_b37_finish_session_keeps_total_keepalive_under_60kb_and_delivers_terminat
 
     let keepalive_requests: Vec<&LrsRequest> =
         lrs.requests.iter().filter(|r| r.keepalive).collect();
-    assert!(!keepalive_requests.is_empty());
+    assert_eq!(
+        keepalive_requests
+            .iter()
+            .filter(|r| r.method == LrsMethod::Post)
+            .count(),
+        1,
+        "single keepalive statement POST"
+    );
+    assert_eq!(
+        keepalive_requests
+            .iter()
+            .filter(|r| r.method == LrsMethod::Put)
+            .count(),
+        1,
+        "keepalive progress PUT fits in shared budget"
+    );
     let total_bytes: usize = keepalive_requests
         .iter()
         .map(|r| r.body.as_ref().map_or(0, String::len))
@@ -1824,4 +1839,76 @@ fn m53_b37_finish_session_keeps_total_keepalive_under_60kb_and_delivers_terminat
     assert_eq!(sent_verbs.last().map(String::as_str), Some("terminated"));
     assert!(sent_verbs.iter().any(|v| v == "passed"));
     assert!(sent_verbs.iter().any(|v| v == "completed"));
+}
+
+#[test]
+fn m53_b37_keepalive_skips_progress_when_combined_with_critical_exceeds_cap() {
+    let mut course = hello_course();
+    course.variables.push(coursecraft_course::VariableDef {
+        name: "pad".to_owned(),
+        value: coursecraft_course::Value::Text(String::new()),
+    });
+    let mut lrs = cmi5_lrs().with(LrsMethod::Post, "/statements", 500, "busy");
+    let mut bridge = XapiBridge::new(cmi5_params(), Flavor::Cmi5, &course);
+    let (_plan, _warnings, now) = handshake(&mut bridge, &mut lrs, &course);
+    lrs.requests.clear();
+    lrs.pending.clear();
+    lrs.handlers.clear();
+
+    // Base64url expands 44_200 bytes to ~58_933 bytes: <= 60_000 alone, but
+    // exceeds 60_000 once combined with initialized/passed/completed/terminated.
+    let big_pad = "p".repeat(44_200);
+    let mut state = answered_state(
+        "s-quiz",
+        LearnerResponse::Choices(vec!["b".into()]),
+        1,
+        true,
+    );
+    state.variables.insert(
+        "pad".to_owned(),
+        coursecraft_course::Value::Text(big_pad.clone()),
+    );
+
+    let effects = vec![
+        Effect::Score {
+            raw: 10,
+            max: 10,
+            percent: 100,
+            status: CompletionStatus::Passed,
+        },
+        Effect::Completion {
+            status: CompletionStatus::Passed,
+        },
+        Effect::VariableChanged {
+            variable: "pad".to_owned(),
+            value: coursecraft_course::Value::Text(big_pad),
+        },
+        Effect::Exit,
+    ];
+
+    let warnings = bridge.after_input(&mut lrs, &course, &state, &effects, 60_000, now);
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w.contains("keepalive progress") && w.contains("critical")),
+        "expected progress skip warning: {warnings:?}"
+    );
+    assert!(
+        lrs.requests
+            .iter()
+            .filter(|r| r.keepalive)
+            .all(|r| r.method != LrsMethod::Put),
+        "progress PUT must be skipped to stay within shared keepalive budget"
+    );
+    let total_bytes: usize = lrs
+        .requests
+        .iter()
+        .filter(|r| r.keepalive)
+        .map(|r| r.body.as_ref().map_or(0, String::len))
+        .sum();
+    assert!(total_bytes <= crate::lrs::MAX_KEEPALIVE_BODY);
+    assert_eq!(
+        verbs(&lrs),
+        vec!["initialized", "passed", "completed", "terminated"]
+    );
 }
