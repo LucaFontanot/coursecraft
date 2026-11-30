@@ -36,6 +36,7 @@ coursecraft-xapi = { path = "crates/xapi" }
 coursecraft-spell = { path = "crates/spell" }
 coursecraft-strict-lms = { path = "crates/strict-lms" }
 coursecraft-icons = { path = "crates/icons" }
+coursecraft-codecs = { path = "crates/codecs" }
 
 # external
 serde = { version = "1", features = ["derive"] }
