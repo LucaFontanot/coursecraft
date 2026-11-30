@@ -71,12 +71,6 @@ impl std::fmt::Debug for JsCmiApi {
 }
 
 impl JsCmiApi {
-    /// Create a new SCORM 1.2 [`JsCmiApi`] wrapping an `API` object.
-    #[must_use]
-    pub fn new(api: js_sys::Object) -> Self {
-        Self::for_standard(api, Standard::Scorm12)
-    }
-
     /// Create a [`JsCmiApi`] using the call names of `standard`.
     #[must_use]
     pub fn for_standard(api: js_sys::Object, standard: Standard) -> Self {

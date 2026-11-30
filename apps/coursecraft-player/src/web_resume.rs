@@ -6,7 +6,7 @@
 
 #[cfg(target_arch = "wasm32")]
 use std::cell::RefCell;
-#[cfg(any(not(target_arch = "wasm32"), test))]
+#[cfg(test)]
 use std::collections::BTreeMap;
 #[cfg(target_arch = "wasm32")]
 use std::rc::Rc;
@@ -47,13 +47,13 @@ pub fn storage_key(course: &Course) -> String {
 }
 
 /// In-memory [`SuspendStorage`] implementation for tests.
-#[cfg(any(not(target_arch = "wasm32"), test))]
+#[cfg(test)]
 #[derive(Debug, Default, Clone)]
 pub struct MemoryStorage {
     entries: BTreeMap<String, String>,
 }
 
-#[cfg(any(not(target_arch = "wasm32"), test))]
+#[cfg(test)]
 impl MemoryStorage {
     /// Read an entry directly for assertions.
     #[must_use]
@@ -62,7 +62,7 @@ impl MemoryStorage {
     }
 }
 
-#[cfg(any(not(target_arch = "wasm32"), test))]
+#[cfg(test)]
 impl SuspendStorage for MemoryStorage {
     fn get(&self, key: &str) -> Option<String> {
         self.entries.get(key).cloned()

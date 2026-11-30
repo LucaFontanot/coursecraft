@@ -2,6 +2,7 @@
 
 use coursecraft_course::Course;
 use coursecraft_logic::{Effect, Input, Player};
+#[cfg(test)]
 use coursecraft_playback::MediaBackend;
 use coursecraft_render::{MediaDriver, MediaSource, PlayerFrame, SlideView, Ticker};
 
@@ -395,6 +396,7 @@ impl Playing {
     }
 
     /// Replace the media playback backend (useful for injecting [`NullBackend`] in tests).
+    #[cfg(test)]
     #[must_use]
     pub fn with_backend(mut self, backend: Box<dyn MediaBackend>) -> Self {
         self.media.set_backend(backend);
@@ -402,7 +404,7 @@ impl Playing {
     }
 
     /// Convenience helper that leaks the owned [`Course`] and creates [`Playing`].
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), test))]
     pub fn from_course(course: Course, log_effects: bool) -> Result<Self, String> {
         let course_ref: &'static Course = Box::leak(Box::new(course));
         Self::new(course_ref, log_effects, None)
@@ -417,12 +419,6 @@ impl Playing {
     ) -> Result<Self, String> {
         let course_ref: &'static Course = Box::leak(Box::new(course));
         Self::new(course_ref, log_effects, Some(course_path))
-    }
-
-    /// Convenience helper that leaks the owned [`Course`] and creates [`Playing`] for web.
-    #[cfg(target_arch = "wasm32")]
-    pub fn from_course(course: Course, ctx: egui::Context) -> Result<Self, String> {
-        Self::from_course_with_standard(course, ctx, coursecraft_lms::Standard::Scorm12, false)
     }
 
     /// Convenience helper for web that also selects the package standard.
@@ -459,7 +455,7 @@ impl Playing {
         #[cfg(target_arch = "wasm32")]
         let a11y = &self.a11y;
 
-        crate::session::sequence_input(
+        sequence_input(
             &mut self.player,
             input,
             &mut |player, effects| {
@@ -658,6 +654,7 @@ impl std::fmt::Debug for Connecting {
 #[derive(Debug)]
 pub enum State {
     /// Waiting for course assets to load.
+    #[cfg(target_arch = "wasm32")]
     Loading,
     /// Waiting for an xAPI / cmi5 handshake (wasm only).
     #[cfg(target_arch = "wasm32")]
@@ -1077,6 +1074,7 @@ impl eframe::App for PlayerApp {
         }
 
         match self.state {
+            #[cfg(target_arch = "wasm32")]
             State::Loading => {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
@@ -1328,6 +1326,53 @@ impl Playing {
     }
 }
 
+/// Maximum number of follow-up inputs processed per [`sequence_input`] turn.
+pub(crate) const MAX_FOLLOWUP_DISPATCHES: usize = 64;
+
+/// Drive `input` through `player`, forward its `effects` **before** processing
+/// any follow-up inputs, and then iteratively process those follow-ups up to
+/// [`MAX_FOLLOWUP_DISPATCHES`].
+///
+/// Both native and wasm `Playing::handle_input` use this function so
+/// effect-forwarding order is identical across targets.
+pub(crate) fn sequence_input<'a>(
+    player: &mut Player<'a>,
+    input: &Input,
+    forward_effects: &mut impl FnMut(&Player<'a>, &[Effect]),
+    handle_effects: &mut impl FnMut(&Player<'a>, &[Effect]) -> Vec<Input>,
+) {
+    let mut queue = std::collections::VecDeque::from([input.clone()]);
+    let mut followups_queued = 0usize;
+    let mut limit_reached = false;
+
+    while let Some(next) = queue.pop_front() {
+        let effects = player.handle(&next);
+        forward_effects(player, &effects);
+        let followups = handle_effects(player, &effects);
+        if limit_reached {
+            continue;
+        }
+        for followup in followups {
+            if followups_queued >= MAX_FOLLOWUP_DISPATCHES {
+                limit_reached = true;
+                break;
+            }
+            queue.push_back(followup);
+            followups_queued += 1;
+        }
+    }
+
+    if limit_reached {
+        let warning = [Effect::Warning {
+            message: format!(
+                "JavaScript trigger loop limit ({MAX_FOLLOWUP_DISPATCHES}) reached; remaining follow-up actions were skipped."
+            ),
+        }];
+        forward_effects(player, &warning);
+        let _ = handle_effects(player, &warning);
+    }
+}
+
 /// Returns `true` when DOM overlays (HTML `<video>` and `<iframe>` web objects)
 /// must be hidden so they do not cover the start gate, outline drawer, or ended
 /// card.
@@ -1337,4 +1382,157 @@ pub(crate) fn should_hide_dom_overlays(
     ended: bool,
 ) -> bool {
     frame.awaiting_start || ended || frame.drawer_open()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn m52_b13_js_trigger_setvar_loop_terminates_with_warning() {
+        let json = r#"{
+            "schema_version": 1,
+            "id": "js-setvar-loop",
+            "title": "JS SetVar Loop",
+            "variables": [
+                { "name": "v", "value": 0 }
+            ],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene 1",
+                "slides": [{
+                    "id": "a",
+                    "title": "Slide A",
+                    "triggers": [{
+                        "when": { "event": "variable_changes", "variable": "v" },
+                        "action": { "action": "run_javascript", "code": "loop" }
+                    }]
+                }]
+            }]
+        }"#;
+        let course = Course::from_json(json).expect("valid setvar-loop course");
+        let mut player = Player::new(&course).expect("player");
+        player.handle(&Input::Start);
+
+        let mut dispatches = 0usize;
+        let mut warnings = Vec::new();
+        let mut next_val = 2.0f64;
+
+        sequence_input(
+            &mut player,
+            &Input::SetVariable {
+                variable: "v".to_owned(),
+                value: coursecraft_course::Value::Number(1.0),
+            },
+            &mut |_player, effects| {
+                let mut is_warning_only = !effects.is_empty();
+                for effect in effects {
+                    if let Effect::Warning { message } = effect {
+                        warnings.push(message.clone());
+                    } else {
+                        is_warning_only = false;
+                    }
+                }
+                if !is_warning_only {
+                    dispatches += 1;
+                }
+            },
+            &mut |_player, effects| {
+                if effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::RunJavaScript { .. }))
+                {
+                    let val = next_val;
+                    next_val += 1.0;
+                    vec![Input::SetVariable {
+                        variable: "v".to_owned(),
+                        value: coursecraft_course::Value::Number(val),
+                    }]
+                } else {
+                    Vec::new()
+                }
+            },
+        );
+
+        assert_eq!(dispatches, MAX_FOLLOWUP_DISPATCHES + 1);
+        assert_eq!(
+            player.value("v"),
+            Some(coursecraft_course::Value::Number(65.0))
+        );
+        assert_eq!(warnings.len(), 1, "expected 1 warning, got {warnings:?}");
+        assert!(warnings[0].contains("loop limit"));
+    }
+
+    #[test]
+    fn m52_b13_single_js_call_excessive_inputs_are_capped() {
+        let json = r#"{
+            "schema_version": 1,
+            "id": "js-excessive-inputs",
+            "title": "JS Excessive Inputs",
+            "variables": [
+                { "name": "v", "value": 0 }
+            ],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene 1",
+                "slides": [{
+                    "id": "a",
+                    "title": "Slide A",
+                    "triggers": [{
+                        "when": { "event": "timeline_starts" },
+                        "action": { "action": "run_javascript", "code": "burst" }
+                    }]
+                }]
+            }]
+        }"#;
+        let course = Course::from_json(json).expect("valid burst course");
+        let mut player = Player::new(&course).expect("player");
+
+        let mut dispatches = 0usize;
+        let mut warnings = Vec::new();
+        let mut triggered_burst = false;
+
+        sequence_input(
+            &mut player,
+            &Input::Start,
+            &mut |_player, effects| {
+                let mut is_warning_only = !effects.is_empty();
+                for effect in effects {
+                    if let Effect::Warning { message } = effect {
+                        warnings.push(message.clone());
+                    } else {
+                        is_warning_only = false;
+                    }
+                }
+                if !is_warning_only {
+                    dispatches += 1;
+                }
+            },
+            &mut |_player, effects| {
+                if !triggered_burst
+                    && effects
+                        .iter()
+                        .any(|e| matches!(e, Effect::RunJavaScript { .. }))
+                {
+                    triggered_burst = true;
+                    (1..=2000)
+                        .map(|i| Input::SetVariable {
+                            variable: "v".to_owned(),
+                            value: coursecraft_course::Value::Number(f64::from(i)),
+                        })
+                        .collect()
+                } else {
+                    Vec::new()
+                }
+            },
+        );
+
+        assert_eq!(dispatches, MAX_FOLLOWUP_DISPATCHES + 1);
+        assert_eq!(
+            player.value("v"),
+            Some(coursecraft_course::Value::Number(64.0))
+        );
+        assert_eq!(warnings.len(), 1, "expected 1 warning, got {warnings:?}");
+        assert!(warnings[0].contains("loop limit"));
+    }
 }
