@@ -571,6 +571,7 @@ pub fn show_captions_window(
 
 fn start_captions(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
     let course_epoch = editor.course_epoch;
+    let config = editor.ui.ai.config.clone();
     let state = &mut editor.ui.captions;
     state.phase = AudioPhase::Idle;
     state.error = None;
@@ -579,7 +580,6 @@ fn start_captions(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
         state.error = Some("The file is missing.".to_string());
         return;
     };
-    let config = editor.ui.ai.config.clone();
     let model = config.speech_to_text_model.trim().to_string();
     if let Err(message) = check_audio_config(&config, &model) {
         state.error = Some(message.to_string());

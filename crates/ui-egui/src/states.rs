@@ -1453,9 +1453,8 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
             ui.separator();
             ui.vertical(|ui| {
                 ui.set_max_width(override_w);
-                let buf = editor
-                    .ui
-                    .states
+                let states_ui = &mut editor.ui.course.states;
+                let buf = states_ui
                     .edit_buffers
                     .entry(state.name.clone())
                     .or_default();
@@ -1471,9 +1470,9 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                     let (r_color, is_valid_hex) =
                         show_state_color_field(ui, "Fill", &mut buf.fill_hex, &id_salt);
                     buf.fill_rect = Some(r_color.rect);
-                    if editor.ui.states.focus_override_bar {
+                    if states_ui.focus_override_bar {
                         r_color.request_focus();
-                        editor.ui.states.focus_override_bar = false;
+                        states_ui.focus_override_bar = false;
                     }
                     if is_committed(&r_color, ui) && is_valid_hex {
                         let new_fill = if buf.fill_hex.trim().is_empty() {
@@ -1515,9 +1514,9 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                                 .desired_width(text_w),
                         );
                         buf.text_rect = Some(r_text.rect);
-                        if editor.ui.states.focus_override_bar {
+                        if states_ui.focus_override_bar {
                             r_text.request_focus();
-                            editor.ui.states.focus_override_bar = false;
+                            states_ui.focus_override_bar = false;
                         }
                         let enter =
                             r_text.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));

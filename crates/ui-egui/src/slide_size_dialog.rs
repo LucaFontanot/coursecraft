@@ -788,12 +788,12 @@ pub fn show_slide_size_dialog(
             });
 
             if save_default {
-                let state = &editor.ui.slide_size_dialog;
-                editor.ui.prefs.default_slide = (state.w, state.h);
+                let (w, h) = (editor.ui.slide_size_dialog.w, editor.ui.slide_size_dialog.h);
+                editor.ui.prefs.default_slide = (w, h);
                 requests.push(EditorRequest::SetPreferences {
                     autosave_minutes,
                     versions_to_keep,
-                    default_slide: (state.w, state.h),
+                    default_slide: (w, h),
                     spell_check_as_you_type,
                     spell_words,
                     performance_mode: editor.ui.prefs.performance_mode,

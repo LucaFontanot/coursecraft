@@ -3744,6 +3744,65 @@ fn m54_i01_replace_course_clears_versions_video_durations_and_font_facts() {
 }
 
 #[test]
+fn m55a_c_replace_course_resets_course_ui_state_and_keeps_session_prefs() {
+    let course1 = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course1);
+
+    // Dirty CourseUiState fields.
+    harness.editor.ui.versions.open = true;
+    harness
+        .editor
+        .ui
+        .font_facts
+        .insert("custom.ttf".into(), (true, Some("MIT".into())));
+    harness.editor.ui.last_error = Some(("boom".into(), 12.0));
+    harness.editor.ui.alt.open = true;
+    harness.editor.ui.translate.open = true;
+    harness.editor.ui.show_media_library = true;
+    harness.editor.ui.story_view = true;
+    harness.editor.ui.last_selected_object = Some("obj1".into());
+    harness.editor.ui.document.open = true;
+    harness.editor.ui.document.state = crate::DocumentRequestState::Running;
+
+    // Dirty session-persistent fields.
+    let saved_hover = !harness.editor.ui.prefs.preview_choices_on_hover;
+    harness.editor.ui.prefs.preview_choices_on_hover = saved_hover;
+    harness.editor.ui.ai.config.base_url = "https://ai.example.test".into();
+    harness.editor.ui.snap_to_guides = false;
+    harness.editor.ui.spell_words.push("coursecraft".into());
+
+    let course2 = Session::blank("Blank Course").course;
+    harness.editor.replace_course(course2);
+
+    assert!(!harness.editor.ui.versions.open);
+    assert!(harness.editor.ui.font_facts.is_empty());
+    assert!(harness.editor.ui.last_error.is_none());
+    assert!(!harness.editor.ui.alt.open);
+    assert!(!harness.editor.ui.translate.open);
+    assert!(!harness.editor.ui.show_media_library);
+    assert!(!harness.editor.ui.story_view);
+    assert!(harness.editor.ui.last_selected_object.is_none());
+
+    // Running document request survives replace_course.
+    assert!(harness.editor.ui.document.is_running());
+
+    // Session preferences survive replace_course.
+    assert_eq!(
+        harness.editor.ui.prefs.preview_choices_on_hover,
+        saved_hover
+    );
+    assert_eq!(
+        harness.editor.ui.ai.config.base_url,
+        "https://ai.example.test"
+    );
+    assert!(!harness.editor.ui.snap_to_guides);
+    assert_eq!(
+        harness.editor.ui.spell_words,
+        vec!["coursecraft".to_string()]
+    );
+}
+
+#[test]
 fn m54_i01_replace_course_invalidates_spell_cache_video_probe_publish_and_audit() {
     let course1 = Course::from_json(COURSE_JSON).expect("valid course");
     let mut harness = TestHarness::new(course1);
