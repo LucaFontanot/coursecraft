@@ -122,6 +122,22 @@ fn valid_relative_path(p: &str) -> bool {
         && p.split('/').all(|seg| !seg.is_empty() && seg != "..")
 }
 
+/// Percent-encode a relative path for use in a SCORM manifest `href` attribute.
+///
+/// Keeps RFC 3986 unreserved bytes (`A-Za-z0-9-._~`) and `/` separators intact,
+/// and encodes every other UTF-8 byte as uppercase `%XX`.
+fn encode_manifest_href(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    for &b in path.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'/') {
+            out.push(char::from(b));
+        } else {
+            let _ = write!(out, "%{b:02X}");
+        }
+    }
+    out
+}
+
 /// Escape text for XML element content and attribute values.
 #[must_use]
 pub fn xml_escape(s: &str) -> String {
@@ -183,7 +199,7 @@ pub fn manifest_scorm12(spec: &ManifestSpec) -> Result<String, ScormError> {
 
     let id = xml_escape(&spec.identifier);
     let title = xml_escape(&spec.title);
-    let launch = xml_escape(&spec.launch);
+    let launch = xml_escape(&encode_manifest_href(&spec.launch));
 
     let files = sorted_files(spec);
 
@@ -212,7 +228,11 @@ pub fn manifest_scorm12(spec: &ManifestSpec) -> Result<String, ScormError> {
         "    <resource identifier=\"{id}_res\" type=\"webcontent\" adlcp:scormtype=\"sco\" href=\"{launch}\">"
     );
     for f in files {
-        let _ = writeln!(x, "      <file href=\"{}\"/>", xml_escape(f));
+        let _ = writeln!(
+            x,
+            "      <file href=\"{}\"/>",
+            xml_escape(&encode_manifest_href(f))
+        );
     }
     x.push_str("    </resource>\n  </resources>\n</manifest>\n");
     Ok(x)
@@ -231,7 +251,7 @@ pub fn manifest_scorm2004(spec: &ManifestSpec) -> Result<String, ScormError> {
 
     let id = xml_escape(&spec.identifier);
     let title = xml_escape(&spec.title);
-    let launch = xml_escape(&spec.launch);
+    let launch = xml_escape(&encode_manifest_href(&spec.launch));
     let files = sorted_files(spec);
 
     // `write!` into a String cannot fail; the results are ignored deliberately.
@@ -256,7 +276,11 @@ pub fn manifest_scorm2004(spec: &ManifestSpec) -> Result<String, ScormError> {
         "    <resource identifier=\"{id}_res\" type=\"webcontent\" adlcp:scormType=\"sco\" href=\"{launch}\">"
     );
     for f in files {
-        let _ = writeln!(x, "      <file href=\"{}\"/>", xml_escape(f));
+        let _ = writeln!(
+            x,
+            "      <file href=\"{}\"/>",
+            xml_escape(&encode_manifest_href(f))
+        );
     }
     x.push_str("    </resource>\n  </resources>\n</manifest>\n");
     Ok(x)
@@ -395,5 +419,116 @@ mod tests {
         let mut s = spec();
         s.title = "   ".into();
         assert_eq!(manifest_scorm2004(&s), Err(ScormError::EmptyTitle));
+    }
+
+    #[test]
+    fn m55b_b07_unreserved_ascii_manifest_is_byte_identical() {
+        let s = ManifestSpec {
+            identifier: "coursecraft.ascii_test-1.0".into(),
+            title: "Plain Title".into(),
+            launch: "launch-01/index_v2.html".into(),
+            files: vec![
+                "assets/logo~1.svg".into(),
+                "course.json".into(),
+                "player.wasm".into(),
+            ],
+            mastery_score: Some(80),
+        };
+
+        let expected_12 = concat!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+            "<manifest identifier=\"coursecraft.ascii_test-1.0\" version=\"1.0\"\n",
+            "  xmlns=\"http://www.imsproject.org/xsd/imscp_rootv1p1p2\"\n",
+            "  xmlns:adlcp=\"http://www.adlnet.org/xsd/adlcp_rootv1p2\"\n",
+            "  xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n",
+            "  xsi:schemaLocation=\"http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd http://www.imsglobal.org/xsd/imsmd_rootv1p2p1 imsmd_rootv1p2p1.xsd http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd\">\n",
+            "  <metadata>\n",
+            "    <schema>ADL SCORM</schema>\n",
+            "    <schemaversion>1.2</schemaversion>\n",
+            "  </metadata>\n",
+            "  <organizations default=\"coursecraft.ascii_test-1.0_org\">\n",
+            "    <organization identifier=\"coursecraft.ascii_test-1.0_org\">\n",
+            "      <title>Plain Title</title>\n",
+            "      <item identifier=\"coursecraft.ascii_test-1.0_item\" identifierref=\"coursecraft.ascii_test-1.0_res\" isvisible=\"true\">\n",
+            "        <title>Plain Title</title>\n",
+            "        <adlcp:masteryscore>80</adlcp:masteryscore>\n",
+            "      </item>\n",
+            "    </organization>\n",
+            "  </organizations>\n",
+            "  <resources>\n",
+            "    <resource identifier=\"coursecraft.ascii_test-1.0_res\" type=\"webcontent\" adlcp:scormtype=\"sco\" href=\"launch-01/index_v2.html\">\n",
+            "      <file href=\"assets/logo~1.svg\"/>\n",
+            "      <file href=\"course.json\"/>\n",
+            "      <file href=\"launch-01/index_v2.html\"/>\n",
+            "      <file href=\"player.wasm\"/>\n",
+            "    </resource>\n",
+            "  </resources>\n",
+            "</manifest>\n",
+        );
+        let xml_12 = manifest_scorm12(&s).unwrap();
+        assert_eq!(xml_12, expected_12);
+        assert!(!xml_12.contains('%'));
+
+        let expected_2004 = concat!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+            "<manifest identifier=\"coursecraft.ascii_test-1.0\" version=\"1.0\"\n",
+            "  xmlns=\"http://www.imsglobal.org/xsd/imscp_v1p1\"\n",
+            "  xmlns:adlcp=\"http://www.adlnet.org/xsd/adlcp_v1p3\"\n",
+            "  xmlns:adlseq=\"http://www.adlnet.org/xsd/adlseq_v1p3\"\n",
+            "  xmlns:adlnav=\"http://www.adlnet.org/xsd/adlnav_v1p3\"\n",
+            "  xmlns:imsss=\"http://www.imsglobal.org/xsd/imsss\"\n",
+            "  xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n",
+            "  xsi:schemaLocation=\"http://www.imsglobal.org/xsd/imscp_v1p1 imscp_v1p1.xsd http://www.adlnet.org/xsd/adlcp_v1p3 adlcp_v1p3.xsd\">\n",
+            "  <metadata>\n",
+            "    <schema>ADL SCORM</schema>\n",
+            "    <schemaversion>2004 4th Edition</schemaversion>\n",
+            "  </metadata>\n",
+            "  <organizations default=\"coursecraft.ascii_test-1.0_org\">\n",
+            "    <organization identifier=\"coursecraft.ascii_test-1.0_org\">\n",
+            "      <title>Plain Title</title>\n",
+            "      <item identifier=\"coursecraft.ascii_test-1.0_item\" identifierref=\"coursecraft.ascii_test-1.0_res\" isvisible=\"true\">\n",
+            "        <title>Plain Title</title>\n",
+            "      </item>\n",
+            "    </organization>\n",
+            "  </organizations>\n",
+            "  <resources>\n",
+            "    <resource identifier=\"coursecraft.ascii_test-1.0_res\" type=\"webcontent\" adlcp:scormType=\"sco\" href=\"launch-01/index_v2.html\">\n",
+            "      <file href=\"assets/logo~1.svg\"/>\n",
+            "      <file href=\"course.json\"/>\n",
+            "      <file href=\"launch-01/index_v2.html\"/>\n",
+            "      <file href=\"player.wasm\"/>\n",
+            "    </resource>\n",
+            "  </resources>\n",
+            "</manifest>\n",
+        );
+        let xml_2004 = manifest_scorm2004(&s).unwrap();
+        assert_eq!(xml_2004, expected_2004);
+        assert!(!xml_2004.contains('%'));
+    }
+
+    #[test]
+    fn m55b_b07_encodes_special_percent_and_utf8_hrefs() {
+        let s = ManifestSpec {
+            identifier: "coursecraft.encoded".into(),
+            title: "Encoded".into(),
+            launch: "start page #1.html".into(),
+            files: vec![
+                "media/my video #2 (final).mp4".into(),
+                "media/100%done.png".into(),
+                "media/café.png".into(),
+            ],
+            mastery_score: None,
+        };
+
+        for xml in [
+            manifest_scorm12(&s).unwrap(),
+            manifest_scorm2004(&s).unwrap(),
+        ] {
+            assert!(xml.contains("href=\"start%20page%20%231.html\""));
+            assert!(xml.contains("<file href=\"start%20page%20%231.html\"/>"));
+            assert!(xml.contains("<file href=\"media/my%20video%20%232%20%28final%29.mp4\"/>"));
+            assert!(xml.contains("<file href=\"media/100%25done.png\"/>"));
+            assert!(xml.contains("<file href=\"media/caf%C3%A9.png\"/>"));
+        }
     }
 }
