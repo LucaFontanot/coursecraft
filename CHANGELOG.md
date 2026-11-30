@@ -2,6 +2,41 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## 0.8.0
+
+Over 70 bug fixes and improvements from a full code review, plus a big contribution from Luca: icons, table styles, font weights, new animations, a sidebar player layout, and video that works on every platform, Linux included.
+
+**New from Luca** (thanks to Luca for this whole set)
+- Insert › Icons: a searchable library of Material Design icons you can recolour and resize.
+- Tables: built-in table styles, shading, borders, banded rows, cell size, alignment and margins.
+- Font weights from Thin to Black, not just regular and bold.
+- Built-in text styles: Normal Text and Heading 1 to 4.
+- Line spacing: Exactly and At least, with a height in pixels.
+- New animations: Float & peek in, and a Spin turn option.
+- Course Settings is a tabbed dialog, with a sidebar player layout (the menu stays open beside the slide), light and dark player looks, a course image, and a picture quality setting for publishing.
+- Quizzes: shuffle answer choices, practice questions that don't count toward the score, feedback by choice, and slides hidden from the menu.
+- A Variables panel with 41 built-in values (slide number, quiz score, time spent and more) that triggers can react to.
+- A layer button can resume the slide's timeline and its video.
+- LMS reports show readable answers (the answer text instead of "c1"), how long each answer took, and when it was given.
+- Video now plays and exports on every platform, including Linux, without relying on the system's video tools.
+- Shadows and glows fade properly with their object's transparency, and long text in an SVG can no longer slow it down.
+- Luca also built an importer for Storyline (.story) projects. It's included but switched off for now, until a legal check is done; it will be turned on in a later version.
+
+**Fixes from the code review**
+- Saving: folder projects with non-English file names save correctly, and failed saves never damage the open project.
+- Undo: removing background audio undoes cleanly, with its triggers back.
+- Player: emphasis animations stop cleanly at the end of a slide, retrying a quiz clears old feedback, the Outline menu works even when Previous/Next are hidden, and the player menu animates smoothly when the slide is paused.
+- Quizzes and LMS: answer IDs that are too long or clash are made safe for strict LMSs, SCORM text limits count emoji correctly, and a partial preview no longer submits the whole quiz.
+- Security: tighter checks on AI provider addresses, LTI launches, SVG pictures and imported files, and API keys never appear in error messages.
+- Windows: the portable zip always finds its own settings folder.
+- Editor: text and panel edits are never lost when you click away, typing in one slide's text box no longer shows up in another, and switching projects clears the old project's leftovers.
+- Publishing: zip files are written safely all at once, and old files are cleared from an output folder before publishing again.
+- Memory: long video-heavy courses use far less memory.
+- Many smaller fixes to spell check, accessibility checks, translation files (XLIFF), PowerPoint import, Course Autopilot, Logic Guard, the command line and the MCP server.
+
+**Downloads**
+- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
+
 ## 0.7.0
 
 Find out why a trigger didn't run, catch broken course logic before learners do, and test how a course talks to an LMS without uploading it anywhere. Also Command Search, live previews when you point at a theme or layout, and a true portable mode for the Windows zip.
