@@ -119,7 +119,7 @@ fn object_in_timing_window(obj: &coursecraft_course::Object, t: u32, duration_ms
     obj.timing.start_ms <= t && obj.timing.end_ms.is_none_or(|end| t < end) && !exited
 }
 
-fn group_finished_exit(
+pub(crate) fn group_finished_exit(
     slide: &Slide,
     group: &coursecraft_course::Group,
     layer: Option<&str>,

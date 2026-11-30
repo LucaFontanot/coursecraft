@@ -15298,3 +15298,262 @@ fn drawn_questions_take_the_draw_slides_player_overrides_then_their_own() {
     seen.sort();
     assert_eq!(seen, ["bs1", "bs2"]);
 }
+
+#[test]
+fn m55b_b39_1_sample_object_and_master_object_return_none_after_group_exit() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-1-sample",
+            "title": "B39.1 Sample",
+            "slide_size": { "w": 1280, "h": 720 },
+            "masters": [{
+                "id": "mast1",
+                "title": "Master",
+                "duration_ms": 2000,
+                "objects": [
+                    {
+                        "id": "m-txt",
+                        "group": "m-grp",
+                        "kind": { "type": "text", "text": "Hello", "style": {} },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 },
+                        "timing": { "start_ms": 0 }
+                    }
+                ],
+                "groups": [
+                    {
+                        "id": "m-grp",
+                        "exit": { "effect": { "type": "fade" }, "duration_ms": 500 }
+                    }
+                ]
+            }],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 2000,
+                    "master": "mast1",
+                    "objects": [
+                        {
+                            "id": "s-box",
+                            "group": "s-grp",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 },
+                            "timing": { "start_ms": 0 }
+                        }
+                    ],
+                    "groups": [
+                        {
+                            "id": "s-grp",
+                            "exit": { "effect": { "type": "fade" }, "duration_ms": 500 }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    assert!(p.sample_object("s-box").is_some());
+    assert!(p.object_current_bounds("s-box").is_some());
+    assert!(p.sample_master_object("m-txt").is_some());
+    assert!(p.sample_master_object_parts("m-txt", 2).is_some());
+
+    p.handle(&Input::Tick { ms: 2000 });
+    assert!(p.sample_object("s-box").is_none());
+    assert!(p.object_current_bounds("s-box").is_none());
+    assert!(p.sample_master_object("m-txt").is_none());
+    assert!(p.sample_master_object_parts("m-txt", 2).is_none());
+}
+
+#[test]
+fn m55b_b39_1_drop_onto_exited_group_member_target_misses() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-1-drop",
+            "title": "B39.1 Drop",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [{ "name": "hit", "value": 0 }],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 2000,
+                    "objects": [
+                        {
+                            "id": "card",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                            "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 },
+                            "drag": { "targets": ["bin"], "snap": true, "return_on_miss": true }
+                        },
+                        {
+                            "id": "bin",
+                            "group": "bin-grp",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                            "frame": { "x": 200.0, "y": 0.0, "w": 80.0, "h": 80.0 },
+                            "timing": { "start_ms": 0 }
+                        }
+                    ],
+                    "groups": [
+                        {
+                            "id": "bin-grp",
+                            "exit": { "effect": { "type": "fade" }, "duration_ms": 500 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "set_variable", "variable": "hit", "value": 1 },
+                            "when": { "event": "dropped_on", "object": "card", "target": "bin" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 2000 });
+
+    let fx = p.handle(&Input::ObjectDropped {
+        object: "card".into(),
+        x: 210.0,
+        y: 10.0,
+    });
+    assert!(p.dropped_target("card").is_none());
+    assert!(!fx.iter().any(|e| matches!(e, Effect::ObjectDropped { .. })));
+    assert_eq!(p.variable("hit"), Some(&Value::Number(0.0)));
+}
+
+#[test]
+fn m55b_b39_1_hotspot_in_exited_group_warns_and_places_no_marker() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-1-hotspot",
+            "title": "B39.1 Hotspot",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 2000,
+                    "objects": [
+                        {
+                            "id": "hs-img",
+                            "group": "hs-grp",
+                            "kind": { "type": "image", "src": "hs.png" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 200.0, "h": 200.0 },
+                            "timing": { "start_ms": 0 }
+                        }
+                    ],
+                    "groups": [
+                        {
+                            "id": "hs-grp",
+                            "exit": { "effect": { "type": "fade" }, "duration_ms": 500 }
+                        }
+                    ],
+                    "question": {
+                        "kind": "hotspot",
+                        "prompt": "Click",
+                        "choices": [],
+                        "hotspot_image": "hs-img",
+                        "regions": [
+                            { "id": "r1", "shape": "rect", "x": 100.0, "y": 100.0, "w": 100.0, "h": 100.0, "correct": true }
+                        ]
+                    }
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 2000 });
+
+    let fx = p.handle(&Input::HotspotClicked { x: 150.0, y: 150.0 });
+    assert!(
+        warned(&fx),
+        "expected warning when hotspot image group has exited"
+    );
+    assert!(p.state().hotspot_markers.is_empty());
+}
+
+#[test]
+fn m55b_b39_1_objects_stop_intersecting_fires_when_group_exit_completes() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "b39-1-intersect",
+            "title": "B39.1 Intersect",
+            "slide_size": { "w": 1280, "h": 720 },
+            "variables": [
+                { "name": "entered", "value": 0 },
+                { "name": "exited", "value": 0 }
+            ],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "duration_ms": 2000,
+                    "objects": [
+                        {
+                            "id": "a",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 80.0, "h": 80.0 }
+                        },
+                        {
+                            "id": "b",
+                            "group": "b-grp",
+                            "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                            "frame": { "x": 120.0, "y": 120.0, "w": 80.0, "h": 80.0 },
+                            "timing": { "start_ms": 0 }
+                        }
+                    ],
+                    "groups": [
+                        {
+                            "id": "b-grp",
+                            "exit": { "effect": { "type": "fade" }, "duration_ms": 500 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "action": { "action": "set_variable", "variable": "entered", "value": 1 },
+                            "when": { "event": "objects_intersect", "a": "a", "b": "b" }
+                        },
+                        {
+                            "action": { "action": "set_variable", "variable": "exited", "value": 1 },
+                            "when": { "event": "objects_stop_intersecting", "a": "a", "b": "b" }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    assert_eq!(p.variable("entered"), Some(&Value::Number(1.0)));
+    assert_eq!(p.variable("exited"), Some(&Value::Number(0.0)));
+
+    p.handle(&Input::Tick { ms: 2000 });
+    assert_eq!(p.variable("exited"), Some(&Value::Number(1.0)));
+}
