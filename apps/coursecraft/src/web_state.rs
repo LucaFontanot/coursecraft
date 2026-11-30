@@ -1,6 +1,26 @@
 //! Pure, cross-platform unsaved-changes state machine for the web editor.
 
-use coursecraft_ui_egui::{ExampleId, TemplateId};
+use coursecraft_ui_egui::{Editor, ExampleId, TemplateId};
+
+/// Result of an asynchronous browser file picker or drop operation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WebImportMsg {
+    /// A file was picked or dropped with `(name, bytes)`.
+    File(String, Vec<u8>),
+    /// The file picker was cancelled by the user.
+    Cancelled,
+}
+
+/// Whether the browser `beforeunload` guard should warn about unsaved changes.
+#[must_use]
+pub fn should_warn_before_unload(dirty: bool, showing_welcome_without_course: bool) -> bool {
+    dirty && !showing_welcome_without_course
+}
+
+/// Clear any pending image/media replacement pick when a browser file picker is cancelled.
+pub fn clear_pending_pick_on_cancel(editor: &mut Editor) {
+    editor.pending_image_pick = None;
+}
 
 /// Course-replacing actions in the web editor that require confirmation when dirty.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,5 +149,59 @@ impl WebUnsavedState {
     pub fn cancel(&mut self) {
         self.pending = None;
         self.pending_drop = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use coursecraft_course::Course;
+    use coursecraft_ui_egui::PendingImagePick;
+
+    const HELLO_JSON: &str = include_str!("../../../examples/hello-course/course.json");
+
+    #[test]
+    fn m54_i02_beforeunload_guard_tracks_dirty_state() {
+        assert!(!should_warn_before_unload(false, false));
+        assert!(!should_warn_before_unload(false, true));
+        assert!(!should_warn_before_unload(true, true));
+        assert!(should_warn_before_unload(true, false));
+
+        let course = Course::from_json(HELLO_JSON).expect("hello course parses");
+        let mut editor = Editor::new(course);
+        let mut unsaved = WebUnsavedState::new(editor.session.revision);
+
+        let dirty = unsaved.is_dirty(editor.session.revision);
+        let welcome_no_course = editor.ui.show_welcome && !editor.ui.has_loaded_course;
+        assert!(!should_warn_before_unload(dirty, welcome_no_course));
+
+        editor.session.revision += 1;
+        let dirty = unsaved.is_dirty(editor.session.revision);
+        assert!(should_warn_before_unload(dirty, false));
+
+        editor.ui.show_welcome = true;
+        editor.ui.has_loaded_course = false;
+        let welcome_no_course = editor.ui.show_welcome && !editor.ui.has_loaded_course;
+        assert!(!should_warn_before_unload(dirty, welcome_no_course));
+
+        unsaved.mark_saved(editor.session.revision);
+        assert!(!should_warn_before_unload(
+            unsaved.is_dirty(editor.session.revision),
+            false
+        ));
+    }
+
+    #[test]
+    fn m54_i02_cancelled_pick_message_clears_pending_image_pick() {
+        let course = Course::from_json(HELLO_JSON).expect("hello course parses");
+        let mut editor = Editor::new(course);
+        editor.pending_image_pick = Some(PendingImagePick::ReplaceObject("obj-1".to_owned()));
+        assert!(editor.pending_image_pick.is_some());
+
+        let msg = WebImportMsg::Cancelled;
+        if matches!(msg, WebImportMsg::Cancelled) {
+            clear_pending_pick_on_cancel(&mut editor);
+        }
+        assert!(editor.pending_image_pick.is_none());
     }
 }

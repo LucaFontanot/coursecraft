@@ -193,8 +193,12 @@ pub fn show(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>)
     }
 }
 
-fn desktop_file_ops(editor: &Editor) -> bool {
-    editor.file_ops_available && !cfg!(target_arch = "wasm32")
+pub(crate) fn desktop_only_enabled(file_ops_available: bool, is_wasm: bool) -> bool {
+    file_ops_available && !is_wasm
+}
+
+pub(crate) fn desktop_file_ops(editor: &Editor) -> bool {
+    desktop_only_enabled(editor.file_ops_available, cfg!(target_arch = "wasm32"))
 }
 
 /// Text on the accent column and the File tab.
@@ -424,8 +428,8 @@ fn column_entries(editor: &mut Editor, ui: &mut Ui, ink: egui::Color32, pick: &m
         ui,
         Icon::XCircle,
         "Quit",
-        true,
-        "",
+        desktop,
+        disabled,
         Pick::Request(EditorRequest::Quit),
     );
 }
@@ -534,8 +538,8 @@ fn section_detail(
                 ui,
                 "Questions from CSV…",
                 "Question slides from a spreadsheet.",
-                true,
-                "",
+                desktop,
+                disabled,
             ) {
                 *pick = Some(Pick::Request(EditorRequest::ImportQuestionsCsv));
             }
@@ -559,15 +563,27 @@ fn section_detail(
             }
         }
         FileSection::Export => {
-            if choice(ui, "Video (MP4)…", "The course as a video.", true, "") {
+            let export_ok = desktop && !no_course(editor);
+            let export_why = if no_course(editor) {
+                tl!(NEEDS_COURSE)
+            } else {
+                disabled
+            };
+            if choice(
+                ui,
+                "Video (MP4)…",
+                "The course as a video.",
+                export_ok,
+                export_why,
+            ) {
                 *pick = Some(Pick::Run(Editor::open_export_dialog));
             }
             if choice(
                 ui,
                 "PDF for review…",
                 "Every slide with its notes.",
-                true,
-                "",
+                export_ok,
+                export_why,
             ) {
                 *pick = Some(Pick::Run(|e| e.open_export_review(ReviewFormat::Pdf)));
             }
@@ -575,8 +591,8 @@ fn section_detail(
                 ui,
                 "Word for review…",
                 "Every slide with its notes.",
-                true,
-                "",
+                export_ok,
+                export_why,
             ) {
                 *pick = Some(Pick::Run(|e| e.open_export_review(ReviewFormat::Word)));
             }

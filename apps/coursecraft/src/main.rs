@@ -251,9 +251,9 @@ struct EditorApp {
     #[cfg(not(target_arch = "wasm32"))]
     repaint_ctx: std::sync::Arc<std::sync::Mutex<Option<egui::Context>>>,
     #[cfg(target_arch = "wasm32")]
-    import_tx: std::sync::mpsc::Sender<(String, Vec<u8>)>,
+    import_tx: std::sync::mpsc::Sender<web_state::WebImportMsg>,
     #[cfg(target_arch = "wasm32")]
-    import_rx: std::sync::mpsc::Receiver<(String, Vec<u8>)>,
+    import_rx: std::sync::mpsc::Receiver<web_state::WebImportMsg>,
     /// Chosen background audio bytes in the browser.
     #[cfg(target_arch = "wasm32")]
     background_audio_tx: std::sync::mpsc::Sender<(String, Vec<u8>)>,
@@ -277,6 +277,9 @@ struct EditorApp {
     /// Unsaved-changes guard and pending action for the web editor.
     #[cfg(target_arch = "wasm32")]
     web_unsaved: web_state::WebUnsavedState,
+    /// Whether the web editor currently has unsaved changes (read by the `beforeunload` listener).
+    #[cfg(target_arch = "wasm32")]
+    web_dirty: std::sync::Arc<std::sync::atomic::AtomicBool>,
     /// Active frame-chunked web publish job.
     #[cfg(target_arch = "wasm32")]
     web_publish: Option<WebPublishJob>,
@@ -3255,6 +3258,12 @@ impl EditorApp {
         let web_modal_esc = {
             self.step_web_publish(ui.ctx());
             let is_dirty = self.web_unsaved.is_dirty(self.editor.session.revision);
+            let showing_welcome_without_course =
+                self.editor.ui.show_welcome && !self.editor.ui.has_loaded_course;
+            self.web_dirty.store(
+                web_state::should_warn_before_unload(is_dirty, showing_welcome_without_course),
+                std::sync::atomic::Ordering::Relaxed,
+            );
             let name = self.web_unsaved.file_name_display().to_owned();
             self.editor.set_title_info(name, is_dirty);
             self.web_unsaved.pending.is_some()
@@ -3501,7 +3510,14 @@ impl EditorApp {
                 self.editor.import_background_audio(&name, &bytes);
             }
 
-            while let Ok((name, bytes)) = self.import_rx.try_recv() {
+            while let Ok(msg) = self.import_rx.try_recv() {
+                let (name, bytes) = match msg {
+                    web_state::WebImportMsg::Cancelled => {
+                        web_state::clear_pending_pick_on_cancel(&mut self.editor);
+                        continue;
+                    }
+                    web_state::WebImportMsg::File(name, bytes) => (name, bytes),
+                };
                 let lower = name.to_ascii_lowercase();
                 if lower.ends_with(".ccraft") {
                     if let Some((name, bytes)) = self.web_unsaved.request_dropped_or_run(
@@ -3554,7 +3570,7 @@ impl EditorApp {
                         .unwrap_or("media")
                         .to_string();
                     if let Ok(bytes) = file.bytes_async().await {
-                        let _ = tx.send((name, bytes));
+                        let _ = tx.send(web_state::WebImportMsg::File(name, bytes));
                         ctx.request_repaint();
                     }
                 });
@@ -3590,9 +3606,11 @@ impl EditorApp {
                             if let Some(file) = file {
                                 let name = file.file_name();
                                 let bytes = file.read().await;
-                                let _ = tx.send((name, bytes));
-                                ctx.request_repaint();
+                                let _ = tx.send(web_state::WebImportMsg::File(name, bytes));
+                            } else {
+                                let _ = tx.send(web_state::WebImportMsg::Cancelled);
                             }
+                            ctx.request_repaint();
                         });
                     }
                     EditorRequest::PickFonts => {
@@ -3607,7 +3625,7 @@ impl EditorApp {
                                 for file in files {
                                     let name = file.file_name();
                                     let bytes = file.read().await;
-                                    let _ = tx.send((name, bytes));
+                                    let _ = tx.send(web_state::WebImportMsg::File(name, bytes));
                                 }
                                 ctx.request_repaint();
                             }
@@ -3627,9 +3645,11 @@ impl EditorApp {
                             if let Some(file) = file {
                                 let name = file.file_name();
                                 let bytes = file.read().await;
-                                let _ = tx.send((name, bytes));
-                                ctx.request_repaint();
+                                let _ = tx.send(web_state::WebImportMsg::File(name, bytes));
+                            } else {
+                                let _ = tx.send(web_state::WebImportMsg::Cancelled);
                             }
+                            ctx.request_repaint();
                         });
                     }
                     EditorRequest::PickBackgroundAudio => {
@@ -3662,9 +3682,11 @@ impl EditorApp {
                             if let Some(file) = file {
                                 let name = file.file_name();
                                 let bytes = file.read().await;
-                                let _ = tx.send((name, bytes));
-                                ctx.request_repaint();
+                                let _ = tx.send(web_state::WebImportMsg::File(name, bytes));
+                            } else {
+                                let _ = tx.send(web_state::WebImportMsg::Cancelled);
                             }
+                            ctx.request_repaint();
                         });
                     }
                     EditorRequest::PickLottie => {
@@ -3678,9 +3700,11 @@ impl EditorApp {
                             if let Some(file) = file {
                                 let name = file.file_name();
                                 let bytes = file.read().await;
-                                let _ = tx.send((name, bytes));
-                                ctx.request_repaint();
+                                let _ = tx.send(web_state::WebImportMsg::File(name, bytes));
+                            } else {
+                                let _ = tx.send(web_state::WebImportMsg::Cancelled);
                             }
+                            ctx.request_repaint();
                         });
                     }
                     EditorRequest::PickPptx => {
@@ -4047,13 +4071,38 @@ fn install_web_file_shortcut_guard(window: &web_sys::Window) {
 }
 
 #[cfg(target_arch = "wasm32")]
+fn install_web_beforeunload_guard(
+    window: &web_sys::Window,
+    dirty: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) {
+    use eframe::wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
+
+    let listener = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
+        if dirty.load(std::sync::atomic::Ordering::Relaxed) {
+            event.prevent_default();
+            let _ = js_sys::Reflect::set(
+                event.as_ref(),
+                &JsValue::from_str("returnValue"),
+                &JsValue::from_str(""),
+            );
+        }
+    });
+    let target: &web_sys::EventTarget = window.as_ref();
+    let _ =
+        target.add_event_listener_with_callback("beforeunload", listener.as_ref().unchecked_ref());
+    listener.forget();
+}
+
+#[cfg(target_arch = "wasm32")]
 fn main() {
     use eframe::wasm_bindgen::JsCast as _;
 
     wasm_bindgen_futures::spawn_local(async {
         let window = web_sys::window();
+        let web_dirty = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         if let Some(ref w) = window {
             install_web_file_shortcut_guard(w);
+            install_web_beforeunload_guard(w, std::sync::Arc::clone(&web_dirty));
         }
         let blank = window
             .as_ref()
@@ -4127,6 +4176,7 @@ fn main() {
                         pptx_import_tx,
                         pptx_import_rx,
                         web_unsaved,
+                        web_dirty,
                         web_publish: None,
                     }))
                 }),

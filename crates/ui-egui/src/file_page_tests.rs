@@ -178,3 +178,59 @@ fn recent_courses_get_a_thumbnail_and_drop_it_when_they_leave_the_list() {
     h.editor.set_recent(Vec::new());
     assert!(h.editor.recent_previews.is_empty());
 }
+
+#[test]
+fn m54_i02_file_page_disables_desktop_only_entries_when_file_ops_unavailable() {
+    assert!(crate::file_page::desktop_only_enabled(true, false));
+    assert!(!crate::file_page::desktop_only_enabled(false, false));
+    assert!(!crate::file_page::desktop_only_enabled(true, true));
+    assert!(!crate::file_page::desktop_only_enabled(false, true));
+
+    let mut h = with_ribbon();
+    h.editor.file_ops_available = false;
+    assert!(!crate::file_page::desktop_file_ops(&h.editor));
+    open_page(&mut h);
+
+    let quit = h.find_text("Quit").expect("Quit entry");
+    let reqs = h.click_at_requests(quit);
+    assert!(
+        !reqs.iter().any(|r| matches!(r, EditorRequest::Quit)),
+        "Quit must be disabled when file_ops_available is false: {reqs:?}"
+    );
+    assert!(h.editor.ui.file_page.open);
+
+    let import = h.find_text("Import").expect("Import entry");
+    h.click_at(import);
+    h.idle_frame();
+    let csv = h
+        .find_text("Questions from CSV…")
+        .expect("Questions from CSV choice");
+    let reqs = h.click_at_requests(csv);
+    assert!(
+        !reqs
+            .iter()
+            .any(|r| matches!(r, EditorRequest::ImportQuestionsCsv)),
+        "Questions from CSV must be disabled when file_ops_available is false: {reqs:?}"
+    );
+    assert!(h.editor.ui.file_page.open);
+
+    let export = h.find_text("Export").expect("Export entry");
+    h.click_at(export);
+    h.idle_frame();
+    for label in ["Video (MP4)…", "PDF for review…", "Word for review…"] {
+        let pos = h.find_text(label).expect(label);
+        let reqs = h.click_at_requests(pos);
+        assert!(
+            reqs.is_empty(),
+            "{label} must be disabled when file_ops_available is false: {reqs:?}"
+        );
+        assert!(
+            h.editor.ui.file_page.open,
+            "{label} must not close the file page when disabled"
+        );
+        assert!(
+            !h.editor.ui.show_export_video && !h.editor.ui.show_export_review,
+            "{label} must not open export dialog when disabled"
+        );
+    }
+}
