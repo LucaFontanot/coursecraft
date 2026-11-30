@@ -124,6 +124,15 @@ fn n72_object_delete_removes_triggers_using_timer_variable() {
     let res = s.execute("object.delete", &json!({ "slide": "s1", "object": "t1" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert!(s.course.slide("s1").expect("s1").triggers.is_empty());
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course.slide("s1").expect("s1").triggers.len(), 1);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert!(s.course.slide("s1").expect("s1").triggers.is_empty());
 }
 
 #[test]
@@ -137,6 +146,15 @@ fn n72_object_delete_drops_drag_target() {
     let res = s.execute("object.delete", &json!({ "slide": "s1", "object": "tg" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert_eq!(s.course.slide("s1").expect("s1").objects.len(), 1);
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course.slide("s1").expect("s1").objects.len(), 2);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert_eq!(s.course.slide("s1").expect("s1").objects.len(), 1);
 }
 
 fn course_with_layer() -> Value {
@@ -170,6 +188,18 @@ fn n72_layer_delete_cleans_group_timer_and_question_references() {
     let res = s.execute("layer.delete", &json!({ "slide": "s1", "layer": "l1" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert!(s.course.slide("s1").expect("s1").layers.is_empty());
+    assert!(s.course.slide("s1").expect("s1").triggers.is_empty());
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course.slide("s1").expect("s1").layers.len(), 1);
+    assert_eq!(s.course.slide("s1").expect("s1").triggers.len(), 2);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert!(s.course.slide("s1").expect("s1").layers.is_empty());
+    assert!(s.course.slide("s1").expect("s1").triggers.is_empty());
 }
 
 #[test]
@@ -189,6 +219,25 @@ fn n72_layer_delete_clears_question_feedback_layer() {
     let mut s = session(v);
     let res = s.execute("layer.delete", &json!({ "slide": "s1", "layer": "l1" }));
     assert!(res.is_ok(), "{res:?}");
+    assert_valid(&s);
+    assert!(
+        s.course.scenes[0].slides[0]
+            .question
+            .as_ref()
+            .is_some_and(|q| q.correct_layer.is_none())
+    );
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(
+        s.course.scenes[0].slides[0]
+            .question
+            .as_ref()
+            .and_then(|q| q.correct_layer.as_deref()),
+        Some("l1")
+    );
+
+    s.redo().expect("redo");
     assert_valid(&s);
     assert!(
         s.course.scenes[0].slides[0]
@@ -224,6 +273,16 @@ fn n72_slide_delete_cleans_jumps_start_slide_links_and_quiz_tracking() {
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
     assert!(s.course.start_slide.is_none());
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course.start_slide.as_deref(), Some("s2"));
+    assert!(s.course.slide("s2").is_some());
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert!(s.course.start_slide.is_none());
+    assert!(s.course.slide("s2").is_none());
 }
 
 #[test]
@@ -242,6 +301,18 @@ fn n72_scene_delete_clears_start_slide_and_links() {
     let res = s.execute("scene.delete", &json!({ "scene": "sc2" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert!(s.course.start_slide.is_none());
+    assert_eq!(s.course.scenes.len(), 1);
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course.start_slide.as_deref(), Some("s2"));
+    assert_eq!(s.course.scenes.len(), 2);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert!(s.course.start_slide.is_none());
+    assert_eq!(s.course.scenes.len(), 1);
 }
 
 #[test]

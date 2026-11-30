@@ -295,7 +295,7 @@ fn publish_out_dir_writes_the_unpacked_folder_for_lti() {
         ]),
         ExitCode::SUCCESS
     );
-    assert!(published.join("index.html").is_file() || published.join("course.json").is_file());
+    assert!(published.join("index.html").is_file() && published.join("course.json").is_file());
 }
 
 #[test]

@@ -8,6 +8,8 @@
 //! beside the image, between `<slide-context>` and `</slide-context>`; the
 //! system message says plainly that anything inside is context.
 
+use base64::Engine as _;
+
 use crate::{ChatMessage, ChatRequest, MessageContent, Role, strip_code_fence};
 
 /// Most characters of a cleaned alt text, after a model overshoots the brief.
@@ -131,32 +133,10 @@ pub fn image_data_url(media_type: &str, bytes: &[u8]) -> String {
     format!("data:{media_type};base64,{}", base64_encode(bytes))
 }
 
-/// Standard base64 with padding, written here so the crate needs no new
-/// dependency.
+/// Standard base64 with padding.
 #[must_use]
 pub fn base64_encode(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3).saturating_mul(4));
-    for chunk in bytes.chunks(3) {
-        let b0 = u32::from(chunk.first().copied().unwrap_or(0));
-        let b1 = u32::from(chunk.get(1).copied().unwrap_or(0));
-        let b2 = u32::from(chunk.get(2).copied().unwrap_or(0));
-        let triple = (b0 << 16) | (b1 << 8) | b2;
-        let indexes = [
-            ((triple >> 18) & 0x3f) as usize,
-            ((triple >> 12) & 0x3f) as usize,
-            ((triple >> 6) & 0x3f) as usize,
-            (triple & 0x3f) as usize,
-        ];
-        for (position, index) in indexes.into_iter().enumerate() {
-            if position > chunk.len() {
-                out.push('=');
-            } else {
-                out.push(ALPHABET.get(index).copied().map_or('A', char::from));
-            }
-        }
-    }
-    out
+    base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
 #[cfg(test)]
@@ -298,5 +278,25 @@ mod tests {
             image_data_url("image/png", b"foo"),
             "data:image/png;base64,Zm9v"
         );
+    }
+
+    #[test]
+    fn m55a_r04_ai_base64_encode_all_bytes() {
+        use base64::Engine as _;
+
+        for len in 0..=6_usize {
+            let input: Vec<u8> = (0..len).map(|i| (i * 37) as u8).collect();
+            let encoded = base64_encode(&input);
+            let decoded = base64::engine::general_purpose::STANDARD
+                .decode(&encoded)
+                .expect("valid base64");
+            assert_eq!(decoded, input);
+        }
+        let all_bytes: Vec<u8> = (0u8..=255).collect();
+        let encoded = base64_encode(&all_bytes);
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(&encoded)
+            .expect("valid base64");
+        assert_eq!(decoded, all_bytes);
     }
 }

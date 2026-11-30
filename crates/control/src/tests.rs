@@ -340,17 +340,26 @@ fn test_oversized_line_error() {
     }
     let _ = stream.write_all(b"\n");
     let _ = stream.flush();
+    let _ = stream.shutdown(std::net::Shutdown::Write);
 
     // Server should send an error and close the connection
     let mut resp = String::new();
     let _ = stream.read_to_string(&mut resp);
-    assert!(resp.contains("-32700") || resp.is_empty());
+    assert!(
+        resp.contains("-32700"),
+        "expected -32700 parse error, got {resp:?}"
+    );
 }
 
 #[test]
 fn test_never_binds_non_loopback() {
     let server = ControlServer::start(None).expect("start server");
     assert!(server.port() > 0);
+    assert!(server.local_addr().ip().is_loopback());
+    assert_eq!(
+        server.local_addr().ip(),
+        std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
+    );
     // Connect directly to 127.0.0.1 to assert loopback binding works
     let stream = TcpStream::connect(("127.0.0.1", server.port()));
     assert!(stream.is_ok());
@@ -397,6 +406,33 @@ fn test_base64_known_vectors() {
     assert_eq!(encode_base64(b"foob"), "Zm9vYg==");
     assert_eq!(encode_base64(b"fooba"), "Zm9vYmE=");
     assert_eq!(encode_base64(b"foobar"), "Zm9vYmFy");
+}
+
+#[test]
+fn m55a_r04_control_base64_matches_standard() {
+    use base64::Engine as _;
+
+    use crate::encode_base64;
+
+    for input in [
+        b"".as_slice(),
+        b"f",
+        b"fo",
+        b"foo",
+        b"foob",
+        b"fooba",
+        b"foobar",
+    ] {
+        assert_eq!(
+            encode_base64(input),
+            base64::engine::general_purpose::STANDARD.encode(input)
+        );
+    }
+    let all_bytes: Vec<u8> = (0u8..=255).collect();
+    assert_eq!(
+        encode_base64(&all_bytes),
+        base64::engine::general_purpose::STANDARD.encode(&all_bytes)
+    );
 }
 
 #[test]

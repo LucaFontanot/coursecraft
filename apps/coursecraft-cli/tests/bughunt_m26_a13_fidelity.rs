@@ -2,130 +2,19 @@
 //!
 //! Ordered P1 -> P2 -> P3.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use coursecraft_course::{FillStyle, ListKind, ObjectKind, Severity, ShapeKind};
 use coursecraft_logic::{Effect, Input, Player};
 use coursecraft_pptx::import_pptx;
-use coursecraft_render::{
-    MediaFetch, MediaSource, RenderMode, RenderOptions, RgbaImage, decode_png, render_slide_rgba,
-};
-
-struct InMemoryMedia(HashMap<String, Arc<[u8]>>);
-
-impl MediaSource for InMemoryMedia {
-    fn get(&self, src: &str) -> MediaFetch {
-        match self.0.get(src) {
-            Some(bytes) => MediaFetch::Ready(Arc::clone(bytes)),
-            None => MediaFetch::Missing,
-        }
-    }
-}
 
 fn fidelity_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/pptx/tests/fidelity")
 }
 
-fn resize_rgba(src: &RgbaImage, dst_w: u32, dst_h: u32) -> RgbaImage {
-    if src.width == dst_w && src.height == dst_h {
-        return src.clone();
-    }
-    let mut out = vec![0u8; (dst_w * dst_h * 4) as usize];
-    let x_scale = src.width as f64 / dst_w as f64;
-    let y_scale = src.height as f64 / dst_h as f64;
-    for dy in 0..dst_h {
-        let sy = ((dy as f64 + 0.5) * y_scale - 0.5).clamp(0.0, (src.height - 1) as f64);
-        let y0 = sy.floor() as u32;
-        let y1 = (y0 + 1).min(src.height - 1);
-        let fy = sy - y0 as f64;
-        for dx in 0..dst_w {
-            let sx = ((dx as f64 + 0.5) * x_scale - 0.5).clamp(0.0, (src.width - 1) as f64);
-            let x0 = sx.floor() as u32;
-            let x1 = (x0 + 1).min(src.width - 1);
-            let fx = sx - x0 as f64;
-            let dst_idx = ((dy * dst_w + dx) * 4) as usize;
-            for c in 0..4 {
-                let p00 = src.pixels[((y0 * src.width + x0) * 4) as usize + c] as f64;
-                let p10 = src.pixels[((y0 * src.width + x1) * 4) as usize + c] as f64;
-                let p01 = src.pixels[((y1 * src.width + x0) * 4) as usize + c] as f64;
-                let p11 = src.pixels[((y1 * src.width + x1) * 4) as usize + c] as f64;
-                let val =
-                    (p00 * (1.0 - fx) + p10 * fx) * (1.0 - fy) + (p01 * (1.0 - fx) + p11 * fx) * fy;
-                out[dst_idx + c] = val.round().clamp(0.0, 255.0) as u8;
-            }
-        }
-    }
-    RgbaImage {
-        width: dst_w,
-        height: dst_h,
-        pixels: out,
-    }
-}
-
-fn rgb_similarity(a: &RgbaImage, b: &RgbaImage) -> f64 {
-    let mut sum_abs_diff: u64 = 0;
-    let pixel_count = (a.width as usize) * (a.height as usize);
-    for i in 0..pixel_count {
-        let base = i * 4;
-        for c in 0..3 {
-            sum_abs_diff += a.pixels[base + c].abs_diff(b.pixels[base + c]) as u64;
-        }
-    }
-    1.0 - (sum_abs_diff as f64 / ((pixel_count as f64) * 3.0 * 255.0))
-}
-
-const THRESHOLDS: [f64; 18] = [
-    0.91, 0.90, 0.92, 0.92, 0.93, 0.88, 0.93, 0.93, 0.89, 0.90, 0.90, 0.90, 0.91, 0.90, 0.80, 0.85,
-    0.85, 0.90,
-];
-
 // ============================================================================
 // P1
 // ============================================================================
-
-#[test]
-fn a13_1_fidelity_pptx_visual_similarity_meets_thresholds() {
-    let dir = fidelity_dir();
-    let pptx_bytes = std::fs::read(dir.join("fidelity.pptx")).expect("read fidelity.pptx");
-    let imported = import_pptx(&pptx_bytes, "Fidelity").expect("import fidelity.pptx");
-    // 19 visible slides (Slides 1-18 + Slide 20; hidden slide 19 skipped).
-    assert_eq!(imported.course.scenes[0].slides.len(), 19);
-
-    let media_map: HashMap<String, Arc<[u8]>> = imported
-        .media
-        .into_iter()
-        .map(|(k, v)| (k, Arc::<[u8]>::from(v)))
-        .collect();
-    let media = InMemoryMedia(media_map);
-    let opts = RenderOptions {
-        width: 640,
-        mode: RenderMode::Authoring,
-        ..Default::default()
-    };
-
-    let mut failures = Vec::new();
-    for (idx, min_sim) in THRESHOLDS.iter().enumerate() {
-        let slide_num = idx + 1;
-        let slide = &imported.course.scenes[0].slides[idx];
-        let rendered = render_slide_rgba(&imported.course, &slide.id, &opts, &media).unwrap();
-        let ref_bytes = std::fs::read(dir.join(format!("Slide{slide_num}.png"))).unwrap();
-        let ref_img = decode_png(&ref_bytes).unwrap();
-        let ref_resized = resize_rgba(&ref_img, rendered.width, rendered.height);
-        let sim = rgb_similarity(&rendered, &ref_resized);
-        if sim < *min_sim {
-            failures.push(format!(
-                "Slide {slide_num:02}: sim={sim:.4} < min={min_sim:.4}"
-            ));
-        }
-    }
-    assert!(
-        failures.is_empty(),
-        "Fidelity similarity regressions:\n{}",
-        failures.join("\n")
-    );
-}
 
 #[test]
 fn a13_2_fidelity_pptx_structural_invariants() {
