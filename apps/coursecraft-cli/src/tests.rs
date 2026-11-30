@@ -2856,4 +2856,14 @@ fn m54_i16_bad_cli_flags_return_exit_code_2() {
         out_png.into_os_string(),
     ]);
     assert_eq!(theme_code, ExitCode::from(2));
+
+    let editor_bad_json_code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "editor".into(),
+        "session.info".into(),
+        "{not-json".into(),
+        "--config-dir".into(),
+        dir.into_os_string(),
+    ]);
+    assert_eq!(editor_bad_json_code, ExitCode::from(2));
 }

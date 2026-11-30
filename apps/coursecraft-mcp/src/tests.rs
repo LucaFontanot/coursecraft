@@ -956,5 +956,20 @@ fn m54_i16_attached_editor_reports_control_json_parse_error() {
         "expected control.json parse error detail, got: {parse_err}"
     );
 
+    // Dangling symlink (where Path::exists() is false) still surfaces discovery detail.
+    #[cfg(unix)]
+    {
+        let _ = std::fs::remove_file(dir.join("control.json"));
+        std::os::unix::fs::symlink(dir.join("missing.json"), dir.join("control.json"))
+            .expect("create dangling symlink");
+        let symlink_err = editor
+            .call("session.info", json!({}))
+            .expect_err("dangling control.json symlink must error");
+        assert!(
+            symlink_err.contains("control.json") && symlink_err.contains("failed to read"),
+            "expected dangling symlink error detail, got: {symlink_err}"
+        );
+    }
+
     let _ = std::fs::remove_dir_all(&dir);
 }

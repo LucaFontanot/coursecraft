@@ -2207,6 +2207,9 @@ fn explain_non_course_file(path: &Path) -> Option<&'static str> {
 }
 
 fn run_editor(method: String, params: String, config_dir: Option<PathBuf>) -> Res<ExitCode> {
+    let params_val: serde_json::Value =
+        serde_json::from_str(&params).map_err(|e| format!("invalid JSON params: {e}"))?;
+
     let config_dir = config_dir
         .or_else(coursecraft_control::default_config_dir)
         .ok_or_else(|| "cannot determine config directory".to_string())?;
@@ -2228,9 +2231,6 @@ fn run_editor(method: String, params: String, config_dir: Option<PathBuf>) -> Re
             return Ok(ExitCode::FAILURE);
         }
     };
-
-    let params_val: serde_json::Value =
-        serde_json::from_str(&params).map_err(|e| format!("invalid JSON params: {e}"))?;
 
     match client.call(&method, params_val) {
         Ok(res) => {
