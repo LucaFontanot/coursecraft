@@ -1546,6 +1546,37 @@ fn audio_started_by_triggers_waits_and_media_actions_name_their_own_target() {
 }
 
 #[test]
+fn an_ai_voiceover_imports_as_audio_and_its_play_trigger_keeps_its_target() {
+    // `aisound`: a voiceover generated with the AI voices, shaped like `sound` and `tts`.
+    let shapes = format!(
+        r#"<aisound g="voice" name="Voiceover" assetG="{ASSET}"><loc l="-38" t="1051" r="-8" b="1080" /><sndProps volume="50" advMode="user" /><ttsPrps st="TextToSpeech" /></aisound>
+  <oval g="play" name="Play"><loc l="0" t="0" r="50" b="50" /><trigLst>
+    <trig type="user"><data event="OnClick" action="playMedia" actSubType="audio"><audio playG="voice" /></data></trig>
+  </trigLst></oval>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    assert!(
+        imported.report.notes.is_empty(),
+        "nothing left out: {:?}",
+        imported.report.notes
+    );
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let slide = &c["scenes"][0]["slides"][0];
+    let voice = slide["objects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|o| o["name"] == "Voiceover")
+        .unwrap();
+    assert_eq!(voice["kind"]["type"], "audio");
+    assert_eq!(voice["kind"]["autoplay"], false);
+    assert_eq!(voice["kind"]["volume"], 0.5);
+    let trigger = &slide["triggers"][0]["action"];
+    assert_eq!(trigger["action"], "play_media");
+    assert_eq!(trigger["object"], voice["id"]);
+}
+
+#[test]
 fn a_shape_paragraph_with_its_own_line_rule_or_style_ends_like_a_text_box() {
     let body = esc(
         r#"<Document><Content><Block><Style StyleKey="H2" /><Span Text="Title&#xA;"><Style FontSize="14" /></Span></Block><Block><Style LineSpacingRule="Multiple" LineSpacing="21" /><Span Text="Body&#xA;"><Style FontSize="10" /></Span></Block><Block><Span Text="End"><Style FontSize="10" /></Span></Block></Content></Document>"#,
