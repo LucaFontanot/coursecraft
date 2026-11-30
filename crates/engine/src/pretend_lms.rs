@@ -5,9 +5,12 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use coursecraft_course::Course;
+use coursecraft_lms::strict_adapters::{
+    StrictScorm12Adapter, StrictScorm2004Adapter, dispatch_lrs_request, lrs_method_str,
+};
 use coursecraft_lms::{
-    CmiApi, LmsBridge, LrsApi, LrsMethod, LrsRequest, LrsResponse, PROGRESS_INTERVAL_MS,
-    SUSPEND_LIMIT, SUSPEND_LIMIT_2004, StartPlan, XapiBridge,
+    LmsBridge, LrsApi, LrsRequest, LrsResponse, PROGRESS_INTERVAL_MS, SUSPEND_LIMIT,
+    SUSPEND_LIMIT_2004, StartPlan, XapiBridge,
 };
 use coursecraft_logic::{Effect, Player, PlayerState, decode_suspend, encode_suspend};
 use coursecraft_scorm::Standard;
@@ -125,70 +128,6 @@ pub struct LmsStatusSnapshot {
 }
 
 #[derive(Clone)]
-struct StrictScorm12Api(Rc<RefCell<StrictScorm12>>);
-
-impl CmiApi for StrictScorm12Api {
-    fn initialize(&mut self) -> bool {
-        self.0.borrow_mut().lms_initialize("") == "true"
-    }
-
-    fn get_value(&mut self, key: &str) -> String {
-        self.0.borrow_mut().lms_get_value(key)
-    }
-
-    fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.0.borrow_mut().lms_set_value(key, value) == "true"
-    }
-
-    fn commit(&mut self) -> bool {
-        self.0.borrow_mut().lms_commit("") == "true"
-    }
-
-    fn finish(&mut self) -> bool {
-        self.0.borrow_mut().lms_finish("") == "true"
-    }
-
-    fn last_error(&mut self) -> String {
-        let lms = self.0.borrow();
-        let code = lms.lms_get_last_error();
-        let msg = lms.lms_get_error_string(code);
-        format!("{code}: {msg}")
-    }
-}
-
-#[derive(Clone)]
-struct StrictScorm2004Api(Rc<RefCell<StrictScorm2004>>);
-
-impl CmiApi for StrictScorm2004Api {
-    fn initialize(&mut self) -> bool {
-        self.0.borrow_mut().initialize("") == "true"
-    }
-
-    fn get_value(&mut self, key: &str) -> String {
-        self.0.borrow_mut().get_value(key)
-    }
-
-    fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.0.borrow_mut().set_value(key, value) == "true"
-    }
-
-    fn commit(&mut self) -> bool {
-        self.0.borrow_mut().commit("") == "true"
-    }
-
-    fn finish(&mut self) -> bool {
-        self.0.borrow_mut().terminate("") == "true"
-    }
-
-    fn last_error(&mut self) -> String {
-        let lms = self.0.borrow();
-        let code = lms.get_last_error();
-        let msg = lms.get_error_string(code);
-        format!("{code}: {msg}")
-    }
-}
-
-#[derive(Clone)]
 struct StrictLrsApi {
     lrs: Rc<RefCell<StrictLrs>>,
     responses: Vec<LrsResponse>,
@@ -233,33 +172,8 @@ impl StrictLrsApi {
 
 impl LrsApi for StrictLrsApi {
     fn send(&mut self, request: LrsRequest) {
-        let method = match request.method {
-            LrsMethod::Get => "GET",
-            LrsMethod::Post => "POST",
-            LrsMethod::Put => "PUT",
-        };
-        let body = request.body.as_deref().unwrap_or("").as_bytes();
-        let (path, query) = request.url.split_once('?').unwrap_or((&request.url, ""));
-        let resp = {
-            let mut lrs = self.lrs.borrow_mut();
-            if let Some(fetch_id) = path
-                .rsplit("/fetch/")
-                .next()
-                .filter(|_| path.contains("/fetch/"))
-            {
-                lrs.handle_fetch(method, fetch_id, &request.headers)
-            } else if path.ends_with("/statements") {
-                lrs.handle_statements(method, &request.headers, body)
-            } else if path.ends_with("/activities/state") {
-                lrs.handle_state(method, query, &request.headers, body)
-            } else {
-                coursecraft_strict_lms::LrsResponse {
-                    status: 404,
-                    headers: vec![],
-                    body: b"not found".to_vec(),
-                }
-            }
-        };
+        let method = lrs_method_str(request.method);
+        let resp = dispatch_lrs_request(&mut self.lrs.borrow_mut(), &request);
         self.record_call(method, &request.url, resp.status);
         self.responses.push(LrsResponse {
             id: request.id,
@@ -286,12 +200,12 @@ impl LrsApi for StrictLrsApi {
 enum Backend {
     Scorm12 {
         store: Rc<RefCell<StrictScorm12>>,
-        api: StrictScorm12Api,
+        api: StrictScorm12Adapter,
         bridge: LmsBridge,
     },
     Scorm2004 {
         store: Rc<RefCell<StrictScorm2004>>,
-        api: StrictScorm2004Api,
+        api: StrictScorm2004Adapter,
         bridge: LmsBridge,
     },
     Lrs {
@@ -332,7 +246,7 @@ impl PretendLmsSession {
                     ..Scorm12Config::default()
                 };
                 let store = Rc::new(RefCell::new(StrictScorm12::with_config(config)));
-                let mut api = StrictScorm12Api(Rc::clone(&store));
+                let mut api = StrictScorm12Adapter::from_shared(Rc::clone(&store));
                 let mut bridge = LmsBridge::for_standard(Standard::Scorm12);
                 let (_plan, warnings) = bridge.start(&mut api, course);
                 bridge_warnings.extend(warnings);
@@ -347,7 +261,7 @@ impl PretendLmsSession {
                     ..Scorm2004Config::default()
                 };
                 let store = Rc::new(RefCell::new(StrictScorm2004::with_config(config)));
-                let mut api = StrictScorm2004Api(Rc::clone(&store));
+                let mut api = StrictScorm2004Adapter::from_shared(Rc::clone(&store));
                 let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
                 let (_plan, warnings) = bridge.start(&mut api, course);
                 bridge_warnings.extend(warnings);

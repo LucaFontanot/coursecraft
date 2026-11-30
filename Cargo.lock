@@ -885,6 +885,7 @@ dependencies = [
 name = "coursecraft-ai"
 version = "0.8.0"
 dependencies = [
+ "base64",
  "coursecraft-media",
  "serde",
  "serde_json",
@@ -922,12 +923,13 @@ dependencies = [
 name = "coursecraft-control"
 version = "0.8.0"
 dependencies = [
+ "base64",
  "coursecraft-course",
  "coursecraft-engine",
  "coursecraft-format",
  "coursecraft-logic",
  "coursecraft-render",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -997,6 +999,7 @@ name = "coursecraft-lms"
 version = "0.8.0"
 dependencies = [
  "coursecraft-course",
+ "coursecraft-lms",
  "coursecraft-logic",
  "coursecraft-scorm",
  "coursecraft-strict-lms",
@@ -1043,6 +1046,7 @@ dependencies = [
 name = "coursecraft-mcp"
 version = "0.8.0"
 dependencies = [
+ "base64",
  "clap",
  "coursecraft-control",
  "coursecraft-course",
@@ -1089,7 +1093,6 @@ dependencies = [
  "coursecraft-logic",
  "coursecraft-playback",
  "coursecraft-render",
- "coursecraft-strict-lms",
  "coursecraft-xapi",
  "eframe",
  "egui",

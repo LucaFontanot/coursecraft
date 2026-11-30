@@ -1781,41 +1781,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
         else {
             return false;
         };
-        let has_runs = !cell.runs.is_empty();
-        let target_has_groups = target.segments.iter().any(|segment| segment.run.is_some());
-        let formatting = cell.runs.clone();
-        let old_text = runs_or_plain_text(&cell.text, &cell.runs);
-        let new_text = target.text();
-        cell.paragraphs = align_paragraphs(&old_text, &cell.paragraphs, &new_text);
-        cell.text = new_text;
-        if target_has_groups || has_runs {
-            let mut new_runs = Vec::with_capacity(target.segments.len());
-            for segment in &target.segments {
-                let mut run = segment
-                    .run
-                    .and_then(|index| formatting.get(index))
-                    .cloned()
-                    .unwrap_or_else(|| TextRun {
-                        weight: None,
-                        text: String::new(),
-                        bold: None,
-                        italic: None,
-                        underline: None,
-                        size: None,
-                        color: None,
-                        link: None,
-                        font: None,
-                        strikethrough: None,
-                        baseline: None,
-                        letter_spacing: None,
-                        highlight: None,
-                        shadow: None,
-                    });
-                run.text = segment.text.clone();
-                new_runs.push(run);
-            }
-            cell.runs = new_runs;
-        }
+        apply_parsed_text_to_runs(&mut cell.text, &mut cell.runs, &mut cell.paragraphs, target);
         return true;
     }
     if field == "text" {
@@ -1831,42 +1797,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
             } => (&mut text.text, &mut text.runs, &mut text.paragraphs),
             _ => return false,
         };
-        let has_runs = !runs.is_empty();
-        let target_has_groups = target.segments.iter().any(|segment| segment.run.is_some());
-        let formatting: Vec<TextRun> = runs.clone();
-        let old_text = runs_or_plain_text(text, runs);
-        let new_text = target.text();
-        let aligned = align_paragraphs(&old_text, paragraphs, &new_text);
-        *paragraphs = aligned;
-        *text = new_text;
-        if target_has_groups || has_runs {
-            let mut new_runs = Vec::with_capacity(target.segments.len());
-            for segment in &target.segments {
-                let mut run = segment
-                    .run
-                    .and_then(|index| formatting.get(index))
-                    .cloned()
-                    .unwrap_or_else(|| TextRun {
-                        weight: None,
-                        text: String::new(),
-                        bold: None,
-                        italic: None,
-                        underline: None,
-                        size: None,
-                        color: None,
-                        link: None,
-                        font: None,
-                        strikethrough: None,
-                        baseline: None,
-                        letter_spacing: None,
-                        highlight: None,
-                        shadow: None,
-                    });
-                run.text = segment.text.clone();
-                new_runs.push(run);
-            }
-            *runs = new_runs;
-        }
+        apply_parsed_text_to_runs(text, runs, paragraphs, target);
         return true;
     }
     if field == "title" {
@@ -1886,42 +1817,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
         else {
             return false;
         };
-        let has_runs = !runs.is_empty();
-        let target_has_groups = target.segments.iter().any(|segment| segment.run.is_some());
-        let formatting: Vec<TextRun> = runs.clone();
-        let old_text = runs_or_plain_text(body, runs);
-        let new_text = target.text();
-        let aligned = align_paragraphs(&old_text, paragraphs, &new_text);
-        *paragraphs = aligned;
-        *body = new_text;
-        if target_has_groups || has_runs {
-            let mut new_runs = Vec::with_capacity(target.segments.len());
-            for segment in &target.segments {
-                let mut run = segment
-                    .run
-                    .and_then(|index| formatting.get(index))
-                    .cloned()
-                    .unwrap_or_else(|| TextRun {
-                        weight: None,
-                        text: String::new(),
-                        bold: None,
-                        italic: None,
-                        underline: None,
-                        size: None,
-                        color: None,
-                        link: None,
-                        font: None,
-                        strikethrough: None,
-                        baseline: None,
-                        letter_spacing: None,
-                        highlight: None,
-                        shadow: None,
-                    });
-                run.text = segment.text.clone();
-                new_runs.push(run);
-            }
-            *runs = new_runs;
-        }
+        apply_parsed_text_to_runs(body, runs, paragraphs, target);
         return true;
     }
     if field == "label" {

@@ -91,11 +91,11 @@ impl LaunchParams {
                 continue;
             }
             let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-            let key = percent_decode(key);
+            let key = crate::percent_decode_lossy(key, true);
             if key.is_empty() {
                 continue;
             }
-            params.insert(key, percent_decode(value));
+            params.insert(key, crate::percent_decode_lossy(value, true));
         }
 
         let endpoint = required(&params, "endpoint")?;
@@ -177,48 +177,5 @@ fn keep_first_array_elements(actor: &mut Value) {
                 *value = items.first().cloned().unwrap_or(Value::Null);
             }
         }
-    }
-}
-
-fn percent_decode(input: &str) -> String {
-    let bytes = input.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut index = 0;
-    while index < bytes.len() {
-        let byte = bytes[index];
-        if byte == b'+' {
-            out.push(b' ');
-            index += 1;
-        } else if byte == b'%' {
-            match (bytes.get(index + 1), bytes.get(index + 2)) {
-                (Some(high), Some(low)) => match (hex_value(*high), hex_value(*low)) {
-                    (Some(high), Some(low)) => {
-                        out.push(high * 16 + low);
-                        index += 3;
-                    }
-                    _ => {
-                        out.push(b'%');
-                        index += 1;
-                    }
-                },
-                _ => {
-                    out.push(b'%');
-                    index += 1;
-                }
-            }
-        } else {
-            out.push(byte);
-            index += 1;
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-fn hex_value(byte: u8) -> Option<u8> {
-    match byte {
-        b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10),
-        b'A'..=b'F' => Some(byte - b'A' + 10),
-        _ => None,
     }
 }

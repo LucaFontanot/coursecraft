@@ -327,6 +327,28 @@ fn publish_course(
     Ok(())
 }
 
+/// Publish one course into `<mock_dir>/package`, write `zip_rel`, and copy the mock LMS page.
+fn publish_mock_lms_course(
+    root: &Path,
+    dist: &Path,
+    course: &str,
+    standard: &str,
+    mock_dir: &Path,
+    zip_rel: &str,
+    label: &str,
+) -> Result<(), String> {
+    std::fs::create_dir_all(mock_dir).map_err(|e| format!("{}: {e}", mock_dir.display()))?;
+    let package = mock_dir.join("package");
+    let zip = root.join(zip_rel);
+    publish_course(dist, course, standard, &package, Some(&zip))?;
+    std::fs::copy(
+        root.join("xtask/mock-lms/index.html"),
+        mock_dir.join("index.html"),
+    )
+    .map_err(|e| format!("{label}: {e}"))?;
+    Ok(())
+}
+
 /// Delete the demo `course.json` copied by `index.html` for local `trunk serve`
 /// so it is not embedded in desktop builds or published zips.
 fn remove_bundled_demo_course(dist: &Path) -> Result<(), String> {
@@ -422,118 +444,36 @@ fn package_example() -> Result<(), String> {
         return Err("trunk build failed".into());
     }
     let mock = root.join("target/mock-lms");
-    let package = mock.join("package");
-    if package.exists() {
-        std::fs::remove_dir_all(&package).map_err(|e| format!("{}: {e}", package.display()))?;
-    }
     std::fs::create_dir_all(&mock).map_err(|e| format!("{}: {e}", mock.display()))?;
     build_strict_lms_wasm(root, &mock)?;
     let dist = player_dir.join("dist");
-    let package_arg = package.to_string_lossy().into_owned();
-    let dist_arg = dist.to_string_lossy().into_owned();
-    let zip_arg = root
-        .join("target/hello-course.zip")
-        .to_string_lossy()
-        .into_owned();
-    let published = cargo(&[
-        "run",
-        "-q",
-        "-p",
-        "coursecraft-cli",
-        "--",
-        "publish",
+    publish_mock_lms_course(
+        root,
+        &dist,
         "examples/hello-course/course.json",
-        "--player",
-        &dist_arg,
-        "--out-dir",
-        &package_arg,
-        "-o",
-        &zip_arg,
-    ]);
-    if !published {
-        return Err("coursecraft-cli publish failed for hello-course".into());
-    }
-    std::fs::copy(
-        root.join("xtask/mock-lms/index.html"),
-        mock.join("index.html"),
-    )
-    .map_err(|e| format!("mock LMS page: {e}"))?;
-
-    let showcase_mock = mock.join("showcase");
-    let showcase_package = showcase_mock.join("package");
-    if showcase_package.exists() {
-        std::fs::remove_dir_all(&showcase_package)
-            .map_err(|e| format!("{}: {e}", showcase_package.display()))?;
-    }
-    std::fs::create_dir_all(&showcase_mock)
-        .map_err(|e| format!("{}: {e}", showcase_mock.display()))?;
-    let showcase_package_arg = showcase_package.to_string_lossy().into_owned();
-    let showcase_zip_arg = root
-        .join("target/showcase.zip")
-        .to_string_lossy()
-        .into_owned();
-    let published_showcase = cargo(&[
-        "run",
-        "-q",
-        "-p",
-        "coursecraft-cli",
-        "--",
-        "publish",
+        "scorm12",
+        &mock,
+        "target/hello-course.zip",
+        "mock LMS page",
+    )?;
+    publish_mock_lms_course(
+        root,
+        &dist,
         "examples/showcase/course.json",
-        "--player",
-        &dist_arg,
-        "--out-dir",
-        &showcase_package_arg,
-        "-o",
-        &showcase_zip_arg,
-    ]);
-    if !published_showcase {
-        return Err("coursecraft-cli publish failed for showcase".into());
-    }
-    std::fs::copy(
-        root.join("xtask/mock-lms/index.html"),
-        showcase_mock.join("index.html"),
-    )
-    .map_err(|e| format!("mock LMS showcase page: {e}"))?;
-
-    let scorm2004_mock = mock.join("scorm2004");
-    let scorm2004_package = scorm2004_mock.join("package");
-    if scorm2004_package.exists() {
-        std::fs::remove_dir_all(&scorm2004_package)
-            .map_err(|e| format!("{}: {e}", scorm2004_package.display()))?;
-    }
-    std::fs::create_dir_all(&scorm2004_mock)
-        .map_err(|e| format!("{}: {e}", scorm2004_mock.display()))?;
-    let scorm2004_package_arg = scorm2004_package.to_string_lossy().into_owned();
-    let scorm2004_zip_arg = root
-        .join("target/showcase-2004.zip")
-        .to_string_lossy()
-        .into_owned();
-    let published_2004 = cargo(&[
-        "run",
-        "-q",
-        "-p",
-        "coursecraft-cli",
-        "--",
-        "publish",
-        "--standard",
+        "scorm12",
+        &mock.join("showcase"),
+        "target/showcase.zip",
+        "mock LMS showcase page",
+    )?;
+    publish_mock_lms_course(
+        root,
+        &dist,
+        "examples/showcase/course.json",
         "scorm2004",
-        "examples/showcase/course.json",
-        "--player",
-        &dist_arg,
-        "--out-dir",
-        &scorm2004_package_arg,
-        "-o",
-        &scorm2004_zip_arg,
-    ]);
-    if !published_2004 {
-        return Err("coursecraft-cli publish failed for SCORM 2004 showcase".into());
-    }
-    std::fs::copy(
-        root.join("xtask/mock-lms/index.html"),
-        scorm2004_mock.join("index.html"),
-    )
-    .map_err(|e| format!("mock LMS SCORM 2004 page: {e}"))?;
+        &mock.join("scorm2004"),
+        "target/showcase-2004.zip",
+        "mock LMS SCORM 2004 page",
+    )?;
 
     let mock_lrs = root.join("target/mock-lrs");
     std::fs::create_dir_all(&mock_lrs).map_err(|e| format!("{}: {e}", mock_lrs.display()))?;
@@ -572,81 +512,24 @@ fn package_example() -> Result<(), String> {
         )?;
     }
 
-    let reference_mock = mock.join("reference");
-    let reference_package = reference_mock.join("package");
-    if reference_package.exists() {
-        std::fs::remove_dir_all(&reference_package)
-            .map_err(|e| format!("{}: {e}", reference_package.display()))?;
-    }
-    std::fs::create_dir_all(&reference_mock)
-        .map_err(|e| format!("{}: {e}", reference_mock.display()))?;
-    let reference_package_arg = reference_package.to_string_lossy().into_owned();
-    let reference_zip_arg = root
-        .join("target/reference-course.zip")
-        .to_string_lossy()
-        .into_owned();
-    let published_reference = cargo(&[
-        "run",
-        "-q",
-        "-p",
-        "coursecraft-cli",
-        "--",
-        "publish",
+    publish_mock_lms_course(
+        root,
+        &dist,
         "examples/reference-course/course.json",
-        "--player",
-        &dist_arg,
-        "--out-dir",
-        &reference_package_arg,
-        "-o",
-        &reference_zip_arg,
-    ]);
-    if !published_reference {
-        return Err("coursecraft-cli publish failed for reference-course".into());
-    }
-    std::fs::copy(
-        root.join("xtask/mock-lms/index.html"),
-        reference_mock.join("index.html"),
-    )
-    .map_err(|e| format!("mock LMS reference page: {e}"))?;
-
-    let reference_2004_mock = mock.join("reference-2004");
-    let reference_2004_package = reference_2004_mock.join("package");
-    if reference_2004_package.exists() {
-        std::fs::remove_dir_all(&reference_2004_package)
-            .map_err(|e| format!("{}: {e}", reference_2004_package.display()))?;
-    }
-    std::fs::create_dir_all(&reference_2004_mock)
-        .map_err(|e| format!("{}: {e}", reference_2004_mock.display()))?;
-    let reference_2004_package_arg = reference_2004_package.to_string_lossy().into_owned();
-    let reference_2004_zip_arg = root
-        .join("target/reference-course-2004.zip")
-        .to_string_lossy()
-        .into_owned();
-    let published_reference_2004 = cargo(&[
-        "run",
-        "-q",
-        "-p",
-        "coursecraft-cli",
-        "--",
-        "publish",
-        "--standard",
+        "scorm12",
+        &mock.join("reference"),
+        "target/reference-course.zip",
+        "mock LMS reference page",
+    )?;
+    publish_mock_lms_course(
+        root,
+        &dist,
+        "examples/reference-course/course.json",
         "scorm2004",
-        "examples/reference-course/course.json",
-        "--player",
-        &dist_arg,
-        "--out-dir",
-        &reference_2004_package_arg,
-        "-o",
-        &reference_2004_zip_arg,
-    ]);
-    if !published_reference_2004 {
-        return Err("coursecraft-cli publish failed for SCORM 2004 reference-course".into());
-    }
-    std::fs::copy(
-        root.join("xtask/mock-lms/index.html"),
-        reference_2004_mock.join("index.html"),
-    )
-    .map_err(|e| format!("mock LMS SCORM 2004 reference page: {e}"))?;
+        &mock.join("reference-2004"),
+        "target/reference-course-2004.zip",
+        "mock LMS SCORM 2004 reference page",
+    )?;
 
     println!(
         "package-example: open target/mock-lms/index.html, /showcase/index.html or /scorm2004/index.html over http (launch config `mock-lms`); xAPI packages are under target/mock-lrs (launch config `mock-lrs`)"

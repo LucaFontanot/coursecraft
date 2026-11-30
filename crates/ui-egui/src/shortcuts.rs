@@ -16,8 +16,12 @@ use egui::{
     Ui, pos2, vec2,
 };
 
-use crate::Editor;
 use crate::menu::shortcut_label;
+use crate::{
+    ActiveArea, BottomTab, Editor, EditorRequest, NudgeBurst, PublishPhase, ZoomLevel, alt_text,
+    clipboard, document, find, menu, outline, record_narration, slides, spell_check, translate_ai,
+};
+use serde_json::Value as Json;
 
 /// Non-registry editor and shell actions that have a canonical keyboard shortcut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -503,4 +507,715 @@ pub(crate) fn build_shortcut_groups() -> Vec<ShortcutGroup> {
     .into_iter()
     .filter(|group| !group.items.is_empty())
     .collect()
+}
+
+/// An engine command and its parsed keyboard shortcut.
+type RegistryShortcut = (&'static coursecraft_engine::Command, egui::KeyboardShortcut);
+
+/// Every engine command that has a shortcut, most specific first (so Cmd+Shift+G
+/// is not swallowed by Cmd+G). The registry is static, so this is built once.
+pub(crate) fn registry_shortcuts() -> &'static [RegistryShortcut] {
+    static TABLE: std::sync::OnceLock<Vec<RegistryShortcut>> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        let mut table: Vec<(&'static coursecraft_engine::Command, &'static str)> = registry()
+            .iter()
+            .filter_map(|cmd| cmd.shortcut.map(|shortcut| (cmd, shortcut)))
+            .collect();
+        table.sort_by_key(|(_, shortcut)| std::cmp::Reverse(shortcut.matches('+').count()));
+        table
+            .into_iter()
+            .filter_map(|(cmd, shortcut)| menu::parse_shortcut(shortcut).map(|sc| (cmd, sc)))
+            .collect()
+    })
+}
+
+/// Repeats of a held arrow key within this time stay one undo step.
+const NUDGE_BURST_SECS: f64 = 1.0;
+
+impl Editor {
+    /// True when a dialog or window that owns the keyboard is open.
+    ///
+    /// Shortcuts that act on the course (Delete, arrows, Undo, Select All,
+    /// New, Open) must not reach the editor behind it. Publish, Layer Settings,
+    /// Fonts and the trigger editor are left out on purpose: they follow the
+    /// course live, so Undo works behind them and they close or refresh with it.
+    #[must_use]
+    pub(crate) fn modal_dialog_open(&self) -> bool {
+        let ui = &self.ui;
+        ui.ai.open
+            || ui.alt.open
+            || ui.captions.open
+            || ui.speech.open
+            || ui.record_narration.open
+            || ui.translate.open
+            || ui.document.open
+            || ui.prefs.open
+            || ui.versions.open
+            || ui.report.open
+            || ui.slide_size_dialog.open
+            || ui.show_course_settings_window
+            || ui.show_theme_window
+            || ui.paste_special.open
+            || ui.focus_order.open
+            || ui.theme_dialog.fonts_open
+            || ui.show_shortcuts_dialog
+            || ui.command_search.open
+            || ui.show_outline_dialog
+            || ui.show_export_video
+            || ui.show_export_review
+            || ui.show_export_translation
+            || ui.show_web_window
+            || ui.insert_text.any_window_open()
+            || ui.pending_delete_scene.is_some()
+            || ui.pending_delete_master.is_some()
+            || ui.confirm_delete_library_template.is_some()
+            || ui.pending_remove_font.is_some()
+            || ui.timeline.pending_delete_cue.is_some()
+    }
+
+    /// The one guard for editor keys that change the course or the selection:
+    /// the start page, the File page and every modal dialog block them.
+    #[must_use]
+    pub(crate) fn global_keys_blocked(&self) -> bool {
+        self.ui.show_welcome || self.ui.file_page.open || self.modal_dialog_open()
+    }
+
+    /// True when a window that follows the course live is open: Publish, Layer Settings, the
+    /// trigger editor, Fonts, the Media Library or a cue rename. Undo and Redo work behind
+    /// them, but the keys that edit the canvas behind them (Delete, Enter, arrows, Select All,
+    /// Cut, Copy, Paste) do not (`N89`).
+    #[must_use]
+    pub(crate) fn soft_dialog_open(&self) -> bool {
+        let ui = &self.ui;
+        ui.publish.open
+            || ui.trigger_form.is_some()
+            || ui.layer_settings.is_open()
+            || ui.show_media_library
+            || ui.show_fonts_window
+            || ui.timeline.slide_cue_rename.is_some()
+    }
+
+    /// True when the keys that edit the canvas must not reach it.
+    #[must_use]
+    pub(crate) fn edit_keys_blocked(&self) -> bool {
+        self.global_keys_blocked() || self.soft_dialog_open()
+    }
+
+    /// Nudge every selected object by `(dx, dy)` as one undo step.
+    pub fn nudge_selection(&mut self, dx: f32, dy: f32) {
+        if let Some(session) = self.ui.editing_state.clone() {
+            if let Some(extra_id) = session.selected_extra
+                && let Some(frame) = self
+                    .session
+                    .course
+                    .slide(&session.slide_id)
+                    .and_then(|s| s.object(&session.object_id))
+                    .and_then(|(o, _)| o.states.iter().find(|st| st.name == session.state_name))
+                    .and_then(|st| st.extras.iter().find(|ex| ex.id == extra_id))
+                    .map(|ex| ex.frame)
+            {
+                let nx = frame.x + dx;
+                let ny = frame.y + dy;
+                if nx.is_finite() && ny.is_finite() {
+                    self.run(
+                        "object.state_update_extra",
+                        serde_json::json!({
+                            "slide": session.slide_id,
+                            "object": session.object_id,
+                            "state": session.state_name,
+                            "extra": extra_id,
+                            "patch": {
+                                "frame": {
+                                    "x": nx,
+                                    "y": ny,
+                                    "w": frame.w,
+                                    "h": frame.h,
+                                }
+                            }
+                        }),
+                    );
+                }
+            }
+            return;
+        }
+        let Some(slide) = self.session.course.slide(&self.selection.slide) else {
+            return;
+        };
+        let mut steps: Vec<(String, Json)> = Vec::new();
+        let mut moved: Vec<String> = Vec::new();
+        for id in self.selection.ids() {
+            let Some((object, _)) = slide.object(&id) else {
+                continue;
+            };
+            // A locked object stays where it is, whatever put it in the selection.
+            if object.locked {
+                continue;
+            }
+            let frame = coursecraft_course::Rect {
+                x: object.frame.x + dx,
+                y: object.frame.y + dy,
+                w: object.frame.w,
+                h: object.frame.h,
+            };
+            if !frame.x.is_finite() || !frame.y.is_finite() {
+                continue;
+            }
+            moved.push(id.clone());
+            steps.push((
+                "object.set_frame".to_owned(),
+                serde_json::json!({
+                    "slide": slide.id,
+                    "object": id,
+                    "frame": {
+                        "x": frame.x,
+                        "y": frame.y,
+                        "w": frame.w,
+                        "h": frame.h,
+                    },
+                }),
+            ));
+        }
+        if steps.is_empty() {
+            return;
+        }
+        let slide_id = self.selection.slide.clone();
+        let revision_before = self.session.revision;
+        let continues_burst = self.ui.nudge_burst.as_ref().is_some_and(|burst| {
+            burst.revision == revision_before
+                && burst.slide == slide_id
+                && burst.ids == moved
+                && self.ui.current_time - burst.time <= NUDGE_BURST_SECS
+        });
+        if self.run_batch(&steps).is_none() {
+            self.ui.nudge_burst = None;
+            return;
+        }
+        // A held arrow key is one undo step, not one per repeat.
+        if continues_burst && self.session.revision != revision_before {
+            self.session.merge_last_two_undos(None);
+        }
+        self.ui.nudge_burst = Some(NudgeBurst {
+            revision: self.session.revision,
+            slide: slide_id,
+            ids: moved,
+            time: self.ui.current_time,
+        });
+    }
+
+    /// Focus conditions shared by the paste event block and the desktop image
+    /// paste, so both ignore a focused text field, the preview and modal panes.
+    fn paste_focus(&self, ctx: &egui::Context) -> (bool, bool) {
+        let preview_has_focus = self.preview.as_ref().is_some_and(|p| p.has_focus);
+        let text_focus = ctx.egui_wants_keyboard_input()
+            || ctx.memory(|m| m.focused().is_some())
+            || self.ui.inline_edit.is_some()
+            || self.is_cropping()
+            || self.ui.ai.open
+            || self.ui.alt.open;
+        (preview_has_focus, text_focus)
+    }
+
+    fn paste_input_allowed(preview_has_focus: bool, text_focus: bool) -> bool {
+        !preview_has_focus && !text_focus
+    }
+
+    /// Whether a desktop image paste shortcut should reach the editor.
+    ///
+    /// This uses the same focus conditions as the copy/cut/paste event block in
+    /// [`Self::show`], so Cmd/Ctrl+V while typing never inserts a picture.
+    #[must_use]
+    pub fn wants_image_paste(&self, ctx: &egui::Context) -> bool {
+        let (preview_has_focus, text_focus) = self.paste_focus(ctx);
+        Self::paste_input_allowed(preview_has_focus, text_focus) && !self.edit_keys_blocked()
+    }
+
+    pub(crate) fn handle_shortcuts(&mut self, ui: &mut Ui, requests: &mut Vec<EditorRequest>) {
+        // Editor shortcuts must not act on the editor's selection while the user is
+        // interacting with the preview window. Crop mode owns the keyboard: only
+        // Enter (apply) and Escape (cancel) act there.
+        let (preview_has_focus, text_focus) = self.paste_focus(ui.ctx());
+
+        self.handle_clipboard_events(ui, preview_has_focus, text_focus);
+        self.handle_file_shortcuts(ui, preview_has_focus, requests);
+        self.handle_dialog_and_global_shortcuts(ui, preview_has_focus, text_focus);
+        self.handle_registry_shortcuts(ui, preview_has_focus, text_focus);
+
+        // Publish is a shell action, not an engine command, so it has its own binding.
+        if !preview_has_focus
+            && !self.ui.ai.open
+            && !self.ui.alt.open
+            && !self.ui.translate.open
+            && self.file_ops_available
+            && !self.global_keys_blocked()
+            && let Some(sc) = menu::parse_shortcut("Ctrl+Shift+P")
+            && !ui.ctx().egui_wants_keyboard_input()
+            && ui.input_mut(|i| i.consume_shortcut(&sc))
+        {
+            self.open_publish_dialog();
+        }
+
+        self.handle_canvas_keys(ui, preview_has_focus);
+    }
+
+    fn handle_clipboard_events(&mut self, ui: &mut Ui, preview_has_focus: bool, text_focus: bool) {
+        // Copy, cut and paste arrive as events so they work in the browser too.
+        // Leave them to a focused text field or the in-place editor.
+        // Not behind a window that owns the keys, nor on the Start page (`N89`).
+        if Self::paste_input_allowed(preview_has_focus, text_focus) && !self.edit_keys_blocked() {
+            let (copy, cut, paste) = ui.input_mut(|i| {
+                let mut copy = false;
+                let mut cut = false;
+                let mut paste = None;
+                i.events.retain(|event| match event {
+                    egui::Event::Copy => {
+                        copy = true;
+                        false
+                    }
+                    egui::Event::Cut => {
+                        cut = true;
+                        false
+                    }
+                    egui::Event::Paste(text) => {
+                        paste = Some(text.clone());
+                        false
+                    }
+                    _ => true,
+                });
+                (copy, cut, paste)
+            });
+            if copy {
+                clipboard::copy(self);
+            }
+            if cut {
+                clipboard::cut(self);
+            }
+            if let Some(text) = paste {
+                clipboard::paste_text(self, &text);
+            }
+        }
+        clipboard::expire_pending_paste_mode(self, ui.ctx().cumulative_frame_nr());
+    }
+
+    fn handle_file_shortcuts(
+        &mut self,
+        ui: &mut Ui,
+        preview_has_focus: bool,
+        requests: &mut Vec<EditorRequest>,
+    ) {
+        // File shortcuts (Save As before Save because egui's COMMAND match ignores extra Shift).
+        let file_shortcuts_base = !preview_has_focus
+            && !self.is_cropping()
+            && !self.ui.ai.open
+            && !self.ui.document.open
+            && !self.ui.alt.open
+            && !self.ui.translate.open
+            && !self.ui.show_shortcuts_dialog
+            && !self.ui.command_search.open
+            && !matches!(self.ui.publish.phase, PublishPhase::Busy);
+        let file_shortcuts_allowed = file_shortcuts_base
+            && self.ui.inline_edit.is_none()
+            && !ui.ctx().egui_wants_keyboard_input();
+        // Ctrl+S in a text field commits the field first (it loses focus), then
+        // saves one frame later, so the save holds what was just typed.
+        if self.ui.save_after_commit {
+            self.ui.save_after_commit = false;
+            if self.file_ops_available && !self.ui.show_welcome {
+                requests.push(EditorRequest::Save);
+            }
+        } else if file_shortcuts_base && !self.modal_dialog_open() && self.ui.inline_edit.is_some()
+        {
+            if self.file_ops_available
+                && !self.ui.show_welcome
+                && let Some(save_as) = menu::parse_shortcut("Ctrl+Shift+S")
+                && let Some(sc) = menu::parse_shortcut("Ctrl+S")
+            {
+                if ui.input_mut(|i| i.consume_shortcut(&save_as)) {
+                    self.flush_pending_edits();
+                    requests.push(EditorRequest::SaveAs);
+                } else if ui.input_mut(|i| i.consume_shortcut(&sc)) {
+                    self.flush_pending_edits();
+                    requests.push(EditorRequest::Save);
+                }
+            }
+        } else if file_shortcuts_base
+            && !self.modal_dialog_open()
+            && !self.ui.show_welcome
+            && ui.ctx().egui_wants_keyboard_input()
+            && let Some(save_as) = menu::parse_shortcut("Ctrl+Shift+S")
+            && let Some(sc) = menu::parse_shortcut("Ctrl+S")
+            // Ctrl+Shift+S stays suppressed in a field; egui would match it as Ctrl+S.
+            && !ui.input_mut(|i| i.consume_shortcut(&save_as))
+            && ui.input_mut(|i| i.consume_shortcut(&sc))
+            && let Some(focused) = ui.memory(|m| m.focused())
+        {
+            ui.memory_mut(|m| m.surrender_focus(focused));
+            self.ui.save_after_commit = true;
+            ui.ctx().request_repaint();
+        }
+        if file_shortcuts_allowed {
+            if self.file_ops_available && !self.ui.show_welcome {
+                if let Some(sc) = menu::parse_shortcut("Ctrl+Shift+S")
+                    && ui.input_mut(|i| i.consume_shortcut(&sc))
+                {
+                    self.flush_pending_edits();
+                    requests.push(EditorRequest::SaveAs);
+                } else if let Some(sc) = menu::parse_shortcut("Ctrl+S")
+                    && ui.input_mut(|i| i.consume_shortcut(&sc))
+                {
+                    self.flush_pending_edits();
+                    requests.push(EditorRequest::Save);
+                }
+            }
+            // New and Open stay on the start page and File page; a dialog blocks them.
+            if !self.modal_dialog_open() {
+                if self.file_ops_available
+                    && let Some(sc) = menu::parse_shortcut("Ctrl+O")
+                    && ui.input_mut(|i| i.consume_shortcut(&sc))
+                {
+                    requests.push(EditorRequest::Open);
+                }
+                if let Some(sc) = menu::parse_shortcut("Ctrl+N")
+                    && ui.input_mut(|i| i.consume_shortcut(&sc))
+                {
+                    requests.push(EditorRequest::New);
+                }
+            }
+        }
+    }
+
+    fn handle_dialog_and_global_shortcuts(
+        &mut self,
+        ui: &mut Ui,
+        preview_has_focus: bool,
+        text_focus: bool,
+    ) {
+        // Escape closes Command Search before the canvas can act on it.
+        if self.ui.command_search.open
+            && ui
+                .ctx()
+                .input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+        {
+            self.ui.command_search.close();
+        }
+        // Ctrl+K / Cmd+K opens Command Search when no text field or modal owns the keys.
+        if !preview_has_focus
+            && !text_focus
+            && self.ui.inline_edit.is_none()
+            && !self.is_cropping()
+            && !self.global_keys_blocked()
+            && !ui.ctx().egui_wants_keyboard_input()
+            && ui
+                .ctx()
+                .input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::K))
+        {
+            self.ui.command_search.open_fresh();
+        }
+        // Escape disarms the format painter before the canvas can act on it.
+        if !preview_has_focus && !text_focus {
+            self.consume_format_painter_escape(ui.ctx());
+            self.handle_format_painter_shortcuts(ui.ctx());
+            if ui.ctx().input_mut(|i| {
+                i.consume_shortcut(&egui::KeyboardShortcut::new(
+                    egui::Modifiers::COMMAND,
+                    egui::Key::Comma,
+                ))
+            }) {
+                self.open_preferences();
+            }
+        }
+        // F7 opens the course-wide spelling check when no dialog owns the keys.
+        if !preview_has_focus
+            && !text_focus
+            && !self.ui.ai.open
+            && !self.ui.document.open
+            && !self.global_keys_blocked()
+            && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F7))
+        {
+            spell_check::open(self);
+        }
+        // Escape closes the spelling check before the canvas can act on it.
+        spell_check::consume_escape(self, ui.ctx());
+        // Escape closes Find and Replace before the canvas can act on it.
+        find::consume_escape(self, ui.ctx());
+        // Escape closes Slides from Outline before the canvas can act on it.
+        outline::consume_escape(self, ui.ctx());
+        // Escape closes Course from Document too.
+        document::consume_escape(self, ui.ctx());
+        // Escape closes Suggest Alt Text when nothing is running.
+        alt_text::consume_escape(self, ui.ctx());
+        // Escape closes Translate with AI, cancelling a run first.
+        translate_ai::consume_escape(self, ui.ctx());
+        // Escape closes Record Narration, stopping capture and playback.
+        record_narration::consume_escape(self, ui.ctx());
+
+        // Course map toggle comes before the registry shortcuts: egui
+        // matches Ctrl+M logically (extra Shift ignored), so the
+        // Ctrl+Shift+M binding must be consumed first.
+        if !preview_has_focus
+            && !self.is_cropping()
+            && !self.ui.master_view
+            && !self.ui.ai.open
+            && !self.ui.alt.open
+            && !self.ui.translate.open
+            && !self.ui.document.open
+            && !self.global_keys_blocked()
+            && let Some(sc) = menu::parse_shortcut("Ctrl+Shift+M")
+            && !ui.ctx().egui_wants_keyboard_input()
+            && ui.input_mut(|i| i.consume_shortcut(&sc))
+        {
+            self.flush_pending_edits();
+            self.ui.story_view = !self.ui.story_view;
+        }
+
+        // Redo with Ctrl+Shift+Z / Cmd+Shift+Z comes before the registry
+        // shortcuts: egui matches Ctrl+Z logically (extra Shift ignored), so
+        // Ctrl+Shift+Z must be consumed before edit.undo's Ctrl+Z.
+        if !preview_has_focus
+            && !text_focus
+            && !self.is_cropping()
+            && !self.ui.ai.open
+            && !self.ui.document.open
+            && !self.ui.alt.open
+            && !self.ui.translate.open
+            && !self.global_keys_blocked()
+            && let Some(sc) = menu::parse_shortcut("Ctrl+Shift+Z")
+            && ui.input_mut(|i| i.consume_shortcut(&sc))
+            && let Some(params) = menu::adapter(self, "edit.redo")
+        {
+            self.run("edit.redo", params);
+        }
+    }
+
+    fn handle_registry_shortcuts(
+        &mut self,
+        ui: &mut Ui,
+        preview_has_focus: bool,
+        text_focus: bool,
+    ) {
+        // Handle keyboard shortcuts from registry. More specific shortcuts run
+        // first so Cmd+Shift+G is not swallowed by Cmd+G. While a text field or
+        // the inline text editor has focus, skip registry shortcuts (Save, Save
+        // As, Open, Preview, and Cmd+B/I/U are handled outside the registry).
+        // Crop mode owns the keyboard until Enter applies or Escape cancels, AI
+        // Settings owns it while the dialog is open, and the start page, File page
+        // and every modal dialog block the keys that change the course.
+        let registry_keys_allowed = !preview_has_focus
+            && !text_focus
+            && !self.is_cropping()
+            && !self.ui.ai.open
+            && !self.ui.document.open
+            && !self.ui.alt.open
+            && !self.ui.translate.open
+            && !self.global_keys_blocked();
+        let shortcuts: &[RegistryShortcut] = if registry_keys_allowed {
+            registry_shortcuts()
+        } else {
+            &[]
+        };
+        let soft_dialog = self.soft_dialog_open();
+        for &(cmd, sc) in shortcuts {
+            if soft_dialog && !matches!(cmd.id, "edit.undo" | "edit.redo") {
+                continue;
+            }
+            if cmd.id == "object.delete"
+                && self.ui.bottom_tab == BottomTab::States
+                && self.ui.states.card_strip_focused
+            {
+                continue;
+            }
+            if ui.input_mut(|i| i.consume_shortcut(&sc)) {
+                if cmd.id == "course.find" {
+                    find::open(self);
+                } else if cmd.id == "object.duplicate" && self.selection.is_multi() {
+                    self.duplicate_selection();
+                } else if cmd.id == "object.delete" {
+                    if let Some((object, cue)) = self.ui.timeline.cue_selected.take() {
+                        self.run(
+                            "video.remove_cue",
+                            serde_json::json!({
+                                "slide": self.selection.slide,
+                                "object": object,
+                                "cue": cue,
+                            }),
+                        );
+                    } else if let Some((layer, cue)) = self.ui.timeline.slide_cue_selected.take() {
+                        let mut params = serde_json::json!({
+                            "slide": self.selection.slide,
+                            "cue": cue,
+                        });
+                        if let Some(lid) = layer {
+                            params["layer"] = serde_json::json!(lid);
+                        }
+                        self.run("slide.remove_cue", params);
+                    } else if self.ui.last_active_area == ActiveArea::Navigator
+                        && !self.ui.master_view
+                        && !self.ui.story_view
+                    {
+                        self.delete_selected_slides();
+                    } else {
+                        self.delete_selection();
+                    }
+                } else if let Some(params) = menu::adapter(self, cmd.id) {
+                    self.run(cmd.id, params);
+                }
+            }
+        }
+    }
+
+    fn handle_canvas_keys(&mut self, ui: &mut Ui, preview_has_focus: bool) {
+        // Also bind Delete / Backspace (when no text field has focus) to object.delete
+        if !preview_has_focus
+            && !self.is_cropping()
+            && self.ui.placement_tool.is_none()
+            && self.ui.draw.is_none()
+            && !self.ui.ai.open
+            && !self.ui.alt.open
+            && !self.ui.translate.open
+            && !ui.ctx().egui_wants_keyboard_input()
+            && !ui.memory(|m| m.focused().is_some())
+            && !(self.ui.bottom_tab == BottomTab::States && self.ui.states.card_strip_focused)
+        {
+            let keys_blocked = self.edit_keys_blocked();
+            let del_pressed = !keys_blocked
+                && ui.input_mut(|i| {
+                    i.consume_key(Modifiers::NONE, Key::Delete)
+                        || i.consume_key(Modifiers::NONE, Key::Backspace)
+                });
+            if del_pressed {
+                if let Some((object, cue)) = self.ui.timeline.cue_selected.take() {
+                    self.run(
+                        "video.remove_cue",
+                        serde_json::json!({
+                            "slide": self.selection.slide,
+                            "object": object,
+                            "cue": cue,
+                        }),
+                    );
+                } else if let Some((layer, cue)) = self.ui.timeline.slide_cue_selected.take() {
+                    let mut params = serde_json::json!({
+                        "slide": self.selection.slide,
+                        "cue": cue,
+                    });
+                    if let Some(lid) = layer {
+                        params["layer"] = serde_json::json!(lid);
+                    }
+                    self.run("slide.remove_cue", params);
+                } else if self.ui.last_active_area == ActiveArea::Navigator
+                    && !self.ui.master_view
+                    && !self.ui.story_view
+                {
+                    self.delete_selected_slides();
+                } else {
+                    self.delete_selection();
+                }
+            }
+            if self.ui.bottom_tab == BottomTab::Timeline
+                && self.ui.timeline.focused
+                && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::C))
+            {
+                let mut params = serde_json::json!({
+                    "slide": self.selection.slide,
+                    "at_ms": self.ui.timeline.playhead_ms,
+                });
+                if let Some(ref lid) = self.selection.layer {
+                    params["layer"] = serde_json::json!(lid);
+                }
+                self.run("slide.add_cue", params);
+            }
+
+            if !keys_blocked && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::A)) {
+                self.select_all_objects();
+            }
+
+            let shift = ui.input(|i| i.modifiers.shift);
+            let nudge_mods = if shift {
+                Modifiers::SHIFT
+            } else {
+                Modifiers::NONE
+            };
+            let step = if shift { 10.0 } else { 1.0 };
+            // A key that is not held ends an arrow-key burst: the next nudge is a new undo step.
+            let arrow_down = ui.input(|i| {
+                [
+                    Key::ArrowLeft,
+                    Key::ArrowRight,
+                    Key::ArrowUp,
+                    Key::ArrowDown,
+                ]
+                .iter()
+                .any(|key| i.key_down(*key))
+            });
+            if !arrow_down {
+                self.ui.nudge_burst = None;
+            }
+            // With the slide list active, Up and Down walk the slides; Home and End
+            // jump to the first and last. Shift extends the range.
+            let slide_list_keys = !keys_blocked
+                && self.ui.last_active_area == ActiveArea::Navigator
+                && !self.ui.master_view
+                && !self.ui.story_view;
+            let slide_nav = if slide_list_keys {
+                [
+                    (Key::ArrowUp, slides::SlideNav::Prev),
+                    (Key::ArrowDown, slides::SlideNav::Next),
+                    (Key::Home, slides::SlideNav::First),
+                    (Key::End, slides::SlideNav::Last),
+                ]
+                .into_iter()
+                .find(|(key, _)| ui.input_mut(|i| i.consume_key(nudge_mods, *key)))
+            } else {
+                None
+            };
+            if let Some((_, nav)) = slide_nav {
+                self.navigate_slides(nav, shift);
+            }
+            // In the Course map the arrows move the map selection instead.
+            let left = !keys_blocked
+                && !self.ui.story_view
+                && ui.input_mut(|i| i.consume_key(nudge_mods, Key::ArrowLeft));
+            let right = !keys_blocked
+                && !self.ui.story_view
+                && ui.input_mut(|i| i.consume_key(nudge_mods, Key::ArrowRight));
+            let up = !keys_blocked
+                && !self.ui.story_view
+                && !slide_list_keys
+                && ui.input_mut(|i| i.consume_key(nudge_mods, Key::ArrowUp));
+            let down = !keys_blocked
+                && !self.ui.story_view
+                && !slide_list_keys
+                && ui.input_mut(|i| i.consume_key(nudge_mods, Key::ArrowDown));
+            if left {
+                self.nudge_selection(-step, 0.0);
+            } else if right {
+                self.nudge_selection(step, 0.0);
+            } else if up {
+                self.nudge_selection(0.0, -step);
+            } else if down {
+                self.nudge_selection(0.0, step);
+            }
+
+            let fit_pressed = ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Num0));
+            let in_pressed = ui.input_mut(|i| {
+                i.consume_key(Modifiers::COMMAND, Key::Equals)
+                    || i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Plus)
+                    || i.consume_key(Modifiers::COMMAND, Key::Plus)
+            });
+            let out_pressed = ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Minus));
+            if fit_pressed {
+                self.ui.zoom = ZoomLevel::Fit;
+            } else if in_pressed {
+                self.zoom_in();
+            } else if out_pressed {
+                self.zoom_out();
+            }
+
+            let question_pressed = ui.input_mut(|i| {
+                i.consume_key(Modifiers::SHIFT, Key::Slash)
+                    || i.consume_key(Modifiers::NONE, Key::Questionmark)
+            });
+            if question_pressed {
+                self.ui.show_shortcuts_dialog = !self.ui.show_shortcuts_dialog;
+            }
+        }
+    }
 }

@@ -622,8 +622,9 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
             .audit_findings
             .iter()
             .any(|finding| finding.check == "alt-text");
+        let mut open = editor.ui.show_validation_window;
         Dialog::new("Check course")
-            .open(&mut editor.ui.show_validation_window)
+            .open(&mut open)
             .default_size([500.0, 300.0])
             .resizable(true)
             .show(ui.ctx(), |ui| {
@@ -724,6 +725,7 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
                     );
                 }
             });
+        editor.ui.show_validation_window = open;
 
         if let Some(path) = path_to_navigate {
             let previous = editor.selection.slide.clone();
@@ -792,8 +794,9 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
 
     // Error history popup window
     if editor.ui.show_error_history_window {
+        let mut open = editor.ui.show_error_history_window;
         Dialog::new("Error history")
-            .open(&mut editor.ui.show_error_history_window)
+            .open(&mut open)
             .default_size([500.0, 300.0])
             .resizable(true)
             .show(ui.ctx(), |ui| {
@@ -805,6 +808,7 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
                     }
                 }
             });
+        editor.ui.show_error_history_window = open;
     }
 
     // Import report popup window (PowerPoint and Storyline imports)

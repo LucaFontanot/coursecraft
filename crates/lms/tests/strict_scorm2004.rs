@@ -1,48 +1,11 @@
 //! Strict SCORM 2004 bridge integration tests (`LmsBridge` -> `StrictScorm2004`).
 
 use coursecraft_course::{CompletionStatus, Course, QuestionKind, Value, VariableDef};
-use coursecraft_lms::{CmiApi, LmsBridge};
+use coursecraft_lms::LmsBridge;
+use coursecraft_lms::strict_adapters::StrictScorm2004Adapter;
 use coursecraft_logic::{Answer, Effect, LearnerResponse, Player, PlayerState};
 use coursecraft_scorm::Standard;
 use coursecraft_strict_lms::{Scorm2004Config, Scorm2004Edition, StrictScorm2004};
-
-struct Strict2004Adapter {
-    inner: StrictScorm2004,
-}
-
-impl Strict2004Adapter {
-    fn new(inner: StrictScorm2004) -> Self {
-        Self { inner }
-    }
-}
-
-impl CmiApi for Strict2004Adapter {
-    fn initialize(&mut self) -> bool {
-        self.inner.initialize("") == "true"
-    }
-
-    fn get_value(&mut self, key: &str) -> String {
-        self.inner.get_value(key)
-    }
-
-    fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.inner.set_value(key, value) == "true"
-    }
-
-    fn commit(&mut self) -> bool {
-        self.inner.commit("") == "true"
-    }
-
-    fn finish(&mut self) -> bool {
-        self.inner.terminate("") == "true"
-    }
-
-    fn last_error(&mut self) -> String {
-        let code = self.inner.get_last_error();
-        let text = self.inner.get_error_string(code);
-        format!("{code}: {text}")
-    }
-}
 
 fn hello_course() -> Course {
     let json = include_str!("../../../examples/hello-course/course.json");
@@ -55,7 +18,7 @@ fn a2_3_completion_and_success_independence() {
     let state = PlayerState::default();
 
     // Completion-only leaves success_status untouched ("unknown").
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge.start(&mut api, &course);
     let w = bridge.after_input(
@@ -68,8 +31,11 @@ fn a2_3_completion_and_success_independence() {
         100,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.get_value("cmi.completion_status"), "completed");
-    assert_eq!(api.inner.get_value("cmi.success_status"), "unknown");
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.completion_status"),
+        "completed"
+    );
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "unknown");
 
     // Passed then Failed: Failed is ignored.
     let w = bridge.after_input(
@@ -93,12 +59,12 @@ fn a2_3_completion_and_success_independence() {
         200,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.get_value("cmi.success_status"), "passed");
-    assert_eq!(api.inner.get_value("cmi.score.raw"), "90");
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "passed");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.raw"), "90");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -106,15 +72,15 @@ fn a2_3_completion_and_success_independence() {
 fn a2_5_iso_session_time_through_bridge() {
     let course = hello_course();
     for ms in [0, 3_661_050, u64::MAX] {
-        let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+        let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
         let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
         let _ = bridge.start(&mut api, &course);
         let w = bridge.finish_session(&mut api, ms);
         assert!(w.is_empty(), "ms={ms} w={w:?}");
         assert!(
-            api.inner.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "ms={ms} violations={:?}",
-            api.inner.violations()
+            api.borrow().violations()
         );
     }
 }
@@ -134,7 +100,7 @@ fn a2_6_suspend_and_location_limits() {
         .insert("big".to_owned(), Value::Text("a".repeat(6_000)));
 
     // 4th Ed. accepts >4096 and <=64000.
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge.start(&mut api, &course);
     let w = bridge.after_input(
@@ -148,7 +114,7 @@ fn a2_6_suspend_and_location_limits() {
         100,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert!(api.inner.get_value("cmi.suspend_data").len() > 4096);
+    assert!(api.borrow_mut().get_value("cmi.suspend_data").len() > 4096);
 
     // 1000-char location succeeds; 1001-char is skipped with warning.
     let w = bridge.after_input(
@@ -172,16 +138,17 @@ fn a2_6_suspend_and_location_limits() {
     );
     assert_eq!(w.len(), 1);
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 
     // 3rd Ed. rejects >4000.
-    let mut api3 = Strict2004Adapter::new(StrictScorm2004::with_config(Scorm2004Config {
-        edition: Scorm2004Edition::Third,
-        ..Scorm2004Config::default()
-    }));
+    let mut api3 =
+        StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(Scorm2004Config {
+            edition: Scorm2004Edition::Third,
+            ..Scorm2004Config::default()
+        }));
     let mut bridge3 = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge3.start(&mut api3, &course);
     let w3 = bridge3.after_input(
@@ -196,7 +163,7 @@ fn a2_6_suspend_and_location_limits() {
     );
     assert_eq!(w3.len(), 1);
     assert!(
-        api3.inner
+        api3.borrow()
             .violations()
             .iter()
             .any(|v| v.error_code.as_deref() == Some("406"))
@@ -354,7 +321,7 @@ fn a2_7_a2_8_all_12_question_kinds_and_readback() {
         ),
     ];
 
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge.start(&mut api, &course);
 
@@ -399,19 +366,32 @@ fn a2_7_a2_8_all_12_question_kinds_and_readback() {
         assert!(w.is_empty(), "slide {id} warnings: {w:?}");
     }
 
-    assert_eq!(api.inner.get_value("cmi.interactions._count"), "12");
-    assert_eq!(api.inner.get_value("cmi.interactions.0.id"), "q-tf_a1");
-    assert_eq!(api.inner.get_value("cmi.interactions.0.type"), "true-false");
+    assert_eq!(api.borrow_mut().get_value("cmi.interactions._count"), "12");
     assert_eq!(
-        api.inner.get_value("cmi.interactions.0.learner_response"),
+        api.borrow_mut().get_value("cmi.interactions.0.id"),
+        "q-tf_a1"
+    );
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.interactions.0.type"),
+        "true-false"
+    );
+    assert_eq!(
+        api.borrow_mut()
+            .get_value("cmi.interactions.0.learner_response"),
         "true"
     );
-    assert_eq!(api.inner.get_value("cmi.interactions.8.type"), "other");
-    assert_eq!(api.inner.get_value("cmi.interactions.9.result"), "neutral");
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.interactions.8.type"),
+        "other"
+    );
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.interactions.9.result"),
+        "neutral"
+    );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -420,13 +400,13 @@ fn a2_9_exit_vocabulary() {
     let course = hello_course();
     let state = PlayerState::default();
 
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge.start(&mut api, &course);
     let _ = bridge.finish_session(&mut api, 100);
-    assert_eq!(api.inner.snapshot()["exit"], "suspend");
+    assert_eq!(api.borrow().snapshot()["exit"], "suspend");
 
-    let mut api2 = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api2 = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let mut bridge2 = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge2.start(&mut api2, &course);
     let _ = bridge2.after_input(
@@ -441,16 +421,16 @@ fn a2_9_exit_vocabulary() {
         ],
         200,
     );
-    assert_eq!(api2.inner.snapshot()["exit"], "normal");
+    assert_eq!(api2.borrow().snapshot()["exit"], "normal");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
     assert!(
-        api2.inner.violations().is_empty(),
+        api2.borrow().violations().is_empty(),
         "{:?}",
-        api2.inner.violations()
+        api2.borrow().violations()
     );
 }
 
@@ -486,7 +466,7 @@ fn a2_11_description_and_text_escaping() {
         },
     );
 
-    let mut api = Strict2004Adapter::new(StrictScorm2004::new());
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
     let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge.start(&mut api, &course);
     let w = bridge.after_input(
@@ -503,15 +483,15 @@ fn a2_11_description_and_text_escaping() {
     );
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(
-        api.inner
+        api.borrow_mut()
             .get_value("cmi.interactions.0.description")
             .chars()
             .count(),
         250
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }

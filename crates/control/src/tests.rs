@@ -331,26 +331,34 @@ fn test_oversized_line_error() {
 
     let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect");
 
-    // Write > 16 MiB of bytes without newline
+    // Write just over 16 MiB (16 MiB + 2 bytes) so the server drains the
+    // socket before closing and never resets the connection with unread data.
     let chunk = vec![b'x'; 1024 * 1024]; // 1 MiB
-    for _ in 0..17 {
-        if stream.write_all(&chunk).is_err() {
-            break;
-        }
+    for _ in 0..16 {
+        stream.write_all(&chunk).expect("write 1 MiB chunk");
     }
-    let _ = stream.write_all(b"\n");
+    let _ = stream.write_all(b"x\n");
     let _ = stream.flush();
+    let _ = stream.shutdown(std::net::Shutdown::Write);
 
     // Server should send an error and close the connection
     let mut resp = String::new();
     let _ = stream.read_to_string(&mut resp);
-    assert!(resp.contains("-32700") || resp.is_empty());
+    assert!(
+        resp.contains("-32700"),
+        "expected -32700 parse error, got {resp:?}"
+    );
 }
 
 #[test]
 fn test_never_binds_non_loopback() {
     let server = ControlServer::start(None).expect("start server");
     assert!(server.port() > 0);
+    assert!(server.local_addr().ip().is_loopback());
+    assert_eq!(
+        server.local_addr().ip(),
+        std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
+    );
     // Connect directly to 127.0.0.1 to assert loopback binding works
     let stream = TcpStream::connect(("127.0.0.1", server.port()));
     assert!(stream.is_ok());
@@ -397,6 +405,33 @@ fn test_base64_known_vectors() {
     assert_eq!(encode_base64(b"foob"), "Zm9vYg==");
     assert_eq!(encode_base64(b"fooba"), "Zm9vYmE=");
     assert_eq!(encode_base64(b"foobar"), "Zm9vYmFy");
+}
+
+#[test]
+fn m55a_r04_control_base64_matches_standard() {
+    use crate::encode_base64;
+
+    for (input, expected) in [
+        (b"".as_slice(), ""),
+        (b"f", "Zg=="),
+        (b"fo", "Zm8="),
+        (b"foo", "Zm9v"),
+        (b"foob", "Zm9vYg=="),
+        (b"fooba", "Zm9vYmE="),
+        (b"foobar", "Zm9vYmFy"),
+    ] {
+        assert_eq!(encode_base64(input), expected);
+    }
+    let all_bytes: Vec<u8> = (0u8..=255).collect();
+    let expected_all_bytes = concat!(
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+        "MDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5f",
+        "YGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6P",
+        "kJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/",
+        "wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v",
+        "8PHy8/T19vf4+fr7/P3+/w==",
+    );
+    assert_eq!(encode_base64(&all_bytes), expected_all_bytes);
 }
 
 #[test]
@@ -906,4 +941,28 @@ fn m54_i15_validate_includes_undrawable_char_warnings() {
         }),
         "expected undrawable char warning in {issues:?}"
     );
+}
+
+#[test]
+fn m55a_m02_headless_json_save_io_error_has_no_zip_prefix() {
+    let scratch = scratch_dir("m55a-m02-json-io-err");
+    let mut host = HeadlessHost::new(Session::blank("Json Save Error"), None);
+    host.media_source
+        .set_in_memory(&[("pic.png".to_owned(), b"PNG".to_vec())]);
+    // Block the sibling media/ directory with a regular file to trigger an I/O error.
+    let out = scratch.join("out");
+    std::fs::create_dir_all(&out).expect("create out");
+    std::fs::write(out.join("media"), b"blocking file").expect("write media blocker");
+    let err = host
+        .save(Some(&out.join("course.json")))
+        .expect_err("save must fail when media is blocked by a file");
+    match err {
+        crate::HostError::Io(msg) => {
+            assert!(
+                !msg.contains("zip error:"),
+                "bare .json save error must not claim a zip error: {msg}"
+            );
+        }
+        other => panic!("expected HostError::Io, got {other:?}"),
+    }
 }

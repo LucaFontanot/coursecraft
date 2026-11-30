@@ -1,56 +1,40 @@
 //! Strict SCORM 1.2 bridge integration tests (`LmsBridge` -> `StrictScorm12`).
 
 use coursecraft_course::{CompletionStatus, Course, QuestionKind, Value, VariableDef};
+use coursecraft_lms::strict_adapters::StrictScorm12Adapter;
 use coursecraft_lms::{CmiApi, LmsBridge, format_session_time};
 use coursecraft_logic::{Answer, Effect, Input, LearnerResponse, Player, PlayerState};
 use coursecraft_scorm::Standard;
 use coursecraft_strict_lms::{Scorm12Config, StrictScorm12};
 
-struct Strict12Adapter {
-    inner: StrictScorm12,
-    reject_interaction_id: bool,
-}
+struct RejectInteractionIdAdapter(StrictScorm12Adapter);
 
-impl Strict12Adapter {
-    fn new(inner: StrictScorm12) -> Self {
-        Self {
-            inner,
-            reject_interaction_id: false,
-        }
-    }
-}
-
-impl CmiApi for Strict12Adapter {
+impl CmiApi for RejectInteractionIdAdapter {
     fn initialize(&mut self) -> bool {
-        self.inner.lms_initialize("") == "true"
+        self.0.initialize()
     }
 
     fn get_value(&mut self, key: &str) -> String {
-        self.inner.lms_get_value(key)
+        self.0.get_value(key)
     }
 
     fn set_value(&mut self, key: &str, value: &str) -> bool {
-        if self.reject_interaction_id
-            && key.starts_with("cmi.interactions.")
-            && key.ends_with(".id")
-        {
+        if key.starts_with("cmi.interactions.") && key.ends_with(".id") {
             return false;
         }
-        self.inner.lms_set_value(key, value) == "true"
+        self.0.set_value(key, value)
     }
 
     fn commit(&mut self) -> bool {
-        self.inner.lms_commit("") == "true"
+        self.0.commit()
     }
 
     fn finish(&mut self) -> bool {
-        self.inner.lms_finish("") == "true"
+        self.0.finish()
     }
 
     fn last_error(&mut self) -> String {
-        let code = self.inner.lms_get_last_error();
-        let text = self.inner.lms_get_error_string(code);
-        format!("{code}: {text}")
+        self.0.last_error()
     }
 }
 
@@ -82,7 +66,7 @@ fn a1_6_location_255_boundary() {
     let state = PlayerState::default();
 
     // 255-char ASCII and UTF-8 succeed with 0 violations.
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let mut bridge = LmsBridge::new();
     let (_, w) = bridge.start(&mut api, &course);
     assert!(w.is_empty(), "{w:?}");
@@ -99,7 +83,7 @@ fn a1_6_location_255_boundary() {
     );
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(
-        api.inner.lms_get_value("cmi.core.lesson_location"),
+        api.borrow_mut().lms_get_value("cmi.core.lesson_location"),
         ascii_255
     );
 
@@ -115,7 +99,7 @@ fn a1_6_location_255_boundary() {
     );
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(
-        api.inner.lms_get_value("cmi.core.lesson_location"),
+        api.borrow_mut().lms_get_value("cmi.core.lesson_location"),
         utf8_255
     );
 
@@ -131,9 +115,9 @@ fn a1_6_location_255_boundary() {
     assert_eq!(w.len(), 1);
     assert!(w[0].contains("255"), "{w:?}");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -151,7 +135,7 @@ fn a1_7_suspend_data_4096_boundary() {
         .variables
         .insert("big".to_owned(), Value::Text("z".repeat(5000)));
 
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let mut bridge = LmsBridge::new();
     let _ = bridge.start(&mut api, &course);
     let w = bridge.after_input(
@@ -166,9 +150,9 @@ fn a1_7_suspend_data_4096_boundary() {
     );
     assert!(w.iter().any(|msg| msg.contains("4096")), "{w:?}");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -179,7 +163,7 @@ fn a1_8_decimal_score_resume_high_water() {
     let mut strict = StrictScorm12::new();
     strict.seed_status("passed", Some("85.0"));
 
-    let mut api = Strict12Adapter::new(strict);
+    let mut api = StrictScorm12Adapter::from_strict(strict);
     let mut bridge = LmsBridge::new();
     let (_, w) = bridge.start(&mut api, &course);
     assert!(w.is_empty(), "{w:?}");
@@ -197,11 +181,11 @@ fn a1_8_decimal_score_resume_high_water() {
         500,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.core.score.raw"), "85.0");
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.score.raw"), "85.0");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -355,7 +339,7 @@ fn a1_9_all_12_question_kinds_through_bridge() {
         ),
     ];
 
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let mut bridge = LmsBridge::new();
     let (_, w) = bridge.start(&mut api, &course);
     assert!(w.is_empty(), "{w:?}");
@@ -401,13 +385,16 @@ fn a1_9_all_12_question_kinds_through_bridge() {
         assert!(w.is_empty(), "slide {id} warnings: {w:?}");
     }
 
-    assert_eq!(api.inner.lms_get_value("cmi.interactions._count"), "12");
-    let snap = api.inner.snapshot();
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.interactions._count"),
+        "12"
+    );
+    let snap = api.borrow().snapshot();
     assert_eq!(snap["interactions"][8]["kind"], "performance");
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "violations: {:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -441,7 +428,7 @@ fn a1_10_failed_id_write_and_255_id_limit() {
     );
 
     // 260-char slide ID is truncated to <=255 chars and succeeds with 0 violations.
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let mut bridge = LmsBridge::new();
     let _ = bridge.start(&mut api, &course);
     let w = bridge.after_input(
@@ -457,16 +444,18 @@ fn a1_10_failed_id_write_and_255_id_limit() {
         100,
     );
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.lms_get_value("cmi.interactions._count"), "1");
+    assert_eq!(
+        api.borrow_mut().lms_get_value("cmi.interactions._count"),
+        "1"
+    );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 
     // When `.id` write fails, `interaction_index` does NOT increment and no orphan child fields are written.
-    let mut api2 = Strict12Adapter::new(StrictScorm12::new());
-    api2.reject_interaction_id = true;
+    let mut api2 = RejectInteractionIdAdapter(StrictScorm12Adapter::new());
     let mut bridge2 = LmsBridge::new();
     let _ = bridge2.start(&mut api2, &course);
     let w2 = bridge2.after_input(
@@ -482,10 +471,14 @@ fn a1_10_failed_id_write_and_255_id_limit() {
         100,
     );
     assert_eq!(w2.len(), 1, "{w2:?}");
-    assert_eq!(api2.inner.lms_get_value("cmi.interactions._count"), "0");
+    assert_eq!(
+        api2.0.borrow_mut().lms_get_value("cmi.interactions._count"),
+        "0"
+    );
     assert!(
         !api2
-            .inner
+            .0
+            .borrow()
             .calls()
             .iter()
             .any(|c| c.method == "LMSSetValue" && c.args[0] == "cmi.interactions.0.type")
@@ -496,7 +489,7 @@ fn a1_10_failed_id_write_and_255_id_limit() {
 fn a1_11_total_time_and_exit_relaunch() {
     let course = hello_course();
     let mut player = Player::new(&course).expect("player");
-    let mut api = Strict12Adapter::new(StrictScorm12::new());
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
     let mut bridge = LmsBridge::new();
     let _ = bridge.start(&mut api, &course);
 
@@ -504,21 +497,21 @@ fn a1_11_total_time_and_exit_relaunch() {
     let _ = bridge.after_input(&mut api, &course, player.state(), &effects, 1000);
     let w = bridge.finish_session(&mut api, 90_500);
     assert!(w.is_empty(), "{w:?}");
-    assert_eq!(api.inner.snapshot()["exit"], "suspend");
+    assert_eq!(api.borrow().snapshot()["exit"], "suspend");
 
-    api.inner.relaunch();
+    api.borrow_mut().relaunch();
     let (plan2, w2) = bridge.start(&mut api, &course);
     assert!(w2.is_empty(), "{w2:?}");
     assert!(plan2.resume.is_some());
-    assert_eq!(api.inner.lms_get_value("cmi.core.entry"), "resume");
+    assert_eq!(api.borrow_mut().lms_get_value("cmi.core.entry"), "resume");
     assert_eq!(
-        api.inner.lms_get_value("cmi.core.total_time"),
+        api.borrow_mut().lms_get_value("cmi.core.total_time"),
         "0000:01:30.50"
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 }
 
@@ -529,30 +522,30 @@ fn a1_12_empty_initial_status_and_failed_init() {
         initial_lesson_status: String::new(),
         ..Scorm12Config::default()
     };
-    let mut api = Strict12Adapter::new(StrictScorm12::with_config(config));
+    let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::with_config(config));
     let mut bridge = LmsBridge::for_standard(Standard::Scorm12);
     let (_, w) = bridge.start(&mut api, &course);
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(
-        api.inner.lms_get_value("cmi.core.lesson_status"),
+        api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
         "incomplete"
     );
     assert!(
-        api.inner.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.inner.violations()
+        api.borrow().violations()
     );
 
     let fail_cfg = Scorm12Config {
         fail_initialize: Some("101"),
         ..Scorm12Config::default()
     };
-    let mut api_fail = Strict12Adapter::new(StrictScorm12::with_config(fail_cfg));
+    let mut api_fail = StrictScorm12Adapter::from_strict(StrictScorm12::with_config(fail_cfg));
     let mut bridge_fail = LmsBridge::new();
     let (_, w_fail) = bridge_fail.start(&mut api_fail, &course);
     assert_eq!(w_fail.len(), 1);
     assert!(!bridge_fail.is_active());
     let state = PlayerState::default();
     let _ = bridge_fail.after_input(&mut api_fail, &course, &state, &[Effect::Exit], 100);
-    assert_eq!(api_fail.inner.calls().len(), 1);
+    assert_eq!(api_fail.borrow().calls().len(), 1);
 }

@@ -1,0 +1,332 @@
+//! Request types returned by [`crate::Editor`] to the application shell.
+
+use crate::dock;
+use crate::{ExampleId, PublishStandard, ReviewFormat, ReviewOptionsView, TemplateId};
+
+/// What an AI request is for. Later AI features add variants here.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum AiPurpose {
+    /// The AI Settings dialog's `Test connection` button.
+    TestConnection,
+    /// The Course from Document window.
+    Outline,
+    /// Alt text for the image with this media `src`.
+    AltText {
+        /// The image's key in the media store.
+        src: String,
+    },
+    /// Translation batch number in the current run.
+    Translate {
+        /// Zero-based batch position, so a late answer cannot land in a later run's batch.
+        batch: usize,
+    },
+    /// Captions generated from the audio or video object on a slide.
+    Captions {
+        /// The object whose captions will be set.
+        object: String,
+        /// The slide that owns it.
+        slide: String,
+    },
+    /// Speech generated from text for a slide.
+    Speech {
+        /// The slide the narration will be added to.
+        slide: String,
+    },
+    /// One page of the author's ElevenLabs voices.
+    ElevenLabsVoices {
+        /// Zero-based page being fetched.
+        page: u32,
+    },
+    /// The ElevenLabs text-to-speech model list.
+    ElevenLabsModels,
+    /// A lookup of one ElevenLabs voice by id.
+    ElevenLabsVoiceLookup,
+}
+
+impl AiPurpose {
+    /// True when the request is bound to the currently open course and must be
+    /// discarded if another course is opened before it finishes.
+    #[must_use]
+    pub fn is_course_bound(&self) -> bool {
+        matches!(
+            self,
+            Self::AltText { .. }
+                | Self::Translate { .. }
+                | Self::Captions { .. }
+                | Self::Speech { .. }
+        )
+    }
+}
+
+/// Which player picture a [`EditorRequest::PickPlayerImage`] sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerImage {
+    /// The logo in the control strip (`player.logo`).
+    Logo,
+    /// The picture behind the Play button before the course starts (`player.cover`).
+    Cover,
+}
+
+impl PlayerImage {
+    /// The `course.set_player` key this picture is stored under.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Logo => "logo",
+            Self::Cover => "cover",
+        }
+    }
+}
+
+/// Requests returned to the application shell.
+///
+/// The editor never touches the filesystem directly; it delegates file operations,
+/// previewing, AI calls, and quitting to the host shell.
+#[derive(Debug, Clone, PartialEq)]
+pub enum EditorRequest {
+    New,
+    Open,
+    Save,
+    SaveAs,
+    OpenRecent(usize),
+    Preview {
+        slide: String,
+    },
+    Quit,
+    PickImage,
+    PickAudio,
+    /// Choose the course-wide background audio track.
+    PickBackgroundAudio,
+    /// Choose a picture file for the player logo or the course image.
+    PickPlayerImage {
+        target: PlayerImage,
+    },
+    /// Choose a file (any type) for the resource with this id.
+    PickResourceFile {
+        resource: String,
+    },
+    PickVideo,
+    PickLottie,
+    /// Choose a folder of HTML, CSS, JavaScript and media for a web object.
+    PickWebFolder,
+    PickCaptions,
+    /// Choose one or more `.ttf`/`.otf` font files to add to the course.
+    PickFonts,
+    /// Choose files to add to the media library without placing them.
+    PickMediaFiles,
+    /// Choose a file whose bytes replace the media entry `src`.
+    ReplaceMediaFile {
+        /// The media key to replace, keeping its name.
+        src: String,
+    },
+    PickPptx,
+    /// Choose a `.docx`, `.txt` or `.md` file for Course from Document.
+    PickDocument,
+    ExportTranslation {
+        target_language: String,
+    },
+    ImportTranslation,
+    /// Choose a CSV file of quiz questions to import into a question bank.
+    ImportQuestionsCsv,
+    /// Write an already-filled XLIFF file through the normal save dialog.
+    SaveTranslation {
+        xliff: String,
+    },
+    /// Save a rendered PNG, such as a printed certificate slide.
+    SaveImage {
+        png: Vec<u8>,
+        suggested_name: String,
+    },
+    Publish {
+        standard: PublishStandard,
+    },
+    /// Save a course as an MP4 video (desktop only).
+    ExportMp4 {
+        /// Video width in pixels.
+        width: u32,
+        /// Frames per second.
+        fps: u32,
+    },
+    /// Save a PDF or Word document for review (desktop only).
+    ExportReview {
+        /// PDF or Word.
+        format: ReviewFormat,
+        /// The review dialog's checkboxes.
+        options: ReviewOptionsView,
+    },
+    ShowPublished,
+    /// Reveal the last exported video or review document in the system file browser (desktop only).
+    ShowExported,
+    /// Serve the last published zip on a local server and open it in the browser (desktop only).
+    OpenPublishedInBrowser,
+    SetAutomation(bool),
+    /// Delete the saved crash note: it was reported or dismissed.
+    DiscardCrashNote,
+    SetTheme(coursecraft_render::ThemePref),
+    /// Preferences › Language: `"auto"` or a language code, to save.
+    SetLanguage(String),
+    /// The ribbon or docking setting or the panel arrangement changed: save it.
+    /// Sent once a gesture ends, never while a panel is being dragged.
+    SaveLayout(dock::LayoutPrefs),
+    /// Save the autosave interval, the number of file versions to keep and the
+    /// default slide size for new courses.
+    SetPreferences {
+        autosave_minutes: u32,
+        versions_to_keep: u32,
+        default_slide: (u32, u32),
+        /// Whether misspellings are underlined while typing.
+        spell_check_as_you_type: bool,
+        /// The personal dictionary, saved with the other preferences.
+        spell_words: Vec<String>,
+        /// Editor performance mode (`Auto` / `Standard` / `Lite`).
+        performance_mode: coursecraft_render::PerformanceMode,
+    },
+    /// File > Open Folder…: open a project folder (kept in git).
+    OpenFolder,
+    /// File > Save As Project Folder (for git)…
+    SaveAsFolder,
+    /// File > Version History: list the earlier saves of the open project.
+    ShowVersionHistory,
+    /// Open the earlier save named `id` as a new, untitled copy.
+    OpenVersionCopy {
+        id: String,
+    },
+    /// Delete the earlier save named `id`.
+    DeleteVersion {
+        id: String,
+    },
+    /// Save an in-course template into the shared desktop library.
+    SaveTemplateToLibrary {
+        template_id: String,
+    },
+    /// Insert a template from the shared desktop library as a new slide.
+    InsertLibraryTemplate {
+        id: String,
+        scene: Option<String>,
+        after: Option<String>,
+    },
+    /// Delete a template from the shared desktop library.
+    DeleteLibraryTemplate {
+        id: String,
+    },
+    OpenExample(ExampleId),
+    OpenTemplate(TemplateId),
+    /// Send a chat request with the values in the AI Settings dialog.
+    AiChat {
+        /// Which feature is asking.
+        purpose: AiPurpose,
+        /// The request to send.
+        request: coursecraft_ai::ChatRequest,
+    },
+    /// Drop an in-flight AI call; its late answer is ignored.
+    CancelAi(AiPurpose),
+    /// Send raw audio or video bytes to be transcribed.
+    AiTranscribe {
+        /// Which object the captions are for.
+        purpose: AiPurpose,
+        /// Speech-to-text model.
+        model: String,
+        /// Media key; also the safe name sent to the server.
+        file_name: String,
+        /// The file as it is.
+        bytes: Vec<u8>,
+    },
+    /// Send text to be spoken.
+    AiSpeech {
+        /// Which slide the narration is for.
+        purpose: AiPurpose,
+        /// Text-to-speech model.
+        model: String,
+        /// Voice name, or empty for the default.
+        voice: String,
+        /// What to say.
+        text: String,
+    },
+    /// Persist the settings, or `None` to remove them.
+    SaveAiConfig(Option<coursecraft_ai::AiConfig>),
+    /// Persist what powers the AI features: an endpoint or an installed agent.
+    SaveAiSource(coursecraft_ai::AiSource),
+    /// Send text to ElevenLabs to be spoken.
+    ElevenLabsSpeech {
+        /// Which slide the narration is for.
+        purpose: AiPurpose,
+        /// What to say.
+        text: String,
+    },
+    /// Fetch one page of ElevenLabs voices.
+    ElevenLabsVoices {
+        /// Which page is being fetched.
+        purpose: AiPurpose,
+        /// Token from the previous page, or `None` for the first.
+        page_token: Option<String>,
+    },
+    /// Fetch the ElevenLabs text-to-speech models.
+    ElevenLabsModels {
+        /// Which feature is asking.
+        purpose: AiPurpose,
+    },
+    /// Look one ElevenLabs voice up by id.
+    ElevenLabsVoiceLookup {
+        /// Which feature is asking.
+        purpose: AiPurpose,
+        /// The id as pasted.
+        voice_id: String,
+    },
+    /// Persist ElevenLabs settings and the narration source, or `None` to remove
+    /// only the ElevenLabs settings.
+    SaveElevenLabs(Option<coursecraft_ai::ElevenLabsConfig>),
+    /// Ask the app to check every agent, on a background thread.
+    AgentDetect,
+    /// Ask the app to run one Connect, Test or Disconnect action.
+    AgentAction {
+        /// Which agent the action is for.
+        agent: coursecraft_ai::agents::AgentId,
+        /// What to do.
+        action: coursecraft_ai::agents::AgentAction,
+    },
+    /// Ask the app to list the fonts installed on this computer.
+    ListSystemFonts,
+    /// Add an installed font family to the course and optionally apply it.
+    AddSystemFont {
+        /// Family name to look up in the scanned list.
+        family: String,
+        /// Command id and parameters to run after the font is added.
+        apply: Option<(String, serde_json::Value)>,
+    },
+    /// Ask the desktop host shell to check for a newer release and report the outcome.
+    CheckForUpdates,
+    /// Persist whether CourseCraft checks for updates automatically on desktop startup.
+    SetAutoCheckUpdates(bool),
+    /// Persist whether hovering gallery/picker choices previews them live on the slide.
+    SetPreviewOnHover(bool),
+    /// Persist recently used Command Search action IDs (MRU order).
+    SetRecentCommands(Vec<String>),
+}
+
+/// What the next picked file is for, if not inserting a new object on the canvas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PendingImagePick {
+    /// Replace the source file of an existing object (image, audio, video, or captions).
+    ReplaceObject(String),
+    /// Set the picture fill of a shape or button on a slide.
+    PictureFill { slide: String, object: String },
+    /// Set the image override (`src`) of an image object's state.
+    StateImage {
+        slide: String,
+        object: String,
+        state: String,
+    },
+    /// Insert a new `StateExtraKind::Image` into an object's state.
+    StateExtraImage {
+        slide: String,
+        object: String,
+        state: String,
+    },
+    /// Replace the image `src` of an existing `StateExtraKind::Image`.
+    StateExtraReplace {
+        slide: String,
+        object: String,
+        state: String,
+        extra: String,
+    },
+}

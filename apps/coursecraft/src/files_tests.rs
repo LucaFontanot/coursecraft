@@ -1195,3 +1195,32 @@ fn m53_b49_remove_stale_temps_cleans_sequenced_temp_files() {
     );
     assert!(live_seq.exists(), "live sequenced temp must stay");
 }
+
+#[test]
+fn m55a_m02_open_from_reports_missing_and_unreadable_ccraft_as_read_failure() {
+    let dir = scratch_dir("m55a-m02-open-read-err");
+    let missing = dir.join("does-not-exist.ccraft");
+    let missing_err = open_from(&missing).expect_err("missing file must fail");
+    assert!(
+        missing_err.starts_with("Failed to read file:"),
+        "expected read failure for missing file, got: {missing_err}"
+    );
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let unreadable = dir.join("unreadable.ccraft");
+        save_to(&unreadable, &course_titled("Locked"), &[]).unwrap();
+        std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let enforceable = std::fs::File::open(&unreadable).is_err();
+        let res = open_from(&unreadable);
+        let _ = std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0o644));
+        if enforceable {
+            let err = res.expect_err("unreadable file must fail");
+            assert!(
+                err.starts_with("Failed to read file:"),
+                "existing unreadable file must report read failure, not damaged archive: {err}"
+            );
+        }
+    }
+}

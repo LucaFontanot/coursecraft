@@ -1,0 +1,1488 @@
+//! Canvas center view: slide display, selection, outline, handles, zoom, and layer pills.
+
+mod drag_handles;
+mod hit_test;
+mod inline_edit;
+mod overlays;
+mod path_edit;
+
+pub use drag_handles::{CanvasDrag, DragOp, PlacementDrag, ResizeHandle};
+#[allow(unused_imports)]
+pub(crate) use drag_handles::{CropDrag, CropXform, apply_rotate_preview};
+#[cfg(test)]
+pub(crate) use drag_handles::{rotated_resize_for_test, shift_resize_for_test};
+#[allow(unused_imports)]
+pub(crate) use hit_test::{
+    HANDLE_HIT_PX, handle_cursor, pick_state_extra, state_extra_world_geometry,
+    table_cell_slide_rect,
+};
+pub use inline_edit::InlineEdit;
+#[allow(unused_imports)]
+pub(crate) use inline_edit::{
+    apply_inline_edit_style_shortcut, commit_inline_edit, inline_edit_frame,
+    inline_edit_slide_rect, inline_edit_visuals,
+};
+#[cfg(test)]
+pub(crate) use inline_edit::{inline_button_label_color_for_test, inline_measure_count};
+pub use path_edit::{
+    DrawSession, PathEdit, delete_selected_path_point, path_points_editable, start_path_edit,
+};
+
+use self::drag_handles::{
+    crop_input, finite_pos, process_active_drag, process_placement_drag, start_drag_if_pressed,
+};
+use self::hit_test::{
+    handle_canvas_click, handle_canvas_double_click, handle_canvas_secondary_click,
+    show_canvas_context_menu,
+};
+use self::inline_edit::{
+    apply_inline_edit_live_rect, draw_inline_edit, enter_edits_selection, hide_edited_text,
+    sync_inline_edit_live_rect_before_paint,
+};
+use self::overlays::{
+    draw_connector_sites, draw_crop_overlay, draw_draw_preview, draw_empty_slide_hint,
+    draw_handles_and_outline, draw_hotspot_regions, draw_marquee, draw_placement_preview,
+    draw_snap_guides, show_edit_state_banner, show_layer_bar,
+};
+use self::path_edit::process_draw_tool;
+use crate::{Editor, PlacementTool};
+use coursecraft_course::{Course, QuestionKind};
+use coursecraft_render::{DrawItem, Highlight, Hit, SlideTransform, Visual, paint};
+use egui::{
+    Align2, Area, Color32, CornerRadius, CursorIcon, FontId, Id, Rect, ScrollArea, Sense, Stroke,
+    StrokeKind, Ui, pos2, vec2,
+};
+
+/// Zoom level for the canvas display.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum ZoomLevel {
+    #[default]
+    Fit,
+    Percent50,
+    Percent75,
+    Percent100,
+    Percent150,
+    Percent200,
+    /// Any other scale, reached by pinching.
+    Custom(f32),
+}
+
+/// The closest a pinch can zoom out and in.
+const PINCH_ZOOM_RANGE: (f32, f32) = (0.25, 4.0);
+
+impl ZoomLevel {
+    pub const ALL: [ZoomLevel; 6] = [
+        ZoomLevel::Fit,
+        ZoomLevel::Percent50,
+        ZoomLevel::Percent75,
+        ZoomLevel::Percent100,
+        ZoomLevel::Percent150,
+        ZoomLevel::Percent200,
+    ];
+
+    #[must_use]
+    pub fn label(&self) -> String {
+        match self {
+            Self::Fit => "Fit".to_owned(),
+            Self::Percent50 => "50%".to_owned(),
+            Self::Percent75 => "75%".to_owned(),
+            Self::Percent100 => "100%".to_owned(),
+            Self::Percent150 => "150%".to_owned(),
+            Self::Percent200 => "200%".to_owned(),
+            Self::Custom(scale) => format!("{:.0}%", scale * 100.0),
+        }
+    }
+
+    #[must_use]
+    pub fn fixed_scale(&self) -> Option<f32> {
+        match self {
+            Self::Fit => None,
+            Self::Percent50 => Some(0.5),
+            Self::Percent75 => Some(0.75),
+            Self::Percent100 => Some(1.0),
+            Self::Percent150 => Some(1.5),
+            Self::Percent200 => Some(2.0),
+            Self::Custom(scale) => Some(*scale),
+        }
+    }
+
+    /// One step in. From `Fit` the step starts at the scale `Fit` shows now
+    /// (`fit_scale`): the next preset above it, so zooming in never zooms out.
+    #[must_use]
+    pub fn zoom_in_at(&self, fit_scale: Option<f32>) -> Self {
+        match (self, fit_scale) {
+            (Self::Fit, Some(fit)) if fit.is_finite() && fit > 0.0 => Self::ALL
+                .into_iter()
+                .find(|level| {
+                    level
+                        .fixed_scale()
+                        .is_some_and(|preset| preset > fit + 0.001)
+                })
+                .unwrap_or_else(|| {
+                    // Past the largest preset: step by a half, up to the pinch limit.
+                    let next = (fit * 1.5).min(PINCH_ZOOM_RANGE.1);
+                    if next > fit + 0.001 {
+                        Self::Custom(next)
+                    } else {
+                        Self::Fit
+                    }
+                }),
+            _ => self.zoom_in(),
+        }
+    }
+
+    /// One step out. From `Fit` the next preset below the scale `Fit` shows now.
+    #[must_use]
+    pub fn zoom_out_at(&self, fit_scale: Option<f32>) -> Self {
+        match (self, fit_scale) {
+            (Self::Fit, Some(fit)) if fit.is_finite() && fit > 0.0 => Self::ALL
+                .into_iter()
+                .rev()
+                .find(|level| {
+                    level
+                        .fixed_scale()
+                        .is_some_and(|preset| preset < fit - 0.001)
+                })
+                .unwrap_or_else(|| {
+                    // Below the smallest preset: step by a third, down to the pinch limit.
+                    let next = (fit / 1.5).max(PINCH_ZOOM_RANGE.0);
+                    if next < fit - 0.001 {
+                        Self::Custom(next)
+                    } else {
+                        Self::Fit
+                    }
+                }),
+            _ => self.zoom_out(),
+        }
+    }
+
+    #[must_use]
+    pub fn zoom_in(&self) -> Self {
+        match self {
+            Self::Fit => Self::Percent100,
+            Self::Percent50 => Self::Percent75,
+            Self::Percent75 => Self::Percent100,
+            Self::Percent100 => Self::Percent150,
+            Self::Percent150 => Self::Percent200,
+            Self::Percent200 => Self::Percent200,
+            Self::Custom(scale) => Self::ALL
+                .into_iter()
+                .find(|level| level.fixed_scale().is_some_and(|preset| preset > *scale))
+                .unwrap_or(*self),
+        }
+    }
+
+    #[must_use]
+    pub fn zoom_out(&self) -> Self {
+        match self {
+            Self::Fit => Self::Percent75,
+            Self::Percent50 => Self::Percent50,
+            Self::Percent75 => Self::Percent50,
+            Self::Percent100 => Self::Percent75,
+            Self::Percent150 => Self::Percent100,
+            Self::Percent200 => Self::Percent150,
+            Self::Custom(scale) => Self::ALL
+                .into_iter()
+                .rev()
+                .find(|level| level.fixed_scale().is_some_and(|preset| preset < *scale))
+                .unwrap_or(*self),
+        }
+    }
+}
+
+/// Minimum height of the dedicated layer bar above the canvas scroll area
+/// (26 px row + 4 px top and bottom padding).
+pub const LAYER_BAR_MIN_H: f32 = 34.0;
+
+/// Return the canvas rect within the central panel area, below the single-row layer bar.
+#[must_use]
+pub fn canvas_rect(central_rect: Rect) -> Rect {
+    Rect::from_min_max(
+        pos2(
+            central_rect.min.x,
+            (central_rect.min.y + LAYER_BAR_MIN_H).min(central_rect.max.y),
+        ),
+        central_rect.max,
+    )
+}
+
+/// Compute the canvas fit rect reserving zoom HUD space.
+#[must_use]
+pub fn canvas_fit_rect(canvas_rect: Rect) -> Rect {
+    let zoom_hud_h = 32.0;
+    let margin_x = 32.0;
+    let margin_top = 20.0;
+    let margin_bottom = zoom_hud_h + 16.0 + coursecraft_render::SPACE_XL;
+    Rect::from_min_max(
+        pos2(canvas_rect.min.x + margin_x, canvas_rect.min.y + margin_top),
+        pos2(
+            canvas_rect.max.x - margin_x,
+            canvas_rect.max.y - margin_bottom,
+        ),
+    )
+}
+
+/// Compute the screen rect of an object on a slide, given the central panel rect.
+#[must_use]
+pub fn object_screen_rect(
+    course: &Course,
+    slide_id: &str,
+    object_id: &str,
+    central_rect: Rect,
+) -> Option<Rect> {
+    let slide = course.slide(slide_id)?;
+    let (obj, _) = slide.object(object_id)?;
+    let c_rect = canvas_rect(central_rect);
+    let fit_rect = canvas_fit_rect(c_rect);
+    let transform = SlideTransform::fit(fit_rect, course.slide_size)?;
+    let obj_slide_rect = Rect::from_min_size(
+        pos2(obj.frame.x, obj.frame.y),
+        vec2(obj.frame.w, obj.frame.h),
+    );
+    Some(transform.to_screen_rect(obj_slide_rect))
+}
+
+/// Apply a trackpad pinch (or Ctrl+scroll) over the canvas. Returns the scroll
+/// offset that keeps the point under the pointer still.
+fn pinch_canvas_zoom(
+    editor: &mut Editor,
+    ui: &Ui,
+    viewport: Rect,
+    available: egui::Vec2,
+    slide: egui::Vec2,
+) -> Option<egui::Vec2> {
+    let delta = ui.input(|i| i.zoom_delta());
+    if !delta.is_finite() || delta <= 0.0 || (delta - 1.0).abs() < 0.0001 {
+        return None;
+    }
+    if editor.ui.canvas_drag.is_some() || !ui.rect_contains_pointer(viewport) {
+        return None;
+    }
+    let pointer = ui.input(|i| i.pointer.hover_pos())?;
+    let slide_rect = editor.ui.last_slide_rect?;
+    let current = editor
+        .ui
+        .zoom
+        .fixed_scale()
+        .unwrap_or_else(|| slide_rect.width() / slide.x);
+    if !current.is_finite() || current <= 0.0 {
+        return None;
+    }
+    let scale = (current * delta).clamp(PINCH_ZOOM_RANGE.0, PINCH_ZOOM_RANGE.1);
+    if scale == current {
+        return None;
+    }
+    editor.ui.zoom = ZoomLevel::Custom(scale);
+
+    let in_slide = (pointer - slide_rect.min) / current;
+    let (content, _) = canvas_content_size(available, slide, scale);
+    let origin = (content - slide * scale) * 0.5;
+    Some(origin + in_slide * scale - (pointer - viewport.min))
+}
+
+/// The scroll offset that keeps the slide point under the viewport centre in place
+/// after the zoom level changed (a zoom button or key). Fit has no scroll, so
+/// zooming back to Fit resets it.
+fn keep_centre_on_zoom(
+    editor: &Editor,
+    viewport: Rect,
+    available: egui::Vec2,
+    slide: egui::Vec2,
+) -> Option<egui::Vec2> {
+    let Some(scale) = editor.ui.zoom.fixed_scale() else {
+        return Some(egui::Vec2::ZERO);
+    };
+    let slide_rect = editor.ui.last_slide_rect?;
+    let before = slide_rect.width() / slide.x;
+    if !before.is_finite() || before <= 0.0 || !scale.is_finite() || scale <= 0.0 {
+        return None;
+    }
+    let in_slide = (viewport.center() - slide_rect.min) / before;
+    let (content, _) = canvas_content_size(available, slide, scale);
+    let origin = (content - slide * scale) * 0.5;
+    Some(origin + in_slide * scale - viewport.size() * 0.5)
+}
+
+/// The scrollable size of the canvas at `scale`, and that scale's slide size.
+fn canvas_content_size(
+    available: egui::Vec2,
+    slide: egui::Vec2,
+    scale: f32,
+) -> (egui::Vec2, egui::Vec2) {
+    let scaled = slide * scale;
+    (
+        vec2(
+            (scaled.x + 64.0).max(available.x),
+            (scaled.y + 96.0).max(available.y),
+        ),
+        scaled,
+    )
+}
+
+pub(super) fn screen_rect_to_slide(t: &SlideTransform, rect: Rect) -> Rect {
+    let a = t.to_slide_pos(rect.min);
+    let b = t.to_slide_pos(rect.max);
+    Rect::from_min_max(
+        pos2(a.x.min(b.x), a.y.min(b.y)),
+        pos2(a.x.max(b.x), a.y.max(b.y)),
+    )
+}
+
+/// Replace missing images with a neutral authoring placeholder, so a course that
+/// has not chosen its image yet reads as "no image yet" rather than an error.
+pub(crate) fn apply_canvas_state_preview(
+    items: &mut Vec<DrawItem>,
+    obj: &coursecraft_course::Object,
+    preview_state: &str,
+    theme: Option<&coursecraft_course::Theme>,
+    value: Option<&coursecraft_course::Value>,
+) {
+    let preview_items = coursecraft_render::compose_object_items(obj, preview_state, theme, value);
+    if preview_items.is_empty() {
+        return;
+    }
+    let matches_obj =
+        |it: &DrawItem| matches!(&it.hit, Hit::Object(id) | Hit::DragItem(id) if id == &obj.id);
+    if let Some(pos) = items.iter().position(matches_obj) {
+        let mut insert_at = pos;
+        let mut idx = 0usize;
+        items.retain(|it| {
+            let keep = !matches_obj(it);
+            if !keep && idx < pos {
+                insert_at = insert_at.saturating_sub(1);
+            }
+            idx += 1;
+            keep
+        });
+        items.splice(insert_at..insert_at, preview_items);
+    } else {
+        items.extend(preview_items);
+    }
+}
+
+fn canvas_media_fingerprint(media: &[(String, std::sync::Arc<[u8]>)]) -> (usize, u64) {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for (name, bytes) in media {
+        for &b in name.as_bytes() {
+            hash ^= u64::from(b);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        hash ^= 0xff;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        let ptr = bytes.as_ptr() as usize as u64;
+        hash ^= ptr ^ (bytes.len() as u64);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    (media.len(), hash)
+}
+
+pub(crate) fn missing_images_as_placeholders(
+    items: &mut [DrawItem],
+    media: &[(String, std::sync::Arc<[u8]>)],
+    media_index: Option<&std::collections::HashMap<String, usize>>,
+) {
+    for item in items {
+        if let Visual::Image { src, .. } = &item.visual {
+            let exists = match media_index {
+                Some(index) => match index.get(src.as_str()) {
+                    Some(&idx) => {
+                        media.get(idx).is_some_and(|(name, _)| name == src)
+                            || media.iter().any(|(name, _)| name == src)
+                    }
+                    None => false,
+                },
+                None => media.iter().any(|(name, _)| name == src),
+            };
+            if !exists {
+                item.visual = Visual::ImagePlaceholder {
+                    label: "No image yet".to_owned(),
+                };
+            }
+        }
+    }
+}
+
+/// Show the layers strip, the central slide canvas, and the floating zoom HUD.
+#[allow(clippy::cognitive_complexity)]
+pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
+    ui.spacing_mut().item_spacing.y = 0.0;
+
+    if editor.ui.editing_state.is_some() {
+        show_edit_state_banner(editor, ui);
+    }
+    if !editor.ui.master_view
+        && editor
+            .session
+            .course
+            .slide(&editor.selection.slide)
+            .is_some()
+    {
+        show_layer_bar(editor, ui);
+    }
+
+    let available_size = ui.available_size();
+    if !available_size.x.is_finite()
+        || !available_size.y.is_finite()
+        || available_size.x <= 0.0
+        || available_size.y <= 0.0
+    {
+        return;
+    }
+
+    let viewport_rect = ui.available_rect_before_wrap();
+    let p = coursecraft_render::palette(ui.ctx());
+    // While the eyedropper is picking, the canvas draws as usual but ignores
+    // input: the picking click must not select or deselect anything.
+    let eyedropper_owns_input = crate::eyedropper::swallows_canvas_input(ui.ctx());
+
+    let slide_size = editor.session.course.slide_size;
+    let (sw, sh) = (slide_size.w as f32, slide_size.h as f32);
+
+    let pinch_scroll = pinch_canvas_zoom(editor, ui, viewport_rect, available_size, vec2(sw, sh));
+    // A zoom step from a button or key keeps the slide point at the view centre in place.
+    let pinch_scroll = pinch_scroll.or_else(|| {
+        let changed = editor
+            .ui
+            .zoom_drawn
+            .is_some_and(|drawn| drawn != editor.ui.zoom);
+        editor.ui.zoom_drawn = Some(editor.ui.zoom);
+        if !changed {
+            return None;
+        }
+        keep_centre_on_zoom(editor, viewport_rect, available_size, vec2(sw, sh))
+    });
+    editor.ui.zoom_drawn = Some(editor.ui.zoom);
+
+    let (content_size, scale_override) = match editor.ui.zoom.fixed_scale() {
+        None => {
+            // Fit mode: slide fits available viewport with at least 32 px margin
+            (available_size, None)
+        }
+        Some(scale) => (
+            canvas_content_size(available_size, vec2(sw, sh), scale).0,
+            Some(scale),
+        ),
+    };
+
+    let screen = ui
+        .ctx()
+        .data(|d| d.get_temp::<Rect>(egui::Id::unique("coursecraft_screen_rect")))
+        .unwrap_or_else(|| ui.ctx().content_rect());
+    let hud_bounds = viewport_rect.intersect(screen);
+    let zoom_hud_w = 132.0;
+    let zoom_hud_h = 32.0;
+    let zoom_hud_pos = pos2(
+        (hud_bounds.max.x - zoom_hud_w - 16.0).max(hud_bounds.min.x + 4.0),
+        (hud_bounds.max.y - zoom_hud_h - 16.0).max(hud_bounds.min.y + 4.0),
+    );
+    let zoom_hud_rect = Rect::from_min_size(zoom_hud_pos, vec2(zoom_hud_w, zoom_hud_h));
+
+    let mut scroll_area = ScrollArea::both()
+        .id_salt("canvas_scroll_area")
+        .auto_shrink([false, false]);
+    if let Some(offset) = pinch_scroll {
+        scroll_area = scroll_area.scroll_offset(offset.max(egui::Vec2::ZERO));
+    }
+    scroll_area.show(ui, |ui| {
+        let (canvas_rect, response) = ui.allocate_exact_size(content_size, Sense::click_and_drag());
+        let painter = ui.painter_at(canvas_rect);
+
+        painter.rect_filled(canvas_rect, CornerRadius::ZERO, p.canvas);
+
+        let has_slide = editor
+            .session
+            .course
+            .slide(&editor.selection.slide)
+            .is_some();
+        if !has_slide {
+            painter.text(
+                canvas_rect.center(),
+                Align2::CENTER_CENTER,
+                "No slide selected",
+                FontId::proportional(16.0),
+                p.text_secondary,
+            );
+            return;
+        }
+
+        let t = if let Some(scale) = scale_override {
+            let slide_w = sw * scale;
+            let slide_h = sh * scale;
+            let offset_x = canvas_rect.min.x + (canvas_rect.width() - slide_w) * 0.5;
+            let offset_y = canvas_rect.min.y + (canvas_rect.height() - slide_h) * 0.5;
+            let slide_rect = Rect::from_min_size(pos2(offset_x, offset_y), vec2(slide_w, slide_h));
+            SlideTransform::fit(slide_rect, slide_size)
+        } else {
+            let fit_rect = canvas_fit_rect(canvas_rect);
+            SlideTransform::fit(fit_rect, slide_size)
+        };
+
+        let Some(t) = t else {
+            return;
+        };
+
+        let crop_cancelled =
+            editor.ui.crop_edit.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape));
+        if crop_cancelled {
+            editor.cancel_crop();
+        }
+
+        editor.ui.last_slide_rect = Some(t.slide_rect());
+        crate::content_region::mark_content_region(ui.ctx(), ui.layer_id(), t.slide_rect());
+        editor.ui.last_zoom_hud_rect = Some(zoom_hud_rect);
+
+        // Enter edits the selected text-bearing object in place, like a
+        // double click. Text fields and other modals keep their own Enter.
+        enter_edits_selection(editor, ui);
+
+        let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
+            return;
+        };
+
+        if let Some(target_id) = editor.ui.scroll_to_object.take()
+            && let Some((obj, _)) = slide.object(&target_id)
+        {
+            let obj_rect = t.to_screen_rect(Rect::from_min_size(
+                pos2(obj.frame.x, obj.frame.y),
+                vec2(obj.frame.w, obj.frame.h),
+            ));
+            ui.scroll_to_rect(obj_rect, Some(egui::Align::Center));
+        }
+
+        let extra_layers = editor
+            .ui
+            .layers
+            .extra_layer_ids(slide, editor.selection.layer.as_deref());
+        let base_slide_view = editor.session.course.editor.base_slide_view;
+        let hide_base_view = editor.selection.layer.is_some()
+            && base_slide_view == coursecraft_course::BaseSlideView::Hide;
+        let selected_marker_id = editor.selection.object.as_deref().filter(|sel| {
+            slide.object(sel).is_some_and(|(obj, _)| {
+                matches!(obj.kind, coursecraft_course::ObjectKind::Marker { .. })
+            })
+        });
+        let preview_state = editor
+            .selection
+            .object
+            .as_deref()
+            .zip(editor.ui.preview_state.as_deref());
+        let editing_state = editor
+            .ui
+            .editing_state
+            .as_ref()
+            .map(|session| session.object_id.as_str());
+        let inline_edit_target =
+            editor
+                .ui
+                .inline_edit
+                .as_ref()
+                .map(|edit| crate::InlineEditTargetRef {
+                    object: edit.object.as_str(),
+                    cell: edit.cell,
+                    is_extra: edit.extra_id.is_some(),
+                });
+        let media_fp = canvas_media_fingerprint(&editor.media);
+        let (now, pass) = (ui.input(|i| i.time), ui.ctx().cumulative_pass_nr());
+        editor
+            .ui
+            .hover_preview
+            .set_enabled(editor.ui.prefs.preview_choices_on_hover);
+        editor
+            .ui
+            .anim_preview
+            .set_hover_enabled(editor.ui.prefs.preview_choices_on_hover);
+        let active_hover = editor
+            .ui
+            .hover_preview
+            .active(now, pass, editor.session.revision, &editor.selection.slide)
+            .cloned();
+        let hover_preview_key = active_hover.as_ref().and_then(|target| match target {
+            crate::hover_preview::HoverTarget::Transition(_) => None,
+            other => Some(other.key()),
+        });
+
+        let cached_items = if let Some(hit) = editor.ui.canvas_compose_cache.get_if_matching(
+            editor.session.revision,
+            &editor.selection.slide,
+            editor.selection.layer.as_deref(),
+            &extra_layers,
+            base_slide_view,
+            selected_marker_id,
+            preview_state,
+            editing_state,
+            inline_edit_target,
+            media_fp,
+            hover_preview_key.as_ref(),
+        ) {
+            hit
+        } else {
+            let dim_base = editor.selection.layer.is_some()
+                && base_slide_view == coursecraft_course::BaseSlideView::Dim;
+            #[cfg(test)]
+            crate::guard_counters::note_canvas_compose();
+            let mut local_theme = None;
+            let mut local_style = None;
+            let ov = build_hover_override(
+                &editor.session.course,
+                active_hover.as_ref(),
+                &mut local_theme,
+                &mut local_style,
+            );
+            let mut composed = coursecraft_render::compose_authoring_layers_with_override(
+                &editor.session.course,
+                slide,
+                editor.selection.layer.as_deref(),
+                &extra_layers,
+                dim_base,
+                !hide_base_view,
+                &ov,
+            );
+            // One pass over the slide's objects, not a lookup per composed item.
+            // The first object with an id wins, like `Slide::object`.
+            let mut hidden_by_id: std::collections::HashMap<&str, bool> =
+                std::collections::HashMap::new();
+            for object in slide
+                .objects
+                .iter()
+                .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
+            {
+                hidden_by_id
+                    .entry(object.id.as_str())
+                    .or_insert(object.editor_hidden);
+            }
+            if hidden_by_id.values().any(|hidden| *hidden) {
+                composed.retain(|item| {
+                    !matches!(&item.hit, Hit::Object(id)
+                        if hidden_by_id.get(id.as_str()).copied().unwrap_or(false))
+                });
+            }
+            if let Some(selected) = selected_marker_id {
+                for item in &mut composed {
+                    if matches!(&item.hit, Hit::Object(id) if id == selected)
+                        && let Visual::Marker { open, .. } = &mut item.visual
+                    {
+                        *open = true;
+                    }
+                }
+            }
+            for item in &mut composed {
+                if matches!(item.visual, Visual::Table(_)) {
+                    item.show_table_overflow = true;
+                }
+            }
+            if let Some((sel_obj_id, preview_state_name)) = preview_state
+                && let Some((obj, _)) = slide.object(sel_obj_id)
+            {
+                apply_canvas_state_preview(
+                    &mut composed,
+                    obj,
+                    preview_state_name,
+                    ov.theme.or(Some(&editor.session.course.theme)),
+                    crate::states::course_input_value(&editor.session.course, obj),
+                );
+            }
+            if let Some(edit) = &editor.ui.inline_edit {
+                hide_edited_text(&mut composed, edit);
+            }
+            missing_images_as_placeholders(
+                &mut composed,
+                &editor.media,
+                Some(editor.media.index()),
+            );
+            if let Some(edit_obj_id) = editing_state {
+                for item in &mut composed {
+                    item.dimmed = !matches!(&item.hit, Hit::Object(id) if id == edit_obj_id);
+                }
+            }
+            let arc_items: std::sync::Arc<[DrawItem]> = std::sync::Arc::from(composed);
+            let selected_marker_owned = selected_marker_id.map(str::to_owned);
+            let preview_state_owned = preview_state.map(|(o, s)| (o.to_owned(), s.to_owned()));
+            let editing_state_owned = editing_state.map(str::to_owned);
+            let inline_edit_owned = inline_edit_target
+                .map(|target| (target.object.to_owned(), target.cell, target.is_extra));
+            editor.ui.canvas_compose_cache.store(
+                editor.session.revision,
+                &editor.selection.slide,
+                editor.selection.layer.as_deref(),
+                extra_layers,
+                base_slide_view,
+                selected_marker_owned.as_deref(),
+                preview_state_owned
+                    .as_ref()
+                    .map(|(o, s)| (o.as_str(), s.as_str())),
+                editing_state_owned.as_deref(),
+                inline_edit_owned
+                    .as_ref()
+                    .map(|(o, cell, extra)| crate::InlineEditTargetRef {
+                        object: o.as_str(),
+                        cell: *cell,
+                        is_extra: *extra,
+                    }),
+                media_fp,
+                hover_preview_key,
+                std::sync::Arc::clone(&arc_items),
+            );
+            arc_items
+        };
+        let mut drag_items: Option<Vec<DrawItem>> = None;
+
+        let popup_was_open = ui
+            .ctx()
+            .data(|d| d.get_temp::<bool>(egui::Id::unique("coursecraft_popup_open_prev_frame")))
+            .unwrap_or(false);
+        if !eyedropper_owns_input
+            && !popup_was_open
+            && !egui::Popup::is_any_open(ui.ctx())
+            && ui.input(|i| i.key_pressed(egui::Key::Escape))
+        {
+            let had_tool = editor.ui.placement_tool.is_some();
+            let had_draw = editor.ui.draw.is_some();
+            let had_path_edit = editor.ui.path_edit.is_some();
+            let had_placement_drag = editor.ui.placement_drag.is_some();
+            let had_drag = editor.ui.canvas_drag.is_some();
+            let had_edit = editor.ui.inline_edit.is_some();
+            let had_crop = crop_cancelled || editor.ui.crop_edit.is_some();
+            editor.ui.placement_tool = None;
+            editor.ui.placement_drag = None;
+            editor.ui.draw = None;
+            editor.ui.path_edit = None;
+            editor.ui.canvas_drag = None;
+            editor.ui.snap_guides.clear();
+            editor.ui.spacing_guides.clear();
+            let other_modal = editor.ui.show_shortcuts_dialog
+                || editor.ui.show_course_settings_window
+                || editor.ui.show_theme_window
+                || editor.edit_keys_blocked();
+            if !had_tool
+                && !had_draw
+                && !had_path_edit
+                && !had_placement_drag
+                && !had_drag
+                && !had_edit
+                && !had_crop
+                && !other_modal
+                && !ui.ctx().egui_wants_keyboard_input()
+                && !ui.memory(|m| m.focused().is_some())
+            {
+                if editor
+                    .ui
+                    .editing_state
+                    .as_mut()
+                    .is_some_and(|s| s.selected_extra.take().is_some())
+                {
+                    // Cleared selected_extra; keep editing_state active.
+                } else if editor.ui.editing_state.is_some() {
+                    editor.exit_edit_state();
+                } else {
+                    editor.selection.clear_objects();
+                }
+            }
+        }
+
+        let modifiers = ui.input(|i| i.modifiers);
+        let primary_pressed = ui.input(|i| i.pointer.primary_pressed());
+        let current_pointer = ui
+            .input(|i| i.pointer.interact_pos())
+            .or_else(|| response.interact_pointer_pos());
+
+        // A pointer over a menu, popup or window drawn over the canvas is treated
+        // like one over the zoom HUD: it cannot place, draw, crop or click away.
+        let pointer_in_hud = current_pointer.is_some_and(|p| zoom_hud_rect.contains(p))
+            || current_pointer.is_some_and(|p| !crate::widgets::pointer_reaches(ui, p))
+            || current_pointer.is_some_and(|p| {
+                crate::rulers::captures(
+                    &editor.session.course.editor,
+                    &editor.ui.rulers,
+                    canvas_rect,
+                    &t,
+                    p,
+                )
+            });
+        let was_editing = editor.ui.inline_edit.is_some();
+        let space_held = ui.input(|i| i.key_down(egui::Key::Space))
+            && !was_editing
+            && !ui.ctx().egui_wants_keyboard_input();
+        let middle_down = ui.input(|i| i.pointer.button_down(egui::PointerButton::Middle));
+        let pan_active = !eyedropper_owns_input
+            && !pointer_in_hud
+            && !was_editing
+            && editor.ui.crop_edit.is_none()
+            && ((space_held
+                && editor.ui.canvas_drag.is_none()
+                && editor.ui.placement_drag.is_none())
+                || (middle_down && current_pointer.is_some_and(|p| canvas_rect.contains(p))));
+        if pan_active {
+            if middle_down || ui.input(|i| i.pointer.primary_down()) {
+                ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
+                let delta = ui.input(|i| i.pointer.delta());
+                if delta != egui::Vec2::ZERO && delta.x.is_finite() && delta.y.is_finite() {
+                    ui.scroll_with_delta_animation(delta, egui::style::ScrollAnimation::none());
+                }
+            } else if space_held {
+                ui.ctx().set_cursor_icon(CursorIcon::Grab);
+            }
+        }
+
+        let playhead_ms = editor.ui.timeline.playhead_ms;
+        let time_view = editor.timeline_playback.is_playing() || playhead_ms > 0;
+        let input_animated = if time_view {
+            editor
+                .session
+                .course
+                .slide(&editor.selection.slide)
+                .map(|slide| {
+                    let master = (!hide_base_view)
+                        .then_some(slide.master.as_deref())
+                        .flatten()
+                        .and_then(|id| editor.session.course.master(id));
+                    timeline_animated_items(
+                        &cached_items,
+                        slide,
+                        master,
+                        editor.session.course.slide_size,
+                        playhead_ms,
+                    )
+                })
+        } else {
+            None
+        };
+
+        let gesture_active = editor.ui.canvas_drag.is_some()
+            || editor.ui.placement_drag.is_some()
+            || editor.ui.draw.is_some();
+        let was_cropping = editor.ui.crop_edit.is_some();
+        if was_cropping {
+            crop_input(editor, ui, &t, current_pointer, canvas_rect, pointer_in_hud);
+        } else if !eyedropper_owns_input
+            && (!pointer_in_hud || gesture_active)
+            && !was_editing
+            && !pan_active
+        {
+            if matches!(editor.ui.placement_tool, Some(PlacementTool::Draw(_))) {
+                ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
+                process_draw_tool(editor, &t, ui, &response);
+            } else if editor.ui.placement_tool.is_some() {
+                ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
+                let press_pos = if pointer_in_hud {
+                    None
+                } else {
+                    ui.input(|i| {
+                        i.pointer
+                            .primary_pressed()
+                            .then(|| i.pointer.interact_pos())
+                    })
+                    .flatten()
+                    .filter(|p| canvas_rect.contains(*p))
+                };
+                if let Some(pos) = press_pos {
+                    let start_slide = t.to_slide_pos(pos);
+                    if finite_pos(start_slide) {
+                        editor.ui.placement_drag = Some(PlacementDrag {
+                            start_slide,
+                            frame: Rect::from_min_size(start_slide, vec2(0.0, 0.0)),
+                        });
+                    }
+                }
+                if editor.ui.placement_drag.is_some() {
+                    process_placement_drag(editor, &t, ui);
+                }
+            } else if editor.ui.format_painter.is_some() {
+                if !pointer_in_hud && current_pointer.is_some_and(|p| canvas_rect.contains(p)) {
+                    ui.ctx().set_cursor_icon(CursorIcon::Copy);
+                }
+                if !pointer_in_hud
+                    && (response.clicked() || response.drag_stopped())
+                    && let Some(pos) = current_pointer
+                {
+                    let click_items = input_animated.as_deref().unwrap_or(&cached_items);
+                    handle_canvas_click(editor, pos, &t, click_items, modifiers);
+                }
+            } else {
+                if !pointer_in_hud
+                    && editor.ui.canvas_drag.is_none()
+                    && (response.is_pointer_button_down_on() || response.drag_started())
+                    && primary_pressed
+                    && let Some(start_pos) = current_pointer
+                {
+                    start_drag_if_pressed(
+                        editor,
+                        start_pos,
+                        &t,
+                        input_animated.as_deref().unwrap_or(&cached_items),
+                        modifiers,
+                    );
+                }
+
+                if editor.ui.canvas_drag.is_some() {
+                    let mut owned = cached_items.to_vec();
+                    process_active_drag(editor, &mut owned, &t, ui);
+                    drag_items = Some(owned);
+                }
+                if !pointer_in_hud
+                    && response.clicked()
+                    && let Some(pos) = current_pointer
+                {
+                    let click_items = input_animated
+                        .as_deref()
+                        .unwrap_or(drag_items.as_deref().unwrap_or(&cached_items));
+                    if response.double_clicked() {
+                        handle_canvas_double_click(editor, pos, &t, click_items, modifiers);
+                    } else {
+                        handle_canvas_click(editor, pos, &t, click_items, modifiers);
+                    }
+                }
+            }
+        }
+
+        let items: &[DrawItem] = drag_items.as_deref().unwrap_or(&cached_items);
+
+        // Right-click acts on what is under the pointer. An unselected object
+        // becomes the selection first; a selected one keeps a multi-selection.
+        // Crop, inline text editing and placement tools keep their old menu.
+        let special_mode = editor.ui.placement_tool.is_some()
+            || editor.ui.crop_edit.is_some()
+            || editor.ui.inline_edit.is_some();
+        if !eyedropper_owns_input
+            && !special_mode
+            && response.secondary_clicked()
+            && let Some(pos) = current_pointer
+        {
+            handle_canvas_secondary_click(
+                editor,
+                pos,
+                &t,
+                input_animated.as_deref().unwrap_or(items),
+            );
+        }
+        response.context_menu(|ui| show_canvas_context_menu(editor, ui, special_mode));
+
+        // Timeline video: flush the newest seek first, then let the
+        // painter draw, for each video whose timing includes the
+        // playhead, the backend's newest frame for
+        // `playhead_ms - timing.start_ms`. The texture store keeps the
+        // last frame while a seek is in flight (never a blank flash).
+        // On wasm `TimelinePlayback` uses the null backend, so the
+        // web editor keeps its placeholder (M12 step 2).
+        let playhead_ms = editor.ui.timeline.playhead_ms;
+        editor.timeline_playback.flush_seeks(playhead_ms);
+        if editor.timeline_playback.needs_repaint(playhead_ms) {
+            ui.ctx().request_repaint();
+        }
+        sync_inline_edit_live_rect_before_paint(editor, ui.ctx());
+        let memory = crate::MemoryMediaSource::from_store(&editor.media);
+        let source = crate::TimelineMediaSource {
+            inner: &memory,
+            playback: &editor.timeline_playback,
+            playhead_ms,
+        };
+        let mut local_paint_theme = None;
+        let mut local_paint_style = None;
+        let paint_ov = build_hover_override(
+            &editor.session.course,
+            active_hover.as_ref(),
+            &mut local_paint_theme,
+            &mut local_paint_style,
+        );
+        let theme = paint_ov.theme.or(Some(&editor.session.course.theme));
+        let slide_bg = editor
+            .session
+            .course
+            .slide(&editor.selection.slide)
+            .map(|s| {
+                coursecraft_render::slide_background_with_override(
+                    &editor.session.course,
+                    s,
+                    &paint_ov,
+                )
+            });
+
+        // Slide drop shadow behind the slide canvas
+        let shadow_mode = coursecraft_render::theme_mode(ui.ctx());
+        painter.add(
+            coursecraft_render::slide_shadow(shadow_mode)
+                .as_shape(t.slide_rect(), CornerRadius::ZERO),
+        );
+
+        // While playing or scrubbed past 0, show objects at `playhead_ms`
+        // (hidden outside their start/end, with entrance/exit progress). At
+        // playhead 0 when paused, every object stays at rest for editing.
+        let animated = if time_view {
+            editor
+                .session
+                .course
+                .slide(&editor.selection.slide)
+                .map(|slide| {
+                    let master = (!hide_base_view)
+                        .then_some(paint_ov.master.unwrap_or(slide.master.as_deref()))
+                        .flatten()
+                        .and_then(|id| editor.session.course.master(id));
+                    timeline_animated_items(
+                        items,
+                        slide,
+                        master,
+                        editor.session.course.slide_size,
+                        playhead_ms,
+                    )
+                })
+        } else {
+            // A live preview (M46 phase 5) plays the selected objects' animation in place;
+            // pressing on the canvas stops it.
+            if editor.ui.anim_preview.is_playing()
+                && ui.input(|i| {
+                    i.pointer.any_pressed()
+                        && i.pointer
+                            .interact_pos()
+                            .is_some_and(|p| t.slide_rect().contains(p))
+                })
+            {
+                editor.ui.anim_preview.stop();
+            }
+            let ids = editor.selection.ids();
+            let (now, pass) = (ui.input(|i| i.time), ui.ctx().cumulative_pass_nr());
+            let previewed = editor.ui.anim_preview.items(
+                &editor.session.course,
+                (&editor.selection.slide, &ids),
+                items,
+                now,
+                pass,
+            );
+            if previewed.is_some() {
+                ui.ctx().request_repaint();
+            }
+            previewed
+        };
+        let base_view_items = animated.as_deref().unwrap_or(items);
+        let live_view_items_owned = apply_inline_edit_live_rect(editor, base_view_items);
+        let view_items = live_view_items_owned.as_deref().unwrap_or(base_view_items);
+        if let Some(crate::hover_preview::HoverTarget::Transition(Some(effect))) =
+            active_hover.as_ref()
+        {
+            let duration_ms = editor
+                .session
+                .course
+                .slide(&editor.selection.slide)
+                .and_then(|s| s.transition.as_ref())
+                .map_or(600, |tr| tr.duration_ms)
+                .clamp(200, 3_000);
+            let play_started_at = editor.ui.hover_preview.play_started_at().unwrap_or(now);
+            let dur_secs = f64::from(duration_ms) / 1000.0;
+            let hold_secs = 0.8_f64;
+            let cycle_secs = dur_secs + hold_secs;
+            let elapsed = (now - play_started_at).max(0.0);
+            let in_cycle = elapsed % cycle_secs;
+            let progress = if in_cycle >= dur_secs {
+                1.0_f32
+            } else {
+                (in_cycle / dur_secs) as f32
+            };
+            let gentle = editor.reduced_motion || !editor.resolved_perf_profile().marker_pulse;
+            let raw_trans = coursecraft_course::Transition {
+                effect: effect.clone(),
+                duration_ms,
+            };
+            let trans = if gentle {
+                coursecraft_logic::animation::reduced_motion_transition(&raw_trans)
+            } else {
+                raw_trans
+            };
+            let (prev_items, prev_bg) = editor.ui.hover_preview.prev_slide_for_transition(
+                &editor.session.course,
+                &editor.selection.slide,
+                editor.session.revision,
+            );
+            coursecraft_render::paint_transition(
+                &painter,
+                &t,
+                &trans,
+                progress,
+                editor.session.course.slide_size,
+                theme,
+                Some(prev_bg),
+                prev_items,
+                slide_bg,
+                view_items,
+                Highlight::default(),
+                Some((&mut editor.media_cache, &source)),
+            );
+            ui.ctx().request_repaint();
+        } else {
+            paint(
+                &painter,
+                &t,
+                view_items,
+                Highlight::default(),
+                Some((&mut editor.media_cache, &source)),
+                theme,
+                slide_bg,
+            );
+        }
+
+        // 1 px border outline around the slide
+        painter.rect_stroke(
+            t.slide_rect(),
+            CornerRadius::ZERO,
+            Stroke::new(1.0, p.border),
+            StrokeKind::Outside,
+        );
+
+        crate::rulers::draw_grid(editor, &painter, &t);
+        draw_marquee(editor, &painter, ui);
+        draw_placement_preview(editor, &painter, &t, ui);
+        draw_draw_preview(editor, &painter, &t, ui);
+        if editor.ui.crop_edit.is_some() {
+            draw_crop_overlay(editor, &painter, &t, ui);
+        } else {
+            draw_handles_and_outline(editor, &painter, &t, view_items, current_pointer, ui);
+            draw_connector_sites(editor, &painter, &t, ui);
+            draw_snap_guides(editor, &painter, &t, view_items, ui);
+        }
+        crate::rulers::show(editor, ui, &painter, &t, canvas_rect);
+        if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
+            let base_hidden = editor.selection.layer.is_some()
+                && editor.session.course.editor.base_slide_view
+                    == coursecraft_course::BaseSlideView::Hide;
+            if !base_hidden
+                && let Some(ref q) = slide.question
+                && q.kind == QuestionKind::Hotspot
+            {
+                draw_hotspot_regions(editor, &painter, &t, q, ui, current_pointer);
+            }
+
+            let layer_is_empty = match editor.selection.layer.as_deref() {
+                Some(lid) => slide.layer(lid).is_some_and(|l| l.objects.is_empty()),
+                None => slide.objects.is_empty(),
+            };
+            if layer_is_empty && editor.ui.placement_tool.is_none() {
+                draw_empty_slide_hint(editor, ui, &t);
+            }
+        }
+
+        draw_inline_edit(editor, ui, &t);
+    });
+
+    // Floating zoom HUD at bottom-right of viewport
+    let shadow_mode = coursecraft_render::theme_mode(ui.ctx());
+    Area::new(Id::unique("canvas_zoom_hud"))
+        .fixed_pos(zoom_hud_pos)
+        .show(ui.ctx(), |ui| {
+            egui::Frame::NONE
+                .fill(p.raised)
+                .corner_radius(8)
+                .stroke(Stroke::new(1.0, p.border))
+                .shadow(coursecraft_render::popover_shadow(shadow_mode))
+                .inner_margin(egui::Margin::symmetric(4, 2))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 2.0;
+
+                        let minus_enabled = editor.zoom_out_level() != editor.ui.zoom;
+                        if crate::widgets::icon_button_enabled_reason(
+                            ui,
+                            coursecraft_render::Icon::MagnifyingGlassMinus,
+                            minus_enabled,
+                            "Zoom out",
+                            "Already at the smallest zoom",
+                        )
+                        .clicked()
+                            && minus_enabled
+                        {
+                            editor.zoom_out();
+                        }
+
+                        let zoom_resp = zoom_value_button(ui, &editor.ui.zoom.label());
+                        egui::Popup::menu(&zoom_resp).show(|ui| {
+                            for z in ZoomLevel::ALL {
+                                if ui.button(z.label()).clicked() {
+                                    editor.ui.zoom = z;
+                                    ui.close();
+                                }
+                            }
+                        });
+
+                        let plus_enabled = editor.zoom_in_level() != editor.ui.zoom;
+                        if crate::widgets::icon_button_enabled_reason(
+                            ui,
+                            coursecraft_render::Icon::MagnifyingGlassPlus,
+                            plus_enabled,
+                            "Zoom in",
+                            "Already at the largest zoom",
+                        )
+                        .clicked()
+                            && plus_enabled
+                        {
+                            editor.zoom_in();
+                        }
+                    });
+                });
+        });
+}
+
+/// Quiet zoom value button: `text_secondary` at rest, `text` on hover, with a caret.
+fn zoom_value_button(ui: &mut Ui, label: &str) -> egui::Response {
+    let p = coursecraft_render::palette(ui.ctx());
+    let font = FontId::proportional(coursecraft_render::SIZE_BODY);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), font, Color32::PLACEHOLDER);
+    let (rect, resp) = ui.allocate_exact_size(vec2(56.0, 26.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, label.to_owned()));
+    if ui.is_rect_visible(rect) {
+        let hovered = resp.hovered();
+        if hovered {
+            ui.painter().rect_filled(
+                rect,
+                CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
+                p.hover,
+            );
+        }
+        let color = if hovered { p.text } else { p.text_secondary };
+        let text_pos = pos2(rect.left() + 6.0, rect.center().y - galley.size().y * 0.5);
+        ui.painter().galley(text_pos, galley, color);
+
+        let caret = ui.painter().layout_no_wrap(
+            coursecraft_render::Icon::CaretDown.codepoint().to_string(),
+            FontId::new(10.0, egui::FontFamily::Name("phosphor".into())),
+            color,
+        );
+        let caret_pos = pos2(
+            rect.right() - caret.size().x - 4.0,
+            rect.center().y - caret.size().y * 0.5,
+        );
+        ui.painter().galley(caret_pos, caret, color);
+    }
+    resp.on_hover_text("Zoom level")
+        .on_hover_cursor(CursorIcon::PointingHand)
+}
+
+/// The canvas items as they look at `playhead_ms` during timeline Play:
+/// each object (and master object when `master` is `Some`) moved, scaled, faded
+/// and clipped by its entrance or exit animation, and objects outside their
+/// timing left out. Other non-object chrome (question rows, etc.) is kept as-is.
+#[allow(clippy::too_many_arguments)]
+fn animate_item_with_object(
+    item: &DrawItem,
+    obj: &coursecraft_course::Object,
+    owner_slide: &coursecraft_course::Slide,
+    owner_layer_id: Option<&str>,
+    fallback_duration_ms: u32,
+    slide_size: coursecraft_course::Size,
+    playhead_ms: u32,
+    group_id_prefix: &str,
+    group_cache: &mut std::collections::HashMap<
+        String,
+        Option<Option<std::sync::Arc<coursecraft_render::GroupAnim>>>,
+    >,
+) -> Vec<DrawItem> {
+    let group_anim = if let Some((group, owner)) = owner_slide.group_of_object(&obj.id)
+        && group.has_animation()
+    {
+        let cache_key = format!("{group_id_prefix}{}", group.id);
+        if let Some(cached) = group_cache.get(&cache_key) {
+            match cached {
+                None => return Vec::new(),
+                Some(ga) => ga.clone(),
+            }
+        } else {
+            let group_dur = owner
+                .and_then(|l| owner_slide.layer(l))
+                .map_or(fallback_duration_ms, |l| l.duration_ms);
+            let res = owner_slide
+                .group_timing(&group.id, owner)
+                .zip(owner_slide.group_frame(&group.id, owner))
+                .and_then(|(timing, frame)| {
+                    let sample = coursecraft_logic::sample_group_animation(
+                        group,
+                        timing,
+                        frame,
+                        playhead_ms,
+                        group_dur,
+                        slide_size,
+                    )?;
+                    if sample.opacity <= 0.0 {
+                        return None;
+                    }
+                    let ga = (sample != coursecraft_logic::ObjectSample::IDENTITY).then(|| {
+                        std::sync::Arc::new(coursecraft_render::GroupAnim {
+                            id: cache_key.clone(),
+                            frame: egui::Rect::from_min_size(
+                                egui::pos2(frame.x, frame.y),
+                                egui::vec2(frame.w, frame.h),
+                            ),
+                            sample,
+                        })
+                    });
+                    Some(ga)
+                });
+            group_cache.insert(cache_key, res.clone());
+            match res {
+                None => return Vec::new(),
+                Some(ga) => ga,
+            }
+        }
+    } else {
+        None
+    };
+    let duration_ms = owner_layer_id
+        .and_then(|layer| owner_slide.layer(layer))
+        .map_or(fallback_duration_ms, |layer| layer.duration_ms);
+    let Some(sample) =
+        coursecraft_logic::sample_timed_animation(obj, playhead_ms, duration_ms, slide_size)
+    else {
+        return Vec::new();
+    };
+    // By paragraph or by letter: each part gets its own sample (M46 phase 7).
+    if !item.is_state_extra
+        && let Some(seq) = coursecraft_logic::plays_in_parts(obj)
+        && let Some(mut parts) = coursecraft_render::sequence::split_parts(item, seq)
+        && let Some(samples) = coursecraft_logic::sample_timed_parts(
+            obj,
+            playhead_ms,
+            duration_ms,
+            slide_size,
+            parts.len(),
+        )
+        && samples.len() == parts.len()
+    {
+        for (part, s) in parts.iter_mut().zip(&samples) {
+            coursecraft_render::apply_sample_to_items(std::slice::from_mut(part), s);
+            if group_anim.is_some() {
+                part.group_anim = group_anim.clone();
+            }
+        }
+        parts.retain(|p| p.opacity > 0.0);
+        return parts;
+    }
+    if sample.opacity <= 0.0 {
+        return Vec::new();
+    }
+    let mut item = item.clone();
+    coursecraft_render::apply_sample_to_items(std::slice::from_mut(&mut item), &sample);
+    if group_anim.is_some() {
+        item.group_anim = group_anim;
+    }
+    vec![item]
+}
+
+fn is_emitted_master_object(obj: &coursecraft_course::Object) -> bool {
+    let f = &obj.frame;
+    !matches!(obj.kind, coursecraft_course::ObjectKind::Audio { .. })
+        && f.x.is_finite()
+        && f.y.is_finite()
+        && f.w.is_finite()
+        && f.h.is_finite()
+        && f.w >= 0.0
+        && f.h >= 0.0
+        && (f.x + f.w).is_finite()
+        && (f.y + f.h).is_finite()
+}
+
+fn item_matches_master_object(item: &DrawItem, obj: &coursecraft_course::Object) -> bool {
+    (item.rect.min.x - obj.frame.x).abs() < 0.5
+        && (item.rect.min.y - obj.frame.y).abs() < 0.5
+        && (item.rect.width() - obj.frame.w).abs() < 0.5
+        && (item.rect.height() - obj.frame.h).abs() < 0.5
+}
+
+pub(crate) fn timeline_animated_items(
+    items: &[DrawItem],
+    slide: &coursecraft_course::Slide,
+    master: Option<&coursecraft_course::Slide>,
+    slide_size: coursecraft_course::Size,
+    playhead_ms: u32,
+) -> Vec<DrawItem> {
+    let mut group_cache: std::collections::HashMap<
+        String,
+        Option<Option<std::sync::Arc<coursecraft_render::GroupAnim>>>,
+    > = std::collections::HashMap::new();
+    let mut master_cursor = 0usize;
+    let mut in_master_prefix = master.is_some();
+    items
+        .iter()
+        .flat_map(|item| {
+            if let Hit::Object(id) = &item.hit {
+                in_master_prefix = false;
+                let Some((obj, layer_id)) = slide.object(id) else {
+                    return vec![item.clone()];
+                };
+                return animate_item_with_object(
+                    item,
+                    obj,
+                    slide,
+                    layer_id,
+                    slide.duration_ms,
+                    slide_size,
+                    playhead_ms,
+                    "",
+                    &mut group_cache,
+                );
+            }
+            if in_master_prefix && let Some(master_slide) = master {
+                if item.hit == Hit::None {
+                    while let Some(obj) = master_slide.objects.get(master_cursor) {
+                        if is_emitted_master_object(obj) {
+                            break;
+                        }
+                        master_cursor += 1;
+                    }
+                    if let Some(obj) = master_slide.objects.get(master_cursor)
+                        && item_matches_master_object(item, obj)
+                    {
+                        master_cursor += 1;
+                        if obj.initial_state == "hidden" {
+                            return Vec::new();
+                        }
+                        return animate_item_with_object(
+                            item,
+                            obj,
+                            master_slide,
+                            None,
+                            slide.duration_ms,
+                            slide_size,
+                            playhead_ms,
+                            "master:",
+                            &mut group_cache,
+                        );
+                    }
+                }
+                in_master_prefix = false;
+            }
+            vec![item.clone()]
+        })
+        .collect()
+}
+
+fn build_hover_override<'a>(
+    course: &'a coursecraft_course::Course,
+    target: Option<&'a crate::hover_preview::HoverTarget>,
+    local_theme: &'a mut Option<coursecraft_course::Theme>,
+    local_style: &'a mut Option<coursecraft_course::NamedTextStyle>,
+) -> coursecraft_render::AuthoringPreviewOverride<'a> {
+    use crate::hover_preview::HoverTarget;
+    let mut ov = coursecraft_render::AuthoringPreviewOverride::default();
+    let Some(target) = target else {
+        return ov;
+    };
+    match target {
+        HoverTarget::Theme { theme, .. } => {
+            ov.theme = Some(theme);
+        }
+        HoverTarget::ThemeFonts { heading, body } => {
+            let mut preview_theme = course.theme.clone();
+            preview_theme.heading_font = Some(heading.clone());
+            preview_theme.font = body.clone();
+            *local_theme = Some(preview_theme);
+            ov.theme = local_theme.as_ref();
+        }
+        HoverTarget::TextStyle { style_id, objects } => {
+            *local_style = coursecraft_course::text_style_by_id(course, style_id);
+            if let Some(style) = local_style.as_ref() {
+                ov.text_style = Some((style, objects.as_slice()));
+            }
+        }
+        HoverTarget::SlideLayout(master_id) => {
+            ov.master = Some(master_id.as_deref());
+        }
+        HoverTarget::Transition(_) => {}
+    }
+    ov
+}

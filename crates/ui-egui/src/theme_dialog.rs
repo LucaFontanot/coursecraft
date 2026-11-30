@@ -422,7 +422,7 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
                     show_font_picker(
                         ui,
                         "theme_font",
-                        &state.theme_dialog.font,
+                        &state.course.theme_dialog.font,
                         &state.properties_lists.font_families,
                         &mut state.properties.recent_fonts,
                         state.system_fonts.as_deref(),

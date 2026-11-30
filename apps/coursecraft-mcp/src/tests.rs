@@ -258,38 +258,6 @@ fn test_mcp_rebuild_hello_course_through_command_batch() {
     assert_eq!(inspected_course, expected);
 }
 
-fn decode_base64_for_test(s: &str) -> Vec<u8> {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let find_val = |c: u8| TABLE.iter().position(|&b| b == c).map(|p| p as u8);
-    let bytes: Vec<u8> = s
-        .bytes()
-        .filter(|&b| b != b'=' && b != b'\n' && b != b'\r')
-        .collect();
-    let mut out = Vec::new();
-    for chunk in bytes.chunks(4) {
-        let mut v = 0u32;
-        for &b in chunk {
-            v = (v << 6) | (find_val(b).expect("valid base64 char") as u32);
-        }
-        match chunk.len() {
-            4 => {
-                out.push((v >> 16) as u8);
-                out.push((v >> 8) as u8);
-                out.push(v as u8);
-            }
-            3 => {
-                out.push((v >> 10) as u8);
-                out.push((v >> 2) as u8);
-            }
-            2 => {
-                out.push((v >> 4) as u8);
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
 #[test]
 fn test_mcp_tools_call_render_preview() {
     let expected_text = include_str!("../../../examples/hello-course/course.json");
@@ -324,7 +292,10 @@ fn test_mcp_tools_call_render_preview() {
     assert_eq!(content[0]["mimeType"], "image/png");
     let b64 = content[0]["data"].as_str().expect("base64 string");
     assert!(!b64.is_empty());
-    let decoded_png = decode_base64_for_test(b64);
+    use base64::Engine as _;
+    let decoded_png = base64::engine::general_purpose::STANDARD
+        .decode(b64)
+        .expect("valid base64");
     assert!(
         decoded_png.starts_with(b"\x89PNG\r\n\x1a\n"),
         "decoded base64 must have PNG signature"

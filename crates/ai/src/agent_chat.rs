@@ -7,6 +7,7 @@
 
 use std::path::Path;
 
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 
 use crate::agents::AgentId;
@@ -170,33 +171,13 @@ fn image_extension(media_type: &str) -> &'static str {
 
 /// Standard base64, ignoring whitespace. `None` when a character is invalid.
 fn base64_decode(input: &str) -> Option<Vec<u8>> {
-    let mut out = Vec::with_capacity(input.len().div_ceil(4).saturating_mul(3));
-    let mut buffer = 0_u32;
-    let mut bits = 0_u32;
-    for byte in input.bytes() {
-        if byte.is_ascii_whitespace() {
-            continue;
-        }
-        if byte == b'=' {
-            break;
-        }
-        let value = match byte {
-            b'A'..=b'Z' => u32::from(byte - b'A'),
-            b'a'..=b'z' => u32::from(byte - b'a') + 26,
-            b'0'..=b'9' => u32::from(byte - b'0') + 52,
-            b'+' => 62,
-            b'/' => 63,
-            _ => return None,
-        };
-        buffer = (buffer << 6) | value;
-        bits = bits.saturating_add(6);
-        if bits >= 8 {
-            bits = bits.saturating_sub(8);
-            out.push(((buffer >> bits) & 0xff) as u8);
-            buffer &= (1_u32 << bits).saturating_sub(1);
-        }
-    }
-    Some(out)
+    let cleaned: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    let engine = base64::engine::GeneralPurpose::new(
+        &base64::alphabet::STANDARD,
+        base64::engine::GeneralPurposeConfig::new()
+            .with_decode_padding_mode(base64::engine::DecodePaddingMode::Indifferent),
+    );
+    engine.decode(&cleaned).ok()
 }
 
 /// The command line for one agent, program first.
@@ -640,5 +621,18 @@ mod tests {
             serde_json::from_str::<AiSource>("\"codex\"").expect("json"),
             AiSource::Codex
         );
+    }
+
+    #[test]
+    fn m55a_r04_ai_base64_decode_whitespace_and_padding() {
+        assert_eq!(base64_decode("Zm9v"), Some(b"foo".to_vec()));
+        assert_eq!(base64_decode("Zg=="), Some(b"f".to_vec()));
+        assert_eq!(base64_decode("Zg"), Some(b"f".to_vec()));
+        assert_eq!(base64_decode("Zm 9v\n"), Some(b"foo".to_vec()));
+        assert_eq!(base64_decode("not base64!"), None);
+
+        let all_bytes: Vec<u8> = (0u8..=255).collect();
+        let encoded = crate::base64_encode(&all_bytes);
+        assert_eq!(base64_decode(&encoded), Some(all_bytes));
     }
 }

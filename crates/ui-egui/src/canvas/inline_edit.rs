@@ -1,0 +1,2499 @@
+//! In-place text, shape-text, button-label, and table-cell editing on the canvas.
+
+use super::hit_test::{state_extra_world_geometry, table_cell_slide_rect, table_next_cell};
+use super::overlays::draw_dashed_rect;
+use crate::Editor;
+use coursecraft_course::ObjectKind;
+use coursecraft_render::{DrawItem, Hit, SlideTransform, Visual};
+use egui::{Color32, CornerRadius, FontId, Id, Rect, Stroke, Ui, pos2, vec2};
+
+/// In-place text editing of a text object, button label or shape text on the canvas.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InlineEdit {
+    pub slide: String,
+    pub object: String,
+    pub buffer: String,
+    pub original: String,
+    pub is_button: bool,
+    pub is_shape: bool,
+    /// A table cell being edited, as `(row, column)`.
+    pub cell: Option<(usize, usize)>,
+    /// Select all and focus on the first frame after entering.
+    pub just_entered: bool,
+    /// Live text runs tracked across edits while the inline editor is open.
+    pub live_runs: Vec<coursecraft_course::TextRun>,
+    /// Live paragraph styles tracked across edits while the inline editor is open.
+    pub live_paragraphs: Vec<coursecraft_course::Paragraph>,
+    /// Course revision at which `live_runs` and `live_paragraphs` were synced.
+    pub last_revision: u64,
+    /// When editing inside Canvas Edit-State Mode, the state name to patch on commit.
+    pub state_name: Option<String>,
+    /// When editing a `StateExtra` inside Canvas Edit-State Mode, its extra ID.
+    pub extra_id: Option<String>,
+}
+
+/// Enter in-place editing for a text object, button or shape on the current slide.
+pub(super) fn start_inline_edit(editor: &mut Editor, object_id: &str) {
+    let slide_id = editor.selection.slide.clone();
+    if let Some(session) = editor.ui.editing_state.clone()
+        && session.slide_id == slide_id
+        && session.object_id == object_id
+        && let Some(extra_id) = session.selected_extra
+    {
+        start_extra_inline_edit(editor, &slide_id, object_id, &session.state_name, &extra_id);
+        return;
+    }
+    let Some(slide) = editor.session.course.slide(&slide_id) else {
+        return;
+    };
+    let Some((object, _)) = slide.object(object_id) else {
+        return;
+    };
+    let state_name = editor
+        .ui
+        .editing_state
+        .as_ref()
+        .filter(|s| s.slide_id == slide_id && s.object_id == object_id)
+        .map(|s| s.state_name.clone());
+    let state_def = state_name
+        .as_deref()
+        .and_then(|name| object.states.iter().find(|s| s.name == name));
+    let (base_buffer, is_button, is_shape, base_runs, base_paragraphs) = match &object.kind {
+        coursecraft_course::ObjectKind::Text {
+            text,
+            runs,
+            paragraphs,
+            ..
+        } => {
+            let plain = if runs.is_empty() {
+                text.clone()
+            } else {
+                runs.iter().map(|r| r.text.as_str()).collect()
+            };
+            (plain, false, false, runs.clone(), paragraphs.clone())
+        }
+        coursecraft_course::ObjectKind::Button { label, .. } => {
+            (label.clone(), true, false, Vec::new(), Vec::new())
+        }
+        coursecraft_course::ObjectKind::Shape { shape, text, .. }
+            if coursecraft_course::shape_allows_text(*shape) =>
+        {
+            let plain = text
+                .as_ref()
+                .map(|t| {
+                    if t.runs.is_empty() {
+                        t.text.clone()
+                    } else {
+                        t.runs.iter().map(|r| r.text.as_str()).collect()
+                    }
+                })
+                .unwrap_or_default();
+            (
+                plain,
+                false,
+                true,
+                text.as_ref().map(|t| t.runs.clone()).unwrap_or_default(),
+                text.as_ref()
+                    .map(|t| t.paragraphs.clone())
+                    .unwrap_or_default(),
+            )
+        }
+        _ => return,
+    };
+    let (buffer, live_runs, live_paragraphs) = if let Some(st) = state_def {
+        let runs = st.runs.clone().unwrap_or_else(|| {
+            if st.text.is_some() {
+                Vec::new()
+            } else {
+                base_runs
+            }
+        });
+        let paragraphs = st.paragraphs.clone().unwrap_or(base_paragraphs);
+        let plain = if !runs.is_empty() {
+            runs.iter().map(|r| r.text.as_str()).collect()
+        } else if let Some(t) = &st.text {
+            t.clone()
+        } else {
+            base_buffer
+        };
+        (plain, runs, paragraphs)
+    } else {
+        (base_buffer, base_runs, base_paragraphs)
+    };
+    editor.selection.set_many([object_id.to_owned()]);
+    editor.ui.inline_edit = Some(InlineEdit {
+        slide: slide_id,
+        object: object_id.to_owned(),
+        original: buffer.clone(),
+        buffer,
+        is_button,
+        is_shape,
+        cell: None,
+        just_entered: true,
+        live_runs,
+        live_paragraphs,
+        last_revision: editor.session.revision,
+        state_name,
+        extra_id: None,
+    });
+    editor.ui.inline_edit_yielded_to_panel = false;
+    editor.ui.inline_edit_measured_size = None;
+    editor.ui.inline_edit_live_rect = None;
+}
+
+/// Enter in-place text editing for a `StateExtra` (Text or text-bearing Shape).
+pub(super) fn start_extra_inline_edit(
+    editor: &mut Editor,
+    slide_id: &str,
+    object_id: &str,
+    state_name: &str,
+    extra_id: &str,
+) {
+    let Some(slide) = editor.session.course.slide(slide_id) else {
+        return;
+    };
+    let Some((object, _)) = slide.object(object_id) else {
+        return;
+    };
+    let Some(extra) = object
+        .states
+        .iter()
+        .find(|s| s.name == state_name)
+        .and_then(|s| s.extras.iter().find(|e| e.id == extra_id))
+    else {
+        return;
+    };
+    let (buffer, is_shape, live_runs, live_paragraphs) = match &extra.kind {
+        coursecraft_course::StateExtraKind::Text {
+            text,
+            runs,
+            paragraphs,
+            ..
+        } => {
+            let plain = if runs.is_empty() {
+                text.clone()
+            } else {
+                runs.iter().map(|r| r.text.as_str()).collect()
+            };
+            (plain, false, runs.clone(), paragraphs.clone())
+        }
+        coursecraft_course::StateExtraKind::Shape { shape, text, .. }
+            if coursecraft_course::shape_allows_text(*shape) =>
+        {
+            let plain = text
+                .as_ref()
+                .map(|t| {
+                    if t.runs.is_empty() {
+                        t.text.clone()
+                    } else {
+                        t.runs.iter().map(|r| r.text.as_str()).collect()
+                    }
+                })
+                .unwrap_or_default();
+            (
+                plain,
+                true,
+                text.as_ref().map(|t| t.runs.clone()).unwrap_or_default(),
+                text.as_ref()
+                    .map(|t| t.paragraphs.clone())
+                    .unwrap_or_default(),
+            )
+        }
+        _ => return,
+    };
+    editor.ui.inline_edit = Some(InlineEdit {
+        slide: slide_id.to_owned(),
+        object: object_id.to_owned(),
+        original: buffer.clone(),
+        buffer,
+        is_button: false,
+        is_shape,
+        cell: None,
+        just_entered: true,
+        live_runs,
+        live_paragraphs,
+        last_revision: editor.session.revision,
+        state_name: Some(state_name.to_owned()),
+        extra_id: Some(extra_id.to_owned()),
+    });
+    editor.ui.inline_edit_yielded_to_panel = false;
+    editor.ui.inline_edit_measured_size = None;
+    editor.ui.inline_edit_live_rect = None;
+}
+
+/// Enter in-place editing of a table cell.
+pub(super) fn start_table_cell_edit(
+    editor: &mut Editor,
+    object_id: &str,
+    row: usize,
+    column: usize,
+) {
+    let slide_id = editor.selection.slide.clone();
+    let Some(slide) = editor.session.course.slide(&slide_id) else {
+        return;
+    };
+    let Some((object, _)) = slide.object(object_id) else {
+        return;
+    };
+    let ObjectKind::Table { rows, .. } = &object.kind else {
+        return;
+    };
+    let Some(cell) = rows.get(row).and_then(|line| line.cells.get(column)) else {
+        return;
+    };
+    editor.selection.set_many([object_id.to_owned()]);
+    editor.ui.table_cell = Some((row, column));
+    let plain = if cell.runs.is_empty() {
+        cell.text.clone()
+    } else {
+        cell.runs.iter().map(|r| r.text.as_str()).collect()
+    };
+    editor.ui.inline_edit = Some(InlineEdit {
+        slide: slide_id,
+        object: object_id.to_owned(),
+        original: plain.clone(),
+        buffer: plain,
+        is_button: false,
+        is_shape: false,
+        cell: Some((row, column)),
+        just_entered: true,
+        live_runs: cell.runs.clone(),
+        live_paragraphs: cell.paragraphs.clone(),
+        last_revision: editor.session.revision,
+        state_name: None,
+        extra_id: None,
+    });
+    editor.ui.inline_edit_yielded_to_panel = false;
+    editor.ui.inline_edit_measured_size = None;
+    editor.ui.inline_edit_live_rect = None;
+}
+
+/// A shape text style that contrasts with the shape's fill, centred both ways.
+pub(super) fn default_shape_text_style(
+    fill: &coursecraft_course::Color,
+) -> coursecraft_course::TextStyle {
+    let dark = coursecraft_course::Color("#1F1F1F".to_owned());
+    let light = coursecraft_course::Color("#FFFFFF".to_owned());
+    let color = match coursecraft_course::parse_color(fill) {
+        Some(fill) if fill.a > 0 => {
+            let luminance = coursecraft_course::relative_luminance(fill);
+            if luminance < 0.45 { light } else { dark }
+        }
+        _ => dark,
+    };
+    coursecraft_course::TextStyle {
+        color,
+        align: coursecraft_course::Align::Center,
+        valign: coursecraft_course::VAlign::Middle,
+        ..coursecraft_course::TextStyle::default()
+    }
+}
+
+/// Commit the active in-place edit through the same command the inspector uses.
+/// Enter edits the selected text-bearing object in place, like a double click.
+/// Text fields and other modals keep their own Enter.
+pub(super) fn enter_edits_selection(editor: &mut Editor, ui: &Ui) {
+    if editor.ui.inline_edit.is_some()
+        || editor.ui.crop_edit.is_some()
+        || editor.edit_keys_blocked()
+        || ui.ctx().egui_wants_keyboard_input()
+    {
+        return;
+    }
+    let enter =
+        ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.command && !i.modifiers.ctrl);
+    if enter && let Some(id) = editor.selection.object.clone() {
+        start_inline_edit(editor, &id);
+    }
+}
+
+fn commit_state_extra_inline_edit(
+    editor: &mut Editor,
+    edit: InlineEdit,
+    object: &coursecraft_course::Object,
+    state_name: String,
+    extra_id: String,
+    measured_size: Option<(f32, f32)>,
+) {
+    let Some(extra) = object
+        .states
+        .iter()
+        .find(|s| s.name == state_name)
+        .and_then(|s| s.extras.iter().find(|e| e.id == extra_id))
+    else {
+        return;
+    };
+    let live_plain: String = edit.live_runs.iter().map(|r| r.text.as_str()).collect();
+    let mut updated_kind = extra.kind.clone();
+    let mut pass_measured_size = false;
+    match &mut updated_kind {
+        coursecraft_course::StateExtraKind::Text {
+            text,
+            runs,
+            paragraphs,
+            autofit,
+            point_text,
+            ..
+        } => {
+            pass_measured_size = *point_text || *autofit == coursecraft_course::Autofit::Grow;
+            if !edit.live_runs.is_empty() && live_plain == edit.buffer {
+                *runs = coursecraft_course::normalize_runs(&edit.live_runs);
+                *paragraphs = edit.live_paragraphs;
+            } else {
+                let prev_plain: String = if runs.is_empty() {
+                    text.clone()
+                } else {
+                    runs.iter().map(|r| r.text.as_str()).collect()
+                };
+                if !runs.is_empty() {
+                    *runs = coursecraft_course::apply_text_edit(runs, &prev_plain, &edit.buffer);
+                }
+                if !paragraphs.is_empty() {
+                    *paragraphs =
+                        coursecraft_course::align_paragraphs(&prev_plain, paragraphs, &edit.buffer);
+                }
+            }
+            *text = edit.buffer;
+        }
+        coursecraft_course::StateExtraKind::Shape {
+            shape, fill, text, ..
+        } if coursecraft_course::shape_allows_text(*shape) => {
+            let st = text.get_or_insert_with(|| coursecraft_course::ShapeText {
+                text: String::new(),
+                style: default_shape_text_style(fill),
+                runs: Vec::new(),
+                paragraphs: Vec::new(),
+                autofit: coursecraft_course::Autofit::None,
+            });
+            if !edit.live_runs.is_empty() && live_plain == edit.buffer {
+                st.runs = coursecraft_course::normalize_runs(&edit.live_runs);
+                st.paragraphs = edit.live_paragraphs;
+            } else {
+                let prev_plain: String = if st.runs.is_empty() {
+                    st.text.clone()
+                } else {
+                    st.runs.iter().map(|r| r.text.as_str()).collect()
+                };
+                if !st.runs.is_empty() {
+                    st.runs =
+                        coursecraft_course::apply_text_edit(&st.runs, &prev_plain, &edit.buffer);
+                }
+                if !st.paragraphs.is_empty() {
+                    st.paragraphs = coursecraft_course::align_paragraphs(
+                        &prev_plain,
+                        &st.paragraphs,
+                        &edit.buffer,
+                    );
+                }
+            }
+            st.text = edit.buffer;
+        }
+        _ => return,
+    }
+    let mut params = serde_json::json!({
+        "slide": edit.slide,
+        "object": edit.object,
+        "state": state_name,
+        "extra": extra_id,
+        "patch": { "kind": updated_kind },
+    });
+    if pass_measured_size && let Some((w, h)) = measured_size {
+        params["measured_size"] = serde_json::json!({ "w": w, "h": h });
+    }
+    editor.run("object.state_update_extra", params);
+}
+
+/// Writes the text of an inline edit into the state `state_name` of `object`.
+fn commit_state_inline_edit(
+    editor: &mut Editor,
+    edit: &InlineEdit,
+    object: &coursecraft_course::Object,
+    state_name: &str,
+) {
+    let mut patch = serde_json::json!({ "text": edit.buffer });
+    let live_plain: String = edit.live_runs.iter().map(|r| r.text.as_str()).collect();
+    if !edit.live_runs.is_empty() && live_plain == edit.buffer {
+        patch["runs"] = serde_json::to_value(coursecraft_course::normalize_runs(&edit.live_runs))
+            .unwrap_or_default();
+        patch["paragraphs"] = serde_json::to_value(&edit.live_paragraphs).unwrap_or_default();
+    } else if !matches!(object.kind, coursecraft_course::ObjectKind::Button { .. }) {
+        let state_def = object.states.iter().find(|s| s.name == state_name);
+        let (base_runs, base_paras, base_text) = match &object.kind {
+            coursecraft_course::ObjectKind::Text {
+                text,
+                runs,
+                paragraphs,
+                ..
+            } => (runs.as_slice(), paragraphs.as_slice(), text.as_str()),
+            coursecraft_course::ObjectKind::Shape { text: Some(t), .. } => {
+                (t.runs.as_slice(), t.paragraphs.as_slice(), t.text.as_str())
+            }
+            _ => (&[][..], &[][..], ""),
+        };
+        let prev_runs = state_def
+            .and_then(|s| s.runs.as_deref())
+            .unwrap_or(base_runs);
+        let prev_paras = state_def
+            .and_then(|s| s.paragraphs.as_deref())
+            .unwrap_or(base_paras);
+        let prev_plain: String = if prev_runs.is_empty() {
+            state_def
+                .and_then(|s| s.text.as_deref())
+                .unwrap_or(base_text)
+                .to_owned()
+        } else {
+            prev_runs.iter().map(|r| r.text.as_str()).collect()
+        };
+        if !prev_runs.is_empty() {
+            patch["runs"] = serde_json::to_value(coursecraft_course::apply_text_edit(
+                prev_runs,
+                &prev_plain,
+                &edit.buffer,
+            ))
+            .unwrap_or_default();
+        }
+        if !prev_paras.is_empty() {
+            patch["paragraphs"] = serde_json::to_value(coursecraft_course::align_paragraphs(
+                &prev_plain,
+                prev_paras,
+                &edit.buffer,
+            ))
+            .unwrap_or_default();
+        }
+    }
+    editor.run(
+        "object.patch_state",
+        serde_json::json!({
+            "slide": edit.slide,
+            "object": edit.object,
+            "name": state_name,
+            "patch": patch,
+        }),
+    );
+}
+
+pub(crate) fn commit_inline_edit(editor: &mut Editor) {
+    let Some(edit) = editor.ui.inline_edit.take() else {
+        return;
+    };
+    let measured_size = editor
+        .ui
+        .inline_edit_measured_size
+        .take()
+        .and_then(|(buf, (w, h))| {
+            (buf == edit.buffer && w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0)
+                .then_some((w, h))
+        });
+    editor.ui.inline_edit_live_rect = None;
+    if edit.buffer == edit.original {
+        return;
+    }
+    let Some(slide) = editor.session.course.slide(&edit.slide) else {
+        return;
+    };
+    let Some((object, _)) = slide.object(&edit.object) else {
+        return;
+    };
+    let object = object.clone();
+    if let Some(state_name) = edit.state_name.clone() {
+        if let Some(extra_id) = edit.extra_id.clone() {
+            commit_state_extra_inline_edit(
+                editor,
+                edit,
+                &object,
+                state_name,
+                extra_id,
+                measured_size,
+            );
+            return;
+        }
+        commit_state_inline_edit(editor, &edit, &object, &state_name);
+        return;
+    }
+    match &object.kind {
+        coursecraft_course::ObjectKind::Text {
+            point_text,
+            autofit,
+            ..
+        } => {
+            let mut params = serde_json::json!({
+                "slide": edit.slide,
+                "object": edit.object,
+                "text": edit.buffer,
+            });
+            let live_plain: String = edit.live_runs.iter().map(|r| r.text.as_str()).collect();
+            if !edit.live_runs.is_empty() && live_plain == edit.buffer {
+                params["runs"] = serde_json::to_value(&edit.live_runs).unwrap_or_default();
+                params["paragraphs"] =
+                    serde_json::to_value(&edit.live_paragraphs).unwrap_or_default();
+            }
+            if (*point_text || *autofit == coursecraft_course::Autofit::Grow)
+                && let Some((w, h)) = measured_size
+            {
+                params["measured_size"] = serde_json::json!({ "w": w, "h": h });
+            }
+            editor.run("text.set", params);
+        }
+        coursecraft_course::ObjectKind::Button {
+            fill, fill_style, ..
+        } => {
+            let fill = fill.0.clone();
+            let fill_style = serde_json::to_value(fill_style).unwrap_or(serde_json::Value::Null);
+            editor.run(
+                "object.update",
+                serde_json::json!({
+                    "slide": edit.slide,
+                    "object": edit.object,
+                    "kind": {
+                        "type": "button",
+                        "label": edit.buffer,
+                        "fill": fill,
+                        "fill_style": fill_style,
+                    },
+                }),
+            );
+        }
+        coursecraft_course::ObjectKind::Shape {
+            shape,
+            fill,
+            fill_style,
+            outline,
+            text,
+            adjust,
+        } if coursecraft_course::shape_allows_text(*shape) => {
+            let shape_text = match text {
+                Some(text) => {
+                    let live_plain: String =
+                        edit.live_runs.iter().map(|r| r.text.as_str()).collect();
+                    let (runs, paragraphs) =
+                        if !edit.live_runs.is_empty() && live_plain == edit.buffer {
+                            (
+                                coursecraft_course::normalize_runs(&edit.live_runs),
+                                edit.live_paragraphs.clone(),
+                            )
+                        } else {
+                            let old_plain: String = if text.runs.is_empty() {
+                                text.text.clone()
+                            } else {
+                                text.runs.iter().map(|run| run.text.as_str()).collect()
+                            };
+                            (
+                                coursecraft_course::apply_text_edit(
+                                    &text.runs,
+                                    &old_plain,
+                                    &edit.buffer,
+                                ),
+                                coursecraft_course::align_paragraphs(
+                                    &old_plain,
+                                    &text.paragraphs,
+                                    &edit.buffer,
+                                ),
+                            )
+                        };
+                    coursecraft_course::ShapeText {
+                        text: edit.buffer.clone(),
+                        style: text.style.clone(),
+                        runs,
+                        paragraphs,
+                        autofit: text.autofit,
+                    }
+                }
+                None => coursecraft_course::ShapeText {
+                    text: edit.buffer.clone(),
+                    style: default_shape_text_style(fill),
+                    runs: Vec::new(),
+                    paragraphs: Vec::new(),
+                    autofit: coursecraft_course::Autofit::None,
+                },
+            };
+            let kind = coursecraft_course::ObjectKind::Shape {
+                shape: *shape,
+                fill: fill.clone(),
+                fill_style: fill_style.clone(),
+                outline: outline.clone(),
+                text: Some(shape_text),
+                adjust: adjust.clone(),
+            };
+            if let Ok(kind) = serde_json::to_value(kind) {
+                editor.run(
+                    "object.update",
+                    serde_json::json!({
+                        "slide": edit.slide,
+                        "object": edit.object,
+                        "kind": kind,
+                    }),
+                );
+            }
+        }
+        coursecraft_course::ObjectKind::Table { rows, .. } => {
+            let Some((row, column)) = edit.cell else {
+                return;
+            };
+            let Some(cell) = rows.get(row).and_then(|line| line.cells.get(column)) else {
+                return;
+            };
+            let live_plain: String = edit.live_runs.iter().map(|r| r.text.as_str()).collect();
+            let (runs, paragraphs) = if !edit.live_runs.is_empty() && live_plain == edit.buffer {
+                (
+                    coursecraft_course::normalize_runs(&edit.live_runs),
+                    edit.live_paragraphs.clone(),
+                )
+            } else {
+                let old_plain = if cell.runs.is_empty() {
+                    cell.text.clone()
+                } else {
+                    cell.runs.iter().map(|run| run.text.as_str()).collect()
+                };
+                (
+                    coursecraft_course::apply_text_edit(&cell.runs, &old_plain, &edit.buffer),
+                    coursecraft_course::align_paragraphs(
+                        &old_plain,
+                        &cell.paragraphs,
+                        &edit.buffer,
+                    ),
+                )
+            };
+            editor.run(
+                "table.set_cell",
+                serde_json::json!({
+                    "slide": edit.slide,
+                    "object": edit.object,
+                    "row": row,
+                    "column": column,
+                    "text": edit.buffer,
+                    "runs": runs,
+                    "paragraphs": paragraphs,
+                }),
+            );
+        }
+        _ => {}
+    }
+}
+
+fn cancel_inline_edit(editor: &mut Editor) {
+    editor.ui.inline_edit = None;
+    editor.ui.inline_edit_measured_size = None;
+    editor.ui.inline_edit_live_rect = None;
+}
+
+#[cfg(test)]
+pub(crate) fn inline_button_label_color_for_test(
+    object: &coursecraft_course::Object,
+) -> Option<String> {
+    inline_edit_text_props(object, None, None, None).map(|props| props.style.color.0)
+}
+
+/// Measure the fitted slide-space `(w, h)` of unwrapped point text using egui's
+/// active font layout plus point-text padding and insets.
+pub(super) fn measure_point_text_box_size(
+    ctx: &egui::Context,
+    text: &str,
+    style: &coursecraft_course::TextStyle,
+    runs: &[coursecraft_course::TextRun],
+    paragraphs: &[coursecraft_course::Paragraph],
+    theme_font: &str,
+) -> (f32, f32) {
+    let text_color = coursecraft_render::parse_color(&style.color)
+        .unwrap_or_else(|| coursecraft_render::palette(ctx).text);
+    let probe_text = if text.is_empty() { " " } else { text };
+    let probe_runs: &[coursecraft_course::TextRun] = if text.is_empty() { &[] } else { runs };
+    let resolved = coursecraft_render::resolve_text_runs(
+        probe_text,
+        style,
+        probe_runs,
+        None,
+        text_color,
+        text_color,
+        Some(theme_font),
+    );
+    let probe = Rect::from_min_size(
+        pos2(0.0, 0.0),
+        vec2(
+            coursecraft_media::text_metrics::POINT_TEXT_MAX_DIM,
+            coursecraft_media::text_metrics::POINT_TEXT_MAX_DIM,
+        ),
+    );
+    let laid = coursecraft_render::layout_text_with_wrap(
+        ctx,
+        probe,
+        1.0,
+        &resolved,
+        paragraphs,
+        coursecraft_course::Align::Left,
+        coursecraft_course::VAlign::Top,
+        coursecraft_course::Autofit::None,
+        false,
+    );
+    let content_w = if text.is_empty() { 0.0 } else { laid.width };
+    let content_h = laid.height;
+    let insets = style.insets.map_or(
+        coursecraft_media::text_metrics::TextBoxInsets::ZERO,
+        |ins| coursecraft_media::text_metrics::TextBoxInsets {
+            left: ins.left,
+            top: ins.top,
+            right: ins.right,
+            bottom: ins.bottom,
+        },
+    );
+    let vertical = !matches!(
+        style.direction,
+        coursecraft_course::TextDirection::Horizontal
+    );
+    coursecraft_media::text_metrics::point_text_box_size(content_w, content_h, insets, vertical)
+}
+
+/// Anchor a refitted point-text box relative to `base` according to `align` and
+/// `valign`, matching `coursecraft_engine`'s `fit_point_text_frame`.
+fn anchor_point_text_rect(
+    base: Rect,
+    new_w: f32,
+    new_h: f32,
+    align: coursecraft_course::Align,
+    valign: coursecraft_course::VAlign,
+) -> Rect {
+    let old_x = if base.min.x.is_finite() {
+        base.min.x
+    } else {
+        0.0
+    };
+    let old_y = if base.min.y.is_finite() {
+        base.min.y
+    } else {
+        0.0
+    };
+    let old_w = if base.width().is_finite() && base.width() > 0.0 {
+        base.width()
+    } else {
+        new_w
+    };
+    let old_h = if base.height().is_finite() && base.height() > 0.0 {
+        base.height()
+    } else {
+        new_h
+    };
+    let x = match align {
+        coursecraft_course::Align::Left | coursecraft_course::Align::Justify => old_x,
+        coursecraft_course::Align::Center => old_x + (old_w - new_w) * 0.5,
+        coursecraft_course::Align::Right => old_x + (old_w - new_w),
+    };
+    let y = match valign {
+        coursecraft_course::VAlign::Top => old_y,
+        coursecraft_course::VAlign::Middle => old_y + (old_h - new_h) * 0.5,
+        coursecraft_course::VAlign::Bottom => old_y + (old_h - new_h),
+    };
+    let fx = if x.is_finite() { x.round() } else { 0.0 };
+    let fy = if y.is_finite() { y.round() } else { 0.0 };
+    let fw = new_w
+        .round()
+        .clamp(1.0, coursecraft_media::text_metrics::POINT_TEXT_MAX_DIM);
+    let fh = new_h
+        .round()
+        .clamp(1.0, coursecraft_media::text_metrics::POINT_TEXT_MAX_DIM);
+    Rect::from_min_size(pos2(fx, fy), vec2(fw, fh))
+}
+
+/// Measure the fitted slide-space height of wrapped `Autofit::Grow` text using
+/// egui's active font layout at the fixed box width (minus horizontal insets),
+/// plus vertical padding and insets. Never smaller than one line.
+fn measure_grow_text_box_height(
+    ctx: &egui::Context,
+    text: &str,
+    style: &coursecraft_course::TextStyle,
+    runs: &[coursecraft_course::TextRun],
+    paragraphs: &[coursecraft_course::Paragraph],
+    theme_font: &str,
+    box_width: f32,
+) -> f32 {
+    let text_color = coursecraft_render::parse_color(&style.color)
+        .unwrap_or_else(|| coursecraft_render::palette(ctx).text);
+    let probe_text = if text.is_empty() { " " } else { text };
+    let probe_runs: &[coursecraft_course::TextRun] = if text.is_empty() { &[] } else { runs };
+    let resolved = coursecraft_render::resolve_text_runs(
+        probe_text,
+        style,
+        probe_runs,
+        None,
+        text_color,
+        text_color,
+        Some(theme_font),
+    );
+    let box_w = if box_width.is_finite() && box_width > 0.0 {
+        box_width.clamp(1.0, coursecraft_media::text_metrics::POINT_TEXT_MAX_DIM)
+    } else {
+        coursecraft_media::text_metrics::POINT_TEXT_MIN_W
+    };
+    let insets = style.insets.map_or(
+        coursecraft_media::text_metrics::TextBoxInsets::ZERO,
+        |ins| coursecraft_media::text_metrics::TextBoxInsets {
+            left: ins.left,
+            top: ins.top,
+            right: ins.right,
+            bottom: ins.bottom,
+        },
+    );
+    let left_ins = if insets.left.is_finite() {
+        insets.left.max(0.0).min(box_w * 0.45)
+    } else {
+        0.0
+    };
+    let right_ins = if insets.right.is_finite() {
+        insets.right.max(0.0).min(box_w * 0.45)
+    } else {
+        0.0
+    };
+    let inner_w = (box_w - left_ins - right_ins).max(1.0);
+    let probe = Rect::from_min_size(
+        pos2(0.0, 0.0),
+        vec2(inner_w, coursecraft_media::text_metrics::POINT_TEXT_MAX_DIM),
+    );
+    let laid = coursecraft_render::layout_text_with_wrap(
+        ctx,
+        probe,
+        1.0,
+        &resolved,
+        paragraphs,
+        style.align,
+        coursecraft_course::VAlign::Top,
+        coursecraft_course::Autofit::None,
+        style.wrap,
+    );
+    coursecraft_media::text_metrics::grow_text_box_height(laid.height, insets)
+}
+
+/// Anchor a refitted `Autofit::Grow` box vertically relative to `base`
+/// according to `valign`, keeping `x` and `width` fixed. Matches
+/// `coursecraft_engine`'s `fit_grow_text_frame`.
+fn anchor_grow_text_rect(base: Rect, new_h: f32, valign: coursecraft_course::VAlign) -> Rect {
+    let old_x = if base.min.x.is_finite() {
+        base.min.x
+    } else {
+        0.0
+    };
+    let old_y = if base.min.y.is_finite() {
+        base.min.y
+    } else {
+        0.0
+    };
+    let old_w = if base.width().is_finite() && base.width() > 0.0 {
+        base.width()
+    } else {
+        coursecraft_media::text_metrics::POINT_TEXT_MIN_W
+    };
+    let old_h = if base.height().is_finite() && base.height() > 0.0 {
+        base.height()
+    } else {
+        new_h
+    };
+    let y = match valign {
+        coursecraft_course::VAlign::Top => old_y,
+        coursecraft_course::VAlign::Middle => old_y + (old_h - new_h) * 0.5,
+        coursecraft_course::VAlign::Bottom => old_y + (old_h - new_h),
+    };
+    let fy = if y.is_finite() { y.round() } else { 0.0 };
+    let fh = new_h
+        .round()
+        .clamp(1.0, coursecraft_media::text_metrics::POINT_TEXT_MAX_DIM);
+    Rect::from_min_size(pos2(old_x, fy), vec2(old_w, fh))
+}
+
+/// Compute live `(slide_rect, measured_size)` for an actively edited point-text
+/// or `Autofit::Grow` text box. Returns `None` for fixed-size (`None`/`Shrink`)
+/// boxes, shapes, buttons, and table cells.
+#[allow(clippy::too_many_arguments)]
+fn inline_edit_live_bounds_for(
+    ctx: &egui::Context,
+    base_slide_rect: Rect,
+    text: &str,
+    original: &str,
+    style: &coursecraft_course::TextStyle,
+    runs: &[coursecraft_course::TextRun],
+    paragraphs: &[coursecraft_course::Paragraph],
+    theme_font: &str,
+    point_text: bool,
+    grow_text: bool,
+) -> Option<(Rect, (f32, f32))> {
+    if !point_text && !grow_text {
+        return None;
+    }
+    // Measuring lays the text out; the same inputs come in on every frame, so
+    // measure only when the text, its style or the box changes.
+    let key = inline_bounds_key(
+        ctx.pixels_per_point(),
+        base_slide_rect,
+        text,
+        text == original,
+        style,
+        runs,
+        paragraphs,
+        theme_font,
+        point_text,
+        grow_text,
+    );
+    let cache_id = egui::Id::unique("coursecraft_inline_bounds_cache");
+    let hit = ctx.data(|d| {
+        d.get_temp::<InlineBoundsCache>(cache_id)
+            .and_then(|cache| cache.0.iter().find(|(k, _)| *k == key).map(|(_, v)| *v))
+    });
+    if let Some(hit) = hit {
+        return Some(hit);
+    }
+    INLINE_MEASURES.with(|count| count.set(count.get() + 1));
+    let value = measure_inline_edit_live_bounds(
+        ctx,
+        base_slide_rect,
+        text,
+        original,
+        style,
+        runs,
+        paragraphs,
+        theme_font,
+        point_text,
+        grow_text,
+    )?;
+    ctx.data_mut(|d| {
+        let cache = d.get_temp_mut_or_default::<InlineBoundsCache>(cache_id);
+        cache.0.retain(|(k, _)| *k != key);
+        cache.0.push((key, value));
+        // The frame measures the box at most a few ways (stored text, typed
+        // text), so a short list is enough.
+        if cache.0.len() > 6 {
+            cache.0.remove(0);
+        }
+    });
+    Some(value)
+}
+
+/// Recent in-place text box measurements, keyed by [`inline_bounds_key`].
+#[derive(Clone, Default)]
+struct InlineBoundsCache(Vec<(u64, InlineBounds)>);
+
+/// The live frame of an in-place text box and its measured size.
+type InlineBounds = (Rect, (f32, f32));
+
+thread_local! {
+    /// How many times the in-place text box was really measured (not served
+    /// from the cache) on this thread. Tests read it.
+    static INLINE_MEASURES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Number of real in-place text box measurements on this thread so far.
+#[cfg(test)]
+pub(crate) fn inline_measure_count() -> usize {
+    INLINE_MEASURES.with(std::cell::Cell::get)
+}
+
+/// A `fmt::Write` that feeds a hasher, to hash a value through `Debug`
+/// without building the string.
+struct HashWriter(std::collections::hash_map::DefaultHasher);
+
+impl std::fmt::Write for HashWriter {
+    fn write_str(&mut self, text: &str) -> std::fmt::Result {
+        std::hash::Hasher::write(&mut self.0, text.as_bytes());
+        Ok(())
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn inline_bounds_key(
+    pixels_per_point: f32,
+    base_slide_rect: Rect,
+    text: &str,
+    unchanged: bool,
+    style: &coursecraft_course::TextStyle,
+    runs: &[coursecraft_course::TextRun],
+    paragraphs: &[coursecraft_course::Paragraph],
+    theme_font: &str,
+    point_text: bool,
+    grow_text: bool,
+) -> u64 {
+    use std::fmt::Write as _;
+    use std::hash::{Hash, Hasher};
+    let mut writer = HashWriter(std::collections::hash_map::DefaultHasher::new());
+    pixels_per_point.to_bits().hash(&mut writer.0);
+    text.hash(&mut writer.0);
+    unchanged.hash(&mut writer.0);
+    theme_font.hash(&mut writer.0);
+    point_text.hash(&mut writer.0);
+    grow_text.hash(&mut writer.0);
+    for value in [
+        base_slide_rect.min.x,
+        base_slide_rect.min.y,
+        base_slide_rect.max.x,
+        base_slide_rect.max.y,
+    ] {
+        value.to_bits().hash(&mut writer.0);
+    }
+    // Writing into a hasher cannot fail.
+    let _ = write!(writer, "{style:?}|{runs:?}|{paragraphs:?}");
+    writer.0.finish()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn measure_inline_edit_live_bounds(
+    ctx: &egui::Context,
+    base_slide_rect: Rect,
+    text: &str,
+    original: &str,
+    style: &coursecraft_course::TextStyle,
+    runs: &[coursecraft_course::TextRun],
+    paragraphs: &[coursecraft_course::Paragraph],
+    theme_font: &str,
+    point_text: bool,
+    grow_text: bool,
+) -> Option<(Rect, (f32, f32))> {
+    if point_text {
+        let (fitted_w, fitted_h) =
+            measure_point_text_box_size(ctx, text, style, runs, paragraphs, theme_font);
+        let live_rect = anchor_point_text_rect(
+            base_slide_rect,
+            fitted_w,
+            fitted_h,
+            style.align,
+            style.valign,
+        );
+        Some((live_rect, (fitted_w, fitted_h)))
+    } else if grow_text {
+        let fitted_h = measure_grow_text_box_height(
+            ctx,
+            text,
+            style,
+            runs,
+            paragraphs,
+            theme_font,
+            base_slide_rect.width(),
+        );
+        // Before the author types or deletes anything (e.g. immediately after
+        // dragging out a taller area text box), preserve the dragged height
+        // while still expanding if the existing text overflows.
+        let display_h = if text == original {
+            fitted_h.max(base_slide_rect.height())
+        } else {
+            fitted_h
+        };
+        let live_rect = anchor_grow_text_rect(base_slide_rect, display_h, style.valign);
+        Some((live_rect, (live_rect.width(), display_h)))
+    } else {
+        None
+    }
+}
+
+/// Keep `inline_edit_live_rect` current BEFORE painting the slide and selection
+/// handles, so entry frames and external style/text changes never lag by a frame.
+pub(super) fn sync_inline_edit_live_rect_before_paint(editor: &mut Editor, ctx: &egui::Context) {
+    let Some(edit) = editor.ui.inline_edit.as_ref() else {
+        editor.ui.inline_edit_live_rect = None;
+        return;
+    };
+    if edit.slide != editor.selection.slide {
+        return;
+    }
+    let Some(slide) = editor.session.course.slide(&edit.slide) else {
+        return;
+    };
+    let Some((object, _)) = slide.object(&edit.object) else {
+        return;
+    };
+    let Some(base_slide_rect) = inline_edit_slide_rect(object, edit) else {
+        return;
+    };
+    let Some(props) = inline_edit_text_props(
+        object,
+        edit.cell,
+        edit.state_name.as_deref(),
+        edit.extra_id.as_deref(),
+    ) else {
+        return;
+    };
+    if !props.point_text && !props.grow_text {
+        editor.ui.inline_edit_live_rect = None;
+        return;
+    }
+    let (synced_runs, synced_paragraphs, _) =
+        sync_inline_edit_runs(object, edit, editor.session.revision);
+    let theme_font = editor.session.course.theme.font.as_str();
+    if let Some((live_rect, measured)) = inline_edit_live_bounds_for(
+        ctx,
+        base_slide_rect,
+        &edit.buffer,
+        &edit.original,
+        &props.style,
+        &synced_runs,
+        &synced_paragraphs,
+        theme_font,
+        props.point_text,
+        props.grow_text,
+    ) {
+        editor.ui.inline_edit_live_rect = Some(live_rect);
+        editor.ui.inline_edit_measured_size = Some((edit.buffer.clone(), measured));
+    }
+}
+
+/// Substitute `inline_edit_live_rect` into the edited object's `DrawItem` so
+/// painted text-box borders/outlines, selection outlines, and all 8 resize
+/// handles stay locked to the live bounds every frame.
+pub(super) fn apply_inline_edit_live_rect(
+    editor: &Editor,
+    items: &[DrawItem],
+) -> Option<Vec<DrawItem>> {
+    let live_rect = editor.ui.inline_edit_live_rect?;
+    let edit = editor.ui.inline_edit.as_ref()?;
+    if edit.cell.is_some() {
+        return None;
+    }
+    let editing_extra = edit.extra_id.is_some();
+    let expected_base = if editing_extra {
+        editor
+            .session
+            .course
+            .slide(&edit.slide)
+            .and_then(|s| s.object(&edit.object))
+            .and_then(|(obj, _)| inline_edit_slide_rect(obj, edit))
+    } else {
+        None
+    };
+    let mut updated = items.to_vec();
+    let mut changed = false;
+    for item in &mut updated {
+        if item.is_state_extra != editing_extra {
+            continue;
+        }
+        if !matches!(&item.hit, Hit::Object(id) if id == &edit.object) {
+            continue;
+        }
+        if let Some(base) = expected_base {
+            let same_extra = (item.rect.min - base.min).length() <= 1.0
+                && (item.rect.max - base.max).length() <= 1.0;
+            if !same_extra {
+                continue;
+            }
+        }
+        item.rect = live_rect;
+        changed = true;
+    }
+    changed.then_some(updated)
+}
+
+fn align_for(align: coursecraft_course::Align) -> egui::Align {
+    match align {
+        coursecraft_course::Align::Left | coursecraft_course::Align::Justify => egui::Align::LEFT,
+        coursecraft_course::Align::Center => egui::Align::Center,
+        coursecraft_course::Align::Right => egui::Align::RIGHT,
+    }
+}
+
+fn valign_for(valign: coursecraft_course::VAlign) -> egui::Align {
+    match valign {
+        coursecraft_course::VAlign::Top => egui::Align::TOP,
+        coursecraft_course::VAlign::Middle => egui::Align::Center,
+        coursecraft_course::VAlign::Bottom => egui::Align::BOTTOM,
+    }
+}
+
+/// Frame for the in-place editor: no fill, so the object shows through, with a
+/// thin accent outline around the editable area.
+pub(crate) fn inline_edit_frame(accent: Color32) -> egui::Frame {
+    egui::Frame::NONE
+        .fill(Color32::TRANSPARENT)
+        .stroke(Stroke::new(1.0, accent))
+        .corner_radius(CornerRadius::same(coursecraft_render::RADIUS_SM as u8))
+}
+
+/// Text-editing visuals for the in-place editor. The caret and selected text use
+/// the object's own colour so they stay visible on light and dark slides.
+pub(crate) fn inline_edit_visuals(
+    mut visuals: egui::Visuals,
+    text_color: Color32,
+    accent: Color32,
+) -> egui::Visuals {
+    visuals.text_cursor.stroke = Stroke::new(2.0, text_color);
+    visuals.selection = egui::style::Selection {
+        bg_fill: Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 140),
+        stroke: Stroke::new(1.0, text_color),
+    };
+    visuals
+}
+
+pub(super) fn hide_edited_text(items: &mut [DrawItem], edit: &InlineEdit) {
+    let editing_extra = edit.extra_id.is_some();
+    for item in items {
+        if item.is_state_extra != editing_extra
+            || !matches!(&item.hit, Hit::Object(id) if id == &edit.object)
+        {
+            continue;
+        }
+        match (&mut item.visual, edit.cell) {
+            (Visual::Text { runs, .. }, None) => runs.clear(),
+            (Visual::Button { label, .. }, None) => label.clear(),
+            (
+                Visual::Shape {
+                    text: Some(text), ..
+                },
+                None,
+            ) => text.runs.clear(),
+            (Visual::Table(table), Some((row, column))) => {
+                if let Some(cell) = table
+                    .rows
+                    .get_mut(row)
+                    .and_then(|line| line.cells.get_mut(column))
+                {
+                    cell.text.runs.clear();
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Styles the selected characters of an inline edit inside a state and writes the state.
+fn apply_state_inline_style(
+    editor: &mut Editor,
+    edit: &InlineEdit,
+    buffer: &str,
+    char_range: (usize, usize),
+    patch: &coursecraft_course::TextRunPatch,
+    style: &coursecraft_course::TextStyle,
+) {
+    let typed = if buffer == edit.buffer {
+        edit.live_runs.clone()
+    } else {
+        coursecraft_course::apply_text_edit(&edit.live_runs, &edit.buffer, buffer)
+    };
+    let mut next = edit.clone();
+    next.live_runs = coursecraft_course::apply_style_to_range_with_base(
+        &typed,
+        buffer,
+        char_range,
+        patch,
+        Some(style),
+    );
+    next.live_paragraphs =
+        coursecraft_course::align_paragraphs(&edit.buffer, &edit.live_paragraphs, buffer);
+    next.buffer = buffer.to_owned();
+    let Some(object) = editor
+        .session
+        .course
+        .slide(&edit.slide)
+        .and_then(|slide| slide.object(&edit.object))
+        .map(|(obj, _)| obj.clone())
+    else {
+        return;
+    };
+    let Some(state_name) = edit.state_name.clone() else {
+        return;
+    };
+    match edit.extra_id.clone() {
+        Some(extra_id) => commit_state_extra_inline_edit(
+            editor,
+            next.clone(),
+            &object,
+            state_name,
+            extra_id,
+            None,
+        ),
+        None => commit_state_inline_edit(editor, &next, &object, &state_name),
+    }
+    if let Some(live) = editor.ui.inline_edit.as_mut() {
+        live.original = next.buffer.clone();
+        live.buffer = next.buffer;
+        live.live_runs = next.live_runs;
+        live.live_paragraphs = next.live_paragraphs;
+    }
+}
+
+/// Draw the in-place editor over the object's frame and commit or cancel it.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn apply_inline_edit_style_shortcut(
+    editor: &mut Editor,
+    edit: &InlineEdit,
+    buffer: &str,
+    cursor_range: Option<egui::text::CCursorRange>,
+    toggle_bold: bool,
+    toggle_italic: bool,
+    toggle_underline: bool,
+) {
+    let Some(cr) = cursor_range else {
+        return;
+    };
+    let sorted = cr.as_sorted_char_range();
+    let is_selection = !cr.is_empty() && sorted.start.0 != sorted.end.0;
+    let char_range = (sorted.start.0, sorted.end.0);
+    // Inside a state the text, runs and style are the state's own, and nothing may reach the
+    // base object (`N85`).
+    let state_parts = editor
+        .session
+        .course
+        .slide(&edit.slide)
+        .and_then(|slide| slide.object(&edit.object))
+        .and_then(|(obj, _)| state_inline_parts(obj, edit));
+    if edit.state_name.is_some() && state_parts.is_none() {
+        return;
+    }
+    let eff = editor
+        .session
+        .course
+        .slide(&edit.slide)
+        .and_then(|slide| slide.object(&edit.object))
+        .and_then(|(obj, _)| match (&obj.kind, edit.cell) {
+            _ if state_parts.is_some() => state_parts.as_ref().map(|(_, _, _, style)| {
+                if is_selection {
+                    crate::properties::style_for_range(&edit.live_runs, style, char_range)
+                } else {
+                    crate::properties::style_at_cursor(&edit.live_runs, style, char_range.0)
+                }
+            }),
+            (coursecraft_course::ObjectKind::Text { style, .. }, None) => Some(if is_selection {
+                crate::properties::style_for_range(&edit.live_runs, style, char_range)
+            } else {
+                crate::properties::style_at_cursor(&edit.live_runs, style, char_range.0)
+            }),
+            (coursecraft_course::ObjectKind::Shape { fill, text, .. }, None) => {
+                let fallback = default_shape_text_style(fill);
+                let style = text.as_ref().map_or(&fallback, |t| &t.style);
+                Some(if is_selection {
+                    crate::properties::style_for_range(&edit.live_runs, style, char_range)
+                } else {
+                    crate::properties::style_at_cursor(&edit.live_runs, style, char_range.0)
+                })
+            }
+            (coursecraft_course::ObjectKind::Table { rows, .. }, Some((row, col))) => {
+                rows.get(row).and_then(|r| r.cells.get(col)).map(|cell| {
+                    if is_selection {
+                        crate::properties::style_for_range(&edit.live_runs, &cell.style, char_range)
+                    } else {
+                        crate::properties::style_at_cursor(
+                            &edit.live_runs,
+                            &cell.style,
+                            char_range.0,
+                        )
+                    }
+                })
+            }
+            _ => None,
+        });
+    let Some((mut eff_bold, mut eff_italic, mut eff_underline, _, _)) = eff else {
+        return;
+    };
+    if !is_selection {
+        let caret = char_range.0;
+        let matches_pending = editor
+            .ui
+            .properties
+            .pending_caret_style
+            .as_ref()
+            .is_some_and(|p| {
+                p.slide == edit.slide
+                    && p.object == edit.object
+                    && p.cell == edit.cell
+                    && p.cursor == caret
+            });
+        if matches_pending && let Some(pending) = &editor.ui.properties.pending_caret_style {
+            if let Some(b) = pending.patch.bold {
+                eff_bold = b;
+            }
+            if let Some(it) = pending.patch.italic {
+                eff_italic = it;
+            }
+            if let Some(u) = pending.patch.underline {
+                eff_underline = u;
+            }
+        }
+        if !matches_pending {
+            // A pending style of another caret or object must not carry over.
+            editor.ui.properties.pending_caret_style = None;
+        }
+        let entry = editor
+            .ui
+            .properties
+            .pending_caret_style
+            .get_or_insert_with(|| crate::properties::PendingCaretStyle {
+                slide: edit.slide.clone(),
+                object: edit.object.clone(),
+                cell: edit.cell,
+                cursor: caret,
+                patch: coursecraft_course::TextRunPatch::default(),
+            });
+        entry.slide = edit.slide.clone();
+        entry.object = edit.object.clone();
+        entry.cell = edit.cell;
+        entry.cursor = caret;
+        if toggle_bold {
+            entry.patch.bold = Some(!eff_bold);
+        }
+        if toggle_italic {
+            entry.patch.italic = Some(!eff_italic);
+        }
+        if toggle_underline {
+            entry.patch.underline = Some(!eff_underline);
+        }
+        return;
+    }
+    if let Some((_, _, _, style)) = &state_parts {
+        let patch = coursecraft_course::TextRunPatch {
+            bold: toggle_bold.then_some(!eff_bold),
+            italic: toggle_italic.then_some(!eff_italic),
+            underline: toggle_underline.then_some(!eff_underline),
+            ..coursecraft_course::TextRunPatch::default()
+        };
+        apply_state_inline_style(editor, edit, buffer, char_range, &patch, style);
+        return;
+    }
+    let mut params = serde_json::json!({
+        "slide": edit.slide,
+        "object": edit.object,
+        "start": char_range.0,
+        "end": char_range.1,
+    });
+    if let Some((row, col)) = edit.cell {
+        params["row"] = serde_json::json!(row);
+        params["column"] = serde_json::json!(col);
+    }
+    if toggle_bold {
+        params["bold"] = serde_json::json!(!eff_bold);
+    }
+    if toggle_italic {
+        params["italic"] = serde_json::json!(!eff_italic);
+    }
+    if toggle_underline {
+        params["underline"] = serde_json::json!(!eff_underline);
+    }
+    if buffer != edit.original {
+        let mut text_params = serde_json::json!({
+            "slide": edit.slide,
+            "object": edit.object,
+            "text": buffer,
+        });
+        if let Some((row, col)) = edit.cell {
+            text_params["row"] = serde_json::json!(row);
+            text_params["column"] = serde_json::json!(col);
+        }
+        if editor
+            .run_batch(&[
+                ("text.set".to_owned(), text_params),
+                ("text.style_range".to_owned(), params),
+            ])
+            .is_some()
+            && let Some(state) = editor.ui.inline_edit.as_mut()
+        {
+            state.original = buffer.to_owned();
+        }
+    } else {
+        editor.run("text.style_range", params);
+    }
+}
+
+fn update_inline_edit_panel_yield(
+    editor: &mut Editor,
+    ui: &Ui,
+    rect: Rect,
+    panel_right: f32,
+) -> bool {
+    let (clicked_in_panel, clicked_in_edit) = ui.input(|i| {
+        let pressed = i.pointer.primary_pressed();
+        let pos = i.pointer.interact_pos();
+        (
+            pressed
+                && pos.is_some_and(|p| {
+                    p.x >= panel_right || editor.ui.insert_text.window_contains(p)
+                }),
+            pressed && pos.is_some_and(|p| rect.contains(p)),
+        )
+    });
+    if clicked_in_panel {
+        editor.ui.inline_edit_yielded_to_panel = true;
+    } else if clicked_in_edit {
+        editor.ui.inline_edit_yielded_to_panel = false;
+    }
+    editor.ui.inline_edit_yielded_to_panel
+}
+
+struct InlineEditTextProps {
+    style: coursecraft_course::TextStyle,
+    align: egui::Align,
+    valign: egui::Align,
+    autofit: coursecraft_course::Autofit,
+    insets: Option<coursecraft_course::TextInsets>,
+    point_text: bool,
+    grow_text: bool,
+}
+
+fn inline_edit_text_props(
+    object: &coursecraft_course::Object,
+    cell: Option<(usize, usize)>,
+    state_name: Option<&str>,
+    extra_id: Option<&str>,
+) -> Option<InlineEditTextProps> {
+    let state_def = state_name.and_then(|name| object.states.iter().find(|s| s.name == name));
+    if let (Some(sd), Some(eid)) = (state_def, extra_id) {
+        let extra = sd.extras.iter().find(|e| e.id == eid)?;
+        return match &extra.kind {
+            coursecraft_course::StateExtraKind::Text {
+                style,
+                autofit,
+                point_text,
+                ..
+            } => {
+                let is_pt = *point_text && !style.wrap;
+                Some(InlineEditTextProps {
+                    style: style.clone(),
+                    align: align_for(style.align),
+                    valign: valign_for(style.valign),
+                    autofit: *autofit,
+                    insets: style.insets,
+                    point_text: is_pt,
+                    grow_text: !is_pt && *autofit == coursecraft_course::Autofit::Grow,
+                })
+            }
+            coursecraft_course::StateExtraKind::Shape {
+                shape, fill, text, ..
+            } if coursecraft_course::shape_allows_text(*shape) => {
+                let st = text
+                    .as_ref()
+                    .map(|t| t.style.clone())
+                    .unwrap_or_else(|| default_shape_text_style(fill));
+                let af = text
+                    .as_ref()
+                    .map_or(coursecraft_course::Autofit::None, |t| t.autofit);
+                Some(InlineEditTextProps {
+                    align: align_for(st.align),
+                    valign: valign_for(st.valign),
+                    autofit: af,
+                    insets: st.insets,
+                    style: st,
+                    point_text: false,
+                    grow_text: false,
+                })
+            }
+            _ => None,
+        };
+    }
+    let mut props = match (&object.kind, cell) {
+        (
+            coursecraft_course::ObjectKind::Text {
+                style,
+                autofit,
+                point_text,
+                ..
+            },
+            None,
+        ) => {
+            let mut st = style.clone();
+            if let Some(sd) = state_def
+                && sd.text_style.is_none()
+                && let Some(c) = &sd.fill
+            {
+                st.color = c.clone();
+            }
+            let is_pt = *point_text && state_name.is_none() && !st.wrap;
+            Some(InlineEditTextProps {
+                style: st.clone(),
+                align: align_for(st.align),
+                valign: valign_for(st.valign),
+                autofit: *autofit,
+                insets: st.insets,
+                point_text: is_pt,
+                grow_text: state_name.is_none()
+                    && !is_pt
+                    && *autofit == coursecraft_course::Autofit::Grow,
+            })
+        }
+        (coursecraft_course::ObjectKind::Button { fill, .. }, None) => Some(InlineEditTextProps {
+            style: coursecraft_course::TextStyle {
+                size: 20.0,
+                // Same label colour the player paints, so typing stays visible on light fills.
+                color: coursecraft_course::parse_color(fill).map_or_else(
+                    || coursecraft_course::Color("#ffffff".into()),
+                    |fill| {
+                        let c = coursecraft_course::button_label_color(fill, None);
+                        coursecraft_course::Color(format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b))
+                    },
+                ),
+                align: coursecraft_course::Align::Center,
+                valign: coursecraft_course::VAlign::Middle,
+                ..Default::default()
+            },
+            align: egui::Align::Center,
+            valign: egui::Align::Center,
+            autofit: coursecraft_course::Autofit::None,
+            insets: None,
+            point_text: false,
+            grow_text: false,
+        }),
+        (
+            coursecraft_course::ObjectKind::Shape {
+                shape, fill, text, ..
+            },
+            None,
+        ) if coursecraft_course::shape_allows_text(*shape) => {
+            let st = text
+                .as_ref()
+                .map(|t| t.style.clone())
+                .unwrap_or_else(|| default_shape_text_style(fill));
+            let af = text
+                .as_ref()
+                .map_or(coursecraft_course::Autofit::None, |t| t.autofit);
+            Some(InlineEditTextProps {
+                align: align_for(st.align),
+                valign: valign_for(st.valign),
+                autofit: af,
+                insets: st.insets,
+                style: st,
+                point_text: false,
+                grow_text: false,
+            })
+        }
+        (coursecraft_course::ObjectKind::Table { rows, .. }, Some((row, column))) => {
+            let cell = rows.get(row).and_then(|line| line.cells.get(column))?;
+            Some(InlineEditTextProps {
+                style: cell.style.clone(),
+                align: align_for(cell.style.align),
+                valign: valign_for(cell.valign),
+                autofit: coursecraft_course::Autofit::None,
+                insets: None,
+                point_text: false,
+                grow_text: false,
+            })
+        }
+        _ => None,
+    }?;
+    if let Some(sd) = state_def {
+        if let Some(ts) = &sd.text_style {
+            props.align = align_for(ts.align);
+            props.valign = valign_for(ts.valign);
+            props.insets = ts.insets;
+            props.style = ts.clone();
+        }
+        if let Some(af) = sd.autofit {
+            props.autofit = af;
+        }
+    }
+    Some(props)
+}
+
+/// The text an inline edit inside a state shows: plain text, runs, paragraphs and the base style.
+/// `None` when the edit is not inside a state or its target is gone (`N85`).
+fn state_inline_parts(
+    object: &coursecraft_course::Object,
+    edit: &InlineEdit,
+) -> Option<(
+    String,
+    Vec<coursecraft_course::TextRun>,
+    Vec<coursecraft_course::Paragraph>,
+    coursecraft_course::TextStyle,
+)> {
+    let state_name = edit.state_name.as_deref()?;
+    let state = object.states.iter().find(|s| s.name == state_name)?;
+    let plain_of = |text: &str, runs: &[coursecraft_course::TextRun]| -> String {
+        if runs.is_empty() {
+            text.to_owned()
+        } else {
+            runs.iter().map(|r| r.text.as_str()).collect()
+        }
+    };
+    if let Some(extra_id) = edit.extra_id.as_deref() {
+        let extra = state.extras.iter().find(|e| e.id == extra_id)?;
+        return match &extra.kind {
+            coursecraft_course::StateExtraKind::Text {
+                text,
+                style,
+                runs,
+                paragraphs,
+                ..
+            } => Some((
+                plain_of(text, runs),
+                runs.clone(),
+                paragraphs.clone(),
+                style.clone(),
+            )),
+            coursecraft_course::StateExtraKind::Shape { text: Some(t), .. } => Some((
+                plain_of(&t.text, &t.runs),
+                t.runs.clone(),
+                t.paragraphs.clone(),
+                t.style.clone(),
+            )),
+            _ => None,
+        };
+    }
+    let (base_text, base_runs, base_paras, base_style) = match &object.kind {
+        coursecraft_course::ObjectKind::Text {
+            text,
+            runs,
+            paragraphs,
+            style,
+            ..
+        } => (text.as_str(), runs.as_slice(), paragraphs.as_slice(), style),
+        coursecraft_course::ObjectKind::Shape { text: Some(t), .. } => (
+            t.text.as_str(),
+            t.runs.as_slice(),
+            t.paragraphs.as_slice(),
+            &t.style,
+        ),
+        _ => return None,
+    };
+    let runs = state.runs.as_deref().unwrap_or(base_runs);
+    let text = state.text.as_deref().unwrap_or(base_text);
+    let paragraphs = state.paragraphs.as_deref().unwrap_or(base_paras);
+    let style = state.text_style.as_ref().unwrap_or(base_style);
+    Some((
+        plain_of(text, runs),
+        runs.to_vec(),
+        paragraphs.to_vec(),
+        style.clone(),
+    ))
+}
+
+fn sync_inline_edit_runs(
+    object: &coursecraft_course::Object,
+    edit: &InlineEdit,
+    revision: u64,
+) -> (
+    Vec<coursecraft_course::TextRun>,
+    Vec<coursecraft_course::Paragraph>,
+    bool,
+) {
+    if edit.last_revision == revision {
+        return (edit.live_runs.clone(), edit.live_paragraphs.clone(), false);
+    }
+    let from_state = state_inline_parts(object, edit).map(|(p, r, a, _)| (p, r, a));
+    let (obj_plain, obj_runs, obj_paras) = if let Some(parts) = from_state {
+        parts
+    } else {
+        sync_object_parts(object, edit)
+    };
+    let (runs, paras) = if edit.buffer == obj_plain {
+        (obj_runs, obj_paras)
+    } else {
+        (
+            coursecraft_course::apply_text_edit(&obj_runs, &obj_plain, &edit.buffer),
+            coursecraft_course::align_paragraphs(&obj_plain, &obj_paras, &edit.buffer),
+        )
+    };
+    (runs, paras, true)
+}
+
+/// The base object's text parts for an inline edit outside any state.
+fn sync_object_parts(
+    object: &coursecraft_course::Object,
+    edit: &InlineEdit,
+) -> (
+    String,
+    Vec<coursecraft_course::TextRun>,
+    Vec<coursecraft_course::Paragraph>,
+) {
+    match (&object.kind, edit.cell) {
+        (
+            coursecraft_course::ObjectKind::Text {
+                text,
+                runs,
+                paragraphs,
+                ..
+            },
+            None,
+        ) => {
+            let p = if runs.is_empty() {
+                text.clone()
+            } else {
+                runs.iter().map(|r| r.text.as_str()).collect()
+            };
+            (p, runs.clone(), paragraphs.clone())
+        }
+        (coursecraft_course::ObjectKind::Shape { text: Some(t), .. }, None) => {
+            let p = if t.runs.is_empty() {
+                t.text.clone()
+            } else {
+                t.runs.iter().map(|r| r.text.as_str()).collect()
+            };
+            (p, t.runs.clone(), t.paragraphs.clone())
+        }
+        (coursecraft_course::ObjectKind::Table { rows, .. }, Some((r, c))) => {
+            if let Some(cell) = rows.get(r).and_then(|row| row.cells.get(c)) {
+                let p = if cell.runs.is_empty() {
+                    cell.text.clone()
+                } else {
+                    cell.runs.iter().map(|run| run.text.as_str()).collect()
+                };
+                (p, cell.runs.clone(), cell.paragraphs.clone())
+            } else {
+                (String::new(), Vec::new(), Vec::new())
+            }
+        }
+        _ => (edit.buffer.clone(), Vec::new(), Vec::new()),
+    }
+}
+
+fn inset_text_rect(rect: Rect, insets: Option<coursecraft_course::TextInsets>, scale: f32) -> Rect {
+    let Some(ins) = insets else {
+        return rect;
+    };
+    let l = (ins.left.max(0.0) * scale).min(rect.width() * 0.45);
+    let r = (ins.right.max(0.0) * scale).min(rect.width() * 0.45);
+    let top = (ins.top.max(0.0) * scale).min(rect.height() * 0.45);
+    let b = (ins.bottom.max(0.0) * scale).min(rect.height() * 0.45);
+    let inner = Rect::from_min_max(
+        pos2(rect.min.x + l, rect.min.y + top),
+        pos2(rect.max.x - r, rect.max.y - b),
+    );
+    if inner.is_positive() { inner } else { rect }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn inline_edit_shrink(
+    ctx: &egui::Context,
+    autofit: coursecraft_course::Autofit,
+    text_rect: Rect,
+    scale: f32,
+    buffer: &str,
+    style: &coursecraft_course::TextStyle,
+    runs: &[coursecraft_course::TextRun],
+    paragraphs: &[coursecraft_course::Paragraph],
+    text_color: Color32,
+    link_color: Color32,
+    theme_font: &str,
+) -> f32 {
+    if autofit != coursecraft_course::Autofit::Shrink {
+        return 1.0;
+    }
+    let resolved = coursecraft_render::resolve_text_runs(
+        buffer,
+        style,
+        runs,
+        None,
+        text_color,
+        link_color,
+        Some(theme_font),
+    );
+    coursecraft_render::layout_text(
+        ctx,
+        text_rect,
+        scale,
+        &resolved,
+        paragraphs,
+        style.align,
+        style.valign,
+        autofit,
+    )
+    .shrink
+}
+
+fn update_inline_edit_buffer(
+    editor: &mut Editor,
+    edit: &InlineEdit,
+    style: &coursecraft_course::TextStyle,
+    buffer: &str,
+) {
+    let Some(state) = editor.ui.inline_edit.as_mut() else {
+        return;
+    };
+    if buffer == state.buffer {
+        return;
+    }
+    let old_chars: Vec<char> = state.buffer.chars().collect();
+    let new_chars: Vec<char> = buffer.chars().collect();
+    let mut prefix = 0usize;
+    while prefix < old_chars.len()
+        && prefix < new_chars.len()
+        && old_chars.get(prefix) == new_chars.get(prefix)
+    {
+        prefix = prefix.saturating_add(1);
+    }
+    let max_suffix = old_chars
+        .len()
+        .saturating_sub(prefix)
+        .min(new_chars.len().saturating_sub(prefix));
+    let mut suffix = 0usize;
+    while suffix < max_suffix {
+        let old_idx = old_chars.len().saturating_sub(1).saturating_sub(suffix);
+        let new_idx = new_chars.len().saturating_sub(1).saturating_sub(suffix);
+        if old_chars.get(old_idx) == new_chars.get(new_idx) {
+            suffix = suffix.saturating_add(1);
+        } else {
+            break;
+        }
+    }
+    let inserted_end = new_chars.len().saturating_sub(suffix);
+    let mut next_runs =
+        coursecraft_course::apply_text_edit(&state.live_runs, &state.buffer, buffer);
+    if inserted_end > prefix
+        && let Some(pending) = editor.ui.properties.pending_caret_style.take()
+    {
+        if pending.slide == edit.slide
+            && pending.object == edit.object
+            && pending.cell == edit.cell
+            && pending.cursor == prefix
+        {
+            next_runs = coursecraft_course::apply_style_to_range_with_base(
+                &next_runs,
+                buffer,
+                (prefix, inserted_end),
+                &pending.patch,
+                Some(style),
+            );
+        }
+    } else if editor
+        .ui
+        .properties
+        .pending_caret_style
+        .as_ref()
+        .is_some_and(|p| p.slide == edit.slide && p.object == edit.object && p.cell == edit.cell)
+    {
+        editor.ui.properties.pending_caret_style = None;
+    }
+    state.live_runs = next_runs;
+    state.live_paragraphs =
+        coursecraft_course::align_paragraphs(&state.buffer, &state.live_paragraphs, buffer);
+    state.buffer = buffer.to_owned();
+}
+
+pub(crate) fn inline_edit_slide_rect(
+    object: &coursecraft_course::Object,
+    edit: &InlineEdit,
+) -> Option<Rect> {
+    if let (Some(state_name), Some(extra_id)) =
+        (edit.state_name.as_deref(), edit.extra_id.as_deref())
+    {
+        let extra = object
+            .states
+            .iter()
+            .find(|s| s.name == state_name)
+            .and_then(|s| s.extras.iter().find(|e| e.id == extra_id))?;
+        let (world_rect, _world_rot) = state_extra_world_geometry(object, state_name, extra);
+        return Some(match &extra.kind {
+            coursecraft_course::StateExtraKind::Shape { shape, adjust, .. }
+                if coursecraft_course::shape_allows_text(*shape) =>
+            {
+                let (x, y, w, h) = coursecraft_render::shape_text_rect(
+                    *shape,
+                    world_rect.width(),
+                    world_rect.height(),
+                    adjust,
+                );
+                Rect::from_min_size(pos2(world_rect.min.x + x, world_rect.min.y + y), vec2(w, h))
+            }
+            _ => world_rect,
+        });
+    }
+    Some(match (&object.kind, edit.cell) {
+        (coursecraft_course::ObjectKind::Table { .. }, Some((row, column))) => {
+            table_cell_slide_rect(object, row, column)?.shrink(6.0)
+        }
+        (coursecraft_course::ObjectKind::Shape { shape, adjust, .. }, None)
+            if coursecraft_course::shape_allows_text(*shape) =>
+        {
+            let (x, y, w, h) =
+                coursecraft_render::shape_text_rect(*shape, object.frame.w, object.frame.h, adjust);
+            Rect::from_min_size(pos2(object.frame.x + x, object.frame.y + y), vec2(w, h))
+        }
+        _ => Rect::from_min_size(
+            pos2(object.frame.x, object.frame.y),
+            vec2(object.frame.w, object.frame.h),
+        ),
+    })
+}
+
+fn inline_edit_id(edit: &InlineEdit) -> Id {
+    if edit.cell.is_none() && edit.extra_id.is_none() {
+        Id::unique(("canvas_inline_edit", &edit.slide, &edit.object))
+    } else {
+        Id::unique((
+            "canvas_inline_edit",
+            &edit.slide,
+            &edit.object,
+            edit.cell,
+            &edit.extra_id,
+        ))
+    }
+}
+
+pub(super) fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransform) {
+    let Some(edit) = editor.ui.inline_edit.clone() else {
+        return;
+    };
+    if edit.slide != editor.selection.slide {
+        commit_inline_edit(editor);
+        return;
+    }
+    let Some(slide) = editor.session.course.slide(&edit.slide) else {
+        cancel_inline_edit(editor);
+        return;
+    };
+    let Some((object, _)) = slide.object(&edit.object) else {
+        cancel_inline_edit(editor);
+        return;
+    };
+
+    let Some(base_slide_rect) = inline_edit_slide_rect(object, &edit) else {
+        cancel_inline_edit(editor);
+        return;
+    };
+
+    let scale = t.scale();
+    let Some(InlineEditTextProps {
+        style,
+        align,
+        valign,
+        autofit,
+        insets,
+        point_text,
+        grow_text,
+    }) = inline_edit_text_props(
+        object,
+        edit.cell,
+        edit.state_name.as_deref(),
+        edit.extra_id.as_deref(),
+    )
+    else {
+        cancel_inline_edit(editor);
+        return;
+    };
+    let live_resize = point_text || grow_text;
+    let text_color = coursecraft_render::parse_color(&style.color)
+        .unwrap_or_else(|| coursecraft_render::palette(ui.ctx()).text);
+    let link_color = coursecraft_render::parse_color(&editor.session.course.theme.accent)
+        .unwrap_or_else(|| coursecraft_render::palette(ui.ctx()).accent);
+    let theme_font = editor.session.course.theme.font.clone();
+    let font_size = (style.size * scale).clamp(4.0, 400.0);
+
+    let (synced_runs, synced_paragraphs, synced_changed) =
+        sync_inline_edit_runs(object, &edit, editor.session.revision);
+    let slide_rect = if let Some((live_rect, measured)) = inline_edit_live_bounds_for(
+        ui.ctx(),
+        base_slide_rect,
+        &edit.buffer,
+        &edit.original,
+        &style,
+        &synced_runs,
+        &synced_paragraphs,
+        &theme_font,
+        point_text,
+        grow_text,
+    ) {
+        editor.ui.inline_edit_measured_size = Some((edit.buffer.clone(), measured));
+        editor.ui.inline_edit_live_rect = Some(live_rect);
+        live_rect
+    } else {
+        editor.ui.inline_edit_measured_size = None;
+        editor.ui.inline_edit_live_rect = None;
+        base_slide_rect
+    };
+    let rect = t.to_screen_rect(slide_rect);
+    if !rect.width().is_finite()
+        || !rect.height().is_finite()
+        || rect.width() <= 0.0
+        || rect.height() <= 0.0
+    {
+        cancel_inline_edit(editor);
+        return;
+    }
+    if edit.cell.is_some() {
+        let forward =
+            ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Tab));
+        let backward =
+            ui.input_mut(|input| input.consume_key(egui::Modifiers::SHIFT, egui::Key::Tab));
+        if forward || backward {
+            let next = edit
+                .cell
+                .and_then(|(row, column)| table_next_cell(object, row, column, forward));
+            if let Some(state) = editor.ui.inline_edit.as_mut() {
+                state.buffer = edit.buffer.clone();
+            }
+            commit_inline_edit(editor);
+            if let Some((row, column)) = next {
+                start_table_cell_edit(editor, &edit.object, row, column);
+            }
+            return;
+        }
+    }
+    // A table cell or a state extra is its own text field with its own undo history (`N109`).
+    let edit_id = inline_edit_id(&edit);
+    let accent = coursecraft_render::palette(ui.ctx()).accent;
+
+    if synced_changed && let Some(state) = editor.ui.inline_edit.as_mut() {
+        state.live_runs = synced_runs.clone();
+        state.live_paragraphs = synced_paragraphs.clone();
+        state.last_revision = editor.session.revision;
+    }
+    let mut buffer = edit.buffer.clone();
+    crate::insert_text::apply_pending_inline(editor, ui.ctx(), edit_id, &mut buffer);
+    let text_rect = inset_text_rect(rect, insets, scale);
+    let frame = inline_edit_frame(accent);
+    if live_resize {
+        draw_dashed_rect(ui.painter(), rect, Stroke::new(1.0, accent));
+    } else if insets.is_some() {
+        ui.painter().rect_stroke(
+            rect,
+            CornerRadius::ZERO,
+            frame.stroke,
+            egui::StrokeKind::Inside,
+        );
+    }
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(text_rect)
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
+    child.spacing_mut().item_spacing = egui::Vec2::ZERO;
+    if live_resize {
+        child.spacing_mut().interact_size = egui::Vec2::ZERO;
+    }
+    let visuals = inline_edit_visuals(child.visuals().clone(), text_color, accent);
+    *child.visuals_mut() = visuals;
+    let shrink = inline_edit_shrink(
+        ui.ctx(),
+        autofit,
+        text_rect,
+        scale,
+        &buffer,
+        &style,
+        &synced_runs,
+        &synced_paragraphs,
+        text_color,
+        link_color,
+        &theme_font,
+    );
+    let base_buffer = edit.buffer.clone();
+    let course_align = style.align;
+    let is_multiline = !edit.is_button;
+    let wrap = style.wrap;
+    let mut layouter = |egui_ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
+        let s = buf.as_str();
+        let (runs_for_s, paras_for_s) = if s == base_buffer {
+            (synced_runs.clone(), synced_paragraphs.clone())
+        } else {
+            (
+                coursecraft_course::apply_text_edit(&synced_runs, &base_buffer, s),
+                coursecraft_course::align_paragraphs(&base_buffer, &synced_paragraphs, s),
+            )
+        };
+        let resolved = coursecraft_render::resolve_text_runs(
+            s,
+            &style,
+            &runs_for_s,
+            None,
+            text_color,
+            link_color,
+            Some(&theme_font),
+        );
+        let job = coursecraft_render::inline_edit_layout_job_with_wrap(
+            egui_ui.ctx(),
+            scale,
+            shrink,
+            &resolved,
+            &paras_for_s,
+            course_align,
+            wrap_width,
+            is_multiline,
+            wrap,
+        );
+        let mut galley = egui_ui.fonts_mut(|fonts| fonts.layout_job(job));
+        if course_align == coursecraft_course::Align::Justify && is_multiline && wrap {
+            let ppp = egui_ui.ctx().pixels_per_point();
+            let origin_x = text_rect.left()
+                + if insets.is_some() {
+                    0.0
+                } else {
+                    f32::from(frame.inner_margin.left)
+                };
+            coursecraft_render::justify_galley_snapped(
+                &mut galley,
+                wrap_width.max(1.0),
+                ppp,
+                origin_x,
+            );
+        }
+        galley
+    };
+    let edit_builder = if edit.is_button {
+        egui::TextEdit::singleline(&mut buffer)
+    } else {
+        egui::TextEdit::multiline(&mut buffer).desired_rows(1)
+    };
+    let mut edit_builder = edit_builder
+        .id(edit_id)
+        .font(FontId::proportional(font_size))
+        .text_color(text_color)
+        .align(egui::Align2::new(align, valign))
+        .desired_width(text_rect.width())
+        .frame(if live_resize || insets.is_some() {
+            egui::Frame::NONE
+        } else {
+            frame
+        })
+        .layouter(&mut layouter);
+    if live_resize {
+        edit_builder = edit_builder.min_size(text_rect.size());
+    }
+    let mut output = edit_builder.show(&mut child);
+
+    // As-you-type spelling: underline each misspelling from the galley and
+    // offer the word menu on a right click over a squiggle.
+    let spell_words = editor.spell_words(&buffer);
+    let misspellings: Vec<coursecraft_spell::Misspelling> = spell_words
+        .iter()
+        .map(|word| word.misspelling.clone())
+        .collect();
+    editor.ui.spell_inline_debug = misspellings.iter().map(|miss| miss.word.clone()).collect();
+    editor.ui.spell_inline_rects.clear();
+    let mut menu_open_at_start = false;
+    if !misspellings.is_empty() {
+        let words = crate::spell_check::underline_rects(
+            &output.galley,
+            output.galley_pos,
+            &buffer,
+            &misspellings,
+        );
+        editor.ui.spell_inline_rects = words.clone();
+        crate::spell_check::spell_underlines(
+            child.painter(),
+            &output.galley,
+            output.galley_pos,
+            &buffer,
+            &misspellings,
+            crate::spell_check::squiggle_color(child.ctx()),
+        );
+        let menu_open = output.response.context_menu_opened();
+        let secondary = ui.input(|i| {
+            i.pointer.secondary_pressed()
+                || i.pointer.secondary_clicked()
+                || i.pointer.secondary_released()
+        });
+        if secondary {
+            editor.ui.spell_menu_pos =
+                ui.input(|i| i.pointer.press_origin().or_else(|| i.pointer.latest_pos()));
+        } else if !menu_open {
+            editor.ui.spell_menu_pos = None;
+        }
+        menu_open_at_start = menu_open;
+        if let Some(click_pos) = editor.ui.spell_menu_pos {
+            // Suggestions only while the menu is up: they are the slow part.
+            let suggestions = editor.spell_suggestion_map(&spell_words);
+            let mut choice = crate::spell_check::WordMenuOutcome::default();
+            let _ = output.response.context_menu(|menu_ui| {
+                choice =
+                    crate::spell_check::show_word_menu(menu_ui, click_pos, &words, &suggestions);
+            });
+            // A chosen suggestion edits the local buffer; the assignment below
+            // puts it back into the inline edit, so committing stays one step.
+            let (_changed, added, ignored) =
+                crate::spell_check::apply_word_menu(choice, &mut buffer);
+            for word in added {
+                editor.add_spell_word(&word);
+            }
+            for word in ignored {
+                editor.ignore_spell_word(&word);
+            }
+        }
+    }
+
+    let cmd_enter = ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter));
+    let button_enter =
+        edit.is_button && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift);
+    // Escape closes the Symbol or Reference window first, not the edit.
+    let escaped =
+        ui.input(|i| i.key_pressed(egui::Key::Escape)) && !editor.ui.insert_text.any_window_open();
+    let toggle_bold = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::B));
+    let toggle_italic = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::I));
+    let toggle_underline = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::U));
+    let panel_right = ui.max_rect().max.x;
+    // Read the press first: `layer_id_at` takes the context lock `input` holds.
+    let press = ui.input(|i| {
+        (i.pointer.primary_pressed() && !menu_open_at_start)
+            .then(|| i.pointer.interact_pos())
+            .flatten()
+    });
+    let clicked_outside = press.is_some_and(|pos| {
+        !rect.contains(pos)
+            && pos.x < panel_right
+            // The ribbon and its menus format the text being edited.
+            && !editor.ui.ribbon.rect.contains(pos)
+            && !editor.ui.insert_text.window_contains(pos)
+            && !ui.ctx().layer_id_at(pos).is_some_and(|layer| {
+                matches!(layer.order, egui::Order::Foreground | egui::Order::Tooltip)
+            })
+    });
+    let yielded_to_panel = update_inline_edit_panel_yield(editor, ui, rect, panel_right);
+
+    // Keep keyboard focus on the in-place editor while it is open. The canvas
+    // interaction and the click that placed the object can otherwise take it.
+    let pointer_active = ui.input(|i| {
+        i.pointer.primary_down() || i.pointer.primary_pressed() || i.pointer.primary_released()
+    });
+    if edit.just_entered
+        || (!output.response.has_focus() && !clicked_outside && !escaped && !yielded_to_panel)
+    {
+        output.response.request_focus();
+    }
+    let cursor_range = output.state.cursor.char_range();
+    let buffer_changed = buffer != edit.buffer;
+    if edit.just_entered {
+        handle_inline_edit_just_entered(
+            editor,
+            ui.ctx(),
+            &mut output,
+            &buffer,
+            buffer_changed,
+            pointer_active,
+        );
+    }
+
+    update_inline_edit_buffer(editor, &edit, &style, &buffer);
+    if live_resize && buffer_changed {
+        update_inline_edit_live_bounds(
+            editor,
+            ui.ctx(),
+            &buffer,
+            &edit.original,
+            &style,
+            &synced_runs,
+            &synced_paragraphs,
+            &theme_font,
+            base_slide_rect,
+            slide_rect,
+            point_text,
+            grow_text,
+        );
+    }
+    if output.response.has_focus()
+        && let Some(cr) = cursor_range
+    {
+        let (sel_range, cpos) = if !cr.is_empty() {
+            let sorted = cr.as_sorted_char_range();
+            (Some((sorted.start.0, sorted.end.0)), sorted.start.0)
+        } else {
+            (None, cr.primary.index.0)
+        };
+        editor.ui.inline_edit_selection =
+            Some((edit.slide.clone(), edit.object.clone(), sel_range, cpos));
+    }
+    if (toggle_bold || toggle_italic || toggle_underline) && !escaped {
+        dispatch_inline_edit_format_shortcuts(
+            editor,
+            &edit,
+            &buffer,
+            cursor_range,
+            toggle_bold,
+            toggle_italic,
+            toggle_underline,
+        );
+    }
+    if escaped {
+        cancel_inline_edit(editor);
+    } else if cmd_enter || button_enter || clicked_outside {
+        commit_inline_edit(editor);
+    }
+}
+
+fn handle_inline_edit_just_entered(
+    editor: &mut Editor,
+    ctx: &egui::Context,
+    output: &mut egui::text_edit::TextEditOutput,
+    buffer: &str,
+    buffer_changed: bool,
+    pointer_active: bool,
+) {
+    if buffer_changed {
+        // The author already replaced the placeholder text on this pass;
+        // do not re-select what they just typed.
+        if let Some(state) = editor.ui.inline_edit.as_mut() {
+            state.just_entered = false;
+        }
+        return;
+    }
+    // Re-apply select-all through the release click so the placeholder stays
+    // selected; clear it once the pointer is idle.
+    let chars = buffer.chars().count();
+    output
+        .state
+        .cursor
+        .set_char_range(Some(egui::text_selection::CCursorRange::two(
+            egui::text::CCursor::new(0),
+            egui::text::CCursor::new(chars),
+        )));
+    output.state.clone().store(ctx, output.response.id);
+    if !pointer_active
+        && output.response.has_focus()
+        && let Some(state) = editor.ui.inline_edit.as_mut()
+    {
+        state.just_entered = false;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn update_inline_edit_live_bounds(
+    editor: &mut Editor,
+    ctx: &egui::Context,
+    buffer: &str,
+    original: &str,
+    style: &coursecraft_course::TextStyle,
+    synced_runs: &[coursecraft_course::TextRun],
+    synced_paragraphs: &[coursecraft_course::Paragraph],
+    theme_font: &str,
+    base_slide_rect: Rect,
+    prev_slide_rect: Rect,
+    point_text: bool,
+    grow_text: bool,
+) {
+    let (next_runs, next_paragraphs) = editor
+        .ui
+        .inline_edit
+        .as_ref()
+        .map_or((synced_runs, synced_paragraphs), |state| {
+            (state.live_runs.as_slice(), state.live_paragraphs.as_slice())
+        });
+    if let Some((next_rect, measured)) = inline_edit_live_bounds_for(
+        ctx,
+        base_slide_rect,
+        buffer,
+        original,
+        style,
+        next_runs,
+        next_paragraphs,
+        theme_font,
+        point_text,
+        grow_text,
+    ) {
+        editor.ui.inline_edit_measured_size = Some((buffer.to_owned(), measured));
+        editor.ui.inline_edit_live_rect = Some(next_rect);
+        let rect_changed = (next_rect.min - prev_slide_rect.min).length() > 0.25
+            || (next_rect.max - prev_slide_rect.max).length() > 0.25;
+        if rect_changed {
+            // Re-run this frame's layout/paint immediately so the painted box
+            // border, selection outline, resize handles, and TextEdit rect all
+            // match the new size on the same frame without 1-frame lag.
+            ctx.request_discard("inline text box live resize");
+        }
+        ctx.request_repaint();
+    }
+}
+
+fn dispatch_inline_edit_format_shortcuts(
+    editor: &mut Editor,
+    edit: &InlineEdit,
+    buffer: &str,
+    cursor_range: Option<egui::text::CCursorRange>,
+    toggle_bold: bool,
+    toggle_italic: bool,
+    toggle_underline: bool,
+) {
+    if crate::text_format::targets(editor).is_ok() {
+        // The same path as the ribbon's Bold, Italic and Underline.
+        for (on, change) in [
+            (toggle_bold, crate::text_format::Change::Bold),
+            (toggle_italic, crate::text_format::Change::Italic),
+            (toggle_underline, crate::text_format::Change::Underline),
+        ] {
+            if on {
+                crate::text_format::apply(editor, &change);
+            }
+        }
+    } else {
+        // Text inside a state: its own runs, not yet in `text_format`.
+        apply_inline_edit_style_shortcut(
+            editor,
+            edit,
+            buffer,
+            cursor_range,
+            toggle_bold,
+            toggle_italic,
+            toggle_underline,
+        );
+    }
+}

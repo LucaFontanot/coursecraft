@@ -14,7 +14,7 @@
 //! `.gitattributes`, notes or any other file a person keeps there are never
 //! touched.
 //!
-//! A [`FolderRecord`] remembers each file's size, FNV-1a hash and modified time
+//! A [`FolderRecord`] remembers each file's size, [`fast_hash64`] hash and modified time
 //! from the last open or save. Saving writes only the files whose content
 //! differs from the record, so a git diff stays small and a large course is not
 //! read back from disk. Every write goes to a temporary file in the same folder,
@@ -139,11 +139,6 @@ impl FolderRecord {
     #[must_use]
     pub fn files(&self) -> &BTreeMap<String, FileRecord> {
         &self.files
-    }
-
-    #[cfg(test)]
-    pub(crate) fn files_mut(&mut self) -> &mut BTreeMap<String, FileRecord> {
-        &mut self.files
     }
 
     /// Number of recorded files.
@@ -661,10 +656,6 @@ impl Writer<'_, '_> {
     ) -> Result<(), FormatError> {
         match result? {
             WriteOutcome::Unchanged => {}
-            WriteOutcome::Rehash(record) => {
-                self.forget_case_variants(rel);
-                self.record.files.insert(rel.to_owned(), record);
-            }
             WriteOutcome::Written(record) => {
                 self.forget_case_variants(rel);
                 self.record.files.insert(rel.to_owned(), record);
@@ -826,7 +817,6 @@ fn exists_exact(dir: &Path, rel: &str) -> bool {
 
 enum WriteOutcome {
     Unchanged,
-    Rehash(FileRecord),
     Written(FileRecord),
 }
 
@@ -844,22 +834,14 @@ fn write_if_changed(
     let hash = fast_hash64(bytes);
     if let Some(known) = known
         && known.size == size
+        && known.hash == hash
         && std::fs::metadata(&path).is_ok_and(|m| {
             // A file replaced on disk with one of the same size (a git checkout)
             // has a new modified time: write ours back rather than keep theirs.
             m.is_file() && m.len() == size && m.modified().ok() == known.modified
         })
     {
-        if known.hash == hash {
-            return Ok(WriteOutcome::Unchanged);
-        }
-        if known.hash == fnv1a64(bytes) {
-            return Ok(WriteOutcome::Rehash(FileRecord {
-                size,
-                hash,
-                modified: known.modified,
-            }));
-        }
+        return Ok(WriteOutcome::Unchanged);
     }
     let tmp = temp_path(&path);
     let result = retrying(delay, || {
@@ -949,10 +931,6 @@ pub fn changed_files(dir: &Path, record: &mut FolderRecord) -> Vec<String> {
         } else if meta.modified().ok() != known.modified {
             match std::fs::read(&path) {
                 Ok(bytes) if fast_hash64(&bytes) == known.hash => {
-                    known.modified = meta.modified().ok();
-                }
-                Ok(bytes) if fnv1a64(&bytes) == known.hash => {
-                    known.hash = fast_hash64(&bytes);
                     known.modified = meta.modified().ok();
                 }
                 _ => changed.push(rel.clone()),

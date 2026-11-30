@@ -212,11 +212,6 @@ impl MediaSource for DesktopMediaSource {
     }
 }
 
-/// Maximum raw bytes kept in the web media cache before evicting LRU entries
-/// that are not on the current slide (64 MiB).
-#[cfg(any(target_arch = "wasm32", test))]
-pub const MAX_WEB_CACHE_BYTES: usize = 64 * 1024 * 1024;
-
 /// Collect image `src` paths referenced by `slide` (including its layers and
 /// master slide, if any). Excludes video and audio.
 #[cfg(any(target_arch = "wasm32", test))]
@@ -418,11 +413,6 @@ impl WebMediaState {
 impl WebMediaSource {
     /// Maximum concurrent in-flight HTTP requests for media assets.
     pub const MAX_IN_FLIGHT: usize = 6;
-
-    /// Create a new web media source that repaints `ctx` when assets arrive.
-    pub fn new(ctx: egui::Context) -> Self {
-        Self::with_max_bytes(ctx, MAX_WEB_CACHE_BYTES)
-    }
 
     /// Create a new web media source with a custom raw-byte cache ceiling.
     pub fn with_max_bytes(ctx: egui::Context, max_bytes: usize) -> Self {

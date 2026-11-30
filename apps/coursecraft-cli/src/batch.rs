@@ -22,8 +22,8 @@ use coursecraft_publish::{
 use coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex;
 
 use super::{
-    CliFontProvider, Res, StandardArg, Step, collect_player_files, needs_system_font_scan,
-    open_ccraft_file, read, write_course_output,
+    CliFontProvider, Res, StandardArg, Step, collect_player_files, needs_system_font_scan, read,
+    write_course_output,
 };
 
 /// Most courses one batch takes.
@@ -86,9 +86,7 @@ struct Job<'a> {
 }
 
 fn is_ccraft(p: &Path) -> bool {
-    p.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("ccraft"))
+    coursecraft_format::is_ccraft_path(p)
 }
 
 fn display_name(p: &Path) -> String {
@@ -214,58 +212,21 @@ fn parse_replacements(raw: &[String]) -> Res<Vec<Replacement>> {
 
 fn load(path: &Path) -> Res<Loaded> {
     let shown = display_name(path);
-    if is_ccraft(path) {
-        let project = open_ccraft_file(path)?;
-        return Ok(Loaded {
-            source: Source::Ccraft,
-            course: project.course,
-            media: project
-                .media
-                .into_iter()
-                .map(|(name, bytes)| (name, Arc::from(bytes)))
-                .collect(),
-            record: None,
-        });
-    }
-    let folder = if path.is_dir() {
-        Some(path.to_path_buf())
-    } else if path.file_name().is_some_and(|n| n == "course.json") {
-        Some(
-            path.parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .map_or_else(|| PathBuf::from("."), Path::to_path_buf),
-        )
-    } else {
-        None
+    let opened = coursecraft_format::open_any_project(path).map_err(|e| format!("{shown}: {e}"))?;
+    let source = match opened.source {
+        coursecraft_format::ProjectSource::Ccraft => Source::Ccraft,
+        coursecraft_format::ProjectSource::Folder => Source::Folder,
+        coursecraft_format::ProjectSource::JsonFile => Source::JsonFile,
     };
-    if let Some(dir) = folder {
-        let opened =
-            coursecraft_format::open_project_folder(&dir).map_err(|e| format!("{shown}: {e}"))?;
-        return Ok(Loaded {
-            source: Source::Folder,
-            course: opened.project.course,
-            media: opened
-                .project
-                .media
-                .into_iter()
-                .map(|(name, bytes)| (name, Arc::from(bytes)))
-                .collect(),
-            record: Some(opened.record),
-        });
-    }
-    let text = read(path)?;
-    let course = Course::from_json(&text).map_err(|e| format!("{shown}: {e}"))?;
-    let media_dir = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
-        .join("media");
-    let media = crate::load_media_from_dir(&media_dir);
     Ok(Loaded {
-        source: Source::JsonFile,
-        course,
-        media,
-        record: None,
+        source,
+        course: opened.course,
+        media: opened
+            .media
+            .into_iter()
+            .map(|(name, bytes)| (name, Arc::from(bytes)))
+            .collect(),
+        record: opened.record,
     })
 }
 

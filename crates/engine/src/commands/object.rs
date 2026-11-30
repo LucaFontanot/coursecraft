@@ -798,10 +798,12 @@ fn event_references_target(event: &Event, target_id: &str) -> bool {
             a == target_id || b == target_id
         }
         Event::TimerEnds { timer } => timer == target_id,
+        Event::VariableChanges { variable } => {
+            coursecraft_course::timer_id_for_remaining_variable(variable) == Some(target_id)
+        }
         Event::TimelineStarts { .. }
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
-        | Event::VariableChanges { .. }
         | Event::Submit
         | Event::ChoiceSelected { .. } => false,
     }
@@ -845,11 +847,20 @@ fn condition_references_target(condition: &Condition, target_id: &str) -> bool {
             .any(|inner| condition_references_target(inner, target_id)),
         Condition::Not(inner) => condition_references_target(inner, target_id),
         Condition::ObjectState { object, .. } => object == target_id,
-        Condition::Compare { .. } => false,
+        Condition::Compare {
+            variable, value, ..
+        } => [Some(variable.as_str()), value.as_variable()]
+            .into_iter()
+            .flatten()
+            .any(|name| {
+                coursecraft_course::timer_id_for_remaining_variable(name) == Some(target_id)
+            }),
     }
 }
 
-fn trigger_references_target(trigger: &Trigger, target_id: &str) -> bool {
+/// Every object or timer a trigger names in its event, action, or condition
+/// (including `Timer.<id>.Remaining` variable references).
+pub(super) fn trigger_references_target(trigger: &Trigger, target_id: &str) -> bool {
     event_references_target(&trigger.when, target_id)
         || action_references_target(&trigger.action, target_id)
         || trigger
@@ -3091,4 +3102,63 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
     }
     keep_valid(s, was_valid)?;
     Ok(json!({ "changed": changed }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::trigger_references_target;
+    use coursecraft_course::{Action, CmpOp, Condition, Event, Trigger, Value, ValueSource};
+
+    fn dummy_trigger(when: Event, condition: Option<Condition>) -> Trigger {
+        Trigger {
+            disabled: false,
+            when,
+            condition,
+            action: Action::PrintSlide,
+        }
+    }
+
+    #[test]
+    fn m55a_m04_trigger_walker_catches_timer_remaining() {
+        let on_var = dummy_trigger(
+            Event::VariableChanges {
+                variable: "Timer.t1.Remaining".to_owned(),
+            },
+            None,
+        );
+        assert!(trigger_references_target(&on_var, "t1"));
+        assert!(!trigger_references_target(&on_var, "t2"));
+
+        let unrelated_var = dummy_trigger(
+            Event::VariableChanges {
+                variable: "score".to_owned(),
+            },
+            None,
+        );
+        assert!(!trigger_references_target(&unrelated_var, "t1"));
+
+        let cond_lhs = dummy_trigger(
+            Event::Submit,
+            Some(Condition::Compare {
+                variable: "Timer.t1.Remaining".to_owned(),
+                op: CmpOp::Eq,
+                value: ValueSource::Constant(Value::Number(0.0)),
+            }),
+        );
+        assert!(trigger_references_target(&cond_lhs, "t1"));
+        assert!(!trigger_references_target(&cond_lhs, "t2"));
+
+        let cond_rhs = dummy_trigger(
+            Event::Submit,
+            Some(Condition::Compare {
+                variable: "elapsed".to_owned(),
+                op: CmpOp::Lt,
+                value: ValueSource::Variable {
+                    variable: "Timer.t1.Remaining".to_owned(),
+                },
+            }),
+        );
+        assert!(trigger_references_target(&cond_rhs, "t1"));
+        assert!(!trigger_references_target(&cond_rhs, "t2"));
+    }
 }

@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use base64::Engine as _;
 use coursecraft_course::{Course, Severity, Theme};
 use serde_json::Value as Json;
 
@@ -504,41 +505,10 @@ fn handle_render_slide(
     }
 }
 
-const BASE64_CHARS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/// Standard RFC 4648 base64 encoding without external dependencies.
+/// Standard RFC 4648 base64 encoding.
 #[must_use]
 pub fn encode_base64(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity((bytes.len().saturating_add(2) / 3) * 4);
-    let (chunks, rem) = bytes.as_chunks::<3>();
-    for chunk in chunks {
-        let b0 = chunk[0];
-        let b1 = chunk[1];
-        let b2 = chunk[2];
-        out.push(BASE64_CHARS[(b0 >> 2) as usize] as char);
-        out.push(BASE64_CHARS[(((b0 & 0x03) << 4) | (b1 >> 4)) as usize] as char);
-        out.push(BASE64_CHARS[(((b1 & 0x0F) << 2) | (b2 >> 6)) as usize] as char);
-        out.push(BASE64_CHARS[(b2 & 0x3F) as usize] as char);
-    }
-    match rem.len() {
-        1 => {
-            let b0 = rem[0];
-            out.push(BASE64_CHARS[(b0 >> 2) as usize] as char);
-            out.push(BASE64_CHARS[((b0 & 0x03) << 4) as usize] as char);
-            out.push('=');
-            out.push('=');
-        }
-        2 => {
-            let b0 = rem[0];
-            let b1 = rem[1];
-            out.push(BASE64_CHARS[(b0 >> 2) as usize] as char);
-            out.push(BASE64_CHARS[(((b0 & 0x03) << 4) | (b1 >> 4)) as usize] as char);
-            out.push(BASE64_CHARS[((b1 & 0x0F) << 2) as usize] as char);
-            out.push('=');
-        }
-        _ => {}
-    }
-    out
+    base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
 fn split_pointer_head(ptr: &str) -> (&str, &str) {

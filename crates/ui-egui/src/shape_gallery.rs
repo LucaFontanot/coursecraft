@@ -342,12 +342,13 @@ pub fn show_shape_gallery_window(editor: &mut crate::Editor, ctx: &egui::Context
         .width(GALLERY_WIDTH)
         .show_with_footer(ctx, |dialog| {
             dialog.body_unscrolled(|ui| {
+                let category = editor.ui.shape_gallery_category;
                 let output = show_shape_gallery_inner(
                     ui,
                     &mut editor.ui.shape_gallery_query,
                     None,
                     false,
-                    editor.ui.shape_gallery_category,
+                    category,
                     &mut |pick| picked = Some(pick),
                 );
                 editor.ui.shape_gallery_rects = output.icons;

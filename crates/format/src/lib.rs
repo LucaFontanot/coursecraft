@@ -30,6 +30,15 @@ pub use folder::{
     open_project_folder_with_limits, read_media_folder, save_project_folder,
     save_project_folder_with,
 };
+#[cfg(not(target_arch = "wasm32"))]
+mod io;
+#[cfg(not(target_arch = "wasm32"))]
+pub use io::{
+    OpenCcraftError, OpenedProject, ProjectSource, SaveCcraftError, is_ccraft_path, media_dir_of,
+    open_any_project, open_ccraft_file, open_ccraft_file_io, read_contained_media,
+    read_sibling_media, save_ccraft_atomic, write_course_json_atomic, write_file_atomic,
+    write_sibling_media,
+};
 
 #[cfg(test)]
 mod folder_tests;

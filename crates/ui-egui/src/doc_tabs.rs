@@ -97,12 +97,13 @@ fn ensure_cache(editor: &mut Editor) {
         editor.ui.doc_tabs.cache_rebuilds += 1;
     }
 
-    let labels = &editor.ui.doc_tabs.labels;
-    editor.ui.doc_tabs.open.retain(|id| labels.contains_key(id));
-    if let Some(prev) = &editor.ui.doc_tabs.preview
+    let doc_tabs = &mut editor.ui.course.doc_tabs;
+    let labels = &doc_tabs.labels;
+    doc_tabs.open.retain(|id| labels.contains_key(id));
+    if let Some(prev) = &doc_tabs.preview
         && !labels.contains_key(prev)
     {
-        editor.ui.doc_tabs.preview = None;
+        doc_tabs.preview = None;
     }
 }
 

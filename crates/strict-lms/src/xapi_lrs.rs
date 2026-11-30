@@ -815,7 +815,7 @@ impl StrictLrs {
         if let Some(dur) = statement
             .pointer("/result/duration")
             .and_then(Value::as_str)
-            && !is_valid_xapi_duration(dur)
+            && !crate::is_valid_iso8601_duration_with_frac(dur, None)
         {
             self.record_violation(
                 "xapi",
@@ -1469,66 +1469,6 @@ fn is_valid_rfc3339(s: &str) -> bool {
             .all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
-fn is_valid_xapi_duration(s: &str) -> bool {
-    let Some(rest) = s.strip_prefix('P') else {
-        return false;
-    };
-    if rest.is_empty() || rest == "T" {
-        return false;
-    }
-    let (date_part, time_part) = match rest.split_once('T') {
-        Some((d, t)) => {
-            if t.is_empty() {
-                return false;
-            }
-            (d, Some(t))
-        }
-        None => (rest, None),
-    };
-    let date_ok = date_part.is_empty() || parse_xapi_dur_parts(date_part, &['Y', 'M', 'D'], false);
-    let time_ok = time_part.is_none_or(|tp| parse_xapi_dur_parts(tp, &['H', 'M', 'S'], true));
-    date_ok && time_ok
-}
-
-fn parse_xapi_dur_parts(mut s: &str, order: &[char], allow_frac_last: bool) -> bool {
-    let mut min_idx = 0usize;
-    while !s.is_empty() {
-        let Some(pos) = s.find(|c: char| order.contains(&c)) else {
-            return false;
-        };
-        let num = &s[..pos];
-        let Some(unit_ch) = s[pos..].chars().next() else {
-            return false;
-        };
-        let Some(unit_idx) = order.iter().position(|&c| c == unit_ch) else {
-            return false;
-        };
-        if unit_idx < min_idx {
-            return false;
-        }
-        min_idx = unit_idx + 1;
-        let is_last = unit_idx + 1 == order.len();
-        let num_ok = if allow_frac_last && is_last {
-            match num.split_once('.') {
-                Some((w, f)) => {
-                    !w.is_empty()
-                        && !f.is_empty()
-                        && w.bytes().all(|b| b.is_ascii_digit())
-                        && f.bytes().all(|b| b.is_ascii_digit())
-                }
-                None => !num.is_empty() && num.bytes().all(|b| b.is_ascii_digit()),
-            }
-        } else {
-            !num.is_empty() && num.bytes().all(|b| b.is_ascii_digit())
-        };
-        if !num_ok {
-            return false;
-        }
-        s = &s[pos + unit_ch.len_utf8()..];
-    }
-    true
-}
-
 fn verb_of(statement: &Value) -> &str {
     statement
         .pointer("/verb/id")
@@ -1580,55 +1520,13 @@ fn query_map(query: &str) -> BTreeMap<String, String> {
             continue;
         }
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-        let key = percent_decode(key);
+        let key = coursecraft_xapi::percent_decode_lossy(key, true);
         if key.is_empty() {
             continue;
         }
-        out.insert(key, percent_decode(value));
+        out.insert(key, coursecraft_xapi::percent_decode_lossy(value, true));
     }
     out
-}
-
-fn percent_decode(input: &str) -> String {
-    let bytes = input.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut index = 0;
-    while let Some(byte) = bytes.get(index).copied() {
-        if byte == b'+' {
-            out.push(b' ');
-            index += 1;
-        } else if byte == b'%' {
-            match (bytes.get(index + 1), bytes.get(index + 2)) {
-                (Some(high), Some(low)) => match (hex_val(*high), hex_val(*low)) {
-                    (Some(h), Some(l)) => {
-                        out.push(h * 16 + l);
-                        index += 3;
-                    }
-                    _ => {
-                        out.push(b'%');
-                        index += 1;
-                    }
-                },
-                _ => {
-                    out.push(b'%');
-                    index += 1;
-                }
-            }
-        } else {
-            out.push(byte);
-            index += 1;
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-fn hex_val(byte: u8) -> Option<u8> {
-    match byte {
-        b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10),
-        b'A'..=b'F' => Some(byte - b'A' + 10),
-        _ => None,
-    }
 }
 
 /// Build a standard cmi5 `LMS.LaunchData` JSON document.

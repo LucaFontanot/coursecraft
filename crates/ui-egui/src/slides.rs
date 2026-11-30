@@ -138,15 +138,6 @@ impl Default for ThumbnailCache {
 }
 
 impl ThumbnailCache {
-    /// Drop all cached thumbnails (called when replacing the open course).
-    pub(crate) fn clear(&mut self) {
-        self.visual_revision = None;
-        self.course_visual_fp = 0;
-        self.course_visual_unchanged = false;
-        self.tick = 0;
-        self.entries.clear();
-    }
-
     /// Configure the maximum number of cached thumbnails, evicting oldest entries if needed.
     pub(crate) fn set_max_entries(&mut self, max_entries: usize) {
         self.max_entries = max_entries.max(1);
@@ -292,11 +283,6 @@ pub(crate) struct NavigatorIndex {
 }
 
 impl NavigatorIndex {
-    pub(crate) fn clear(&mut self) {
-        self.revision = crate::SyncRevision::default();
-        self.data = Arc::default();
-    }
-
     fn snapshot(&mut self, revision: u64, course: &Course) -> Arc<NavigatorData> {
         if !self.revision.is(revision) {
             let scenes: Vec<SceneSummary> = course

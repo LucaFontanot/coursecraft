@@ -20,10 +20,9 @@ mod load;
 mod lrs;
 #[cfg(target_arch = "wasm32")]
 mod lti;
-pub mod media;
+mod media;
 #[cfg(target_arch = "wasm32")]
 mod print;
-pub mod session;
 #[cfg(any(target_arch = "wasm32", test))]
 pub(crate) fn web_object_key(slide_id: &str, object_id: &str) -> (String, String) {
     (slide_id.to_owned(), object_id.to_owned())
@@ -31,12 +30,13 @@ pub(crate) fn web_object_key(slide_id: &str, object_id: &str) -> (String, String
 
 #[cfg(target_arch = "wasm32")]
 mod web_object;
-pub mod web_resume;
+#[cfg(any(target_arch = "wasm32", test))]
+mod web_resume;
 
 #[cfg(test)]
 mod tests;
 
-pub use app::{PlayerApp, Playing, State};
+use app::PlayerApp;
 
 #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
 pub(crate) const LOADING_OVERLAY_ID: &str = "coursecraft_loading";

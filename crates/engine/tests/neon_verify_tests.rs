@@ -121,9 +121,20 @@ fn n72_object_delete_removes_triggers_using_timer_variable() {
         "scenes": [{ "id": "sc1", "title": "S",
                      "slides": [slide("s1", json!([timer("t1"), rect("b", 200.0)]), trig)] }]
     }));
+    let before = s.course.clone();
     let res = s.execute("object.delete", &json!({ "slide": "s1", "object": "t1" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert!(s.course.slide("s1").expect("s1").triggers.is_empty());
+    let after = s.course.clone();
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course, before);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert_eq!(s.course, after);
 }
 
 #[test]
@@ -134,9 +145,20 @@ fn n72_object_delete_drops_drag_target() {
         "scenes": [{ "id": "sc1", "title": "S",
                      "slides": [slide("s1", json!([drag, rect("tg", 200.0)]), json!([]))] }]
     }));
+    let before = s.course.clone();
     let res = s.execute("object.delete", &json!({ "slide": "s1", "object": "tg" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert_eq!(s.course.slide("s1").expect("s1").objects.len(), 1);
+    let after = s.course.clone();
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course, before);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert_eq!(s.course, after);
 }
 
 fn course_with_layer() -> Value {
@@ -167,9 +189,21 @@ fn n72_layer_delete_cleans_group_timer_and_question_references() {
         ]);
     }
     let mut s = session(v);
+    let before = s.course.clone();
     let res = s.execute("layer.delete", &json!({ "slide": "s1", "layer": "l1" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert!(s.course.slide("s1").expect("s1").layers.is_empty());
+    assert!(s.course.slide("s1").expect("s1").triggers.is_empty());
+    let after = s.course.clone();
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course, before);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert_eq!(s.course, after);
 }
 
 #[test]
@@ -187,6 +221,7 @@ fn n72_layer_delete_clears_question_feedback_layer() {
         sl["layers"][0]["groups"] = json!([]);
     }
     let mut s = session(v);
+    let before = s.course.clone();
     let res = s.execute("layer.delete", &json!({ "slide": "s1", "layer": "l1" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
@@ -196,6 +231,15 @@ fn n72_layer_delete_clears_question_feedback_layer() {
             .as_ref()
             .is_some_and(|q| q.correct_layer.is_none())
     );
+    let after = s.course.clone();
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course, before);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert_eq!(s.course, after);
 }
 
 #[test]
@@ -220,10 +264,20 @@ fn n72_slide_delete_cleans_jumps_start_slide_links_and_quiz_tracking() {
             slide("s2", json!([]), json!([])),
         ] }]
     }));
+    let before = s.course.clone();
     let res = s.execute("slide.delete", &json!({ "slide": "s2" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
     assert!(s.course.start_slide.is_none());
+    let after = s.course.clone();
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course, before);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert_eq!(s.course, after);
 }
 
 #[test]
@@ -239,9 +293,21 @@ fn n72_scene_delete_clears_start_slide_and_links() {
             { "id": "sc2", "title": "S2", "slides": [slide("s2", json!([]), json!([]))] },
         ]
     }));
+    let before = s.course.clone();
     let res = s.execute("scene.delete", &json!({ "scene": "sc2" }));
     assert!(res.is_ok(), "{res:?}");
     assert_valid(&s);
+    assert!(s.course.start_slide.is_none());
+    assert_eq!(s.course.scenes.len(), 1);
+    let after = s.course.clone();
+
+    s.undo().expect("undo");
+    assert_valid(&s);
+    assert_eq!(s.course, before);
+
+    s.redo().expect("redo");
+    assert_valid(&s);
+    assert_eq!(s.course, after);
 }
 
 #[test]

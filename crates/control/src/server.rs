@@ -44,6 +44,7 @@ pub type Waker = Arc<dyn Fn() + Send + Sync>;
 
 /// Control server that binds loopback and answers requests through [`poll`].
 pub struct ControlServer {
+    local_addr: SocketAddr,
     port: u16,
     token: String,
     pid: u32,
@@ -96,6 +97,7 @@ impl ControlServer {
         });
 
         Ok(Self {
+            local_addr: addr,
             port,
             token,
             pid,
@@ -104,6 +106,12 @@ impl ControlServer {
             active_connections,
             shutdown,
         })
+    }
+
+    /// Bound socket address.
+    #[must_use]
+    pub fn local_addr(&self) -> SocketAddr {
+        self.local_addr
     }
 
     /// Bound port number.

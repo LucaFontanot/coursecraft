@@ -960,10 +960,11 @@ pub fn show_course_settings_window(editor: &mut crate::Editor, ctx: &egui::Conte
                                 update_player = true;
                             }
                             ui.horizontal(|ui| {
+                                let cs = &mut editor.ui.course.course_settings;
                                 for (flag, label) in [
-                                    (&mut editor.ui.course_settings.show_title, "Title"),
-                                    (&mut editor.ui.course_settings.show_volume, "Volume"),
-                                    (&mut editor.ui.course_settings.show_captions, "Captions"),
+                                    (&mut cs.show_title, "Title"),
+                                    (&mut cs.show_volume, "Volume"),
+                                    (&mut cs.show_captions, "Captions"),
                                 ] {
                                     if ui
                                         .checkbox(flag, label)

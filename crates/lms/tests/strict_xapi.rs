@@ -1,8 +1,11 @@
 //! Strict xAPI 1.0.3 / cmi5 bridge integration tests (`XapiBridge` -> `StrictLrs`).
 
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use coursecraft_course::{CompletionStatus, Course, QuestionKind, Value as VarValue, VariableDef};
+use coursecraft_lms::strict_adapters::StrictLrsAdapter;
 use coursecraft_lms::{
     HANDSHAKE_TIMEOUT_MS, LrsApi, LrsMethod, LrsRequest, LrsResponse, XapiBridge,
 };
@@ -11,70 +14,8 @@ use coursecraft_strict_lms::{Flavor, LaunchSpec, StrictLrs, build_cmi5_launch_da
 use coursecraft_xapi::LaunchParams;
 use serde_json::{Value, json};
 
-struct StrictLrsAdapter {
-    lrs: StrictLrs,
-    inbox: VecDeque<LrsResponse>,
-    requests: Vec<LrsRequest>,
-    uuid_counter: u64,
-}
-
-impl StrictLrsAdapter {
-    fn new(lrs: StrictLrs) -> Self {
-        Self {
-            lrs,
-            inbox: VecDeque::new(),
-            requests: Vec::new(),
-            uuid_counter: 0,
-        }
-    }
-}
-
-impl LrsApi for StrictLrsAdapter {
-    fn send(&mut self, request: LrsRequest) {
-        self.requests.push(request.clone());
-        let method = match request.method {
-            LrsMethod::Get => "GET",
-            LrsMethod::Post => "POST",
-            LrsMethod::Put => "PUT",
-        };
-        let body = request.body.as_deref().unwrap_or("").as_bytes();
-        let (path, query) = request.url.split_once('?').unwrap_or((&request.url, ""));
-        let resp = if let Some(fetch_id) = path
-            .rsplit("/fetch/")
-            .next()
-            .filter(|_| path.contains("/fetch/"))
-        {
-            self.lrs.handle_fetch(method, fetch_id, &request.headers)
-        } else if path.ends_with("/statements") {
-            self.lrs.handle_statements(method, &request.headers, body)
-        } else if path.ends_with("/activities/state") {
-            self.lrs.handle_state(method, query, &request.headers, body)
-        } else {
-            coursecraft_strict_lms::LrsResponse {
-                status: 404,
-                headers: vec![],
-                body: b"not found".to_vec(),
-            }
-        };
-        self.inbox.push_back(LrsResponse {
-            id: request.id,
-            status: resp.status,
-            body: String::from_utf8_lossy(&resp.body).into_owned(),
-        });
-    }
-
-    fn poll(&mut self) -> Vec<LrsResponse> {
-        self.inbox.drain(..).collect()
-    }
-
-    fn now_iso(&mut self) -> String {
-        "2026-11-21T10:00:00Z".to_owned()
-    }
-
-    fn new_uuid(&mut self) -> String {
-        self.uuid_counter += 1;
-        format!("00000000-0000-4000-8000-{:012x}", self.uuid_counter)
-    }
+fn make_lrs_adapter(lrs: StrictLrs) -> StrictLrsAdapter {
+    StrictLrsAdapter::new(lrs).with_now_iso("2026-11-21T10:00:00Z")
 }
 
 fn hello_course() -> Course {
@@ -139,7 +80,7 @@ fn a3_1_full_cmi5_launch_pass_terminate() {
     let mut course = hello_course();
     let mut lrs = StrictLrs::new();
     let params = register_cmi5(&mut lrs, "Normal", Some(0.8));
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut bridge = XapiBridge::new(params, Flavor::Cmi5, &course);
 
     let w = pump_ready(&mut bridge, &mut api, &course);
@@ -264,8 +205,8 @@ fn a3_1_full_cmi5_launch_pass_terminate() {
     );
     assert!(w.is_empty(), "{w:?}");
 
-    let verbs: Vec<&str> = api
-        .lrs
+    let lrs_ref = api.borrow();
+    let verbs: Vec<&str> = lrs_ref
         .statements()
         .iter()
         .filter_map(|s| s["verb"]["id"].as_str())
@@ -278,9 +219,9 @@ fn a3_1_full_cmi5_launch_pass_terminate() {
         ["passed", "completed", "terminated"]
     );
     assert!(
-        api.lrs.violations().is_empty(),
+        lrs_ref.violations().is_empty(),
         "{:?}",
-        api.lrs.violations()
+        lrs_ref.violations()
     );
 }
 
@@ -289,13 +230,13 @@ fn a3_4_fetch_single_use_and_empty_auth_token() {
     let course = hello_course();
     let mut lrs = StrictLrs::new();
     let params = register_cmi5(&mut lrs, "Normal", None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut bridge = XapiBridge::new(params.clone(), Flavor::Cmi5, &course);
     let _ = pump_ready(&mut bridge, &mut api, &course);
 
     // Fetch request had zero Authorization header.
     let fetch_req = api
-        .requests
+        .requests()
         .iter()
         .find(|r| r.url.contains("/fetch/"))
         .expect("fetch request");
@@ -356,7 +297,7 @@ fn a3_5_browse_and_review_modes() {
     for mode in ["Browse", "Review"] {
         let mut lrs = StrictLrs::new();
         let params = register_cmi5(&mut lrs, mode, Some(0.8));
-        let mut api = StrictLrsAdapter::new(lrs);
+        let mut api = make_lrs_adapter(lrs);
         let mut bridge = XapiBridge::new(params, Flavor::Cmi5, &course);
         let w = pump_ready(&mut bridge, &mut api, &course);
         assert!(w.is_empty(), "{w:?}");
@@ -384,8 +325,8 @@ fn a3_5_browse_and_review_modes() {
         );
         assert!(w.is_empty(), "{w:?}");
         assert!(!bridge.reporting_lost());
-        let verbs: Vec<&str> = api
-            .lrs
+        let lrs_ref = api.borrow();
+        let verbs: Vec<&str> = lrs_ref
             .statements()
             .iter()
             .filter_map(|s| s["verb"]["id"].as_str())
@@ -393,9 +334,9 @@ fn a3_5_browse_and_review_modes() {
             .collect();
         assert_eq!(verbs, ["initialized", "terminated"]);
         assert!(
-            api.lrs.violations().is_empty(),
+            lrs_ref.violations().is_empty(),
             "{:?}",
-            api.lrs.violations()
+            lrs_ref.violations()
         );
     }
 }
@@ -405,9 +346,9 @@ fn a3_6_hostile_launch_data_and_404() {
     let course = hello_course();
     let mut lrs = StrictLrs::new();
     let _params = register_cmi5(&mut lrs, "Normal", None);
-    let mut api = StrictLrsAdapter::new(lrs);
-    api.lrs.add_token("Basic dG9rLTE=".to_owned());
-    let put_resp = api.lrs.handle_state(
+    let api = make_lrs_adapter(lrs);
+    api.borrow_mut().add_token("Basic dG9rLTE=".to_owned());
+    let put_resp = api.borrow_mut().handle_state(
         "PUT",
         "stateId=LMS.LaunchData&activityId=https://lms.example/activities/hello&agent=%7B%22mbox%22%3A%22mailto%3Aa%40b.c%22%7D",
         &[
@@ -442,7 +383,7 @@ fn a3_6_hostile_launch_data_and_404() {
             }
         })),
     );
-    let mut api2 = StrictLrsAdapter::new(lrs2);
+    let mut api2 = make_lrs_adapter(lrs2);
     let p2 = LaunchParams::parse(
         "endpoint=https://lrs.example/xapi&fetch=https://lrs.example/fetch/f-hostile&actor=%7B%22objectType%22%3A%22Agent%22%2C%22account%22%3A%7B%22homePage%22%3A%22https%3A%2F%2Flms.example%22%2C%22name%22%3A%22alice%22%7D%7D&registration=33333333-3333-4333-8333-333333333333&activityId=https%3A%2F%2Flms.example%2Factivities%2Fhello",
         Flavor::Cmi5,
@@ -461,15 +402,16 @@ fn a3_9_plain_xapi_relaunch_same_registration_and_none() {
     let state = PlayerState::default();
     let mut lrs = StrictLrs::new();
     lrs.add_token("Basic dXNlcjpwYXNz".to_owned());
+    let lrs = Rc::new(RefCell::new(lrs));
+    let seq = Rc::new(Cell::new(0));
 
-    let mut uuid_counter = 0;
     for (reg, sid) in [
         (Some("44444444-4444-4444-8444-444444444444"), "s1"),
         (Some("44444444-4444-4444-8444-444444444444"), "s2"),
         (None, "s3"),
     ] {
         let auth_hdr = format!("Basic tok-{sid}");
-        lrs.register_launch(
+        lrs.borrow_mut().register_launch(
             LaunchSpec {
                 flavor: Flavor::Xapi,
                 activity_id: "urn:coursecraft:activity:hello-course".to_owned(),
@@ -491,20 +433,18 @@ fn a3_9_plain_xapi_relaunch_same_registration_and_none() {
             q.push_str(&format!("&registration={r}"));
         }
         let params = LaunchParams::parse(&q, Flavor::Xapi).expect("xapi params");
-        let mut api = StrictLrsAdapter::new(lrs);
-        api.uuid_counter = uuid_counter;
+        let mut api = StrictLrsAdapter::from_shared(Rc::clone(&lrs), Rc::clone(&seq))
+            .with_now_iso("2026-11-21T10:00:00Z");
         let mut bridge = XapiBridge::new(params, Flavor::Xapi, &course);
         let w = pump_ready(&mut bridge, &mut api, &course);
         assert!(w.is_empty(), "{sid}: {w:?}");
         let w = bridge.after_input(&mut api, &course, &state, &[Effect::Exit], 500, 500);
         assert!(w.is_empty(), "{sid}: {w:?}");
         assert!(
-            api.lrs.violations().is_empty(),
+            api.borrow().violations().is_empty(),
             "{sid}: {:?}",
-            api.lrs.violations()
+            api.borrow().violations()
         );
-        uuid_counter = api.uuid_counter;
-        lrs = api.lrs;
     }
 }
 
@@ -524,7 +464,7 @@ fn a3_10_keepalive_progress_cap_and_401_stop() {
 
     let mut lrs = StrictLrs::new();
     let params = register_cmi5(&mut lrs, "Normal", None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut bridge = XapiBridge::new(params, Flavor::Cmi5, &course);
     let _ = pump_ready(&mut bridge, &mut api, &course);
 
@@ -545,9 +485,9 @@ fn a3_10_keepalive_progress_cap_and_401_stop() {
     );
     assert!(w.iter().any(|m| m.contains("keepalive progress")), "{w:?}");
     assert!(
-        api.lrs.violations().is_empty(),
+        api.borrow().violations().is_empty(),
         "{:?}",
-        api.lrs.violations()
+        api.borrow().violations()
     );
 
     // Handshake timeout turns off reporting cleanly.
@@ -603,7 +543,7 @@ fn a3_12_lightbox_durability_parity() {
 
     let mut lrs = StrictLrs::new();
     let params = register_cmi5(&mut lrs, "Normal", None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut bridge = XapiBridge::new(params, Flavor::Cmi5, &course);
     let _ = pump_ready(&mut bridge, &mut api, &course);
 
@@ -624,8 +564,8 @@ fn a3_12_lightbox_durability_parity() {
         1000,
     );
     assert!(w.is_empty(), "{w:?}");
-    let saved = api
-        .lrs
+    let lrs_ref = api.borrow();
+    let saved = lrs_ref
         .get_state(
             "coursecraft.progress",
             "https://lms.example/activities/hello",
@@ -638,9 +578,9 @@ fn a3_12_lightbox_durability_parity() {
     let decoded = coursecraft_logic::decode_suspend(&course, suspend).expect("decode");
     assert!(decoded.visited.contains("s-quiz"));
     assert!(
-        api.lrs.violations().is_empty(),
+        lrs_ref.violations().is_empty(),
         "{:?}",
-        api.lrs.violations()
+        lrs_ref.violations()
     );
 }
 
@@ -667,7 +607,7 @@ fn m53_b37_cmi5_keepalive_budget_and_order_pass_strict_lrs() {
 
     let mut lrs = StrictLrs::new();
     let params = register_cmi5(&mut lrs, "Normal", None);
-    let mut api = StrictLrsAdapter::new(lrs);
+    let mut api = make_lrs_adapter(lrs);
     let mut bridge = XapiBridge::new(params, Flavor::Cmi5, &course);
     let _ = pump_ready(&mut bridge, &mut api, &course);
 
@@ -699,7 +639,7 @@ fn m53_b37_cmi5_keepalive_budget_and_order_pass_strict_lrs() {
         warnings.iter().any(|w| w.contains("dropped")),
         "expected drop warning: {warnings:?}"
     );
-    let keepalive: Vec<&LrsRequest> = api.requests.iter().filter(|r| r.keepalive).collect();
+    let keepalive: Vec<&LrsRequest> = api.requests().iter().filter(|r| r.keepalive).collect();
     assert_eq!(
         keepalive
             .iter()
@@ -722,8 +662,8 @@ fn m53_b37_cmi5_keepalive_budget_and_order_pass_strict_lrs() {
         .sum();
     assert!(total_keepalive_bytes <= coursecraft_lms::MAX_KEEPALIVE_BODY);
 
-    let verbs: Vec<&str> = api
-        .lrs
+    let lrs_ref = api.borrow();
+    let verbs: Vec<&str> = lrs_ref
         .statements()
         .iter()
         .filter_map(|s| s["verb"]["id"].as_str())
@@ -737,8 +677,8 @@ fn m53_b37_cmi5_keepalive_budget_and_order_pass_strict_lrs() {
         "missing completed verb: {verbs:?}"
     );
     assert!(
-        api.lrs.violations().is_empty(),
+        lrs_ref.violations().is_empty(),
         "strict cmi5 violations: {:?}",
-        api.lrs.violations()
+        lrs_ref.violations()
     );
 }

@@ -2,17 +2,17 @@
 //! XLIFF, all 6 publish targets via `strict-lms` + `StrictLtiPlatform`,
 //! Web suspend/resume, and CLI validate/render.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use coursecraft_course::{CompletionStatus, Course, Severity};
 use coursecraft_format::xliff::{apply_xliff, export_xliff, parse_xliff};
-use coursecraft_lms::{
-    CmiApi, LmsBridge, LrsApi, LrsMethod, LrsRequest, LrsResponse, LtiReporter, StartPlan, Tick,
-    XapiBridge,
+use coursecraft_lms::strict_adapters::{
+    StrictLrsAdapter, StrictScorm12Adapter, StrictScorm2004Adapter,
 };
+use coursecraft_lms::{CmiApi, LmsBridge, LtiReporter, StartPlan, Tick, XapiBridge};
 use coursecraft_logic::{Effect, Input, Player, decode_suspend, encode_suspend};
 use coursecraft_lti::ToolConfig;
 use coursecraft_lti_server::server::Server as LtiServer;
@@ -23,7 +23,7 @@ use coursecraft_publish::{
 use coursecraft_scorm::Standard;
 use coursecraft_strict_lms::{
     Flavor as StrictFlavor, LaunchSpec, PackageStandardKind, Scorm2004Config, Scorm2004Edition,
-    StrictLrs, StrictScorm12, StrictScorm2004, build_cmi5_launch_data, validate_package,
+    StrictLrs, StrictScorm2004, build_cmi5_launch_data, validate_package,
 };
 use coursecraft_xapi::{Flavor, LaunchParams};
 use serde_json::json;
@@ -327,60 +327,6 @@ fn e2e04_and_p07_custom_freeform_question_and_xliff_roundtrip() {
 // Strict-LMS Adapters (shared pattern from m27_reference_course.rs)
 // ---------------------------------------------------------------------------
 
-struct Strict12Adapter {
-    inner: StrictScorm12,
-}
-
-impl CmiApi for Strict12Adapter {
-    fn initialize(&mut self) -> bool {
-        self.inner.lms_initialize("") == "true"
-    }
-    fn get_value(&mut self, key: &str) -> String {
-        self.inner.lms_get_value(key)
-    }
-    fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.inner.lms_set_value(key, value) == "true"
-    }
-    fn commit(&mut self) -> bool {
-        self.inner.lms_commit("") == "true"
-    }
-    fn finish(&mut self) -> bool {
-        self.inner.lms_finish("") == "true"
-    }
-    fn last_error(&mut self) -> String {
-        let code = self.inner.lms_get_last_error();
-        let text = self.inner.lms_get_error_string(code);
-        format!("{code}: {text}")
-    }
-}
-
-struct Strict2004Adapter {
-    inner: StrictScorm2004,
-}
-
-impl CmiApi for Strict2004Adapter {
-    fn initialize(&mut self) -> bool {
-        self.inner.initialize("") == "true"
-    }
-    fn get_value(&mut self, key: &str) -> String {
-        self.inner.get_value(key)
-    }
-    fn set_value(&mut self, key: &str, value: &str) -> bool {
-        self.inner.set_value(key, value) == "true"
-    }
-    fn commit(&mut self) -> bool {
-        self.inner.commit("") == "true"
-    }
-    fn finish(&mut self) -> bool {
-        self.inner.terminate("") == "true"
-    }
-    fn last_error(&mut self) -> String {
-        let code = self.inner.get_last_error();
-        let text = self.inner.get_error_string(code);
-        format!("{code}: {text}")
-    }
-}
-
 fn start_scorm_session<'a, A: CmiApi>(
     course: &'a Course,
     standard: Standard,
@@ -441,9 +387,7 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
         PackageStandard::Scorm(Standard::Scorm12),
         PackageStandardKind::Scorm12,
     );
-    let mut api12 = Strict12Adapter {
-        inner: StrictScorm12::new(),
-    };
+    let mut api12 = StrictScorm12Adapter::new();
     let (mut p12, mut b12, _, w12) = start_scorm_session(&course, Standard::Scorm12, &mut api12);
     assert!(w12.is_empty());
     let (fx12, ms12) = drive_scorm_inputs(&mut p12, &mut b12, &mut api12, &course, &pass_inputs, 0);
@@ -451,15 +395,13 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
     assert!(fw12.is_empty(), "finish warnings: {fw12:?}");
     assert!(has_passed(&fx12));
     assert!(
-        api12.inner.violations().is_empty(),
+        api12.borrow().violations().is_empty(),
         "SCORM 1.2 pass violations: {:?}",
-        api12.inner.violations()
+        api12.borrow().violations()
     );
 
     // SCORM 1.2 suspend -> resume
-    let mut api12_r1 = Strict12Adapter {
-        inner: StrictScorm12::new(),
-    };
+    let mut api12_r1 = StrictScorm12Adapter::new();
     let (mut p12_r1, mut b12_r1, _, _) =
         start_scorm_session(&course, Standard::Scorm12, &mut api12_r1);
     let (_, ms_r1) = drive_scorm_inputs(
@@ -471,9 +413,9 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
         0,
     );
     let _ = b12_r1.finish_session(&mut api12_r1, ms_r1);
-    assert!(api12_r1.inner.violations().is_empty());
+    assert!(api12_r1.borrow().violations().is_empty());
 
-    api12_r1.inner.relaunch();
+    api12_r1.borrow_mut().relaunch();
     let mut api12_r2 = api12_r1;
     let (mut p12_r2, mut b12_r2, plan_r2, _) =
         start_scorm_session(&course, Standard::Scorm12, &mut api12_r2);
@@ -489,9 +431,9 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
     let _ = b12_r2.finish_session(&mut api12_r2, ms_r2);
     assert!(has_passed(&fx12_r2));
     assert!(
-        api12_r2.inner.violations().is_empty(),
+        api12_r2.borrow().violations().is_empty(),
         "SCORM 1.2 resume violations: {:?}",
-        api12_r2.inner.violations()
+        api12_r2.borrow().violations()
     );
 
     // SCORM 2004 (3rd & 4th Edition)
@@ -506,9 +448,8 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
             edition,
             ..Scorm2004Config::default()
         };
-        let mut api2004 = Strict2004Adapter {
-            inner: StrictScorm2004::with_config(cfg.clone()),
-        };
+        let mut api2004 =
+            StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(cfg.clone()));
         let (mut p2004, mut b2004, _, _) =
             start_scorm_session(&course, Standard::Scorm2004, &mut api2004);
         let (fx2004, ms2004) = drive_scorm_inputs(
@@ -522,14 +463,12 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
         let _ = b2004.finish_session(&mut api2004, ms2004);
         assert!(has_passed(&fx2004));
         assert!(
-            api2004.inner.violations().is_empty(),
+            api2004.borrow().violations().is_empty(),
             "SCORM 2004 {edition:?} pass violations: {:?}",
-            api2004.inner.violations()
+            api2004.borrow().violations()
         );
 
-        let mut api2004_r1 = Strict2004Adapter {
-            inner: StrictScorm2004::with_config(cfg),
-        };
+        let mut api2004_r1 = StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(cfg));
         let (mut p2004_r1, mut b2004_r1, _, _) =
             start_scorm_session(&course, Standard::Scorm2004, &mut api2004_r1);
         let (_, ms2004_r1) = drive_scorm_inputs(
@@ -541,9 +480,9 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
             0,
         );
         let _ = b2004_r1.finish_session(&mut api2004_r1, ms2004_r1);
-        assert!(api2004_r1.inner.violations().is_empty());
+        assert!(api2004_r1.borrow().violations().is_empty());
 
-        api2004_r1.inner.relaunch();
+        api2004_r1.borrow_mut().relaunch();
         let mut api2004_r2 = api2004_r1;
         let (mut p2004_r2, mut b2004_r2, plan2004_r2, _) =
             start_scorm_session(&course, Standard::Scorm2004, &mut api2004_r2);
@@ -559,9 +498,9 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
         let _ = b2004_r2.finish_session(&mut api2004_r2, ms2004_r2);
         assert!(has_passed(&fx2004_r2));
         assert!(
-            api2004_r2.inner.violations().is_empty(),
+            api2004_r2.borrow().violations().is_empty(),
             "SCORM 2004 {edition:?} resume violations: {:?}",
-            api2004_r2.inner.violations()
+            api2004_r2.borrow().violations()
         );
     }
 }
@@ -569,76 +508,6 @@ fn e2e05_and_pub05_scorm12_and_scorm2004_strict_lms() {
 // ---------------------------------------------------------------------------
 // E2E-05 & PUB-06: cmi5 & xAPI via StrictLrs
 // ---------------------------------------------------------------------------
-
-struct StrictLrsAdapter {
-    lrs: StrictLrs,
-    inbox: VecDeque<LrsResponse>,
-    uuid_counter: u64,
-}
-
-impl StrictLrsAdapter {
-    fn new(lrs: StrictLrs) -> Self {
-        Self {
-            lrs,
-            inbox: VecDeque::new(),
-            uuid_counter: 0,
-        }
-    }
-}
-
-impl LrsApi for StrictLrsAdapter {
-    fn send(&mut self, request: LrsRequest) {
-        let method = match request.method {
-            LrsMethod::Get => "GET",
-            LrsMethod::Post => "POST",
-            LrsMethod::Put => "PUT",
-        };
-        let body = request.body.as_deref().unwrap_or("").as_bytes();
-        let (path, query) = request.url.split_once('?').unwrap_or((&request.url, ""));
-        if let Some(fetch_id) = path
-            .rsplit("/fetch/")
-            .next()
-            .filter(|_| path.contains("/fetch/"))
-        {
-            let resp = self.lrs.handle_fetch(method, fetch_id, &request.headers);
-            self.inbox.push_back(LrsResponse {
-                id: request.id,
-                status: resp.status,
-                body: String::from_utf8_lossy(&resp.body).into_owned(),
-            });
-            return;
-        }
-        let resp = if path.ends_with("/statements") {
-            self.lrs.handle_statements(method, &request.headers, body)
-        } else if path.ends_with("/activities/state") {
-            self.lrs.handle_state(method, query, &request.headers, body)
-        } else {
-            coursecraft_strict_lms::LrsResponse {
-                status: 404,
-                headers: vec![],
-                body: b"not found".to_vec(),
-            }
-        };
-        self.inbox.push_back(LrsResponse {
-            id: request.id,
-            status: resp.status,
-            body: String::from_utf8_lossy(&resp.body).into_owned(),
-        });
-    }
-
-    fn poll(&mut self) -> Vec<LrsResponse> {
-        self.inbox.drain(..).collect()
-    }
-
-    fn now_iso(&mut self) -> String {
-        "2026-11-21T10:00:00Z".to_owned()
-    }
-
-    fn new_uuid(&mut self) -> String {
-        self.uuid_counter += 1;
-        format!("00000000-0000-4000-8000-{:012x}", self.uuid_counter)
-    }
-}
 
 fn pump_xapi(
     bridge: &mut XapiBridge,
@@ -790,9 +659,9 @@ fn e2e05_and_pub06_cmi5_and_xapi_strict_lrs() {
     pump_xapi(&mut b_cmi5, &mut cmi5_api, &course, &mut now);
     assert!(has_passed(&fx_cmi5));
     assert!(
-        cmi5_api.lrs.violations().is_empty(),
+        cmi5_api.borrow().violations().is_empty(),
         "cmi5 violations: {:?}",
-        cmi5_api.lrs.violations()
+        cmi5_api.borrow().violations()
     );
 
     // xAPI + resume
@@ -843,9 +712,9 @@ fn e2e05_and_pub06_cmi5_and_xapi_strict_lrs() {
     let fw_x1 = b_x1.finish_session(&mut xapi_api, &course, Some(p_x1.state()), now_x);
     assert!(fw_x1.is_empty(), "xAPI r1 finish warnings: {fw_x1:?}");
     pump_xapi(&mut b_x1, &mut xapi_api, &course, &mut now_x);
-    assert!(xapi_api.lrs.violations().is_empty());
+    assert!(xapi_api.borrow().violations().is_empty());
 
-    xapi_api.lrs.register_launch(
+    xapi_api.borrow_mut().register_launch(
         LaunchSpec {
             flavor: StrictFlavor::Xapi,
             activity_id: act_id.to_owned(),
@@ -888,9 +757,9 @@ fn e2e05_and_pub06_cmi5_and_xapi_strict_lrs() {
     pump_xapi(&mut b_x2, &mut xapi_api, &course, &mut now_x);
     assert!(has_passed(&fx_x2));
     assert!(
-        xapi_api.lrs.violations().is_empty(),
+        xapi_api.borrow().violations().is_empty(),
         "xAPI resume violations: {:?}",
-        xapi_api.lrs.violations()
+        xapi_api.borrow().violations()
     );
 }
 

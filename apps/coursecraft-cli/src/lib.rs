@@ -442,9 +442,7 @@ impl coursecraft_render::MediaSource for InMemoryCliMedia {
 
 /// Whether `p` names a `.ccraft` archive (any letter case).
 fn is_ccraft_path(p: &Path) -> bool {
-    p.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("ccraft"))
+    coursecraft_format::is_ccraft_path(p)
 }
 
 /// Resolve `p` for a same-file check even when it does not exist yet: the
@@ -499,18 +497,12 @@ fn course_file(p: &Path) -> PathBuf {
 
 /// Open a `.ccraft` archive by streaming from disk through a 256 KiB buffer.
 pub(crate) fn open_ccraft_file(p: &Path) -> Res<coursecraft_format::Project> {
-    let file = std::fs::File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
-    let reader = std::io::BufReader::with_capacity(256 * 1024, file);
-    coursecraft_format::open_project_from(reader).map_err(|e| format!("{}: {e}", p.display()))
+    coursecraft_format::open_ccraft_file_io(p).map_err(|e| format!("{}: {e}", p.display()))
 }
 
 /// Load `course.json`, a folder that contains it, or a `.ccraft` archive.
 fn load_course_any(p: &Path) -> Res<Course> {
-    let is_ccraft = p
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("ccraft"));
-    if is_ccraft {
+    if is_ccraft_path(p) {
         return Ok(open_ccraft_file(p)?.course);
     }
     let target = if p.is_dir() {
@@ -1594,23 +1586,12 @@ struct LoadedProject {
 }
 
 fn load_project_any(p: &Path) -> Res<LoadedProject> {
-    let is_ccraft = p
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("ccraft"));
-    if is_ccraft {
-        let project = open_ccraft_file(p)?;
+    if is_ccraft_path(p) || p.is_dir() {
+        let opened =
+            coursecraft_format::open_any_project(p).map_err(|e| format!("{}: {e}", p.display()))?;
         return Ok(LoadedProject {
-            course: project.course,
-            media: project.media,
-        });
-    }
-    if p.is_dir() {
-        let opened = coursecraft_format::open_project_folder(p)
-            .map_err(|e| format!("{}: {e}", p.display()))?;
-        return Ok(LoadedProject {
-            course: opened.project.course,
-            media: opened.project.media,
+            course: opened.course,
+            media: opened.media,
         });
     }
     let target = p.to_path_buf();
@@ -1881,24 +1862,6 @@ pub(crate) fn write_zip_atomic(target: &Path, files: &[PackageFile]) -> Res<u64>
     result
 }
 
-/// Write `bytes` to `path` through a temporary file and a rename, creating the
-/// parent folder. A failed write leaves any existing file as it was.
-fn write_file_atomic(path: &Path, bytes: &[u8]) -> Res<()> {
-    if let Some(parent) = path.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-    }
-    let tmp = sibling_temp_path(path, "output");
-    let result = std::fs::write(&tmp, bytes)
-        .and_then(|()| std::fs::rename(&tmp, path))
-        .map_err(|e| format!("{}: {e}", path.display()));
-    if result.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    result
-}
-
 /// Stream a `.ccraft` archive to a sibling temp file, sync and verify that it
 /// opens again, then rename it into place.
 pub(crate) fn write_ccraft_archive<B: AsRef<[u8]>>(
@@ -1906,38 +1869,13 @@ pub(crate) fn write_ccraft_archive<B: AsRef<[u8]>>(
     course: &Course,
     media: &[(String, B)],
 ) -> Res<()> {
-    if let Some(parent) = out.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-    }
-    let tmp = sibling_temp_path(out, "output.ccraft");
-    let result = (|| -> Res<()> {
-        {
-            let file =
-                std::fs::File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
-            let mut buf = std::io::BufWriter::new(file);
-            coursecraft_format::save_project_to(course, media, &mut buf)
-                .map_err(|e| format!("save project error: {e}"))?;
-            std::io::Write::flush(&mut buf).map_err(|e| format!("{}: {e}", tmp.display()))?;
-            let file = buf
-                .into_inner()
-                .map_err(|e| format!("{}: {}", tmp.display(), e.error()))?;
-            file.sync_all()
-                .map_err(|e| format!("{}: {e}", tmp.display()))?;
+    coursecraft_format::save_ccraft_atomic(out, course, media).map_err(|e| match e {
+        coursecraft_format::SaveCcraftError::Io(io) => format!("{}: {io}", out.display()),
+        coursecraft_format::SaveCcraftError::Save(fe) => format!("save project error: {fe}"),
+        coursecraft_format::SaveCcraftError::Verify(fe) => {
+            format!("the saved file could not be opened again ({fe})")
         }
-        {
-            let file = std::fs::File::open(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
-            coursecraft_format::verify_project(std::io::BufReader::new(file))
-                .map_err(|e| format!("the saved file could not be opened again ({e})"))?;
-        }
-        std::fs::rename(&tmp, out).map_err(|e| format!("{}: {e}", out.display()))?;
-        Ok(())
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    result
+    })
 }
 
 /// Write `course.json` text and, when the course has media, the media into the
@@ -1948,38 +1886,17 @@ fn write_course_json_file<B: AsRef<[u8]>>(
     course: &Course,
     media: &[(String, B)],
 ) -> Res<()> {
-    let mut json = course.to_json().map_err(|e| e.to_string())?;
-    json.push('\n');
-    let media_dir = out
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."))
-        .join("media");
-    for (path, _) in media {
-        if !coursecraft_format::is_safe_relative_path(path) {
-            return Err(format!("media name {path:?} is not a safe path"));
+    coursecraft_format::write_course_json_atomic(out, course, media).map_err(|e| match e {
+        coursecraft_format::FormatError::UnsafePath(msg) => {
+            if msg.ends_with(": refusing to write through a link") {
+                msg
+            } else {
+                format!("media name {msg:?} is not a safe path")
+            }
         }
-    }
-    for (path, data) in media {
-        let dest = media_dir.join(path);
-        if std::fs::read(&dest).is_ok_and(|old| old == data.as_ref()) {
-            continue;
-        }
-        let mut walk = media_dir.clone();
-        let mut linked = media_dir.is_symlink();
-        for segment in path.split('/') {
-            walk.push(segment);
-            linked |= walk.is_symlink();
-        }
-        if linked {
-            return Err(format!(
-                "{}: refusing to write through a link",
-                dest.display()
-            ));
-        }
-        write_file_atomic(&dest, data.as_ref())?;
-    }
-    write_file_atomic(out, json.as_bytes())
+        coursecraft_format::FormatError::Zip(msg) => format!("{}: {msg}", out.display()),
+        other => format!("{}: {other}", out.display()),
+    })
 }
 
 /// Write a course to `.ccraft`, `.json` (with its media beside it) or a project
