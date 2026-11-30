@@ -16,8 +16,8 @@ use coursecraft_course::{Course, MediaHashes, Severity};
 use coursecraft_engine::Session;
 use coursecraft_format::{FolderRecord, fnv1a64};
 use coursecraft_publish::{
-    PackageFile, PackageInput, PackageStandard, auto_embed_fonts,
-    build_package_standard_with_folders,
+    CachedTranscoder, MediaTranscoder, PackageFile, PackageInput, PackageStandard,
+    auto_embed_fonts, build_package_standard_with_folders, default_cache_dir,
 };
 use coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex;
 
@@ -502,12 +502,13 @@ fn build_publish(
             .collect();
         (!files.is_empty()).then_some(files)
     };
+    let cached = default_cache_dir().map(CachedTranscoder::new);
     let input = PackageInput {
         course: &published_course,
         course_json: &json,
         player_files: player,
         media: &media,
-        transcoder: None,
+        transcoder: cached.as_ref().map(|c| c as &dyn MediaTranscoder),
         progress: None,
         cancel: None,
     };

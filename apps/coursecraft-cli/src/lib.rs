@@ -18,7 +18,9 @@ use coursecraft_course::{AuditReport, AuditSeverity, Course, Severity};
 use coursecraft_engine::{Session, registry};
 use coursecraft_logic::{Effect, Input, Player};
 use coursecraft_publish::{
-    PackageFile, PackageInput, PackageStandard, build_package_standard_with_folders, zip_package_to,
+    CachedTranscoder, MediaTranscoder, PackageFile, PackageInput, PackageStandard, PublishPhase,
+    PublishProgress, build_package_standard_with_folders, default_cache_dir,
+    zip_package_to_with_progress,
 };
 use coursecraft_scorm::Standard;
 use coursecraft_xapi::Flavor;
@@ -1535,13 +1537,17 @@ fn run_publish(
         None => collect_web_folder_files(&course_dir.join("media"), path),
     };
 
+    // Media is re-encoded at the course's output quality, video included, through the user
+    // cache, so publishing an unchanged course again re-encodes nothing.
+    let cached = default_cache_dir().map(CachedTranscoder::new);
+    let progress = progress_printer();
     let pkg_input = PackageInput {
         course: &published_course,
         course_json: &published_course_text,
         player_files: &player_files,
         media: &media_resolver,
-        transcoder: None,
-        progress: None,
+        transcoder: cached.as_ref().map(|c| c as &dyn MediaTranscoder),
+        progress: Some(&progress),
         cancel: None,
     };
 
@@ -1572,7 +1578,7 @@ fn run_publish(
     }
 
     let zip_len = if let Some(zip_path) = &out {
-        write_zip_atomic(zip_path, &files)?
+        write_zip_atomic_with(zip_path, &files, &progress)?
     } else {
         0
     };
@@ -1582,6 +1588,50 @@ fn run_publish(
 }
 
 type MediaMap = std::collections::HashMap<String, std::sync::Arc<[u8]>>;
+
+/// Publish progress on stderr: one updating line on a terminal, else one line per file.
+fn progress_printer() -> impl Fn(&PublishProgress) {
+    use std::io::{IsTerminal as _, Write as _};
+    let tty = std::io::stderr().is_terminal();
+    let last: std::cell::RefCell<Option<(PublishPhase, Option<String>)>> =
+        std::cell::RefCell::new(None);
+    move |p: &PublishProgress| {
+        let phase = match p.phase {
+            PublishPhase::Collecting => "reading",
+            PublishPhase::Transcoding => "encoding",
+            PublishPhase::Writing => "zipping",
+            PublishPhase::Done => "done",
+        };
+        let percent = (p.fraction * 100.0).round();
+        let current = p.current.as_deref().unwrap_or("");
+        let mut err = std::io::stderr().lock();
+        if tty {
+            let line = format!(
+                "{phase} {percent:>3}% {}/{} {current}",
+                p.done_files, p.total_files
+            );
+            let line: String = line.chars().take(100).collect();
+            let _ = write!(err, "\r{line:<100}");
+            if p.phase == PublishPhase::Done {
+                let _ = writeln!(err);
+            }
+            let _ = err.flush();
+        } else {
+            let key = (p.phase, p.current.clone());
+            let mut last = last.borrow_mut();
+            if last.as_ref() == Some(&key) || (p.current.is_none() && p.phase != PublishPhase::Done)
+            {
+                return;
+            }
+            *last = Some(key);
+            let _ = writeln!(
+                err,
+                "{phase} {percent:>3}% {}/{} {current}",
+                p.done_files, p.total_files
+            );
+        }
+    }
+}
 
 struct LoadedProject {
     course: Course,
@@ -1836,6 +1886,15 @@ fn prune_stale_publish_files(
 /// Write a published package zip atomically through a sibling temp file,
 /// syncing to disk before renaming over `target`.
 pub(crate) fn write_zip_atomic(target: &Path, files: &[PackageFile]) -> Res<u64> {
+    write_zip_atomic_with(target, files, &|_| {})
+}
+
+/// [`write_zip_atomic`] reporting progress.
+pub(crate) fn write_zip_atomic_with(
+    target: &Path,
+    files: &[PackageFile],
+    progress: &dyn Fn(&PublishProgress),
+) -> Res<u64> {
     if let Some(parent) = target.parent()
         && !parent.as_os_str().is_empty()
     {
@@ -1847,7 +1906,8 @@ pub(crate) fn write_zip_atomic(target: &Path, files: &[PackageFile]) -> Res<u64>
             let file =
                 std::fs::File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
             let mut writer = std::io::BufWriter::with_capacity(256 * 1024, file);
-            zip_package_to(files, &mut writer).map_err(|e| format!("zip error: {e}"))?;
+            zip_package_to_with_progress(files, &mut writer, progress, &|| false)
+                .map_err(|e| format!("zip error: {e}"))?;
             std::io::Write::flush(&mut writer).map_err(|e| format!("{}: {e}", tmp.display()))?;
             let file = writer
                 .into_inner()
