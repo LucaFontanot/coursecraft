@@ -17,9 +17,17 @@ pub fn should_warn_before_unload(dirty: bool, showing_welcome_without_course: bo
     dirty && !showing_welcome_without_course
 }
 
-/// Clear any pending image/media replacement pick when a browser file picker is cancelled.
-pub fn clear_pending_pick_on_cancel(editor: &mut Editor) {
-    editor.pending_image_pick = None;
+/// Resolve one [`WebImportMsg`]: clear any pending image/media replacement pick on
+/// cancellation, or return the picked/dropped `(name, bytes)` while leaving
+/// `pending_image_pick` intact for the importer to consume.
+pub fn resolve_web_import_msg(editor: &mut Editor, msg: WebImportMsg) -> Option<(String, Vec<u8>)> {
+    match msg {
+        WebImportMsg::Cancelled => {
+            editor.pending_image_pick = None;
+            None
+        }
+        WebImportMsg::File(name, bytes) => Some((name, bytes)),
+    }
 }
 
 /// Course-replacing actions in the web editor that require confirmation when dirty.
@@ -196,12 +204,20 @@ mod tests {
         let course = Course::from_json(HELLO_JSON).expect("hello course parses");
         let mut editor = Editor::new(course);
         editor.pending_image_pick = Some(PendingImagePick::ReplaceObject("obj-1".to_owned()));
-        assert!(editor.pending_image_pick.is_some());
 
-        let msg = WebImportMsg::Cancelled;
-        if matches!(msg, WebImportMsg::Cancelled) {
-            clear_pending_pick_on_cancel(&mut editor);
-        }
+        let picked = resolve_web_import_msg(
+            &mut editor,
+            WebImportMsg::File("photo.png".to_owned(), vec![1, 2, 3]),
+        );
+        assert_eq!(picked, Some(("photo.png".to_owned(), vec![1, 2, 3])));
+        assert_eq!(
+            editor.pending_image_pick,
+            Some(PendingImagePick::ReplaceObject("obj-1".to_owned())),
+            "a picked file must leave pending_image_pick intact for import_* to consume"
+        );
+
+        let cancelled = resolve_web_import_msg(&mut editor, WebImportMsg::Cancelled);
+        assert!(cancelled.is_none());
         assert!(editor.pending_image_pick.is_none());
     }
 }

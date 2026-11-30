@@ -3258,12 +3258,6 @@ impl EditorApp {
         let web_modal_esc = {
             self.step_web_publish(ui.ctx());
             let is_dirty = self.web_unsaved.is_dirty(self.editor.session.revision);
-            let showing_welcome_without_course =
-                self.editor.ui.show_welcome && !self.editor.ui.has_loaded_course;
-            self.web_dirty.store(
-                web_state::should_warn_before_unload(is_dirty, showing_welcome_without_course),
-                std::sync::atomic::Ordering::Relaxed,
-            );
             let name = self.web_unsaved.file_name_display().to_owned();
             self.editor.set_title_info(name, is_dirty);
             self.web_unsaved.pending.is_some()
@@ -3511,12 +3505,9 @@ impl EditorApp {
             }
 
             while let Ok(msg) = self.import_rx.try_recv() {
-                let (name, bytes) = match msg {
-                    web_state::WebImportMsg::Cancelled => {
-                        web_state::clear_pending_pick_on_cancel(&mut self.editor);
-                        continue;
-                    }
-                    web_state::WebImportMsg::File(name, bytes) => (name, bytes),
+                let Some((name, bytes)) = web_state::resolve_web_import_msg(&mut self.editor, msg)
+                else {
+                    continue;
                 };
                 let lower = name.to_ascii_lowercase();
                 if lower.ends_with(".ccraft") {
@@ -3858,6 +3849,16 @@ impl EditorApp {
                     self.web_unsaved.cancel();
                 }
             }
+
+            // Sync after `editor.show`, imports, requests, and modal actions so
+            // `beforeunload` sees the post-frame dirty state even when idle.
+            let is_dirty = self.web_unsaved.is_dirty(self.editor.session.revision);
+            let showing_welcome_without_course =
+                self.editor.ui.show_welcome && !self.editor.ui.has_loaded_course;
+            self.web_dirty.store(
+                web_state::should_warn_before_unload(is_dirty, showing_welcome_without_course),
+                std::sync::atomic::Ordering::Relaxed,
+            );
         }
     }
 }
