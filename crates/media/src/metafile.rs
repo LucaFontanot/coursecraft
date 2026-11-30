@@ -634,25 +634,48 @@ impl Writer {
         if width == 0 || height == 0 || rgba.len() != expected {
             return None;
         }
-        let image = image::RgbaImage::from_raw(width, height, rgba.to_vec())?;
-        let image = if width.max(height) > self.max_side {
+        let (width, height, resized) = if width.max(height) > self.max_side {
             let scale = f64::from(self.max_side) / f64::from(width.max(height));
             let nw = ((f64::from(width) * scale).round() as u32).max(1);
             let nh = ((f64::from(height) * scale).round() as u32).max(1);
             self.reduced_bitmaps = self.reduced_bitmaps.saturating_add(1);
-            image::imageops::resize(&image, nw, nh, image::imageops::FilterType::Triangle)
+            (
+                nw,
+                nh,
+                Some(crate::resize_rgba(rgba, width, height, nw, nh)?),
+            )
         } else {
-            image
+            (width, height, None)
         };
-        let mut png = Vec::new();
-        let encoded = if image.pixels().all(|p| p.0[3] == 255) {
-            image::DynamicImage::ImageRgba8(image)
-                .to_rgb8()
-                .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        let pixels = resized.as_deref().unwrap_or(rgba);
+        let image = if pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255) {
+            let rgb: Vec<u8> = pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|p| [p[0], p[1], p[2]])
+                .collect();
+            craft_image_codecs::Image::from_u8(
+                width,
+                height,
+                craft_image_codecs::ChannelLayout::Rgb,
+                rgb,
+            )
         } else {
-            image.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
-        };
-        encoded.ok()?;
+            craft_image_codecs::Image::from_u8(
+                width,
+                height,
+                craft_image_codecs::ChannelLayout::Rgba,
+                pixels.to_vec(),
+            )
+        }
+        .ok()?;
+        let png = craft_image_codecs::encode(
+            &image,
+            craft_image_codecs::Format::Png,
+            &craft_image_codecs::EncodeOptions::default(),
+        )
+        .ok()?;
         let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
         self.bitmap_bytes = self.bitmap_bytes.saturating_add(b64.len());
         Some(b64)
@@ -1105,7 +1128,7 @@ mod tests {
             width: 100.0,
             height: 50.0,
             items: vec![text_item("HH", "Arial")],
-            skipped_records: 0,
+            ..Picture::default()
         };
         let svg = picture_to_svg(&picture, &BundledFonts).expect("converted");
         let text = String::from_utf8(svg.svg.clone()).unwrap();
@@ -1126,7 +1149,7 @@ mod tests {
             width: 100.0,
             height: 50.0,
             items: vec![text_item("\u{F041}", "Wingdings")],
-            skipped_records: 0,
+            ..Picture::default()
         };
         let svg = picture_to_svg(&picture, &BundledFonts).expect("converted");
         assert_eq!(svg.missing_glyphs, 1);
@@ -1157,6 +1180,7 @@ mod tests {
                 fill(Some(Vec::new())),
             ],
             skipped_records: 3,
+            ..Picture::default()
         };
         let svg = picture_to_svg(&picture, &BundledFonts).expect("converted");
         assert_eq!(svg.skipped_records, 3);
@@ -1190,7 +1214,7 @@ mod tests {
             width: 100.0,
             height: 50.0,
             items: vec![item],
-            skipped_records: 0,
+            ..Picture::default()
         };
         let svg = picture_to_svg(&picture, &BundledFonts).expect("converted");
         assert!(svg.svg.len() <= MAX_SVG_BYTES);

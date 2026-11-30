@@ -1,8 +1,5 @@
-use std::io::Cursor;
-
-use image::codecs::gif::{GifEncoder, Repeat};
-use image::codecs::webp::WebPEncoder;
-use image::{Delay, ExtendedColorType, Frame, ImageBuffer, ImageFormat, Rgb, Rgba};
+use craft_image_codecs::web::{GifFrame, encode_gif_animated};
+use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image};
 
 use crate::animation::{MAX_ANIMATION_FRAMES, clamp_frame_delay_ms, decode_animation};
 use crate::svg::{MAX_SVG_BYTES, decode_svg, svg_natural_size};
@@ -14,66 +11,25 @@ use crate::{
 use crate::text_metrics::{INTER_BOLD, INTER_ITALIC, INTER_REGULAR};
 
 fn make_png_2x2() -> Vec<u8> {
-    let mut img = ImageBuffer::<Rgba<u8>, Vec<u8>>::new(2, 2);
-    img.put_pixel(0, 0, Rgba([255, 0, 0, 255]));
-    img.put_pixel(1, 0, Rgba([0, 255, 0, 255]));
-    img.put_pixel(0, 1, Rgba([0, 0, 255, 255]));
-    img.put_pixel(1, 1, Rgba([255, 255, 255, 128]));
-
-    let mut bytes = Vec::new();
-    img.write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
-        .expect("PNG encoding failed");
-    bytes
+    let pixels = [
+        255, 0, 0, 255, // (0, 0)
+        0, 255, 0, 255, // (1, 0)
+        0, 0, 255, 255, // (0, 1)
+        255, 255, 255, 128, // (1, 1)
+    ];
+    encode_png_rgba(2, 2, &pixels).expect("PNG encoding failed")
 }
 
 fn make_jpeg_2x2() -> Vec<u8> {
-    let mut img = ImageBuffer::<Rgb<u8>, Vec<u8>>::new(2, 2);
-    img.put_pixel(0, 0, Rgb([200, 50, 50]));
-    img.put_pixel(1, 0, Rgb([50, 200, 50]));
-    img.put_pixel(0, 1, Rgb([50, 50, 200]));
-    img.put_pixel(1, 1, Rgb([200, 200, 200]));
-
-    let mut bytes = Vec::new();
-    img.write_to(&mut Cursor::new(&mut bytes), ImageFormat::Jpeg)
-        .expect("JPEG encoding failed");
-    bytes
+    let rgb = vec![200, 50, 50, 50, 200, 50, 50, 50, 200, 200, 200, 200];
+    let image = Image::from_u8(2, 2, ChannelLayout::Rgb, rgb).expect("2x2 image");
+    craft_image_codecs::encode(&image, Format::Jpeg, &EncodeOptions::default())
+        .expect("JPEG encoding failed")
 }
 
 fn make_animated_gif_2x2() -> Vec<u8> {
-    let mut frame1 = ImageBuffer::<Rgba<u8>, Vec<u8>>::new(2, 2);
-    for pixel in frame1.pixels_mut() {
-        *pixel = Rgba([255, 0, 0, 255]); // Red
-    }
-
-    let mut frame2 = ImageBuffer::<Rgba<u8>, Vec<u8>>::new(2, 2);
-    for pixel in frame2.pixels_mut() {
-        *pixel = Rgba([0, 0, 255, 255]); // Blue
-    }
-
-    let mut bytes = Vec::new();
-    {
-        let mut encoder = GifEncoder::new(&mut bytes);
-        encoder
-            .set_repeat(Repeat::Infinite)
-            .expect("set repeat failed");
-        encoder
-            .encode_frame(Frame::from_parts(
-                frame1,
-                0,
-                0,
-                Delay::from_numer_denom_ms(100, 1),
-            ))
-            .expect("encode frame 1 failed");
-        encoder
-            .encode_frame(Frame::from_parts(
-                frame2,
-                0,
-                0,
-                Delay::from_numer_denom_ms(100, 1),
-            ))
-            .expect("encode frame 2 failed");
-    }
-    bytes
+    // Red, then blue.
+    make_gif(&[[255, 0, 0, 255], [0, 0, 255, 255]], &[100, 100])
 }
 
 #[test]
@@ -516,29 +472,19 @@ fn svg_output_is_clamped_to_the_pixel_cap() {
 
 // --------------------------------------------------------- animation tests
 
-fn make_gif(frames: &[Rgba<u8>], delays_ms: &[u32]) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    {
-        let mut encoder = GifEncoder::new(&mut bytes);
-        encoder
-            .set_repeat(Repeat::Infinite)
-            .expect("set repeat failed");
-        for (colour, delay) in frames.iter().zip(delays_ms) {
-            let mut buffer = ImageBuffer::<Rgba<u8>, Vec<u8>>::new(2, 2);
-            for pixel in buffer.pixels_mut() {
-                *pixel = *colour;
-            }
-            encoder
-                .encode_frame(Frame::from_parts(
-                    buffer,
-                    0,
-                    0,
-                    Delay::from_numer_denom_ms(*delay, 1),
-                ))
-                .expect("encode frame failed");
-        }
-    }
-    bytes
+/// A looping 2×2 GIF: one solid frame per colour (alpha ignored), delays in ms.
+fn make_gif(frames: &[[u8; 4]], delays_ms: &[u32]) -> Vec<u8> {
+    let frames: Vec<GifFrame> = frames
+        .iter()
+        .zip(delays_ms)
+        .map(|(colour, delay)| GifFrame {
+            indices: vec![0; 4],
+            palette: vec![[colour[0], colour[1], colour[2]]],
+            transparent: None,
+            delay_cs: u16::try_from(delay / 10).expect("delay"),
+        })
+        .collect();
+    encode_gif_animated(2, 2, &frames, true).expect("encode GIF")
 }
 
 fn put_u24(out: &mut Vec<u8>, value: u32) {
@@ -556,11 +502,9 @@ fn riff_chunk(out: &mut Vec<u8>, fourcc: &[u8; 4], data: &[u8]) {
 }
 
 fn still_webp_lossless(pixels: &[u8], width: u32, height: u32) -> Vec<u8> {
-    let mut out = Vec::new();
-    WebPEncoder::new_lossless(&mut out)
-        .encode(pixels, width, height, ExtendedColorType::Rgba8)
-        .expect("encode still WebP");
-    out
+    let image = Image::from_u8(width, height, ChannelLayout::Rgba, pixels.to_vec()).expect("image");
+    craft_image_codecs::encode(&image, Format::WebP, &EncodeOptions::default())
+        .expect("encode still WebP")
 }
 
 /// Build a minimal animated WebP around still lossless VP8L frames using
@@ -612,10 +556,7 @@ fn make_animated_webp_2x2(delays_ms: &[u32]) -> Vec<u8> {
 
 #[test]
 fn gif_animation_decodes_frames_and_delays() {
-    let bytes = make_gif(
-        &[Rgba([255, 0, 0, 255]), Rgba([0, 0, 255, 255])],
-        &[100, 40],
-    );
+    let bytes = make_gif(&[[255, 0, 0, 255], [0, 0, 255, 255]], &[100, 40]);
     let animation = decode_animation(&bytes, &Limits::default())
         .expect("decode GIF")
         .expect("animated GIF");
@@ -631,7 +572,7 @@ fn gif_animation_decodes_frames_and_delays() {
 
 #[test]
 fn tiny_and_zero_delays_become_one_hundred_ms() {
-    let bytes = make_gif(&[Rgba([1, 2, 3, 255]), Rgba([4, 5, 6, 255])], &[0, 10]);
+    let bytes = make_gif(&[[1, 2, 3, 255], [4, 5, 6, 255]], &[0, 10]);
     let animation = decode_animation(&bytes, &Limits::default())
         .expect("decode GIF")
         .expect("animated GIF");
@@ -676,8 +617,8 @@ fn still_images_are_not_animations() {
 
 #[test]
 fn animation_frame_cap_is_enforced() {
-    let colours: Vec<Rgba<u8>> = (0..=MAX_ANIMATION_FRAMES)
-        .map(|index| Rgba([index as u8, 0, 0, 255]))
+    let colours: Vec<[u8; 4]> = (0..=MAX_ANIMATION_FRAMES)
+        .map(|index| [index as u8, 0, 0, 255])
         .collect();
     let delays = vec![20u32; colours.len()];
     let bytes = make_gif(&colours, &delays);
@@ -689,10 +630,7 @@ fn animation_frame_cap_is_enforced() {
 
 #[test]
 fn animation_decoded_size_cap_is_enforced() {
-    let bytes = make_gif(
-        &[Rgba([255, 0, 0, 255]), Rgba([0, 0, 255, 255])],
-        &[100, 100],
-    );
+    let bytes = make_gif(&[[255, 0, 0, 255], [0, 0, 255, 255]], &[100, 100]);
     let limits = Limits {
         max_width: 10,
         max_height: 10,

@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use coursecraft_ui_egui::coursecraft_media::image;
+use coursecraft_ui_egui::coursecraft_media::{Limits, Rgba8Image, decode_image};
 
 use crate::{Cli, Cmd, run};
 
@@ -46,7 +46,19 @@ fn course_json() -> String {
     .to_string()
 }
 
-fn render_pixels(name: &str, layers: &[&str]) -> (image::RgbaImage, PathBuf) {
+/// A rendered slide picture.
+struct Picture(Rgba8Image);
+
+impl Picture {
+    fn get_pixel(&self, x: u32, y: u32) -> [u8; 4] {
+        let i = ((y * self.0.width + x) * 4) as usize;
+        let mut p = [0; 4];
+        p.copy_from_slice(&self.0.pixels[i..i + 4]);
+        p
+    }
+}
+
+fn render_pixels(name: &str, layers: &[&str]) -> (Picture, PathBuf) {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../target/agy-scratch")
         .join(name);
@@ -68,28 +80,29 @@ fn render_pixels(name: &str, layers: &[&str]) -> (image::RgbaImage, PathBuf) {
     })
     .expect("render");
     assert_eq!(code, ExitCode::SUCCESS);
-    let img = image::open(&out).expect("decode png").to_rgba8();
+    let bytes = std::fs::read(&out).expect("read png");
+    let img = Picture(decode_image(&bytes, &Limits::default()).expect("decode png"));
     (img, out)
 }
 
-fn is_red(p: &image::Rgba<u8>) -> bool {
-    p.0[0] > 200 && p.0[1] < 60 && p.0[2] < 60
+fn is_red(p: &[u8; 4]) -> bool {
+    p[0] > 200 && p[1] < 60 && p[2] < 60
 }
 
-fn is_blue(p: &image::Rgba<u8>) -> bool {
-    p.0[2] > 200 && p.0[0] < 60 && p.0[1] < 60
+fn is_blue(p: &[u8; 4]) -> bool {
+    p[2] > 200 && p[0] < 60 && p[1] < 60
 }
 
 #[test]
 fn render_layer_shows_only_the_named_layer() {
     let (img, _) = render_pixels("render-layer-only", &["passed"]);
     assert!(
-        is_red(img.get_pixel(50, 50)),
+        is_red(&img.get_pixel(50, 50)),
         "the named layer is drawn: {:?}",
         img.get_pixel(50, 50)
     );
     assert!(
-        !is_blue(img.get_pixel(250, 50)),
+        !is_blue(&img.get_pixel(250, 50)),
         "a layer the slide's own trigger opened is not drawn: {:?}",
         img.get_pixel(250, 50)
     );
@@ -99,7 +112,7 @@ fn render_layer_shows_only_the_named_layer() {
 fn render_without_layer_still_shows_triggered_layers() {
     let (img, _) = render_pixels("render-layer-none", &[]);
     assert!(
-        is_blue(img.get_pixel(250, 50)),
+        is_blue(&img.get_pixel(250, 50)),
         "{:?}",
         img.get_pixel(250, 50)
     );
