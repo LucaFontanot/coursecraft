@@ -1269,6 +1269,7 @@ pub fn import_pptx_with_limits(
     let mut imported_slides: Vec<Slide> = Vec::new();
     let mut imported_media: Vec<(String, Vec<u8>)> = Vec::new();
     let mut existing_media_names: HashSet<String> = HashSet::new();
+    let mut media_by_archive_path: HashMap<String, String> = HashMap::new();
 
     // Slide part path -> the slide id this import gives it, for slide-jump links.
     let slide_parts: HashMap<String, String> = slide_refs
@@ -1382,6 +1383,7 @@ pub fn import_pptx_with_limits(
             &theme_palette,
             &mut imported_media,
             &mut existing_media_names,
+            &mut media_by_archive_path,
             &mut tracker,
             &limits,
             &slide_parts,
@@ -1427,6 +1429,7 @@ pub fn import_pptx_with_limits(
                     slide_title: &mut None,
                     imported_media: &mut imported_media,
                     existing_media_names: &mut existing_media_names,
+                    media_by_archive_path: &mut media_by_archive_path,
                     tracker: &mut tracker,
                     limits: &limits,
                     resolver: &mut resolver,
@@ -1457,6 +1460,7 @@ pub fn import_pptx_with_limits(
                 slide_title: &mut None,
                 imported_media: &mut imported_media,
                 existing_media_names: &mut existing_media_names,
+                media_by_archive_path: &mut media_by_archive_path,
                 tracker: &mut tracker,
                 limits: &limits,
                 resolver: &mut resolver,
@@ -1481,6 +1485,7 @@ pub fn import_pptx_with_limits(
                 slide_title: &mut slide_title,
                 imported_media: &mut imported_media,
                 existing_media_names: &mut existing_media_names,
+                media_by_archive_path: &mut media_by_archive_path,
                 tracker: &mut tracker,
                 limits: &limits,
                 resolver: &mut resolver,
@@ -1871,6 +1876,8 @@ fn resolve_theme_font_tokens(slides: &mut [Slide], major: Option<&str>, minor: O
         ObjectKind::Text { style, runs, .. } => {
             if let Some(replacement) = resolve_str(&style.font) {
                 style.font = replacement;
+            } else if style.font.starts_with('+') {
+                style.font = "Inter".to_string();
             }
             for run in runs {
                 resolve(&mut run.font);
@@ -1881,6 +1888,8 @@ fn resolve_theme_font_tokens(slides: &mut [Slide], major: Option<&str>, minor: O
         } => {
             if let Some(replacement) = resolve_str(&text.style.font) {
                 text.style.font = replacement;
+            } else if text.style.font.starts_with('+') {
+                text.style.font = "Inter".to_string();
             }
             for run in &mut text.runs {
                 resolve(&mut run.font);
@@ -2409,6 +2418,7 @@ struct SlideContext<'a, 'z> {
     slide_title: &'a mut Option<String>,
     imported_media: &'a mut Vec<(String, Vec<u8>)>,
     existing_media_names: &'a mut HashSet<String>,
+    media_by_archive_path: &'a mut HashMap<String, String>,
     tracker: &'a mut SlideTracker,
     limits: &'a Limits,
     resolver: &'a mut PlaceholderResolver,
@@ -2429,6 +2439,7 @@ fn extract_slide_background(
     theme_palette: &ThemePalette,
     imported_media: &mut Vec<(String, Vec<u8>)>,
     existing_media_names: &mut HashSet<String>,
+    media_by_archive_path: &mut HashMap<String, String>,
     tracker: &mut SlideTracker,
     limits: &Limits,
     slide_parts: &HashMap<String, String>,
@@ -2457,7 +2468,10 @@ fn extract_slide_background(
                     Color("#FFFFFF".to_string())
                 }
             };
-            return (None, Some(make_background_shape(fallback, fill_style)));
+            return (
+                None,
+                Some(make_background_shape(fallback, fill_style, layout)),
+            );
         }
         if let Some(blip_fill) = bg_pr.child("blipFill") {
             let mut dummy_title = None;
@@ -2470,6 +2484,7 @@ fn extract_slide_background(
                 slide_title: &mut dummy_title,
                 imported_media,
                 existing_media_names,
+                media_by_archive_path,
                 tracker,
                 limits,
                 resolver,
@@ -2488,6 +2503,7 @@ fn extract_slide_background(
                             mode,
                             tile_scale,
                         },
+                        layout,
                     )),
                 );
             }
@@ -2500,7 +2516,7 @@ fn extract_slide_background(
     (None, None)
 }
 
-fn make_background_shape(fill: Color, fill_style: FillStyle) -> Object {
+fn make_background_shape(fill: Color, fill_style: FillStyle, layout: &SlideLayout) -> Object {
     Object {
         id: "slide-bg".to_string(),
         name: "Slide Background".to_string(),
@@ -2515,8 +2531,8 @@ fn make_background_shape(fill: Color, fill_style: FillStyle) -> Object {
         frame: Rect {
             x: 0.0,
             y: 0.0,
-            w: 1280.0,
-            h: 720.0,
+            w: layout.slide_size.w as f32,
+            h: layout.slide_size.h as f32,
         },
         timing: Timing::default(),
         states: Vec::new(),
@@ -3927,14 +3943,7 @@ fn extract_picture_fill(
     cx: &mut SlideContext<'_, '_>,
 ) -> Option<(String, PictureFillMode, [f32; 2])> {
     let blip = blip_fill.child("blip")?;
-    let (target_path, pic_bytes) = preferred_picture(blip, cx)?;
-    let file_name = std::path::Path::new(&target_path)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("image.png");
-    let safe_src = sanitize_media_name(file_name, cx.existing_media_names);
-    cx.existing_media_names.insert(safe_src.clone());
-    cx.imported_media.push((safe_src.clone(), pic_bytes));
+    let safe_src = import_blip_picture(blip, cx)?;
     let (mode, tile_scale) = if let Some(tile) = blip_fill.child("tile") {
         let sx = attr_f64(tile, "sx")
             .map(|v| (v / 100_000.0).clamp(0.01, 100.0) as f32)
@@ -4091,17 +4100,8 @@ fn process_connector(cxn: &XmlNode, transform: GroupTransform, cx: &mut SlideCon
         Some(preset) if preset.starts_with("curvedConnector") => ConnectorStyle::Curved,
         _ => ConnectorStyle::Straight,
     };
-    let outline = sp_pr.map_or_else(
-        || Outline {
-            color: Color("#000000".to_owned()),
-            width: 1.0,
-            dash: DashStyle::Solid,
-            dash_pattern: None,
-            join: LineJoin::Miter,
-            miter_limit: None,
-        },
-        |sp_pr| path_outline(sp_pr, *cx.layout, cx.theme),
-    );
+    let shape_style = extract_shape_style(cxn, cx.theme);
+    let outline = resolve_path_outline(sp_pr, &shape_style, *cx.layout, cx.theme);
     let ln = sp_pr.and_then(|p| p.child("ln"));
     let start_end = line_end_from(ln, "headEnd");
     let end_end = line_end_from(ln, "tailEnd");
@@ -4496,6 +4496,9 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
             has_text: false,
         });
 
+    let shape_style = extract_shape_style(sp, cx.theme);
+    apply_shape_font_style(&mut text_info, &shape_style);
+
     // PowerPoint centres text in autoshapes and in centred-title/subtitle
     // placeholders unless the paragraph says otherwise; text boxes stay left.
     let explicit_align = sp
@@ -4616,6 +4619,7 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
         let points = connector_points(frame, flip_h, flip_v);
         if let Some((path_frame, fractions)) = path_frame_and_points(&points) {
             let ln = sp_pr.child("ln");
+            let outline = resolve_path_outline(Some(sp_pr), &shape_style, *cx.layout, cx.theme);
             let path = Path {
                 points: fractions,
                 style: PathStyle::Straight,
@@ -4623,7 +4627,7 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
                 subpaths: Vec::new(),
                 fill: None,
                 fill_style: None,
-                outline: path_outline(sp_pr, *cx.layout, cx.theme),
+                outline,
                 start_end: line_end_from(ln, "headEnd"),
                 end_end: line_end_from(ln, "tailEnd"),
                 connector: None,
@@ -4668,7 +4672,7 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
         return;
     }
 
-    let shape_info = extract_shape_info(sp_pr, cx);
+    let shape_info = extract_shape_info(sp_pr, &shape_style, cx);
     if shape_info.is_custom {
         cx.tracker
             .report_skip(SkipKind::CustomGeometry, "Custom geometry shape skipped");
@@ -4960,8 +4964,107 @@ fn process_shape(sp: &XmlNode, transform: GroupTransform, cx: &mut SlideContext<
     }
 }
 
+/// Resolved `<p:style>` quick-style fallback values for a shape or connector.
+#[derive(Default)]
+struct ShapeStyle {
+    fill_color: Option<Color>,
+    ln_color: Option<Color>,
+    font_color: Option<Color>,
+    font_token: Option<String>,
+}
+
+fn default_outline(color: Color) -> Outline {
+    Outline {
+        color,
+        width: 1.0,
+        dash: DashStyle::Solid,
+        dash_pattern: None,
+        join: LineJoin::Miter,
+        miter_limit: None,
+    }
+}
+
+fn resolve_path_outline(
+    sp_pr: Option<&XmlNode>,
+    shape_style: &ShapeStyle,
+    layout: SlideLayout,
+    theme: &ThemePalette,
+) -> Outline {
+    if sp_pr.is_none_or(|p| p.child("ln").is_none())
+        && let Some(color) = &shape_style.ln_color
+    {
+        return default_outline(color.clone());
+    }
+    sp_pr.map_or_else(
+        || default_outline(Color("#000000".to_owned())),
+        |sp_pr| path_outline(sp_pr, layout, theme),
+    )
+}
+
+/// Extract `<p:style>` (`<a:fillRef>`, `<a:lnRef>`, `<a:fontRef>`) fallbacks from `<p:sp>` or `<p:cxnSp>`.
+fn extract_shape_style(shape_node: &XmlNode, theme: &ThemePalette) -> ShapeStyle {
+    let Some(style) = shape_node.child("style") else {
+        return ShapeStyle::default();
+    };
+    let fill_color = style.child("fillRef").and_then(|node| {
+        let idx = node
+            .attr("idx")
+            .and_then(|v| v.trim().parse::<u32>().ok())?;
+        (idx > 0)
+            .then(|| resolve_first_color_child(node, theme))
+            .flatten()
+    });
+    let ln_color = style.child("lnRef").and_then(|node| {
+        let idx = node
+            .attr("idx")
+            .and_then(|v| v.trim().parse::<u32>().ok())?;
+        (idx > 0)
+            .then(|| resolve_first_color_child(node, theme))
+            .flatten()
+    });
+    let (font_color, font_token) = style.child("fontRef").map_or((None, None), |node| {
+        let color = resolve_first_color_child(node, theme);
+        let token = match node.attr("idx") {
+            Some("major") => Some("+mj-lt".to_string()),
+            Some("minor") => Some("+mn-lt".to_string()),
+            _ => None,
+        };
+        (color, token)
+    });
+    ShapeStyle {
+        fill_color,
+        ln_color,
+        font_color,
+        font_token,
+    }
+}
+
+/// Apply `<a:fontRef>` fallback colour and theme font token to text runs without explicit overrides.
+fn apply_shape_font_style(text_info: &mut ExtractedText, shape_style: &ShapeStyle) {
+    if let Some(color) = &shape_style.font_color {
+        text_info.style.color = color.clone();
+        for run in &mut text_info.runs {
+            if run.color.is_none() {
+                run.color = Some(color.clone());
+            }
+        }
+    }
+    if let Some(token) = &shape_style.font_token {
+        text_info.style.font = token.clone();
+        for run in &mut text_info.runs {
+            if run.font.is_none() {
+                run.font = Some(token.clone());
+            }
+        }
+    }
+}
+
 /// Extract shape geometry, fill and effects from `<p:spPr>`.
-fn extract_shape_info(sp_pr: &XmlNode, cx: &mut SlideContext<'_, '_>) -> ExtractedShape {
+fn extract_shape_info(
+    sp_pr: &XmlNode,
+    shape_style: &ShapeStyle,
+    cx: &mut SlideContext<'_, '_>,
+) -> ExtractedShape {
     let mut kind = None;
     let mut adjust = Vec::new();
     let mut is_custom = false;
@@ -5047,9 +5150,16 @@ fn extract_shape_info(sp_pr: &XmlNode, cx: &mut SlideContext<'_, '_>) -> Extract
         };
         fill = Some(blend_hex_colors(&bg.0, &fg.0, weight));
         fill_style = Some(FillStyle::Pattern { preset, fg, bg });
+    } else if let Some(fallback_fill) = &shape_style.fill_color {
+        fill = Some(fallback_fill.clone());
     }
 
-    let outline = extract_outline(sp_pr, *cx.layout, cx.theme);
+    let mut outline = extract_outline(sp_pr, *cx.layout, cx.theme);
+    if sp_pr.child("ln").is_none()
+        && let Some(ln_color) = &shape_style.ln_color
+    {
+        outline = Some(default_outline(ln_color.clone()));
+    }
     let (shadow, glow) = extract_effects(sp_pr, *cx.layout, cx.theme);
 
     ExtractedShape {
@@ -5939,21 +6049,48 @@ fn usable_picture(
     Some((svg_path, converted.svg))
 }
 
-/// Pick the picture part for a `a:blip`: an `asvg:svgBlip` vector part wins
-/// over the PNG fallback that older PowerPoint versions need.
-fn preferred_picture(blip: &XmlNode, cx: &mut SlideContext<'_, '_>) -> Option<(String, Vec<u8>)> {
+/// Store an imported media blob once and record its archive path in the dedup cache.
+fn store_archive_media(
+    archive_path: String,
+    file_name_path: &str,
+    bytes: Vec<u8>,
+    cx: &mut SlideContext<'_, '_>,
+) -> String {
+    let file_name = std::path::Path::new(file_name_path)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("media.bin");
+    let safe_src = sanitize_media_name(file_name, cx.existing_media_names);
+    cx.existing_media_names.insert(safe_src.clone());
+    cx.imported_media.push((safe_src.clone(), bytes));
+    cx.media_by_archive_path
+        .insert(archive_path, safe_src.clone());
+    safe_src
+}
+
+/// Pick and deduplicate the picture part for a `a:blip`: an `asvg:svgBlip` vector
+/// part wins over the PNG fallback that older PowerPoint versions need.
+fn import_blip_picture(blip: &XmlNode, cx: &mut SlideContext<'_, '_>) -> Option<String> {
     if let Some(svg) = blip.find_descendant("svgBlip")
         && let Some(embed_id) = svg.attr("r:embed").or_else(|| svg.attr("embed"))
         && let Some((path, bytes)) = relationship_picture(embed_id, cx)
         && is_svg_path(&path)
-        && picture_bytes_are_valid(&path, &bytes)
     {
-        return Some((path, bytes.to_vec()));
+        if let Some(cached) = cx.media_by_archive_path.get(&path) {
+            return Some(cached.clone());
+        }
+        if picture_bytes_are_valid(&path, &bytes) {
+            return Some(store_archive_media(path.clone(), &path, bytes.to_vec(), cx));
+        }
     }
 
     let embed_id = blip.attr("r:embed").or_else(|| blip.attr("embed"))?;
     let (path, bytes) = relationship_picture(embed_id, cx)?;
-    usable_picture(path, &bytes, cx.tracker)
+    if let Some(cached) = cx.media_by_archive_path.get(&path) {
+        return Some(cached.clone());
+    }
+    let (converted_path, pic_bytes) = usable_picture(path.clone(), &bytes, cx.tracker)?;
+    Some(store_archive_media(path, &converted_path, pic_bytes, cx))
 }
 
 /// Process a `<p:pic>` picture element (or video/audio media picture).
@@ -6030,14 +6167,7 @@ fn process_picture(pic: &XmlNode, transform: GroupTransform, cx: &mut SlideConte
                 );
                 return;
             }
-        } else if let Some((target_path, pic_bytes)) = preferred_picture(blip, cx) {
-            let file_name = std::path::Path::new(&target_path)
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("image.png");
-            let safe_src = sanitize_media_name(file_name, cx.existing_media_names);
-            cx.existing_media_names.insert(safe_src.clone());
-            cx.imported_media.push((safe_src.clone(), pic_bytes));
+        } else if let Some(safe_src) = import_blip_picture(blip, cx) {
             poster_src = Some(safe_src);
             crop = src_rect_crop(blip_fill);
         } else if !has_video {
@@ -6071,23 +6201,22 @@ fn process_picture(pic: &XmlNode, transform: GroupTransform, cx: &mut SlideConte
                         .or_else(|| v.attr("embed"))
                 })
             });
-        let video_part = vid_rid
+        let video_target = vid_rid
             .and_then(|rid| cx.slide_rels.get(rid))
             .filter(|rel| !rel.is_external)
             .and_then(|rel| rel.target.as_deref())
-            .and_then(|target| {
-                cx.entries
-                    .get(target)
-                    .map(|bytes| (target.to_string(), bytes.to_vec()))
-            });
-        if let Some((vid_path, vid_bytes)) = video_part {
-            let file_name = std::path::Path::new(&vid_path)
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("video.mp4");
-            let safe_vid = sanitize_media_name(file_name, cx.existing_media_names);
-            cx.existing_media_names.insert(safe_vid.clone());
-            cx.imported_media.push((safe_vid.clone(), vid_bytes));
+            .map(str::to_owned);
+        if let Some(vid_path) = video_target
+            && let Some(safe_vid) = cx
+                .media_by_archive_path
+                .get(&vid_path)
+                .cloned()
+                .or_else(|| {
+                    cx.entries.get(&vid_path).map(|bytes| {
+                        store_archive_media(vid_path.clone(), &vid_path, bytes.to_vec(), cx)
+                    })
+                })
+        {
             cx.tracker.image_count = cx.tracker.image_count.saturating_add(1);
             let obj_id = format!("video{}", cx.tracker.image_count);
             let obj_name = if name.is_empty() {

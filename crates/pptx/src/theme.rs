@@ -56,12 +56,12 @@ impl ThemePalette {
 
     /// Resolve a scheme colour name (`accent1`, `tx1`, `bg1`, `dk1`, etc.) to RGB.
     pub(crate) fn slot_rgb(&self, name: &str) -> Option<(u8, u8, u8)> {
-        if let Some(&rgb) = self.slots.get(name) {
-            return Some(rgb);
-        }
         if let Some(mapped) = self.clr_map.get(name)
             && let Some(&rgb) = self.slots.get(mapped.as_str())
         {
+            return Some(rgb);
+        }
+        if let Some(&rgb) = self.slots.get(name) {
             return Some(rgb);
         }
         let fallback_slot = match name {

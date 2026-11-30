@@ -1491,6 +1491,7 @@ mod tests {
         let mut slide_title = None;
         let mut imported_media = Vec::new();
         let mut existing_media_names = HashSet::new();
+        let mut media_by_archive_path = HashMap::new();
         let mut resolver = crate::PlaceholderResolver::new(limits.max_xml_depth);
         let slide_parts = HashMap::new();
         let theme = crate::ThemePalette::default();
@@ -1503,6 +1504,7 @@ mod tests {
             slide_title: &mut slide_title,
             imported_media: &mut imported_media,
             existing_media_names: &mut existing_media_names,
+            media_by_archive_path: &mut media_by_archive_path,
             tracker: &mut tracker,
             limits: &limits,
             resolver: &mut resolver,

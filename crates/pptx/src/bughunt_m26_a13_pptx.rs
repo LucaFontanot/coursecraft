@@ -408,3 +408,200 @@ fn a13_8_hostile_and_malformed_pptx_inputs_never_panic() {
         );
     }
 }
+
+// ============================================================================
+// M53 B-35 regression tests
+// ============================================================================
+
+#[test]
+fn m53_b35_background_shape_uses_actual_non_16_9_slide_size() {
+    let slide1 = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <p:cSld>
+    <p:bg>
+      <p:bgPr>
+        <a:gradFill>
+          <a:gsLst>
+            <a:gs pos="0"><a:srgbClr val="112233"/></a:gs>
+            <a:gs pos="100000"><a:srgbClr val="445566"/></a:gs>
+          </a:gsLst>
+          <a:lin ang="5400000" scaled="1"/>
+        </a:gradFill>
+      </p:bgPr>
+    </p:bg>
+    <p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree>
+  </p:cSld>
+</p:sld>"#;
+    let bytes = build_pptx_custom(
+        &[slide1],
+        &[],
+        None,
+        None,
+        Some((9_144_000, 6_858_000)),
+        &[],
+    );
+    let imp = import_pptx(&bytes, "BgSize").expect("import");
+    let sz = imp.course.slide_size;
+    assert_ne!((sz.w, sz.h), (1280, 720));
+    let bg = &imp.course.scenes[0].slides[0].objects[0];
+    assert_eq!(bg.id, "slide-bg");
+    assert!((bg.frame.w - sz.w as f32).abs() < 0.01);
+    assert!((bg.frame.h - sz.h as f32).abs() < 0.01);
+}
+
+#[test]
+fn m53_b35_shared_master_or_repeated_picture_is_deduplicated_in_media() {
+    let pic_slide = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <p:cSld><p:spTree>
+    <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+    <p:pic>
+      <p:nvPicPr><p:cNvPr id="2" name="Logo"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>
+      <p:blipFill><a:blip r:embed="rIdImg"/></p:blipFill>
+      <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm></p:spPr>
+    </p:pic>
+  </p:spTree></p:cSld>
+</p:sld>"#;
+    let rel = r#"<Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo.png"/>"#;
+    let png = png_4x4();
+    let bytes = build_pptx_custom(
+        &[pic_slide, pic_slide],
+        &[(1, rel), (2, rel)],
+        None,
+        None,
+        None,
+        &[("ppt/media/logo.png", &png)],
+    );
+    let imp = import_pptx(&bytes, "Dedup").expect("import");
+    assert_eq!(imp.media.len(), 1, "expected 1 deduplicated media blob");
+    let src1 = match &imp.course.scenes[0].slides[0].objects[0].kind {
+        ObjectKind::Image { src, .. } => src.clone(),
+        other => panic!("expected Image, got {other:?}"),
+    };
+    let src2 = match &imp.course.scenes[0].slides[1].objects[0].kind {
+        ObjectKind::Image { src, .. } => src.clone(),
+        other => panic!("expected Image, got {other:?}"),
+    };
+    assert_eq!(src1, src2);
+    assert_eq!(src1, imp.media[0].0);
+}
+
+#[test]
+fn m53_b35_clr_map_remaps_accent_and_hyperlink_slots() {
+    let slide1 = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <p:cSld><p:spTree>
+    <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="2" name="AccentShape"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></p:spPr>
+    </p:sp>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="3" name="LinkShape"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="914400" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="hlink"/></a:solidFill></p:spPr>
+    </p:sp>
+  </p:spTree></p:cSld>
+  <p:clrMapOvr><a:overrideClrMapping bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent2" accent2="accent1" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="folHlink" folHlink="hlink"/></p:clrMapOvr>
+</p:sld>"#;
+    let bytes = build_pptx_custom(&[slide1], &[], None, None, None, &[]);
+    let imp = import_pptx(&bytes, "ClrMapSlots").expect("import");
+    let objs = &imp.course.scenes[0].slides[0].objects;
+    match &objs[0].kind {
+        ObjectKind::Shape { fill, .. } => assert_eq!(fill.0, "#00BCD4"),
+        other => panic!("expected Shape, got {other:?}"),
+    }
+    match &objs[1].kind {
+        ObjectKind::Shape { fill, .. } => assert_eq!(fill.0, "#800080"),
+        other => panic!("expected Shape, got {other:?}"),
+    }
+}
+
+#[test]
+fn m53_b35_shape_quick_style_fill_line_and_font_refs_apply_when_sppr_omits_them() {
+    let slide1 = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <p:cSld><p:spTree>
+    <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="2" name="QuickStyled"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1828800" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+      <p:style>
+        <a:lnRef idx="2"><a:schemeClr val="accent2"/></a:lnRef>
+        <a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef>
+        <a:effectRef idx="0"><a:schemeClr val="dk1"/></a:effectRef>
+        <a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef>
+      </p:style>
+      <p:txBody><a:bodyPr/><a:p><a:r><a:t>Hello</a:t></a:r></a:p></p:txBody>
+    </p:sp>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="3" name="ZeroRefs"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="0" y="914400"/><a:ext cx="1828800" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+      <p:style>
+        <a:lnRef idx="0"><a:schemeClr val="accent2"/></a:lnRef>
+        <a:fillRef idx="0"><a:schemeClr val="accent1"/></a:fillRef>
+      </p:style>
+      <p:txBody><a:bodyPr/><a:p><a:r><a:t>Plain</a:t></a:r></a:p></p:txBody>
+    </p:sp>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="4" name="ExplicitOverride"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="0" y="1828800"/><a:ext cx="1828800" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr>
+      <p:style>
+        <a:lnRef idx="2"><a:schemeClr val="accent2"/></a:lnRef>
+        <a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef>
+        <a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef>
+      </p:style>
+      <p:txBody><a:bodyPr/><a:p><a:r><a:rPr><a:solidFill><a:srgbClr val="123456"/></a:solidFill></a:rPr><a:t>Override</a:t></a:r></a:p></p:txBody>
+    </p:sp>
+  </p:spTree></p:cSld>
+</p:sld>"#;
+    let bytes = build_pptx_custom(&[slide1], &[], None, None, None, &[]);
+    let imp = import_pptx(&bytes, "QuickStyle").expect("import");
+    let objs = &imp.course.scenes[0].slides[0].objects;
+
+    // 1. Quick-styled rectangle becomes a filled Shape with outline & fontRef text styling
+    match &objs[0].kind {
+        ObjectKind::Shape {
+            fill,
+            outline,
+            text: Some(text),
+            ..
+        } => {
+            assert_eq!(fill.0, "#E91E63");
+            let ln = outline.as_ref().expect("lnRef outline");
+            assert_eq!(ln.color.0, "#00BCD4");
+            assert!((ln.width - 1.0).abs() < 0.01);
+            assert_eq!(text.style.color.0, "#FFFFFF");
+            assert_eq!(text.style.font, "Arial");
+            assert_eq!(
+                text.runs[0].color.as_ref().map(|c| c.0.as_str()),
+                Some("#FFFFFF")
+            );
+            assert_eq!(text.runs[0].font.as_deref(), Some("Arial"));
+        }
+        other => panic!("expected filled Shape, got {other:?}"),
+    }
+
+    // 2. idx="0" applies neither fill nor outline, so rectangle with text stays Text
+    match &objs[1].kind {
+        ObjectKind::Text { outline, .. } => assert!(outline.is_none()),
+        other => panic!("expected Text for idx=0, got {other:?}"),
+    }
+
+    // 3. Explicit <a:noFill/>, <a:ln><a:noFill/></a:ln>, and run colour win over p:style
+    match &objs[2].kind {
+        ObjectKind::Shape {
+            fill,
+            outline,
+            text: Some(text),
+            ..
+        } => {
+            assert_eq!(fill.0, "#00000000");
+            assert!(outline.is_none());
+            assert_eq!(
+                text.runs[0].color.as_ref().map(|c| c.0.as_str()),
+                Some("#123456")
+            );
+        }
+        other => panic!("expected Shape with explicit noFill, got {other:?}"),
+    }
+}
