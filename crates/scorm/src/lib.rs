@@ -524,7 +524,7 @@ mod tests {
             manifest_scorm12(&s).unwrap(),
             manifest_scorm2004(&s).unwrap(),
         ] {
-            assert!(xml.contains("href=\"start%20page%20%231.html\""));
+            assert!(xml.contains("href=\"start%20page%20%231.html\">"));
             assert!(xml.contains("<file href=\"start%20page%20%231.html\"/>"));
             assert!(xml.contains("<file href=\"media/my%20video%20%232%20%28final%29.mp4\"/>"));
             assert!(xml.contains("<file href=\"media/100%25done.png\"/>"));

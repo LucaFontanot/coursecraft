@@ -250,7 +250,11 @@ fn m55b_b07_strict_lms_rejects_unencoded_malformed_traversal_and_encoded_self_li
     );
 
     // 4. %2F and %2e%2e traversal in <resource href> and <file href>.
-    for traversal in ["media%2F..%2Fsecret.mp4", "media/%2e%2e/secret.mp4"] {
+    for traversal in [
+        "media%2Fvideo.mp4",
+        "media%2F..%2Fsecret.mp4",
+        "media/%2e%2e/secret.mp4",
+    ] {
         let bad_file_xml = base_xml.replace("media/video.mp4", traversal);
         assert!(
             validate_scorm12_manifest(&bad_file_xml, None)
