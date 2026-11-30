@@ -97,10 +97,11 @@ pub(crate) fn to_rgba<T: Copy + Into<u32>>(p: &Planes<T>, m: Matrix, full_range:
     out
 }
 
-/// Shrink tightly packed RGBA8 from `sw`x`sh` to `dw`x`dh` by averaging the source pixels each
-/// destination pixel covers. Sizes at or above the source copy the input unchanged.
+/// Resize tightly packed RGBA8 from `sw`x`sh` to `dw`x`dh` by averaging the source pixels each
+/// destination pixel covers (an axis that grows repeats pixels). The same size, an empty target
+/// or a short input returns the input unchanged.
 pub(crate) fn downscale(rgba: Vec<u8>, sw: usize, sh: usize, dw: usize, dh: usize) -> Vec<u8> {
-    if dw >= sw || dh >= sh || dw == 0 || dh == 0 || rgba.len() < sw * sh * 4 {
+    if (dw == sw && dh == sh) || dw == 0 || dh == 0 || rgba.len() < sw * sh * 4 {
         return rgba;
     }
     let mut out = vec![0u8; dw * dh * 4];
