@@ -430,3 +430,84 @@ fn m51_s7_run_javascript_manual_note_is_not_duplicated() {
     );
     assert_eq!(report.manual_tests[0].slide_id.as_deref(), Some("s1"));
 }
+
+#[test]
+fn m54_i09_autopilot_reports_bank_slide_title_and_manual_notes() {
+    let course: Course = serde_json::from_value(json!({
+        "schema_version": 1,
+        "id": "bank-title-notes",
+        "title": "Bank Title & Manual Notes",
+        "slide_size": { "w": 1280, "h": 720 },
+        "player": { "show_nav": false },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [
+                {
+                    "id": "draw1",
+                    "title": "Draw",
+                    "draw": { "bank": "bank1", "count": 1 }
+                },
+                {
+                    "id": "res",
+                    "title": "Results"
+                }
+            ]
+        }],
+        "banks": [{
+            "id": "bank1",
+            "title": "Bank 1",
+            "slides": [{
+                "id": "bq1",
+                "title": "Bank Q1",
+                "question": {
+                    "kind": "multiple_choice",
+                    "prompt": "Pick A",
+                    "choices": [
+                        { "id": "a", "text": "A", "correct": true },
+                        { "id": "b", "text": "B" }
+                    ]
+                },
+                "objects": [{
+                    "id": "btn-blocked",
+                    "kind": { "type": "button", "label": "Next" },
+                    "frame": { "x": 80, "y": 80, "w": 160, "h": 48 },
+                    "states": [{ "name": "disabled", "fill": "#B0B0B0" }],
+                    "initial_state": "disabled"
+                }],
+                "triggers": [
+                    {
+                        "action": { "action": "run_javascript", "code": "void 0;" },
+                        "when": { "event": "timeline_starts" }
+                    },
+                    {
+                        "action": { "action": "jump_to_slide", "target": "next" },
+                        "when": { "event": "click", "object": "btn-blocked" }
+                    }
+                ]
+            }]
+        }]
+    }))
+    .expect("parse bank-title-notes");
+
+    let report =
+        prove_course(&course, AutopilotOptions::default()).expect("prove bank-title-notes");
+    assert!(!report.passed);
+    assert!(
+        report
+            .stuck_slides
+            .iter()
+            .any(|s| s.slide_id == "bq1" && s.slide_title == "Bank Q1"),
+        "expected bq1 with title 'Bank Q1' in stuck_slides: {:?}",
+        report.stuck_slides
+    );
+    assert!(
+        report
+            .manual_tests
+            .iter()
+            .any(|n| n.slide_id.as_deref() == Some("bq1")
+                && n.slide_title.as_deref() == Some("Bank Q1")),
+        "expected bq1 manual test note with title 'Bank Q1': {:?}",
+        report.manual_tests
+    );
+}

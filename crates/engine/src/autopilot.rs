@@ -811,7 +811,7 @@ fn decide_next_inputs(
     let elapsed = player.slide_elapsed_ms();
     let duration = player.slide_duration_ms();
     let is_last_slide = is_on_last_slide(player, slide);
-    if is_last_slide && !(has_timed_trigger(slide) && elapsed < duration) {
+    if is_last_slide && !(has_timed_trigger(player, slide) && elapsed < duration) {
         return Decision::Done;
     }
 
@@ -827,7 +827,7 @@ fn decide_next_inputs(
                 ms: next_start.saturating_sub(elapsed),
             }]);
         }
-        if has_timed_trigger(slide)
+        if has_timed_trigger(player, slide)
             || (!player.can_next() && player.effective_player().nav_available())
         {
             return Decision::Inputs(vec![Input::Tick {
@@ -1168,13 +1168,13 @@ fn can_click_object(
     is_object_clickable(player, objects, elapsed, id)
 }
 
-fn is_object_clickable(player: &Player<'_>, objects: &[Object], elapsed: u32, id: &str) -> bool {
+fn is_object_clickable(player: &Player<'_>, objects: &[Object], _elapsed: u32, id: &str) -> bool {
     let state = player.object_state(id);
     if matches!(state, Some("disabled" | "hidden")) {
         return false;
     }
     if let Some(obj) = objects.iter().find(|o| o.id == id) {
-        return elapsed >= obj.timing.start_ms;
+        return player.sample_object(&obj.id).is_some();
     }
     true
 }
@@ -1236,8 +1236,8 @@ fn pending_retry_wait_ms(
     None
 }
 
-fn has_timed_trigger(slide: &Slide) -> bool {
-    slide.triggers.iter().any(|t| {
+fn triggers_have_timed(triggers: &[Trigger]) -> bool {
+    triggers.iter().any(|t| {
         !t.disabled
             && matches!(
                 t.when,
@@ -1247,6 +1247,23 @@ fn has_timed_trigger(slide: &Slide) -> bool {
                     | Event::CueReached { .. }
             )
     })
+}
+
+fn has_timed_trigger(player: &Player<'_>, slide: &Slide) -> bool {
+    for layer_id in &player.state().visible_layers {
+        if let Some(layer) = slide.layer(layer_id)
+            && ((layer.hide_when_timeline_ends && layer.duration_ms > 0)
+                || triggers_have_timed(&layer.triggers))
+        {
+            return true;
+        }
+    }
+    let base_paused = player
+        .state()
+        .visible_layers
+        .iter()
+        .any(|id| slide.layer(id).is_some_and(|l| l.pause_base_timeline));
+    !base_paused && triggers_have_timed(&slide.triggers)
 }
 
 fn build_question_inputs(
@@ -1443,7 +1460,10 @@ fn course_has_draws(course: &Course) -> bool {
 
 fn scan_course_manual_tests(course: &Course) -> Vec<ManualTestNote> {
     let mut notes = Vec::new();
-    for slide in course.slides() {
+    for slide in course
+        .slides()
+        .chain(course.banks.iter().flat_map(|b| b.slides.iter()))
+    {
         if let Some(q) = &slide.question
             && (q.kind == QuestionKind::Freeform || q.correct_when.is_some())
         {
@@ -1503,9 +1523,145 @@ fn push_unique_manual_note(notes: &mut Vec<ManualTestNote>, note: ManualTestNote
 
 fn current_slide_id_title(course: &Course, active: &ActiveLearner) -> (String, String) {
     let title = course
-        .slides()
-        .find(|s| s.id == active.current_slide_id)
+        .slide(&active.current_slide_id)
         .map(|s| s.title.clone())
         .unwrap_or_default();
     (active.current_slide_id.clone(), title)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn m54_i09_autopilot_ignores_expired_objects_and_checks_visible_layer_timed_triggers() {
+        let course: Course = serde_json::from_value(json!({
+            "schema_version": 1,
+            "id": "i09-timing-layers",
+            "title": "I09 Timing & Layers",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "objects": [
+                        {
+                            "id": "btn-early",
+                            "kind": { "type": "button", "label": "Early" },
+                            "frame": { "x": 40, "y": 40, "w": 120, "h": 40 },
+                            "timing": { "start_ms": 0, "end_ms": 1000 }
+                        },
+                        {
+                            "id": "btn-show-pause",
+                            "kind": { "type": "button", "label": "Pause" },
+                            "frame": { "x": 40, "y": 100, "w": 120, "h": 40 }
+                        },
+                        {
+                            "id": "btn-show-hide-end",
+                            "kind": { "type": "button", "label": "HideEnd" },
+                            "frame": { "x": 40, "y": 160, "w": 120, "h": 40 }
+                        },
+                        {
+                            "id": "btn-show-timed",
+                            "kind": { "type": "button", "label": "Timed" },
+                            "frame": { "x": 40, "y": 220, "w": 120, "h": 40 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "when": { "event": "timeline_ends" },
+                            "action": { "action": "jump_to_slide", "target": "next" }
+                        },
+                        {
+                            "when": { "event": "click", "object": "btn-show-pause" },
+                            "action": { "action": "show_layer", "layer": "layer-pause-only" }
+                        },
+                        {
+                            "when": { "event": "click", "object": "btn-show-hide-end" },
+                            "action": { "action": "hide_layer", "layer": "layer-pause-only" }
+                        },
+                        {
+                            "when": { "event": "click", "object": "btn-show-hide-end" },
+                            "action": { "action": "show_layer", "layer": "layer-hide-end" }
+                        },
+                        {
+                            "when": { "event": "click", "object": "btn-show-timed" },
+                            "action": { "action": "hide_layer", "layer": "layer-hide-end" }
+                        },
+                        {
+                            "when": { "event": "click", "object": "btn-show-timed" },
+                            "action": { "action": "show_layer", "layer": "layer-timed-trigger" }
+                        }
+                    ],
+                    "layers": [
+                        {
+                            "id": "layer-timed-trigger",
+                            "name": "Timed Trigger Layer",
+                            "duration_ms": 2000,
+                            "pause_base_timeline": true,
+                            "triggers": [
+                                {
+                                    "when": { "event": "timeline_ends" },
+                                    "action": { "action": "hide_layer", "layer": "layer-timed-trigger" }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "layer-hide-end",
+                            "name": "Hide End Layer",
+                            "duration_ms": 2000,
+                            "hide_when_timeline_ends": true
+                        },
+                        {
+                            "id": "layer-pause-only",
+                            "name": "Pause Only Layer",
+                            "duration_ms": 2000,
+                            "pause_base_timeline": true
+                        }
+                    ]
+                }]
+            }]
+        }))
+        .expect("parse i09-timing-layers course");
+
+        let mut player = Player::new(&course).expect("player");
+        let _ = player.handle(&Input::Start);
+        let slide = course.slide("s1").expect("slide s1");
+
+        // Object is clickable before end_ms, and no longer clickable after end_ms.
+        assert!(is_object_clickable(&player, &slide.objects, 0, "btn-early"));
+        let _ = player.handle(&Input::Tick { ms: 1500 });
+        assert!(!is_object_clickable(
+            &player,
+            &slide.objects,
+            1500,
+            "btn-early"
+        ));
+
+        // Base slide has TimelineEnds -> true when no pausing layer is visible.
+        assert!(has_timed_trigger(&player, slide));
+
+        // Visible layer with pause_base_timeline and NO timed trigger / hide_when_timeline_ends -> false.
+        let _ = player.handle(&Input::Click {
+            object: "btn-show-pause".to_owned(),
+        });
+        assert!(!has_timed_trigger(&player, slide));
+
+        // Visible layer with hide_when_timeline_ends and duration_ms > 0 -> true.
+        let _ = player.handle(&Input::Click {
+            object: "btn-show-hide-end".to_owned(),
+        });
+        assert!(has_timed_trigger(&player, slide));
+
+        // Visible layer with TimelineEnds trigger -> true.
+        let _ = player.handle(&Input::Click {
+            object: "btn-show-timed".to_owned(),
+        });
+        assert!(has_timed_trigger(&player, slide));
+    }
 }

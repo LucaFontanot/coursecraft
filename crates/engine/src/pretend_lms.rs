@@ -9,7 +9,7 @@ use coursecraft_lms::{
     CmiApi, LmsBridge, LrsApi, LrsMethod, LrsRequest, LrsResponse, PROGRESS_INTERVAL_MS,
     SUSPEND_LIMIT, SUSPEND_LIMIT_2004, StartPlan, XapiBridge,
 };
-use coursecraft_logic::{Effect, Input, Player, PlayerState, decode_suspend, encode_suspend};
+use coursecraft_logic::{Effect, Player, PlayerState, decode_suspend, encode_suspend};
 use coursecraft_scorm::Standard;
 use coursecraft_strict_lms::{
     Flavor as StrictFlavor, LaunchSpec, Scorm12Config, Scorm2004Config, StrictLrs, StrictScorm12,
@@ -509,13 +509,8 @@ impl PretendLmsSession {
         let resumed_player = match plan.resume {
             Some(saved) => Player::resume(course, saved)
                 .map_err(|issues| format!("resume failed with {} issue(s)", issues.len()))?,
-            None => {
-                let mut fresh = Player::new(course).map_err(|issues| {
-                    format!("fresh start failed with {} issue(s)", issues.len())
-                })?;
-                let _ = fresh.handle(&Input::Start);
-                fresh
-            }
+            None => Player::new(course)
+                .map_err(|issues| format!("fresh start failed with {} issue(s)", issues.len()))?,
         };
 
         let restored_slide = resumed_player

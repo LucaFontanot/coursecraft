@@ -332,3 +332,54 @@ fn m51_s5_xapi_answered_points_do_not_pollute_course_score_and_reopen_after_pass
         );
     }
 }
+
+#[test]
+fn m54_i12_close_and_reopen_returns_unstarted_state_for_both_resume_and_fresh() {
+    // Case 1: resume enabled (plan.resume is Some(saved))
+    let course = hello_course();
+    let (mid_player, mut mid_session) =
+        play_inputs(&course, LmsTestStandard::Scorm12, &halfway_inputs());
+    let (resumed_state, res) = mid_session
+        .close_and_reopen(&course, &mid_player, 2000)
+        .expect("close_and_reopen with resume");
+    assert!(res.ok, "resume failed: {}", res.detail);
+    assert!(
+        !resumed_state.started,
+        "expected unstarted state when resuming"
+    );
+
+    // Case 2: no suspend_data saved (plan.resume is None, e.g. oversized SCORM 1.2 suspend_data)
+    let mut no_resume_course = hello_course();
+    no_resume_course.variables.push(VariableDef {
+        name: "huge_notes".to_owned(),
+        value: CourseValue::Text(String::new()),
+    });
+    let mut seed: u64 = 0x1234_5678_9abc_def0;
+    let mut payload = String::with_capacity(6500);
+    for _ in 0..6500 {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let ch = (b'!' + ((seed >> 32) % 90) as u8) as char;
+        payload.push(ch);
+    }
+    let trigger: Trigger = serde_json::from_value(serde_json::json!({
+        "when": { "event": "click", "object": "btn-start" },
+        "action": { "action": "set_variable", "variable": "huge_notes", "op": "assign", "value": payload }
+    }))
+    .expect("valid trigger");
+    no_resume_course.scenes[0].slides[0]
+        .triggers
+        .insert(0, trigger);
+
+    let (fresh_player, mut fresh_session) = play_inputs(
+        &no_resume_course,
+        LmsTestStandard::Scorm12,
+        &halfway_inputs(),
+    );
+    let (fresh_state, _) = fresh_session
+        .close_and_reopen(&no_resume_course, &fresh_player, 2000)
+        .expect("close_and_reopen without resume");
+    assert!(
+        !fresh_state.started,
+        "expected unstarted state when starting fresh (plan.resume is None)"
+    );
+}

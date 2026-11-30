@@ -1722,11 +1722,57 @@ impl Preview {
                                 });
 
                                 if let Some(resumed_state) = resumed_override {
-                                    self.play_plan =
-                                        Player::resume(&self.course, resumed_state.clone())
-                                            .ok()
-                                            .map(|p| p.play_plan());
-                                    self.state = Some(resumed_state);
+                                    drop(player);
+                                    match Player::resume(course, resumed_state.clone()) {
+                                        Ok(mut resumed_player) => {
+                                            if !resumed_player.state().started {
+                                                let mut effects = handle_player_input(
+                                                    &mut resumed_player,
+                                                    &Input::Start,
+                                                    (*show_why).then_some((course, why_entries)),
+                                                );
+                                                record_effects(&effects, log, ended, Some(ctx));
+                                                queue_prints(
+                                                    &effects,
+                                                    &resumed_player,
+                                                    &NoMedia,
+                                                    &mut self.requests,
+                                                );
+                                                let mut queue: std::collections::VecDeque<Input> =
+                                                    media_driver
+                                                        .apply(&resumed_player, &effects, None)
+                                                        .into();
+                                                feed_inputs(
+                                                    media_driver,
+                                                    &mut resumed_player,
+                                                    &mut queue,
+                                                    None,
+                                                    log,
+                                                    ended,
+                                                    Some(ctx),
+                                                    (*show_why).then_some((course, why_entries)),
+                                                    (*show_lms).then_some(&mut effects),
+                                                );
+                                                if *show_lms
+                                                    && !effects.is_empty()
+                                                    && let Some(session) = lms_session.as_mut()
+                                                {
+                                                    session.on_effects(
+                                                        course,
+                                                        &resumed_player,
+                                                        &effects,
+                                                        *lms_elapsed_ms,
+                                                    );
+                                                }
+                                            }
+                                            self.play_plan = Some(resumed_player.play_plan());
+                                            self.state = Some(resumed_player.into_state());
+                                        }
+                                        Err(_) => {
+                                            self.play_plan = None;
+                                            self.state = Some(resumed_state);
+                                        }
+                                    }
                                 } else {
                                     self.state = Some(player.into_state());
                                 }
