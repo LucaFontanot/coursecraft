@@ -11,7 +11,7 @@ use coursecraft_media::MediaError;
 use egui::epaint::{ClippedPrimitive, Primitive};
 use egui::{ImageData, Pos2, Rect, TextureId, vec2};
 
-use crate::compose::{compose, compose_authoring, compose_object_with_theme};
+use crate::compose::{compose_authoring, compose_object_with_theme, compose_with_layers};
 use crate::font::{install_course_fonts, install_fonts};
 use crate::layout::SlideTransform;
 use crate::media::{MediaCache, MediaSource};
@@ -625,37 +625,8 @@ pub fn render_slide_rgba(
             player.handle(&Input::Tick { ms: target_ms });
         }
 
-        let mut extra_items = Vec::new();
-        for layer_id in &opts.layers {
-            if !player.state().visible_layers.contains(layer_id)
-                && let Some(layer) = slide.layer(layer_id)
-            {
-                for obj in &layer.objects {
-                    let current_state = player.object_state(&obj.id).unwrap_or(&obj.initial_state);
-                    if current_state == "hidden" {
-                        continue;
-                    }
-                    if let Some(item) =
-                        compose_object_with_theme(obj, current_state, Some(&course.theme))
-                    {
-                        extra_items.push(item);
-                    }
-                }
-            }
-        }
-        // `--layer` names the layers to show on top of the base layer. A layer that the slide's
-        // own triggers opened (for example at timeline start) stays out unless it is named.
-        let hidden: Vec<String> = if opts.layers.is_empty() {
-            Vec::new()
-        } else {
-            slide
-                .layers
-                .iter()
-                .filter(|layer| !opts.layers.contains(&layer.id))
-                .flat_map(|layer| layer.objects.iter().map(|obj| obj.id.clone()))
-                .collect()
-        };
-        return render_player_rgba_with(&player, opts.width, &hidden, extra_items, media, None);
+        let forced = (!opts.layers.is_empty()).then_some(opts.layers.as_slice());
+        return render_player_rgba_with(&player, opts.width, &[], forced, media, None);
     }
 
     let mut items = compose_authoring(course, slide, None);
@@ -694,14 +665,14 @@ pub fn render_player_rgba(
     media: &dyn MediaSource,
     time: Option<f64>,
 ) -> Result<RgbaImage, RenderError> {
-    render_player_rgba_with(player, width, exclude, Vec::new(), media, time)
+    render_player_rgba_with(player, width, exclude, None, media, time)
 }
 
 fn render_player_rgba_with(
     player: &Player<'_>,
     width: u32,
     exclude: &[String],
-    extra_items: Vec<crate::compose::DrawItem>,
+    forced_layers: Option<&[String]>,
     media: &dyn MediaSource,
     time: Option<f64>,
 ) -> Result<RgbaImage, RenderError> {
@@ -710,7 +681,7 @@ fn render_player_rgba_with(
         RenderError::SlideNotFound(format!("slide index {}", player.state().slide))
     })?;
 
-    let mut items = compose(player);
+    let mut items = compose_with_layers(player, forced_layers);
     if !exclude.is_empty() {
         items.retain(|item| match &item.hit {
             crate::compose::Hit::Object(id) => !exclude.iter().any(|excluded| {
@@ -719,7 +690,6 @@ fn render_player_rgba_with(
             _ => true,
         });
     }
-    items.extend(extra_items);
     render_items_rgba(course, slide, width, items, media, time)
 }
 
@@ -999,5 +969,157 @@ mod tests {
         assert_interior_is_exact(ShapeKind::CrossMark, 200.0, 120.0, 1.0);
         assert_interior_is_exact(ShapeKind::ArrowRight, 200.0, 120.0, 1.0);
         assert_interior_is_exact(ShapeKind::ArrowUp, 120.0, 200.0, 1.0);
+    }
+
+    #[test]
+    fn m54_i07_forced_layer_compose_substitutes_variables_includes_state_extras_and_clips_scroll_panels()
+     {
+        struct NoMedia;
+        impl MediaSource for NoMedia {
+            fn get(&self, _src: &str) -> crate::media::MediaFetch {
+                crate::media::MediaFetch::Missing
+            }
+        }
+
+        let course: Course = serde_json::from_str(
+            r##"{
+            "schema_version": 1,
+            "id": "m54_i07",
+            "title": "Forced Layer",
+            "slide_size": { "w": 800, "h": 600 },
+            "variables": [{
+                "name": "LearnerName",
+                "value": "Ada"
+            }],
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene 1",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 1000,
+                    "background": "#FFFFFF",
+                    "objects": [],
+                    "layers": [{
+                        "id": "feedback",
+                        "name": "Feedback",
+                        "duration_ms": 1000,
+                        "objects": [
+                            {
+                                "id": "greeting",
+                                "kind": {
+                                    "type": "text",
+                                    "text": "Hello %LearnerName%",
+                                    "style": { "size": 24, "color": "#111111" }
+                                },
+                                "frame": { "x": 40, "y": 40, "w": 300, "h": 50 }
+                            },
+                            {
+                                "id": "badge-btn",
+                                "initial_state": "visited",
+                                "kind": {
+                                    "type": "button",
+                                    "label": "Done",
+                                    "fill": "#2E6F9E"
+                                },
+                                "frame": { "x": 40, "y": 110, "w": 160, "h": 44 },
+                                "states": [{
+                                    "name": "visited",
+                                    "extras": [{
+                                        "id": "badge-1",
+                                        "frame": { "x": 140, "y": -6, "w": 20, "h": 20 },
+                                        "kind": { "type": "shape", "shape": "ellipse", "fill": "#22C55E" }
+                                    }]
+                                }]
+                            },
+                            {
+                                "id": "panel-1",
+                                "kind": {
+                                    "type": "scroll_panel",
+                                    "content_height": 400.0
+                                },
+                                "frame": { "x": 50, "y": 200, "w": 300, "h": 200 }
+                            },
+                            {
+                                "id": "panel-child",
+                                "panel": "panel-1",
+                                "kind": {
+                                    "type": "shape",
+                                    "shape": "rectangle",
+                                    "fill": "#0000FF"
+                                },
+                                "frame": { "x": 70, "y": 220, "w": 120, "h": 80 }
+                            }
+                        ]
+                    }]
+                }]
+            }]
+        }"##,
+        )
+        .expect("valid course");
+
+        let mut player = Player::new(&course).expect("player");
+        player.handle(&Input::Start);
+        assert!(
+            !player
+                .state()
+                .visible_layers
+                .iter()
+                .any(|l| l == "feedback"),
+            "feedback layer should not be visible at timeline start"
+        );
+
+        let items = compose_with_layers(&player, Some(&["feedback".to_owned()]));
+
+        // 1. Variable substitution in text object on forced layer
+        let greeting = items
+            .iter()
+            .find(|i| matches!(&i.hit, crate::compose::Hit::Object(id) if id == "greeting"))
+            .expect("greeting item");
+        let rendered_text = match &greeting.visual {
+            crate::compose::Visual::Text { runs, .. } => {
+                runs.iter().map(|r| r.text.as_str()).collect::<String>()
+            }
+            other => panic!("expected Visual::Text, got {other:?}"),
+        };
+        assert_eq!(rendered_text, "Hello Ada");
+
+        // 2. StateExtra badge/shape present on forced layer
+        assert!(
+            items.iter().any(|i| i.is_state_extra),
+            "expected StateExtra draw item on forced layer"
+        );
+
+        // 3. ScrollPanel child clipped to panel rect
+        let child = items
+            .iter()
+            .find(|i| matches!(&i.hit, crate::compose::Hit::Object(id) if id == "panel-child"))
+            .expect("panel-child item");
+        assert_eq!(
+            child.clip_rect,
+            Some(Rect::from_min_size(
+                Pos2::new(50.0, 200.0),
+                vec2(300.0, 200.0)
+            ))
+        );
+
+        // 4. Offscreen render in Player mode succeeds and produces non-empty pixels
+        let opts = RenderOptions {
+            width: 400,
+            mode: RenderMode::Player,
+            layers: vec!["feedback".to_owned()],
+            at_ms: None,
+        };
+        let img = render_slide_rgba(&course, "s1", &opts, &NoMedia).expect("render forced layer");
+        assert_eq!(img.width, 400);
+        assert_eq!(img.height, 300);
+        assert!(
+            img.pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|p| p != &[255, 255, 255, 255]),
+            "expected non-background pixels in forced layer render"
+        );
     }
 }

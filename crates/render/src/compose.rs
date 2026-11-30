@@ -3145,6 +3145,112 @@ fn push_base_items(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn push_layer_items(
+    player: &Player<'_>,
+    slide: &Slide,
+    forced_layers: Option<&[String]>,
+    hovered: Option<&str>,
+    pressed: Option<&str>,
+    items: &mut Vec<DrawItem>,
+    filled: &mut Vec<std::ops::Range<usize>>,
+    group_cache: &mut std::collections::HashMap<String, Option<Option<std::sync::Arc<GroupAnim>>>>,
+) {
+    let theme = Some(&player.course().theme);
+    let layers_to_render: Vec<&coursecraft_course::Layer> = match forced_layers {
+        None => player
+            .state()
+            .visible_layers
+            .iter()
+            .filter_map(|id| slide.layer(id))
+            .collect(),
+        Some(requested) => slide
+            .layers
+            .iter()
+            .filter(|layer| requested.iter().any(|id| id == &layer.id))
+            .collect(),
+    };
+    for layer in layers_to_render {
+        let is_visible = player.state().visible_layers.contains(&layer.id);
+        let layer_clock_ms = player.state().layer_clocks.get(&layer.id).map_or_else(
+            || {
+                if forced_layers.is_some() {
+                    player.slide_elapsed_ms().min(layer.duration_ms)
+                } else {
+                    0
+                }
+            },
+            |c| c.ms,
+        );
+        for obj in &layer.objects {
+            let current_state = player.object_state(&obj.id).unwrap_or(&obj.initial_state);
+            if current_state == "hidden" || !is_visible_at(&obj.timing, layer_clock_ms) {
+                continue;
+            }
+            let ga = match active_group_anim(player, slide, obj, group_cache) {
+                Some(ga) => ga,
+                None if forced_layers.is_some() && !is_visible => None,
+                None => continue,
+            };
+            let sample = match player.sample_object(&obj.id) {
+                Some(sample) => sample,
+                None if forced_layers.is_some() && !is_visible => {
+                    coursecraft_logic::ObjectSample::IDENTITY
+                }
+                None => continue,
+            };
+            if sample.opacity <= 0.0 {
+                continue;
+            }
+            let pointer_id = player
+                .interactive_group_of(&obj.id)
+                .unwrap_or(obj.id.as_str());
+            let pointer = if current_state == "disabled" {
+                PointerState::None
+            } else {
+                pointer_state_for(hovered, pressed, pointer_id)
+            };
+            let mut obj_items = compose_object_items_opts(
+                obj,
+                current_state,
+                theme,
+                player_input_value(player, obj),
+                ComposeOpts {
+                    marker_open: player.marker_open() == Some(obj.id.as_str()),
+                    marker_pulse: true,
+                    authoring: false,
+                    timer_remaining_ms: player.timer_remaining_ms(&obj.id),
+                    pointer,
+                },
+            );
+            if obj_items
+                .first()
+                .is_some_and(|item| !matches!(item.visual, Visual::Audio { .. }))
+            {
+                for item in &mut obj_items {
+                    fill_item_variables(player, item);
+                }
+                crate::sequence::apply_object_samples(
+                    &mut obj_items,
+                    coursecraft_logic::plays_in_parts(obj),
+                    &sample,
+                    |n| player.sample_object_parts(&obj.id, n),
+                );
+                if ga.is_some() {
+                    for item in &mut obj_items {
+                        item.group_anim = ga.clone();
+                    }
+                }
+                if let Some(parent) = obj_items.first_mut() {
+                    apply_runtime_media_state(parent, player, &obj.id);
+                }
+                filled.push(items.len()..items.len() + obj_items.len());
+                items.extend(obj_items);
+            }
+        }
+    }
+}
+
 /// Apply an animation sample to one object's draw items: the first is the object, the rest
 /// (state extras) move, scale and turn with it about its centre.
 pub fn apply_sample_to_items(items: &mut [DrawItem], sample: &coursecraft_logic::ObjectSample) {
@@ -3240,7 +3346,17 @@ fn push_question_items(
 /// 3. Objects on each visible layer, in layer order and bottom to top within each layer.
 #[must_use]
 pub fn compose(player: &Player<'_>) -> Vec<DrawItem> {
-    compose_with_pointer(player, None, None)
+    compose_with_layers(player, None)
+}
+
+/// Compose the draw items for the current slide of `player` in bottom-to-top
+/// order, optionally overriding which layers are rendered.
+#[must_use]
+pub(crate) fn compose_with_layers(
+    player: &Player<'_>,
+    forced_layers: Option<&[String]>,
+) -> Vec<DrawItem> {
+    compose_inner(player, None, None, forced_layers)
 }
 
 /// Compose the draw items for the current slide of `player` in bottom-to-top
@@ -3252,6 +3368,15 @@ pub fn compose_with_pointer(
     hovered: Option<&str>,
     pressed: Option<&str>,
 ) -> Vec<DrawItem> {
+    compose_inner(player, hovered, pressed, None)
+}
+
+fn compose_inner(
+    player: &Player<'_>,
+    hovered: Option<&str>,
+    pressed: Option<&str>,
+    forced_layers: Option<&[String]>,
+) -> Vec<DrawItem> {
     let Some(slide) = player.current_slide() else {
         return Vec::new();
     };
@@ -3260,7 +3385,13 @@ pub fn compose_with_pointer(
 
     let mut items = Vec::new();
     let mut filled: Vec<std::ops::Range<usize>> = Vec::new();
-    let base_hidden = player.base_objects_hidden();
+    let base_hidden = match forced_layers {
+        None => player.base_objects_hidden(),
+        Some(requested) => slide
+            .layers
+            .iter()
+            .any(|layer| requested.iter().any(|id| id == &layer.id) && layer.hide_base_objects),
+    };
 
     // 1. Master objects, under everything. They animate on the slide's base
     // timeline, are hidden when `initial_state` is `hidden` or after exit,
@@ -3390,80 +3521,18 @@ pub fn compose_with_pointer(
     // 2. Question prompt + response rows
     push_question_items(player, slide, base_hidden, &mut items);
 
-    // 3. Visible layers in order
+    // 3. Visible layers in order (or only the requested layers when forced)
     let layers_start = items.len();
-    for layer_id in &player.state().visible_layers {
-        if let Some(layer) = slide.layer(layer_id) {
-            let layer_clock_ms = player
-                .state()
-                .layer_clocks
-                .get(layer_id)
-                .map_or(0, |c| c.ms);
-            for obj in &layer.objects {
-                let current_state = player.object_state(&obj.id).unwrap_or(&obj.initial_state);
-                if current_state == "hidden" {
-                    continue;
-                }
-                if !is_visible_at(&obj.timing, layer_clock_ms) {
-                    continue;
-                }
-                let Some(ga) = active_group_anim(player, slide, obj, &mut group_cache) else {
-                    continue;
-                };
-                let Some(sample) = player.sample_object(&obj.id) else {
-                    continue;
-                };
-                if sample.opacity <= 0.0 {
-                    continue;
-                }
-                let pointer_id = player
-                    .interactive_group_of(&obj.id)
-                    .unwrap_or(obj.id.as_str());
-                let pointer = if current_state == "disabled" {
-                    PointerState::None
-                } else {
-                    pointer_state_for(hovered, pressed, pointer_id)
-                };
-                let mut obj_items = compose_object_items_opts(
-                    obj,
-                    current_state,
-                    theme,
-                    player_input_value(player, obj),
-                    ComposeOpts {
-                        marker_open: player.marker_open() == Some(obj.id.as_str()),
-                        marker_pulse: true,
-                        authoring: false,
-                        timer_remaining_ms: player.timer_remaining_ms(&obj.id),
-                        pointer,
-                    },
-                );
-                if obj_items
-                    .first()
-                    .is_some_and(|item| !matches!(item.visual, Visual::Audio { .. }))
-                {
-                    for item in &mut obj_items {
-                        fill_item_variables(player, item);
-                    }
-                    crate::sequence::apply_object_samples(
-                        &mut obj_items,
-                        coursecraft_logic::plays_in_parts(obj),
-                        &sample,
-                        |n| player.sample_object_parts(&obj.id, n),
-                    );
-                    if ga.is_some() {
-                        for item in &mut obj_items {
-                            item.group_anim = ga.clone();
-                        }
-                    }
-                    if let Some(parent) = obj_items.first_mut() {
-                        apply_runtime_media_state(parent, player, &obj.id);
-                    }
-                    filled.push(items.len()..items.len() + obj_items.len());
-                    items.extend(obj_items);
-                }
-            }
-        }
-    }
+    push_layer_items(
+        player,
+        slide,
+        forced_layers,
+        hovered,
+        pressed,
+        &mut items,
+        &mut filled,
+        &mut group_cache,
+    );
 
     for (at, item) in items.iter_mut().enumerate() {
         // Objects' items were filled in before their animation sequence split them.
