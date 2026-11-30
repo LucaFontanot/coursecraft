@@ -3346,12 +3346,6 @@ impl Editor {
         self.selection.set_many(ids);
     }
 
-    /// True when a dialog or window that owns the keyboard is open.
-    ///
-    /// Shortcuts that act on the course (Delete, arrows, Undo, Select All,
-    /// New, Open) must not reach the editor behind it. Publish, Layer Settings,
-    /// Fonts and the trigger editor are left out on purpose: they follow the
-    /// course live, so Undo works behind them and they close or refresh with it.
     /// The scale `Fit` shows now, from the slide drawn last frame.
     fn fit_scale(&self) -> Option<f32> {
         let rect = self.ui.last_slide_rect?;

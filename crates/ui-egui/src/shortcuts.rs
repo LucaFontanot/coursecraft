@@ -533,6 +533,12 @@ pub(crate) fn registry_shortcuts() -> &'static [RegistryShortcut] {
 const NUDGE_BURST_SECS: f64 = 1.0;
 
 impl Editor {
+    /// True when a dialog or window that owns the keyboard is open.
+    ///
+    /// Shortcuts that act on the course (Delete, arrows, Undo, Select All,
+    /// New, Open) must not reach the editor behind it. Publish, Layer Settings,
+    /// Fonts and the trigger editor are left out on purpose: they follow the
+    /// course live, so Undo works behind them and they close or refresh with it.
     #[must_use]
     pub(crate) fn modal_dialog_open(&self) -> bool {
         let ui = &self.ui;
