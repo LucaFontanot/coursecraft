@@ -731,8 +731,10 @@ fn is_relative_package_path(p: &str) -> bool {
     !p.is_empty()
         && !p.starts_with('/')
         && !p.contains('\\')
-        && !p.contains("://")
-        && p.split('/').all(|seg| !seg.is_empty() && seg != "..")
+        && !p.contains(':')
+        && !p.chars().any(char::is_control)
+        && p.split('/')
+            .all(|seg| !seg.is_empty() && seg != "." && seg != "..")
 }
 
 fn manifest_violation(rule: &'static str, element: &str, message: impl Into<String>) -> Violation {
@@ -743,5 +745,22 @@ fn manifest_violation(rule: &'static str, element: &str, message: impl Into<Stri
         element: element.to_owned(),
         message: message.into(),
         error_code: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_relative_package_path;
+
+    #[test]
+    fn m55a_m03_manifest_rejects_drive_colon_and_dot_segments() {
+        assert!(!is_relative_package_path("C:foo"));
+        assert!(!is_relative_package_path("C:/foo"));
+        assert!(!is_relative_package_path("./index.html"));
+        assert!(!is_relative_package_path("a/./b"));
+        assert!(!is_relative_package_path("a\tb"));
+        assert!(!is_relative_package_path("../secret"));
+        assert!(is_relative_package_path("media/pic.png"));
+        assert!(is_relative_package_path("index.html"));
     }
 }

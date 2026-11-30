@@ -419,18 +419,7 @@ impl From<std::io::Error> for PptxError {
 /// Check whether a relative path inside a package is safe.
 #[must_use]
 pub fn is_safe_relative_path(path: &str) -> bool {
-    if path.is_empty() || path.starts_with('/') || path.contains('\\') || path.contains(':') {
-        return false;
-    }
-    if path.chars().any(char::is_control) {
-        return false;
-    }
-    for segment in path.split('/') {
-        if segment.is_empty() || segment == "." || segment == ".." {
-            return false;
-        }
-    }
-    true
+    coursecraft_course::is_safe_media_path(path)
 }
 
 /// Resolves a relationship target relative to a part folder.

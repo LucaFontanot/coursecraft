@@ -2937,19 +2937,6 @@ struct EditorHostAdapter<'a> {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl<'a> coursecraft_control::ControlHost for EditorHostAdapter<'a> {
-    fn commands(&self) -> Vec<coursecraft_control::CommandInfo> {
-        coursecraft_engine::registry()
-            .iter()
-            .map(|c| coursecraft_control::CommandInfo {
-                id: c.id.to_string(),
-                label: c.label.to_string(),
-                menu: c.menu.to_string(),
-                params: c.params.to_string(),
-                mutates: c.mutates,
-            })
-            .collect()
-    }
-
     fn run(
         &mut self,
         id: &str,
@@ -3007,58 +2994,16 @@ impl<'a> coursecraft_control::ControlHost for EditorHostAdapter<'a> {
         layer: Option<Option<String>>,
         object: Option<Option<String>>,
     ) -> Result<coursecraft_control::Selection, coursecraft_control::HostError> {
-        let target_slide = slide.unwrap_or_else(|| self.editor.selection.slide.clone());
-        if target_slide.is_empty() {
-            return Err(coursecraft_control::HostError::NotFound(
-                "no slide selected".into(),
-            ));
-        }
-        let slide_ref = self
-            .editor
-            .session
-            .course
-            .slide(&target_slide)
-            .ok_or_else(|| {
-                coursecraft_control::HostError::NotFound(format!(
-                    "slide {target_slide:?} not found"
-                ))
-            })?;
-
-        let target_layer = match layer {
-            None => self.editor.selection.layer.clone(),
-            Some(None) => None,
-            Some(Some(lid)) => {
-                if slide_ref.layer(&lid).is_none() {
-                    return Err(coursecraft_control::HostError::NotFound(format!(
-                        "layer {lid:?} not found"
-                    )));
-                }
-                Some(lid)
-            }
-        };
-
-        let target_object = match object {
-            None => self.editor.selection.object.clone(),
-            Some(None) => None,
-            Some(Some(oid)) => {
-                let exists = match target_layer.as_deref() {
-                    Some(lid) => slide_ref
-                        .layer(lid)
-                        .is_some_and(|l| l.objects.iter().any(|o| o.id == oid)),
-                    None => slide_ref.objects.iter().any(|o| o.id == oid),
-                };
-                if !exists {
-                    return Err(coursecraft_control::HostError::NotFound(format!(
-                        "object {oid:?} not found"
-                    )));
-                }
-                Some(oid)
-            }
-        };
-
-        self.editor.selection.slide = target_slide;
-        self.editor.selection.layer = target_layer;
-        self.editor.selection.object = target_object;
+        let next = coursecraft_control::resolve_selection(
+            &self.editor.session.course,
+            &self.selection(),
+            slide,
+            layer,
+            object,
+        )?;
+        self.editor.selection.slide = next.slide;
+        self.editor.selection.layer = next.layer;
+        self.editor.selection.object = next.object;
         Ok(self.selection())
     }
 

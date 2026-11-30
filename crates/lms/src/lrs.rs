@@ -1061,13 +1061,13 @@ impl XapiBridge {
         let mut url = format!(
             "{}activities/state?stateId={}&activityId={}&agent={}",
             self.endpoint,
-            percent_encode(state_id),
-            percent_encode(&self.activity_id),
-            percent_encode(&agent),
+            coursecraft_xapi::percent_encode(state_id),
+            coursecraft_xapi::percent_encode(&self.activity_id),
+            coursecraft_xapi::percent_encode(&agent),
         );
         if let Some(registration) = &self.registration {
             url.push_str("&registration=");
-            url.push_str(&percent_encode(registration));
+            url.push_str(&coursecraft_xapi::percent_encode(registration));
         }
         Some(url)
     }
@@ -1263,17 +1263,4 @@ fn status_text(status: u16) -> String {
     } else {
         format!("HTTP {status}")
     }
-}
-
-fn percent_encode(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(byte as char);
-            }
-            _ => out.push_str(&format!("%{byte:02X}")),
-        }
-    }
-    out
 }

@@ -213,6 +213,12 @@ pub(crate) fn is_valid_cmi_time(s: &str) -> bool {
 /// `^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d{1,2})?)S)?)?$`
 /// Must have at least one component and never be bare `"P"` or `"PT"`.
 pub(crate) fn is_valid_iso8601_duration(s: &str) -> bool {
+    is_valid_iso8601_duration_with_frac(s, Some(2))
+}
+
+/// Validate an ISO 8601 duration, optionally bounding the number of
+/// fractional digits on seconds (`S`).
+pub(crate) fn is_valid_iso8601_duration_with_frac(s: &str, max_frac_digits: Option<usize>) -> bool {
     let Some(rest) = s.strip_prefix('P') else {
         return false;
     };
@@ -230,13 +236,13 @@ pub(crate) fn is_valid_iso8601_duration(s: &str) -> bool {
     };
     let mut has_component = false;
     if !date_part.is_empty() {
-        if !parse_duration_components(date_part, &['Y', 'M', 'D'], false) {
+        if !parse_duration_components(date_part, &['Y', 'M', 'D'], false, max_frac_digits) {
             return false;
         }
         has_component = true;
     }
     if let Some(tp) = time_part {
-        if !parse_duration_components(tp, &['H', 'M', 'S'], true) {
+        if !parse_duration_components(tp, &['H', 'M', 'S'], true, max_frac_digits) {
             return false;
         }
         has_component = true;
@@ -244,7 +250,12 @@ pub(crate) fn is_valid_iso8601_duration(s: &str) -> bool {
     has_component
 }
 
-fn parse_duration_components(mut s: &str, order: &[char], allow_frac_on_last: bool) -> bool {
+fn parse_duration_components(
+    mut s: &str,
+    order: &[char],
+    allow_frac_on_last: bool,
+    max_frac_digits: Option<usize>,
+) -> bool {
     let mut min_idx = 0usize;
     while !s.is_empty() {
         let Some(pos) = s.find(|c: char| order.contains(&c)) else {
@@ -263,7 +274,7 @@ fn parse_duration_components(mut s: &str, order: &[char], allow_frac_on_last: bo
         }
         min_idx = unit_idx + 1;
         let is_last = unit_idx + 1 == order.len();
-        if !is_valid_duration_number(num_str, allow_frac_on_last && is_last) {
+        if !is_valid_duration_number(num_str, allow_frac_on_last && is_last, max_frac_digits) {
             return false;
         }
         s = &s[pos + unit_ch.len_utf8()..];
@@ -271,15 +282,41 @@ fn parse_duration_components(mut s: &str, order: &[char], allow_frac_on_last: bo
     true
 }
 
-fn is_valid_duration_number(s: &str, allow_frac: bool) -> bool {
+fn is_valid_duration_number(s: &str, allow_frac: bool, max_frac_digits: Option<usize>) -> bool {
     if s.is_empty() {
         return false;
     }
     if allow_frac && let Some((whole, frac)) = s.split_once('.') {
+        let frac_len_ok = !frac.is_empty() && max_frac_digits.is_none_or(|max| frac.len() <= max);
         return !whole.is_empty()
             && whole.bytes().all(|b| b.is_ascii_digit())
-            && (1..=2).contains(&frac.len())
+            && frac_len_ok
             && frac.bytes().all(|b| b.is_ascii_digit());
     }
     s.bytes().all(|b| b.is_ascii_digit())
+}
+
+#[cfg(test)]
+mod m55a_tests {
+    use super::{is_valid_iso8601_duration, is_valid_iso8601_duration_with_frac};
+
+    #[test]
+    fn m55a_m03_strict_lms_iso_duration_fraction_rules() {
+        assert!(is_valid_iso8601_duration("PT1.23S"));
+        assert!(is_valid_iso8601_duration_with_frac("PT1.23S", None));
+
+        assert!(!is_valid_iso8601_duration("PT1.234S"));
+        assert!(is_valid_iso8601_duration_with_frac("PT1.234S", None));
+
+        for bad in ["P", "PT", "PT1.S", "PT.5S"] {
+            assert!(
+                !is_valid_iso8601_duration(bad),
+                "scorm2004 should reject {bad}"
+            );
+            assert!(
+                !is_valid_iso8601_duration_with_frac(bad, None),
+                "xapi should reject {bad}"
+            );
+        }
+    }
 }

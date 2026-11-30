@@ -63,7 +63,18 @@ impl From<EngineError> for HostError {
 /// Backend interface for driving editing and inspection.
 pub trait ControlHost {
     /// List all registered commands.
-    fn commands(&self) -> Vec<CommandInfo>;
+    fn commands(&self) -> Vec<CommandInfo> {
+        registry()
+            .iter()
+            .map(|c| CommandInfo {
+                id: c.id.to_string(),
+                label: c.label.to_string(),
+                menu: c.menu.to_string(),
+                params: c.params.to_string(),
+                mutates: c.mutates,
+            })
+            .collect()
+    }
 
     /// Run a command by id with parameters.
     fn run(&mut self, id: &str, params: &Json) -> Result<Json, HostError>;
@@ -371,20 +382,58 @@ impl HeadlessHost {
     }
 }
 
-impl ControlHost for HeadlessHost {
-    fn commands(&self) -> Vec<CommandInfo> {
-        registry()
-            .iter()
-            .map(|c| CommandInfo {
-                id: c.id.to_string(),
-                label: c.label.to_string(),
-                menu: c.menu.to_string(),
-                params: c.params.to_string(),
-                mutates: c.mutates,
-            })
-            .collect()
+/// Validate and compute the next [`Selection`] against `course` and `current`.
+pub fn resolve_selection(
+    course: &Course,
+    current: &Selection,
+    slide: Option<String>,
+    layer: Option<Option<String>>,
+    object: Option<Option<String>>,
+) -> Result<Selection, HostError> {
+    let target_slide = slide.unwrap_or_else(|| current.slide.clone());
+    if target_slide.is_empty() {
+        return Err(HostError::NotFound("no slide selected".into()));
     }
+    let slide_ref = course
+        .slide(&target_slide)
+        .ok_or_else(|| HostError::NotFound(format!("slide {target_slide:?} not found")))?;
 
+    let target_layer = match layer {
+        None => current.layer.clone(),
+        Some(None) => None,
+        Some(Some(lid)) => {
+            if slide_ref.layer(&lid).is_none() {
+                return Err(HostError::NotFound(format!("layer {lid:?} not found")));
+            }
+            Some(lid)
+        }
+    };
+
+    let target_object = match object {
+        None => current.object.clone(),
+        Some(None) => None,
+        Some(Some(oid)) => {
+            let exists = match target_layer.as_deref() {
+                Some(lid) => slide_ref
+                    .layer(lid)
+                    .is_some_and(|l| l.objects.iter().any(|o| o.id == oid)),
+                None => slide_ref.objects.iter().any(|o| o.id == oid),
+            };
+            if !exists {
+                return Err(HostError::NotFound(format!("object {oid:?} not found")));
+            }
+            Some(oid)
+        }
+    };
+
+    Ok(Selection {
+        slide: target_slide,
+        layer: target_layer,
+        object: target_object,
+    })
+}
+
+impl ControlHost for HeadlessHost {
     fn run(&mut self, id: &str, params: &Json) -> Result<Json, HostError> {
         let result = self.session.execute(id, params)?;
         self.select_created(id, &result);
@@ -415,49 +464,8 @@ impl ControlHost for HeadlessHost {
         layer: Option<Option<String>>,
         object: Option<Option<String>>,
     ) -> Result<Selection, HostError> {
-        let target_slide = slide.unwrap_or_else(|| self.selection.slide.clone());
-        if target_slide.is_empty() {
-            return Err(HostError::NotFound("no slide selected".into()));
-        }
-        let slide_ref = self
-            .session
-            .course
-            .slide(&target_slide)
-            .ok_or_else(|| HostError::NotFound(format!("slide {target_slide:?} not found")))?;
-
-        let target_layer = match layer {
-            None => self.selection.layer.clone(),
-            Some(None) => None,
-            Some(Some(lid)) => {
-                if slide_ref.layer(&lid).is_none() {
-                    return Err(HostError::NotFound(format!("layer {lid:?} not found")));
-                }
-                Some(lid)
-            }
-        };
-
-        let target_object = match object {
-            None => self.selection.object.clone(),
-            Some(None) => None,
-            Some(Some(oid)) => {
-                let exists = match target_layer.as_deref() {
-                    Some(lid) => slide_ref
-                        .layer(lid)
-                        .is_some_and(|l| l.objects.iter().any(|o| o.id == oid)),
-                    None => slide_ref.objects.iter().any(|o| o.id == oid),
-                };
-                if !exists {
-                    return Err(HostError::NotFound(format!("object {oid:?} not found")));
-                }
-                Some(oid)
-            }
-        };
-
-        self.selection = Selection {
-            slide: target_slide,
-            layer: target_layer,
-            object: target_object,
-        };
+        self.selection =
+            resolve_selection(&self.session.course, &self.selection, slide, layer, object)?;
         Ok(self.selection.clone())
     }
 
