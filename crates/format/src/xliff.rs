@@ -944,6 +944,7 @@ struct UnitBuilder {
     id: String,
     source: ParsedText,
     target: Option<ParsedText>,
+    target_state: Option<String>,
     bytes: usize,
 }
 
@@ -953,6 +954,7 @@ impl UnitBuilder {
             id,
             source: ParsedText::default(),
             target: None,
+            target_state: None,
             bytes: 0,
         }
     }
@@ -1043,9 +1045,7 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
                     "source" if alt_trans_depth == 0 => section = Section::Source,
                     "target" if alt_trans_depth == 0 => {
                         section = Section::Target;
-                        if let Some(unit) = &mut unit {
-                            unit.target.get_or_insert_with(ParsedText::default);
-                        }
+                        begin_target(&reader, &start, unit.as_mut())?;
                     }
                     "g" if alt_trans_depth == 0 => {
                         let id = attribute(&reader, &start, "id")?;
@@ -1073,6 +1073,9 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
                             target_language = v;
                         }
                     }
+                    "target" if alt_trans_depth == 0 => {
+                        begin_target(&reader, &start, unit.as_mut())?;
+                    }
                     _ => {}
                 }
             }
@@ -1085,16 +1088,8 @@ pub fn parse_xliff(bytes: &[u8]) -> Result<XliffDocument, XliffError> {
                         let _ = g_stack.pop();
                     }
                     "trans-unit" => {
-                        if let Some(mut built) = unit.take() {
-                            built.source.drop_gutter();
-                            if let Some(target) = &mut built.target {
-                                target.drop_gutter();
-                            }
-                            units.push(XliffUnit {
-                                id: built.id,
-                                source: built.source,
-                                target: built.target,
-                            });
+                        if let Some(built) = unit.take() {
+                            units.push(finish_unit(built));
                         }
                     }
                     _ => {}
@@ -1215,6 +1210,51 @@ fn local_name(name: &[u8]) -> &str {
 
 fn run_index(id: &str) -> Option<usize> {
     id.strip_prefix('r')?.parse::<usize>().ok()
+}
+
+fn begin_target(
+    reader: &Reader<&[u8]>,
+    start: &quick_xml::events::BytesStart<'_>,
+    unit: Option<&mut UnitBuilder>,
+) -> Result<(), XliffError> {
+    let state = attribute(reader, start, "state")?;
+    if let Some(unit) = unit {
+        unit.target.get_or_insert_with(ParsedText::default);
+        if state.is_some() {
+            unit.target_state = state;
+        }
+    }
+    Ok(())
+}
+
+fn finish_unit(mut built: UnitBuilder) -> XliffUnit {
+    built.source.drop_gutter();
+    if let Some(target) = &mut built.target {
+        target.drop_gutter();
+    }
+    if built
+        .target_state
+        .as_deref()
+        .is_some_and(is_untranslated_target_state)
+        && built
+            .target
+            .as_ref()
+            .is_some_and(|t| t.text() == built.source.text())
+    {
+        built.target = None;
+    }
+    XliffUnit {
+        id: built.id,
+        source: built.source,
+        target: built.target,
+    }
+}
+
+fn is_untranslated_target_state(state: &str) -> bool {
+    matches!(
+        state.trim().to_ascii_lowercase().as_str(),
+        "new" | "needs-translation" | "needs-l10n"
+    )
 }
 
 fn reject_declarations(text: &str) -> Result<(), XliffError> {
@@ -1743,7 +1783,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
         let has_runs = !cell.runs.is_empty();
         let target_has_groups = target.segments.iter().any(|segment| segment.run.is_some());
         let formatting = cell.runs.clone();
-        let old_text = cell.text.clone();
+        let old_text = runs_or_plain_text(&cell.text, &cell.runs);
         let new_text = target.text();
         cell.paragraphs = align_paragraphs(&old_text, &cell.paragraphs, &new_text);
         cell.text = new_text;
@@ -1792,7 +1832,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
         let has_runs = !runs.is_empty();
         let target_has_groups = target.segments.iter().any(|segment| segment.run.is_some());
         let formatting: Vec<TextRun> = runs.clone();
-        let old_text = text.clone();
+        let old_text = runs_or_plain_text(text, runs);
         let new_text = target.text();
         let aligned = align_paragraphs(&old_text, paragraphs, &new_text);
         *paragraphs = aligned;
@@ -1846,7 +1886,7 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
         let has_runs = !runs.is_empty();
         let target_has_groups = target.segments.iter().any(|segment| segment.run.is_some());
         let formatting: Vec<TextRun> = runs.clone();
-        let old_text = body.clone();
+        let old_text = runs_or_plain_text(body, runs);
         let new_text = target.text();
         let aligned = align_paragraphs(&old_text, paragraphs, &new_text);
         *paragraphs = aligned;
@@ -1970,15 +2010,10 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
                     return false;
                 }
                 let target_has_groups = target.segments.iter().any(|segment| segment.run.is_some());
-                let old_text = state.text.clone().unwrap_or_else(|| {
-                    state
-                        .runs
-                        .as_deref()
-                        .unwrap_or(&[])
-                        .iter()
-                        .map(|r| r.text.as_str())
-                        .collect()
-                });
+                let old_text = runs_or_plain_text(
+                    state.text.as_deref().unwrap_or(""),
+                    state.runs.as_deref().unwrap_or(&[]),
+                );
                 let new_text = target.text();
                 if let Some(paragraphs) = &mut state.paragraphs {
                     *paragraphs = align_paragraphs(&old_text, paragraphs, &new_text);
@@ -2016,7 +2051,7 @@ fn apply_parsed_text_to_runs(
     let has_runs = !runs.is_empty();
     let target_has_groups = target.segments.iter().any(|segment| segment.run.is_some());
     let formatting: Vec<TextRun> = runs.clone();
-    let old_text = text.clone();
+    let old_text = runs_or_plain_text(text, runs);
     let new_text = target.text();
     *paragraphs = align_paragraphs(&old_text, paragraphs, &new_text);
     *text = new_text;

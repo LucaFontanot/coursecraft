@@ -1137,3 +1137,186 @@ fn m53_b51_xliff_roundtrips_resource_titles() {
         "[xx]CourseCraft Handbook[/xx]"
     );
 }
+
+#[test]
+fn m54_i13_runs_only_text_preserves_paragraph_styles_on_xliff_import() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "runs-only",
+        "title": "Runs Only",
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide",
+                "objects": [
+                    {
+                        "id": "t1",
+                        "name": "Text 1",
+                        "kind": {
+                            "type": "text",
+                            "text": "",
+                            "runs": [
+                                { "text": "First\nSecond" }
+                            ],
+                            "paragraphs": [
+                                {},
+                                { "list": "bullet" }
+                            ]
+                        },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 100.0 }
+                    },
+                    {
+                        "id": "tbl1",
+                        "name": "Table 1",
+                        "kind": {
+                            "type": "table",
+                            "rows": [{
+                                "cells": [{
+                                    "text": "",
+                                    "runs": [
+                                        { "text": "Cell A\nCell B" }
+                                    ],
+                                    "paragraphs": [
+                                        {},
+                                        { "list": "bullet" }
+                                    ]
+                                }]
+                            }]
+                        },
+                        "frame": { "x": 10.0, "y": 120.0, "w": 200.0, "h": 100.0 }
+                    }
+                ]
+            }]
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("valid runs-only course");
+    let doc = export_doc(&course, "fr");
+    let mut translated_doc = copy_targets(&doc);
+    for unit in &mut translated_doc.units {
+        if unit.id == "slide/s1/object/t1/text" {
+            unit.target = Some(ParsedText {
+                segments: vec![TextSegment {
+                    text: "First\nDeuxième".to_owned(),
+                    run: Some(0),
+                }],
+            });
+        } else if unit.id == "slide/s1/object/tbl1/table/0/0/text" {
+            unit.target = Some(ParsedText {
+                segments: vec![TextSegment {
+                    text: "Cell A\nCellule B".to_owned(),
+                    run: Some(0),
+                }],
+            });
+        }
+    }
+    let (translated, report) = apply_xliff(&course, &translated_doc);
+    assert_eq!(report.applied, doc.units.len());
+
+    let objects = &translated.scenes[0].slides[0].objects;
+    let ObjectKind::Text { paragraphs, .. } = &objects[0].kind else {
+        panic!("expected text object");
+    };
+    assert_eq!(paragraphs.len(), 2);
+    assert_eq!(paragraphs[1].list, coursecraft_course::ListKind::Bullet);
+
+    let ObjectKind::Table { rows, .. } = &objects[1].kind else {
+        panic!("expected table object");
+    };
+    let cell_paragraphs = &rows[0].cells[0].paragraphs;
+    assert_eq!(cell_paragraphs.len(), 2);
+    assert_eq!(
+        cell_paragraphs[1].list,
+        coursecraft_course::ListKind::Bullet
+    );
+}
+
+#[test]
+fn m54_i13_untranslated_target_states_matching_source_are_skipped() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "target-states",
+        "title": "Hello",
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide",
+                "objects": [
+                    {
+                        "id": "t1",
+                        "name": "T1",
+                        "kind": {
+                            "type": "text",
+                            "text": "Draft"
+                        },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 }
+                    },
+                    {
+                        "id": "t2",
+                        "name": "T2",
+                        "kind": {
+                            "type": "text",
+                            "text": "Done"
+                        },
+                        "frame": { "x": 10.0, "y": 60.0, "w": 100.0, "h": 40.0 }
+                    }
+                ]
+            }]
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("valid course");
+    let xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="course" source-language="en" target-language="fr" datatype="plaintext">
+    <body>
+      <trans-unit id="course/title">
+        <source>Hello</source>
+        <target state="new">Hello</target>
+      </trans-unit>
+      <trans-unit id="scene/sc/title">
+        <source>Scene</source>
+        <target state="needs-translation">Scene</target>
+      </trans-unit>
+      <trans-unit id="slide/s1/title">
+        <source>Slide</source>
+        <target state="needs-l10n">Slide</target>
+      </trans-unit>
+      <trans-unit id="slide/s1/object/t1/text">
+        <source>Draft</source>
+        <target state="needs-translation">Brouillon</target>
+      </trans-unit>
+      <trans-unit id="slide/s1/object/t2/text">
+        <source>Done</source>
+        <target state="translated">Fait</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>"#;
+    let doc = parse_xliff(xml.as_bytes()).expect("parse xliff");
+    let (translated, report) = apply_xliff(&course, &doc);
+    assert_eq!(report.applied, 2);
+    assert_eq!(
+        report.missing_target,
+        vec![
+            "course/title".to_owned(),
+            "scene/sc/title".to_owned(),
+            "slide/s1/title".to_owned(),
+        ]
+    );
+    assert_eq!(translated.title, "Hello");
+    assert_eq!(translated.scenes[0].title, "Scene");
+    assert_eq!(translated.scenes[0].slides[0].title, "Slide");
+
+    let objects = &translated.scenes[0].slides[0].objects;
+    let ObjectKind::Text { text: t1, .. } = &objects[0].kind else {
+        panic!("expected text");
+    };
+    assert_eq!(t1, "Brouillon");
+    let ObjectKind::Text { text: t2, .. } = &objects[1].kind else {
+        panic!("expected text");
+    };
+    assert_eq!(t2, "Fait");
+}
