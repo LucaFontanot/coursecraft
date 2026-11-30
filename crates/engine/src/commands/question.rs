@@ -1675,74 +1675,6 @@ fn trigger_needs_question(t: &Trigger) -> bool {
     t.action == Action::SubmitQuestion || t.when == Event::Submit
 }
 
-fn condition_references_object(c: &Condition, object: &str) -> bool {
-    match c {
-        Condition::All(list) | Condition::Any(list) => {
-            list.iter().any(|c| condition_references_object(c, object))
-        }
-        Condition::Not(inner) => condition_references_object(inner, object),
-        Condition::Compare {
-            variable, value, ..
-        } => [Some(variable.as_str()), value.as_variable()]
-            .into_iter()
-            .flatten()
-            .any(|name| coursecraft_course::timer_id_for_remaining_variable(name) == Some(object)),
-        Condition::ObjectState { object: target, .. } => target == object,
-    }
-}
-
-/// Every object a trigger names in its event, action or condition.
-fn trigger_references_object(t: &Trigger, object: &str) -> bool {
-    let in_event = match &t.when {
-        Event::Click { object: target }
-        | Event::HoverStart { object: target }
-        | Event::HoverEnd { object: target }
-        | Event::MediaEnds { object: target }
-        | Event::MarkerOpened { object: target }
-        | Event::MarkerClosed { object: target }
-        | Event::CueReached { object: target, .. }
-        | Event::StateChanges { object: target, .. }
-        | Event::AnimationCompletes { object: target, .. }
-        | Event::TimerEnds { timer: target } => target == object,
-        Event::KeyPressed {
-            object: Some(target),
-            ..
-        } => target == object,
-        Event::DroppedOn {
-            object: first,
-            target: second,
-        }
-        | Event::ObjectsIntersect {
-            a: first,
-            b: second,
-        }
-        | Event::ObjectsStopIntersecting {
-            a: first,
-            b: second,
-        } => first == object || second == object,
-        Event::VariableChanges { variable } => {
-            coursecraft_course::timer_id_for_remaining_variable(variable) == Some(object)
-        }
-        _ => false,
-    };
-    let in_action = match &t.action {
-        Action::ChangeState { object: target, .. }
-        | Action::PlayMedia { object: target }
-        | Action::PauseMedia { object: target }
-        | Action::StopMedia { object: target }
-        | Action::StartTimer { timer: target }
-        | Action::PauseTimer { timer: target }
-        | Action::ResetTimer { timer: target }
-        | Action::MoveOnPath { object: target, .. } => target == object,
-        _ => false,
-    };
-    in_event
-        || in_action
-        || t.condition
-            .as_ref()
-            .is_some_and(|c| condition_references_object(c, object))
-}
-
 /// The object id a trigger's event fires from, when the event has one.
 fn event_object(event: &Event) -> Option<&str> {
     match event {
@@ -1809,7 +1741,7 @@ pub(super) fn question_delete(s: &mut Session, p: &Json) -> Result<Json> {
             .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()));
         if !referenced
             .into_iter()
-            .any(|t| trigger_references_object(t, &object.id))
+            .any(|t| super::object::trigger_references_target(t, &object.id))
         {
             lonely_buttons.insert(object.id.clone());
         }
