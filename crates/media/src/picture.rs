@@ -216,6 +216,85 @@ pub fn reencode_picture(
     quality: u8,
     max_side: Option<u32>,
 ) -> Option<ReencodedPicture> {
+    let fit = |w: u32, h: u32| match max_side.filter(|&m| m > 0) {
+        Some(max) if w.max(h) > max => fit_within(w, h, max, max),
+        _ => (w, h),
+    };
+    let (out, _) = reencode_with(bytes, target, quality, MAX_REENCODE_PIXELS, &fit)?;
+    (out.bytes.len() < bytes.len()).then_some(out)
+}
+
+/// A picture made smaller by [`shrink_to_limits`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShrunkPicture {
+    /// The encoded file and its extension (the source's own format).
+    pub picture: ReencodedPicture,
+    /// The size of the source, in pixels.
+    pub from: (u32, u32),
+    /// The size of the result, in pixels.
+    pub to: (u32, u32),
+}
+
+/// Largest picture, in pixels, [`shrink_to_limits`] decodes (256 MiB as RGBA).
+pub const MAX_SHRINK_PIXELS: u64 = 64_000_000;
+
+/// Scale a picture that is over `limits` down until it fits them, keeping its aspect ratio
+/// and format (JPEG, PNG or still WebP) at high quality.
+///
+/// `None` when the picture already fits, or cannot be shrunk: an animation, another
+/// format, more than [`MAX_SHRINK_PIXELS`], or a decode or encode error.
+#[must_use]
+pub fn shrink_to_limits(bytes: &[u8], limits: &crate::Limits) -> Option<ShrunkPicture> {
+    let (pw, ph) = craft_image_codecs::probe_size(bytes).ok()?;
+    if pw == 0 || ph == 0 {
+        return None;
+    }
+    let budget_px = limits.max_decoded_bytes / 4;
+    let fits = |w: u32, h: u32| {
+        w <= limits.max_width
+            && h <= limits.max_height
+            && u64::from(w).saturating_mul(u64::from(h)) <= budget_px
+    };
+    if fits(pw, ph) || limits.max_width == 0 || limits.max_height == 0 || budget_px == 0 {
+        return None;
+    }
+    let size = |w: u32, h: u32| fit_to_limits(w, h, limits);
+    let (picture, to) = reencode_with(bytes, PictureTarget::Keep, 92, MAX_SHRINK_PIXELS, &size)?;
+    fits(to.0, to.1).then_some(ShrunkPicture {
+        picture,
+        from: (pw, ph),
+        to,
+    })
+}
+
+/// The largest size, keeping the aspect ratio, that is at most `width` × `height` and fits
+/// `limits`: its sides and its RGBA byte budget (each side at least 1).
+#[must_use]
+pub fn fit_to_limits(width: u32, height: u32, limits: &crate::Limits) -> (u32, u32) {
+    let (mut w, mut h) = (width.max(1), height.max(1));
+    if w > limits.max_width || h > limits.max_height {
+        (w, h) = fit_within(w, h, limits.max_width.max(1), limits.max_height.max(1));
+    }
+    let budget_px = (limits.max_decoded_bytes / 4).max(1);
+    let pixels = u64::from(w).saturating_mul(u64::from(h));
+    if pixels > budget_px {
+        // Both sides shrink by the same factor; floor keeps the product in budget.
+        let ratio = (budget_px as f64 / pixels as f64).sqrt();
+        let side = |v: u32| (f64::from(v) * ratio).floor().clamp(1.0, f64::from(v)) as u32;
+        (w, h) = (side(w), side(h));
+    }
+    (w, h)
+}
+
+/// Decode `bytes` (at most `max_pixels`), turn it upright, resize it to `size(w, h)` (never
+/// up) and encode it as `target`. Returns the file and its size in pixels.
+fn reencode_with(
+    bytes: &[u8],
+    target: PictureTarget,
+    quality: u8,
+    max_pixels: u64,
+    size: &dyn Fn(u32, u32) -> (u32, u32),
+) -> Option<(ReencodedPicture, (u32, u32))> {
     let source = craft_image_codecs::detect(bytes)?;
     match source {
         Format::Jpeg => {}
@@ -229,16 +308,16 @@ pub fn reencode_picture(
         || ph == 0
         || pw > MAX_REENCODE_SIDE
         || ph > MAX_REENCODE_SIDE
-        || u64::from(pw).saturating_mul(u64::from(ph)) > MAX_REENCODE_PIXELS
+        || u64::from(pw).saturating_mul(u64::from(ph)) > max_pixels
     {
         return None;
     }
     let limits = CodecLimits::new(
         MAX_REENCODE_SIDE,
         MAX_REENCODE_SIDE,
-        MAX_REENCODE_PIXELS,
+        max_pixels,
         // Room for a 16-bit RGBA source.
-        MAX_REENCODE_PIXELS.saturating_mul(8),
+        max_pixels.saturating_mul(8),
     );
     let opts = DecodeOptions {
         limits,
@@ -249,10 +328,8 @@ pub fn reencode_picture(
     let (mut w, mut h) = decoded.dimensions();
     let mut rgba = decoded.into_rgba8(&limits).ok()?;
 
-    if let Some(max) = max_side.filter(|&m| m > 0)
-        && w.max(h) > max
-    {
-        let (nw, nh) = fit_within(w, h, max, max);
+    let (nw, nh) = size(w, h);
+    if (nw, nh) != (w, h) && nw <= w && nh <= h {
         rgba = resize_rgba(&rgba, w, h, nw, nh)?;
         (w, h) = (nw, nh);
     }
@@ -305,7 +382,7 @@ pub fn reencode_picture(
         ..EncodeOptions::default()
     };
     let out = craft_image_codecs::encode(&image, format, &options).ok()?;
-    (out.len() < bytes.len()).then_some(ReencodedPicture { bytes: out, ext })
+    Some((ReencodedPicture { bytes: out, ext }, (w, h)))
 }
 
 #[cfg(test)]

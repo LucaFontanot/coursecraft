@@ -44,6 +44,8 @@ pub mod export_dialog;
 pub(crate) mod eyedropper;
 pub mod find;
 pub mod fonts;
+#[cfg(test)]
+mod import_resize_tests;
 #[macro_use]
 pub mod i18n;
 pub mod doc_tabs;
@@ -1365,7 +1367,16 @@ impl Editor {
         } else {
             None
         };
-        let bytes = converted.as_deref().unwrap_or(bytes);
+        let shrunk = converted
+            .is_none()
+            .then(|| {
+                coursecraft_media::shrink_to_limits(bytes, &coursecraft_media::Limits::default())
+            })
+            .flatten();
+        let bytes = converted
+            .as_deref()
+            .or(shrunk.as_ref().map(|s| s.picture.bytes.as_slice()))
+            .unwrap_or(bytes);
         if !self.media.replace(src, bytes.into()) {
             return false;
         }
@@ -1379,6 +1390,9 @@ impl Editor {
         self.set_status(format!(
             "Replaced “{src}”. File operations are not undoable."
         ));
+        if let Some(shrunk) = shrunk.as_ref() {
+            self.note_shrunk_picture(src, shrunk);
+        }
         true
     }
 
@@ -1921,22 +1935,7 @@ impl Editor {
         let slide_size = self.session.course.slide_size;
         let slide_w = slide_size.w as f32;
         let slide_h = slide_size.h as f32;
-        let (mut w, mut h) = natural_size;
-        if !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
-            w = 320.0;
-            h = 180.0;
-        }
-        if (w > slide_w || h > slide_h)
-            && slide_w.is_finite()
-            && slide_h.is_finite()
-            && slide_w > 0.0
-            && slide_h > 0.0
-        {
-            // Shrink to fit while keeping the picture's aspect ratio.
-            let scale = (slide_w / w).min(slide_h / h);
-            w = (w * scale).round().max(1.0);
-            h = (h * scale).round().max(1.0);
-        }
+        let (w, h) = placed_picture_size(natural_size, (slide_w, slide_h));
         let x = ((slide_w - w) * 0.5).max(0.0).round();
         let y = ((slide_h - h) * 0.5).max(0.0).round();
 
@@ -2010,6 +2009,13 @@ impl Editor {
         if is_metafile_import(file_name, bytes) {
             return self.import_metafile(file_name, bytes);
         }
+        // A picture over the decode limits is scaled down to fit them instead of refused.
+        let shrunk = (!is_svg)
+            .then(|| {
+                coursecraft_media::shrink_to_limits(bytes, &coursecraft_media::Limits::default())
+            })
+            .flatten();
+        let bytes: &[u8] = shrunk.as_ref().map_or(bytes, |s| &s.picture.bytes);
         let (natural_width, natural_height) = if is_svg {
             let Some((width, height)) = coursecraft_media::svg_natural_size(bytes) else {
                 let msg = format!("Failed to import image '{file_name}': invalid SVG");
@@ -2018,9 +2024,11 @@ impl Editor {
                 return None;
             };
             let limits = coursecraft_media::Limits::default();
-            let target = (
+            // Check it draws at a size the limits allow; a huge natural size is fine.
+            let target = coursecraft_media::fit_to_limits(
                 width.round().clamp(1.0, u32::MAX as f32) as u32,
                 height.round().clamp(1.0, u32::MAX as f32) as u32,
+                &limits,
             );
             if let Err(e) = coursecraft_media::decode_svg(bytes, target, &limits) {
                 let msg = format!("Failed to import image '{file_name}': {e}");
@@ -2259,8 +2267,19 @@ impl Editor {
                 "This SVG has text, which CourseCraft draws only as shapes. Convert text to outlines in your drawing app.",
             );
         }
+        if let Some(shrunk) = shrunk.as_ref() {
+            self.note_shrunk_picture(file_name, shrunk);
+        }
 
         Some(src)
+    }
+
+    /// Say that an imported picture was scaled down to fit the limits.
+    fn note_shrunk_picture(&mut self, file_name: &str, shrunk: &coursecraft_media::ShrunkPicture) {
+        self.set_status(format!(
+            "“{file_name}” was {}×{} px, more than CourseCraft shows; scaled it to {}×{} px",
+            shrunk.from.0, shrunk.from.1, shrunk.to.0, shrunk.to.1
+        ));
     }
 
     /// Make picture `src` the fill of shape or button `object_id`, keeping its
@@ -4671,6 +4690,36 @@ pub(crate) fn rewrite_object_media_srcs(
             }
         }
     }
+}
+
+/// Shortest longer side, in slide pixels, a picture is placed at: a tiny icon
+/// is scaled up to this so it can be seen and grabbed.
+pub const MIN_PLACED_PICTURE_SIDE: f32 = 48.0;
+
+/// The frame size for a picture of `natural` pixels placed on a slide of
+/// `slide` pixels, keeping its aspect ratio: scaled down to fit the slide, or
+/// up so its longer side is at least [`MIN_PLACED_PICTURE_SIDE`]. An unknown
+/// size gets 320 × 180.
+#[must_use]
+pub fn placed_picture_size(natural: (f32, f32), slide: (f32, f32)) -> (f32, f32) {
+    let (mut w, mut h) = natural;
+    if !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
+        return (320.0, 180.0);
+    }
+    let (slide_w, slide_h) = slide;
+    let slide_ok = slide_w.is_finite() && slide_h.is_finite() && slide_w > 0.0 && slide_h > 0.0;
+    let scale = if slide_ok && (w > slide_w || h > slide_h) {
+        (slide_w / w).min(slide_h / h)
+    } else if w.max(h) < MIN_PLACED_PICTURE_SIDE {
+        MIN_PLACED_PICTURE_SIDE / w.max(h)
+    } else {
+        1.0
+    };
+    if scale.is_finite() && scale > 0.0 {
+        w = (w * scale).round().max(1.0);
+        h = (h * scale).round().max(1.0);
+    }
+    (w, h)
 }
 
 /// The file name to propose when saving media entry `src` to disk: its last

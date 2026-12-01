@@ -211,3 +211,36 @@ fn resize_rgba_averages_and_keeps_transparent_colour_out() {
     assert!(resize_rgba(&flat[..5], 10, 6, 3, 2).is_none());
     assert!(resize_rgba(&flat, 10, 6, u32::MAX, u32::MAX).is_none());
 }
+
+#[test]
+fn shrink_to_limits_scales_a_too_wide_picture_into_the_side_limit() {
+    let (w, h) = (9000u32, 12u32);
+    let png = crate::encode_png_rgba(w, h, &vec![200u8; (w * h * 4) as usize]).unwrap();
+    let shrunk = shrink_to_limits(&png, &crate::Limits::default()).unwrap();
+    assert_eq!(shrunk.from, (9000, 12));
+    assert_eq!(shrunk.to.0, 8192);
+    assert_eq!(shrunk.picture.ext, "png");
+    let decoded = crate::decode_image(&shrunk.picture.bytes, &crate::Limits::default()).unwrap();
+    assert_eq!((decoded.width, decoded.height), shrunk.to);
+}
+
+#[test]
+fn shrink_to_limits_keeps_the_pixel_budget() {
+    let limits = crate::Limits {
+        max_width: 8192,
+        max_height: 8192,
+        max_decoded_bytes: 100 * 100 * 4,
+    };
+    let (w, h) = (300u32, 200u32);
+    let png = crate::encode_png_rgba(w, h, &vec![9u8; (w * h * 4) as usize]).unwrap();
+    let shrunk = shrink_to_limits(&png, &limits).unwrap();
+    let (nw, nh) = shrunk.to;
+    assert!(u64::from(nw) * u64::from(nh) <= 10_000, "{nw}x{nh}");
+    assert!(crate::decode_image(&shrunk.picture.bytes, &limits).is_ok());
+}
+
+#[test]
+fn shrink_to_limits_leaves_a_picture_that_fits() {
+    let png = crate::encode_png_rgba(4, 4, &[1u8; 64]).unwrap();
+    assert!(shrink_to_limits(&png, &crate::Limits::default()).is_none());
+}

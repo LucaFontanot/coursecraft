@@ -5408,8 +5408,9 @@ fn image_placement_on_canvas_and_undo() {
         .iter()
         .find(|o| matches!(&o.kind, ObjectKind::Image { src, .. } if src == "logo.png"))
         .expect("placed image object");
-    assert_eq!(placed_obj.frame.w, 2.0);
-    assert_eq!(placed_obj.frame.h, 2.0);
+    // A 2x2 picture is scaled up to the smallest placed size.
+    assert_eq!(placed_obj.frame.w, crate::MIN_PLACED_PICTURE_SIDE);
+    assert_eq!(placed_obj.frame.h, crate::MIN_PLACED_PICTURE_SIDE);
 
     // One undo step removes the object
     harness.frame(vec![Event::Key {
@@ -5459,14 +5460,14 @@ fn pasted_image_is_centred_and_selected() {
     harness.idle_frame();
     let before = harness.editor.undo_len_for_test();
 
-    // 2x2 PNG on a 1280x720 slide: kept at natural size, centred.
+    // 2x2 PNG on a 1280x720 slide: scaled up to the smallest placed size, centred.
     assert!(harness.editor.paste_image_png(&test_png_bytes()));
 
     let object = pasted_image_object(&harness);
-    assert_eq!(object.frame.w, 2.0);
-    assert_eq!(object.frame.h, 2.0);
-    assert_eq!(object.frame.x, 639.0);
-    assert_eq!(object.frame.y, 359.0);
+    assert_eq!(object.frame.w, 48.0);
+    assert_eq!(object.frame.h, 48.0);
+    assert_eq!(object.frame.x, 616.0);
+    assert_eq!(object.frame.y, 336.0);
     assert_eq!(
         harness.editor.selection.object.as_deref(),
         Some(object.id.as_str())

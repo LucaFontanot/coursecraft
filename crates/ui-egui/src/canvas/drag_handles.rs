@@ -424,16 +424,8 @@ fn placement_kind_and_size(editor: &Editor, tool: &PlacementTool) -> (Json, (f32
         PlacementTool::Image { src, natural_size } => {
             let slide_size = editor.session.course.slide_size;
             let (slide_w, slide_h) = (slide_size.w as f32, slide_size.h as f32);
-            let (mut w, mut h) = *natural_size;
-            if !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
-                w = 320.0;
-                h = 180.0;
-            }
-            if (w > slide_w || h > slide_h) && slide_w > 0.0 && slide_h > 0.0 {
-                let scale = (slide_w / w).min(slide_h / h);
-                w = (w * scale).round().max(PLACEMENT_MIN_SIZE);
-                h = (h * scale).round().max(PLACEMENT_MIN_SIZE);
-            }
+            let (w, h) = crate::placed_picture_size(*natural_size, (slide_w, slide_h));
+            let (w, h) = (w.max(PLACEMENT_MIN_SIZE), h.max(PLACEMENT_MIN_SIZE));
             (
                 serde_json::json!({
                     "type": "image",

@@ -1391,7 +1391,7 @@ pub(crate) fn into_arc_media(media: Vec<(String, Vec<u8>)>) -> Vec<(String, std:
         .collect()
 }
 
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(target_arch = "wasm32")]
 impl EditorApp {
     /// Download the media entry `src` from the browser.
     fn web_export_media(&mut self, src: &str) {
