@@ -51,15 +51,8 @@ impl ClipboardMediaStash for FolderStash {
             return false;
         }
         self.prune();
-        let path = self.dir.join(key);
-        // Same key, same bytes: a file already there only needs a fresh date.
-        if std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() == bytes.len() as u64) {
-            if let Ok(file) = std::fs::File::options().append(true).open(&path) {
-                let _ = file.set_modified(SystemTime::now());
-            }
-            return true;
-        }
-        crate::files::write_atomic(&path, bytes).is_ok()
+        // Always written afresh: a file already under this name is never trusted.
+        crate::files::write_atomic(&self.dir.join(key), bytes).is_ok()
     }
 
     fn get(&self, key: &str, max_len: usize) -> Option<Vec<u8>> {
@@ -90,7 +83,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cc-stash-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let stash = FolderStash::new(dir.clone());
-        let key = coursecraft_ui_egui::clipboard_media::stash_key(1, 3);
+        let hash = coursecraft_ui_egui::clipboard_media::content_hash(b"abc");
+        let key = coursecraft_ui_egui::clipboard_media::stash_key(&hash, 3);
         assert!(stash.put(&key, b"abc"));
         assert!(stash.put(&key, b"abc"));
         assert_eq!(stash.get(&key, 10).as_deref(), Some(&b"abc"[..]));

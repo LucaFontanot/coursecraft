@@ -45,29 +45,39 @@ pub struct ClipMedia {
     pub src: String,
     /// Length of the file in bytes.
     pub len: u64,
-    /// [`content_hash`] of the file.
-    pub hash: u64,
+    /// [`content_hash`] of the file: SHA-256, lowercase hex.
+    pub hash: String,
     /// The bytes, when this process has them (copied here, or read inline).
     pub bytes: Option<Arc<[u8]>>,
     /// Whether the bytes were put in the stash under [`stash_key`].
     pub stashed: bool,
 }
 
-/// FNV-1a 64-bit hash, enough to tell two files apart alongside their length.
+/// SHA-256 of `bytes` as 64 lowercase hex digits.
 #[must_use]
-pub fn content_hash(bytes: &[u8]) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+pub fn content_hash(bytes: &[u8]) -> String {
+    use sha2::Digest as _;
+    use std::fmt::Write as _;
+    let digest = sha2::Sha256::digest(bytes);
+    let mut hex = String::with_capacity(64);
+    for byte in digest {
+        let _ = write!(hex, "{byte:02x}");
     }
-    hash
+    hex
 }
 
-/// The stash key for a file with this hash and length: `<16 hex>-<decimal>`.
+/// Whether `hash` looks like a [`content_hash`].
+fn is_hash(hash: &str) -> bool {
+    hash.len() == 64
+        && hash
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+}
+
+/// The stash key for a file with this hash and length: `<64 hex>-<decimal>`.
 #[must_use]
-pub fn stash_key(hash: u64, len: u64) -> String {
-    format!("{hash:016x}-{len}")
+pub fn stash_key(hash: &str, len: u64) -> String {
+    format!("{hash}-{len}")
 }
 
 /// Whether `key` has the exact shape [`stash_key`] writes, so it can name a
@@ -77,13 +87,7 @@ pub fn is_stash_key(key: &str) -> bool {
     let Some((hash, len)) = key.split_once('-') else {
         return false;
     };
-    hash.len() == 16
-        && hash
-            .bytes()
-            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-        && !len.is_empty()
-        && len.len() <= 20
-        && len.bytes().all(|b| b.is_ascii_digit())
+    is_hash(hash) && !len.is_empty() && len.len() <= 20 && len.bytes().all(|b| b.is_ascii_digit())
 }
 
 impl ClipMedia {
@@ -98,7 +102,7 @@ impl ClipMedia {
     }
 
     fn key(&self) -> String {
-        stash_key(self.hash, self.len)
+        stash_key(&self.hash, self.len)
     }
 
     /// Whether `bytes` are this file.
@@ -168,7 +172,7 @@ pub fn to_json(media: &[ClipMedia]) -> serde_json::Value {
             let mut entry = serde_json::json!({
                 "src": item.src,
                 "len": item.len,
-                "hash": format!("{:016x}", item.hash),
+                "hash": item.hash,
             });
             if item.stashed {
                 entry["stash"] = serde_json::json!(item.key());
@@ -201,16 +205,21 @@ pub fn from_json(value: Option<&serde_json::Value>) -> Vec<ClipMedia> {
                 return None;
             }
             let len = entry.get("len")?.as_u64()?;
-            let hash = u64::from_str_radix(entry.get("hash")?.as_str()?, 16).ok()?;
+            let hash = entry.get("hash")?.as_str()?;
+            if !is_hash(hash) {
+                return None;
+            }
+            let hash = hash.to_owned();
+            let stashed = entry
+                .get("stash")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|key| key == stash_key(&hash, len));
             let mut item = ClipMedia {
                 src: src.to_owned(),
                 len,
                 hash,
                 bytes: None,
-                stashed: entry
-                    .get("stash")
-                    .and_then(serde_json::Value::as_str)
-                    .is_some_and(|key| key == stash_key(hash, len)),
+                stashed,
             };
             if let Some(data) = entry.get("data").and_then(serde_json::Value::as_str)
                 && let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data)
@@ -316,14 +325,21 @@ mod tests {
 
     #[test]
     fn stash_keys_round_trip_and_refuse_paths() {
-        let key = stash_key(0xdead_beef, 42);
-        assert_eq!(key, "00000000deadbeef-42");
+        let hash = content_hash(b"abc");
+        assert_eq!(
+            hash,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        let key = stash_key(&hash, 42);
         assert!(is_stash_key(&key));
+        let upper = format!("{}-1", hash.to_ascii_uppercase());
+        let slash = format!("{key}/x");
+        let empty_len = format!("{hash}-");
         for bad in [
             "../etc/passwd",
-            "00000000deadbeef-",
-            "00000000DEADBEEF-1",
-            "00000000deadbeef-1/x",
+            empty_len.as_str(),
+            upper.as_str(),
+            slash.as_str(),
             "deadbeef-1",
             "",
         ] {
