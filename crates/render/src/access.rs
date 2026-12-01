@@ -547,12 +547,14 @@ pub fn build_access_tree(
 
     // The open outline drawer is modal: nothing behind it may be read or
     // reached, so only its own controls (the chrome, in focus order) follow.
+    // Keep `question_answer` so closing the drawer on an already-answered
+    // question slide does not look like a new Submit attempt.
     if frame.drawer_open() && !player.lightbox_open() {
         push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
         return AccessTree {
             title,
             nodes,
-            question_answer: None,
+            question_answer: question_answer_summary(player, slide),
         };
     }
 
@@ -601,7 +603,15 @@ pub fn build_access_tree(
     // 7. Chrome, in focus order.
     push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
 
-    let question_answer = slide
+    AccessTree {
+        title,
+        nodes,
+        question_answer: question_answer_summary(player, slide),
+    }
+}
+
+fn question_answer_summary(player: &Player<'_>, slide: &Slide) -> Option<QuestionAnswerSummary> {
+    slide
         .question
         .as_ref()
         .filter(|q| !q.is_survey())
@@ -611,13 +621,7 @@ pub fn build_access_tree(
             attempts: answer.attempts,
             correct: answer.correct,
             still_open: !player.question_locked(),
-        });
-
-    AccessTree {
-        title,
-        nodes,
-        question_answer,
-    }
+        })
 }
 
 /// Chrome nodes in focus order. The notice's dismiss button and the review
@@ -988,7 +992,7 @@ fn question_result_announcement(
         return Some(text);
     }
     let result_trimmed = result.trim_end();
-    if result_trimmed.ends_with('.') {
+    if result_trimmed.ends_with(['.', '!', '?']) {
         Some(format!("{result_trimmed} {}", text.trim_start()))
     } else {
         Some(format!("{result_trimmed}. {}", text.trim_start()))
@@ -996,13 +1000,15 @@ fn question_result_announcement(
 }
 
 fn starts_with_result_prefix(text: &str, result: &str) -> bool {
-    let prefix = result.trim().trim_end_matches('.');
+    let prefix = result.trim().trim_end_matches(['.', '!', '?']);
     if prefix.is_empty() {
         return false;
     }
-    text.trim_start()
-        .to_lowercase()
-        .starts_with(&prefix.to_lowercase())
+    let lower_text = text.trim_start().to_lowercase();
+    let lower_prefix = prefix.to_lowercase();
+    lower_text
+        .strip_prefix(&lower_prefix)
+        .is_some_and(|rest| rest.chars().next().is_none_or(|c| !c.is_alphanumeric()))
 }
 
 /// Live-region text when a dragged item or draggable object snaps back to its

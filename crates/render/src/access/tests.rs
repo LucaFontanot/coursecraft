@@ -3252,3 +3252,69 @@ fn m67_s6_submit_result_announces_correct_incorrect_try_again_and_merges_layer()
         Some("Thanks for sharing.")
     );
 }
+
+#[test]
+fn m67_s6_drawer_close_does_not_reannounce_result_and_prefix_checks_word_boundary() {
+    let submit_trigger = json!([{
+        "action": { "action": "submit_question" },
+        "when": { "event": "submit" }
+    }]);
+
+    // 1. Opening and closing the outline drawer on an already-answered question
+    //    slide must not re-announce the question result.
+    let c_answered = course(json!([{
+        "id": "s1",
+        "title": "MC",
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick A",
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B", "correct": false }
+            ],
+            "attempts": 1
+        },
+        "triggers": submit_trigger
+    }]));
+    let mut p = player(&c_answered);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&Input::Submit);
+    let mut drawer_frame = PlayerFrame::new();
+    drawer_frame.open_drawer();
+    drawer_frame.focus_mut().rebuild(&p, true, true, true);
+    let with_drawer = build_access_tree(&p, &drawer_frame, &compose(&p), true, true);
+    let after_close = tree_for(&p, true, true);
+    assert_eq!(announcement(Some(&with_drawer), &after_close, &p), None);
+
+    // 2. Layer text starting with a longer word like "Correction:" must keep
+    //    the "Correct." result prefix rather than treating it as a duplicate.
+    let c_word_boundary = course(json!([{
+        "id": "s1",
+        "title": "MC",
+        "layers": [{
+            "id": "correct",
+            "name": "Correct",
+            "objects": [{ "id": "msg", "kind": { "type": "text", "text": "Correction: the limit is 10." }, "frame": { "x": 0.0, "y": 0.0, "w": 200.0, "h": 30.0 } }]
+        }],
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick A",
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B", "correct": false }
+            ],
+            "attempts": 1,
+            "correct_layer": "correct"
+        },
+        "triggers": submit_trigger
+    }]));
+    let mut p = player(&c_word_boundary);
+    let before = tree_for(&p, false, false);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&Input::Submit);
+    let after = tree_for(&p, false, false);
+    assert_eq!(
+        announcement(Some(&before), &after, &p).as_deref(),
+        Some("Correct. Correction: the limit is 10.")
+    );
+}
