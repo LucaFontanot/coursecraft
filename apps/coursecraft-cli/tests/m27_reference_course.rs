@@ -3140,7 +3140,7 @@ fn b4_6_web_package_pass_fail_and_resume() {
         p1.handle(&input);
     }
     let saved = encode_suspend(&course, p1.state());
-    assert!(saved.starts_with("cc1:"));
+    assert!(saved.starts_with(coursecraft_logic::SUSPEND_PREFIX));
     storage.insert(key.clone(), saved);
 
     // Relaunch from storage -> resume -> finish pass

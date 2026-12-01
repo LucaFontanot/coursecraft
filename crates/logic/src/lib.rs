@@ -32,7 +32,10 @@ pub use animation::{
     sample_transition,
 };
 pub use builtins::TimeSpent;
-pub use suspend::{SUSPEND_PREFIX, SuspendError, decode_suspend, encode_suspend};
+pub use suspend::{
+    SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SuspendError, SuspendImport, decode_suspend,
+    decode_suspend_report, encode_suspend,
+};
 pub use trace::{
     BlockReason, MAX_TRACE_ENTRIES_PER_INPUT, SkipReason, Trace, TraceEntry, TraceOutcome,
     TriggerStatus, TriggerTrace,

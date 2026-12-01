@@ -198,8 +198,14 @@ pub fn load_course_sync(path: &Path) -> Result<coursecraft_course::Course, Strin
 /// # Errors
 /// Returns a message mentioning `source` if the text is not a valid course.
 pub fn parse_course(text: &str, source: &str) -> Result<coursecraft_course::Course, String> {
-    coursecraft_course::Course::from_json(text)
-        .map_err(|e| format!("failed to parse course JSON from '{source}': {e}"))
+    let mut course = coursecraft_course::Course::from_json(text)
+        .map_err(|e| format!("failed to parse course JSON from '{source}': {e}"))?;
+    // The build is the exact course text this package plays: any republish that
+    // changed the course is another build, and saved progress from it is imported.
+    if course.build_id.is_none() {
+        course.build_id = Some(coursecraft_course::Course::derive_build_id(text, ""));
+    }
+    Ok(course)
 }
 
 /// Course text plus the optional package-standard marker.

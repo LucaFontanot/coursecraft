@@ -2,6 +2,15 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## Unreleased
+
+**Player**
+- Updating a published course no longer breaks learners who had already started it. The LMS keeps a learner's saved progress, and before this fix it was read by position in the new version, so an answer from one question could land on another (whose choices could then not be selected, and whose Continue button never appeared), and states and typed text could land on the wrong objects and fields. Progress is now saved with the build it came from and an identity for each slide; on a newer build it is imported slide by slide. Slides, answers, object states and variables that still exist carry over, a question whose grading changed can be answered again, and anything removed is dropped cleanly. Progress saved before this version is still read as before. Thanks to Luca for the report.
+
+**Authoring**
+- Every slide now has a stable identity that survives edits, and a new or duplicated slide gets its own even when it reuses a deleted slide's name. Storyline imports keep it across re-imports.
+- Undoing a change to several objects on a slide hidden from the menu no longer shows the slide in the menu again.
+
 ## 0.8.3
 
 Hotspot questions that check every answer, and an editor that responds more clearly to your mouse and keyboard. A hotspot now needs a marker on every correct area, and buttons, rows and handles show hover, press, focus and the right pointer.

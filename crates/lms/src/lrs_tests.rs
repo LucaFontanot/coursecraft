@@ -519,7 +519,7 @@ fn resume_restores_state_and_saved_flags_stop_repeats() {
         .as_str()
         .expect("suspend")
         .to_string();
-    assert!(suspend.starts_with("cc1:"));
+    assert!(suspend.starts_with("cc2:"));
 
     let mut resumed_lrs = FakeLrs::new()
         .with(LrsMethod::Post, "fetch", 200, r#"{"auth-token":"tok"}"#)

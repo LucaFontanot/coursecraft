@@ -252,7 +252,7 @@ fn e2e03_flip_cards_revisit_modes_and_suspend_resume() {
     // Suspend & resume via cc1: from resume-1.inputs.json
     let (p1, _) = run_inputs_collect_effects(&course, &load_inputs("resume-1.inputs.json"));
     let cc1 = encode_suspend(&course, p1.state());
-    assert!(cc1.starts_with("cc1:"));
+    assert!(cc1.starts_with(coursecraft_logic::SUSPEND_PREFIX));
     let decoded = decode_suspend(&course, &cc1).expect("decode cc1");
     let mut p2 = Player::resume(&course, decoded).expect("resume p2");
     p2.handle(&Input::Start);
@@ -958,7 +958,7 @@ fn e2e05_and_pub08_web_package_and_resume() {
 
     let (p1, _) = run_inputs_collect_effects(&course, &load_inputs("resume-1.inputs.json"));
     let saved = encode_suspend(&course, p1.state());
-    assert!(saved.starts_with("cc1:"));
+    assert!(saved.starts_with(coursecraft_logic::SUSPEND_PREFIX));
     storage.insert(key.clone(), saved);
 
     let raw = storage.get(&key).expect("stored cc1");

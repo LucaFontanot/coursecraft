@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use coursecraft_course::{CompletionStatus, Course, LmsStatus};
-use coursecraft_logic::{Effect, PlayerState, decode_suspend, encode_suspend};
+use coursecraft_logic::{Effect, PlayerState, decode_suspend_report, encode_suspend};
 use coursecraft_scorm::{LessonStatus, Standard};
 
 use crate::api::CmiApi;
@@ -625,8 +625,11 @@ impl LmsBridge {
                 warnings,
             )
         } else {
-            match decode_suspend(course, &suspend_data) {
-                Ok(state) => {
+            match decode_suspend_report(course, &suspend_data) {
+                Ok((state, imported)) => {
+                    if let Some(report) = imported {
+                        warnings.push(report.to_string());
+                    }
                     self.last_suspend = Some(suspend_data);
                     (
                         StartPlan {
