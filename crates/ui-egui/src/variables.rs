@@ -481,6 +481,10 @@ fn course_variable_row(
                         .truncate()
                         .sense(egui::Sense::click()),
                 );
+                let var_label = craft_i18n::fmt(tl!("Variable {name}"), &[("name", &var.name)]);
+                lbl.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Label, true, var_label.clone())
+                });
                 if var.name.len() > 24 {
                     lbl.clone().on_hover_text(&var.name);
                 }

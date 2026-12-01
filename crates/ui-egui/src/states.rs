@@ -930,6 +930,11 @@ fn show_state_card(
                         .sense(Sense::click()),
                 )
                 .on_hover_text(display_name);
+            let state_label =
+                craft_i18n::fmt(crate::tl!("State {name}"), &[("name", display_name)]);
+            label_resp.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Label, true, state_label.clone())
+            });
             let label_resp = crate::widgets::with_pointer(label_resp, true);
             if is_custom && label_resp.double_clicked() {
                 start_inline_rename(editor, state_name);
@@ -1432,6 +1437,13 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                                     vec2(CARD_WIDTH, CARD_HEIGHT),
                                     Sense::click(),
                                 );
+                                add_resp.widget_info(|| {
+                                    egui::WidgetInfo::labeled(
+                                        egui::Role::Button,
+                                        true,
+                                        crate::tl!("Add state"),
+                                    )
+                                });
                                 let add_radius =
                                     CornerRadius::same(coursecraft_render::RADIUS_MD as u8);
                                 let add_hot = add_resp.hovered();

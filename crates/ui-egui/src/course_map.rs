@@ -215,6 +215,8 @@ fn show_scene_header(editor: &mut Editor, ui: &mut Ui, scene_id: &str, title: &s
         ui.scope_id().with("map_scene_header").with(scene_id),
         Sense::click(),
     );
+    let scene_label = craft_i18n::fmt(crate::tl!("Scene {title}"), &[("title", title)]);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, scene_label.clone()));
     let resp = crate::widgets::with_pointer(resp, editor.ui.course_map.rename.is_none());
     if resp.double_clicked() {
         editor.ui.course_map.rename = Some(SceneRename {
@@ -372,6 +374,10 @@ fn show_map_thumbnail(
     );
     // Tab reachability: a clicked thumbnail can take keyboard focus, and
     // Enter on it opens the slide (handled with the global map keys too).
+    let thumb_label = craft_i18n::fmt(crate::tl!("Slide {title}"), &[("title", &slide_title)]);
+    resp.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, true, is_selected, thumb_label.clone())
+    });
     let resp = resp.on_hover_text(slide_title.clone());
     let resp = crate::widgets::with_pointer(resp, editor.ui.course_map.drag.is_none());
     let raw_pointer = ui.input(|i| i.pointer.interact_pos());

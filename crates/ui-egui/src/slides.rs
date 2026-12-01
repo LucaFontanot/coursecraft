@@ -750,6 +750,13 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                 ui.scope_id().with("close_master_view"),
                 Sense::click(),
             );
+            close.widget_info(|| {
+                egui::WidgetInfo::labeled(
+                    egui::Role::Button,
+                    true,
+                    crate::tl!("Close slide masters"),
+                )
+            });
             ui.painter().rect_filled(
                 close_rect,
                 CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
@@ -812,6 +819,9 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                     ui.scope_id().with("empty_new_master"),
                     Sense::click(),
                 );
+                resp.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Button, true, crate::tl!("New master"))
+                });
                 ui.painter().rect_filled(
                     new_rect,
                     CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
@@ -906,6 +916,16 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                     ui.scope_id().with("master_thumb").with(&master_id),
                     Sense::click(),
                 );
+                let master_label =
+                    craft_i18n::fmt(crate::tl!("Master {title}"), &[("title", &master_title)]);
+                resp.widget_info(|| {
+                    egui::WidgetInfo::selected(
+                        egui::Role::Button,
+                        true,
+                        is_selected,
+                        master_label.clone(),
+                    )
+                });
                 if resp.clicked() {
                     editor.ui.last_active_area = crate::ActiveArea::Navigator;
                     select = Some(master_id.clone());
@@ -947,6 +967,13 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                     let more = ui
                         .interact(more_btn_rect, more_id, Sense::click())
                         .on_hover_text("Master options");
+                    more.widget_info(|| {
+                        egui::WidgetInfo::labeled(
+                            egui::Role::Button,
+                            true,
+                            crate::tl!("Master options"),
+                        )
+                    });
                     let icon_color = if more.hovered() {
                         p.text
                     } else {
@@ -1770,6 +1797,9 @@ fn show_slides_empty_area(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect, co
         ui.scope_id().with("slides_empty_area"),
         Sense::click(),
     );
+    empty_response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::Label, true, crate::tl!("Slides panel"))
+    });
     empty_response.context_menu(|ui| show_slides_empty_menu(editor, ui));
 }
 
@@ -1861,6 +1891,11 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
         if header_rect.expand(4.0).intersects(clip_rect) || renaming {
             let header_id = ui.scope_id().with("scene_header").with(&scene.id);
             let header_resp = ui.interact(header_rect, header_id, Sense::click());
+            let scene_label =
+                craft_i18n::fmt(crate::tl!("Scene {title}"), &[("title", &scene.title)]);
+            header_resp.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Label, true, scene_label.clone())
+            });
             let header_resp = crate::widgets::with_pointer(header_resp, !renaming);
             if header_resp.double_clicked() {
                 scene_to_rename = Some(scene.id.clone());
@@ -2041,6 +2076,16 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
             // Thumbnail click, drag and context menu interaction
             let thumb_response =
                 ui.interact(thumb_rect, ui.scope_id().with(&slide.id), Sense::click());
+            let slide_label =
+                craft_i18n::fmt(crate::tl!("Slide {title}"), &[("title", &slide.title)]);
+            thumb_response.widget_info(|| {
+                egui::WidgetInfo::selected(
+                    egui::Role::Button,
+                    true,
+                    is_selected,
+                    slide_label.clone(),
+                )
+            });
             let raw_pointer = ui.input(|i| i.pointer.interact_pos());
             let covered = raw_pointer.is_some_and(|pos| !crate::widgets::pointer_reaches(ui, pos));
             let more_btn_size = vec2(24.0, 24.0);
@@ -2243,6 +2288,11 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     ui.scope_id().with("slide_title").with(&slide.id),
                     Sense::click(),
                 );
+                let title_label =
+                    craft_i18n::fmt(crate::tl!("Slide {title}"), &[("title", &slide.title)]);
+                title_resp.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Label, true, title_label.clone())
+                });
                 let title_resp = crate::widgets::with_pointer(title_resp, true);
                 if title_resp.clicked() {
                     editor.ui.last_active_area = crate::ActiveArea::Navigator;
@@ -2373,6 +2423,13 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                 ui.scope_id().with("bank_header").with(&bank.id),
                 Sense::click(),
             );
+            let bank_label = craft_i18n::fmt(
+                crate::tl!("Question bank {title}"),
+                &[("title", &bank.title)],
+            );
+            header_resp.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Label, true, bank_label.clone())
+            });
             let header_resp = crate::widgets::with_pointer(header_resp, !renaming);
             if header_resp.clicked() && !header_resp.double_clicked() {
                 if expanded {
@@ -2497,6 +2554,16 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     ui.scope_id().with("bank_slide").with(&slide.id),
                     Sense::click(),
                 );
+                let bank_slide_label =
+                    craft_i18n::fmt(crate::tl!("Slide {title}"), &[("title", &slide.title)]);
+                row_resp.widget_info(|| {
+                    egui::WidgetInfo::selected(
+                        egui::Role::Button,
+                        true,
+                        is_selected,
+                        bank_slide_label.clone(),
+                    )
+                });
                 let row_resp = crate::widgets::with_pointer(row_resp, true);
                 if row_resp.clicked() {
                     editor.ui.last_active_area = crate::ActiveArea::Navigator;

@@ -2212,6 +2212,22 @@ pub fn show_triggers_tab(
                             ui.scope_id().with(("trigger_row", idx)),
                             egui::Sense::click(),
                         );
+                        let row_label = if desc.trim().chars().count() >= 3 {
+                            desc.clone()
+                        } else {
+                            craft_i18n::fmt(
+                                crate::tl!("Trigger {n}"),
+                                &[("n", &(idx + 1).to_string())],
+                            )
+                        };
+                        row_resp.widget_info(|| {
+                            egui::WidgetInfo::selected(
+                                egui::Role::Button,
+                                true,
+                                is_active,
+                                row_label.clone(),
+                            )
+                        });
                         let row_resp = crate::widgets::with_pointer(row_resp, true);
                         if row_resp.clicked() {
                             new_active_row = Some(idx);

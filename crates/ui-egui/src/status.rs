@@ -506,12 +506,20 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
         let galley = ui
             .painter()
             .layout_no_wrap(summary_text.clone(), font_id, p.text);
-        let desired_width = 8.0 + 6.0 + 6.0 + galley.size().x + 8.0;
+        let desired_width = (8.0 + 6.0 + 6.0 + galley.size().x + 8.0).max(24.0);
         let desired_height = 24.0;
         let (rect, resp) = ui.allocate_exact_size(
             egui::vec2(desired_width, desired_height),
             egui::Sense::click(),
         );
+        let validation_label = if summary_text.chars().count() >= 3 {
+            summary_text.clone()
+        } else {
+            tl!("Check course").to_owned()
+        };
+        resp.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, true, validation_label.clone())
+        });
         let bg = if resp.is_pointer_button_down_on() {
             p.pressed
         } else if resp.hovered() {
@@ -642,15 +650,19 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
         let size_text = format!("{} × {} px", slide_size.w, slide_size.h);
         let ratio = crate::slide_size_dialog::format_aspect_ratio(slide_size.w, slide_size.h);
         let size_font = egui::TextStyle::Small.resolve(ui.style());
-        let size_galley = ui
-            .painter()
-            .layout_no_wrap(size_text, size_font, p.text_secondary);
-        let pill_w = 10.0 + size_galley.size().x + 10.0;
+        let size_galley =
+            ui.painter()
+                .layout_no_wrap(size_text.clone(), size_font, p.text_secondary);
+        let pill_w = (10.0 + size_galley.size().x + 10.0).max(24.0);
         let pill_h = 24.0;
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.available_width() >= pill_w.max(96.0) {
                 let (rect, resp) =
                     ui.allocate_exact_size(egui::vec2(pill_w, pill_h), egui::Sense::click());
+                let size_label = craft_i18n::fmt(tl!("Slide size {size}"), &[("size", &size_text)]);
+                resp.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Button, true, size_label.clone())
+                });
                 let bg = if resp.is_pointer_button_down_on() {
                     p.pressed
                 } else if resp.hovered() {

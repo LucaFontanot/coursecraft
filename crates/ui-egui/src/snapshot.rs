@@ -314,6 +314,7 @@ pub const WINDOWS: &[WindowSpec] = &[
         let id = e.session.course.scenes.first().map(|s| s.id.clone());
         e.ui.pending_delete_scene = id;
     }),
+    window!("focus-order", "Focus Order", |e| e.open_focus_order()),
 ];
 
 /// The names `--window` accepts, in table order.

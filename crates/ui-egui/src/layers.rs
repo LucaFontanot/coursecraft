@@ -458,6 +458,9 @@ fn show_base_row(
         ui.scope_id().with("slide_layers_base_row"),
         Sense::click(),
     );
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, true, selected, crate::tl!("Base layer"))
+    });
     if selected {
         let fill = if response.hovered() {
             crate::widgets::selected_hover_fill(p)
@@ -532,6 +535,10 @@ fn show_layer_row(
         ui.scope_id().with(("layer_row", slide_id, layer_id)),
         Sense::click(),
     );
+    let layer_label = craft_i18n::fmt(crate::tl!("Layer {name}"), &[("name", layer_name)]);
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, true, selected, layer_label.clone())
+    });
     editor
         .ui
         .layers

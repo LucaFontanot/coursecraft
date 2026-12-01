@@ -1536,3 +1536,246 @@ fn m67_s9_dialog_and_picker_custom_controls_expose_accessible_names() {
         }
     }
 }
+
+#[test]
+fn m67_s10_open_font_picker_popup_rows_have_accessible_names_and_targets() {
+    use egui::accesskit::Role;
+
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "font-picker-a11y-test",
+        "title": "Font Picker A11y Test",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "s1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "slide1",
+                "title": "Slide 1",
+                "objects": [{
+                    "id": "t1",
+                    "name": "Text 1",
+                    "kind": {
+                        "type": "text",
+                        "text": "Hello",
+                        "style": { "font": "Inter", "size": 24, "color": "#000000" }
+                    },
+                    "frame": { "x": 40, "y": 40, "w": 400, "h": 100 }
+                }]
+            }]
+        }]
+    });
+    let course =
+        Course::from_json(&json.to_string()).unwrap_or_else(|e| panic!("valid course: {e}"));
+
+    let mut h = TestHarness::new_with_size(course, (1280.0, 800.0));
+    h.editor.selection.slide = "slide1".to_owned();
+    h.editor.selection.object = Some("t1".to_owned());
+    h.editor.ui.inspector_tab = InspectorTab::Format;
+    h.idle_frame();
+    h.idle_frame();
+
+    let panel = h.right_panel_rect();
+    let combo = h
+        .find_text_in("Inter", panel)
+        .expect("font picker button in Format panel");
+    h.click_at(combo);
+    h.idle_frame();
+    h.idle_frame();
+
+    let font_rows: Vec<_> = h
+        .last_widgets
+        .iter()
+        .filter(|n| {
+            n.role == Role::Button && n.label.as_deref().is_some_and(|l| l.starts_with("Font "))
+        })
+        .cloned()
+        .collect();
+    assert!(
+        !font_rows.is_empty(),
+        "expected font picker rows with 'Font ' accessible names in AccessKit tree"
+    );
+    for node in &font_rows {
+        let label = node.label.as_deref().unwrap_or("");
+        assert!(
+            label.chars().count() >= 5,
+            "font row accessible name too short: {label:?}"
+        );
+    }
+
+    let tip_findings = crate::test_harness::check_tooltips_and_disabled_with(&font_rows, |pos| {
+        h.probe_tooltip(pos)
+    });
+    assert!(
+        tip_findings.is_empty(),
+        "unexpected tooltip/name findings for font picker rows: {tip_findings:?}"
+    );
+    let hit_findings = crate::test_harness::check_hit_targets(&font_rows, egui::vec2(24.0, 24.0));
+    assert!(
+        hit_findings.is_empty(),
+        "unexpected hit target findings for font picker rows: {hit_findings:?}"
+    );
+}
+
+#[test]
+fn m67_s10_populated_media_library_tiles_have_accessible_names_and_targets() {
+    use egui::accesskit::Role;
+    use std::sync::Arc;
+
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "media-lib-a11y-test",
+        "title": "Media Library A11y Test",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "s1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "slide1",
+                "title": "Slide 1",
+                "objects": [{
+                    "id": "img1",
+                    "name": "Banner",
+                    "kind": {
+                        "type": "image",
+                        "src": "media/banner.svg",
+                        "alt": "Banner"
+                    },
+                    "frame": { "x": 40, "y": 40, "w": 200, "h": 100 }
+                }]
+            }]
+        }]
+    });
+    let course =
+        Course::from_json(&json.to_string()).unwrap_or_else(|e| panic!("valid course: {e}"));
+
+    let mut h = TestHarness::new_with_size(course, (1280.0, 800.0));
+    let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><rect width="200" height="100" fill="#2563eb"/></svg>"##;
+    h.editor
+        .media
+        .push("media/banner.svg".to_owned(), Arc::from(svg.as_slice()));
+    h.editor.ui.show_media_library = true;
+    h.idle_frame();
+    h.idle_frame();
+
+    let media_tiles: Vec<_> = h
+        .last_widgets
+        .iter()
+        .filter(|n| {
+            n.role == Role::Button
+                && n.label
+                    .as_deref()
+                    .is_some_and(|l| l.starts_with("Select media "))
+        })
+        .collect();
+    assert!(
+        !media_tiles.is_empty(),
+        "expected populated media library tile with 'Select media ...' accessible name"
+    );
+
+    let tip_findings = h.check_tooltips_and_disabled();
+    assert!(
+        tip_findings.is_empty(),
+        "unexpected tooltip/name findings in populated media library: {tip_findings:?}"
+    );
+    let hit_findings =
+        crate::test_harness::check_hit_targets(&h.last_widgets, egui::vec2(24.0, 24.0));
+    assert!(
+        hit_findings.is_empty(),
+        "unexpected hit target findings in populated media library: {hit_findings:?}"
+    );
+}
+
+#[test]
+fn m67_s10_course_map_status_pills_and_trigger_rows_have_accessible_names() {
+    use egui::accesskit::Role;
+
+    // 1. Course map slide thumbnails & scene headers + status bar pills.
+    {
+        let mut h = TestHarness::new_with_size(showcase(), (1280.0, 800.0));
+        h.editor.ui.story_view = true;
+        h.idle_frame();
+        h.idle_frame();
+
+        assert!(
+            h.last_widgets.iter().any(|n| {
+                n.role == Role::Button
+                    && n.label.as_deref().is_some_and(|l| l.starts_with("Slide "))
+            }),
+            "expected course map slide thumbnails with 'Slide ...' accessible names"
+        );
+        assert!(
+            h.last_widgets.iter().any(|n| {
+                n.role == Role::Button
+                    && n.label.as_deref().is_some_and(|l| l.starts_with("Scene "))
+            }),
+            "expected course map scene headers with 'Scene ...' accessible names"
+        );
+        assert!(
+            h.last_widgets.iter().any(|n| {
+                n.role == Role::Button
+                    && n.label
+                        .as_deref()
+                        .is_some_and(|l| l.contains("error") && l.contains("warning"))
+            }),
+            "expected status bar validation pill accessible name"
+        );
+        assert!(
+            h.last_widgets.iter().any(|n| {
+                n.role == Role::Button
+                    && n.label
+                        .as_deref()
+                        .is_some_and(|l| l.starts_with("Slide size "))
+            }),
+            "expected status bar slide-size pill accessible name"
+        );
+
+        let tip_findings = h.check_tooltips_and_disabled();
+        assert!(
+            tip_findings.is_empty(),
+            "unexpected tooltip/name findings in course map: {tip_findings:?}"
+        );
+        let hit_findings =
+            crate::test_harness::check_hit_targets(&h.last_widgets, egui::vec2(24.0, 24.0));
+        assert!(
+            hit_findings.is_empty(),
+            "unexpected hit target findings in course map: {hit_findings:?}"
+        );
+    }
+
+    // 2. Trigger rows in Triggers bottom tab.
+    {
+        let mut h = TestHarness::new_with_size(showcase(), (1280.0, 800.0));
+        // Find a slide in showcase that has triggers.
+        let trig_slide = h
+            .editor
+            .session
+            .course
+            .scenes
+            .iter()
+            .flat_map(|s| s.slides.iter())
+            .find(|sl| !sl.triggers.is_empty())
+            .map(|sl| sl.id.clone())
+            .expect("showcase has at least one slide with triggers");
+        h.editor.selection.slide = trig_slide;
+        h.editor.ui.bottom_tab = BottomTab::Triggers;
+        h.idle_frame();
+        h.idle_frame();
+
+        let bottom_top = h.bottom_panel_top();
+        let trigger_rows: Vec<_> = h
+            .last_widgets
+            .iter()
+            .filter(|n| {
+                n.role == Role::Button
+                    && n.bounds.center().y >= bottom_top
+                    && n.bounds.height() >= 28.0
+                    && n.label.as_deref().is_some_and(|l| l.chars().count() >= 3)
+            })
+            .collect();
+        assert!(
+            !trigger_rows.is_empty(),
+            "expected trigger row buttons with accessible names >= 3 chars in Triggers panel"
+        );
+    }
+}
