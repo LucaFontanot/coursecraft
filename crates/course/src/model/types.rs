@@ -80,8 +80,12 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("pickedUp", "Picked up {item}"),
     ("itemOver", "{item} over {target}"),
     ("itemDropped", "{item} dropped on {target}"),
+    ("itemReturned", "{item} went back"),
     ("slideAnnouncement", "Slide {n} of {m}: {title}"),
     ("answerRequired", "Please answer the question"),
+    ("answerCorrect", "Correct"),
+    ("answerIncorrect", "Incorrect"),
+    ("answerTryAgain", "Incorrect. Try again."),
     (
         "reportingLost",
         "Your progress isn't being saved. To keep your results, close this and reopen the course from your LMS.",

@@ -96,11 +96,22 @@ pub struct AccessNode {
     pub screen: bool,
 }
 
+/// Summary of the current graded question's latest submission, used by
+/// [`announcement`] to detect a new Submit attempt and announce the result.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuestionAnswerSummary {
+    pub slide_id: String,
+    pub attempts: u32,
+    pub correct: bool,
+    pub still_open: bool,
+}
+
 /// Everything a screen reader needs to describe the current frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AccessTree {
     pub title: String,
     pub nodes: Vec<AccessNode>,
+    pub question_answer: Option<QuestionAnswerSummary>,
 }
 
 impl AccessNode {
@@ -411,6 +422,7 @@ pub fn build_access_tree(
         return AccessTree {
             title: String::new(),
             nodes,
+            question_answer: None,
         };
     };
     let list = if frame.ended {
@@ -482,7 +494,11 @@ pub fn build_access_tree(
                 screen: true,
             });
         }
-        return AccessTree { title, nodes };
+        return AccessTree {
+            title,
+            nodes,
+            question_answer: None,
+        };
     }
 
     // A lightbox is a modal dialog named by its slide's title. Everything that
@@ -533,7 +549,11 @@ pub fn build_access_tree(
     // reached, so only its own controls (the chrome, in focus order) follow.
     if frame.drawer_open() && !player.lightbox_open() {
         push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
-        return AccessTree { title, nodes };
+        return AccessTree {
+            title,
+            nodes,
+            question_answer: None,
+        };
     }
 
     // Master text and image alternatives are read before the slide's own.
@@ -581,7 +601,23 @@ pub fn build_access_tree(
     // 7. Chrome, in focus order.
     push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
 
-    AccessTree { title, nodes }
+    let question_answer = slide
+        .question
+        .as_ref()
+        .filter(|q| !q.is_survey())
+        .and_then(|_| player.state().answers.get(&slide.id))
+        .map(|answer| QuestionAnswerSummary {
+            slide_id: slide.id.clone(),
+            attempts: answer.attempts,
+            correct: answer.correct,
+            still_open: !player.question_locked(),
+        });
+
+    AccessTree {
+        title,
+        nodes,
+        question_answer,
+    }
 }
 
 /// Chrome nodes in focus order. The notice's dismiss button and the review
@@ -908,12 +944,125 @@ pub fn announcement(
         return Some(slide_announcement(current, player));
     }
     let previous = previous?;
+    if let Some(text) = question_result_announcement(previous, current, player) {
+        return Some(text);
+    }
     if let Some(text) = newly_visible_layer(previous, current, player)
         && !text.is_empty()
     {
         return Some(text);
     }
     drag_announcement(previous, current, player).or_else(|| timer_announcement(previous, current))
+}
+
+/// Announce the result of a newly graded question submission, merged with any
+/// newly visible feedback layer text so both are spoken in one turn.
+fn question_result_announcement(
+    previous: &AccessTree,
+    current: &AccessTree,
+    player: &Player<'_>,
+) -> Option<String> {
+    let ans = current.question_answer.as_ref()?;
+    let prev_attempts = previous
+        .question_answer
+        .as_ref()
+        .filter(|prev| prev.slide_id == ans.slide_id)
+        .map_or(0, |prev| prev.attempts);
+    if ans.attempts <= prev_attempts {
+        return None;
+    }
+    let course = player.course();
+    let result = if ans.correct {
+        course.chrome_string("answerCorrect")
+    } else if ans.still_open {
+        course.chrome_string("answerTryAgain")
+    } else {
+        course.chrome_string("answerIncorrect")
+    };
+    let layer_text =
+        newly_visible_layer(previous, current, player).filter(|text| !text.trim().is_empty());
+    let Some(text) = layer_text else {
+        return Some(result.to_owned());
+    };
+    if starts_with_result_prefix(&text, result) {
+        return Some(text);
+    }
+    let result_trimmed = result.trim_end();
+    if result_trimmed.ends_with('.') {
+        Some(format!("{result_trimmed} {}", text.trim_start()))
+    } else {
+        Some(format!("{result_trimmed}. {}", text.trim_start()))
+    }
+}
+
+fn starts_with_result_prefix(text: &str, result: &str) -> bool {
+    let prefix = result.trim().trim_end_matches('.');
+    if prefix.is_empty() {
+        return false;
+    }
+    text.trim_start()
+        .to_lowercase()
+        .starts_with(&prefix.to_lowercase())
+}
+
+/// Live-region text when a dragged item or draggable object snaps back to its
+/// starting position because of `return_if_wrong` or `return_on_miss`.
+///
+/// Returns `None` on deliberate drop-home (`DragDropped { target: None }`,
+/// including Escape) and when a free-drag object lands on a target.
+#[must_use]
+pub fn returned_item_announcement(
+    player: &Player<'_>,
+    input: &coursecraft_logic::Input,
+    effects: &[coursecraft_logic::Effect],
+) -> Option<String> {
+    let slide = player.current_slide()?;
+    let item_id = match input {
+        coursecraft_logic::Input::DragDropped {
+            item,
+            target: Some(_),
+            ..
+        } => {
+            let returned = effects.iter().any(|effect| {
+                matches!(
+                    effect,
+                    coursecraft_logic::Effect::ItemDropped {
+                        item: e_item,
+                        target: None,
+                        ..
+                    } if e_item == item
+                )
+            });
+            returned.then_some(item.as_str())
+        }
+        coursecraft_logic::Input::ObjectDropped { object, .. } => {
+            let (obj, _) = slide.object(object)?;
+            if !obj.drag.as_ref().is_some_and(|d| d.return_on_miss) {
+                return None;
+            }
+            let moved = effects.iter().any(|effect| {
+                matches!(
+                    effect,
+                    coursecraft_logic::Effect::ObjectMoved { object: e_obj, .. } if e_obj == object
+                )
+            });
+            let landed = effects.iter().any(|effect| {
+                matches!(
+                    effect,
+                    coursecraft_logic::Effect::ObjectDropped { object: d_obj, .. } if d_obj == object
+                )
+            });
+            (moved && !landed).then_some(object.as_str())
+        }
+        _ => None,
+    }?;
+    let label = object_label(player, slide, item_id)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| item_id.to_owned());
+    Some(fill(
+        player.course().chrome_string("itemReturned"),
+        &[("item", &label)],
+    ))
 }
 
 /// Announce a timer's value only at each whole minute and in the last 10

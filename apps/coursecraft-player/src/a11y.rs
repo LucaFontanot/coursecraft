@@ -239,6 +239,8 @@ impl AccessLayer {
     }
 
     /// Synchronise the DOM with the frame that was just painted.
+    ///
+    /// Returns `true` when a tree-derived live-region announcement was emitted.
     pub fn after_frame(
         &mut self,
         player: &Player<'_>,
@@ -247,7 +249,7 @@ impl AccessLayer {
         transform: Option<SlideTransform>,
         show_nav: bool,
         show_menu: bool,
-    ) {
+    ) -> bool {
         self.keep_eframe_text_agent_out();
         let gate = frame
             .start_button_rect()
@@ -274,9 +276,11 @@ impl AccessLayer {
         if in_layer && !self.focus_in_layer() {
             self.restore_focus = true;
         }
+        let mut announced = false;
         if changed {
             if let Some(text) = announcement(self.previous.as_ref(), &tree, player) {
                 self.set_live(&text);
+                announced = true;
             }
             self.previous = Some(tree);
         }
@@ -289,6 +293,7 @@ impl AccessLayer {
             self.root.set_scroll_top(0);
             self.root.set_scroll_left(0);
         }
+        announced
     }
 
     fn focus_in_layer(&self) -> bool {

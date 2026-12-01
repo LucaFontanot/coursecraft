@@ -118,6 +118,10 @@ pub struct Playing {
     /// Hidden screen-reader DOM layer (wasm only).
     #[cfg(target_arch = "wasm32")]
     pub a11y: Option<crate::a11y::AccessLayer>,
+    /// Live-region announcements queued during `handle_input` to flush after
+    /// `after_frame` if no higher-priority tree announcement fired (wasm only).
+    #[cfg(target_arch = "wasm32")]
+    pending_a11y_announcements: Vec<String>,
     /// Iframes over web objects (wasm only).
     #[cfg(target_arch = "wasm32")]
     pub web_objects: crate::web_object::WebObjects,
@@ -263,6 +267,7 @@ impl Playing {
             course,
             start_ms,
             a11y,
+            pending_a11y_announcements: Vec::new(),
             web_objects: crate::web_object::WebObjects::new(),
             last_slide_id: None,
             last_prefetched_slide_id: None,
@@ -391,6 +396,7 @@ impl Playing {
             self.media.set_rate(1.0);
             self.last_slide_id = None;
             self.last_prefetched_slide_id = None;
+            self.pending_a11y_announcements.clear();
             self.handle_input(&Input::Start, ctx);
         }
     }
@@ -453,7 +459,9 @@ impl Playing {
         #[cfg(target_arch = "wasm32")]
         let frame = &mut self.frame;
         #[cfg(target_arch = "wasm32")]
-        let a11y = &self.a11y;
+        let has_a11y = self.a11y.is_some();
+        #[cfg(target_arch = "wasm32")]
+        let pending_a11y = &mut self.pending_a11y_announcements;
 
         sequence_input(
             &mut self.player,
@@ -531,8 +539,10 @@ impl Playing {
                         Effect::AnswerRequired =>
                         {
                             #[cfg(target_arch = "wasm32")]
-                            if let Some(a11y) = a11y {
-                                a11y.announce(player.course().chrome_string("answerRequired"));
+                            if has_a11y {
+                                pending_a11y.push(
+                                    player.course().chrome_string("answerRequired").to_owned(),
+                                );
                             }
                         }
                         Effect::Print { exclude, .. } => {
@@ -555,6 +565,13 @@ impl Playing {
                     }
                 }
                 followups.extend(media.apply(player, effects, Some(media_source)));
+                #[cfg(target_arch = "wasm32")]
+                if has_a11y
+                    && let Some(msg) =
+                        coursecraft_render::returned_item_announcement(player, input, effects)
+                {
+                    pending_a11y.push(msg);
+                }
                 #[cfg(target_arch = "wasm32")]
                 if effects.iter().any(|effect| matches!(effect, Effect::Exit))
                     && let Some(url) = xapi.as_ref().and_then(crate::lrs::return_url)
@@ -1117,7 +1134,7 @@ impl Playing {
         } else {
             self.view.last_transform()
         };
-        if post_paint_dispatched {
+        let tree_announced = if post_paint_dispatched {
             if self.player.lightbox_open()
                 && !self.frame.focus().lightbox_open()
                 && !self.frame.focus().keyboard_mode()
@@ -1137,7 +1154,7 @@ impl Playing {
                 transform,
                 show_nav,
                 show_menu,
-            );
+            )
         } else {
             let items = self.view.last_items();
             layer.after_frame(
@@ -1147,10 +1164,16 @@ impl Playing {
                 transform,
                 show_nav,
                 show_menu,
-            );
-        }
-        if let Some(msg) = self.frame.take_announcement() {
-            layer.announce(&msg);
+            )
+        };
+        let frame_msg = self.frame.take_announcement();
+        let pending = std::mem::take(&mut self.pending_a11y_announcements);
+        if !tree_announced {
+            if let Some(msg) = frame_msg {
+                layer.announce(&msg);
+            } else if let Some(msg) = pending.into_iter().next_back() {
+                layer.announce(&msg);
+            }
         }
     }
 

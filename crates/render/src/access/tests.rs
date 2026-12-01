@@ -773,6 +773,7 @@ fn drag_tree(node: AccessNode) -> AccessTree {
     AccessTree {
         title: "Drag".to_owned(),
         nodes: vec![node],
+        question_answer: None,
     }
 }
 
@@ -1980,6 +1981,7 @@ fn n114_drag_held_ignores_toggle_buttons_that_use_pressed() {
     let tree = |nodes| AccessTree {
         title: String::new(),
         nodes,
+        question_answer: None,
     };
     assert!(!drag_is_held(&tree(vec![node(
         "chrome:captions",
@@ -2834,5 +2836,419 @@ fn m67_s5_hotspot_access_tree_labelled_vs_unlabelled_and_review_marks() {
         find(&unanswered_tree, |n| n.key == "hotspot-choice:s2:r1")
             .and_then(|n| n.value.as_deref()),
         None
+    );
+}
+
+#[test]
+fn m67_s6_drag_drop_announces_dropped_on_target_for_question_and_free_drag() {
+    use crate::compose::compose;
+    use crate::player_frame::PlayerFrame;
+
+    let send_key = |ctx: &egui::Context,
+                    frame: &mut PlayerFrame,
+                    p: &Player<'_>,
+                    key: egui::Key|
+     -> Vec<Input> {
+        let raw = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::pos2(0.0, 0.0),
+                egui::vec2(800.0, 450.0),
+            )),
+            events: vec![egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            ..Default::default()
+        };
+        let mut inputs = Vec::new();
+        let mut drawer = false;
+        let full = ctx.run_ui(raw, |ui| {
+            inputs = frame
+                .focus_mut()
+                .update(ui, p, false, false, &mut drawer, None);
+        });
+        full.drop_without_applying_deltas();
+        inputs
+    };
+
+    // 1. Drag-and-drop question item
+    let q_course = course(json!([{
+        "id": "s1",
+        "title": "Drag Q",
+        "objects": [
+            { "id": "d1", "kind": { "type": "text", "text": "Apple" }, "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 } },
+            { "id": "t1", "kind": { "type": "text", "text": "Basket" }, "frame": { "x": 100.0, "y": 0.0, "w": 60.0, "h": 60.0 } },
+            { "id": "t2", "kind": { "type": "text", "text": "Bowl" }, "frame": { "x": 200.0, "y": 0.0, "w": 60.0, "h": 60.0 } }
+        ],
+        "question": {
+            "kind": "drag_drop",
+            "prompt": "Drag",
+            "choices": [],
+            "drag_items": [{ "item": "d1", "target": "t1" }],
+            "drop_targets": ["t1", "t2"]
+        }
+    }]));
+    let mut p = player(&q_course);
+    let ctx = egui::Context::default();
+    let mut frame = PlayerFrame::new();
+    let _ = send_key(&ctx, &mut frame, &p, egui::Key::Tab);
+    let idle = build_access_tree(&p, &frame, &compose(&p), false, false);
+
+    // Pick up via Space (starts over first target, Basket)
+    let _ = send_key(&ctx, &mut frame, &p, egui::Key::Space);
+    let picked = build_access_tree(&p, &frame, &compose(&p), false, false);
+    assert_eq!(
+        announcement(Some(&idle), &picked, &p).as_deref(),
+        Some("Picked up Apple")
+    );
+
+    // Cycle to next target via ArrowRight -> Bowl
+    let _ = send_key(&ctx, &mut frame, &p, egui::Key::ArrowRight);
+    let over = build_access_tree(&p, &frame, &compose(&p), false, false);
+    assert_eq!(
+        announcement(Some(&picked), &over, &p).as_deref(),
+        Some("Apple over Bowl")
+    );
+
+    // Drop via Space -> runtime handles DragDropped, focus clears drag, same-frame tree announces drop
+    let drop_inputs = send_key(&ctx, &mut frame, &p, egui::Key::Space);
+    for input in &drop_inputs {
+        p.handle(input);
+    }
+    frame.sync_focus(&p, false, false);
+    let dropped = build_access_tree(&p, &frame, &compose(&p), false, false);
+    assert_eq!(
+        announcement(Some(&over), &dropped, &p).as_deref(),
+        Some("Apple dropped on Bowl")
+    );
+
+    // 2. Free-drag object
+    let free_course = course(json!([{
+        "id": "s1",
+        "title": "Free Drag",
+        "objects": [
+            {
+                "id": "box1",
+                "kind": { "type": "text", "text": "Box" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 },
+                "drag": { "targets": ["zone1", "zone2"] }
+            },
+            {
+                "id": "zone1",
+                "kind": { "type": "text", "text": "Zone" },
+                "frame": { "x": 120.0, "y": 0.0, "w": 60.0, "h": 60.0 }
+            },
+            {
+                "id": "zone2",
+                "kind": { "type": "text", "text": "Bin" },
+                "frame": { "x": 220.0, "y": 0.0, "w": 60.0, "h": 60.0 }
+            }
+        ]
+    }]));
+    let mut fp = player(&free_course);
+    let fctx = egui::Context::default();
+    let mut fframe = PlayerFrame::new();
+    let _ = send_key(&fctx, &mut fframe, &fp, egui::Key::Tab);
+    let f_idle = build_access_tree(&fp, &fframe, &compose(&fp), false, false);
+
+    let _ = send_key(&fctx, &mut fframe, &fp, egui::Key::Space);
+    let f_picked = build_access_tree(&fp, &fframe, &compose(&fp), false, false);
+    assert_eq!(
+        announcement(Some(&f_idle), &f_picked, &fp).as_deref(),
+        Some("Picked up Box")
+    );
+
+    let _ = send_key(&fctx, &mut fframe, &fp, egui::Key::ArrowRight);
+    let f_over = build_access_tree(&fp, &fframe, &compose(&fp), false, false);
+    assert_eq!(
+        announcement(Some(&f_picked), &f_over, &fp).as_deref(),
+        Some("Box over Bin")
+    );
+
+    let f_drop_inputs = send_key(&fctx, &mut fframe, &fp, egui::Key::Space);
+    for input in &f_drop_inputs {
+        fp.handle(input);
+    }
+    fframe.sync_focus(&fp, false, false);
+    let f_dropped = build_access_tree(&fp, &fframe, &compose(&fp), false, false);
+    assert_eq!(
+        announcement(Some(&f_over), &f_dropped, &fp).as_deref(),
+        Some("Box dropped on Bin")
+    );
+}
+
+#[test]
+fn m67_s6_returned_item_announcement_on_wrong_target_and_return_on_miss_but_not_escape() {
+    use super::returned_item_announcement;
+
+    // 1. DragDrop question with return_if_wrong: true
+    let q_course = course(json!([{
+        "id": "s1",
+        "title": "Drag Q",
+        "objects": [
+            { "id": "d1", "kind": { "type": "text", "text": "D1" }, "frame": { "x": 10.0, "y": 10.0, "w": 40.0, "h": 40.0 } },
+            { "id": "right", "kind": { "type": "text", "text": "Right" }, "frame": { "x": 100.0, "y": 10.0, "w": 60.0, "h": 60.0 } },
+            { "id": "wrong", "kind": { "type": "text", "text": "Wrong" }, "frame": { "x": 200.0, "y": 10.0, "w": 60.0, "h": 60.0 } }
+        ],
+        "question": {
+            "kind": "drag_drop",
+            "prompt": "Drag",
+            "choices": [],
+            "drag_items": [{ "item": "d1", "target": "right" }],
+            "drop_targets": ["right", "wrong"],
+            "return_if_wrong": true
+        }
+    }]));
+    let mut p = player(&q_course);
+    // (a) Dropped on wrong target -> snaps back -> "D1 went back"
+    let wrong_input = Input::DragDropped {
+        item: "d1".into(),
+        target: Some("wrong".into()),
+        x: 200.0,
+        y: 10.0,
+    };
+    let wrong_effects = p.handle(&wrong_input);
+    assert_eq!(
+        returned_item_announcement(&p, &wrong_input, &wrong_effects).as_deref(),
+        Some("D1 went back")
+    );
+
+    // (b) Drop home (target: None, e.g. deliberate return or Escape) -> None
+    let home_input = Input::DragDropped {
+        item: "d1".into(),
+        target: None,
+        x: 10.0,
+        y: 10.0,
+    };
+    let home_effects = p.handle(&home_input);
+    assert_eq!(
+        returned_item_announcement(&p, &home_input, &home_effects),
+        None
+    );
+
+    // 2. Free-drag object with return_on_miss: true
+    let free_course = course(json!([{
+        "id": "s1",
+        "title": "Free Drag",
+        "objects": [
+            {
+                "id": "box1",
+                "kind": { "type": "text", "text": "Box" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 },
+                "drag": { "targets": ["zone1"], "return_on_miss": true }
+            },
+            {
+                "id": "zone1",
+                "kind": { "type": "text", "text": "Zone" },
+                "frame": { "x": 100.0, "y": 100.0, "w": 60.0, "h": 60.0 }
+            }
+        ]
+    }]));
+    let mut fp = player(&free_course);
+    // (c) Misses all targets -> snaps back -> "Box went back"
+    let miss_input = Input::ObjectDropped {
+        object: "box1".into(),
+        x: 400.0,
+        y: 400.0,
+    };
+    let miss_effects = fp.handle(&miss_input);
+    assert_eq!(
+        returned_item_announcement(&fp, &miss_input, &miss_effects).as_deref(),
+        Some("Box went back")
+    );
+
+    // (d) Lands on zone1 -> None
+    let hit_input = Input::ObjectDropped {
+        object: "box1".into(),
+        x: 110.0,
+        y: 110.0,
+    };
+    let hit_effects = fp.handle(&hit_input);
+    assert_eq!(
+        returned_item_announcement(&fp, &hit_input, &hit_effects),
+        None
+    );
+}
+
+#[test]
+fn m67_s6_submit_result_announces_correct_incorrect_try_again_and_merges_layer() {
+    let submit_trigger = json!([{
+        "action": { "action": "submit_question" },
+        "when": { "event": "submit" }
+    }]);
+
+    // 1. Correct, no feedback layer -> "Correct"
+    let c_no_layer = course(json!([{
+        "id": "s1",
+        "title": "MC",
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick A",
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B", "correct": false }
+            ],
+            "attempts": 1
+        },
+        "triggers": submit_trigger
+    }]));
+    let mut p = player(&c_no_layer);
+    let before = tree_for(&p, false, false);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&Input::Submit);
+    let after = tree_for(&p, false, false);
+    assert_eq!(
+        announcement(Some(&before), &after, &p).as_deref(),
+        Some("Correct")
+    );
+
+    // 2. Correct, feedback layer already starting with "Correct!" -> no duplicate prefix
+    let c_with_prefix_layer = course(json!([{
+        "id": "s1",
+        "title": "MC",
+        "layers": [{
+            "id": "correct",
+            "name": "Correct",
+            "objects": [{ "id": "msg", "kind": { "type": "text", "text": "Correct! Nice work." }, "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 40.0 } }]
+        }],
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick A",
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B", "correct": false }
+            ],
+            "attempts": 1,
+            "correct_layer": "correct"
+        },
+        "triggers": submit_trigger
+    }]));
+    let mut p = player(&c_with_prefix_layer);
+    let before = tree_for(&p, false, false);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&Input::Submit);
+    let after = tree_for(&p, false, false);
+    assert_eq!(
+        announcement(Some(&before), &after, &p).as_deref(),
+        Some("Correct! Nice work.")
+    );
+
+    // 3. Try Again: empty layer (only Retry button) -> "Incorrect. Try again."
+    let c_try_empty = course(json!([{
+        "id": "s1",
+        "title": "MC",
+        "layers": [{
+            "id": "try_again",
+            "name": "Try Again",
+            "objects": [{ "id": "retry", "kind": { "type": "button", "label": "Retry" }, "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 30.0 } }]
+        }],
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick A",
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B", "correct": false }
+            ],
+            "attempts": 2,
+            "try_again_layer": "try_again"
+        },
+        "triggers": submit_trigger
+    }]));
+    let mut p = player(&c_try_empty);
+    let before = tree_for(&p, false, false);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&Input::Submit);
+    let after = tree_for(&p, false, false);
+    assert_eq!(
+        announcement(Some(&before), &after, &p).as_deref(),
+        Some("Incorrect. Try again.")
+    );
+
+    // 4. Try Again with hint text -> "Incorrect. Try again. Check the manual."
+    let c_try_hint = course(json!([{
+        "id": "s1",
+        "title": "MC",
+        "layers": [{
+            "id": "try_again",
+            "name": "Try Again",
+            "objects": [{ "id": "hint", "kind": { "type": "text", "text": "Check the manual." }, "frame": { "x": 0.0, "y": 0.0, "w": 200.0, "h": 30.0 } }]
+        }],
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick A",
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B", "correct": false }
+            ],
+            "attempts": 2,
+            "try_again_layer": "try_again"
+        },
+        "triggers": submit_trigger
+    }]));
+    let mut p = player(&c_try_hint);
+    let before = tree_for(&p, false, false);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&Input::Submit);
+    let after = tree_for(&p, false, false);
+    assert_eq!(
+        announcement(Some(&before), &after, &p).as_deref(),
+        Some("Incorrect. Try again. Check the manual.")
+    );
+
+    // 5. Final Incorrect (attempts: 1) -> "Incorrect"
+    let c_incorrect = course(json!([{
+        "id": "s1",
+        "title": "MC",
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick A",
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B", "correct": false }
+            ],
+            "attempts": 1
+        },
+        "triggers": submit_trigger
+    }]));
+    let mut p = player(&c_incorrect);
+    let before = tree_for(&p, false, false);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    p.handle(&Input::Submit);
+    let after = tree_for(&p, false, false);
+    assert_eq!(
+        announcement(Some(&before), &after, &p).as_deref(),
+        Some("Incorrect")
+    );
+
+    // 6. Survey question (essay) -> no extra result prefix
+    let c_survey = course(json!([{
+        "id": "s1",
+        "title": "Survey",
+        "layers": [{
+            "id": "thanks",
+            "name": "Thanks",
+            "objects": [{ "id": "msg", "kind": { "type": "text", "text": "Thanks for sharing." }, "frame": { "x": 0.0, "y": 0.0, "w": 200.0, "h": 30.0 } }]
+        }],
+        "question": {
+            "kind": "essay",
+            "prompt": "Tell us more",
+            "choices": [],
+            "correct_layer": "thanks"
+        },
+        "triggers": submit_trigger
+    }]));
+    let mut p = player(&c_survey);
+    let before = tree_for(&p, false, false);
+    p.handle(&Input::TextEntered {
+        text: "Great".into(),
+    });
+    p.handle(&Input::Submit);
+    let after = tree_for(&p, false, false);
+    assert_eq!(
+        announcement(Some(&before), &after, &p).as_deref(),
+        Some("Thanks for sharing.")
     );
 }

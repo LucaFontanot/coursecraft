@@ -832,8 +832,9 @@ Each element is positioned from its composed slide rect through the slide transf
 **Live region.** A polite, atomic live region inside the layer announces:
 
 - a slide change: `Slide {n} of {m}: {title}`;
+- a graded question submission (non-survey questions; survey kinds `Likert`, `ShortAnswer` and `Essay` add no result prefix): `Correct` (`answerCorrect`), `Incorrect. Try again.` (`answerTryAgain`, when attempts remain), or `Incorrect` (`answerIncorrect`, when locked), merged with any newly visible feedback layer text (`"{result}. {text}"`, avoiding a double period when `result` ends with `.`, and omitting the prefix when the layer text already starts with the result phrase, case-insensitively);
 - a newly visible layer: its text nodes joined;
-- drag-and-drop, for question items and draggable objects: `Picked up {item}`, then `{item} over {target}` as the target changes, then `{item} dropped on {target}`;
+- drag-and-drop, for question items and draggable objects: `Picked up {item}`, then `{item} over {target}` as the target changes, then `{item} dropped on {target}` on the drop frame when landing on a target, or `{item} went back` (`itemReturned`) when `return_if_wrong` or free-drag `return_on_miss` snaps the item back (never on Escape or a deliberate drop-home);
 - submitting an unanswered question: `Please answer the question`;
 - the notice banner, once, when it appears: its text.
 
