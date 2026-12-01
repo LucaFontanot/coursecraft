@@ -266,13 +266,23 @@ impl<'c> Player<'c> {
                 .review_answers
                 .get(&slide.id)
                 .and_then(|a| choice_feedback(question, &a.selected));
-            let outcome = by_choice.or_else(|| {
-                if answer.correct {
-                    question.correct_layer.clone()
-                } else {
-                    question.incorrect_layer.clone()
-                }
-            });
+            let outcome = by_choice
+                .or_else(|| {
+                    if answer.correct {
+                        question.correct_layer.clone()
+                    } else {
+                        question.incorrect_layer.clone()
+                    }
+                })
+                // Only per-choice feedback layers, and the pick is not saved: show a
+                // layer for the same outcome, or the learner has no way on.
+                .or_else(|| {
+                    question
+                        .choices
+                        .iter()
+                        .filter(|c| c.correct == answer.correct)
+                        .find_map(|c| c.feedback_layer.clone())
+                });
             if let Some(layer) = outcome
                 && !self.st.visible_layers.contains(&layer)
             {

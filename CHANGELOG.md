@@ -7,6 +7,8 @@ What changed in each release, newest first. Versions follow [semantic versioning
 **Player**
 - Updating a published course no longer breaks learners who had already started it. The LMS keeps a learner's saved progress, and before this fix it was read by position in the new version, so an answer from one question could land on another (whose choices could then not be selected, and whose Continue button never appeared), and states and typed text could land on the wrong objects and fields. Progress is now saved with the build it came from and an identity for each slide; on a newer build it is imported slide by slide. Slides, answers, object states and variables that still exist carry over, a question whose grading changed can be answered again, and anything removed is dropped cleanly. Progress saved before this version is still read as before. Thanks to Luca for the report.
 
+- Reloading the page, or coming back to the course, on a question you had already answered no longer leaves you stuck. Questions with a feedback layer for each choice (as Storyline imports them) came back locked with no feedback shown, so the choices could not be selected and there was no button to go on. The player now shows the feedback layer for the same result (correct or incorrect) again.
+
 **Authoring**
 - Every slide now has a stable identity that survives edits, and a new or duplicated slide gets its own even when it reuses a deleted slide's name. Storyline imports keep it across re-imports.
 - Undoing a change to several objects on a slide hidden from the menu no longer shows the slide in the menu again.

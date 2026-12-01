@@ -336,3 +336,47 @@ fn a_large_course_stays_well_inside_scorm_12s_limit() {
         st.visited
     );
 }
+
+/// The reported reload bug: questions with only per-choice feedback layers (as
+/// Storyline imports them) came back from a page reload answered and locked but
+/// with no layer, so neither the choices nor any Continue button worked.
+#[test]
+fn a_reload_on_an_answered_question_shows_a_feedback_layer_again() {
+    let json = r#"{ "schema_version": 1, "id": "fb", "title": "Fb",
+        "scenes": [{ "id": "sc", "title": "S", "slides": [
+            { "id": "q", "title": "Q", "duration_ms": 1000,
+              "objects": [{ "id": "submit", "kind": { "type": "button", "label": "OK" },
+                            "frame": { "x": 0, "y": 0, "w": 10, "h": 10 } }],
+              "triggers": [{ "action": { "action": "submit_question" },
+                             "when": { "event": "click", "object": "submit" } }],
+              "question": { "kind": "multiple_choice", "prompt": "P", "attempts": 1,
+                "choices": [
+                  { "id": "a", "text": "A", "correct": true, "feedback_layer": "right" },
+                  { "id": "b", "text": "B", "feedback_layer": "wrong-b" },
+                  { "id": "c", "text": "C", "feedback_layer": "wrong-c" } ] },
+              "layers": [
+                { "id": "wrong-c", "name": "Incorrect" },
+                { "id": "wrong-b", "name": "Incorrect" },
+                { "id": "right", "name": "Correct" } ] },
+            { "id": "end", "title": "End", "duration_ms": 1000 } ] }] }"#;
+    let c = Course::from_json(json).expect("course");
+    for (pick, expected) in [("a", "right"), ("c", "wrong-b")] {
+        let mut p = Player::new(&c).expect("player");
+        p.handle(&Input::Start);
+        p.handle(&Input::SelectChoice {
+            choice: pick.into(),
+        });
+        p.handle(&Input::Click {
+            object: "submit".into(),
+        });
+        let saved = encode_suspend(&c, p.state());
+        let state = decode_suspend(&c, &saved).expect("decode");
+        let mut resumed = Player::resume(&c, state).expect("resume");
+        let fx = resumed.handle(&Input::Start);
+        assert!(
+            fx.iter()
+                .any(|e| matches!(e, Effect::LayerShown { layer } if layer == expected)),
+            "pick {pick}: {fx:?}"
+        );
+    }
+}
