@@ -32,6 +32,67 @@ Base: `main` at `4f43a961` (0.8.3 plus PR #22, Luca's suspend `cc2:` format and 
 > - Mind the suspend format: hotspot markers are already saved/graded as today; this milestone must not
 >   change `cc2:` encoding (PR #22) — if it seems to need to, stop and report.
 
+> **Plan check by Gemini 4 Neon (2026-12-01), accepted by Claude. These override the steps below.**
+> The full check is in `docs/testing/m67-plan-check.md`; follow it wherever it is more specific (file and
+> line references, traps, test lists). Decisions on its open questions:
+> - **Step order:** S0 → S1a → S2a → S1b → S2b → S3 → S4 → S5 (as the check's "Suggested Reordering").
+> - **S0 (new, was S4 item 11):** in `apps/coursecraft-player/src/app.rs`, handle `frame_output.inputs` before
+>   `AccessLayer::after_frame()`, and when any input was dispatched recompose the items (and rebuild focus)
+>   so the access tree sees the new state on the same frame. This is the real cause of the missing drop
+>   announcement (there is no snap animation) and of "one frame late". Check desktop and wasm perf.
+> - **Tests:** the DOM layer only builds for wasm and has no test harness. Put the DOM decisions (parent
+>   nesting, `name`, roles, ARIA values) in pure functions in `coursecraft-render::access` and test them
+>   natively; the a11y.rs side stays a thin mirror. Build the web player after every player step.
+> - **S1a/S1b hotspot:**
+>   - Region `label` is the shape. Add it to XLIFF export/apply (`crates/format/src/xliff.rs`) and to
+>     find/replace/spellcheck (`crates/course/src/strings.rs`). Update every `HotspotRegion` literal.
+>   - New logic input `Input::HotspotMarkerRemoved { index }` (unlocked only; same effect the add path
+>     emits), with spec. Choices send `HotspotClicked` / `HotspotMarkerRemoved` only.
+>   - Marker point for a choice: a point inside that region, inside the hotspot image's sampled frame,
+>     and outside every other region if one exists (try the centre, then an inset grid); fall back to the
+>     centre. Audit warning when a labelled region's centre is outside the image or a labelled incorrect
+>     region overlaps a correct one.
+>   - `markers == 1`: radios in a radiogroup (choosing another moves the one marker, as a click does).
+>     `markers > 1`: checkboxes in a group; at the limit the FocusManager refuses and announces the new
+>     chrome string `markerLimit` ("You can mark {n} areas. Uncheck one first.") through a new pure
+>     announcement channel (`FocusManager::take_announcement`, read into the access announcement).
+>   - Locked and not reviewing: drop the choices like every other question kind. Review mode: read-only
+>     choices with review marks, like `FocusTarget::Choice`. Add `HotspotChoice` everywhere the check lists.
+>   - Sighted keyboard users: when regions are labelled, keyboard mode uses the choices for everyone
+>     (this also helps keyboard-only learners); the focus ring goes round the whole image, and the focused
+>     choice's label is drawn as a small caption pill under the image (theme chrome colours, ≥ 4.5:1).
+>   - Audit `hotspot-alternative` warnings as planned; update `every_row_of_the_table_can_fire` and the
+>     course-model accessibility table; check sample courses' finding counts.
+> - **S2a grouped choices:** new non-input container roles (`Group`, `ChoiceRadioGroup`, later `TabList`),
+>   never disabled and never tabbable; explicit `parent` on `AccessNode`; honour it in both
+>   `parent_element` and `reorder`; containers positioned so children are not double-offset. Include
+>   Likert. Radios share `name="choice:{slide}"`, so the browser gives the group one Tab stop and native
+>   arrow keys move and select (listen to `change` as well as `click`, idempotent); `dom_key_action` must
+>   stop sending Left/Right on a radio to slide navigation. The canvas FocusManager keeps today's
+>   per-choice Tab on desktop; document the web/desktop difference in the spec.
+> - **S2b announcements:** drop announced on the same frame (after S0); `itemReturned` only when a
+>   `DragDropped` with a target came back as `ItemDropped` with no target (not on Escape), mouse drops too,
+>   and free-drag objects with `return_on_miss`. Result after Submit comes from the pure access tree
+>   (attempt count went up), merged with the new layer's text into one announcement; skip the result word
+>   when the layer text already starts with it ("Correct!").
+> - **S3:** Video is keyboard-focusable today but not in the audit's `is_interactive`: add it, with a
+>   **warning** (not an error) for a focusable video with no description, so `a11y-check` exit codes on
+>   existing courses don't flip. Audio: read its description when set; no "Audio" word for undescribed
+>   background audio. Replace every id fallback the check lists (including groups); move the hard-coded
+>   English role words to `CHROME_STRINGS`; fix `no_learner_facing_english_default_remains_with_overrides`
+>   so it checks fallbacks, not course words. Leave `object.name` handling as today (note it in the report).
+> - **S4:** keep `tabindex=-1` on the heading (don't strip it); focus the heading after the gate only if
+>   focus was on the Play button; `TabList`; no `aria-pressed` on tabs; new `disabled` (aria-disabled only,
+>   still tabbable) and `current` fields; keep the `locked` chrome string (old overrides validate against
+>   it); hint elements in their own `aria-hidden` container outside the items list; seek/volume values
+>   without turning them into range inputs. `timed-advance` (warning): an enabled base-timeline
+>   `TimelineEnds`/`TimelineReaches` trigger that jumps or exits with no on-slide pause trigger, and a timer
+>   whose `TimerEnds` jumps, exits or submits with no pause/reset trigger. `NextRequirement::TimelineEnds`
+>   is not a timed advance.
+> - **S5:** as the check says: real `WidgetType`s, ≥ 24×24 hit targets (or resize), labels ≥ 3 characters,
+>   `craft_i18n::fmt(tl!(…))` for names with data, no canvas/timeline-track/test sites; sweep the focus-order
+>   window, the open font picker and a populated media library.
+
 ## S1 — Hotspot: a text list of choices for screen-reader users (review item 1, option B)
 
 Model:
