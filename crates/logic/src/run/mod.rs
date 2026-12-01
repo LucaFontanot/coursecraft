@@ -685,6 +685,10 @@ impl<'c> Player<'c> {
                 self.hotspot_clicked(*x, *y, out);
                 return;
             }
+            Input::HotspotMarkerRemoved { index } => {
+                self.hotspot_marker_removed(*index, out);
+                return;
+            }
             Input::SetVariable { variable, value } => {
                 self.set_variable(
                     variable,

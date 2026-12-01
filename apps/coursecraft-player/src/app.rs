@@ -1301,6 +1301,9 @@ impl Playing {
                     show_menu,
                 );
             }
+            if let Some(msg) = playing.frame.take_announcement() {
+                layer.announce(&msg);
+            }
         }
 
         // Poll media ends, pending async media fetches, and update video element layout

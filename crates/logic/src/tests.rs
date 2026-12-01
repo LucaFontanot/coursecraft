@@ -16862,3 +16862,69 @@ fn m55b_b39_5_table_cell_links_row_major_and_skips_covered_cells() {
     assert_eq!(p.object_links("tbl"), expected);
     assert_eq!(p.link_objects(), vec![("tbl".into(), expected)]);
 }
+
+#[test]
+fn m67_s5_hotspot_marker_removed_removes_marker_when_unlocked_and_rejects_locked_or_oob() {
+    let regions = serde_json::json!([
+        rect_region("a", 50.0, 50.0, 80.0, 80.0, true),
+        rect_region("b", 200.0, 50.0, 80.0, 80.0, true),
+    ]);
+    let mut c = hotspot_course(2, regions);
+    hotspot_question(&mut c).attempts = 1;
+    let mut p = open_quiz(&c);
+
+    p.handle(&Input::HotspotClicked { x: 90.0, y: 90.0 });
+    p.handle(&Input::HotspotClicked { x: 240.0, y: 90.0 });
+    assert_eq!(p.state().hotspot_markers, vec![(90.0, 90.0), (240.0, 90.0)]);
+
+    // Removing index 0 removes the first marker and emits HotspotMarked.
+    let fx = p.handle(&Input::HotspotMarkerRemoved { index: 0 });
+    assert!(has(
+        &fx,
+        &Effect::HotspotMarked {
+            markers: vec![(240.0, 90.0)]
+        }
+    ));
+    assert_eq!(p.state().hotspot_markers, vec![(240.0, 90.0)]);
+
+    // Out-of-bounds index warns and leaves markers unchanged.
+    let fx = p.handle(&Input::HotspotMarkerRemoved { index: 5 });
+    assert!(fx.iter().any(|e| matches!(e, Effect::Warning { .. })));
+    assert_eq!(p.state().hotspot_markers, vec![(240.0, 90.0)]);
+
+    // Lock the question by submitting; further removals warn and do nothing.
+    submit(&mut p);
+    let fx = p.handle(&Input::HotspotMarkerRemoved { index: 0 });
+    assert!(fx.iter().any(|e| matches!(e, Effect::Warning { .. })));
+    assert_eq!(p.state().hotspot_markers, vec![(240.0, 90.0)]);
+}
+
+#[test]
+fn m67_s5_hotspot_choice_list_grades_require_all_true_and_false() {
+    let regions = serde_json::json!([
+        { "id": "r1", "shape": "rect", "x": 50.0, "y": 50.0, "w": 80.0, "h": 80.0, "correct": true, "label": "Area 1" },
+        { "id": "r2", "shape": "rect", "x": 200.0, "y": 50.0, "w": 80.0, "h": 80.0, "correct": true, "label": "Area 2" },
+        { "id": "r3", "shape": "rect", "x": 350.0, "y": 50.0, "w": 80.0, "h": 80.0, "correct": false, "label": "Wrong" },
+    ]);
+
+    // require_all_regions = true: placing wrong, removing it, then placing both correct passes.
+    let mut c_all = hotspot_course(2, regions.clone());
+    hotspot_question(&mut c_all).require_all_regions = true;
+    let mut p = open_quiz(&c_all);
+    p.handle(&Input::HotspotClicked { x: 90.0, y: 90.0 });
+    p.handle(&Input::HotspotClicked { x: 390.0, y: 90.0 });
+    p.handle(&Input::HotspotMarkerRemoved { index: 1 });
+    p.handle(&Input::HotspotClicked { x: 240.0, y: 90.0 });
+    let fx = submit(&mut p);
+    assert_eq!(answered(&fx), Some((true, Some(1))));
+
+    // require_all_regions = false: placing one correct marker, removing wrong, passes.
+    let mut c_any = hotspot_course(2, regions);
+    hotspot_question(&mut c_any).require_all_regions = false;
+    let mut p = open_quiz(&c_any);
+    p.handle(&Input::HotspotClicked { x: 90.0, y: 90.0 });
+    p.handle(&Input::HotspotClicked { x: 390.0, y: 90.0 });
+    p.handle(&Input::HotspotMarkerRemoved { index: 1 });
+    let fx = submit(&mut p);
+    assert_eq!(answered(&fx), Some((true, Some(1))));
+}

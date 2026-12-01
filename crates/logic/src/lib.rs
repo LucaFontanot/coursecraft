@@ -431,6 +431,10 @@ pub enum Input {
         x: f32,
         y: f32,
     },
+    /// Remove a placed hotspot marker by its index in `PlayerState::hotspot_markers`.
+    HotspotMarkerRemoved {
+        index: usize,
+    },
     /// A `CourseCraft.setVar` call from published-course JavaScript. The value
     /// must match the variable's kind; otherwise it is ignored with a warning.
     SetVariable {

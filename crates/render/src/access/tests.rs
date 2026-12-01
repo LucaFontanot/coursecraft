@@ -2676,3 +2676,133 @@ fn m67_s4_dom_element_id_sanitizes_prompt_keys_and_locked_question_omits_empty_g
         "locked question with no choices must not emit an empty choice group"
     );
 }
+
+#[test]
+fn m67_s5_hotspot_access_tree_labelled_vs_unlabelled_and_review_marks() {
+    // 1) Unlabelled hotspot keeps AccessRole::Slider.
+    let unlabelled = course(json!([{
+        "id": "s1",
+        "title": "Unlabelled",
+        "objects": [{
+            "id": "img",
+            "kind": { "type": "image", "src": "a.png", "alt": "Diagram" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 300.0, "h": 200.0 }
+        }],
+        "question": {
+            "kind": "hotspot",
+            "prompt": "Place it",
+            "choices": [],
+            "hotspot_image": "img",
+            "regions": [{ "id": "r1", "shape": "rect", "x": 10.0, "y": 10.0, "w": 50.0, "h": 50.0, "correct": true }]
+        }
+    }]));
+    let p = player(&unlabelled);
+    let tree = tree_for(&p, false, false);
+    assert!(
+        find(&tree, |n| n.key == "hotspot:s1"
+            && n.role == AccessRole::Slider)
+        .is_some()
+    );
+    assert!(find(&tree, |n| n.key == "choice-group:s1").is_none());
+
+    // 2) Labelled markers == 1 emits ChoiceRadioGroup + Radio with radio_group, reflecting mouse markers.
+    let single = course(json!([{
+        "id": "s1",
+        "title": "Single",
+        "objects": [{
+            "id": "img",
+            "kind": { "type": "image", "src": "a.png", "alt": "Diagram" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 300.0, "h": 200.0 }
+        }],
+        "question": {
+            "kind": "hotspot",
+            "prompt": "Pick one",
+            "choices": [],
+            "hotspot_image": "img",
+            "markers": 1,
+            "regions": [
+                { "id": "r1", "shape": "rect", "x": 10.0, "y": 10.0, "w": 50.0, "h": 50.0, "correct": true, "label": "First" },
+                { "id": "r2", "shape": "rect", "x": 100.0, "y": 10.0, "w": 50.0, "h": 50.0, "correct": false, "label": "Second" }
+            ]
+        }
+    }]));
+    let mut p = player(&single);
+    p.handle(&Input::HotspotClicked { x: 25.0, y: 25.0 });
+    let tree = tree_for(&p, false, false);
+    assert!(find(&tree, |n| n.key == "hotspot:s1").is_none());
+    let group = find(&tree, |n| n.key == "choice-group:s1").expect("choice-group");
+    assert_eq!(group.role, AccessRole::ChoiceRadioGroup);
+    let r1 = find(&tree, |n| n.key == "hotspot-choice:s1:r1").expect("r1");
+    assert_eq!(r1.role, AccessRole::Radio);
+    assert_eq!(r1.checked, Some(true));
+    assert_eq!(r1.radio_group.as_deref(), Some("choice:s1"));
+    assert_eq!(r1.parent.as_deref(), Some("choice-group:s1"));
+    let r2 = find(&tree, |n| n.key == "hotspot-choice:s1:r2").expect("r2");
+    assert_eq!(r2.role, AccessRole::Radio);
+    assert_eq!(r2.checked, Some(false));
+
+    // 3) Labelled markers > 1 emits Group + Checkbox, and review mode sets markCorrect/markIncorrect/markMissed.
+    let multi = course(json!([{
+        "id": "s1",
+        "title": "Multi",
+        "objects": [
+            {
+                "id": "img",
+                "kind": { "type": "image", "src": "a.png", "alt": "Diagram" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
+            },
+            {
+                "id": "btn-review",
+                "kind": { "type": "button", "label": "Review" },
+                "frame": { "x": 0.0, "y": 220.0, "w": 100.0, "h": 40.0 }
+            }
+        ],
+        "question": {
+            "kind": "hotspot",
+            "prompt": "Pick two",
+            "choices": [],
+            "hotspot_image": "img",
+            "markers": 2,
+            "attempts": 1,
+            "regions": [
+                { "id": "hit_correct", "shape": "rect", "x": 10.0, "y": 10.0, "w": 50.0, "h": 50.0, "correct": true, "label": "Hit" },
+                { "id": "hit_wrong", "shape": "rect", "x": 100.0, "y": 10.0, "w": 50.0, "h": 50.0, "correct": false, "label": "Wrong" },
+                { "id": "missed", "shape": "rect", "x": 200.0, "y": 10.0, "w": 50.0, "h": 50.0, "correct": true, "label": "Missed" }
+            ]
+        },
+        "triggers": [
+            { "action": { "action": "submit_question" }, "when": { "event": "submit" } },
+            { "action": { "action": "review_quiz" }, "when": { "event": "click", "object": "btn-review" } }
+        ]
+    }]));
+    let mut p = player(&multi);
+    p.handle(&Input::HotspotClicked { x: 25.0, y: 25.0 });
+    p.handle(&Input::HotspotClicked { x: 125.0, y: 25.0 });
+    let tree = tree_for(&p, false, false);
+    let group = find(&tree, |n| n.key == "choice-group:s1").expect("choice-group");
+    assert_eq!(group.role, AccessRole::Group);
+    let hit_correct =
+        find(&tree, |n| n.key == "hotspot-choice:s1:hit_correct").expect("hit_correct");
+    assert_eq!(hit_correct.role, AccessRole::Checkbox);
+    assert_eq!(hit_correct.radio_group, None);
+    assert_eq!(hit_correct.checked, Some(true));
+
+    p.handle(&Input::Submit);
+    p.handle(&Input::Click {
+        object: "btn-review".into(),
+    });
+    assert!(p.is_reviewing());
+    let tree = tree_for(&p, false, false);
+    assert_eq!(
+        find(&tree, |n| n.key == "hotspot-choice:s1:hit_correct").and_then(|n| n.value.as_deref()),
+        Some(p.course().chrome_string("markCorrect"))
+    );
+    assert_eq!(
+        find(&tree, |n| n.key == "hotspot-choice:s1:hit_wrong").and_then(|n| n.value.as_deref()),
+        Some(p.course().chrome_string("markIncorrect"))
+    );
+    assert_eq!(
+        find(&tree, |n| n.key == "hotspot-choice:s1:missed").and_then(|n| n.value.as_deref()),
+        Some(p.course().chrome_string("markMissed"))
+    );
+}

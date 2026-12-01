@@ -227,6 +227,33 @@ impl<'c> Player<'c> {
         });
     }
 
+    pub(super) fn hotspot_marker_removed(&mut self, index: usize, out: &mut Vec<Effect>) {
+        let Some(slide) = self.slide() else { return };
+        let Some(question) = &slide.question else {
+            warn(out, "this slide has no question");
+            return;
+        };
+        if question.kind != QuestionKind::Hotspot {
+            warn(
+                out,
+                "hotspot_marker_removed does not apply to this question",
+            );
+            return;
+        }
+        if self.question_locked_on_slide(slide) {
+            warn(out, "this question is already answered");
+            return;
+        }
+        if index >= self.st.hotspot_markers.len() {
+            warn(out, "hotspot marker index out of bounds");
+            return;
+        }
+        self.st.hotspot_markers.remove(index);
+        out.push(Effect::HotspotMarked {
+            markers: self.st.hotspot_markers.clone(),
+        });
+    }
+
     pub(super) fn seed_sequence(&mut self, slide: &Slide) {
         let Some(question) = &slide.question else {
             return;
@@ -756,42 +783,12 @@ fn in_correct_region(question: &coursecraft_course::Question, px: f32, py: f32) 
     question
         .regions
         .iter()
-        .any(|region| region.correct && point_in_region(region, px, py))
+        .any(|region| region.correct && region.contains_point(px, py))
 }
 
 /// True when at least one marker lies inside the region.
 fn region_has_marker(region: &coursecraft_course::HotspotRegion, markers: &[(f32, f32)]) -> bool {
-    markers.iter().any(|(x, y)| point_in_region(region, *x, *y))
-}
-
-fn point_in_region(region: &coursecraft_course::HotspotRegion, px: f32, py: f32) -> bool {
-    if !px.is_finite()
-        || !py.is_finite()
-        || !region.x.is_finite()
-        || !region.y.is_finite()
-        || !region.w.is_finite()
-        || !region.h.is_finite()
-    {
-        return false;
-    }
-    match region.shape {
-        coursecraft_course::HotspotShape::Rect => {
-            px >= region.x
-                && px <= region.x + region.w
-                && py >= region.y
-                && py <= region.y + region.h
-        }
-        coursecraft_course::HotspotShape::Ellipse => {
-            let rx = region.w * 0.5;
-            let ry = region.h * 0.5;
-            if rx <= 0.0 || ry <= 0.0 {
-                return false;
-            }
-            let nx = (px - (region.x + rx)) / rx;
-            let ny = (py - (region.y + ry)) / ry;
-            nx * nx + ny * ny <= 1.0
-        }
-    }
+    markers.iter().any(|(x, y)| region.contains_point(*x, *y))
 }
 
 /// Snapshot what the learner submitted, in the course's authored order where
@@ -837,7 +834,7 @@ fn learner_response(
         QuestionKind::Hotspot => {
             let mut regions = Vec::new();
             for region in &question.regions {
-                let hit = markers.iter().any(|(x, y)| point_in_region(region, *x, *y));
+                let hit = markers.iter().any(|(x, y)| region.contains_point(*x, *y));
                 if hit && !regions.contains(&region.id) {
                     regions.push(region.id.clone());
                 }

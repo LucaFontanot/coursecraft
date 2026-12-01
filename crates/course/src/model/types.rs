@@ -65,6 +65,7 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("placeMarker", "Place a marker on the image"),
     ("placeMarkerHint", "Use the arrow keys, then press Enter."),
     ("markersPlaced", "{n} placed"),
+    ("markerLimit", "You can mark {n} areas. Uncheck one first."),
     (
         "dragHint",
         "Press Space to pick up, arrows to choose a target, Space to drop.",

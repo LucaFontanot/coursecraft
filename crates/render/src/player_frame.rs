@@ -443,6 +443,11 @@ impl PlayerFrame {
         &mut self.focus
     }
 
+    /// Take and clear any pending one-shot screen-reader announcement.
+    pub fn take_announcement(&mut self) -> Option<String> {
+        self.focus.take_announcement()
+    }
+
     /// Resynchronise the focus manager after post-paint inputs are dispatched,
     /// so the access layer sees the updated focus state on the same frame.
     pub fn sync_focus(&mut self, player: &Player<'_>, show_nav: bool, show_menu: bool) {

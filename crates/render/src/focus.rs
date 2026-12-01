@@ -174,6 +174,7 @@ pub enum FocusTarget {
     FillIn,
     MatchRow(String),
     Hotspot,
+    HotspotChoice(String),
     DragItem(String),
     Chrome(ChromeButton),
 }
@@ -688,7 +689,19 @@ fn question_controls(player: &Player<'_>, slide: &Slide) -> Vec<FocusTarget> {
             .iter()
             .map(|p| FocusTarget::MatchRow(p.id.clone()))
             .collect(),
-        QuestionKind::Hotspot => vec![FocusTarget::Hotspot],
+        QuestionKind::Hotspot => {
+            let labelled: Vec<FocusTarget> = question
+                .regions
+                .iter()
+                .filter(|r| !r.label.trim().is_empty())
+                .map(|r| FocusTarget::HotspotChoice(r.id.clone()))
+                .collect();
+            if labelled.is_empty() {
+                vec![FocusTarget::Hotspot]
+            } else {
+                labelled
+            }
+        }
         QuestionKind::DragDrop => question
             .drag_items
             .iter()
@@ -787,6 +800,8 @@ pub struct FocusManager {
     lightbox_open: bool,
     /// The target focus should return to when the lightbox closes.
     lightbox_return: Option<FocusTarget>,
+    /// One-shot announcement queued by keyboard activation (e.g. marker cap reached).
+    pending_announcement: Option<String>,
 }
 
 /// Which chrome controls the caller allows this frame.
@@ -805,6 +820,11 @@ impl FocusManager {
     /// Queue a focus change reported by the web DOM layer.
     pub fn external(&mut self, event: ExternalFocus) {
         self.external.push(event);
+    }
+
+    /// Take and clear any pending one-shot screen-reader announcement.
+    pub fn take_announcement(&mut self) -> Option<String> {
+        self.pending_announcement.take()
     }
 
     /// Tell the manager whether a DOM element owns typing on the current frame.
@@ -2094,6 +2114,7 @@ impl FocusManager {
                         | FocusTarget::FillIn
                         | FocusTarget::MatchRow(_)
                         | FocusTarget::Hotspot
+                        | FocusTarget::HotspotChoice(_)
                         | FocusTarget::DragItem(_)
                 )
             )
@@ -2144,6 +2165,36 @@ impl FocusManager {
                 inputs.push(Input::LinkClicked { object, link })
             }
             Some(FocusTarget::Choice(id)) => inputs.push(Input::SelectChoice { choice: id }),
+            Some(FocusTarget::HotspotChoice(region_id)) => {
+                if let Some(question) = player
+                    .current_slide()
+                    .and_then(|slide| slide.question.as_ref())
+                    .filter(|q| q.kind == QuestionKind::Hotspot)
+                    && let Some(region) = question.regions.iter().find(|r| r.id == region_id)
+                {
+                    let existing = player
+                        .state()
+                        .hotspot_markers
+                        .iter()
+                        .position(|(x, y)| region.contains_point(*x, *y));
+                    if question.markers <= 1 {
+                        if let Some((x, y)) = hotspot_choice_point(player, question, region) {
+                            inputs.push(Input::HotspotClicked { x, y });
+                        }
+                    } else if let Some(index) = existing {
+                        inputs.push(Input::HotspotMarkerRemoved { index });
+                    } else if player.state().hotspot_markers.len()
+                        >= usize::try_from(question.markers).unwrap_or(usize::MAX)
+                    {
+                        self.pending_announcement = Some(coursecraft_course::fill(
+                            player.course().chrome_string("markerLimit"),
+                            &[("n", &question.markers.to_string())],
+                        ));
+                    } else if let Some((x, y)) = hotspot_choice_point(player, question, region) {
+                        inputs.push(Input::HotspotClicked { x, y });
+                    }
+                }
+            }
             Some(FocusTarget::SequenceMove { choice, up }) => {
                 if let Some(to) = sequence_destination(player, &choice, up) {
                     inputs.push(Input::SequenceMoved { choice, to });
@@ -2447,6 +2498,48 @@ impl FocusManager {
         let screen = transform.to_screen_rect(rect);
         draw_ring(&painter, screen, accent, contrast, transform.scale());
         self.last_ring = Some(screen);
+        if let FocusTarget::HotspotChoice(region_id) = target
+            && let Some(region) = player
+                .current_slide()
+                .and_then(|slide| slide.question.as_ref())
+                .filter(|q| q.kind == QuestionKind::Hotspot)
+                .and_then(|q| q.regions.iter().find(|r| r.id == *region_id))
+        {
+            let label = player.display_text(&region.label);
+            if !label.trim().is_empty() {
+                let theme_player = &player.course().theme.player;
+                let (pill_bg, pill_fg) = match (
+                    parse_color(&theme_player.bar),
+                    parse_color(&theme_player.bar_text),
+                ) {
+                    (Some(bg), Some(fg)) if crate::design::contrast_ratio(fg, bg) >= 4.5 => {
+                        (bg, fg)
+                    }
+                    _ => (
+                        crate::chrome::DEFAULT_BAR_COLOR,
+                        crate::chrome::DEFAULT_BAR_TEXT_COLOR,
+                    ),
+                };
+                let scale = transform.scale();
+                let font = egui::FontId::proportional((13.0 * scale).clamp(10.0, 18.0));
+                let galley = painter.layout_no_wrap(label, font, pill_fg);
+                let pad = vec2(8.0 * scale, 4.0 * scale);
+                let size = galley.size() + pad * 2.0;
+                let slide_rect = transform.slide_rect();
+                let gap = 6.0 * scale;
+                let min_x = (screen.center().x - size.x * 0.5).clamp(
+                    slide_rect.min.x,
+                    (slide_rect.max.x - size.x).max(slide_rect.min.x),
+                );
+                let min_y = (screen.max.y + gap).clamp(
+                    slide_rect.min.y,
+                    (slide_rect.max.y - size.y).max(slide_rect.min.y),
+                );
+                let pill_rect = Rect::from_min_size(pos2(min_x, min_y), size);
+                painter.rect_filled(pill_rect, 4.0 * scale, pill_bg);
+                painter.galley(pill_rect.min + pad, galley, pill_fg);
+            }
+        }
     }
 
     /// Paint the ring around one chrome button when it owns focus.
@@ -2607,7 +2700,7 @@ fn target_rect(player: &Player<'_>, target: &FocusTarget, items: &[DrawItem]) ->
             Hit::QuestionChrome(id) if id == left => Some(item.rect),
             _ => None,
         }),
-        FocusTarget::Hotspot => hotspot_rect(player),
+        FocusTarget::Hotspot | FocusTarget::HotspotChoice(_) => hotspot_rect(player),
         FocusTarget::Chrome(_) => None,
     }
 }
@@ -2621,6 +2714,42 @@ fn sequence_destination(player: &Player<'_>, choice: &str, up: bool) -> Option<u
         let next = index.checked_add(1)?;
         (next < order.len()).then_some(next)
     }
+}
+
+/// Pick a slide-coordinate point inside `region` that lies on the hotspot image
+/// and avoids every other region when an interior non-overlapping point exists.
+#[must_use]
+pub fn hotspot_choice_point(
+    player: &Player<'_>,
+    question: &coursecraft_course::Question,
+    region: &coursecraft_course::HotspotRegion,
+) -> Option<(f32, f32)> {
+    let image_rect = hotspot_rect(player)?;
+    let mut candidates = Vec::with_capacity(26);
+    candidates.push(region.center());
+    const STEPS: [f32; 5] = [0.2, 0.35, 0.5, 0.65, 0.8];
+    for v in STEPS {
+        for u in STEPS {
+            candidates.push((region.x + region.w * u, region.y + region.h * v));
+        }
+    }
+    candidates.retain(|&(x, y)| region.contains_point(x, y));
+    if let Some(&pt) = candidates.iter().find(|&&(x, y)| {
+        image_rect.contains(pos2(x, y))
+            && question
+                .regions
+                .iter()
+                .all(|other| other.id == region.id || !other.contains_point(x, y))
+    }) {
+        return Some(pt);
+    }
+    if let Some(&pt) = candidates
+        .iter()
+        .find(|&&(x, y)| image_rect.contains(pos2(x, y)))
+    {
+        return Some(pt);
+    }
+    Some(region.center())
 }
 
 fn hotspot_rect(player: &Player<'_>) -> Option<Rect> {

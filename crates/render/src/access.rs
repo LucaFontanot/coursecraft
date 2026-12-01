@@ -633,7 +633,7 @@ fn push_question_nodes(
         rect: question_prompt_rect(player, question),
         screen: false,
     });
-    let grouped = matches!(
+    let grouped_choice = matches!(
         question.kind,
         QuestionKind::MultipleChoice
             | QuestionKind::TrueFalse
@@ -642,9 +642,16 @@ fn push_question_nodes(
     ) && list
         .iter()
         .any(|target| matches!(target, FocusTarget::Choice(_)));
-    let group_key = grouped.then(|| format!("choice-group:{}", slide.id));
+    let grouped_hotspot = question.kind == QuestionKind::Hotspot
+        && list
+            .iter()
+            .any(|target| matches!(target, FocusTarget::HotspotChoice(_)));
+    let group_key =
+        (grouped_choice || grouped_hotspot).then(|| format!("choice-group:{}", slide.id));
     if let Some(ref group_key) = group_key {
-        let group_role = if question.kind == QuestionKind::MultipleResponse {
+        let group_role = if question.kind == QuestionKind::MultipleResponse
+            || (question.kind == QuestionKind::Hotspot && question.markers > 1)
+        {
             AccessRole::Group
         } else {
             AccessRole::ChoiceRadioGroup
@@ -1098,6 +1105,7 @@ fn is_question_control(target: &FocusTarget) -> bool {
             | FocusTarget::FillIn
             | FocusTarget::MatchRow(_)
             | FocusTarget::Hotspot
+            | FocusTarget::HotspotChoice(_)
             | FocusTarget::DragItem(_)
     )
 }
@@ -1964,6 +1972,54 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                target: Some(target.clone()),
+                rect: item.map_or(Rect::NOTHING, |i| i.rect),
+                screen: false,
+            })
+        }
+        FocusTarget::HotspotChoice(region_id) => {
+            let question = slide.question.as_ref()?;
+            let region = question.regions.iter().find(|r| r.id == *region_id)?;
+            let item = question
+                .hotspot_image
+                .as_deref()
+                .and_then(|id| hotspot_item(items, id));
+            let marked = player
+                .state()
+                .hotspot_markers
+                .iter()
+                .any(|(x, y)| region.contains_point(*x, *y));
+            let mark = if player.is_reviewing() {
+                if region.correct && marked {
+                    Some(ReviewMark::Correct)
+                } else if !region.correct && marked {
+                    Some(ReviewMark::Incorrect)
+                } else if region.correct && !marked {
+                    Some(ReviewMark::MissedCorrect)
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            let single = question.markers <= 1;
+            Some(AccessNode {
+                key: format!("hotspot-choice:{}:{}", slide.id, region.id),
+                role: if single {
+                    AccessRole::Radio
+                } else {
+                    AccessRole::Checkbox
+                },
+                label: player.display_text(&region.label),
+                value: mark_value(player, mark),
+                options: Vec::new(),
+                checked: Some(marked),
+                pressed: None,
+                expanded: None,
+                hint: None,
+                parent: Some(format!("choice-group:{}", slide.id)),
+                labelled_by: None,
+                radio_group: single.then(|| format!("choice:{}", slide.id)),
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,

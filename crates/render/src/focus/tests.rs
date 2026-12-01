@@ -1847,3 +1847,172 @@ fn m55b_b39_5_state_extra_link_does_not_add_focus_stop_or_access_node() {
         "state extra link must not create an AccessRole::Link node"
     );
 }
+
+#[test]
+fn m67_s5_hotspot_choices_single_and_multi_marker_activate_and_limit_announcement() {
+    // 1) markers == 1: labelled regions expose HotspotChoice and move the single marker.
+    let single_course = course(json!([{
+        "id": "s1",
+        "title": "Hotspot",
+        "objects": [
+            {
+                "id": "img",
+                "kind": { "type": "image", "src": "a.png", "alt": "Diagram" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 500.0, "h": 400.0 }
+            },
+            {
+                "id": "btn-review",
+                "kind": { "type": "button", "label": "Review" },
+                "frame": { "x": 0.0, "y": 420.0, "w": 100.0, "h": 40.0 }
+            }
+        ],
+        "question": {
+            "kind": "hotspot",
+            "prompt": "Pick a region",
+            "choices": [],
+            "hotspot_image": "img",
+            "markers": 1,
+            "attempts": 1,
+            "regions": [
+                { "id": "r1", "shape": "rect", "x": 20.0, "y": 20.0, "w": 100.0, "h": 100.0, "correct": true, "label": "Left" },
+                { "id": "r2", "shape": "rect", "x": 80.0, "y": 20.0, "w": 100.0, "h": 100.0, "correct": false, "label": "Right" }
+            ]
+        },
+        "triggers": [
+            { "action": { "action": "submit_question" }, "when": { "event": "submit" } },
+            { "action": { "action": "review_quiz" }, "when": { "event": "click", "object": "btn-review" } }
+        ]
+    }]));
+    let mut p = player(&single_course);
+    let mut focus = FocusManager::new();
+    let mut drawer = false;
+    focus.rebuild(&p, false, false, false);
+    assert!(
+        focus
+            .list()
+            .contains(&FocusTarget::HotspotChoice("r1".into()))
+    );
+    assert!(
+        focus
+            .list()
+            .contains(&FocusTarget::HotspotChoice("r2".into()))
+    );
+    assert!(!focus.list().contains(&FocusTarget::Hotspot));
+
+    // Overlapping regions: hotspot_choice_point picks a non-overlapping interior point for r1.
+    let q = p.current_slide().unwrap().question.as_ref().unwrap();
+    let r1 = &q.regions[0];
+    let r2 = &q.regions[1];
+    let pt = super::hotspot_choice_point(&p, q, r1).expect("point for r1");
+    assert!(r1.contains_point(pt.0, pt.1));
+    assert!(!r2.contains_point(pt.0, pt.1));
+
+    // Activating r1 then r2 replaces the single marker.
+    focus.external(ExternalFocus::Activated(FocusTarget::HotspotChoice(
+        "r1".into(),
+    )));
+    let mut emitted = Vec::new();
+    focus.process_external(&p, &mut drawer, &mut emitted);
+    assert_eq!(emitted.len(), 1);
+    assert!(matches!(emitted[0], Input::HotspotClicked { .. }));
+    p.handle(&emitted[0]);
+
+    focus.external(ExternalFocus::Activated(FocusTarget::HotspotChoice(
+        "r2".into(),
+    )));
+    emitted.clear();
+    focus.process_external(&p, &mut drawer, &mut emitted);
+    assert_eq!(emitted.len(), 1);
+    assert!(matches!(emitted[0], Input::HotspotClicked { .. }));
+    p.handle(&emitted[0]);
+    assert_eq!(p.state().hotspot_markers.len(), 1);
+
+    // Locked drops choices; review mode restores choices but blocks activation.
+    p.handle(&Input::Submit);
+    assert!(p.question_locked());
+    focus.rebuild(&p, false, false, false);
+    assert!(
+        !focus
+            .list()
+            .iter()
+            .any(|t| matches!(t, FocusTarget::HotspotChoice(_)))
+    );
+
+    p.handle(&Input::Click {
+        object: "btn-review".into(),
+    });
+    assert!(p.is_reviewing());
+    focus.rebuild(&p, false, false, false);
+    assert!(
+        focus
+            .list()
+            .contains(&FocusTarget::HotspotChoice("r1".into()))
+    );
+    focus.external(ExternalFocus::Activated(FocusTarget::HotspotChoice(
+        "r1".into(),
+    )));
+    emitted.clear();
+    focus.process_external(&p, &mut drawer, &mut emitted);
+    assert!(
+        emitted.is_empty(),
+        "review mode must block HotspotChoice activation"
+    );
+
+    // 2) markers > 1: check, uncheck via HotspotMarkerRemoved, and announce markerLimit at cap.
+    let multi_course = course(json!([{
+        "id": "s1",
+        "title": "Multi Hotspot",
+        "objects": [{
+            "id": "img",
+            "kind": { "type": "image", "src": "a.png", "alt": "Diagram" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 500.0, "h": 400.0 }
+        }],
+        "question": {
+            "kind": "hotspot",
+            "prompt": "Pick 2",
+            "choices": [],
+            "hotspot_image": "img",
+            "markers": 2,
+            "regions": [
+                { "id": "a", "shape": "rect", "x": 20.0, "y": 20.0, "w": 80.0, "h": 80.0, "correct": true, "label": "A" },
+                { "id": "b", "shape": "rect", "x": 140.0, "y": 20.0, "w": 80.0, "h": 80.0, "correct": true, "label": "B" },
+                { "id": "c", "shape": "rect", "x": 260.0, "y": 20.0, "w": 80.0, "h": 80.0, "correct": false, "label": "C" }
+            ]
+        }
+    }]));
+    let mut p = player(&multi_course);
+    let mut focus = FocusManager::new();
+    focus.rebuild(&p, false, false, false);
+
+    for id in ["a", "b"] {
+        focus.external(ExternalFocus::Activated(FocusTarget::HotspotChoice(
+            id.into(),
+        )));
+        emitted.clear();
+        focus.process_external(&p, &mut drawer, &mut emitted);
+        assert_eq!(emitted.len(), 1);
+        p.handle(&emitted[0]);
+    }
+    assert_eq!(p.state().hotspot_markers.len(), 2);
+
+    // Third region at cap does not emit Input and queues markerLimit announcement.
+    focus.external(ExternalFocus::Activated(FocusTarget::HotspotChoice(
+        "c".into(),
+    )));
+    emitted.clear();
+    focus.process_external(&p, &mut drawer, &mut emitted);
+    assert!(emitted.is_empty());
+    assert_eq!(
+        focus.take_announcement().as_deref(),
+        Some("You can mark 2 areas. Uncheck one first.")
+    );
+    assert!(focus.take_announcement().is_none());
+
+    // Activating an already-marked region emits HotspotMarkerRemoved.
+    focus.external(ExternalFocus::Activated(FocusTarget::HotspotChoice(
+        "a".into(),
+    )));
+    emitted.clear();
+    focus.process_external(&p, &mut drawer, &mut emitted);
+    assert_eq!(emitted, vec![Input::HotspotMarkerRemoved { index: 0 }]);
+}
