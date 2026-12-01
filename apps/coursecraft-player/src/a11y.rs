@@ -63,6 +63,9 @@ pub struct AccessLayer {
     start_button: Option<HtmlElement>,
     /// Set by the Play button's click handler, read by the app each frame.
     start_requested: Rc<Cell<bool>>,
+    /// Remember that `take_start_request()` fired this frame so
+    /// `sync_start_gate(None)` still knows the gate was closed via the DOM.
+    started_from_dom: Cell<bool>,
     /// Move focus to the slide's `<h1>` heading once the start gate closes.
     focus_heading_after_gate: bool,
 }
@@ -171,6 +174,7 @@ impl AccessLayer {
             listeners: Vec::new(),
             start_button: None,
             start_requested: Rc::new(Cell::new(false)),
+            started_from_dom: Cell::new(false),
             focus_heading_after_gate: false,
         };
         layer.install_listeners();
@@ -196,7 +200,11 @@ impl AccessLayer {
     /// True once since the learner activated the start gate's Play button
     /// through the DOM (keyboard or screen reader).
     pub fn take_start_request(&self) -> bool {
-        self.start_requested.replace(false)
+        let requested = self.start_requested.replace(false);
+        if requested {
+            self.started_from_dom.set(true);
+        }
+        requested
     }
 
     /// Show the start gate's Play button as a real, focused `<button>` over
@@ -204,12 +212,13 @@ impl AccessLayer {
     /// keyboard or screen-reader learner lands on it first. Remove it after.
     fn sync_start_gate(&mut self, gate: Option<(egui::Rect, &str)>) {
         let Some((rect, label)) = gate else {
+            let started_from_dom = self.started_from_dom.replace(false);
             if let Some(button) = self.start_button.take() {
                 let gate_focused = self
                     .document
                     .active_element()
                     .is_some_and(|el| el.is_same_node(Some(button.as_ref())));
-                if gate_focused || self.start_requested.get() {
+                if gate_focused || started_from_dom || self.start_requested.get() {
                     self.focus_heading_after_gate = true;
                 }
                 button.remove();
@@ -219,6 +228,7 @@ impl AccessLayer {
             return;
         };
         if self.start_button.is_none() {
+            self.started_from_dom.set(false);
             let Some(button) = self
                 .document
                 .create_element("button")

@@ -190,7 +190,7 @@ pub fn dom_description_id(key: &str) -> String {
             out.push_str("_c");
         } else {
             use std::fmt::Write as _;
-            let _ = write!(out, "_{:x}_", ch as u32);
+            let _ = write!(out, "_x{:x}_", ch as u32);
         }
     }
     out

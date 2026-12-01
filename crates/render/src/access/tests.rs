@@ -3661,14 +3661,17 @@ fn m67_s8_drawer_tabs_nest_in_tablist_without_aria_pressed() {
         .rebuild(&p_classic, true, true, true);
     let tree_classic = build_access_tree(&p_classic, &frame_classic, &[], true, true);
 
-    // Docked sidebar (Sidebar layout)
+    // Docked sidebar (Sidebar layout, drawer closed, docked_menu enabled)
     c.player.layout = coursecraft_course::PlayerLayout::Sidebar;
     let p_sidebar = player(&c);
     let mut frame_sidebar = PlayerFrame::new();
-    frame_sidebar.open_drawer();
+    let mut vis = frame_sidebar.focus().chrome_visibility();
+    vis.docked_menu = true;
+    frame_sidebar.focus_mut().set_chrome_visibility(vis);
     frame_sidebar
         .focus_mut()
-        .rebuild(&p_sidebar, true, true, true);
+        .rebuild(&p_sidebar, true, true, false);
+    assert!(!frame_sidebar.drawer_open());
     let tree_sidebar = build_access_tree(&p_sidebar, &frame_sidebar, &[], true, true);
 
     for (mode, tree) in [("modal", &tree_classic), ("sidebar", &tree_sidebar)] {
@@ -3831,6 +3834,8 @@ fn m67_s8_dom_description_id_is_valid_and_unique() {
         "hotspot:s1",
         "chrome:speed",
         "chrome:glossary-term:t1",
+        ": :",
+        "\x0c20_c",
     ];
     let mut ids = BTreeSet::new();
     for key in keys {
