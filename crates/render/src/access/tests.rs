@@ -2732,6 +2732,7 @@ fn m67_s5_hotspot_access_tree_labelled_vs_unlabelled_and_review_marks() {
     assert!(find(&tree, |n| n.key == "hotspot:s1").is_none());
     let group = find(&tree, |n| n.key == "choice-group:s1").expect("choice-group");
     assert_eq!(group.role, AccessRole::ChoiceRadioGroup);
+    assert_eq!(group.labelled_by, dom_element_id("prompt:s1"));
     let r1 = find(&tree, |n| n.key == "hotspot-choice:s1:r1").expect("r1");
     assert_eq!(r1.role, AccessRole::Radio);
     assert_eq!(r1.checked, Some(true));
@@ -2774,6 +2775,25 @@ fn m67_s5_hotspot_access_tree_labelled_vs_unlabelled_and_review_marks() {
             { "action": { "action": "submit_question" }, "when": { "event": "submit" } },
             { "action": { "action": "review_quiz" }, "when": { "event": "click", "object": "btn-review" } }
         ]
+    },
+    {
+        "id": "s2",
+        "title": "Unanswered Hotspot",
+        "objects": [{
+            "id": "img2",
+            "kind": { "type": "image", "src": "a.png", "alt": "Diagram" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
+        }],
+        "question": {
+            "kind": "hotspot",
+            "prompt": "Pick one",
+            "choices": [],
+            "hotspot_image": "img2",
+            "markers": 1,
+            "regions": [
+                { "id": "r1", "shape": "rect", "x": 10.0, "y": 10.0, "w": 50.0, "h": 50.0, "correct": true, "label": "Secret" }
+            ]
+        }
     }]));
     let mut p = player(&multi);
     p.handle(&Input::HotspotClicked { x: 25.0, y: 25.0 });
@@ -2804,5 +2824,15 @@ fn m67_s5_hotspot_access_tree_labelled_vs_unlabelled_and_review_marks() {
     assert_eq!(
         find(&tree, |n| n.key == "hotspot-choice:s1:missed").and_then(|n| n.value.as_deref()),
         Some(p.course().chrome_string("markMissed"))
+    );
+
+    // Jumping to an unanswered hotspot while reviewing must not leak markMissed.
+    p.handle(&Input::GoTo { slide: "s2".into() });
+    assert!(p.is_reviewing());
+    let unanswered_tree = tree_for(&p, false, false);
+    assert_eq!(
+        find(&unanswered_tree, |n| n.key == "hotspot-choice:s2:r1")
+            .and_then(|n| n.value.as_deref()),
+        None
     );
 }

@@ -1989,7 +1989,7 @@ fn target_node(
                 .hotspot_markers
                 .iter()
                 .any(|(x, y)| region.contains_point(*x, *y));
-            let mark = if player.is_reviewing() {
+            let mark = if player.is_reviewing() && player.state().answers.contains_key(&slide.id) {
                 if region.correct && marked {
                     Some(ReviewMark::Correct)
                 } else if !region.correct && marked {

@@ -1875,7 +1875,7 @@ fn m67_s5_hotspot_choices_single_and_multi_marker_activate_and_limit_announcemen
             "attempts": 1,
             "regions": [
                 { "id": "r1", "shape": "rect", "x": 20.0, "y": 20.0, "w": 100.0, "h": 100.0, "correct": true, "label": "Left" },
-                { "id": "r2", "shape": "rect", "x": 80.0, "y": 20.0, "w": 100.0, "h": 100.0, "correct": false, "label": "Right" }
+                { "id": "r2", "shape": "rect", "x": 60.0, "y": 20.0, "w": 100.0, "h": 100.0, "correct": false, "label": "Right" }
             ]
         },
         "triggers": [
@@ -1899,15 +1899,7 @@ fn m67_s5_hotspot_choices_single_and_multi_marker_activate_and_limit_announcemen
     );
     assert!(!focus.list().contains(&FocusTarget::Hotspot));
 
-    // Overlapping regions: hotspot_choice_point picks a non-overlapping interior point for r1.
-    let q = p.current_slide().unwrap().question.as_ref().unwrap();
-    let r1 = &q.regions[0];
-    let r2 = &q.regions[1];
-    let pt = super::hotspot_choice_point(&p, q, r1).expect("point for r1");
-    assert!(r1.contains_point(pt.0, pt.1));
-    assert!(!r2.contains_point(pt.0, pt.1));
-
-    // Activating r1 then r2 replaces the single marker.
+    // Activating r1 then r2 replaces the single marker and moves it into r2.
     focus.external(ExternalFocus::Activated(FocusTarget::HotspotChoice(
         "r1".into(),
     )));
@@ -1926,6 +1918,10 @@ fn m67_s5_hotspot_choices_single_and_multi_marker_activate_and_limit_announcemen
     assert!(matches!(emitted[0], Input::HotspotClicked { .. }));
     p.handle(&emitted[0]);
     assert_eq!(p.state().hotspot_markers.len(), 1);
+    let moved = p.state().hotspot_markers[0];
+    let q = p.current_slide().unwrap().question.as_ref().unwrap();
+    assert!(q.regions[1].contains_point(moved.0, moved.1));
+    assert!(!q.regions[0].contains_point(moved.0, moved.1));
 
     // Locked drops choices; review mode restores choices but blocks activation.
     p.handle(&Input::Submit);
@@ -2015,4 +2011,45 @@ fn m67_s5_hotspot_choices_single_and_multi_marker_activate_and_limit_announcemen
     emitted.clear();
     focus.process_external(&p, &mut drawer, &mut emitted);
     assert_eq!(emitted, vec![Input::HotspotMarkerRemoved { index: 0 }]);
+}
+
+#[test]
+fn m67_s5_hotspot_choice_point_avoids_overlap_and_image_edge() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "Overlap",
+        "objects": [{
+            "id": "img",
+            "kind": { "type": "image", "src": "a.png", "alt": "Diagram" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 500.0, "h": 400.0 }
+        }],
+        "question": {
+            "kind": "hotspot",
+            "prompt": "Pick",
+            "choices": [],
+            "hotspot_image": "img",
+            "markers": 1,
+            "regions": [
+                { "id": "r1", "shape": "rect", "x": 20.0, "y": 20.0, "w": 100.0, "h": 100.0, "correct": true, "label": "Left" },
+                { "id": "r2", "shape": "rect", "x": 60.0, "y": 20.0, "w": 100.0, "h": 100.0, "correct": false, "label": "Right" },
+                { "id": "r3", "shape": "rect", "x": 460.0, "y": 20.0, "w": 100.0, "h": 100.0, "correct": false, "label": "Edge" }
+            ]
+        }
+    }]));
+    let p = player(&c);
+    let q = p.current_slide().unwrap().question.as_ref().unwrap();
+    let (r1, r2, r3) = (&q.regions[0], &q.regions[1], &q.regions[2]);
+    // r2 covers r1's centre (70, 70), so the inset grid must find an interior
+    // point of r1 outside r2.
+    assert!(r2.contains_point(r1.center().0, r1.center().1));
+    let pt = super::hotspot_choice_point(&p, q, r1).expect("point for r1");
+    assert!(r1.contains_point(pt.0, pt.1));
+    assert!(!r2.contains_point(pt.0, pt.1));
+
+    // r3's centre (510, 70) lies outside the 500px-wide image, so an in-image
+    // inset point must be chosen.
+    assert!(r3.center().0 > 500.0);
+    let edge_pt = super::hotspot_choice_point(&p, q, r3).expect("point for r3");
+    assert!(r3.contains_point(edge_pt.0, edge_pt.1));
+    assert!(edge_pt.0 <= 500.0);
 }

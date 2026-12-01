@@ -2521,23 +2521,26 @@ impl FocusManager {
                     ),
                 };
                 let scale = transform.scale();
-                let font = egui::FontId::proportional((13.0 * scale).clamp(10.0, 18.0));
-                let galley = painter.layout_no_wrap(label, font, pill_fg);
-                let pad = vec2(8.0 * scale, 4.0 * scale);
-                let size = galley.size() + pad * 2.0;
                 let slide_rect = transform.slide_rect();
-                let gap = 6.0 * scale;
-                let min_x = (screen.center().x - size.x * 0.5).clamp(
-                    slide_rect.min.x,
-                    (slide_rect.max.x - size.x).max(slide_rect.min.x),
-                );
-                let min_y = (screen.max.y + gap).clamp(
-                    slide_rect.min.y,
-                    (slide_rect.max.y - size.y).max(slide_rect.min.y),
-                );
-                let pill_rect = Rect::from_min_size(pos2(min_x, min_y), size);
-                painter.rect_filled(pill_rect, 4.0 * scale, pill_bg);
-                painter.galley(pill_rect.min + pad, galley, pill_fg);
+                if scale.is_finite() && scale > 0.0 && slide_rect.is_finite() {
+                    let font = egui::FontId::proportional((13.0 * scale).clamp(10.0, 18.0));
+                    let pad = vec2(8.0 * scale, 4.0 * scale);
+                    let max_text_w = (slide_rect.width() - pad.x * 2.0).max(40.0);
+                    let galley = painter.layout(label, font, pill_fg, max_text_w);
+                    let size = galley.size() + pad * 2.0;
+                    let gap = 6.0 * scale;
+                    let min_x = (screen.center().x - size.x * 0.5).clamp(
+                        slide_rect.min.x,
+                        (slide_rect.max.x - size.x).max(slide_rect.min.x),
+                    );
+                    let min_y = (screen.max.y + gap).clamp(
+                        slide_rect.min.y,
+                        (slide_rect.max.y - size.y).max(slide_rect.min.y),
+                    );
+                    let pill_rect = Rect::from_min_size(pos2(min_x, min_y), size);
+                    painter.rect_filled(pill_rect, 4.0 * scale, pill_bg);
+                    painter.galley(pill_rect.min + pad, galley, pill_fg);
+                }
             }
         }
     }

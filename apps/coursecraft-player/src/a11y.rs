@@ -402,6 +402,12 @@ impl AccessLayer {
             ) && let Some(target) = target
                 && let Ok(mut queue) = events.try_borrow_mut()
             {
+                // Keep checkbox state driven by `AccessTree` so refused toggles
+                // (e.g. hotspot marker cap or review mode) cannot leave the DOM
+                // checked when the tree is unchanged.
+                if role == AccessRole::Checkbox {
+                    event.prevent_default();
+                }
                 queue.push(ExternalFocus::Activated(target));
                 ctx.request_repaint();
             }

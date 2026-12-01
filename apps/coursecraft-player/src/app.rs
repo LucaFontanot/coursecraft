@@ -1103,6 +1103,57 @@ impl eframe::App for PlayerApp {
 }
 
 impl Playing {
+    #[cfg(target_arch = "wasm32")]
+    fn sync_a11y(&mut self, post_paint_dispatched: bool) {
+        let Some(layer) = self.a11y.as_mut() else {
+            return;
+        };
+        let settings = &self.player.effective_player();
+        let started = self.player.state().started;
+        let show_menu = settings.menu_available() && started;
+        let show_nav = settings.nav_available() && started;
+        let transform = if self.player.lightbox_open() {
+            self.view.lightbox_transform()
+        } else {
+            self.view.last_transform()
+        };
+        if post_paint_dispatched {
+            if self.player.lightbox_open()
+                && !self.frame.focus().lightbox_open()
+                && !self.frame.focus().keyboard_mode()
+            {
+                let opener = self
+                    .view
+                    .last_clicked_object()
+                    .map(|id| coursecraft_render::FocusTarget::Object(id.to_owned()));
+                self.frame.focus_mut().remember_lightbox_opener(opener);
+            }
+            self.frame.sync_focus(&self.player, show_nav, show_menu);
+            let recomposed = coursecraft_render::compose(&self.player);
+            layer.after_frame(
+                &self.player,
+                &self.frame,
+                &recomposed,
+                transform,
+                show_nav,
+                show_menu,
+            );
+        } else {
+            let items = self.view.last_items();
+            layer.after_frame(
+                &self.player,
+                &self.frame,
+                items,
+                transform,
+                show_nav,
+                show_menu,
+            );
+        }
+        if let Some(msg) = self.frame.take_announcement() {
+            layer.announce(&msg);
+        }
+    }
+
     /// Render one frame of the active player UI inside `ui`.
     pub(crate) fn show_ui(&mut self, ui: &mut egui::Ui) {
         let playing = self;
@@ -1257,54 +1308,7 @@ impl Playing {
         }
 
         #[cfg(target_arch = "wasm32")]
-        if let Some(layer) = playing.a11y.as_mut() {
-            let settings = &playing.player.effective_player();
-            let started = playing.player.state().started;
-            let show_menu = settings.menu_available() && started;
-            let show_nav = settings.nav_available() && started;
-            let transform = if playing.player.lightbox_open() {
-                playing.view.lightbox_transform()
-            } else {
-                playing.view.last_transform()
-            };
-            if post_paint_dispatched {
-                if playing.player.lightbox_open()
-                    && !playing.frame.focus().lightbox_open()
-                    && !playing.frame.focus().keyboard_mode()
-                {
-                    let opener = playing
-                        .view
-                        .last_clicked_object()
-                        .map(|id| coursecraft_render::FocusTarget::Object(id.to_owned()));
-                    playing.frame.focus_mut().remember_lightbox_opener(opener);
-                }
-                playing
-                    .frame
-                    .sync_focus(&playing.player, show_nav, show_menu);
-                let recomposed = coursecraft_render::compose(&playing.player);
-                layer.after_frame(
-                    &playing.player,
-                    &playing.frame,
-                    &recomposed,
-                    transform,
-                    show_nav,
-                    show_menu,
-                );
-            } else {
-                let items = playing.view.last_items();
-                layer.after_frame(
-                    &playing.player,
-                    &playing.frame,
-                    items,
-                    transform,
-                    show_nav,
-                    show_menu,
-                );
-            }
-            if let Some(msg) = playing.frame.take_announcement() {
-                layer.announce(&msg);
-            }
-        }
+        playing.sync_a11y(post_paint_dispatched);
 
         // Poll media ends, pending async media fetches, and update video element layout
         post_paint_dispatched |= playing.poll_media(Some(ui.ctx()));
