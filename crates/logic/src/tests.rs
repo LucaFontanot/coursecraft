@@ -8745,10 +8745,11 @@ fn course_without_banks_produces_same_suspend_string_as_before() {
     p.handle(&click("btn-start"));
     p.handle(&click("tab1"));
     let mut state = p.state().clone();
+    // Legacy cc1 saves (still read): a course without banks wrote no seed.
     state.draw_seed = 999;
-    let with_seed = encode_suspend(&c, &state);
+    let with_seed = crate::suspend::encode_suspend_v1(&c, &state);
     state.draw_seed = 0;
-    let without_seed = encode_suspend(&c, &state);
+    let without_seed = crate::suspend::encode_suspend_v1(&c, &state);
     assert_eq!(
         with_seed, without_seed,
         "a course without banks must not encode the seed"
@@ -9249,14 +9250,15 @@ fn suspend_round_trips_quiz_attempts_and_neither_course_unchanged() {
     let mut plain = retry_review_course();
     plain.quiz = None;
     plain.banks.clear();
+    // (legacy cc1 format, which later saves still have to read)
     let state = PlayerState::default();
-    let a = encode_suspend(&plain, &state);
+    let a = crate::suspend::encode_suspend_v1(&plain, &state);
     let state = PlayerState {
         draw_seed: 999,
         quiz_attempts: 7,
         ..PlayerState::default()
     };
-    let b = encode_suspend(&plain, &state);
+    let b = crate::suspend::encode_suspend_v1(&plain, &state);
     assert_eq!(a, b, "neither course must not encode seed or attempts");
     let decoded_plain = decode_suspend(&plain, &a).unwrap();
     assert_eq!(decoded_plain.quiz_attempts, 0);
@@ -12255,7 +12257,7 @@ fn m37_golden_suspend_data_resume() {
     ));
 
     const GOLDEN_SUSPEND: &str = "cc1:AAIDAAECAQEEAAMBAwIDAwABAAEAAAAAAAAIQAECAQEK";
-    let encoded = encode_suspend(&c, p.state());
+    let encoded = crate::suspend::encode_suspend_v1(&c, p.state());
     assert_eq!(
         encoded, GOLDEN_SUSPEND,
         "pre-M37 suspend_data changed: got {encoded:?}"
@@ -12279,7 +12281,10 @@ fn m37_golden_suspend_data_resume() {
     assert_eq!(resumed.state().object_states, p.state().object_states);
     assert_eq!(resumed.variable("tabs_seen"), Some(&Value::Number(3.0)));
     assert_eq!(resumed.state().answers, p.state().answers);
-    assert_eq!(encode_suspend(&c, resumed.state()), GOLDEN_SUSPEND);
+    assert_eq!(
+        crate::suspend::encode_suspend_v1(&c, resumed.state()),
+        GOLDEN_SUSPEND
+    );
 }
 
 fn gb_03_course() -> Course {
@@ -12347,6 +12352,7 @@ fn gb_03_course() -> Course {
     let slide = Slide {
         hide_from_menu: false,
         id: "s1".into(),
+        uid: String::new(),
         title: "Interactive groups".into(),
         duration_ms: 5000,
         background: None,
@@ -12526,6 +12532,7 @@ fn gb_03_course() -> Course {
 
     Course {
         schema_version: 1,
+        build_id: None,
         id: "gb03".into(),
         title: "GB-03".into(),
         slide_size: coursecraft_course::Size::default(),
@@ -12789,6 +12796,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
     let slide = Slide {
         hide_from_menu: false,
         id: "s1".into(),
+        uid: String::new(),
         title: "Keyboard order".into(),
         duration_ms: 5000,
         background: None,
@@ -12982,6 +12990,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
 
     let c = Course {
         schema_version: 1,
+        build_id: None,
         id: "gb04".into(),
         title: "GB-04".into(),
         slide_size: coursecraft_course::Size::default(),
@@ -13101,7 +13110,10 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
     hp.handle(&Input::SelectChoice { choice: "b".into() });
     hp.handle(&click("btn-submit"));
     const GOLDEN_SUSPEND: &str = "cc1:AAIDAAECAQEEAAMBAwIDAwABAAEAAAAAAAAIQAECAQEK";
-    assert_eq!(encode_suspend(&hello, hp.state()), GOLDEN_SUSPEND);
+    assert_eq!(
+        crate::suspend::encode_suspend_v1(&hello, hp.state()),
+        GOLDEN_SUSPEND
+    );
 
     // 2. Interactive group states (selected, visited, disabled, custom) round-trip cleanly.
     let make_obj = |id: &str, group: Option<&str>, states: Vec<StateDef>| Object {
@@ -13151,6 +13163,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
     let slide = Slide {
         hide_from_menu: false,
         id: "s1".into(),
+        uid: String::new(),
         title: "Suspend groups".into(),
         duration_ms: 5000,
         background: None,
@@ -13283,6 +13296,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
 
     let c = Course {
         schema_version: 1,
+        build_id: None,
         id: "gb05".into(),
         title: "GB-05".into(),
         slide_size: coursecraft_course::Size::default(),
@@ -13368,7 +13382,10 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
 
     for c in [&hello_default, &hello_tracked] {
         let decoded = decode_suspend(c, HELLO_GOLDEN).expect("decode hello golden");
-        assert_eq!(encode_suspend(c, &decoded), HELLO_GOLDEN);
+        assert_eq!(crate::suspend::encode_suspend_v1(c, &decoded), HELLO_GOLDEN);
+        // Saved again today it becomes cc2 and reads back to the same state.
+        let again = decode_suspend(c, &encode_suspend(c, &decoded)).expect("cc2 round trip");
+        assert_eq!(again, decoded);
     }
 
     // 2. Pre-M44 golden for a plain multi-slide course (3 slides, at slide 2, visited s1 & s2).
@@ -13399,7 +13416,9 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
         let decoded = decode_suspend(c, PLAIN_GOLDEN).expect("decode plain golden");
         assert_eq!(decoded.slide, 1);
         assert_eq!(decoded.visited.len(), 2);
-        assert_eq!(encode_suspend(c, &decoded), PLAIN_GOLDEN);
+        assert_eq!(crate::suspend::encode_suspend_v1(c, &decoded), PLAIN_GOLDEN);
+        let again = decode_suspend(c, &encode_suspend(c, &decoded)).expect("cc2 round trip");
+        assert_eq!(again, decoded);
     }
 }
 

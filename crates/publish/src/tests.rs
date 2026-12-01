@@ -10,6 +10,7 @@ const HELLO_COURSE_JSON: &str = include_str!("../../../examples/hello-course/cou
 pub(crate) fn minimal_course(title: &str) -> Course {
     Course {
         schema_version: 1,
+        build_id: None,
         id: "test-course".into(),
         title: title.into(),
         slide_size: Size::default(),
@@ -21,6 +22,7 @@ pub(crate) fn minimal_course(title: &str) -> Course {
             slides: vec![Slide {
                 hide_from_menu: false,
                 id: "slide1".into(),
+                uid: String::new(),
                 title: "Slide 1".into(),
                 duration_ms: 5000,
                 background: None,
@@ -3782,8 +3784,8 @@ fn m37_golden_published_course_json() {
         course
     );
 
-    const EXPECTED_LEN: usize = 7_600;
-    const EXPECTED_HASH: u64 = 0xb5d1_0cbc_64a1_ffc2;
+    const EXPECTED_LEN: usize = 7_780;
+    const EXPECTED_HASH: u64 = 0xc902_6bd7_bb0d_b69f;
     let hash = fnv1a64(bytes);
     assert_eq!(
         (bytes.len(), hash),

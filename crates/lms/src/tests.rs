@@ -260,7 +260,7 @@ fn pass_script_reports_passed_score_and_location() {
         .store
         .get("cmi.suspend_data")
         .expect("suspend_data present");
-    assert!(suspend.starts_with("cc1:"));
+    assert!(suspend.starts_with("cc2:"));
 
     let commit_count = api.calls.iter().filter(|c| **c == Call::Commit).count();
     assert_eq!(commit_count, expected_commits);
@@ -1049,7 +1049,7 @@ fn scorm2004_pass_reports_completed_passed_and_scaled() {
         .store
         .get("cmi.suspend_data")
         .expect("suspend_data present");
-    assert!(suspend.starts_with("cc1:"));
+    assert!(suspend.starts_with("cc2:"));
     assert!(bridge.is_completed());
 }
 

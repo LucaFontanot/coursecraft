@@ -159,6 +159,19 @@ fn parse_course_hello_course_ok() {
 }
 
 #[test]
+fn parse_course_gives_each_course_text_its_own_build_id() {
+    let text = include_str!("../../../examples/hello-course/course.json");
+    let a = parse_course(text, "course.json").expect("course");
+    let again = parse_course(text, "course.json").expect("course");
+    assert!(a.build_id.is_some());
+    assert_eq!(a.build_id, again.build_id, "same package, same build");
+    let edited = text.replacen("Workplace Safety Basics", "Workplace Safety", 1);
+    assert_ne!(edited, text);
+    let b = parse_course(&edited, "course.json").expect("course");
+    assert_ne!(a.build_id, b.build_id, "a changed course is another build");
+}
+
+#[test]
 fn lti_marker_selects_the_lti_player() {
     let (standard, warning) = reporting_from_marker(Some(r#"{"standard":"lti"}"#));
     assert_eq!(standard, ReportingStandard::Lti);

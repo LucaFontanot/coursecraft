@@ -97,6 +97,7 @@ pub fn save_template(
 
     let course = Course {
         schema_version: SCHEMA_VERSION,
+        build_id: None,
         id: id.clone(),
         title: title.clone(),
         slide_size,

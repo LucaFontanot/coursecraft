@@ -2,12 +2,17 @@
 //!
 //! SCORM 1.2 and modern LMSs persist learner progress across sessions in
 //! `cmi.suspend_data`. Because SCORM 1.2 caps this field at 4096 characters,
-//! CourseCraft uses a compact binary format encoded as unpadded base64url
-//! with a `cc1:` prefix.
+//! CourseCraft uses a compact binary format encoded as unpadded base64url.
 //!
-//! # Binary format specification (`cc1:`)
+//! [`encode_suspend`] writes the `cc2:` format (see [`v2`]), which records the
+//! build it came from and a key per slide, so a relaunch on a newer build of the
+//! course imports the progress by slide identity instead of reading it by
+//! position. [`decode_suspend`] still reads the older `cc1:` format below, which
+//! has neither and is taken as is.
 //!
-//! The body following the [`SUSPEND_PREFIX`] is unpadded base64url (RFC 4648 §5).
+//! # Legacy binary format specification (`cc1:`)
+//!
+//! The body following the [`SUSPEND_PREFIX_V1`] is unpadded base64url (RFC 4648 §5).
 //! The binary payload uses unsigned LEB128 varints for integer fields and counts.
 //!
 //! Field order (stable storage format):
@@ -67,8 +72,14 @@ use coursecraft_course::{BUILTIN_STATES, Course, Group, Object, Slide, Value};
 
 use crate::{Answer, PlayerState};
 
-/// Prefix required for CourseCraft v1 suspend data strings.
-pub const SUSPEND_PREFIX: &str = "cc1:";
+/// Prefix of the legacy (positional only) CourseCraft suspend data strings.
+pub const SUSPEND_PREFIX_V1: &str = "cc1:";
+
+/// Prefix of the suspend data strings [`encode_suspend`] writes.
+pub const SUSPEND_PREFIX: &str = "cc2:";
+
+mod v2;
+pub use v2::SuspendImport;
 
 const BASE64URL_TABLE: &[u8; 64] =
     b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -76,7 +87,7 @@ const BASE64URL_TABLE: &[u8; 64] =
 /// Errors that can occur when decoding suspend data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SuspendError {
-    /// String does not start with [`SUSPEND_PREFIX`].
+    /// String starts with neither [`SUSPEND_PREFIX`] nor [`SUSPEND_PREFIX_V1`].
     InvalidPrefix,
     /// Base64url data is malformed, invalid length, or contains invalid characters.
     InvalidBase64,
@@ -105,7 +116,10 @@ pub enum SuspendError {
 impl fmt::Display for SuspendError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidPrefix => write!(f, "suspend data does not start with {SUSPEND_PREFIX}"),
+            Self::InvalidPrefix => write!(
+                f,
+                "suspend data does not start with {SUSPEND_PREFIX} or {SUSPEND_PREFIX_V1}"
+            ),
             Self::InvalidBase64 => write!(f, "invalid base64url data in suspend string"),
             Self::Truncated => write!(f, "unexpected end of suspend data"),
             Self::TrailingBytes => write!(f, "trailing bytes in suspend data"),
@@ -384,9 +398,17 @@ fn rebuild_initial_states(slide: &Slide) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// Encode durable player state into a compact suspend string.
+/// Encode durable player state into a compact `cc2:` suspend string.
 #[must_use]
 pub fn encode_suspend(course: &Course, st: &PlayerState) -> String {
+    v2::encode(course, st)
+}
+
+/// Encode durable player state in the legacy `cc1:` format. Kept for the
+/// compatibility tests that pin how old saves decode.
+#[cfg(test)]
+#[must_use]
+pub(crate) fn encode_suspend_v1(course: &Course, st: &PlayerState) -> String {
     let mut buf = Vec::new();
 
     let slides = crate::draw::play_order(course, st.draw_seed);
@@ -503,25 +525,44 @@ pub fn encode_suspend(course: &Course, st: &PlayerState) -> String {
     }
 
     let b64 = encode_base64url(&buf);
-    format!("{SUSPEND_PREFIX}{b64}")
+    format!("{SUSPEND_PREFIX_V1}{b64}")
 }
 
 /// Decode a suspend string into a player state ready for resume.
 ///
 /// Starts from defaults with variables initialized from the course, then applies
 /// decoded slide index, visited slides, object state differences, variables and answers.
-/// Returns the state with `started: false`.
+/// Returns the state with `started: false`. A `cc2:` string saved by another build
+/// of the course is imported (see [`decode_suspend_report`]).
 ///
 /// # Errors
 /// Returns [`SuspendError`] if the data has an invalid prefix, malformed
 /// base64, corrupted varints or values, out-of-range indices, or trailing bytes.
 pub fn decode_suspend(course: &Course, text: &str) -> Result<PlayerState, SuspendError> {
-    if !text.starts_with(SUSPEND_PREFIX) {
-        return Err(SuspendError::InvalidPrefix);
+    decode_suspend_report(course, text).map(|(state, _)| state)
+}
+
+/// [`decode_suspend`], also saying what an import from another build kept and
+/// dropped. The report is `None` when the string came from this same build (or
+/// is a legacy `cc1:` string, which records no build).
+///
+/// # Errors
+/// As [`decode_suspend`].
+pub fn decode_suspend_report(
+    course: &Course,
+    text: &str,
+) -> Result<(PlayerState, Option<SuspendImport>), SuspendError> {
+    if let Some(payload) = text.strip_prefix(SUSPEND_PREFIX) {
+        return v2::decode(course, payload);
     }
-    let payload = text
-        .get(SUSPEND_PREFIX.len()..)
-        .ok_or(SuspendError::InvalidPrefix)?;
+    let Some(payload) = text.strip_prefix(SUSPEND_PREFIX_V1) else {
+        return Err(SuspendError::InvalidPrefix);
+    };
+    decode_v1(course, payload).map(|state| (state, None))
+}
+
+/// Decode the legacy positional `cc1:` payload (after the prefix).
+fn decode_v1(course: &Course, payload: &str) -> Result<PlayerState, SuspendError> {
     let raw = decode_base64url(payload)?;
     let mut cursor = Cursor::new(&raw);
 

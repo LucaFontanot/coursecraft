@@ -143,10 +143,11 @@ fn diff_field<T: PartialEq>(before: T, after: &T, changed: &mut bool) -> Option<
     }
 }
 
-/// Sparse reversible patch over the 14 non-`objects`, non-`layers` fields of [`Slide`].
+/// Sparse reversible patch over the 15 non-`objects`, non-`layers` fields of [`Slide`].
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct SlideFieldPatch {
     pub(crate) id: Option<String>,
+    pub(crate) uid: Option<String>,
     pub(crate) title: Option<String>,
     pub(crate) duration_ms: Option<u32>,
     pub(crate) background: Option<Option<Color>>,
@@ -168,6 +169,7 @@ impl SlideFieldPatch {
     pub(crate) fn apply(&mut self, slide: &mut Slide) {
         let Self {
             id: p_id,
+            uid: p_uid,
             title: p_title,
             duration_ms: p_duration_ms,
             background: p_background,
@@ -185,6 +187,7 @@ impl SlideFieldPatch {
         } = self;
         let Slide {
             id,
+            uid,
             title,
             duration_ms,
             background,
@@ -203,6 +206,7 @@ impl SlideFieldPatch {
             hide_from_menu,
         } = slide;
         swap_if_some(p_id, id);
+        swap_if_some(p_uid, uid);
         swap_if_some(p_title, title);
         swap_if_some(p_duration_ms, duration_ms);
         swap_if_some(p_background, background);
@@ -224,6 +228,9 @@ impl SlideFieldPatch {
         let mut total = size_of::<Self>();
         if let Some(id) = &self.id {
             total = total.saturating_add(id.capacity());
+        }
+        if let Some(uid) = &self.uid {
+            total = total.saturating_add(uid.capacity());
         }
         if let Some(title) = &self.title {
             total = total.saturating_add(title.capacity());
@@ -295,6 +302,7 @@ impl SlideDelta {
     pub(crate) fn diff(before: Slide, after: &Slide) -> Option<Self> {
         let Slide {
             id: b_id,
+            uid: b_uid,
             title: b_title,
             duration_ms: b_duration_ms,
             background: b_background,
@@ -314,6 +322,7 @@ impl SlideDelta {
         } = before;
         let Slide {
             id: a_id,
+            uid: a_uid,
             title: a_title,
             duration_ms: a_duration_ms,
             background: a_background,
@@ -333,6 +342,7 @@ impl SlideDelta {
         } = after;
 
         let meta_changed = b_id != *a_id
+            || b_uid != *a_uid
             || b_title != *a_title
             || b_duration_ms != *a_duration_ms
             || b_background != *a_background
@@ -358,6 +368,7 @@ impl SlideDelta {
             let mut any = false;
             let patch = SlideFieldPatch {
                 id: diff_field(b_id, a_id, &mut any),
+                uid: diff_field(b_uid, a_uid, &mut any),
                 title: diff_field(b_title, a_title, &mut any),
                 duration_ms: diff_field(b_duration_ms, a_duration_ms, &mut any),
                 background: diff_field(b_background, a_background, &mut any),
@@ -394,8 +405,9 @@ impl SlideDelta {
         }
 
         Some(Self::FullSlide(Box::new(Slide {
-            hide_from_menu: false,
+            hide_from_menu: b_hide_from_menu,
             id: b_id,
+            uid: b_uid,
             title: b_title,
             duration_ms: b_duration_ms,
             background: b_background,
@@ -715,6 +727,7 @@ pub(crate) struct CourseHeaderSnapshot {
     pub(crate) resources: Vec<Resource>,
     pub(crate) glossary: Vec<GlossaryEntry>,
     pub(crate) editor: EditorSettings,
+    pub(crate) build_id: Option<String>,
 }
 
 impl CourseHeaderSnapshot {
@@ -744,6 +757,7 @@ impl CourseHeaderSnapshot {
             resources,
             glossary,
             editor,
+            build_id,
         } = course;
         Self {
             schema_version: *schema_version,
@@ -764,6 +778,7 @@ impl CourseHeaderSnapshot {
             resources: resources.clone(),
             glossary: glossary.clone(),
             editor: editor.clone(),
+            build_id: build_id.clone(),
         }
     }
 
@@ -788,6 +803,7 @@ impl CourseHeaderSnapshot {
             resources: s_resources,
             glossary: s_glossary,
             editor: s_editor,
+            build_id: s_build_id,
         } = self;
         let Course {
             schema_version,
@@ -812,6 +828,7 @@ impl CourseHeaderSnapshot {
             resources,
             glossary,
             editor,
+            build_id,
         } = course;
         *schema_version = s_schema_version;
         *id = s_id;
@@ -831,6 +848,7 @@ impl CourseHeaderSnapshot {
         *resources = s_resources;
         *glossary = s_glossary;
         *editor = s_editor;
+        *build_id = s_build_id;
     }
 }
 
@@ -855,6 +873,7 @@ pub(crate) struct CourseHeaderPatch {
     pub(crate) resources: Option<Vec<Resource>>,
     pub(crate) glossary: Option<Vec<GlossaryEntry>>,
     pub(crate) editor: Option<EditorSettings>,
+    pub(crate) build_id: Option<Option<String>>,
 }
 
 impl CourseHeaderPatch {
@@ -881,6 +900,7 @@ impl CourseHeaderPatch {
             resources: b_resources,
             glossary: b_glossary,
             editor: b_editor,
+            build_id: b_build_id,
         } = before;
         let Course {
             schema_version: a_schema_version,
@@ -905,6 +925,7 @@ impl CourseHeaderPatch {
             resources: a_resources,
             glossary: a_glossary,
             editor: a_editor,
+            build_id: a_build_id,
         } = after;
 
         let mut changed = false;
@@ -927,6 +948,7 @@ impl CourseHeaderPatch {
             resources: diff_field(b_resources, a_resources, &mut changed),
             glossary: diff_field(b_glossary, a_glossary, &mut changed),
             editor: diff_field(b_editor, a_editor, &mut changed),
+            build_id: diff_field(b_build_id, a_build_id, &mut changed),
         };
         changed.then_some(patch)
     }
@@ -952,6 +974,7 @@ impl CourseHeaderPatch {
             resources: p_resources,
             glossary: p_glossary,
             editor: p_editor,
+            build_id: p_build_id,
         } = self;
         let Course {
             schema_version,
@@ -976,6 +999,7 @@ impl CourseHeaderPatch {
             resources,
             glossary,
             editor,
+            build_id,
         } = course;
         swap_if_some(p_schema_version, schema_version);
         swap_if_some(p_id, id);
@@ -995,6 +1019,7 @@ impl CourseHeaderPatch {
         swap_if_some(p_resources, resources);
         swap_if_some(p_glossary, glossary);
         swap_if_some(p_editor, editor);
+        swap_if_some(p_build_id, build_id);
     }
 
     /// Rough heap + stack footprint in bytes for memory-budget diagnostics.
@@ -1741,6 +1766,7 @@ impl CourseDelta {
             resources: b_resources,
             glossary: b_glossary,
             editor: b_editor,
+            build_id: b_build_id,
         } = before;
 
         let header_snap = CourseHeaderSnapshot {
@@ -1762,6 +1788,7 @@ impl CourseDelta {
             resources: b_resources,
             glossary: b_glossary,
             editor: b_editor,
+            build_id: b_build_id,
         };
         let header_patch = CourseHeaderPatch::diff(header_snap, after);
 
@@ -3039,6 +3066,7 @@ mod tests {
         Slide {
             hide_from_menu: false,
             id: "slide1".to_owned(),
+            uid: String::new(),
             title: "Slide 1".to_owned(),
             duration_ms: 5000,
             background: None,
@@ -3969,6 +3997,7 @@ mod tests {
 
         let valid_header = CourseDelta::Header(Box::new(CourseHeaderPatch {
             schema_version: None,
+            build_id: None,
             id: None,
             title: Some("Mutated Before Failure".to_owned()),
             slide_size: None,
@@ -3990,6 +4019,7 @@ mod tests {
         let valid_slide_delta = SlideDelta::Fields(Box::new(SlideFieldPatch {
             hide_from_menu: None,
             id: None,
+            uid: None,
             title: Some("Mutated Slide".to_owned()),
             duration_ms: None,
             background: None,
@@ -4128,6 +4158,7 @@ mod tests {
             CourseDelta::Patch(Box::new(CoursePatch {
                 header: Some(CourseHeaderPatch {
                     schema_version: None,
+                    build_id: None,
                     id: None,
                     title: Some("Patched Title".to_owned()),
                     slide_size: None,

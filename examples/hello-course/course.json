@@ -14,6 +14,7 @@
       "slides": [
         {
           "id": "s-intro",
+          "uid": "7250e10b-3f75-857c-96ad-6668dd2ac0ea",
           "title": "Welcome",
           "duration_ms": 4000,
           "objects": [
@@ -44,6 +45,7 @@
         },
         {
           "id": "s-tabs",
+          "uid": "7308c491-40a5-848d-87c9-a3aa7a5f8f8f",
           "title": "Three hazards",
           "duration_ms": 3000,
           "objects": [
@@ -70,6 +72,7 @@
         },
         {
           "id": "s-quiz",
+          "uid": "e5c4665d-59d0-88aa-91b3-45dae62aed98",
           "title": "Check your knowledge",
           "duration_ms": 2000,
           "objects": [
@@ -108,6 +111,7 @@
         },
         {
           "id": "s-results",
+          "uid": "1386e457-8db5-8738-bc89-83173e673c32",
           "title": "Results",
           "duration_ms": 1000,
           "objects": [

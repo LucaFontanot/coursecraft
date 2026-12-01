@@ -32,6 +32,7 @@ mod shapes;
 pub mod strings;
 pub mod table_style;
 pub mod text;
+mod uid;
 mod validate;
 mod variable_refs;
 
@@ -134,6 +135,7 @@ pub use text::{
     clear_formatting_in_range, normalize_runs, paragraph_range_at, paragraphs_for,
     split_font_weight,
 };
+pub use uid::{SlideIdentities, stable_uid};
 pub use validate::{Issue, MAX_CONDITION_DEPTH, Severity};
 
 /// One place in a course that uses a media file.

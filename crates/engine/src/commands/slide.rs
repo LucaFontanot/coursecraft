@@ -239,6 +239,7 @@ pub(super) fn slide_add(s: &mut Session, p: &Json) -> Result<Json> {
     let new = Slide {
         hide_from_menu: false,
         id: id.clone(),
+        uid: String::new(),
         title,
         duration_ms: 5000,
         background: None,
@@ -600,6 +601,7 @@ pub(super) fn master_add(s: &mut Session, p: &Json) -> Result<Json> {
     s.course.masters.push(Slide {
         hide_from_menu: false,
         id: id.clone(),
+        uid: String::new(),
         title,
         duration_ms: 5000,
         background: None,
@@ -812,6 +814,7 @@ pub(super) fn new_bank_slide_with_id(
     let mut slide = Slide {
         hide_from_menu: false,
         id,
+        uid: String::new(),
         title,
         duration_ms: 5000,
         background: None,
@@ -972,6 +975,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
     let slide = Slide {
         hide_from_menu: false,
         id: id.clone(),
+        uid: String::new(),
         title: bank_title,
         duration_ms: 5000,
         background: None,
@@ -1496,6 +1500,7 @@ fn outline_slide(
     let mut slide = Slide {
         hide_from_menu: false,
         id: id.to_owned(),
+        uid: String::new(),
         title: os.title.clone(),
         duration_ms: 5000,
         background: None,
@@ -2477,6 +2482,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     let mut slide = Slide {
         hide_from_menu: false,
         id: id.to_owned(),
+        uid: String::new(),
         title: "Results".to_owned(),
         duration_ms: 5000,
         background: None,
@@ -2722,6 +2728,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     let mut slide = Slide {
         hide_from_menu: false,
         id: id.to_owned(),
+        uid: String::new(),
         title: "Certificate".to_owned(),
         duration_ms: 5000,
         background: Some(theme.background.clone()),

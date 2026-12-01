@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use coursecraft_course::{CompletionStatus, Course};
-use coursecraft_logic::{Effect, PlayerState, decode_suspend, encode_suspend};
+use coursecraft_logic::{Effect, PlayerState, decode_suspend_report, encode_suspend};
 use coursecraft_xapi::{AnsweredInput, Flavor, LaunchParams, StatementContext, activity_id_for};
 use serde_json::{Map, Value, json};
 
@@ -594,11 +594,16 @@ impl XapiBridge {
                     }
                     match document.get("suspend").and_then(Value::as_str) {
                         Some(suspend) if !suspend.is_empty() => {
-                            match decode_suspend(course, suspend) {
-                                Ok(state) => StartPlan {
-                                    resume: Some(state),
-                                    learner_name,
-                                },
+                            match decode_suspend_report(course, suspend) {
+                                Ok((state, imported)) => {
+                                    if let Some(report) = imported {
+                                        warnings.push(report.to_string());
+                                    }
+                                    StartPlan {
+                                        resume: Some(state),
+                                        learner_name,
+                                    }
+                                }
                                 Err(err) => {
                                     warnings.push(format!(
                                         "failed to decode xAPI progress suspend data: {err}"
