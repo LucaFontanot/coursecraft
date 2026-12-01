@@ -2293,7 +2293,14 @@ fn m67_s1_sync_focus_and_recompose_announces_new_layer_same_frame() {
         "layers": [{
             "id": "tip",
             "name": "Tip",
-            "objects": [text_object("tip-text", "Layer hint")]
+            "objects": [
+                text_object("tip-text", "Layer hint"),
+                {
+                    "id": "tip-close",
+                    "kind": { "type": "button", "label": "Close tip" },
+                    "frame": { "x": 0.0, "y": 80.0, "w": 120.0, "h": 40.0 }
+                }
+            ]
         }],
         "triggers": [{
             "when": { "event": "click", "object": "btn" },
@@ -2303,13 +2310,26 @@ fn m67_s1_sync_focus_and_recompose_announces_new_layer_same_frame() {
     let mut p = player(&c);
     let mut frame = PlayerFrame::new();
     frame.sync_focus(&p, true, true);
+    assert_eq!(
+        frame.focus().focused(),
+        Some(&FocusTarget::Object("btn".into()))
+    );
     let before_items = compose(&p);
     let before_tree = build_access_tree(&p, &frame, &before_items, true, true);
 
     p.handle(&Input::Click {
         object: "btn".into(),
     });
+    // Without recomposing, the newly shown layer's text is missing from stale items.
+    let stale_tree = build_access_tree(&p, &frame, &before_items, true, true);
+    assert_eq!(announcement(Some(&before_tree), &stale_tree, &p), None);
+
     frame.sync_focus(&p, true, true);
+    assert_eq!(
+        frame.focus().focused(),
+        Some(&FocusTarget::Object("tip-close".into())),
+        "sync_focus must move FocusManager onto the newly shown layer on the same frame"
+    );
     let recomposed = compose(&p);
     let after_tree = build_access_tree(&p, &frame, &recomposed, true, true);
 
@@ -2322,17 +2342,42 @@ fn m67_s1_sync_focus_and_recompose_announces_new_layer_same_frame() {
 #[test]
 fn m67_s1_sync_focus_after_slide_jump_updates_heading() {
     let c = course(json!([
-        { "id": "s1", "title": "First", "objects": [] },
-        { "id": "s2", "title": "Second", "objects": [] }
+        {
+            "id": "s1",
+            "title": "First",
+            "objects": [{
+                "id": "b1",
+                "kind": { "type": "button", "label": "First action" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 120.0, "h": 40.0 }
+            }]
+        },
+        {
+            "id": "s2",
+            "title": "Second",
+            "objects": [{
+                "id": "b2",
+                "kind": { "type": "button", "label": "Second action" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 120.0, "h": 40.0 }
+            }]
+        }
     ]));
     let mut p = player(&c);
     let mut frame = PlayerFrame::new();
     frame.sync_focus(&p, true, true);
+    assert_eq!(
+        frame.focus().focused(),
+        Some(&FocusTarget::Object("b1".into()))
+    );
     let before_items = compose(&p);
     let before_tree = build_access_tree(&p, &frame, &before_items, true, true);
 
     p.handle(&Input::Next);
     frame.sync_focus(&p, true, true);
+    assert_eq!(
+        frame.focus().focused(),
+        Some(&FocusTarget::Object("b2".into())),
+        "sync_focus must rebuild FocusManager for the new slide on the same frame"
+    );
     let recomposed = compose(&p);
     let after_tree = build_access_tree(&p, &frame, &recomposed, true, true);
 

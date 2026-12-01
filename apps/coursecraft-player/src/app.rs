@@ -1268,6 +1268,16 @@ impl Playing {
                 playing.view.last_transform()
             };
             if post_paint_dispatched {
+                if playing.player.lightbox_open()
+                    && !playing.frame.focus().lightbox_open()
+                    && !playing.frame.focus().keyboard_mode()
+                {
+                    let opener = playing
+                        .view
+                        .last_clicked_object()
+                        .map(|id| coursecraft_render::FocusTarget::Object(id.to_owned()));
+                    playing.frame.focus_mut().remember_lightbox_opener(opener);
+                }
                 playing
                     .frame
                     .sync_focus(&playing.player, show_nav, show_menu);
