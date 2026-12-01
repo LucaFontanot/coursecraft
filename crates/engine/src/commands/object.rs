@@ -1865,6 +1865,7 @@ struct Look {
     fill_style: Option<Option<FillStyle>>,
     outline: Option<Option<Outline>>,
     text_style: Option<TextStyle>,
+    clear_button_style: bool,
     /// The highlight and shadow the source's text has all through.
     run_extras: RunExtras,
 }
@@ -1918,6 +1919,7 @@ fn look_of(object: &Object) -> Look {
         fill_style: None,
         outline: None,
         text_style: None,
+        clear_button_style: false,
         run_extras: RunExtras::default(),
     };
     match &object.kind {
@@ -1941,10 +1943,15 @@ fn look_of(object: &Object) -> Look {
             }
         }
         ObjectKind::Button {
-            fill, fill_style, ..
+            fill,
+            fill_style,
+            style,
+            ..
         } => {
             look.fill = Some(fill.clone());
             look.fill_style = Some(fill_style.clone());
+            look.text_style = style.clone();
+            look.clear_button_style = style.is_none();
         }
         ObjectKind::Path { path } => {
             if path.closed {
@@ -2012,13 +2019,21 @@ fn apply_look(object: &mut Object, look: &Look) -> bool {
             }
         }
         ObjectKind::Button {
-            fill, fill_style, ..
+            fill,
+            fill_style,
+            style,
+            ..
         } => {
             if let Some(src) = &look.fill {
                 *fill = src.clone();
             }
             if let Some(src) = &look.fill_style {
                 *fill_style = src.clone();
+            }
+            if let Some(src) = &look.text_style {
+                *style = Some(src.clone());
+            } else if look.clear_button_style {
+                *style = None;
             }
         }
         ObjectKind::Path { path } => {

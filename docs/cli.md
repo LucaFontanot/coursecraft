@@ -476,6 +476,8 @@ course.replace       -                        -          {"query": string, "repl
 
 `fill: "#00000000"` means no fill. `outline.dash` is `solid` (default), `dash`, `dot`, `dash_dot` or `custom` (with `dash_pattern`); `width` is in slide pixels within `0..=50`. `text` follows the same rules as a `text` object's `text`, `style`, `runs`, `paragraphs` and `autofit`. `Lines` kinds take no outline or text. `text.set`, `text.style_range`, `text.set_paragraph`, `text.set_paragraphs`, `text.set_link` and `object.set_autofit` accept a shape as well as a text object, so one set of commands formats both.
 
+`text.set`, `text.change_case`, `text.style_range`, `text.set_paragraph` and `text.clear_formatting` also accept a `button` object (whole label only). The first formatting command materialises the button's default `TextStyle` (`Inter`, `20`, automatic contrast colour, centred), and `text.clear_formatting` restores automatic styling (`style: null`). Paragraph lists, line spacing, links, highlight, shadow, baseline, autofit and named text styles are refused on buttons.
+
 `text.set_paragraphs` applies to the `\n`-separated paragraphs `start..end` (all paragraphs when omitted). `text.set_link` applies a URL or slide link to the character range `start..end` (`0,0` means the whole text); `link: null` removes it. A URL must start with `http://`, `https://` or `mailto:` and a slide must exist. `object.set_autofit` switches between `none` and `shrink` (never below 40 %).
 
 A `table` is a grid of rich-text cells:

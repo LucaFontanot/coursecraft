@@ -368,6 +368,19 @@ pub(super) fn text_set(s: &mut Session, p: &Json) -> Result<Json> {
 
     let sl = slide_mut(s, &sid)?;
     let obj = find_object_mut(sl, &oid)?;
+    if let ObjectKind::Button { label, .. } = &mut obj.kind {
+        if explicit_runs.as_ref().is_some_and(|r| !r.is_empty())
+            || explicit_paragraphs.as_ref().is_some_and(|p| !p.is_empty())
+        {
+            return Err(bad(
+                C,
+                "buttons do not support rich text runs or paragraphs",
+            ));
+        }
+        *label = new_text;
+        keep_valid(s, was_valid)?;
+        return Ok(Json::Null);
+    }
     let Some(parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };
@@ -489,8 +502,65 @@ pub(super) fn text_style_range(s: &mut Session, p: &Json) -> Result<Json> {
         None
     };
 
+    let theme_bg = s.course.theme.background.clone();
     let sl = slide_mut(s, &sid)?;
+    let slide_bg =
+        coursecraft_course::effective_slide_background(sl.background.as_ref(), Some(&theme_bg));
     let obj = find_object_mut(sl, &oid)?;
+    if let ObjectKind::Button {
+        label, fill, style, ..
+    } = &mut obj.kind
+    {
+        let total_chars = label.chars().count();
+        if !((start == 0 && end == 0) || (start == 0 && end == total_chars)) {
+            return Err(bad(C, "button text style applies to the whole label only"));
+        }
+        if p.get("highlight").is_some() {
+            return Err(bad(C, "buttons do not support text highlight"));
+        }
+        if shadow.is_some() {
+            return Err(bad(C, "buttons do not support text shadow"));
+        }
+        if baseline.is_some() {
+            return Err(bad(C, "buttons do not support superscript or subscript"));
+        }
+        if let Some(sz) = size
+            && (!sz.is_finite() || sz <= 0.0 || sz > 400.0)
+        {
+            return Err(bad(C, "size must be a finite number within 0..=400"));
+        }
+        let st =
+            style.get_or_insert_with(|| coursecraft_course::button_default_style(fill, slide_bg));
+        if let Some(w) = weight {
+            st.weight = w;
+        }
+        if let Some(b) = bold {
+            st.bold = b;
+        }
+        if let Some(it) = italic {
+            st.italic = it;
+        }
+        if let Some(u) = underline {
+            st.underline = u;
+        }
+        if let Some(sk) = strikethrough {
+            st.strikethrough = sk;
+        }
+        if let Some(ls) = letter_spacing {
+            st.letter_spacing = coursecraft_course::clamp_letter_spacing(ls);
+        }
+        if let Some(sz) = size {
+            st.size = sz;
+        }
+        if let Some(col) = color {
+            st.color = col;
+        }
+        if let Some(f) = font {
+            st.font = f;
+        }
+        keep_valid(s, was_valid)?;
+        return Ok(Json::Null);
+    }
     let Some(parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };
@@ -581,6 +651,15 @@ pub(super) fn text_clear_formatting(s: &mut Session, p: &Json) -> Result<Json> {
 
     let sl = slide_mut(s, &sid)?;
     let obj = find_object_mut(sl, &oid)?;
+    if let ObjectKind::Button { label, style, .. } = &mut obj.kind {
+        let total_chars = label.chars().count();
+        if !((start == 0 && end == 0) || (start == 0 && end == total_chars)) {
+            return Err(bad(C, "button text style applies to the whole label only"));
+        }
+        *style = None;
+        keep_valid(s, was_valid)?;
+        return Ok(Json::Null);
+    }
     let Some(parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };
@@ -612,6 +691,18 @@ pub(super) fn text_change_case(s: &mut Session, p: &Json) -> Result<Json> {
 
     let sl = slide_mut(s, &sid)?;
     let obj = find_object_mut(sl, &oid)?;
+    if let ObjectKind::Button { label, .. } = &mut obj.kind {
+        let Some(range) = selection_range(start, end, label.chars().count()) else {
+            return Ok(Json::Null);
+        };
+        let (new_plain, _) = coursecraft_course::change_case_in_range(&[], label, range, change);
+        if new_plain.len() > super::MAX_TEXT {
+            return Err(bad(C, "the changed text is too long"));
+        }
+        *label = new_plain;
+        keep_valid(s, was_valid)?;
+        return Ok(Json::Null);
+    }
     let Some(parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };
@@ -670,8 +761,41 @@ pub(super) fn text_set_paragraph(s: &mut Session, p: &Json) -> Result<Json> {
         Some(other) => return Err(bad(C, format!("unknown direction {other:?}"))),
     };
 
+    let theme_bg = s.course.theme.background.clone();
     let sl = slide_mut(s, &sid)?;
+    let slide_bg =
+        coursecraft_course::effective_slide_background(sl.background.as_ref(), Some(&theme_bg));
     let obj = find_object_mut(sl, &oid)?;
+    if let ObjectKind::Button { fill, style, .. } = &mut obj.kind {
+        if let Some(ins) = insets_val {
+            let sides = [ins.left, ins.top, ins.right, ins.bottom];
+            if !sides.iter().all(|v| v.is_finite()) {
+                return Err(bad(C, "insets must be finite numbers"));
+            }
+            if !sides.iter().all(|v| *v >= 0.0) {
+                return Err(bad(C, "insets must be non-negative"));
+            }
+        }
+        let st =
+            style.get_or_insert_with(|| coursecraft_course::button_default_style(fill, slide_bg));
+        if let Some(a) = align {
+            st.align = a;
+        }
+        if let Some(v) = valign {
+            st.valign = v;
+        }
+        if let Some(w) = wrap {
+            st.wrap = w;
+        }
+        if let Some(d) = direction {
+            st.direction = d;
+        }
+        if let Some(ins) = insets_val {
+            st.insets = Some(ins);
+        }
+        keep_valid(s, was_valid)?;
+        return Ok(Json::Null);
+    }
     let Some(mut parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };
@@ -804,6 +928,12 @@ pub(super) fn text_set_paragraphs(s: &mut Session, p: &Json) -> Result<Json> {
 
     let sl = slide_mut(s, &sid)?;
     let obj = find_object_mut(sl, &oid)?;
+    if matches!(obj.kind, ObjectKind::Button { .. }) {
+        return Err(bad(
+            C,
+            "buttons do not support paragraph lists or line spacing",
+        ));
+    }
     let Some(parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };
@@ -890,6 +1020,9 @@ pub(super) fn text_set_link(s: &mut Session, p: &Json) -> Result<Json> {
 
     let sl = slide_mut(s, &sid)?;
     let obj = find_object_mut(sl, &oid)?;
+    if matches!(obj.kind, ObjectKind::Button { .. }) {
+        return Err(bad(C, "buttons do not support text links"));
+    }
     let Some(parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };
@@ -919,6 +1052,9 @@ pub(super) fn object_set_autofit(s: &mut Session, p: &Json) -> Result<Json> {
 
     let sl = slide_mut(s, &sid)?;
     let obj = find_object_mut(sl, &oid)?;
+    if matches!(obj.kind, ObjectKind::Button { .. }) {
+        return Err(bad(C, "buttons do not support autofit"));
+    }
     let Some(parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };

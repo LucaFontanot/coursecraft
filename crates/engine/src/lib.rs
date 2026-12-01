@@ -957,6 +957,8 @@ mod m51_autopilot_tests;
 #[cfg(test)]
 mod m51_pretend_lms_tests;
 #[cfg(test)]
+mod m66_button_text_tests;
+#[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
 mod styles_tests;
