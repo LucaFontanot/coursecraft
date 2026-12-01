@@ -432,3 +432,45 @@ fn motion_path_duration_keeps_typed_text_until_enter() {
         .and_then(|(o, _)| o.motion_paths.first().map(|p| p.duration_ms));
     assert_eq!(stored, Some(2500));
 }
+
+#[test]
+fn m67_s3_hotspot_region_label_field_commits_update_region() {
+    let mut h = TestHarness::new_with_size(hello(), (1600.0, 1000.0));
+    let (slide, _added_region) = hotspot_slide(&mut h);
+    let region = h
+        .editor
+        .session
+        .course
+        .slide(&slide)
+        .and_then(|s| s.question.as_ref())
+        .and_then(|q| q.regions.first())
+        .map(|r| r.id.clone())
+        .expect("first region");
+    let area = h.editor.ui.question.scroll_inner_rect;
+
+    for _ in 0..10 {
+        if let Some(pos) = h.find_text_in("e.g. Fire extinguisher", area)
+            && pos.y + 16.0 < area.max.y
+        {
+            break;
+        }
+        h.scroll_over(area.center(), -150.0);
+    }
+    h.idle_frame();
+    assert!(
+        h.find_text_in("Screen-reader label", area).is_some(),
+        "Screen-reader label should be visible"
+    );
+    let field = h
+        .find_text_in("e.g. Fire extinguisher", area)
+        .expect("region label input");
+    assert!(area.contains(field), "label input should sit inside panel");
+    let before = undo_len(&h);
+    h.type_field_then_enter(field, "  Emergency exit  ");
+    assert_eq!(region_of(&h, &slide, &region).label, "Emergency exit");
+    assert_eq!(undo_len(&h), before + 1);
+
+    h.editor.session.undo().expect("undo update_region");
+    h.idle_frame();
+    assert!(region_of(&h, &slide, &region).label.is_empty());
+}

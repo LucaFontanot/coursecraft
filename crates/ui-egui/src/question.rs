@@ -109,6 +109,8 @@ pub struct QuestionState {
     /// How the answer rows appear; kept as loaded (no editor for it yet).
     pub entrance: Option<coursecraft_course::Animation>,
     pub selected_region: Option<String>,
+    /// Buffered per-region screen-reader label edits keyed by region id.
+    pub region_label_edits: std::collections::BTreeMap<String, String>,
 
     /// Prompt field rect for headless tests.
     pub prompt_edit_rect: Option<egui::Rect>,
@@ -158,6 +160,7 @@ impl Default for QuestionState {
             timing: coursecraft_course::Timing::default(),
             entrance: None,
             selected_region: None,
+            region_label_edits: std::collections::BTreeMap::new(),
             prompt_edit_rect: None,
             scroll_offset_y: 0.0,
             scroll_overflow_y: 0.0,
@@ -229,6 +232,11 @@ impl QuestionState {
             } else {
                 self.selected_region = q.regions.first().map(|r| r.id.clone());
             }
+            self.region_label_edits.clear();
+            for r in &q.regions {
+                self.region_label_edits
+                    .insert(r.id.clone(), r.label.clone());
+            }
         } else {
             self.kind = QuestionKind::MultipleChoice;
             self.prompt.clear();
@@ -261,6 +269,7 @@ impl QuestionState {
             self.timing = coursecraft_course::Timing::default();
             self.entrance = None;
             self.selected_region = None;
+            self.region_label_edits.clear();
         }
     }
 
@@ -402,7 +411,8 @@ pub(crate) fn selected_object_is_question_related(
 /// Buffered Question panel edit collected against a pre-flush course snapshot.
 pub(crate) struct PendingEdits {
     slide_id: String,
-    question: Question,
+    question: Option<Question>,
+    region_labels: Vec<(String, String)>,
 }
 
 /// Flush any buffered Question panel edits that haven't lost focus yet
@@ -426,34 +436,85 @@ pub(crate) fn collect_pending_edits(
     let slide = editor.session.course.slide(&prev_slide_id)?;
     let existing_q = slide.question.as_ref()?;
     let next_q = editor.ui.question.to_question();
-    if next_q != *existing_q {
+    let question = (next_q != *existing_q).then_some(next_q);
+    let region_labels: Vec<(String, String)> = existing_q
+        .regions
+        .iter()
+        .filter_map(|r| {
+            let buf = editor.ui.question.region_label_edits.get(&r.id)?;
+            let normalized: String = buf.trim().chars().take(200).collect();
+            (normalized != r.label).then(|| (r.id.clone(), normalized))
+        })
+        .collect();
+    if question.is_none() && region_labels.is_empty() {
+        None
+    } else {
         Some(PendingEdits {
             slide_id: prev_slide_id,
-            question: next_q,
+            question,
+            region_labels,
         })
-    } else {
-        None
     }
 }
 
 pub(crate) fn apply_pending_edits(editor: &mut crate::Editor, pending: Option<PendingEdits>) {
-    let Some(PendingEdits { slide_id, question }) = pending else {
+    let Some(PendingEdits {
+        slide_id,
+        question,
+        region_labels,
+    }) = pending
+    else {
         return;
     };
-    let rev_before = editor.session.revision;
-    editor.run(
-        "question.set",
-        serde_json::json!({
-            "slide": slide_id,
-            "question": question,
-        }),
-    );
-    if editor.session.revision != rev_before {
-        editor.ui.question.last_synced_revision = editor.session.revision;
-        if let Some(updated_slide) = editor.session.course.slide(&slide_id) {
-            #[cfg(test)]
-            crate::guard_counters::note_slide_clone();
-            editor.ui.question.cached_slide = Some(std::sync::Arc::new(updated_slide.clone()));
+    if let Some(question) = question {
+        let rev_before = editor.session.revision;
+        editor.run(
+            "question.set",
+            serde_json::json!({
+                "slide": slide_id,
+                "question": question,
+            }),
+        );
+        if editor.session.revision != rev_before {
+            editor.ui.question.last_synced_revision = editor.session.revision;
+            if let Some(updated_slide) = editor.session.course.slide(&slide_id) {
+                #[cfg(test)]
+                crate::guard_counters::note_slide_clone();
+                editor.ui.question.cached_slide = Some(std::sync::Arc::new(updated_slide.clone()));
+            }
+        }
+    }
+    for (region_id, label) in region_labels {
+        let rev_before = editor.session.revision;
+        editor.run(
+            "question.update_region",
+            serde_json::json!({
+                "slide": slide_id,
+                "id": region_id,
+                "label": label,
+            }),
+        );
+        if editor.session.revision != rev_before {
+            editor.ui.question.last_synced_revision = editor.session.revision;
+            if let Some(reg) = editor
+                .ui
+                .question
+                .regions
+                .iter_mut()
+                .find(|r| r.id == region_id)
+            {
+                reg.label.clone_from(&label);
+            }
+            editor
+                .ui
+                .question
+                .region_label_edits
+                .insert(region_id, label);
+            if let Some(updated_slide) = editor.session.course.slide(&slide_id) {
+                #[cfg(test)]
+                crate::guard_counters::note_slide_clone();
+                editor.ui.question.cached_slide = Some(std::sync::Arc::new(updated_slide.clone()));
+            }
         }
     }
 }
@@ -2070,6 +2131,60 @@ fn show_hotspot(
                 {
                     remove_region = Some(r.id.clone());
                 }
+            });
+        }
+
+        let narrow_label = ui.available_width() < 280.0;
+        let mut show_region_label_input = |ui: &mut Ui, text_w: f32| {
+            let buf = editor
+                .ui
+                .question
+                .region_label_edits
+                .entry(r.id.clone())
+                .or_insert_with(|| r.label.clone());
+            let res = ui
+                .add(
+                    TextEdit::singleline(buf)
+                        .min_size(egui::vec2(0.0, coursecraft_render::CONTROL_COMPACT))
+                        .desired_width(text_w)
+                        .hint_text(crate::tl!("e.g. Fire extinguisher"))
+                        .id_salt(format!("region_label_{}", r.id)),
+                )
+                .on_hover_text(crate::tl!(
+                    "What a screen-reader user hears for this area. Label some incorrect areas too."
+                ));
+            if singleline_done(ui, &res) {
+                let trimmed: String = buf.trim().chars().take(200).collect();
+                if trimmed != r.label {
+                    structural.push((
+                        "question.update_region",
+                        serde_json::json!({
+                            "slide": sid,
+                            "id": r.id,
+                            "label": trimmed,
+                        }),
+                    ));
+                } else if *buf != r.label {
+                    *buf = r.label.clone();
+                }
+            }
+        };
+        if narrow_label {
+            ui.horizontal(|ui| {
+                ui.add_space(22.0);
+                ui.label(crate::tl!("Screen-reader label"));
+            });
+            ui.horizontal(|ui| {
+                ui.add_space(22.0);
+                let text_w = ui.available_width().clamp(80.0, 320.0);
+                show_region_label_input(ui, text_w);
+            });
+        } else {
+            ui.horizontal(|ui| {
+                ui.add_space(22.0);
+                ui.label(crate::tl!("Screen-reader label"));
+                let text_w = ui.available_width().clamp(120.0, 320.0);
+                show_region_label_input(ui, text_w);
             });
         }
     }
