@@ -215,6 +215,9 @@ pub(crate) struct EditorApp {
     /// A file returned by the media-library replace picker in tests.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(crate) test_picked_media_file: Option<PathBuf>,
+    /// Where Export Media saves in tests instead of opening a native dialog.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) test_export_media_path: Option<PathBuf>,
     /// A file returned by Save As in tests instead of opening a native dialog.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(crate) test_save_as_path: Option<PathBuf>,
@@ -1314,6 +1317,7 @@ impl EditorApp {
                     EditorRequest::SaveImage { .. } => {
                         self.editor.set_status("Saving works in the desktop app.");
                     }
+                    EditorRequest::ExportMedia { src } => self.web_export_media(&src),
                     EditorRequest::SetRecentCommands(_) | EditorRequest::SetPreviewOnHover(_) => {}
                     _ => {}
                 }
@@ -1385,4 +1389,36 @@ pub(crate) fn into_arc_media(media: Vec<(String, Vec<u8>)>) -> Vec<(String, std:
         .into_iter()
         .map(|(k, v)| (k, std::sync::Arc::from(v)))
         .collect()
+}
+
+#[cfg(any(target_arch = "wasm32", test))]
+impl EditorApp {
+    /// Download the media entry `src` from the browser.
+    fn web_export_media(&mut self, src: &str) {
+        let Some(bytes) = self
+            .editor
+            .media()
+            .iter()
+            .find(|(name, _)| name == src)
+            .map(|(_, bytes)| std::sync::Arc::clone(bytes))
+        else {
+            self.editor
+                .set_status(format!("“{src}” has no file to save"));
+            return;
+        };
+        let name = coursecraft_ui_egui::media_file_name(src);
+        #[cfg(target_arch = "wasm32")]
+        match wasm_app::web_download_bytes(&name, &bytes, "application/octet-stream") {
+            Ok(()) => self.editor.set_status(format!("Downloaded {name}")),
+            Err(e) => self
+                .editor
+                .set_status(format!("Couldn't download {name}: {e}")),
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = bytes;
+            self.editor
+                .set_status(format!("Downloading {name} works in the browser build"));
+        }
+    }
 }

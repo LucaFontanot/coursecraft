@@ -122,6 +122,16 @@ fn one(editor: &Editor) -> Option<(&Slide, &Object)> {
 
 const ONE: &str = "Select one object";
 
+/// The media file a picture, video or audio object shows.
+fn media_src(object: &coursecraft_course::Object) -> Option<&str> {
+    match &object.kind {
+        ObjectKind::Image { src, .. }
+        | ObjectKind::Video { src, .. }
+        | ObjectKind::Audio { src, .. } => Some(src.as_str()).filter(|s| !s.is_empty()),
+        _ => None,
+    }
+}
+
 /// Whether `op` can run now, with the reason when it cannot.
 pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
     if editor.ui.editing_state.is_some() && !matches!(op, ContextOp::QuestionPanel) {
@@ -141,6 +151,11 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
         ContextOp::Crop | ContextOp::ResetPicture => need(
             matches!(kind, Some(ObjectKind::Image { .. })),
             "Select one picture",
+        ),
+        ContextOp::ExportMedia => need(
+            one(editor)
+                .is_some_and(|(_, o)| media_src(o).is_some_and(|src| editor.media_contains(src))),
+            "Select one picture, video or audio that has its file",
         ),
         ContextOp::ReplaceMedia => need(
             matches!(
@@ -374,6 +389,12 @@ pub fn run(editor: &mut Editor, op: ContextOp, _requests: &mut Vec<EditorRequest
             editor.request(request);
         }
         ContextOp::ResetPicture => reset_picture(editor),
+        ContextOp::ExportMedia => {
+            if let Some(src) = one(editor).and_then(|(_, o)| media_src(o)) {
+                let src = src.to_owned();
+                editor.request(EditorRequest::ExportMedia { src });
+            }
+        }
         ContextOp::IconChange => {
             if let Some((slide, o)) = one(editor) {
                 let (slide, o) = (slide.id.clone(), o.clone());

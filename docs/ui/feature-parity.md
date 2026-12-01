@@ -17,7 +17,7 @@
 | Structure: scenes, slides, masters | 11 | 1 | 6 | 0 |
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 17 | 4 | 9 | 0 |
-| Media | 10 | 3 | 5 | 1 |
+| Media | 11 | 3 | 4 | 1 |
 | Interactivity | 13 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 22 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
@@ -25,7 +25,7 @@
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **149** | **35** | **44** | **12** |
+| **Total** | **150** | **35** | **43** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -147,13 +147,13 @@ Counted from the tables below; recount when a row changes.
 | Video play options, controls, volume | `object.set_media` | ✅ | — |
 | Video cue points and in-video questions | `video.*` | ✅ | — |
 | Web object | `object.add`, `object.set_web_source`, `object.set_web_trusted` | ✅ | — |
-| Media library (list, replace, unused) | `media_library.rs` | ✅ | — |
+| Media library (list, replace, save to disk, unused) | `media_library.rs` | ✅ | — |
 | Lottie animation | `object.set_lottie` | ✅ (CourseCraft extra) | — |
 | Audio / video editor | trim only | 🟡 | M40 |
 | Closed captions (add, import, export, delete) | `object.set_captions` | 🟡 | M40 |
 | AI audio (sound effects, music) | — | ⛔ | M43 |
 | Audio options dialog | — | 🟡 | M40 |
-| Export audio / video | — | ⛔ | M40 |
+| Export audio / video / picture to disk | Export Video, Export Audio, Save as Picture, Media Library ▸ Save to disk (`ExportMedia`) | ✅ | — |
 | Compression setting | — | ⛔ | M40 |
 | Show video in a new window | — | ⛔ | M40 |
 | Record webcam | — | ⛔ | M40 |

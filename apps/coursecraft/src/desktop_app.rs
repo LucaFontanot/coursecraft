@@ -272,6 +272,8 @@ impl EditorApp {
             #[cfg(test)]
             test_picked_media_file: None,
             #[cfg(test)]
+            test_export_media_path: None,
+            #[cfg(test)]
             test_save_as_path: None,
             #[cfg(test)]
             test_save_as_folder_path: None,
@@ -474,6 +476,33 @@ impl EditorApp {
             Err(error) => self
                 .editor
                 .set_status(format!("Couldn't read {name} to replace {src}: {error}")),
+        }
+    }
+
+    /// Save the media entry `src` to a file the author picks.
+    fn export_media_file(&mut self, src: &str) {
+        let Some(bytes) = self
+            .editor
+            .media()
+            .iter()
+            .find(|(name, _)| name == src)
+            .map(|(_, bytes)| std::sync::Arc::clone(bytes))
+        else {
+            self.editor
+                .set_status(format!("“{src}” has no file to save"));
+            return;
+        };
+        let name = coursecraft_ui_egui::media_file_name(src);
+        #[cfg(test)]
+        let picked = self.test_export_media_path.take();
+        #[cfg(not(test))]
+        let picked = files::pick_media_save_file(&name);
+        let Some(path) = picked else {
+            return;
+        };
+        match files::write_atomic(&path, &bytes) {
+            Ok(()) => self.editor.set_status(format!("Saved {}", path.display())),
+            Err(e) => self.error_modal = Some(format!("Failed to save {name}: {e}")),
         }
     }
 
@@ -1235,6 +1264,7 @@ impl EditorApp {
             EditorRequest::PickFonts => self.pick_fonts(),
             EditorRequest::PickMediaFiles => self.import_media_files(),
             EditorRequest::ReplaceMediaFile { src } => self.replace_media_file(&src),
+            EditorRequest::ExportMedia { src } => self.export_media_file(&src),
             EditorRequest::PickAudio => self.pick_audio(false),
             EditorRequest::PickBackgroundAudio => self.pick_audio(true),
             EditorRequest::PickResourceFile { resource } => self.pick_resource_file(&resource),

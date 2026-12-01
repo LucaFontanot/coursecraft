@@ -4673,6 +4673,16 @@ pub(crate) fn rewrite_object_media_srcs(
     }
 }
 
+/// The file name to propose when saving media entry `src` to disk: its last
+/// path segment, or `media` when that is empty.
+#[must_use]
+pub fn media_file_name(src: &str) -> String {
+    src.rsplit('/')
+        .find(|segment| !segment.is_empty())
+        .unwrap_or("media")
+        .to_owned()
+}
+
 /// Sanitize a file name into a safe, unique media source key matching `[A-Za-z0-9._-]`.
 #[must_use]
 /// Whether any text in `object` names the family matched by `matches`.
