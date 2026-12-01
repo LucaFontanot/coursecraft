@@ -22169,16 +22169,31 @@ fn inline_button_label_edit_uses_the_painted_label_colour() {
     )
     .expect("button json");
     assert_eq!(
-        crate::canvas::inline_button_label_color_for_test(&button).as_deref(),
-        Some("#ffffff")
+        crate::canvas::inline_button_label_color_for_test(&button)
+            .as_deref()
+            .map(str::to_ascii_uppercase),
+        Some("#FFFFFF".to_owned())
     );
     if let coursecraft_course::ObjectKind::Button { fill, .. } = &mut button.kind {
         *fill = coursecraft_course::Color("#F2B705".into());
     }
     assert_ne!(
-        crate::canvas::inline_button_label_color_for_test(&button).as_deref(),
-        Some("#ffffff"),
+        crate::canvas::inline_button_label_color_for_test(&button)
+            .as_deref()
+            .map(str::to_ascii_uppercase),
+        Some("#FFFFFF".to_owned()),
         "a light fill must not get white text while editing"
+    );
+    if let coursecraft_course::ObjectKind::Button { style, .. } = &mut button.kind {
+        *style = Some(coursecraft_course::TextStyle {
+            color: coursecraft_course::Color("#123456".into()),
+            ..Default::default()
+        });
+    }
+    assert_eq!(
+        crate::canvas::inline_button_label_color_for_test(&button).as_deref(),
+        Some("#123456"),
+        "a styled button must use its own explicit colour"
     );
 }
 

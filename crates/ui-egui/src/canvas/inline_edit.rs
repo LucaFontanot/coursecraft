@@ -534,31 +534,13 @@ pub(crate) fn commit_inline_edit(editor: &mut Editor) {
             }
             editor.run("text.set", params);
         }
-        coursecraft_course::ObjectKind::Button {
-            label: _,
-            fill,
-            fill_style,
-            style,
-        } => {
-            let fill = fill.0.clone();
-            let fill_style = serde_json::to_value(fill_style).unwrap_or(serde_json::Value::Null);
-            let mut kind = serde_json::json!({
-                "type": "button",
-                "label": edit.buffer,
-                "fill": fill,
-                "fill_style": fill_style,
-            });
-            if let Some(style) = style
-                && let Ok(style_json) = serde_json::to_value(style)
-            {
-                kind["style"] = style_json;
-            }
+        coursecraft_course::ObjectKind::Button { .. } => {
             editor.run(
-                "object.update",
+                "text.set",
                 serde_json::json!({
                     "slide": edit.slide,
                     "object": edit.object,
-                    "kind": kind,
+                    "text": edit.buffer,
                 }),
             );
         }
@@ -689,7 +671,7 @@ fn cancel_inline_edit(editor: &mut Editor) {
 pub(crate) fn inline_button_label_color_for_test(
     object: &coursecraft_course::Object,
 ) -> Option<String> {
-    inline_edit_text_props(object, None, None, None).map(|props| props.style.color.0)
+    inline_edit_text_props(object, None, None, None, None).map(|props| props.style.color.0)
 }
 
 /// Measure the fitted slide-space `(w, h)` of unwrapped point text using egui's
@@ -1105,11 +1087,16 @@ pub(super) fn sync_inline_edit_live_rect_before_paint(editor: &mut Editor, ctx: 
     let Some(base_slide_rect) = inline_edit_slide_rect(object, edit) else {
         return;
     };
+    let slide_bg = coursecraft_course::effective_slide_background(
+        slide.background.as_ref(),
+        Some(&editor.session.course.theme.background),
+    );
     let Some(props) = inline_edit_text_props(
         object,
         edit.cell,
         edit.state_name.as_deref(),
         edit.extra_id.as_deref(),
+        slide_bg,
     ) else {
         return;
     };
@@ -1530,6 +1517,7 @@ fn inline_edit_text_props(
     cell: Option<(usize, usize)>,
     state_name: Option<&str>,
     extra_id: Option<&str>,
+    slide_bg: Option<coursecraft_course::Rgba>,
 ) -> Option<InlineEditTextProps> {
     let state_def = state_name.and_then(|name| object.states.iter().find(|s| s.name == name));
     if let (Some(sd), Some(eid)) = (state_def, extra_id) {
@@ -1605,28 +1593,20 @@ fn inline_edit_text_props(
                     && *autofit == coursecraft_course::Autofit::Grow,
             })
         }
-        (coursecraft_course::ObjectKind::Button { fill, .. }, None) => Some(InlineEditTextProps {
-            style: coursecraft_course::TextStyle {
-                size: 20.0,
-                // Same label colour the player paints, so typing stays visible on light fills.
-                color: coursecraft_course::parse_color(fill).map_or_else(
-                    || coursecraft_course::Color("#ffffff".into()),
-                    |fill| {
-                        let c = coursecraft_course::button_label_color(fill, None);
-                        coursecraft_course::Color(format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b))
-                    },
-                ),
-                align: coursecraft_course::Align::Center,
-                valign: coursecraft_course::VAlign::Middle,
-                ..Default::default()
-            },
-            align: egui::Align::Center,
-            valign: egui::Align::Center,
-            autofit: coursecraft_course::Autofit::None,
-            insets: None,
-            point_text: false,
-            grow_text: false,
-        }),
+        (coursecraft_course::ObjectKind::Button { fill, style, .. }, None) => {
+            let st = style
+                .clone()
+                .unwrap_or_else(|| coursecraft_course::button_default_style(fill, slide_bg));
+            Some(InlineEditTextProps {
+                align: align_for(st.align),
+                valign: valign_for(st.valign),
+                autofit: coursecraft_course::Autofit::None,
+                insets: st.insets,
+                style: st,
+                point_text: false,
+                grow_text: false,
+            })
+        }
         (
             coursecraft_course::ObjectKind::Shape {
                 shape, fill, text, ..
@@ -1664,7 +1644,9 @@ fn inline_edit_text_props(
         }
         _ => None,
     }?;
-    if let Some(sd) = state_def {
+    if !matches!(object.kind, coursecraft_course::ObjectKind::Button { .. })
+        && let Some(sd) = state_def
+    {
         if let Some(ts) = &sd.text_style {
             props.align = align_for(ts.align);
             props.valign = valign_for(ts.valign);
@@ -2034,6 +2016,10 @@ pub(super) fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransf
         return;
     };
 
+    let slide_bg = coursecraft_course::effective_slide_background(
+        slide.background.as_ref(),
+        Some(&editor.session.course.theme.background),
+    );
     let scale = t.scale();
     let Some(InlineEditTextProps {
         style,
@@ -2048,6 +2034,7 @@ pub(super) fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransf
         edit.cell,
         edit.state_name.as_deref(),
         edit.extra_id.as_deref(),
+        slide_bg,
     )
     else {
         cancel_inline_edit(editor);
@@ -2160,7 +2147,7 @@ pub(super) fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransf
     );
     let base_buffer = edit.buffer.clone();
     let course_align = style.align;
-    let is_multiline = !edit.is_button;
+    let is_multiline = !edit.is_button || style.wrap;
     let wrap = style.wrap;
     let mut layouter = |egui_ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
         let s = buf.as_str();
@@ -2210,7 +2197,9 @@ pub(super) fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransf
         }
         galley
     };
-    let edit_builder = if edit.is_button {
+    let button_enter =
+        edit.is_button && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+    let edit_builder = if edit.is_button && !style.wrap {
         egui::TextEdit::singleline(&mut buffer)
     } else {
         egui::TextEdit::multiline(&mut buffer).desired_rows(1)
@@ -2293,8 +2282,6 @@ pub(super) fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransf
     }
 
     let cmd_enter = ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter));
-    let button_enter =
-        edit.is_button && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift);
     // Escape closes the Symbol or Reference window first, not the edit.
     let escaped =
         ui.input(|i| i.key_pressed(egui::Key::Escape)) && !editor.ui.insert_text.any_window_open();
@@ -2493,7 +2480,7 @@ fn dispatch_inline_edit_format_shortcuts(
                 crate::text_format::apply(editor, &change);
             }
         }
-    } else {
+    } else if !edit.is_button {
         // Text inside a state: its own runs, not yet in `text_format`.
         apply_inline_edit_style_shortcut(
             editor,

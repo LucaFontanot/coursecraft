@@ -145,24 +145,39 @@ pub const SPACINGS: [(&str, f32); 5] = [
     ("Very Loose", 6.0),
 ];
 
-const NO_TEXT: &str = "Select a text box, or a shape that holds text";
+const NO_TEXT: &str = "Select a text box, button, or shape that holds text";
 const IN_STATE: &str = "Use the Text panel to format text in a state";
-const BUTTON: &str = "Use the Format inspector to format a button's label";
+const BUTTON_STATE: &str = "Button text style is shared by all states";
 
 /// What the text controls act on, or why they can't act.
 pub fn targets(editor: &Editor) -> Result<Vec<Target>, &'static str> {
     if editor.ui.story_view {
         return Err("Open a slide first");
     }
-    if editor.ui.editing_state.is_some() {
-        return Err(IN_STATE);
+    if let Some(st) = &editor.ui.editing_state {
+        let is_button = editor
+            .session
+            .course
+            .slide(&st.slide_id)
+            .and_then(|s| s.object(&st.object_id))
+            .is_some_and(|(o, _)| matches!(o.kind, ObjectKind::Button { .. }));
+        return Err(if is_button { BUTTON_STATE } else { IN_STATE });
     }
     if let Some(edit) = &editor.ui.inline_edit {
         if edit.state_name.is_some() || edit.extra_id.is_some() {
-            return Err(IN_STATE);
+            return Err(if edit.is_button {
+                BUTTON_STATE
+            } else {
+                IN_STATE
+            });
         }
         if edit.is_button {
-            return Err(BUTTON);
+            return Ok(vec![Target {
+                slide: edit.slide.clone(),
+                object: edit.object.clone(),
+                cell: None,
+                scope: Scope::Whole,
+            }]);
         }
         let scope = match &editor.ui.inline_edit_selection {
             Some((slide, object, range, caret))
@@ -221,7 +236,8 @@ fn stored_text<'a>(
     cell: Option<(usize, usize)>,
 ) -> Option<Parts<'a>> {
     use std::borrow::Cow;
-    let (obj, _) = course.slide(slide)?.object(object)?;
+    let slide_ref = course.slide(slide)?;
+    let (obj, _) = slide_ref.object(object)?;
     match (&obj.kind, cell) {
         (
             ObjectKind::Text {
@@ -238,6 +254,26 @@ fn stored_text<'a>(
             text,
             paragraphs,
         }),
+        (
+            ObjectKind::Button {
+                label, fill, style, ..
+            },
+            None,
+        ) => {
+            let slide_bg = coursecraft_course::effective_slide_background(
+                slide_ref.background.as_ref(),
+                Some(&course.theme.background),
+            );
+            Some(Parts {
+                style: match style {
+                    Some(st) => Cow::Borrowed(st),
+                    None => Cow::Owned(coursecraft_course::button_default_style(fill, slide_bg)),
+                },
+                runs: &[],
+                text: label,
+                paragraphs: &[],
+            })
+        }
         (
             ObjectKind::Shape {
                 shape, fill, text, ..
@@ -726,6 +762,47 @@ fn patch_pending(patch: &mut coursecraft_course::TextRunPatch, fields: &Json) {
     }
 }
 
+/// Whether `target` refers to a button object.
+pub(crate) fn is_button_target(editor: &Editor, target: &Target) -> bool {
+    target.cell.is_none()
+        && editor
+            .session
+            .course
+            .slide(&target.slide)
+            .and_then(|s| s.object(&target.object))
+            .is_some_and(|(o, _)| matches!(o.kind, ObjectKind::Button { .. }))
+}
+
+/// Whether `op` is unsupported on buttons.
+pub(crate) fn op_unsupported_on_button(op: crate::ribbon::spec::TextOp) -> bool {
+    use crate::ribbon::spec::TextOp;
+    matches!(
+        op,
+        TextOp::TextStyles
+            | TextOp::Shadow
+            | TextOp::Highlight
+            | TextOp::Bullets
+            | TextOp::Numbering
+            | TextOp::IndentLess
+            | TextOp::IndentMore
+            | TextOp::LineSpacing
+    )
+}
+
+fn change_unsupported_on_button(change: &Change) -> bool {
+    matches!(
+        change,
+        Change::Shadow
+            | Change::Highlight(_)
+            | Change::List(_)
+            | Change::Indent(_)
+            | Change::LineSpacing(_)
+            | Change::LineHeight(_)
+            | Change::NumberScheme(_)
+            | Change::StartAt(_)
+    )
+}
+
 /// Apply `change` to what the text controls act on, as one undo step.
 /// Returns whether anything changed.
 pub fn apply(editor: &mut Editor, change: &Change) -> bool {
@@ -751,6 +828,9 @@ pub fn apply(editor: &mut Editor, change: &Change) -> bool {
             params
         });
     for target in &targets {
+        if change_unsupported_on_button(change) && is_button_target(editor, target) {
+            continue;
+        }
         let Some(parts) = parts(editor, target) else {
             continue;
         };

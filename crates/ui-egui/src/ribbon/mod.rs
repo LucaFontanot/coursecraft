@@ -49,6 +49,8 @@ pub struct RibbonState {
     pub rect: Rect,
     /// What the text controls act on this frame (`crate::text_format`).
     pub text: Result<crate::text_format::TextState, &'static str>,
+    /// True when every target in `text` is a button (used to disable unsupported text ops).
+    pub text_all_buttons: bool,
     /// Master View was open last frame (it opens on the Slide Master tab).
     pub in_master: bool,
     /// The current slide's object ids last frame: a selected id missing there
@@ -76,6 +78,7 @@ impl Default for RibbonState {
             group_widths: Vec::new(),
             rect: Rect::NOTHING,
             text: Err(""),
+            text_all_buttons: false,
             seen_objects: None,
             tab_opened: None,
             in_master: false,
@@ -122,8 +125,18 @@ pub(crate) fn action_availability(
 
 /// Recompute the cached text-format target state used by `Action::Text(_)` availability.
 pub(crate) fn refresh_text_state(editor: &mut Editor) {
-    editor.ui.ribbon.text = crate::text_format::targets(editor).and_then(|_| {
-        crate::text_format::state(editor).ok_or("Select a text box, or a shape that holds text")
+    let found = crate::text_format::targets(editor);
+    editor.ui.ribbon.text_all_buttons = matches!(
+        &found,
+        Ok(targets)
+            if !targets.is_empty()
+                && targets
+                    .iter()
+                    .all(|t| crate::text_format::is_button_target(editor, t))
+    );
+    editor.ui.ribbon.text = found.and_then(|_| {
+        crate::text_format::state(editor)
+            .ok_or("Select a text box, button, or shape that holds text")
     });
 }
 
@@ -158,8 +171,16 @@ pub fn availability(
             }
         }
         Action::Ui(ui_action) => ui_available(editor, ui_action).map_err(|r| tl!(r).to_owned()),
-        Action::Text(_) => match &editor.ui.ribbon.text {
-            Ok(_) => Ok(()),
+        Action::Text(op) => match &editor.ui.ribbon.text {
+            Ok(_) => {
+                if editor.ui.ribbon.text_all_buttons
+                    && crate::text_format::op_unsupported_on_button(op)
+                {
+                    Err(tl!("Not available on buttons").to_owned())
+                } else {
+                    Ok(())
+                }
+            }
             Err(reason) => Err(tl!(reason).to_owned()),
         },
         Action::NotYet(_) | Action::NotPlanned(_) => Ok(()),

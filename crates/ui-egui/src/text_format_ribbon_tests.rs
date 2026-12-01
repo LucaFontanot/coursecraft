@@ -111,13 +111,44 @@ fn the_ribbon_shows_the_state_and_says_why_when_it_cannot_act() {
     let reason = crate::ribbon::availability(&h.editor, Action::Text(TextOp::Bold), None);
     assert_eq!(
         reason,
-        Err("Select a text box, or a shape that holds text".to_owned())
+        Err("Select a text box, button, or shape that holds text".to_owned())
     );
     h.editor.selection.object = Some("btn-start".into());
     h.idle_frame();
-    assert!(
-        crate::ribbon::availability(&h.editor, Action::Text(TextOp::Bold), None).is_err(),
-        "a button has no text box"
+    assert_eq!(
+        crate::ribbon::availability(&h.editor, Action::Text(TextOp::Bold), None),
+        Ok(()),
+        "a button supports Bold"
+    );
+    for op in [
+        TextOp::Bullets,
+        TextOp::Highlight,
+        TextOp::Shadow,
+        TextOp::TextStyles,
+        TextOp::LineSpacing,
+    ] {
+        assert_eq!(
+            crate::ribbon::availability(&h.editor, Action::Text(op), None),
+            Err("Not available on buttons".to_owned()),
+            "{op:?} should be disabled on buttons"
+        );
+    }
+    h.editor
+        .run(
+            "object.add",
+            serde_json::json!({
+                "id": "pic",
+                "slide": "s-intro",
+                "kind": { "type": "image", "src": "hero.png" },
+                "frame": { "x": 100, "y": 100, "w": 100, "h": 100 }
+            }),
+        )
+        .expect("image added");
+    h.editor.selection.set_many(["pic"]);
+    h.idle_frame();
+    assert_eq!(
+        crate::ribbon::availability(&h.editor, Action::Text(TextOp::Bold), None),
+        Err("Select a text box, button, or shape that holds text".to_owned())
     );
 }
 
@@ -301,5 +332,333 @@ fn ribbon_font_box_shows_inter_for_the_legacy_default_font() {
         crate::ribbon::combo_text(&h.editor, Action::Text(TextOp::Font)),
         "Inter",
         "the ribbon Font box agrees with the inspector"
+    );
+}
+
+fn button_kind(h: &TestHarness) -> (&str, Option<&coursecraft_course::TextStyle>) {
+    let slide = h.editor.session.course.slide("s-intro").expect("slide");
+    let (obj, _) = slide.object("btn-start").expect("btn-start");
+    match &obj.kind {
+        ObjectKind::Button { label, style, .. } => (label.as_str(), style.as_ref()),
+        _ => panic!("btn-start is a button"),
+    }
+}
+
+#[test]
+fn m66_ribbon_enables_supported_ops_and_disables_unsupported_on_button() {
+    let mut h = harness();
+    h.editor.selection.set_many(["btn-start"]);
+    h.idle_frame();
+
+    let state = h.editor.ui.ribbon.text.as_ref().expect("button text state");
+    assert_eq!(state.font.as_deref(), Some("Inter"));
+    assert_eq!(state.size, Some(20.0));
+    assert_eq!(state.align, Some(Align::Center));
+    assert_eq!(state.valign, Some(coursecraft_course::VAlign::Middle));
+    assert_eq!(state.wrap, Some(true));
+
+    for op in [
+        TextOp::Font,
+        TextOp::Size,
+        TextOp::Grow,
+        TextOp::Shrink,
+        TextOp::Bold,
+        TextOp::Italic,
+        TextOp::Underline,
+        TextOp::Strikethrough,
+        TextOp::Color,
+        TextOp::Spacing,
+        TextOp::Case,
+        TextOp::ClearFormatting,
+        TextOp::AlignLeft,
+        TextOp::AlignCenter,
+        TextOp::AlignRight,
+        TextOp::Justify,
+        TextOp::AlignText,
+        TextOp::WrapText,
+        TextOp::Direction,
+    ] {
+        assert_eq!(
+            crate::ribbon::availability(&h.editor, Action::Text(op), None),
+            Ok(()),
+            "{op:?} should be enabled on a button"
+        );
+    }
+
+    for op in [
+        TextOp::TextStyles,
+        TextOp::Shadow,
+        TextOp::Highlight,
+        TextOp::Bullets,
+        TextOp::Numbering,
+        TextOp::IndentLess,
+        TextOp::IndentMore,
+        TextOp::LineSpacing,
+    ] {
+        assert_eq!(
+            crate::ribbon::availability(&h.editor, Action::Text(op), None),
+            Err("Not available on buttons".to_owned()),
+            "{op:?} should be disabled on a button"
+        );
+    }
+}
+
+#[test]
+fn m66_ribbon_applies_font_size_align_and_clear_formatting_to_button() {
+    let mut h = harness();
+    h.editor.selection.set_many(["btn-start"]);
+    h.idle_frame();
+
+    assert!(text_format::apply(
+        &mut h.editor,
+        &Change::Font("Georgia".into())
+    ));
+    assert_eq!(button_kind(&h).1.map(|s| s.font.as_str()), Some("Georgia"));
+
+    assert!(text_format::apply(&mut h.editor, &Change::Size(24.0)));
+    assert_eq!(button_kind(&h).1.map(|s| s.size), Some(24.0));
+
+    assert!(text_format::apply(&mut h.editor, &Change::Bold));
+    assert_eq!(button_kind(&h).1.map(|s| s.bold), Some(true));
+
+    assert!(text_format::apply(
+        &mut h.editor,
+        &Change::Color("#112233".into())
+    ));
+    assert_eq!(
+        button_kind(&h).1.map(|s| s.color.0.as_str()),
+        Some("#112233")
+    );
+
+    assert!(text_format::apply(
+        &mut h.editor,
+        &Change::Align(Align::Left)
+    ));
+    assert_eq!(button_kind(&h).1.map(|s| s.align), Some(Align::Left));
+
+    assert!(text_format::apply(
+        &mut h.editor,
+        &Change::VAlign(coursecraft_course::VAlign::Top)
+    ));
+    assert_eq!(
+        button_kind(&h).1.map(|s| s.valign),
+        Some(coursecraft_course::VAlign::Top)
+    );
+
+    assert!(text_format::apply(&mut h.editor, &Change::Wrap));
+    assert_eq!(button_kind(&h).1.map(|s| s.wrap), Some(false));
+
+    assert!(text_format::apply(&mut h.editor, &Change::ClearFormatting));
+    assert!(
+        button_kind(&h).1.is_none(),
+        "ClearFormatting resets button style to None"
+    );
+
+    h.editor.run("edit.undo", serde_json::json!({}));
+    assert!(
+        button_kind(&h).1.is_some(),
+        "undo restores style after ClearFormatting"
+    );
+    assert_eq!(button_kind(&h).1.map(|s| s.wrap), Some(false));
+}
+
+#[test]
+fn m66_ribbon_mixed_selection_text_box_and_button() {
+    let mut h = harness();
+    h.editor.selection.set_many(["title", "btn-start"]);
+    h.idle_frame();
+
+    // Bold is mixed (title is bold, button is not) -> applies bold: true to both.
+    assert!(text_format::apply(&mut h.editor, &Change::Bold));
+    assert!(title(&h).0.bold, "title remains bold");
+    assert_eq!(button_kind(&h).1.map(|s| s.bold), Some(true));
+
+    // Reset button to unstyled so we can verify unsupported ops don't materialise or fail.
+    h.editor.run("edit.undo", serde_json::json!({}));
+    assert!(button_kind(&h).1.is_none());
+
+    assert!(text_format::apply(
+        &mut h.editor,
+        &Change::List(ListKind::Bullet)
+    ));
+    assert!(button_kind(&h).1.is_none(), "Bullets skips button");
+
+    assert!(text_format::apply(
+        &mut h.editor,
+        &Change::Highlight(Some("#FFFF00".into()))
+    ));
+    assert!(button_kind(&h).1.is_none(), "Highlight skips button");
+
+    assert!(text_format::apply(&mut h.editor, &Change::Shadow));
+    assert!(button_kind(&h).1.is_none(), "Shadow skips button");
+}
+
+#[test]
+fn m66_ribbon_disables_text_ops_when_editing_button_state() {
+    let mut h = harness();
+    h.editor
+        .run(
+            "object.add_state",
+            serde_json::json!({
+                "slide": "s-intro",
+                "object": "btn-start",
+                "state": { "name": "Hover" }
+            }),
+        )
+        .expect("Hover state added");
+    h.editor.selection.set_many(["btn-start"]);
+    h.editor.ui.editing_state = Some(crate::ui_state::StateEditSession {
+        slide_id: "s-intro".into(),
+        object_id: "btn-start".into(),
+        state_name: "Hover".into(),
+        selected_extra: None,
+    });
+    h.idle_frame();
+
+    assert_eq!(
+        text_format::targets(&h.editor),
+        Err("Button text style is shared by all states")
+    );
+    assert_eq!(
+        crate::ribbon::availability(&h.editor, Action::Text(TextOp::Bold), None),
+        Err("Button text style is shared by all states".to_owned())
+    );
+}
+
+#[test]
+fn m66_inline_button_edit_commits_with_enter_and_preserves_style() {
+    let mut h = harness();
+    h.editor.selection.set_many(["btn-start"]);
+    assert!(text_format::apply(
+        &mut h.editor,
+        &Change::Font("Georgia".into())
+    ));
+    assert!(text_format::apply(&mut h.editor, &Change::Size(16.0)));
+
+    // Open inline edit on the styled button and type new label.
+    h.editor.ui.inline_edit = Some(crate::canvas::InlineEdit {
+        slide: "s-intro".into(),
+        object: "btn-start".into(),
+        buffer: "Launch".into(),
+        original: button_kind(&h).0.to_owned(),
+        is_button: true,
+        is_shape: false,
+        cell: None,
+        just_entered: false,
+        live_runs: Vec::new(),
+        live_paragraphs: Vec::new(),
+        last_revision: 0,
+        state_name: None,
+        extra_id: None,
+    });
+    h.idle_frame();
+    h.press(egui::Key::Enter, egui::Modifiers::NONE);
+
+    assert!(h.editor.ui.inline_edit.is_none(), "Enter commits edit");
+    let (label, style) = button_kind(&h);
+    assert_eq!(label, "Launch");
+    assert!(!label.contains('\n'), "Enter must not insert a newline");
+    let style = style.expect("styled button keeps its style");
+    assert_eq!(style.font, "Georgia");
+    assert_eq!(style.size, 16.0);
+
+    // Unstyled button stays at style: None after inline edit commit.
+    assert!(text_format::apply(&mut h.editor, &Change::ClearFormatting));
+    assert!(button_kind(&h).1.is_none());
+    h.editor.ui.inline_edit = Some(crate::canvas::InlineEdit {
+        slide: "s-intro".into(),
+        object: "btn-start".into(),
+        buffer: "Begin".into(),
+        original: "Launch".into(),
+        is_button: true,
+        is_shape: false,
+        cell: None,
+        just_entered: false,
+        live_runs: Vec::new(),
+        live_paragraphs: Vec::new(),
+        last_revision: 0,
+        state_name: None,
+        extra_id: None,
+    });
+    h.idle_frame();
+    h.press(egui::Key::Enter, egui::Modifiers::NONE);
+    let (label, style) = button_kind(&h);
+    assert_eq!(label, "Begin");
+    assert!(style.is_none(), "unstyled button stays unstyled");
+}
+
+#[test]
+fn m66_inline_button_edit_shortcuts_commit_and_format_in_one_undo_step() {
+    let mut h = harness();
+    h.editor.selection.set_many(["btn-start"]);
+    let original_label = button_kind(&h).0.to_owned();
+
+    h.editor.ui.inline_edit = Some(crate::canvas::InlineEdit {
+        slide: "s-intro".into(),
+        object: "btn-start".into(),
+        buffer: "Go Now".into(),
+        original: original_label.clone(),
+        is_button: true,
+        is_shape: false,
+        cell: None,
+        just_entered: false,
+        live_runs: Vec::new(),
+        live_paragraphs: Vec::new(),
+        last_revision: 0,
+        state_name: None,
+        extra_id: None,
+    });
+    h.idle_frame();
+    h.press(egui::Key::B, egui::Modifiers::COMMAND);
+
+    let (label, style) = button_kind(&h);
+    assert_eq!(label, "Go Now", "dirty text committed");
+    assert_eq!(style.map(|s| s.bold), Some(true), "whole label bolded");
+
+    // One undo step reverts both the text edit and the bold style.
+    h.editor.run("edit.undo", serde_json::json!({}));
+    let (label, style) = button_kind(&h);
+    assert_eq!(label, original_label);
+    assert!(style.is_none());
+
+    // Inside a button state, Ctrl+B must not write state.text_style.
+    h.editor
+        .run(
+            "object.add_state",
+            serde_json::json!({
+                "slide": "s-intro",
+                "object": "btn-start",
+                "state": { "name": "Hover" }
+            }),
+        )
+        .expect("Hover state added");
+    h.editor.ui.inline_edit = Some(crate::canvas::InlineEdit {
+        slide: "s-intro".into(),
+        object: "btn-start".into(),
+        buffer: "Hover Go".into(),
+        original: original_label,
+        is_button: true,
+        is_shape: false,
+        cell: None,
+        just_entered: false,
+        live_runs: Vec::new(),
+        live_paragraphs: Vec::new(),
+        last_revision: 0,
+        state_name: Some("Hover".into()),
+        extra_id: None,
+    });
+    h.idle_frame();
+    h.press(egui::Key::B, egui::Modifiers::COMMAND);
+
+    let slide = h.editor.session.course.slide("s-intro").expect("slide");
+    let (obj, _) = slide.object("btn-start").expect("btn-start");
+    let hover = obj
+        .states
+        .iter()
+        .find(|s| s.name == "Hover")
+        .expect("Hover");
+    assert!(
+        hover.text_style.is_none(),
+        "Ctrl+B inside a button state must not write state.text_style"
     );
 }
