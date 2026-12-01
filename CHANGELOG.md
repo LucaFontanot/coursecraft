@@ -6,6 +6,9 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 Smaller packages: publish can now re-encode pictures, audio and video, with presets in **Course settings › General › Output quality**. Every codec is now CourseCraft's own Rust code from craft-libs.
 
+**Authoring**
+- Buttons: change the font, size, colour, alignment, wrapping, text direction and inner margins of a button's text from the ribbon, the Text panel or the Format inspector.
+
 **Publishing**
 - **Output quality** has presets (Original, High, Standard, Light) and per-kind settings: pictures as JPEG, WebP or PNG with a quality and a longest side; video as H.264, VP9 or AV1 with a quality and a maximum resolution; audio as AAC, MP3 or Opus with a bit rate, mono and a sample rate. It shows the package size before and after.
 - New courses start on **High**. Courses made before keep their files as they are until you choose a preset; an older "Re-encode JPEG" setting carries over as Custom.
