@@ -19,6 +19,8 @@ pub mod agents;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod autosave;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod clipboard_stash;
+#[cfg(not(target_arch = "wasm32"))]
 mod control_adapter;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod crash;

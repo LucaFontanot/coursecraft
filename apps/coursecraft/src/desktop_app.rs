@@ -143,6 +143,12 @@ impl EditorApp {
             .unwrap_or_default();
 
         let mut editor = Editor::new(course);
+        // In the user's own config folder, so other accounts can't plant files.
+        if let Some(dir) = config_dir.as_deref() {
+            editor.set_clipboard_stash(Some(std::sync::Arc::new(
+                crate::clipboard_stash::FolderStash::new(dir.join("clipboard-media")),
+            )));
+        }
         editor.set_recent(prefs.recent.clone());
         editor.set_recent_commands(prefs.recent_commands.clone());
         if let Some(dir) = config_dir.as_deref() {

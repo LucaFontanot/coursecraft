@@ -27,6 +27,9 @@ pub mod anim_preview;
 pub mod audio_ai;
 pub mod canvas;
 pub mod clipboard;
+pub mod clipboard_media;
+#[cfg(test)]
+mod clipboard_media_tests;
 pub mod coach;
 pub(crate) mod command_search;
 pub mod connect_agent;
@@ -605,6 +608,8 @@ pub struct Editor {
     pub spell_version: u64,
     /// Optional provider of installed desktop fonts (unset on wasm).
     pub system_font_provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
+    /// Where copied media waits for a paste in another window (desktop only).
+    pub clipboard_stash: Option<std::sync::Arc<dyn clipboard_media::ClipboardMediaStash>>,
     /// Recently executed Command Search action ids (most recent first).
     recent_commands: Vec<String>,
     /// Active background Course Autopilot job (non-Clone so `PublishState` stays `Clone + PartialEq`).
@@ -776,6 +781,7 @@ impl Editor {
             spell_cache: spell_check::SpellCache::default(),
             spell_version: 0,
             system_font_provider: None,
+            clipboard_stash: None,
             recent_commands: Vec::new(),
             autopilot_job: None,
             course_epoch: 0,
@@ -881,6 +887,14 @@ impl Editor {
                 "Large media library detected. Consider saving as a project folder or switching Preferences to Lite mode.",
             );
         }
+    }
+
+    /// Register (or clear) where copied media waits for a paste in another window.
+    pub fn set_clipboard_stash(
+        &mut self,
+        stash: Option<std::sync::Arc<dyn clipboard_media::ClipboardMediaStash>>,
+    ) {
+        self.clipboard_stash = stash;
     }
 
     /// Register (or clear) the optional system font provider for slide rendering.
@@ -4572,7 +4586,7 @@ pub fn web_folder_prefixes(course: &Course) -> Vec<String> {
     prefixes.into_iter().collect()
 }
 
-fn rewrite_slide_media_srcs(
+pub(crate) fn rewrite_slide_media_srcs(
     slide: &mut coursecraft_course::Slide,
     renames: &std::collections::HashMap<String, String>,
 ) {
@@ -4586,7 +4600,7 @@ fn rewrite_slide_media_srcs(
     }
 }
 
-fn rewrite_object_media_srcs(
+pub(crate) fn rewrite_object_media_srcs(
     obj: &mut coursecraft_course::Object,
     renames: &std::collections::HashMap<String, String>,
 ) {
