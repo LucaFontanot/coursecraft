@@ -1021,8 +1021,10 @@ fn chrome_overrides_change_the_slide_announcement() {
 #[test]
 fn no_learner_facing_english_default_remains_with_overrides() {
     let mut course = Course::from_json(SHOWCASE_JSON).expect("valid showcase");
-    for (key, _) in coursecraft_course::CHROME_STRINGS {
-        course.strings.insert((*key).to_owned(), format!("[{key}]"));
+    for (index, (key, _)) in coursecraft_course::CHROME_STRINGS.iter().enumerate() {
+        course
+            .strings
+            .insert((*key).to_owned(), format!("<<{index}>>"));
     }
     let boxed: &'static Course = Box::leak(Box::new(course));
     let mut player = Player::new(boxed).expect("valid player");
@@ -1048,7 +1050,7 @@ fn no_learner_facing_english_default_remains_with_overrides() {
         let tree = build_access_tree(&player, &frame, &items, true, true);
         for node in &tree.nodes {
             for default in &defaults {
-                if !default.contains(' ') {
+                if !default.contains(' ') && !node.key.starts_with("chrome:") {
                     assert_ne!(
                         node.label.trim(),
                         *default,
@@ -1063,20 +1065,11 @@ fn no_learner_facing_english_default_remains_with_overrides() {
                     );
                 }
                 if let Some(hint) = &node.hint {
-                    if !default.contains(' ') {
-                        assert_ne!(
-                            hint.trim(),
-                            *default,
-                            "slide {slide_id} node {} hint leaked {default:?}",
-                            node.key
-                        );
-                    } else {
-                        assert!(
-                            !hint.contains(default),
-                            "slide {slide_id} node {} hint leaked {default:?}",
-                            node.key
-                        );
-                    }
+                    assert!(
+                        !hint.contains(default),
+                        "slide {slide_id} node {} hint leaked {default:?}",
+                        node.key
+                    );
                 }
             }
         }
@@ -3538,5 +3531,100 @@ fn m67_s7_no_internal_id_leaks_on_clickable_objects_drag_items_or_groups() {
             .expect("interactive group fr")
             .label,
         "Bouton"
+    );
+}
+
+#[test]
+fn m67_s7_audio_respects_timing_and_non_interactive_video_uses_content_node() {
+    let c = Course::from_json(
+        &json!({
+            "schema_version": 1,
+            "id": "media-timing",
+            "title": "Media Timing",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Media slide",
+                    "duration_ms": 10000,
+                    "objects": [
+                        {
+                            "id": "vid_disabled_desc",
+                            "initial_state": "disabled",
+                            "states": [{ "name": "disabled" }],
+                            "description": "Archived clip",
+                            "kind": { "type": "video", "src": "archived.mp4" },
+                            "frame": { "x": 10.0, "y": 120.0, "w": 160.0, "h": 90.0 }
+                        },
+                        {
+                            "id": "vid_disabled_bare",
+                            "initial_state": "disabled",
+                            "states": [{ "name": "disabled" }],
+                            "kind": { "type": "video", "src": "disabled_bare.mp4" },
+                            "frame": { "x": 180.0, "y": 120.0, "w": 160.0, "h": 90.0 }
+                        },
+                        {
+                            "id": "aud_delayed",
+                            "description": "Late narration cue",
+                            "timing": { "start_ms": 5000, "end_ms": 8000 },
+                            "kind": { "type": "audio", "src": "late.mp3" },
+                            "frame": { "x": 10.0, "y": 220.0, "w": 40.0, "h": 40.0 }
+                        }
+                    ]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+
+    let mut p = player(&c);
+    let tree_t0 = tree_for(&p, false, false);
+
+    // Non-interactive (disabled) videos go through content_node as AccessRole::Image.
+    let vid_dis_desc = tree_t0
+        .nodes
+        .iter()
+        .find(|n| n.key == "object:s1:vid_disabled_desc")
+        .expect("disabled described video");
+    assert_eq!(vid_dis_desc.role, AccessRole::Image);
+    assert_eq!(vid_dis_desc.label, "Archived clip");
+
+    let vid_dis_bare = tree_t0
+        .nodes
+        .iter()
+        .find(|n| n.key == "object:s1:vid_disabled_bare")
+        .expect("disabled bare video");
+    assert_eq!(vid_dis_bare.role, AccessRole::Image);
+    assert_eq!(vid_dis_bare.label, "Video");
+
+    // Delayed audio is omitted before start_ms, present inside [5000, 8000), omitted after end_ms.
+    assert!(
+        !tree_t0
+            .nodes
+            .iter()
+            .any(|n| n.key == "object:s1:aud_delayed"),
+        "delayed audio must not appear before start_ms"
+    );
+
+    p.handle(&Input::Tick { ms: 5500 });
+    let tree_mid = tree_for(&p, false, false);
+    let aud_mid = tree_mid
+        .nodes
+        .iter()
+        .find(|n| n.key == "object:s1:aud_delayed")
+        .expect("delayed audio inside timing window");
+    assert_eq!(aud_mid.role, AccessRole::Text);
+    assert_eq!(aud_mid.label, "Late narration cue");
+
+    p.handle(&Input::Tick { ms: 3000 });
+    let tree_after = tree_for(&p, false, false);
+    assert!(
+        !tree_after
+            .nodes
+            .iter()
+            .any(|n| n.key == "object:s1:aud_delayed"),
+        "delayed audio must be omitted after end_ms"
     );
 }

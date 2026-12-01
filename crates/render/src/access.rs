@@ -1291,6 +1291,7 @@ fn content_node(
             .object_state(&object.id)
             .unwrap_or(&object.initial_state)
             == "hidden"
+            || player.sample_object(&object.id).is_none()
         {
             return None;
         }
@@ -1430,7 +1431,9 @@ fn content_node(
                 player.course().chrome_string("progressMeter"),
             ),
         ),
-        ObjectKind::Marker { .. } | ObjectKind::ScrollPanel { .. } => return None,
+        ObjectKind::Marker { .. } | ObjectKind::ScrollPanel { .. } | ObjectKind::Audio { .. } => {
+            return None;
+        }
         ObjectKind::Video { .. } => {
             let label = object
                 .description
@@ -1439,14 +1442,6 @@ fn content_node(
                 .map(|s| player.display_text(s))
                 .unwrap_or_else(|| player.course().chrome_string("video").to_owned());
             (AccessRole::Image, label)
-        }
-        ObjectKind::Audio { .. } => {
-            let label = object
-                .description
-                .as_deref()
-                .filter(|s| !s.trim().is_empty())
-                .map(|s| player.display_text(s))?;
-            (AccessRole::Text, label)
         }
     };
     let (value, options) = match &object.kind {
