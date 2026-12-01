@@ -106,8 +106,9 @@ Shown when the Course Map view tab is active.
 > caret, or every selected text box and shape whole), the state the toggles and combos show
 > (`None` where mixed), and the engine commands a change runs, as one undo step with any typed
 > text committed first. Ctrl+B, Ctrl+I and Ctrl+U take the same path. A click on the ribbon
-> leaves the in-place editor open. Text inside a state and button labels stay with the Text panel
-> and the Format inspector; the controls say so.
+> leaves the in-place editor open. Button labels are formatted through the ribbon's Font and
+> Paragraph groups (whole label; lists, spacing, shadow, highlight and text styles stay disabled
+> on buttons), while text inside a state stays with the Text panel.
 
 | Group | Control | Kind | Action | Status | Notes |
 |---|---|---|---|---|---|

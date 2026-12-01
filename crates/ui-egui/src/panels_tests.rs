@@ -276,7 +276,7 @@ fn with_nothing_to_edit_the_text_panel_says_what_to_select() {
     panels::open_at(&mut h.editor, Panel::Text, None);
     frames(&mut h, 3);
     assert!(
-        h.find_text("Select a text box, or a shape that holds text, to change its text.")
+        h.find_text("Select a text box, button, or shape that holds text, to change its text.")
             .is_some()
     );
     assert!(
@@ -833,4 +833,326 @@ fn point_text_wrap_from_text_panel_and_ribbon_converts_to_area_text() {
     h.editor.run("edit.undo", serde_json::json!({}));
     frames(&mut h, 2);
     assert_eq!(is_point_and_wrap(&h), (true, false));
+}
+
+fn button_course_json(with_style: bool, with_hover_state: bool) -> serde_json::Value {
+    let mut btn_kind = serde_json::json!({
+        "type": "button",
+        "label": "Click me",
+        "fill": "#2F6FEB"
+    });
+    if with_style {
+        btn_kind["style"] = serde_json::json!({
+            "font": "Inter",
+            "size": 24.0,
+            "color": "#FF0000",
+            "bold": true
+        });
+    }
+    let states = if with_hover_state {
+        serde_json::json!([{ "name": "Hover" }])
+    } else {
+        serde_json::json!([])
+    };
+    serde_json::json!({
+        "schema_version": 1,
+        "id": "btn-test",
+        "title": "Button Test",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "sl1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "btn1",
+                    "kind": btn_kind,
+                    "frame": { "x": 100, "y": 100, "w": 200, "h": 60 },
+                    "states": states
+                }]
+            }]
+        }]
+    })
+}
+
+#[test]
+fn m66_text_panel_formats_button_and_disables_unsupported_controls() {
+    let course =
+        Course::from_json(&button_course_json(false, false).to_string()).expect("valid course");
+    let mut h = TestHarness::new_with_size(course, (1800.0, 900.0));
+    h.editor.ui.dock.enabled = true;
+    h.editor.ui.ribbon.visible = true;
+    h.editor.selection = crate::Selection::new("sl1");
+    h.editor.selection.object = Some("btn1".into());
+    panels::open_at(&mut h.editor, Panel::Text, Some(Section::Font));
+    frames(&mut h, 3);
+
+    assert!(
+        h.find_text("Select a text box, button, or shape that holds text, to change its text.")
+            .is_none(),
+        "button selection must not show empty-selection message"
+    );
+    let text_rect = h
+        .editor
+        .ui
+        .dock
+        .rect(Panel::Text)
+        .expect("Text panel drawn");
+
+    // Bold and Align are active for buttons.
+    let bold_pos = h.find_text_in("B", text_rect).expect("Bold toggle");
+    h.click_at(bold_pos);
+    frames(&mut h, 2);
+    let left_pos = h.find_text_in("Left", text_rect).expect("Left align");
+    h.click_at(left_pos);
+    frames(&mut h, 2);
+
+    // Unsupported controls in Font & Paragraph are disabled.
+    let sup_pos = h
+        .find_text_in("x\u{b2}", text_rect)
+        .expect("Superscript toggle");
+    h.click_at(sup_pos);
+    frames(&mut h, 2);
+
+    let sub_pos = h
+        .find_text_in("x\u{2082}", text_rect)
+        .expect("Subscript toggle");
+    h.click_at(sub_pos);
+    frames(&mut h, 2);
+
+    let shadow_pos = h.find_text_in("Sh", text_rect).expect("Shadow toggle");
+    h.click_at(shadow_pos);
+    frames(&mut h, 2);
+
+    panels::open_at(&mut h.editor, Panel::Text, Some(Section::Paragraph));
+    frames(&mut h, 3);
+    let space_before_pos = h
+        .find_text_in("Space before", text_rect)
+        .expect("Space before label");
+    assert_eq!(
+        h.probe_tooltip(space_before_pos).as_deref(),
+        Some("Not available on buttons")
+    );
+
+    panels::open_at(&mut h.editor, Panel::Text, Some(Section::TextBox));
+    frames(&mut h, 3);
+    let autofit_pos = h.find_text_in("Off", text_rect).expect("Autofit combo");
+    assert_eq!(
+        h.probe_tooltip(autofit_pos).as_deref(),
+        Some("Not available on buttons")
+    );
+    let top_pos = h.find_text_in("Top", text_rect).expect("VAlign Top");
+    h.click_at(top_pos);
+    frames(&mut h, 2);
+
+    let slide = h.editor.session.course.slide("sl1").expect("slide");
+    match &slide.object("btn1").expect("btn1").0.kind {
+        coursecraft_course::ObjectKind::Button { style, .. } => {
+            let st = style.as_ref().expect("style materialized");
+            assert!(st.bold);
+            assert_eq!(st.align, coursecraft_course::Align::Left);
+            assert_eq!(st.valign, coursecraft_course::VAlign::Top);
+            assert_eq!(st.baseline, coursecraft_course::Baseline::Normal);
+        }
+        other => panic!("expected button, got {other:?}"),
+    }
+}
+
+#[test]
+fn m66_format_inspector_shows_button_text_section_and_edits_insets() {
+    let course =
+        Course::from_json(&button_course_json(false, false).to_string()).expect("valid course");
+    let mut h = TestHarness::new_with_size(course, (1800.0, 900.0));
+    h.editor.ui.dock.enabled = true;
+    h.editor.ui.ribbon.visible = true;
+    h.editor.selection = crate::Selection::new("sl1");
+    h.editor.selection.object = Some("btn1".into());
+    panels::open_at(&mut h.editor, Panel::Format, None);
+    frames(&mut h, 3);
+
+    let fmt_rect = h
+        .editor
+        .ui
+        .dock
+        .rect(Panel::Format)
+        .expect("Format inspector drawn");
+    for label in [
+        "Font",
+        "Font size",
+        "Color",
+        "Align",
+        "VAlign",
+        "Wrap",
+        "Direction",
+        "Insets",
+    ] {
+        assert!(
+            h.find_text_in(label, fmt_rect).is_some(),
+            "{label} must appear in button Format inspector"
+        );
+    }
+    assert!(
+        h.find_text_in("Text content", fmt_rect).is_none(),
+        "Format inspector must not duplicate Label with Text content"
+    );
+
+    let right_pos = h.find_text_in("Right", fmt_rect).expect("Right align");
+    h.click_at(right_pos);
+    frames(&mut h, 2);
+
+    let left_inset_label = h.find_text_in("L", fmt_rect).expect("Left inset label");
+    let inset_pos = egui::pos2(left_inset_label.x + 25.0, left_inset_label.y);
+    h.type_field_then_enter(inset_pos, "12");
+    frames(&mut h, 2);
+
+    let slide = h.editor.session.course.slide("sl1").expect("slide");
+    match &slide.object("btn1").expect("btn1").0.kind {
+        coursecraft_course::ObjectKind::Button { style, .. } => {
+            let st = style.as_ref().expect("style materialized");
+            assert_eq!(st.align, coursecraft_course::Align::Right);
+            assert_eq!(st.insets.map(|i| i.left), Some(12.0));
+        }
+        other => panic!("expected button, got {other:?}"),
+    }
+}
+
+#[test]
+fn m66_button_label_and_nofill_edits_in_inspector_preserve_style() {
+    let course =
+        Course::from_json(&button_course_json(true, false).to_string()).expect("valid course");
+    let mut h = TestHarness::new_with_size(course, (1800.0, 900.0));
+    h.editor.ui.dock.enabled = true;
+    h.editor.ui.ribbon.visible = true;
+    h.editor.selection = crate::Selection::new("sl1");
+    h.editor.selection.object = Some("btn1".into());
+    panels::open_at(&mut h.editor, Panel::Format, None);
+    frames(&mut h, 3);
+
+    // 1. Edit Label
+    let label_rect = h
+        .editor
+        .ui
+        .properties
+        .btn_label_rect
+        .expect("btn_label_rect");
+    h.type_field_then_enter(label_rect.center(), "Submit");
+    frames(&mut h, 2);
+
+    // 2. Uncheck Fill (No Fill)
+    let fmt_rect = h
+        .editor
+        .ui
+        .dock
+        .rect(Panel::Format)
+        .expect("Format inspector drawn");
+    let fill_label = h.find_text_in("Fill", fmt_rect).expect("Fill label");
+    let color_rect = h.editor.ui.properties.color_rect.expect("color_rect");
+    let fill_checkbox = egui::pos2(color_rect.min.x - 32.0, fill_label.y);
+    h.click_at(fill_checkbox);
+    frames(&mut h, 2);
+
+    let check_btn = |h: &TestHarness| {
+        let slide = h.editor.session.course.slide("sl1").expect("slide");
+        match &slide.object("btn1").expect("btn1").0.kind {
+            coursecraft_course::ObjectKind::Button {
+                label, fill, style, ..
+            } => (label.clone(), fill.0.clone(), style.clone()),
+            other => panic!("expected button, got {other:?}"),
+        }
+    };
+    let (lbl, fill_hex, st) = check_btn(&h);
+    assert_eq!(lbl, "Submit");
+    assert_eq!(fill_hex, "#00000000");
+    let st = st.expect("style preserved after No Fill");
+    assert!(st.bold);
+    assert_eq!(st.size, 24.0);
+    assert_eq!(st.color.0, "#FF0000");
+
+    // 3. Re-check Fill
+    h.click_at(fill_checkbox);
+    frames(&mut h, 2);
+    let (_, fill_hex, st) = check_btn(&h);
+    assert_ne!(fill_hex, "#00000000");
+    assert!(st.is_some_and(|s| s.bold && s.size == 24.0 && s.color.0 == "#FF0000"));
+
+    // 4. Edit Fill colour
+    let fill_color_pos = h
+        .find_text_in("#2F6FEB", fmt_rect)
+        .expect("fill color field");
+    h.type_field_then_enter(fill_color_pos, "#112233");
+    frames(&mut h, 2);
+    let (_, fill_hex, st) = check_btn(&h);
+    assert_eq!(fill_hex, "#112233");
+    assert!(st.is_some_and(|s| s.bold && s.size == 24.0 && s.color.0 == "#FF0000"));
+}
+
+#[test]
+fn m66_button_state_editing_disables_text_style_in_both_panels() {
+    let course =
+        Course::from_json(&button_course_json(false, true).to_string()).expect("valid course");
+    let mut h = TestHarness::new_with_size(course, (1800.0, 900.0));
+    h.editor.ui.dock.enabled = true;
+    h.editor.ui.ribbon.visible = true;
+    h.editor.selection = crate::Selection::new("sl1");
+    h.editor.selection.object = Some("btn1".into());
+    h.editor.ui.editing_state = Some(crate::StateEditSession {
+        slide_id: "sl1".into(),
+        object_id: "btn1".into(),
+        state_name: "Hover".into(),
+        selected_extra: None,
+    });
+
+    // Format inspector disables button text controls
+    panels::open_at(&mut h.editor, Panel::Format, None);
+    frames(&mut h, 3);
+    let fmt_rect = h
+        .editor
+        .ui
+        .dock
+        .rect(Panel::Format)
+        .expect("Format inspector drawn");
+    let fmt_bold = h
+        .find_text_in("B", fmt_rect)
+        .expect("Bold in Format inspector");
+    assert_eq!(
+        h.probe_tooltip(fmt_bold).as_deref(),
+        Some("Button text style is shared by all states")
+    );
+    h.click_at(fmt_bold);
+    frames(&mut h, 2);
+
+    // Text panel disables button text controls
+    panels::open_at(&mut h.editor, Panel::Text, Some(Section::Font));
+    frames(&mut h, 3);
+    let text_rect = h
+        .editor
+        .ui
+        .dock
+        .rect(Panel::Text)
+        .expect("Text panel drawn");
+    let txt_bold = h.find_text_in("B", text_rect).expect("Bold in Text panel");
+    assert_eq!(
+        h.probe_tooltip(txt_bold).as_deref(),
+        Some("Button text style is shared by all states")
+    );
+    h.click_at(txt_bold);
+    frames(&mut h, 2);
+
+    let slide = h.editor.session.course.slide("sl1").expect("slide");
+    let (obj, _) = slide.object("btn1").expect("btn1");
+    assert!(
+        obj.states[0].text_style.is_none(),
+        "must never write state.text_style on a button"
+    );
+    match &obj.kind {
+        coursecraft_course::ObjectKind::Button { style, .. } => {
+            assert!(
+                style.is_none(),
+                "button style must remain untouched while editing state"
+            );
+        }
+        other => panic!("expected button, got {other:?}"),
+    }
 }

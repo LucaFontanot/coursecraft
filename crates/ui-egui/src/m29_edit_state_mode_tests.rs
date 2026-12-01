@@ -246,7 +246,7 @@ fn u08_reset_overrides_button_clears_state_overrides() {
 
 #[test]
 fn u11_parent_frame_and_object_controls_locked_in_edit_state_mode() {
-    let mut h = TestHarness::new(course_with_objects());
+    let mut h = TestHarness::new_with_size(course_with_objects(), (1280.0, 1400.0));
     h.editor.selection.set_many(["btn1".to_owned()]);
     h.editor.ui.bottom_tab = BottomTab::States;
     h.idle_frame();

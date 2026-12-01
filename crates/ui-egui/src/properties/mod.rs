@@ -15,10 +15,10 @@ use self::media::{
     show_captions_row, show_image_properties, show_media_trim_row, show_media_volume_row,
 };
 use self::shape_text::{
-    effects_hidden_reason, fill_style_json, outline_json, shape_fill_rows, shape_outline_rows,
-    show_dash_controls, show_effect_controls, show_fill_style_editor, show_line_end_combo,
-    show_paragraph_controls, show_state_extra_properties, show_state_extras_list,
-    show_text_controls, sync_dash_fields,
+    TextControlsOptions, effects_hidden_reason, fill_style_json, outline_json, shape_fill_rows,
+    shape_outline_rows, show_dash_controls, show_effect_controls, show_fill_style_editor,
+    show_line_end_combo, show_paragraph_controls, show_state_extra_properties,
+    show_state_extras_list, show_text_controls, sync_dash_fields,
 };
 use self::slide::{show_animate_tab, show_course_tab, show_slide_tab};
 use self::table_chart::show_table_controls;
@@ -921,6 +921,7 @@ impl PropertiesState {
                     self.button_label = edit_state
                         .and_then(crate::states::state_plain_text)
                         .unwrap_or_else(|| label.clone());
+                    self.text_body = self.button_label.clone();
                     self.button_fill = edit_state
                         .and_then(|s| s.fill.as_ref())
                         .unwrap_or(fill)
@@ -4722,7 +4723,10 @@ fn show_object_properties(
                 None,
                 Some(eff_autofit),
                 *point_text,
-                true,
+                TextControlsOptions {
+                    include_box_controls: true,
+                    ..Default::default()
+                },
                 system_fonts,
                 &mut font_requests,
             ) {
@@ -4817,7 +4821,7 @@ fn show_object_properties(
             label,
             fill,
             fill_style,
-            ..
+            style,
         } => {
             let base_kind = serde_json::to_value(&obj.kind).unwrap_or(Json::Null);
             let state_label =
@@ -5003,6 +5007,50 @@ fn show_object_properties(
                     actions_to_run,
                 );
             }
+            inspector_separator(ui);
+            let fill_color_rect = props.color_rect;
+            let slide_bg = coursecraft_course::effective_slide_background(
+                slide.background.as_ref(),
+                Some(&editor.session.course.theme.background),
+            );
+            let eff_style = style
+                .clone()
+                .unwrap_or_else(|| coursecraft_course::button_default_style(fill, slide_bg));
+            let text_resp = ui.add_enabled_ui(state_ctx_ref.is_none(), |ui| {
+                show_text_controls(
+                    ui,
+                    props,
+                    &slide.id,
+                    &obj.id,
+                    &eff_style,
+                    &[],
+                    eff_label,
+                    "button",
+                    &lists.font_families,
+                    None,
+                    None,
+                    false,
+                    TextControlsOptions {
+                        include_box_controls: true,
+                        button_mode: true,
+                        hide_text_content: true,
+                    },
+                    system_fonts,
+                    &mut font_requests,
+                )
+            });
+            if fill_color_rect.is_some() {
+                props.color_rect = fill_color_rect;
+            }
+            if state_ctx_ref.is_none() {
+                if let Some(action) = text_resp.inner {
+                    action_to_run = Some(action);
+                }
+            } else {
+                text_resp
+                    .response
+                    .on_disabled_hover_text(tl!("Button text style is shared by all states"));
+            }
         }
         ObjectKind::Shape {
             shape,
@@ -5155,7 +5203,10 @@ fn show_object_properties(
                     None,
                     eff_autofit,
                     false,
-                    true,
+                    TextControlsOptions {
+                        include_box_controls: true,
+                        ..Default::default()
+                    },
                     system_fonts,
                     &mut font_requests,
                 ) {

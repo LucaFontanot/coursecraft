@@ -1697,6 +1697,14 @@ fn changing_frame_x_through_drag_value_commits_once() {
     harness.editor.selection.object = Some("btn-start".into());
     harness.idle_frame();
 
+    let panel = harness.right_panel_rect();
+    for _ in 0..4 {
+        if harness.find_text_in("Position", panel).is_some() {
+            break;
+        }
+        harness.scroll_over(panel.center(), -150.0);
+        harness.idle_frame();
+    }
     let rev_before = harness.editor.session.revision;
     let fx_rect = harness
         .editor
@@ -15219,7 +15227,10 @@ fn inspector_draggable_toggle_writes_the_command_and_undoes() {
     }
     // The draggable section sits near the bottom of the object inspector.
     let panel = harness.right_panel_rect();
-    for _ in 0..4 {
+    for _ in 0..8 {
+        if harness.find_text_in("Draggable", panel).is_some() {
+            break;
+        }
         harness.scroll_over(panel.center(), -120.0);
         harness.idle_frame();
     }

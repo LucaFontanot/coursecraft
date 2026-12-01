@@ -121,7 +121,7 @@ Counted from the tables below; recount when a row changes.
 | Recolor | `course.recolor` | 🟡 SVG only | M40 |
 | Reset picture | | 🟡 | M40 |
 | Picture effects | | 🟡 as shape effects | M40 |
-| Button styles, fill, border, effects | Button Tools › Format: Button Fill opens the Format inspector, Effects open Shape Style; no button border yet | 🟡 | M40 |
+| Button styles, fill, border, effects | Button Tools › Format: Button Fill opens the Format inspector, Effects open Shape Style; button text formatting (font, size, colour, alignment, wrap, direction, insets) in ribbon, Text panel, and Format inspector; no button border yet | 🟡 | M40 |
 | On Click on a button | trigger editor with the click event and selected button pre-filled | ✅ | — |
 | Reflection, soft edges | — | ⛔ | M40 |
 | Change shape (keep format) | — | ⛔ | M40 |

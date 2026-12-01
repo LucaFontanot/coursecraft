@@ -73,7 +73,7 @@ Modes replace the tab strip:
 | | Align Icon | SS | `object.update` `{icon_align}` | ⛔ | left, right, top, bottom, centre |
 | | Icon Color | SS | `object.update` `{icon_color}` | ⛔ | |
 | | Remove Icon | S | `object.update` `{icon: null}` | ⛔ | |
-| Button Styles ↘ | Format inspector (label, fill) | G | `object.apply_style` | ✅ | Shape Style only styles shapes (N94) |
+| Button Styles ↘ | Format inspector (label, fill, text) | G | `object.apply_style` | ✅ | Shape Style only styles shapes (N94); button text formatting (font, size, colour, alignment, wrap, direction, insets) is available in the Format inspector, Text panel, and Home ribbon |
 | | Button Fill | SS | Format inspector Fill row | ✅ | |
 | | Button Border | SS | button borders | ⛔ | a button has no outline yet; drawn disabled (N94) |
 | | Button Effects | SS | as Shape Effect | ✅ | |

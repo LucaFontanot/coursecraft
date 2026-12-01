@@ -1,6 +1,6 @@
 use super::{
     PropertiesState, inspector_row, inspector_section_header, inspector_separator, is_committed,
-    show_color_field, show_paragraph_controls, show_text_controls,
+    shape_text::TextControlsOptions, show_color_field, show_paragraph_controls, show_text_controls,
 };
 use egui::{DragValue, RichText, Ui};
 use serde_json::Value as Json;
@@ -187,7 +187,10 @@ pub(super) fn show_table_controls(
             Some((row, column)),
             None,
             false,
-            true,
+            TextControlsOptions {
+                include_box_controls: true,
+                ..Default::default()
+            },
             system_fonts,
             font_requests,
         ) {
