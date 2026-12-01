@@ -865,6 +865,8 @@ pub struct UiState {
     pub table_cell: Option<(usize, usize)>,
     pub timeline: TimelineState,
     pub trigger_form: Option<TriggerFormState>,
+    /// A Replace Picture waiting for the author to crop or keep the new shape.
+    pub replace_crop: Option<crate::replace_crop::ReplaceCrop>,
 }
 
 impl Default for UiState {
@@ -919,6 +921,7 @@ impl Default for UiState {
             table_cell: None,
             timeline: TimelineState::default(),
             trigger_form: None,
+            replace_crop: None,
         }
     }
 }

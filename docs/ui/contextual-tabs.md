@@ -91,7 +91,7 @@ already creates them (M29), check the set matches.
 | Adjust | Brightness | SS | — | ⛔ | |
 | | Contrast | SS | — | ⛔ | (`contrast` in code is the accessibility checker) |
 | | Recolor | SS | `course.recolor` | 🟡 | recolours SVG/icons; photos ⛔ |
-| | Replace Picture | SS | `object.update` `{src}` | ✅ | from a file (▾ From Media Library ⛔) |
+| | Replace Picture | SS | `object.update` `{src}` | ✅ | from a file (▾ From Media Library ⛔); a picture of another shape opens the Replace picture dialog (`replace_crop.rs`): Crop to fit (drag and size the kept area, `{crop}`) or Keep picture's shape (`object.set_frame`), one undo step |
 | | Reset Picture | SS | `object.set_crop` (clear) + reset size | ✅ | clears the crop, back to the picture's own size |
 | | Save as Picture | S | `ui:media.export` | ✅ | saves the picture file to disk (a download on the web) |
 | Picture Styles ↘ | style gallery | G | `object.apply_style` | ⛔ | frames, bevels: needs picture style presets |

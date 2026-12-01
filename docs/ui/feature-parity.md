@@ -114,7 +114,7 @@ Counted from the tables below; recount when a row changes.
 | X, Y, width, height | `object.update` | ✅ | — |
 | Smart guides, grid, guides, rulers | `snap.rs`, `rulers.rs`; the Grid and Guides panel (`grid_panel.rs`) sets the grid spacing and lists the guides | ✅ | — |
 | Lock and hide in editor | `object.lock`, `object.hide_in_editor` | ✅ | — |
-| Pictures: insert, replace, crop | `object.set_crop`, `crop.rs`; a picture over the decode limits (8192 px a side, 64 MiB decoded) is scaled down on import (`coursecraft_media::shrink_to_limits`), a tiny one is placed at least 48 px | ✅ | — |
+| Pictures: insert, replace, crop | `object.set_crop`, `crop.rs`; a picture over the decode limits (8192 px a side, 64 MiB decoded) is scaled down on import (`coursecraft_media::shrink_to_limits`), a tiny one is placed at least 48 px; replacing with a picture of another shape offers Crop to fit or Keep picture's shape (`replace_crop.rs`) | ✅ | — |
 | EMF and WMF clip art, kept as vectors | `coursecraft_media::metafile` converts to SVG on insert, media library import and PowerPoint import | ✅ | — |
 | Picture border | `object.update` | ✅ | — |
 | States (built-in and custom, items inside states) | M29 | ✅ | — |

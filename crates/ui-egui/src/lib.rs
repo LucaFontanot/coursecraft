@@ -92,6 +92,7 @@ pub mod properties;
 pub mod publish;
 pub mod question;
 pub mod record_narration;
+pub mod replace_crop;
 pub mod report;
 mod requests;
 pub use requests::{AiPurpose, EditorRequest, PendingImagePick, PlayerImage};
@@ -2197,33 +2198,7 @@ impl Editor {
                 self.apply_picture_fill(&slide_id, &object_id, &src);
             }
             Some(PendingImagePick::ReplaceObject(object_id)) => {
-                let kind = self
-                    .session
-                    .course
-                    .slide(&self.selection.slide)
-                    .and_then(|s| s.object(&object_id))
-                    .filter(|(o, _)| matches!(o.kind, coursecraft_course::ObjectKind::Image { .. }))
-                    .map(|(o, _)| {
-                        crate::properties::patch_object_kind(&o.kind, |map| {
-                            map.insert("src".into(), serde_json::json!(src));
-                        })
-                    })
-                    .unwrap_or_else(|| {
-                        serde_json::json!({
-                            "type": "image",
-                            "src": src,
-                            "alt": "",
-                        })
-                    });
-
-                self.run(
-                    "object.update",
-                    serde_json::json!({
-                        "slide": self.selection.slide,
-                        "object": object_id,
-                        "kind": kind,
-                    }),
-                );
+                self.replace_picture(&object_id, &src, (natural_width, natural_height), true);
             }
             Some(PendingImagePick::StateExtraReplace {
                 slide: slide_id,
@@ -4388,6 +4363,9 @@ impl Editor {
 
         // Media Library window
         media_library::show_media_library(self, ui.ctx());
+
+        // Replace Picture with a picture of another shape
+        replace_crop::show_replace_crop(self, ui.ctx());
 
         if let Some(text) = self.ui.pending_copy_text.take() {
             ui.ctx().copy_text(text);
