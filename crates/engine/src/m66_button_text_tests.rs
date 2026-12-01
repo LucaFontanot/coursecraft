@@ -273,18 +273,25 @@ fn m66_button_set_paragraph_and_clear_formatting() {
     add_button(&mut s, "btn", "Label", "#1F4E79");
     add_button(&mut s, "empty", "", "#1F4E79");
 
-    // Rejects negative or non-finite insets.
-    assert!(
-        s.execute(
-            "text.set_paragraph",
-            &json!({
-                "slide": "slide1",
-                "object": "btn",
-                "insets": { "left": -1.0, "top": 0.0, "right": 0.0, "bottom": 0.0 }
-            })
-        )
-        .is_err()
-    );
+    // Rejects negative or non-finite insets without materialising style.
+    for bad_insets in [
+        json!({ "left": -1.0, "top": 0.0, "right": 0.0, "bottom": 0.0 }),
+        json!({ "left": 0.0, "top": 1.0e40, "right": 0.0, "bottom": 0.0 }),
+    ] {
+        assert!(
+            s.execute(
+                "text.set_paragraph",
+                &json!({
+                    "slide": "slide1",
+                    "object": "btn",
+                    "insets": bad_insets
+                })
+            )
+            .is_err(),
+            "expected error for insets {bad_insets}"
+        );
+        assert!(button_parts(&s, "btn").2.is_none());
+    }
 
     ok(
         &mut s,
@@ -387,7 +394,16 @@ fn m66_format_painter_copies_and_clears_button_text_style() {
         json!({
             "slide": "slide1",
             "id": "txt",
-            "kind": { "type": "text", "text": "Hello" },
+            "kind": {
+                "type": "text",
+                "text": "Hello",
+                "style": {
+                    "font": "Georgia",
+                    "size": 28.0,
+                    "color": "#112233",
+                    "bold": true
+                }
+            },
             "frame": { "x": 40.0, "y": 120.0, "w": 200.0, "h": 40.0 }
         }),
     );
@@ -437,7 +453,16 @@ fn m66_format_painter_copies_and_clears_button_text_style() {
         "object.apply_style",
         json!({ "slide": "slide1", "source_slide": "slide1", "source": "txt", "objects": ["btn_styled"] }),
     );
-    assert!(button_parts(&s, "btn_styled").2.is_some());
+    let copied = button_parts(&s, "btn_styled")
+        .2
+        .as_ref()
+        .expect("style copied from text");
+    assert_eq!(copied.font, "Georgia");
+    assert_eq!(copied.size, 28.0);
+    assert_eq!(copied.color.0, "#112233");
+    assert!(copied.bold);
+    s.undo().expect("undo text -> button");
+    assert!(button_parts(&s, "btn_styled").2.is_none());
 }
 
 #[test]
