@@ -1567,6 +1567,41 @@ fn m66_button_audit_uses_styled_color_size_and_weight() {
         "24px large button text should pass 3:1 contrast"
     );
 
+    // 19px text fails at weight 400 and passes at weight 700 (effective bold >= 600).
+    let mut mid_19_normal = empty_course();
+    let mut btn_19_normal = button("b-19-norm", "Go", "#FFFFFF");
+    if let ObjectKind::Button { style, .. } = &mut btn_19_normal.kind {
+        *style = Some(TextStyle {
+            color: Color("#949494".to_owned()),
+            size: 19.0,
+            bold: false,
+            weight: Some(400),
+            ..TextStyle::default()
+        });
+    }
+    slide(&mut mid_19_normal).objects.push(btn_19_normal);
+    assert!(
+        has(&mid_19_normal, "contrast"),
+        "19px regular button text should fail 4.5:1 contrast"
+    );
+
+    let mut mid_19_heavy = empty_course();
+    let mut btn_19_heavy = button("b-19-heavy", "Go", "#FFFFFF");
+    if let ObjectKind::Button { style, .. } = &mut btn_19_heavy.kind {
+        *style = Some(TextStyle {
+            color: Color("#949494".to_owned()),
+            size: 19.0,
+            bold: false,
+            weight: Some(700),
+            ..TextStyle::default()
+        });
+    }
+    slide(&mut mid_19_heavy).objects.push(btn_19_heavy);
+    assert!(
+        !has(&mid_19_heavy, "contrast"),
+        "19px weight-700 button text should pass 3:1 large-bold contrast"
+    );
+
     // Translucent foreground is composited over the button fill.
     let mut trans_fg = empty_course();
     let mut btn_trans = button("b-trans", "Go", "#000000");

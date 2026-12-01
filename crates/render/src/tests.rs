@@ -11192,39 +11192,107 @@ impl crate::MediaSource for M66NoMedia {
 
 #[test]
 fn m66_button_unstyled_renders_pixel_identical() {
-    let course = Course::from_json(
-        &serde_json::json!({
-            "schema_version": 1,
-            "id": "btn-render-unstyled",
-            "title": "Unstyled Button",
-            "scenes": [{
-                "id": "sc",
-                "title": "Scene",
-                "slides": [{
-                    "id": "s1",
-                    "title": "Slide",
-                    "objects": [{
-                        "id": "b1",
-                        "kind": { "type": "button", "label": "Continue", "fill": "#2F6FEB" },
-                        "frame": { "x": 100.0, "y": 100.0, "w": 220.0, "h": 60.0 }
+    let make = |theme_font: &str| {
+        Course::from_json(
+            &serde_json::json!({
+                "schema_version": 1,
+                "id": "btn-render-unstyled",
+                "title": "Unstyled Button",
+                "theme": { "font": theme_font },
+                "scenes": [{
+                    "id": "sc",
+                    "title": "Scene",
+                    "slides": [{
+                        "id": "s1",
+                        "title": "Slide",
+                        "objects": [{
+                            "id": "b1",
+                            "kind": { "type": "button", "label": "Continue", "fill": "#2F6FEB" },
+                            "frame": { "x": 100.0, "y": 100.0, "w": 220.0, "h": 60.0 }
+                        }]
                     }]
                 }]
-            }]
-        })
-        .to_string(),
-    )
-    .expect("valid course");
+            })
+            .to_string(),
+        )
+        .expect("valid course")
+    };
+    let inter_course = make("Inter");
+    let other_font_course = make("CustomThemeFont");
+
+    let mut player = Player::new(&other_font_course).expect("player");
+    player.handle(&Input::Start);
+    let items = compose(&player);
+    let btn = items
+        .iter()
+        .find(|i| i.hit == Hit::Object("b1".to_owned()))
+        .expect("b1");
+    assert!(
+        matches!(
+            &btn.visual,
+            Visual::Button {
+                text_style: None,
+                ..
+            }
+        ),
+        "unstyled button must compose with text_style: None"
+    );
+
+    // Paint through the renderer and verify the emitted text shape matches the baseline
+    // 20 px Inter centered layout and automatic contrast colour exactly.
+    let screen = Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 720.0));
+    let t = SlideTransform::fit(screen, Size { w: 1280, h: 720 }).expect("fit");
+    let ctx = egui::Context::default();
+    let mut painted = None;
+    let mut expected = None;
+    let out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let painter = ui.painter();
+        paint(
+            painter,
+            &t,
+            std::slice::from_ref(btn),
+            Highlight::default(),
+            None,
+            Some(&other_font_course.theme),
+            None,
+        );
+        painter.for_each_shape(|clipped| {
+            if let egui::Shape::Text(ref text) = clipped.shape {
+                painted = Some((text.pos, text.galley.size(), text.fallback_color));
+            }
+        });
+        let screen_rect = t.to_screen_rect(btn.rect);
+        let font_id =
+            crate::font::slide_font(painter.ctx(), false, false, (20.0 * t.scale()).max(1.0));
+        let galley = painter.layout(
+            "Continue".to_owned(),
+            font_id,
+            Color32::WHITE,
+            screen_rect.width().max(0.0),
+        );
+        let pos = pos2(
+            screen_rect.center().x - galley.size().x * 0.5,
+            screen_rect.center().y - galley.size().y * 0.5,
+        );
+        expected = Some((pos, galley.size(), Color32::WHITE));
+    });
+    out.drop_without_applying_deltas();
+    assert_eq!(painted, expected);
+
+    // Offscreen RGBA render of an unstyled button must be pixel-identical regardless of
+    // theme.font (it always uses Inter).
     let opts = crate::offscreen::RenderOptions {
         width: 640,
         ..Default::default()
     };
-    let img_a = crate::offscreen::render_slide_rgba(&course, "s1", &opts, &M66NoMedia)
-        .expect("render unstyled a");
-    let img_b = crate::offscreen::render_slide_rgba(&course, "s1", &opts, &M66NoMedia)
-        .expect("render unstyled b");
-    assert_eq!(img_a.pixels, img_b.pixels);
+    let img_inter = crate::offscreen::render_slide_rgba(&inter_course, "s1", &opts, &M66NoMedia)
+        .expect("render unstyled inter");
+    let img_other =
+        crate::offscreen::render_slide_rgba(&other_font_course, "s1", &opts, &M66NoMedia)
+            .expect("render unstyled other font");
+    assert_eq!(img_inter.pixels, img_other.pixels);
     assert!(
-        img_a
+        img_inter
             .pixels
             .as_chunks::<4>()
             .0
@@ -11235,22 +11303,14 @@ fn m66_button_unstyled_renders_pixel_identical() {
 
 #[test]
 fn m66_button_styled_applies_font_size_color_and_insets() {
-    let make_course = |styled: bool| {
+    let make_course = |style: Option<serde_json::Value>| {
         let mut kind = serde_json::json!({
             "type": "button",
-            "label": "Click Here",
+            "label": "Click",
             "fill": "#2F6FEB"
         });
-        if styled {
-            kind["style"] = serde_json::json!({
-                "font": "Inter",
-                "size": 32.0,
-                "color": "#FFDD00",
-                "bold": true,
-                "align": "left",
-                "valign": "top",
-                "insets": { "left": 24.0, "top": 12.0, "right": 4.0, "bottom": 4.0 }
-            });
+        if let Some(st) = style {
+            kind["style"] = st;
         }
         Course::from_json(
             &serde_json::json!({
@@ -11266,7 +11326,7 @@ fn m66_button_styled_applies_font_size_color_and_insets() {
                         "objects": [{
                             "id": "b1",
                             "kind": kind,
-                            "frame": { "x": 100.0, "y": 100.0, "w": 260.0, "h": 80.0 }
+                            "frame": { "x": 100.0, "y": 100.0, "w": 300.0, "h": 120.0 }
                         }]
                     }]
                 }]
@@ -11279,20 +11339,86 @@ fn m66_button_styled_applies_font_size_color_and_insets() {
         width: 640,
         ..Default::default()
     };
+    let yellow_stats = |img: &crate::offscreen::RgbaImage| -> (usize, u32, u32) {
+        let mut count = 0usize;
+        let mut min_x = u32::MAX;
+        let mut min_y = u32::MAX;
+        for y in 0..img.height {
+            for x in 0..img.width {
+                let idx = ((y * img.width + x) * 4) as usize;
+                let p = &img.pixels[idx..idx + 4];
+                if p[0] > 200 && p[1] > 180 && p[2] < 80 {
+                    count += 1;
+                    min_x = min_x.min(x);
+                    min_y = min_y.min(y);
+                }
+            }
+        }
+        (count, min_x, min_y)
+    };
+
     let unstyled =
-        crate::offscreen::render_slide_rgba(&make_course(false), "s1", &opts, &M66NoMedia)
+        crate::offscreen::render_slide_rgba(&make_course(None), "s1", &opts, &M66NoMedia)
             .expect("render unstyled");
-    let styled = crate::offscreen::render_slide_rgba(&make_course(true), "s1", &opts, &M66NoMedia)
-        .expect("render styled");
-    assert_ne!(unstyled.pixels, styled.pixels);
+    let small_no_insets = crate::offscreen::render_slide_rgba(
+        &make_course(Some(serde_json::json!({
+            "font": "Inter",
+            "size": 16.0,
+            "color": "#FFDD00",
+            "align": "left",
+            "valign": "top"
+        }))),
+        "s1",
+        &opts,
+        &M66NoMedia,
+    )
+    .expect("render small");
+    let large_no_insets = crate::offscreen::render_slide_rgba(
+        &make_course(Some(serde_json::json!({
+            "font": "Inter",
+            "size": 36.0,
+            "color": "#FFDD00",
+            "bold": true,
+            "align": "left",
+            "valign": "top"
+        }))),
+        "s1",
+        &opts,
+        &M66NoMedia,
+    )
+    .expect("render large");
+    let small_inset = crate::offscreen::render_slide_rgba(
+        &make_course(Some(serde_json::json!({
+            "font": "Inter",
+            "size": 16.0,
+            "color": "#FFDD00",
+            "align": "left",
+            "valign": "top",
+            "insets": { "left": 80.0, "top": 40.0, "right": 0.0, "bottom": 0.0 }
+        }))),
+        "s1",
+        &opts,
+        &M66NoMedia,
+    )
+    .expect("render inset");
+
+    assert_ne!(unstyled.pixels, small_no_insets.pixels);
+    let (small_count, small_x, small_y) = yellow_stats(&small_no_insets);
+    let (large_count, _, _) = yellow_stats(&large_no_insets);
+    let (inset_count, inset_x, inset_y) = yellow_stats(&small_inset);
+    assert!(small_count > 0, "expected yellow text pixels");
     assert!(
-        styled
-            .pixels
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .any(|p| p[0] > 200 && p[1] > 180 && p[2] < 80),
-        "expected yellow text pixels in styled button render"
+        large_count > small_count,
+        "larger bold font should paint more yellow pixels ({large_count} <= {small_count})"
+    );
+    assert!(inset_count > 0, "expected yellow text pixels with insets");
+    assert!(
+        inset_x >= small_x + 30,
+        "left inset should shift text right ({inset_x} vs {small_x})"
+    );
+    assert!(
+        inset_y >= small_y + 15,
+        "top inset should shift text down ({inset_y} vs {small_y})"
     );
 }
 
@@ -11345,19 +11471,7 @@ fn m66_button_styled_substitutes_variables() {
 
 #[test]
 fn m66_button_styled_flip_and_rotation_renders_unmirrored() {
-    let make = |styled: bool| {
-        let mut kind = serde_json::json!({
-            "type": "button",
-            "label": "FlipRot",
-            "fill": "#2F6FEB"
-        });
-        if styled {
-            kind["style"] = serde_json::json!({
-                "font": "Inter",
-                "size": 24.0,
-                "color": "#00FF88"
-            });
-        }
+    let make = |flip_h: bool, rotation: f32| {
         Course::from_json(
             &serde_json::json!({
                 "schema_version": 1,
@@ -11371,10 +11485,21 @@ fn m66_button_styled_flip_and_rotation_renders_unmirrored() {
                         "title": "Slide",
                         "objects": [{
                             "id": "b1",
-                            "kind": kind,
-                            "frame": { "x": 120.0, "y": 120.0, "w": 200.0, "h": 60.0 },
-                            "flip_h": true,
-                            "rotation": 25.0
+                            "kind": {
+                                "type": "button",
+                                "label": "L",
+                                "fill": "#2F6FEB",
+                                "style": {
+                                    "font": "Inter",
+                                    "size": 28.0,
+                                    "color": "#00FF88",
+                                    "align": "left",
+                                    "valign": "top"
+                                }
+                            },
+                            "frame": { "x": 120.0, "y": 120.0, "w": 240.0, "h": 80.0 },
+                            "flip_h": flip_h,
+                            "rotation": rotation
                         }]
                     }]
                 }]
@@ -11387,11 +11512,42 @@ fn m66_button_styled_flip_and_rotation_renders_unmirrored() {
         width: 640,
         ..Default::default()
     };
-    let unstyled = crate::offscreen::render_slide_rgba(&make(false), "s1", &opts, &M66NoMedia)
-        .expect("render unstyled");
-    let styled = crate::offscreen::render_slide_rgba(&make(true), "s1", &opts, &M66NoMedia)
-        .expect("render styled");
-    assert_ne!(unstyled.pixels, styled.pixels);
+    // Horizontal flip alone on a symmetric solid button leaves unmirrored text pixel-identical.
+    let unflipped =
+        crate::offscreen::render_slide_rgba(&make(false, 0.0), "s1", &opts, &M66NoMedia)
+            .expect("render unflipped");
+    let flipped = crate::offscreen::render_slide_rgba(&make(true, 0.0), "s1", &opts, &M66NoMedia)
+        .expect("render flipped");
+    assert_eq!(
+        unflipped.pixels, flipped.pixels,
+        "horizontally flipped styled button must not mirror its label"
+    );
+
+    // With both flip_h and rotation, text stays unmirrored on the left half of the button
+    // (x center of frame 120..360 at width=640 / 1280 = 0.5 scale is x=120).
+    let flip_rot = crate::offscreen::render_slide_rgba(&make(true, 25.0), "s1", &opts, &M66NoMedia)
+        .expect("render flip+rot");
+    let mut sum_x = 0u64;
+    let mut count = 0u64;
+    for y in 0..flip_rot.height {
+        for x in 0..flip_rot.width {
+            let idx = ((y * flip_rot.width + x) * 4) as usize;
+            let p = &flip_rot.pixels[idx..idx + 4];
+            if p[1] > 180 && p[0] < 80 {
+                sum_x += u64::from(x);
+                count += 1;
+            }
+        }
+    }
+    assert!(
+        count > 0,
+        "expected green text pixels on flipped+rotated button"
+    );
+    let mean_x = sum_x as f64 / count as f64;
+    assert!(
+        mean_x < 120.0,
+        "unmirrored left-aligned label should remain left of button centre (mean_x={mean_x})"
+    );
 }
 
 #[test]
@@ -11418,6 +11574,7 @@ fn m66_button_ignores_state_text_style_override() {
                         "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 60.0 },
                         "states": [{
                             "name": "hover",
+                            "text": "Hovered",
                             "text_style": { "font": "Inter", "size": 36.0, "color": "#FF0000" }
                         }]
                     }]
@@ -11434,9 +11591,13 @@ fn m66_button_ignores_state_text_style_override() {
         .iter()
         .find(|i| i.hit == Hit::Object("b1".to_owned()))
         .expect("b1");
-    let Visual::Button { text_style, .. } = &btn.visual else {
+    let Visual::Button {
+        label, text_style, ..
+    } = &btn.visual
+    else {
         panic!("expected button visual");
     };
+    assert_eq!(label, "Hovered", "hover state must be active");
     let st = text_style.as_ref().expect("text_style");
     assert_eq!(st.size, 20.0);
     assert_eq!(st.color, Color32::WHITE);

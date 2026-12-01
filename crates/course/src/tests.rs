@@ -9321,6 +9321,19 @@ fn m66_button_validation_rejects_bad_color_size_and_nonfinite_insets() {
         errs2.iter().any(|e| e.contains("kind/style/insets/left")),
         "{errs2:?}"
     );
+
+    if let crate::ObjectKind::Button {
+        style: Some(st), ..
+    } = &mut course.scenes[0].slides[0].objects[0].kind
+    {
+        st.size = f32::NAN;
+        st.insets = None;
+    }
+    let errs3 = errors(&course);
+    assert!(
+        errs3.iter().any(|e| e.contains("kind/style/size")),
+        "{errs3:?}"
+    );
 }
 
 #[test]
