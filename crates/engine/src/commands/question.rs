@@ -51,6 +51,7 @@ pub(super) fn default_multiple_choice_question() -> Question {
         hotspot_image: None,
         regions: Vec::new(),
         markers: 1,
+        require_all_regions: true,
         drag_items: Vec::new(),
         drop_targets: Vec::new(),
         snap_to_center: true,
@@ -838,6 +839,7 @@ fn clear_kind_payload(q: &mut Question) {
     q.hotspot_image = None;
     q.regions.clear();
     q.markers = 1;
+    q.require_all_regions = true;
     q.drag_items.clear();
     q.drop_targets.clear();
     q.snap_to_center = true;
@@ -1472,13 +1474,24 @@ pub(super) fn question_set_markers(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "question.set_markers";
     let was_valid = s.is_playable();
     let sid: String = req(C, p, "slide")?;
-    let markers: u32 = req(C, p, "markers")?;
-    if !(1..=10).contains(&markers) {
+    let markers: Option<u32> = opt(C, p, "markers")?;
+    let require_all_regions: Option<bool> = opt(C, p, "require_all_regions")?;
+    if markers.is_none() && require_all_regions.is_none() {
+        return Err(bad(C, "give markers, require_all_regions, or both"));
+    }
+    if let Some(markers) = markers
+        && !(1..=10).contains(&markers)
+    {
         return Err(bad(C, "markers must be between 1 and 10"));
     }
     let q = question_of(s, &sid)?;
     require_kind(q, QuestionKind::Hotspot, C)?;
-    q.markers = markers;
+    if let Some(markers) = markers {
+        q.markers = markers;
+    }
+    if let Some(v) = require_all_regions {
+        q.require_all_regions = v;
+    }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }

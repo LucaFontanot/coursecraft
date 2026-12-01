@@ -1,10 +1,10 @@
 //! Drag, resize, placement, and crop mechanics on the canvas.
 
 use super::hit_test::{
-    HANDLE_HIT_PX, frames_bbox, frames_rotated_bbox, get_handle_centers, handle_on_line, is_locked,
-    pick_object, pick_state_extra, rotate_handle_center, rotated_handle_centers,
-    selected_state_extra_geometry, selection_frames, slide_space_rect, snap_targets,
-    table_border_hit, world_to_extra_frame, world_to_extra_rotation,
+    HANDLE_HIT_PX, frames_bbox, frames_rotated_bbox, get_handle_centers, handle_cursor,
+    handle_on_line, is_locked, pick_object, pick_state_extra, rotate_handle_center,
+    rotated_handle_centers, selected_state_extra_geometry, selection_frames, slide_space_rect,
+    snap_targets, table_border_hit, world_to_extra_frame, world_to_extra_rotation,
 };
 use super::inline_edit::{measure_point_text_box_size, start_inline_edit};
 use super::path_edit::{connector_snap, snap_45};
@@ -12,7 +12,7 @@ use super::screen_rect_to_slide;
 use crate::{Editor, PlacementTool};
 use coursecraft_course::{ObjectKind, Point, QuestionKind, ShapeKind, shape_info, shape_label};
 use coursecraft_render::{DrawItem, Hit, SlideTransform, Visual};
-use egui::{Color32, Pos2, Rect, Stroke, Ui, pos2, vec2};
+use egui::{Color32, CursorIcon, Pos2, Rect, Stroke, Ui, pos2, vec2};
 use serde_json::Value as Json;
 
 /// Which of the 8 resize handles on the selection outline is being dragged.
@@ -1591,6 +1591,37 @@ pub(crate) fn apply_rotate_preview(items: &mut [DrawItem], object_id: &str, rota
     }
 }
 
+/// The cursor shown while a canvas drag is active, or `None` to keep the default
+/// (a marquee selection). Resize handles reuse the hover cursor of the handle.
+pub(crate) fn active_drag_cursor(op: &DragOp, alt_duplicate: bool) -> Option<CursorIcon> {
+    Some(match op {
+        DragOp::Move if alt_duplicate => CursorIcon::Copy,
+        DragOp::Move
+        | DragOp::StateExtraMove
+        | DragOp::RegionMove
+        | DragOp::Rotate { .. }
+        | DragOp::StateExtraRotate { .. }
+        | DragOp::MotionPathPoint { .. }
+        | DragOp::Adjust { .. }
+        | DragOp::PathPoint { .. } => CursorIcon::Grabbing,
+        DragOp::Resize { handle, rotation } | DragOp::StateExtraResize { handle, rotation } => {
+            handle_cursor(*handle, *rotation)
+        }
+        DragOp::RegionResize(handle) => handle_cursor(*handle, 0.0),
+        DragOp::TableBorder { column: true, .. } => CursorIcon::ResizeColumn,
+        DragOp::TableBorder { column: false, .. } => CursorIcon::ResizeRow,
+        DragOp::Marquee => return None,
+    })
+}
+
+/// Every frame of a drag shows its cursor, even once the pointer leaves the
+/// handle that started it.
+fn show_active_drag_cursor(ui: &Ui, drag: &super::CanvasDrag, primary_down: bool) {
+    if primary_down && let Some(cursor) = active_drag_cursor(&drag.op, drag.alt_duplicate) {
+        ui.ctx().set_cursor_icon(cursor);
+    }
+}
+
 #[allow(clippy::cognitive_complexity)]
 pub(super) fn process_active_drag(
     editor: &mut Editor,
@@ -1611,6 +1642,8 @@ pub(super) fn process_active_drag(
 
     let curr_screen = current_pointer.unwrap_or(drag.start_screen);
     let is_move = (curr_screen - drag.start_screen).length() >= 3.0;
+
+    show_active_drag_cursor(ui, &drag, primary_down);
 
     if let DragOp::PathPoint {
         index,
@@ -2649,4 +2682,50 @@ pub(super) fn crop_input(
     if down && let (Some(drag), Some(pos)) = (editor.ui.crop_drag.clone(), pointer) {
         update_crop_drag(editor, &drag, t, pos, shift);
     }
+    let rotation = crop_xform(editor).rotation;
+    if let Some(drag) = editor.ui.crop_drag.as_ref() {
+        ui.ctx().set_cursor_icon(crop_cursor(&drag.op, rotation));
+    } else if let Some(pos) = pointer
+        && canvas_rect.contains(pos)
+        && !pointer_in_hud
+        && let Some(op) = crop_hover_op(editor, t, pos)
+    {
+        let cursor = match op {
+            CropDragOp::Source => CursorIcon::Grab,
+            CropDragOp::Handle(_) => crop_cursor(&op, rotation),
+        };
+        ui.ctx().set_cursor_icon(cursor);
+    }
+}
+
+/// What a press at `pos` would drag in crop mode, if anything.
+fn crop_hover_op(editor: &Editor, t: &SlideTransform, pos: Pos2) -> Option<CropDragOp> {
+    let (_, kept) = crop_screen_rect(editor, t)?;
+    let pos = crop_local_screen(editor, t, pos);
+    if let Some(handle) = crate::crop::CropHandle::at(kept, pos, CROP_HANDLE_HIT_PX) {
+        Some(CropDragOp::Handle(handle))
+    } else {
+        kept.contains(pos).then_some(CropDragOp::Source)
+    }
+}
+
+/// The cursor of a crop drag: a closed hand to pan the source, the matching
+/// resize cursor (turned with the picture) for a handle.
+fn crop_cursor(op: &CropDragOp, rotation: f32) -> CursorIcon {
+    use crate::crop::CropHandle;
+    let handle = match op {
+        CropDragOp::Source => return CursorIcon::Grabbing,
+        CropDragOp::Handle(handle) => *handle,
+    };
+    let handle = match handle {
+        CropHandle::TopLeft => ResizeHandle::TopLeft,
+        CropHandle::Top => ResizeHandle::Top,
+        CropHandle::TopRight => ResizeHandle::TopRight,
+        CropHandle::Right => ResizeHandle::Right,
+        CropHandle::BottomRight => ResizeHandle::BottomRight,
+        CropHandle::Bottom => ResizeHandle::Bottom,
+        CropHandle::BottomLeft => ResizeHandle::BottomLeft,
+        CropHandle::Left => ResizeHandle::Left,
+    };
+    handle_cursor(handle, rotation)
 }

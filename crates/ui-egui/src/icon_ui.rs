@@ -249,7 +249,9 @@ pub fn show_icon_window(editor: &mut crate::Editor, ctx: &egui::Context) {
                             }
                             paint_preview(ui, rect.shrink(8.0), glyph, color);
                         }
-                        let response = response.on_hover_text(icon.label());
+                        crate::widgets::paint_focus_ring(ui, rect, 4, &response);
+                        let response = crate::widgets::with_pointer(response, true)
+                            .on_hover_text(icon.label());
                         if response.clicked() {
                             state.selected = Some(icon.name);
                         }

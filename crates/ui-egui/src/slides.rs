@@ -765,6 +765,13 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                 ),
                 p.accent_text,
             );
+            crate::widgets::paint_focus_ring(
+                ui,
+                close_rect,
+                CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
+                &close,
+            );
+            let close = crate::widgets::with_pointer(close, true);
             if close.clicked() {
                 editor.leave_master_view();
             }
@@ -820,6 +827,13 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                     ),
                     p.accent_text,
                 );
+                crate::widgets::paint_focus_ring(
+                    ui,
+                    new_rect,
+                    CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
+                    &resp,
+                );
+                let resp = crate::widgets::with_pointer(resp, true);
                 if resp.clicked() {
                     editor.create_master();
                 }
@@ -1669,6 +1683,9 @@ fn handle_slide_drag(
                 drag.target_index = index;
             }
         }
+        if drag.moved {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        }
         if drag.moved
             && let Some(y) = slide_drop_line_y(rows, &drag.target_scene, drag.target_index)
         {
@@ -1844,6 +1861,7 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
         if header_rect.expand(4.0).intersects(clip_rect) || renaming {
             let header_id = ui.scope_id().with("scene_header").with(&scene.id);
             let header_resp = ui.interact(header_rect, header_id, Sense::click());
+            let header_resp = crate::widgets::with_pointer(header_resp, !renaming);
             if header_resp.double_clicked() {
                 scene_to_rename = Some(scene.id.clone());
             }
@@ -2106,6 +2124,12 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
             // selected: the 1 px border plus a 2 px accent ring outside it. The ring is painted
             // with the unclipped panel painter (the thumbnail painter clips to the thumbnail).
             let thumb_radius = CornerRadius::same(coursecraft_render::RADIUS_MD as u8);
+            if is_hovered && !is_selected && editor.ui.slide_drag.is_none() {
+                // A light veil of the hover tone, so hover reads on bright slides too.
+                ui.painter()
+                    .rect_filled(thumb_rect, thumb_radius, p.hover.gamma_multiply(0.18));
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            }
             let border = if is_hovered && !is_selected {
                 p.border_strong
             } else {
@@ -2150,6 +2174,26 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     info.label = Some("Slide options".to_owned());
                     info
                 });
+                if more_resp.is_pointer_button_down_on() {
+                    ui.painter().rect_filled(
+                        more_btn_rect,
+                        CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
+                        p.pressed,
+                    );
+                } else if more_resp.hovered() {
+                    ui.painter().rect_filled(
+                        more_btn_rect,
+                        CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
+                        p.hover_raised,
+                    );
+                }
+                crate::widgets::paint_focus_ring(
+                    ui,
+                    more_btn_rect,
+                    CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
+                    &more_resp,
+                );
+                let more_resp = crate::widgets::with_pointer(more_resp, true);
                 let icon_color = if more_resp.hovered() {
                     p.text
                 } else {
@@ -2199,6 +2243,7 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     ui.scope_id().with("slide_title").with(&slide.id),
                     Sense::click(),
                 );
+                let title_resp = crate::widgets::with_pointer(title_resp, true);
                 if title_resp.clicked() {
                     editor.ui.last_active_area = crate::ActiveArea::Navigator;
                     slide_to_select = Some(if click_mods.shift {
@@ -2282,7 +2327,18 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
             pos2(banks_header_rect.max.x - 24.0, current_y),
             vec2(24.0, SCENE_HEADER_HEIGHT),
         );
-        let plus_resp = ui.interact(plus_rect, ui.scope_id().with("bank_create"), Sense::click());
+        // The hit area is 24x24 (taller than the header row) for the minimum target size.
+        let plus_hit = Rect::from_center_size(plus_rect.center(), vec2(24.0, 24.0));
+        let plus_resp = ui.interact(plus_hit, ui.scope_id().with("bank_create"), Sense::click());
+        plus_resp.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, true, crate::tl!("New question bank"))
+        });
+        let plus_radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+        if plus_resp.is_pointer_button_down_on() {
+            ui.painter().rect_filled(plus_rect, plus_radius, p.pressed);
+        } else if plus_resp.hovered() {
+            ui.painter().rect_filled(plus_rect, plus_radius, p.hover);
+        }
         ui.painter_at(plus_rect).text(
             plus_rect.center(),
             Align2::CENTER_CENTER,
@@ -2293,6 +2349,9 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
             ),
             p.accent_text,
         );
+        crate::widgets::paint_focus_ring(ui, plus_rect, plus_radius, &plus_resp);
+        let plus_resp = crate::widgets::with_pointer(plus_resp, true)
+            .on_hover_text(crate::tl!("New question bank"));
         if plus_resp.clicked() {
             action_to_run = Some(("bank.create", serde_json::json!({})));
         }
@@ -2314,6 +2373,7 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                 ui.scope_id().with("bank_header").with(&bank.id),
                 Sense::click(),
             );
+            let header_resp = crate::widgets::with_pointer(header_resp, !renaming);
             if header_resp.clicked() && !header_resp.double_clicked() {
                 if expanded {
                     editor.ui.bank_expanded.retain(|id| id != &bank.id);
@@ -2437,6 +2497,7 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     ui.scope_id().with("bank_slide").with(&slide.id),
                     Sense::click(),
                 );
+                let row_resp = crate::widgets::with_pointer(row_resp, true);
                 if row_resp.clicked() {
                     editor.ui.last_active_area = crate::ActiveArea::Navigator;
                     slide_to_select = Some(SlideClick::Single(slide.id.clone()));

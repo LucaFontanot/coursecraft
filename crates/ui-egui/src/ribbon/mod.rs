@@ -970,16 +970,16 @@ fn tab_strip(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>
     let r = tab_rect(ui, &mut x, file);
     let resp = ui.interact(r, ui.scope_id().with("ribbon_tab_file"), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Tab, true, file));
-    let fill = if resp.hovered() {
-        p.accent.gamma_multiply(0.85)
+    // Solid accent steps, as on primary buttons (a transparent fade read as lighter, not darker).
+    let fill = if resp.is_pointer_button_down_on() {
+        p.accent_pressed
+    } else if resp.hovered() {
+        p.accent_hover
     } else {
         p.accent
     };
-    ui.painter().rect_filled(
-        r.shrink(2.0),
-        egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-        fill,
-    );
+    let file_radius = egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+    ui.painter().rect_filled(r.shrink(2.0), file_radius, fill);
     ui.painter().text(
         r.center(),
         Align2::CENTER_CENTER,
@@ -987,7 +987,8 @@ fn tab_strip(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>
         font.clone(),
         crate::file_page::ON_ACCENT,
     );
-    if resp
+    crate::widgets::paint_focus_ring(ui, r.shrink(2.0), file_radius, &resp);
+    if crate::widgets::with_pointer(resp, true)
         .on_hover_text(tl!("New, open, save, import, export and publish"))
         .clicked()
     {
@@ -1010,7 +1011,7 @@ fn tab_strip(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>
             .copied()
             .collect();
         i += tabs.len();
-        let color = contextual::caption_color(context);
+        let color = contextual::caption_color(context, coursecraft_render::theme_mode(ui.ctx()));
         let caption = tl!(context.caption());
         let caption_font = FontId::proportional(10.0);
         let caption_w = ui
@@ -1108,14 +1109,20 @@ fn tab_strip_search_button(editor: &mut Editor, ui: &mut Ui, tabs_right_x: f32) 
     );
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Search")));
 
-    let fill = if resp.hovered() { p.hover } else { p.input };
+    let search_radius = egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+    let (fill, border) = if resp.hovered() {
+        (p.hover, p.border_strong)
+    } else {
+        (p.input, p.border)
+    };
     ui.painter().rect(
         btn_rect,
-        egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
+        search_radius,
         fill,
-        egui::Stroke::new(1.0, p.border),
+        egui::Stroke::new(1.0, border),
         egui::StrokeKind::Inside,
     );
+    crate::widgets::paint_focus_ring(ui, btn_rect, search_radius, &resp);
 
     let cy = btn_rect.center().y;
     if show_label {
@@ -1157,7 +1164,10 @@ fn tab_strip_search_button(editor: &mut Editor, ui: &mut Ui, tabs_right_x: f32) 
         tl!("Command search"),
         crate::menu::shortcut_label(ui.ctx(), "Ctrl+K")
     );
-    if resp.on_hover_text(tip).clicked() {
+    if crate::widgets::with_pointer(resp, true)
+        .on_hover_text(tip)
+        .clicked()
+    {
         editor.ui.command_search.open_fresh();
     }
 }
@@ -1175,16 +1185,19 @@ fn strip_tab(editor: &mut Editor, ui: &mut Ui, r: Rect, tab: &'static Tab, capti
     let active = editor.ui.ribbon.tab == tab.id;
     let name = caption.map_or_else(|| label.to_owned(), |c| format!("{c}: {label}"));
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, active, &name));
-    if resp.hovered() && !active {
-        ui.painter().rect_filled(
-            r.shrink(2.0),
-            egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-            p.hover,
-        );
+    let tab_radius = egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+    if resp.hovered() {
+        ui.painter().rect_filled(r.shrink(2.0), tab_radius, p.hover);
     }
-    let color = if active { p.text } else { p.text_secondary };
+    let color = if active || resp.hovered() {
+        p.text
+    } else {
+        p.text_secondary
+    };
     ui.painter()
         .text(r.center(), Align2::CENTER_CENTER, label, font, color);
+    crate::widgets::paint_focus_ring(ui, r.shrink(2.0), tab_radius, &resp);
+    let resp = crate::widgets::with_pointer(resp, true);
     if active {
         ui.painter().rect_filled(
             Rect::from_center_size(

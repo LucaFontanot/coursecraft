@@ -475,7 +475,11 @@ fn snippet_job(ui: &egui::Ui, hit: &Hit) -> LayoutJob {
     let mut job = LayoutJob::default();
     job.wrap.max_width = ui.available_width();
     job.append(before, 0.0, TextFormat::simple(font.clone(), p.text));
-    job.append(matched, 0.0, TextFormat::simple(font.clone(), p.accent));
+    job.append(
+        matched,
+        0.0,
+        TextFormat::simple(font.clone(), p.accent_text),
+    );
     job.append(after, 0.0, TextFormat::simple(font, p.text));
     job
 }

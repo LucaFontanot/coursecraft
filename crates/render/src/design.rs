@@ -246,6 +246,8 @@ pub struct Palette {
     pub input: Color32,
     /// Hover fill on panels.
     pub hover: Color32,
+    /// Hover fill on `raised` surfaces (menus, popups, dialogs, cards).
+    pub hover_raised: Color32,
     /// Pressed or neutral-selected fill.
     pub pressed: Color32,
     /// Hairlines and separators (1 px).
@@ -290,8 +292,9 @@ impl Palette {
             panel: Color32::from_rgb(0x25, 0x25, 0x28),
             raised: Color32::from_rgb(0x2F, 0x2F, 0x33),
             input: Color32::from_rgb(0x1E, 0x1E, 0x21),
-            hover: Color32::from_rgb(0x32, 0x32, 0x36),
-            pressed: Color32::from_rgb(0x3A, 0x3A, 0x3F),
+            hover: Color32::from_rgb(0x3D, 0x3D, 0x43),
+            hover_raised: Color32::from_rgb(0x45, 0x45, 0x4D),
+            pressed: Color32::from_rgb(0x4A, 0x4A, 0x52),
             border: Color32::from_rgb(0x36, 0x36, 0x3A),
             border_strong: Color32::from_rgb(0x48, 0x48, 0x4E),
             text: Color32::from_rgb(0xF2, 0xF2, 0xF5),
@@ -299,8 +302,8 @@ impl Palette {
             text_tertiary: Color32::from_rgb(0x98, 0x98, 0xA0),
             text_disabled: Color32::from_rgb(0x55, 0x55, 0x5B),
             accent: Color32::from_rgb(0x0B, 0x7F, 0x72),
-            accent_hover: Color32::from_rgb(0x0E, 0x8C, 0x7E),
-            accent_pressed: Color32::from_rgb(0x09, 0x6A, 0x5F),
+            accent_hover: Color32::from_rgb(0x08, 0x6A, 0x5F),
+            accent_pressed: Color32::from_rgb(0x06, 0x55, 0x4C),
             accent_text: Color32::from_rgb(0x3C, 0xCF, 0xBC),
             accent_subtle: Color32::from_rgb(0x16, 0x3C, 0x38),
             success: Color32::from_rgb(0x30, 0xD1, 0x58),
@@ -319,8 +322,9 @@ impl Palette {
             panel: Color32::from_rgb(0xF6, 0xF6, 0xF7),
             raised: Color32::from_rgb(0xFF, 0xFF, 0xFF),
             input: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-            hover: Color32::from_rgb(0xE9, 0xE9, 0xEC),
-            pressed: Color32::from_rgb(0xDE, 0xDE, 0xE2),
+            hover: Color32::from_rgb(0xDC, 0xDC, 0xE3),
+            hover_raised: Color32::from_rgb(0xDC, 0xDC, 0xE3),
+            pressed: Color32::from_rgb(0xCA, 0xCA, 0xD4),
             border: Color32::from_rgb(0xE1, 0xE1, 0xE4),
             border_strong: Color32::from_rgb(0xC9, 0xC9, 0xCE),
             text: Color32::from_rgb(0x1D, 0x1D, 0x1F),
@@ -328,8 +332,8 @@ impl Palette {
             text_tertiary: Color32::from_rgb(0x6E, 0x6E, 0x75),
             text_disabled: Color32::from_rgb(0xB4, 0xB4, 0xBA),
             accent: Color32::from_rgb(0x0B, 0x7F, 0x72),
-            accent_hover: Color32::from_rgb(0x0E, 0x8C, 0x7E),
-            accent_pressed: Color32::from_rgb(0x08, 0x69, 0x5F),
+            accent_hover: Color32::from_rgb(0x08, 0x6A, 0x5F),
+            accent_pressed: Color32::from_rgb(0x06, 0x55, 0x4C),
             accent_text: Color32::from_rgb(0x08, 0x69, 0x5F),
             accent_subtle: Color32::from_rgb(0xD4, 0xF0, 0xEC),
             success: Color32::from_rgb(0x1F, 0x9D, 0x44),
@@ -574,6 +578,45 @@ pub fn theme_mode(ctx: &egui::Context) -> ThemeMode {
         .unwrap_or(ThemeMode::Dark)
 }
 
+/// Seconds the pointer rests on a control before its tooltip shows.
+pub const TOOLTIP_DELAY_SECONDS: f32 = 0.35;
+/// Grab radius in points on the sides of resizable windows and panels.
+pub const RESIZE_GRAB_RADIUS_SIDE: f32 = 6.0;
+
+/// Rest fill of a framed button on a `panel` surface: between `panel` and `hover`.
+#[must_use]
+pub const fn button_rest_fill(mode: ThemeMode) -> Color32 {
+    match mode {
+        // #2E2E33 almost disappears on `raised` and reads weakly on `panel` (1.13:1);
+        // #313136 keeps 1.18:1 on panel and still 1.20:1 under hover.
+        ThemeMode::Dark => Color32::from_rgb(0x31, 0x31, 0x36),
+        ThemeMode::Light => Color32::from_rgb(0xEA, 0xEA, 0xEF),
+    }
+}
+
+/// Rest fill of a framed button on a `raised` surface (dialogs, cards).
+#[must_use]
+pub const fn button_rest_fill_raised(mode: ThemeMode) -> Color32 {
+    match mode {
+        ThemeMode::Dark => Color32::from_rgb(0x38, 0x38, 0x3E),
+        ThemeMode::Light => Color32::from_rgb(0xEA, 0xEA, 0xEF),
+    }
+}
+
+/// Adjust widget visuals for content drawn on a `raised` surface (a dialog or card):
+/// the button rest fill and the hover fill use the raised variants, so both stay visible.
+pub fn raised_widget_visuals(visuals: &mut egui::Visuals) {
+    let mode = if visuals.dark_mode {
+        ThemeMode::Dark
+    } else {
+        ThemeMode::Light
+    };
+    let p = Palette::for_mode(mode);
+    visuals.widgets.inactive.weak_bg_fill = button_rest_fill_raised(mode);
+    visuals.widgets.hovered.weak_bg_fill = p.hover_raised;
+    visuals.widgets.hovered.bg_fill = p.hover_raised;
+}
+
 /// Build and apply the CourseCraft theme style onto an [`egui::Context`].
 pub fn apply_style(ctx: &egui::Context, mode: ThemeMode) {
     install_fonts(ctx);
@@ -599,9 +642,11 @@ pub fn apply_style(ctx: &egui::Context, mode: ThemeMode) {
                 fg_stroke: Stroke::new(1.0, palette.text_secondary),
                 expansion: 0.0,
             },
+            // Buttons step up monotonically: rest < hover (+ 1 px strong border) < pressed
+            // (+ 1 px accent ring). Keyboard focus uses the `active` look too.
             inactive: egui::style::WidgetVisuals {
                 bg_fill: palette.input,
-                weak_bg_fill: palette.pressed,
+                weak_bg_fill: button_rest_fill(mode),
                 bg_stroke: Stroke::NONE,
                 corner_radius: CornerRadius::same(RADIUS_MD as u8),
                 fg_stroke: Stroke::new(1.0, palette.text),
@@ -610,7 +655,7 @@ pub fn apply_style(ctx: &egui::Context, mode: ThemeMode) {
             hovered: egui::style::WidgetVisuals {
                 bg_fill: palette.hover,
                 weak_bg_fill: palette.hover,
-                bg_stroke: Stroke::NONE,
+                bg_stroke: Stroke::new(1.0, palette.border_strong),
                 corner_radius: CornerRadius::same(RADIUS_MD as u8),
                 fg_stroke: Stroke::new(1.5, palette.text),
                 expansion: 0.0,
@@ -618,7 +663,7 @@ pub fn apply_style(ctx: &egui::Context, mode: ThemeMode) {
             active: egui::style::WidgetVisuals {
                 bg_fill: palette.pressed,
                 weak_bg_fill: palette.pressed,
-                bg_stroke: Stroke::NONE,
+                bg_stroke: Stroke::new(1.0, palette.accent_text),
                 corner_radius: CornerRadius::same(RADIUS_MD as u8),
                 fg_stroke: Stroke::new(2.0, palette.text),
                 expansion: 0.0,
@@ -655,6 +700,7 @@ pub fn apply_style(ctx: &egui::Context, mode: ThemeMode) {
             ..Default::default()
         },
         weak_text_color: Some(palette.text_secondary),
+        interact_cursor: Some(egui::CursorIcon::PointingHand),
         ..egui::Visuals::default()
     };
 
@@ -722,6 +768,8 @@ pub fn apply_style(ctx: &egui::Context, mode: ThemeMode) {
         style.spacing = spacing.clone();
         style.text_styles = text_styles.clone();
         style.animation_time = 0.12;
+        style.interaction.tooltip_delay = TOOLTIP_DELAY_SECONDS;
+        style.interaction.resize_grab_radius_side = RESIZE_GRAB_RADIUS_SIDE;
     });
 
     ctx.data_mut(|d| {
@@ -772,8 +820,9 @@ mod tests {
         assert_eq!(dark.panel, Color32::from_rgb(0x25, 0x25, 0x28));
         assert_eq!(dark.raised, Color32::from_rgb(0x2F, 0x2F, 0x33));
         assert_eq!(dark.input, Color32::from_rgb(0x1E, 0x1E, 0x21));
-        assert_eq!(dark.hover, Color32::from_rgb(0x32, 0x32, 0x36));
-        assert_eq!(dark.pressed, Color32::from_rgb(0x3A, 0x3A, 0x3F));
+        assert_eq!(dark.hover, Color32::from_rgb(0x3D, 0x3D, 0x43));
+        assert_eq!(dark.hover_raised, Color32::from_rgb(0x45, 0x45, 0x4D));
+        assert_eq!(dark.pressed, Color32::from_rgb(0x4A, 0x4A, 0x52));
         assert_eq!(dark.border, Color32::from_rgb(0x36, 0x36, 0x3A));
         assert_eq!(dark.border_strong, Color32::from_rgb(0x48, 0x48, 0x4E));
         assert_eq!(dark.text, Color32::from_rgb(0xF2, 0xF2, 0xF5));
@@ -781,8 +830,8 @@ mod tests {
         assert_eq!(dark.text_tertiary, Color32::from_rgb(0x98, 0x98, 0xA0));
         assert_eq!(dark.text_disabled, Color32::from_rgb(0x55, 0x55, 0x5B));
         assert_eq!(dark.accent, Color32::from_rgb(0x0B, 0x7F, 0x72));
-        assert_eq!(dark.accent_hover, Color32::from_rgb(0x0E, 0x8C, 0x7E));
-        assert_eq!(dark.accent_pressed, Color32::from_rgb(0x09, 0x6A, 0x5F));
+        assert_eq!(dark.accent_hover, Color32::from_rgb(0x08, 0x6A, 0x5F));
+        assert_eq!(dark.accent_pressed, Color32::from_rgb(0x06, 0x55, 0x4C));
         assert_eq!(dark.accent_text, Color32::from_rgb(0x3C, 0xCF, 0xBC));
         assert_eq!(dark.accent_subtle, Color32::from_rgb(0x16, 0x3C, 0x38));
         assert_eq!(dark.success, Color32::from_rgb(0x30, 0xD1, 0x58));
@@ -799,8 +848,9 @@ mod tests {
         assert_eq!(light.panel, Color32::from_rgb(0xF6, 0xF6, 0xF7));
         assert_eq!(light.raised, Color32::from_rgb(0xFF, 0xFF, 0xFF));
         assert_eq!(light.input, Color32::from_rgb(0xFF, 0xFF, 0xFF));
-        assert_eq!(light.hover, Color32::from_rgb(0xE9, 0xE9, 0xEC));
-        assert_eq!(light.pressed, Color32::from_rgb(0xDE, 0xDE, 0xE2));
+        assert_eq!(light.hover, Color32::from_rgb(0xDC, 0xDC, 0xE3));
+        assert_eq!(light.hover_raised, Color32::from_rgb(0xDC, 0xDC, 0xE3));
+        assert_eq!(light.pressed, Color32::from_rgb(0xCA, 0xCA, 0xD4));
         assert_eq!(light.border, Color32::from_rgb(0xE1, 0xE1, 0xE4));
         assert_eq!(light.border_strong, Color32::from_rgb(0xC9, 0xC9, 0xCE));
         assert_eq!(light.text, Color32::from_rgb(0x1D, 0x1D, 0x1F));
@@ -808,8 +858,8 @@ mod tests {
         assert_eq!(light.text_tertiary, Color32::from_rgb(0x6E, 0x6E, 0x75));
         assert_eq!(light.text_disabled, Color32::from_rgb(0xB4, 0xB4, 0xBA));
         assert_eq!(light.accent, Color32::from_rgb(0x0B, 0x7F, 0x72));
-        assert_eq!(light.accent_hover, Color32::from_rgb(0x0E, 0x8C, 0x7E));
-        assert_eq!(light.accent_pressed, Color32::from_rgb(0x08, 0x69, 0x5F));
+        assert_eq!(light.accent_hover, Color32::from_rgb(0x08, 0x6A, 0x5F));
+        assert_eq!(light.accent_pressed, Color32::from_rgb(0x06, 0x55, 0x4C));
         assert_eq!(light.accent_text, Color32::from_rgb(0x08, 0x69, 0x5F));
         assert_eq!(light.accent_subtle, Color32::from_rgb(0xD4, 0xF0, 0xEC));
         assert_eq!(light.success, Color32::from_rgb(0x1F, 0x9D, 0x44));
@@ -853,6 +903,102 @@ mod tests {
                 accent_text_panel_cr >= 4.5,
                 "accent_text on panel failed AA: {accent_text_panel_cr:.2} (mode: {mode:?})"
             );
+
+            let white_accent_hover_cr = contrast_ratio(Color32::WHITE, p.accent_hover);
+            assert!(
+                white_accent_hover_cr >= 4.5,
+                "white on accent_hover failed AA: {white_accent_hover_cr:.2} (mode: {mode:?})"
+            );
+            let white_accent_pressed_cr = contrast_ratio(Color32::WHITE, p.accent_pressed);
+            assert!(
+                white_accent_pressed_cr >= 4.5,
+                "white on accent_pressed failed AA: {white_accent_pressed_cr:.2} (mode: {mode:?})"
+            );
+
+            let sec_hover_cr = contrast_ratio(p.text_secondary, p.hover);
+            assert!(
+                sec_hover_cr >= 4.5,
+                "text_secondary on hover failed AA: {sec_hover_cr:.2} (mode: {mode:?})"
+            );
+        }
+    }
+
+    #[test]
+    fn interaction_states_are_visible_and_monotonic() {
+        for mode in [ThemeMode::Dark, ThemeMode::Light] {
+            let p = Palette::for_mode(mode);
+            let hover_panel = contrast_ratio(p.hover, p.panel);
+            assert!(
+                hover_panel >= 1.25,
+                "hover vs panel {hover_panel:.3} < 1.25 ({mode:?})"
+            );
+            let hover_raised = contrast_ratio(p.hover_raised, p.raised);
+            assert!(
+                hover_raised >= 1.30,
+                "hover_raised vs raised {hover_raised:.3} < 1.30 ({mode:?})"
+            );
+            let pressed_hover = contrast_ratio(p.pressed, p.hover);
+            assert!(
+                pressed_hover >= 1.15,
+                "pressed vs hover {pressed_hover:.3} < 1.15 ({mode:?})"
+            );
+
+            // Buttons: rest is visible on its surface, and rest < hover < pressed in
+            // distance from that surface.
+            for (surface, rest, hover) in [
+                (p.panel, button_rest_fill(mode), p.hover),
+                (p.raised, button_rest_fill_raised(mode), p.hover_raised),
+            ] {
+                let rest_cr = contrast_ratio(rest, surface);
+                let hover_cr = contrast_ratio(hover, surface);
+                let pressed_cr = contrast_ratio(p.pressed, surface);
+                assert!(
+                    rest_cr >= 1.10,
+                    "button rest vs surface {rest_cr:.3} < 1.10 ({mode:?})"
+                );
+                assert!(
+                    rest_cr < hover_cr && hover_cr < pressed_cr,
+                    "button states not monotonic: {rest_cr:.3} / {hover_cr:.3} / {pressed_cr:.3} ({mode:?})"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn apply_style_sets_button_states_cursor_and_timing() {
+        let ctx = egui::Context::default();
+        for mode in [ThemeMode::Dark, ThemeMode::Light] {
+            apply_style(&ctx, mode);
+            let p = Palette::for_mode(mode);
+            let theme = if mode == ThemeMode::Dark {
+                egui::Theme::Dark
+            } else {
+                egui::Theme::Light
+            };
+            let style = ctx.style_of(theme);
+            let w = &style.visuals.widgets;
+            assert_eq!(w.inactive.weak_bg_fill, button_rest_fill(mode));
+            assert_eq!(w.hovered.weak_bg_fill, p.hover);
+            assert_eq!(w.hovered.bg_stroke, Stroke::new(1.0, p.border_strong));
+            assert_eq!(w.active.weak_bg_fill, p.pressed);
+            assert_eq!(w.active.bg_stroke, Stroke::new(1.0, p.accent_text));
+            assert_eq!(
+                style.visuals.interact_cursor,
+                Some(egui::CursorIcon::PointingHand)
+            );
+            assert!((style.interaction.tooltip_delay - TOOLTIP_DELAY_SECONDS).abs() < f32::EPSILON);
+            assert!(
+                (style.interaction.resize_grab_radius_side - RESIZE_GRAB_RADIUS_SIDE).abs()
+                    < f32::EPSILON
+            );
+
+            let mut raised = style.visuals.clone();
+            raised_widget_visuals(&mut raised);
+            assert_eq!(
+                raised.widgets.inactive.weak_bg_fill,
+                button_rest_fill_raised(mode)
+            );
+            assert_eq!(raised.widgets.hovered.weak_bg_fill, p.hover_raised);
         }
     }
 

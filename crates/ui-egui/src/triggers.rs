@@ -1869,6 +1869,7 @@ pub fn show_triggers_tab(
     let slide_id = editor.selection.slide.clone();
     let selected_layer = editor.selection.layer.clone();
     let mut paste_clicked = false;
+    let mut copy_clicked = false;
     {
         let crate::Editor {
             session,
@@ -2187,7 +2188,11 @@ pub fn show_triggers_tab(
                             ui.cursor().min,
                             egui::vec2(ui.available_width(), TRIGGER_ROW_HEIGHT),
                         );
-                        let hovered = ui.rect_contains_pointer(row_rect);
+                        // No row hover while a menu or popup covers the pointer.
+                        let hovered = ui.ctx().pointer_hover_pos().is_some_and(|pos| {
+                            ui.clip_rect().intersect(row_rect).contains(pos)
+                                && crate::widgets::pointer_reaches(ui, pos)
+                        });
                         let is_active = active_row == Some(idx);
                         let show_actions = hovered || is_active;
                         let interact_rect = if show_actions {
@@ -2207,6 +2212,7 @@ pub fn show_triggers_tab(
                             ui.scope_id().with(("trigger_row", idx)),
                             egui::Sense::click(),
                         );
+                        let row_resp = crate::widgets::with_pointer(row_resp, true);
                         if row_resp.clicked() {
                             new_active_row = Some(idx);
                         }
@@ -2224,7 +2230,11 @@ pub fn show_triggers_tab(
                             ui.painter().rect_filled(
                                 row_rect,
                                 egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-                                if is_active { p.accent_subtle } else { p.hover },
+                                match (is_active, hovered) {
+                                    (true, true) => crate::widgets::selected_hover_fill(&p),
+                                    (true, false) => p.accent_subtle,
+                                    _ => crate::widgets::hover_fill(ui, &p),
+                                },
                             );
                         }
 
@@ -2363,8 +2373,9 @@ pub fn show_triggers_tab(
                                                 ));
                                                 ui.close();
                                             }
-                                            if ui.button("Copy").clicked() {
+                                            if ui.button(tl!("Copy")).clicked() {
                                                 editor_ui.copied_triggers = vec![trig.clone()];
+                                                copy_clicked = true;
                                                 ui.close();
                                             }
                                             let label = if trig.disabled {
@@ -2519,6 +2530,9 @@ pub fn show_triggers_tab(
     }
     if paste_clicked {
         paste_triggers(editor, &slide_id, selected_layer.as_deref());
+    }
+    if copy_clicked {
+        editor.set_status(tl!("Copied"));
     }
 }
 

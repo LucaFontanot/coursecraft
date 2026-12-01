@@ -439,7 +439,7 @@ question.set_hotspot_image -                        -          {"slide": id, "im
 question.add_region  -                        -          {"slide": id, "shape"?: HotspotShape, "x"?: number, "y"?: number, "w"?: number, "h"?: number, "correct"?: bool}
 question.update_region -                        -          {"slide": id, "id": string, "shape"?: HotspotShape, "x"?: number, "y"?: number, "w"?: number, "h"?: number, "correct"?: bool}
 question.remove_region -                        -          {"slide": id, "id": string}
-question.set_markers -                        -          {"slide": id, "markers": number}
+question.set_markers -                        -          {"slide": id, "markers"?: number, "require_all_regions"?: bool}
 question.add_drag_item -                        -          {"slide": id, "item": string, "target": string}
 question.update_drag_item -                        -          {"slide": id, "item": string, "target": string}
 question.remove_drag_item -                        -          {"slide": id, "item": string}

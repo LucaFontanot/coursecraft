@@ -670,25 +670,22 @@ pub fn quiet_button_enabled(
                         (QuietTone::Secondary | QuietTone::Danger, false) => p.text_secondary,
                     }
                 };
-                if hovered {
-                    ui.painter().rect_filled(
-                        rect,
-                        egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-                        p.hover,
-                    );
+                let radius = egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+                if enabled && resp.is_pointer_button_down_on() {
+                    ui.painter().rect_filled(rect, radius, p.pressed);
+                } else if hovered {
+                    ui.painter()
+                        .rect_filled(rect, radius, widgets::hover_fill(ui, &p));
                 }
                 let pos = egui::pos2(rect.left() + pad_x, rect.center().y - galley.size().y * 0.5);
                 ui.painter().galley(pos, galley, color);
+                widgets::paint_focus_ring(ui, rect, radius, &resp);
             }
             resp
         })
         .inner
         .on_disabled_hover_text(disabled_reason);
-    if enabled {
-        resp.on_hover_cursor(egui::CursorIcon::PointingHand)
-    } else {
-        resp
-    }
+    widgets::with_pointer(resp, enabled)
 }
 
 /// A quiet button with `accent_text` color used for primary list actions.
@@ -4385,13 +4382,83 @@ impl Editor {
 }
 
 /// Accent-filled primary action button with white text.
+///
+/// The fill steps from `accent` at rest to `accent_hover` under the pointer and
+/// `accent_pressed` while pressed. Keyboard focus draws the focus ring, and the pointer
+/// is a hand.
 pub fn primary_button(ui: &mut Ui, label: impl Into<egui::WidgetText>) -> egui::Response {
+    primary_button_sized(ui, label, true, "", coursecraft_render::CONTROL_PRIMARY)
+}
+
+/// A [`primary_button`] that can be disabled; `disabled_reason` shows on hover when it is.
+///
+/// A disabled button keeps the same size and shape, drawn faded.
+pub fn primary_button_enabled(
+    ui: &mut Ui,
+    label: impl Into<egui::WidgetText>,
+    enabled: bool,
+    disabled_reason: &str,
+) -> egui::Response {
+    primary_button_sized(
+        ui,
+        label,
+        enabled,
+        disabled_reason,
+        coursecraft_render::CONTROL_PRIMARY,
+    )
+}
+
+/// A [`primary_button_enabled`] at a given minimum height (for example `CONTROL_COMPACT`).
+pub fn primary_button_sized(
+    ui: &mut Ui,
+    label: impl Into<egui::WidgetText>,
+    enabled: bool,
+    disabled_reason: &str,
+    min_height: f32,
+) -> egui::Response {
     let p = coursecraft_render::palette(ui.ctx());
-    let btn = egui::Button::new(label.into().color(egui::Color32::WHITE))
-        .fill(p.accent)
-        .corner_radius(coursecraft_render::RADIUS_MD as u8)
-        .min_size(egui::vec2(0.0, coursecraft_render::CONTROL_PRIMARY));
-    ui.add(btn)
+    let galley = label.into().color(egui::Color32::WHITE).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Extend),
+        f32::INFINITY,
+        egui::TextStyle::Button,
+    );
+    let pad = ui.spacing().button_padding;
+    let size = egui::vec2(
+        galley.size().x + 2.0 * pad.x,
+        (galley.size().y + 2.0 * pad.y).max(min_height),
+    );
+    let resp = ui
+        .add_enabled_ui(enabled, |ui| {
+            let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+            let text = galley.text().to_owned();
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &text));
+            if ui.is_rect_visible(rect) {
+                let radius = egui::CornerRadius::same(coursecraft_render::RADIUS_MD as u8);
+                let hover = ui.ctx().animate_bool_with_time(
+                    resp.id.with("hover"),
+                    enabled && resp.hovered(),
+                    0.1,
+                );
+                let fill = if enabled && resp.is_pointer_button_down_on() {
+                    p.accent_pressed
+                } else {
+                    p.accent.lerp_to_gamma(p.accent_hover, hover)
+                };
+                ui.painter().rect_filled(rect, radius, fill);
+                let pos = rect.center() - galley.size() * 0.5;
+                ui.painter().galley(pos, galley, egui::Color32::WHITE);
+                widgets::paint_focus_ring(ui, rect, radius, &resp);
+            }
+            resp
+        })
+        .inner;
+    let resp = if disabled_reason.is_empty() {
+        resp
+    } else {
+        resp.on_disabled_hover_text(disabled_reason)
+    };
+    widgets::with_pointer(resp, enabled)
 }
 
 /// In-memory media source borrowing from an editor's media assets.

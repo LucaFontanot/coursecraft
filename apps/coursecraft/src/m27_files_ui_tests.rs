@@ -957,8 +957,18 @@ fn d13_10_version_history_open_as_copy_and_delete_cache_invalidation() {
         .handle_request(EditorRequest::ShowVersionHistory, &h.ctx);
     h.idle_frame();
 
-    // Click Delete on the newest row (index 0) -> removes file AND invalidates VERSION_CACHE
+    // Click Delete on the newest row (index 0) -> asks first, nothing is deleted yet
     h.click_button_index("Delete", 0);
+    assert!(
+        newest_path.exists(),
+        "Delete asks for confirmation before removing a version"
+    );
+    assert!(h.app.editor.ui.versions.confirm_delete.is_some());
+
+    // Confirm (the dialog is the top window, so its Delete is the last match)
+    // -> removes file AND invalidates VERSION_CACHE
+    h.click_button("Delete");
+    assert!(h.app.editor.ui.versions.confirm_delete.is_none());
     assert!(
         !newest_path.exists(),
         "deleted version file must be removed"

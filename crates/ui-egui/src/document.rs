@@ -14,7 +14,7 @@ use coursecraft_ai::{
     endpoint_is_local, merge_outline_parts, outline_part_request, split_document, strip_code_fence,
 };
 use coursecraft_render::{SIZE_BODY, SIZE_SMALL, palette};
-use egui::{Button, Color32, Id, Key, Modifiers, RichText, ScrollArea, TextEdit};
+use egui::{Id, Key, Modifiers, RichText, ScrollArea, TextEdit};
 
 use crate::{AiPurpose, Editor, EditorRequest};
 
@@ -442,17 +442,13 @@ pub fn show_document_dialog(
                 dialog.footer(|ui| {
                     ui.horizontal(|ui| {
                         let can_generate = !editor.ui.document.text.trim().is_empty();
-                        let button =
-                            Button::new(RichText::new("Generate outline").color(Color32::WHITE))
-                                .fill(p.accent);
-                        if ui
-                            .add_enabled(can_generate, button)
-                            .on_disabled_hover_text(if can_generate {
-                                ""
-                            } else {
-                                "Paste a document first"
-                            })
-                            .clicked()
+                        if crate::primary_button_enabled(
+                            ui,
+                            "Generate outline",
+                            can_generate,
+                            "Paste a document first",
+                        )
+                        .clicked()
                         {
                             generate = true;
                         }

@@ -51,19 +51,34 @@ fn text_width(ui: &Ui, text: &str, size: f32) -> f32 {
 }
 
 /// The fill behind a control in its current state, if any.
+///
+/// A selected control under the pointer gets a stronger accent tint, so hover stays
+/// visible on selected controls too.
 fn fill(ui: &Ui, r: &Response, selected: bool, p: &Palette) -> Option<Color32> {
     if !r.sense.senses_click() {
         return None;
     }
+    let hovered = r.hovered() && ui.is_enabled();
     if selected {
-        Some(p.accent_subtle)
+        if hovered {
+            Some(crate::widgets::selected_hover_fill(p))
+        } else {
+            Some(p.accent_subtle)
+        }
     } else if r.is_pointer_button_down_on() {
         Some(p.pressed)
-    } else if r.hovered() && ui.is_enabled() {
-        Some(p.hover)
+    } else if hovered {
+        Some(crate::widgets::hover_fill(ui, p))
     } else {
         None
     }
+}
+
+/// The hand pointer when the control is enabled, and the focus ring around `rect` while
+/// it has keyboard focus. Paints through `ui.painter()` so the ring is not clipped.
+fn finish(ui: &Ui, resp: Response, rect: Rect, radius: CornerRadius, enabled: bool) -> Response {
+    crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
+    crate::widgets::with_pointer(resp, enabled && ui.is_enabled())
 }
 
 fn sense(enabled: bool) -> Sense {
@@ -159,6 +174,7 @@ pub fn large(
             col,
         );
         painter.galley(pos2(rect.center().x, rect.min.y + 37.0), galley, col);
+        let resp = finish(ui, resp, rect, radius, enabled);
         return (resp, None);
     }
 
@@ -228,6 +244,8 @@ pub fn large(
     } else {
         chevron(&painter, pos2(text_center, rect.min.y + 56.0), 3.0, col);
     }
+    let main = finish(ui, main, main_rect, top_radius, enabled);
+    let arrow = finish(ui, arrow, arrow_rect, bot_radius, enabled);
     (main, Some(arrow))
 }
 
@@ -315,6 +333,11 @@ pub fn small(
             p.text_secondary,
         );
     }
+    let main = finish(ui, main, main_rect, main_radius, enabled);
+    let arrow = arrow.map(|a| {
+        let r = a.rect;
+        finish(ui, a, r, arrow_radius, enabled)
+    });
     (main, arrow)
 }
 
@@ -324,16 +347,13 @@ pub fn toggle(ui: &mut Ui, icon: Icon, name: &str, enabled: bool, on: bool) -> R
     let (rect, resp) = ui.allocate_exact_size(vec2(24.0, SMALL_H), sense(enabled));
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, on, name));
     let painter = ui.painter_at(rect);
+    let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
     if let Some(c) = fill(ui, &resp, on, &p) {
-        painter.rect_filled(
-            rect,
-            CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-            c,
-        );
+        painter.rect_filled(rect, radius, c);
     }
     let col = if enabled { p.text } else { p.text_disabled };
     paint_icon(&painter, rect.center(), icon, SMALL_ICON, col);
-    resp
+    finish(ui, resp, rect, radius, enabled)
 }
 
 /// An icon toggle with a ▾ strip: the main part toggles, the strip opens a menu.
@@ -425,6 +445,8 @@ pub fn toggle_split_bar(
         2.4,
         p.text_secondary,
     );
+    let main = finish(ui, main, main_rect, main_radius, enabled);
+    let arrow = finish(ui, arrow, arrow_rect, arrow_radius, enabled);
     (main, arrow)
 }
 
@@ -436,10 +458,16 @@ pub fn combo_field(ui: &mut Ui, name: &str, text: &str, width: f32, enabled: boo
     let painter = ui.painter_at(rect);
     let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
     painter.rect_filled(rect.shrink(1.0), radius, p.input);
+    // The border turns `border_strong` under the pointer, like a text field.
+    let border = if enabled && ui.is_enabled() && resp.hovered() {
+        p.border_strong
+    } else {
+        p.border
+    };
     painter.rect_stroke(
         rect.shrink(1.0),
         radius,
-        Stroke::new(1.0, p.border),
+        Stroke::new(1.0, border),
         egui::StrokeKind::Inside,
     );
     let col = if enabled { p.text } else { p.text_disabled };
@@ -456,7 +484,7 @@ pub fn combo_field(ui: &mut Ui, name: &str, text: &str, width: f32, enabled: boo
         2.8,
         p.text_secondary,
     );
-    resp
+    finish(ui, resp, rect.shrink(1.0), radius, enabled)
 }
 
 /// The ↘ launcher at the right of a group caption.
@@ -464,17 +492,16 @@ pub fn launcher(ui: &mut Ui, rect: Rect, name: &str, enabled: bool) -> Response 
     let p = palette(ui.ctx());
     let resp = ui.interact(rect, ui.scope_id().with(("launcher", name)), sense(enabled));
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
+    let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
     if let Some(c) = fill(ui, &resp, false, &p) {
-        ui.painter().rect_filled(
-            rect,
-            CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-            c,
-        );
+        ui.painter().rect_filled(rect, radius, c);
     }
-    let col = if enabled {
-        p.text_secondary
-    } else {
+    let col = if !enabled {
         p.text_disabled
+    } else if resp.hovered() && ui.is_enabled() {
+        p.text
+    } else {
+        p.text_secondary
     };
     let r = rect.shrink(4.0);
     let stroke = Stroke::new(1.0, col);
@@ -484,7 +511,7 @@ pub fn launcher(ui: &mut Ui, rect: Rect, name: &str, enabled: bool) -> Response 
         .line_segment([r.right_bottom(), pos2(r.max.x - 4.0, r.max.y)], stroke);
     ui.painter()
         .line_segment([r.right_bottom(), pos2(r.max.x, r.max.y - 4.0)], stroke);
-    resp
+    finish(ui, resp, rect, radius, enabled)
 }
 
 /// One popup for both halves of a split control, anchored under the whole control.

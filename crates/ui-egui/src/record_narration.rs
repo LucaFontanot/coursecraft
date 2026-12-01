@@ -274,15 +274,16 @@ fn desktop_contents(editor: &mut Editor, ui: &mut egui::Ui) -> bool {
                     .color(p.text_secondary),
             );
             ui.add_space(6.0);
-            let record_fill = if coursecraft_render::theme_mode(ui.ctx())
-                == coursecraft_render::ThemeMode::Dark
+            // The danger token is light in the dark theme, so pick the label
+            // ink (white or the app background) with the better contrast.
+            let record_ink = if coursecraft_render::contrast_ratio(Color32::WHITE, p.danger)
+                >= coursecraft_render::contrast_ratio(p.app, p.danger)
             {
-                Color32::from_rgb(0xC9, 0x2A, 0x2A)
+                Color32::WHITE
             } else {
-                p.danger
+                p.app
             };
-            let record =
-                Button::new(RichText::new("Record").color(Color32::WHITE)).fill(record_fill);
+            let record = Button::new(RichText::new("Record").color(record_ink)).fill(p.danger);
             if ui.add(record).clicked() {
                 start = true;
             }

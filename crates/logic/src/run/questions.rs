@@ -750,6 +750,20 @@ fn point_in_sampled_frame(
     x >= cx - hw && x <= cx + hw && y >= cy - hh && y <= cy + hh
 }
 
+/// True when the point lies inside at least one correct region of the question. A point
+/// that is also inside an incorrect region still counts.
+fn in_correct_region(question: &coursecraft_course::Question, px: f32, py: f32) -> bool {
+    question
+        .regions
+        .iter()
+        .any(|region| region.correct && point_in_region(region, px, py))
+}
+
+/// True when at least one marker lies inside the region.
+fn region_has_marker(region: &coursecraft_course::HotspotRegion, markers: &[(f32, f32)]) -> bool {
+    markers.iter().any(|(x, y)| point_in_region(region, *x, *y))
+}
+
 fn point_in_region(region: &coursecraft_course::HotspotRegion, px: f32, py: f32) -> bool {
     if !px.is_finite()
         || !py.is_finite()
@@ -922,18 +936,27 @@ fn awarded_points(
                     (right, total)
                 }
                 QuestionKind::Hotspot => {
-                    let mut right: i64 = 0;
-                    for (x, y) in markers {
-                        let inside = question
+                    if question.require_all_regions {
+                        let found = question
                             .regions
                             .iter()
-                            .any(|r| r.correct && point_in_region(r, *x, *y));
-                        if inside {
-                            right = right.saturating_add(1);
-                        }
+                            .filter(|r| r.correct && region_has_marker(r, markers))
+                            .count() as i64;
+                        let stray = markers
+                            .iter()
+                            .filter(|(x, y)| !in_correct_region(question, *x, *y))
+                            .count() as i64;
+                        let right = found.saturating_sub(stray);
+                        let total = question.regions.iter().filter(|r| r.correct).count() as i64;
+                        (right, total)
+                    } else {
+                        let right = markers
+                            .iter()
+                            .filter(|(x, y)| in_correct_region(question, *x, *y))
+                            .count() as i64;
+                        let total = markers.len() as i64;
+                        (right, total)
                     }
-                    let total = markers.len() as i64;
-                    (right, total)
                 }
                 QuestionKind::DragDrop => {
                     let mut right: i64 = 0;
@@ -1019,13 +1042,16 @@ fn grade_answer(
             if markers.is_empty() {
                 GradeCheck::Required
             } else {
-                let correct = markers.iter().all(|(x, y)| {
-                    question
+                let all_inside = markers
+                    .iter()
+                    .all(|(x, y)| in_correct_region(question, *x, *y));
+                let all_found = !question.require_all_regions
+                    || question
                         .regions
                         .iter()
-                        .any(|region| region.correct && point_in_region(region, *x, *y))
-                });
-                GradeCheck::Graded(correct)
+                        .filter(|region| region.correct)
+                        .all(|region| region_has_marker(region, markers));
+                GradeCheck::Graded(all_inside && all_found)
             }
         }
         QuestionKind::DragDrop => {

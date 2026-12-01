@@ -1365,6 +1365,80 @@ fn hotspot_rules_require_an_image_and_one_correct_region() {
     assert!(e.is_empty(), "{e:?}");
 }
 
+fn hotspot_issues(question: serde_json::Value) -> Vec<crate::Issue> {
+    let mut c = Course::from_json(HELLO).unwrap();
+    let slide = c.slide_mut("s-quiz").unwrap();
+    let extra: Vec<crate::Object> = serde_json::from_value(serde_json::json!([{
+        "id": "photo",
+        "kind": { "type": "image", "src": "spill.png", "alt": "spill" },
+        "frame": { "x": 40.0, "y": 40.0, "w": 200.0, "h": 120.0 }
+    }]))
+    .unwrap();
+    slide.objects.extend(extra);
+    slide.question = Some(serde_json::from_value(question).unwrap());
+    c.validate()
+}
+
+fn three_region_hotspot(markers: u32, require_all: Option<bool>) -> serde_json::Value {
+    let mut q = serde_json::json!({
+        "kind": "hotspot",
+        "prompt": "Find the hazards.",
+        "choices": [],
+        "hotspot_image": "photo",
+        "regions": [
+            { "id": "r1", "shape": "rect", "x": 40.0, "y": 40.0, "w": 20.0, "h": 20.0, "correct": true },
+            { "id": "r2", "shape": "rect", "x": 80.0, "y": 40.0, "w": 20.0, "h": 20.0, "correct": true },
+            { "id": "r3", "shape": "rect", "x": 120.0, "y": 40.0, "w": 20.0, "h": 20.0, "correct": true },
+            { "id": "r4", "shape": "rect", "x": 160.0, "y": 40.0, "w": 20.0, "h": 20.0 }
+        ],
+        "markers": markers
+    });
+    if let Some(v) = require_all {
+        q["require_all_regions"] = serde_json::json!(v);
+    }
+    q
+}
+
+#[test]
+fn hotspot_require_all_regions_defaults_true_and_is_omitted_when_true() {
+    let q: crate::Question = serde_json::from_value(three_region_hotspot(3, None)).unwrap();
+    assert!(q.require_all_regions);
+    let json = serde_json::to_string(&q).unwrap();
+    assert!(!json.contains("require_all_regions"), "{json}");
+
+    let q: crate::Question = serde_json::from_value(three_region_hotspot(3, Some(false))).unwrap();
+    assert!(!q.require_all_regions);
+    let json = serde_json::to_string(&q).unwrap();
+    assert!(json.contains("\"require_all_regions\":false"), "{json}");
+    let again: crate::Question = serde_json::from_str(&json).unwrap();
+    assert_eq!(q, again);
+}
+
+#[test]
+fn hotspot_warns_when_markers_cannot_cover_every_correct_region() {
+    let issues = hotspot_issues(three_region_hotspot(1, None));
+    assert!(
+        issues.iter().all(|i| i.severity != Severity::Error),
+        "{issues:?}"
+    );
+    assert!(
+        issues.iter().any(|i| i.severity == Severity::Warning
+            && i.message.contains("must find all 3 correct regions")),
+        "{issues:?}"
+    );
+
+    for q in [
+        three_region_hotspot(3, None),
+        three_region_hotspot(1, Some(false)),
+    ] {
+        let issues = hotspot_issues(q);
+        assert!(
+            !issues.iter().any(|i| i.message.contains("must find all")),
+            "{issues:?}"
+        );
+    }
+}
+
 #[test]
 fn drag_drop_rules_reject_shared_ids_and_missing_targets() {
     let e = quiz_with_objects(

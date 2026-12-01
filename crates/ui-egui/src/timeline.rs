@@ -621,13 +621,29 @@ fn render_timeline_header(
                 }
                 for tab in tabs {
                     let is_sel = editor.ui.bottom_tab == tab;
-                    let text = if is_sel {
+                    // Hover uses last frame's rect, so the text and fill change before layout.
+                    let hot = !is_sel
+                        && ui.is_enabled()
+                        && editor
+                            .ui
+                            .timeline
+                            .tab_rects
+                            .get(tab.name())
+                            .is_some_and(|r| ui.rect_contains_pointer(*r));
+                    let text = if is_sel || hot {
                         RichText::new(tab.name()).color(p.text)
                     } else {
                         RichText::new(tab.name()).color(p.text_secondary)
                     };
+                    // One step above the track: `hover` on the dark `input` track, `pressed` on
+                    // the light `hover` track.
+                    let hover_tab_fill = if is_dark { p.hover } else { p.pressed };
                     let btn = egui::Button::new(text)
-                        .fill(Color32::TRANSPARENT)
+                        .fill(if hot {
+                            hover_tab_fill
+                        } else {
+                            Color32::TRANSPARENT
+                        })
                         .corner_radius(coursecraft_render::RADIUS_SM as u8)
                         .min_size(vec2(0.0, 22.0));
                     let tab_btn = ui.add(btn);
@@ -922,6 +938,15 @@ fn render_time_ruler(
     }
 }
 
+/// The cursor shown while a timeline bar drag is active: a closed hand to move, a
+/// horizontal resize cursor to trim either edge.
+fn timeline_drag_cursor(op: TimelineDragOp) -> CursorIcon {
+    match op {
+        TimelineDragOp::Move => CursorIcon::Grabbing,
+        TimelineDragOp::ResizeStart | TimelineDragOp::ResizeEnd => CursorIcon::ResizeHorizontal,
+    }
+}
+
 struct ActiveDragContext<'a> {
     duration_ms: u32,
     track_x: f32,
@@ -955,6 +980,11 @@ fn handle_active_drag(
     let Some(ref mut drag) = editor.ui.timeline.active_drag else {
         return;
     };
+
+    if pointer_down {
+        // Keep the drag cursor while the pointer is held, even off the bar.
+        ui.ctx().set_cursor_icon(timeline_drag_cursor(drag.op));
+    }
 
     if pointer_down && let Some(pos) = pointer_pos {
         let delta_x = pos.x - drag.start_pointer_x;
@@ -1130,7 +1160,9 @@ fn draw_bar_or_preview(
         painter.rect_stroke(
             preview_rect,
             CornerRadius::same(4),
-            Stroke::new(1.5, Color32::WHITE),
+            // `text` is the strongest ink on the track in both themes; white vanished
+            // on the light track.
+            Stroke::new(1.5, p.text),
             StrokeKind::Outside,
         );
 
@@ -1150,7 +1182,8 @@ fn draw_bar_or_preview(
         );
     } else {
         let radius = CornerRadius::same(coursecraft_render::RADIUS_MD as u8);
-        let bar_color = if is_selected { p.accent } else { p.pressed };
+        // `hover` keeps `text_secondary` labels on the bar at 4.5:1 or more.
+        let bar_color = if is_selected { p.accent } else { p.hover };
         painter.rect_filled(bar_rect, radius, bar_color);
         paint_animation_marks(
             editor,
@@ -1193,7 +1226,13 @@ fn draw_bar_or_preview(
                 let wf_painter = painter.with_clip_rect(painter.clip_rect().intersect(bar_rect));
                 let center_y = bar_rect.center().y;
                 let max_half_h = (bar_rect.height() * 0.42).max(1.0);
-                let wf_color = Color32::from_white_alpha(if is_selected { 175 } else { 135 });
+                // White reads on the accent fill of a selected bar; an unselected bar is
+                // `pressed`, which is light in the light theme, so it takes theme ink.
+                let wf_color = if is_selected {
+                    Color32::from_white_alpha(175)
+                } else {
+                    p.text_secondary
+                };
                 let stroke = Stroke::new(1.0, wf_color);
                 let step = 2.0_f32;
                 let wf_width = (bar_rect.width() * bar_fill_frac).max(1.0);
@@ -1657,6 +1696,15 @@ fn object_is_trimmed(editor: &Editor, oid: &str) -> bool {
         })
 }
 
+/// Open hand over a cue diamond, closed hand while it is dragged.
+fn cue_marker_cursor(ui: &Ui, response: &egui::Response) {
+    if response.dragged() {
+        ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
+    } else if response.hovered() {
+        ui.ctx().set_cursor_icon(CursorIcon::Grab);
+    }
+}
+
 /// Paint one cue diamond. Returns its rect.
 fn draw_cue_marker(painter: &egui::Painter, center: egui::Pos2, selected: bool) -> Rect {
     let p = coursecraft_render::palette(painter.ctx());
@@ -1668,10 +1716,12 @@ fn draw_cue_marker(painter: &egui::Painter, center: egui::Pos2, selected: bool) 
         pos2(center.x - r, center.y),
     ];
     let fill = if selected { p.text } else { p.accent };
+    // Theme ink for the outline: a white edge vanished on the light ruler.
+    let outline = if selected { p.accent_text } else { p.text };
     painter.add(egui::Shape::convex_polygon(
         points,
         fill,
-        Stroke::new(1.0, Color32::WHITE),
+        Stroke::new(1.0, outline),
     ));
     Rect::from_center_size(center, vec2(r * 2.4, r * 2.4))
 }
@@ -1837,6 +1887,13 @@ fn render_object_rows(
             .on_hover_text(lock_label);
         eye_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, eye_label));
         lock_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, lock_label));
+        let eye_hot = eye_resp.hovered();
+        let lock_hot = lock_resp.hovered();
+        let icon_radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+        crate::widgets::paint_focus_ring(ui, eye_rect, icon_radius, &eye_resp);
+        crate::widgets::paint_focus_ring(ui, lock_rect, icon_radius, &lock_resp);
+        let eye_resp = crate::widgets::with_pointer(eye_resp, true);
+        let lock_resp = crate::widgets::with_pointer(lock_resp, true);
         if eye_resp.clicked() {
             let next = !is_hidden;
             let slide_id = editor.selection.slide.clone();
@@ -1967,7 +2024,7 @@ fn render_object_rows(
             }
         }
 
-        for (rect, icon, on) in [
+        for (rect, icon, on, hot) in [
             (
                 eye_rect,
                 if is_hidden {
@@ -1976,6 +2033,7 @@ fn render_object_rows(
                     coursecraft_render::Icon::Eye
                 },
                 is_hidden,
+                eye_hot,
             ),
             (
                 lock_rect,
@@ -1985,14 +2043,24 @@ fn render_object_rows(
                     coursecraft_render::Icon::LockOpen
                 },
                 is_locked,
+                lock_hot,
             ),
         ] {
+            if hot {
+                painter.rect_filled(rect.shrink(2.0), icon_radius, p.hover);
+            }
             painter.text(
                 rect.center(),
                 Align2::CENTER_CENTER,
                 icon.codepoint().to_string(),
                 FontId::new(12.0, egui::FontFamily::Name("phosphor".into())),
-                if on { p.accent } else { p.text_tertiary },
+                if on {
+                    p.accent
+                } else if hot {
+                    p.text
+                } else {
+                    p.text_tertiary
+                },
             );
         }
 
@@ -2246,6 +2314,7 @@ fn render_object_rows(
                     format_seconds(cue.at_ms_u64())
                 ));
             draw_cue_marker(&bar_painter, rect.center(), selected);
+            cue_marker_cursor(ui, &response);
             editor
                 .ui
                 .timeline
@@ -2472,6 +2541,7 @@ fn handle_group_drag(editor: &mut Editor, ui: &Ui, duration_ms: u32, track_width
     let pointer_pos = ui.input(|i| i.pointer.interact_pos());
     let shift = ui.input(|i| i.modifiers.shift);
     if pointer_down {
+        ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
         if let (Some(pos), Some(drag)) = (pointer_pos, editor.ui.timeline.group_drag.as_mut())
             && track_width > 0.0
         {
@@ -2589,6 +2659,38 @@ fn paint_group_row_label(
             p.text_secondary,
         );
     }
+}
+
+/// An eye or lock icon in a timeline row: a hover fill behind it, then the glyph in
+/// accent when on, `text` under the pointer and `text_tertiary` at rest.
+#[allow(clippy::too_many_arguments)]
+fn paint_row_toggle_icon(
+    painter: &egui::Painter,
+    p: &coursecraft_render::Palette,
+    rect: egui::Rect,
+    radius: CornerRadius,
+    icon: coursecraft_render::Icon,
+    font: FontId,
+    on: bool,
+    hot: bool,
+) {
+    if hot {
+        painter.rect_filled(rect.shrink(2.0), radius, p.hover);
+    }
+    let color = if on {
+        p.accent
+    } else if hot {
+        p.text
+    } else {
+        p.text_tertiary
+    };
+    painter.text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        icon.codepoint().to_string(),
+        font,
+        color,
+    );
 }
 
 /// One group's folder row: expand/collapse arrow, name, eye and lock for all members,
@@ -2715,6 +2817,15 @@ fn render_group_row(
     toggle_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, toggle_label));
     eye_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, eye_label));
     lock_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, lock_label));
+    let eye_hot = eye_resp.hovered();
+    let lock_hot = lock_resp.hovered();
+    let icon_radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+    crate::widgets::paint_focus_ring(ui, toggle_rect, icon_radius, &toggle_resp);
+    crate::widgets::paint_focus_ring(ui, eye_rect, icon_radius, &eye_resp);
+    crate::widgets::paint_focus_ring(ui, lock_rect, icon_radius, &lock_resp);
+    let toggle_resp = crate::widgets::with_pointer(toggle_resp, true);
+    let eye_resp = crate::widgets::with_pointer(eye_resp, true);
+    let lock_resp = crate::widgets::with_pointer(lock_resp, true);
 
     if toggle_resp.clicked() {
         toggle_group_collapsed(editor, group);
@@ -2812,7 +2923,7 @@ fn render_group_row(
         member_ids.len(),
         interactive_group_info,
     );
-    for (rect, icon, on) in [
+    for (rect, icon, on, hot) in [
         (
             eye_rect,
             if all_hidden {
@@ -2821,6 +2932,7 @@ fn render_group_row(
                 coursecraft_render::Icon::Eye
             },
             all_hidden,
+            eye_hot,
         ),
         (
             lock_rect,
@@ -2830,14 +2942,18 @@ fn render_group_row(
                 coursecraft_render::Icon::LockOpen
             },
             all_locked,
+            lock_hot,
         ),
     ] {
-        painter.text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            icon.codepoint().to_string(),
+        paint_row_toggle_icon(
+            painter,
+            &p,
+            rect,
+            icon_radius,
+            icon,
             phosphor.clone(),
-            if on { p.accent } else { p.text_tertiary },
+            on,
+            hot,
         );
     }
 
@@ -2888,7 +3004,7 @@ fn render_group_row(
     let bar_color = if is_selected || dragging_this {
         p.accent
     } else {
-        p.pressed
+        p.hover
     };
     bar_painter.rect_filled(bar_rect, radius, bar_color.gamma_multiply(0.7));
     bar_painter.rect_stroke(
@@ -3530,6 +3646,7 @@ fn render_slide_cue_markers(
                 format_seconds(u64::from(cue.at_ms))
             ));
         draw_cue_marker(&ruler_cue_painter, rect.center(), selected);
+        cue_marker_cursor(ui, &response);
         editor
             .ui
             .timeline
@@ -3843,6 +3960,13 @@ pub(crate) fn show_timeline_content(
         Sense::click_and_drag(),
     );
     let on_slide_cue = render_slide_cue_markers(editor, ui, &painter, &cue_ctx, actions);
+    // The ruler scrubs the playhead left and right.
+    if !on_slide_cue
+        && editor.ui.timeline.slide_cue_drag.is_none()
+        && (playhead_response.hovered() || playhead_response.dragged())
+    {
+        ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+    }
     if !on_slide_cue
         && editor.ui.timeline.slide_cue_drag.is_none()
         && (playhead_response.clicked() || playhead_response.dragged())

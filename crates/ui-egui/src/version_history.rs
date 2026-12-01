@@ -32,6 +32,8 @@ pub struct VersionHistoryState {
     pub folder_project: bool,
     /// Newest first.
     pub rows: Vec<VersionRow>,
+    /// The version whose Delete was clicked, waiting for the person to confirm.
+    pub confirm_delete: Option<VersionRow>,
 }
 
 impl Editor {
@@ -69,8 +71,10 @@ pub fn show_version_history_window(
         return;
     }
     let mut open = true;
+    let has_confirm = editor.ui.versions.confirm_delete.is_some();
     Dialog::new("Version history")
         .open(&mut open)
+        .close_on_escape(!has_confirm)
         .resizable(true)
         .default_size(egui::vec2(540.0, 380.0))
         .show(ctx, |ui| {
@@ -120,8 +124,7 @@ pub fn show_version_history_window(
                                 .on_hover_text(format!("Delete the version from {}", row.when))
                                 .clicked()
                             {
-                                requests
-                                    .push(EditorRequest::DeleteVersion { id: row.id.clone() });
+                                editor.ui.versions.confirm_delete = Some(row.clone());
                             }
                         });
                         ui.end_row();
@@ -130,5 +133,47 @@ pub fn show_version_history_window(
         });
     if !open {
         editor.ui.versions.open = false;
+        editor.ui.versions.confirm_delete = None;
+        return;
+    }
+    show_delete_confirm(editor, ctx, requests);
+}
+
+/// Ask before a version is deleted: a deleted version cannot be restored.
+fn show_delete_confirm(
+    editor: &mut Editor,
+    ctx: &egui::Context,
+    requests: &mut Vec<EditorRequest>,
+) {
+    let Some(row) = editor.ui.versions.confirm_delete.clone() else {
+        return;
+    };
+    let mut open = true;
+    let mut confirmed = false;
+    let mut cancel = false;
+    Dialog::new(crate::tl!("Delete version"))
+        .id(egui::Id::unique("version_history_delete_confirm"))
+        .open(&mut open)
+        .width(340.0)
+        .show(ctx, |ui| {
+            ui.label(crate::tl!(
+                "Delete this version? It is removed from the version history and cannot be restored."
+            ));
+            ui.label(design::caption(&row.when));
+            ui.add_space(design::SPACE_MD);
+            ui.horizontal(|ui| {
+                if ui.button(crate::tl!("Delete")).clicked() {
+                    confirmed = true;
+                }
+                if ui.button(crate::tl!("Cancel")).clicked() {
+                    cancel = true;
+                }
+            });
+        });
+    if confirmed {
+        requests.push(EditorRequest::DeleteVersion { id: row.id });
+    }
+    if confirmed || cancel || !open {
+        editor.ui.versions.confirm_delete = None;
     }
 }

@@ -89,10 +89,12 @@ fn is_button_active(harness: &mut TestHarness, label: &str) -> bool {
     let pos = harness
         .find_text_in(label, panel)
         .unwrap_or_else(|| panic!("button {label:?} not found in inspector"));
-    let active_bg = coursecraft_render::palette(&harness.ctx).accent_subtle;
+    let p = coursecraft_render::palette(&harness.ctx);
+    // A selected toggle under the pointer uses the deeper selection wash.
+    let active_bgs = [p.accent_subtle, crate::widgets::selected_hover_fill(&p)];
     harness.frame_shapes(vec![]).iter().any(|clipped| {
         if let egui::epaint::Shape::Rect(rect_shape) = &clipped.shape {
-            rect_shape.rect.contains(pos) && rect_shape.fill == active_bg
+            rect_shape.rect.contains(pos) && active_bgs.contains(&rect_shape.fill)
         } else {
             false
         }

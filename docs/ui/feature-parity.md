@@ -219,7 +219,7 @@ Counted from the tables below; recount when a row changes.
 
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
-| Graded question kinds (MC, MR, T/F, fill-in, word bank, matching, sequence, numeric, hotspot, drag and drop) | `question.*` (MC, MR, T/F, fill-in, matching, sequence, hotspot, drag and drop built; word bank and numeric not yet) | 🟡 | M41 |
+| Graded question kinds (MC, MR, T/F, fill-in, word bank, matching, sequence, numeric, hotspot, drag and drop) | `question.*` (MC, MR, T/F, fill-in, matching, sequence, hotspot, drag and drop built; hotspot has "Learner must find every correct area", on by default, via `question.set_markers`; word bank and numeric not yet) | 🟡 | M41 |
 | Survey questions | `question.insert` | ✅ | — |
 | Custom questions | `question.set_kind` | ✅ | — |
 | Feedback layers (correct, incorrect, try again) | `question.add_feedback_layers` | ✅ | — |

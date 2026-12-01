@@ -2252,7 +2252,7 @@ static REGISTRY: &[Command] = &[
         label: "Set hotspot markers",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "markers": number}"#,
+        params: r#"{"slide": id, "markers"?: number, "require_all_regions"?: bool}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: false,

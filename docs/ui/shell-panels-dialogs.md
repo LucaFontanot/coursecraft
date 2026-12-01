@@ -27,8 +27,10 @@ Top to bottom:
 | View tabs row with open slides | `doc_tabs.rs`: Course Map tab, pinned slide tabs, and one italic preview tab (pinned on double-click or edit; × closes; closing the shown one shows its neighbour, the last one the map; horizontal scroll with ‹ › buttons on overflow) | ✅ | breadcrumb tabs for sub-editors |
 | Device toggles in view row | — | ⛔ | they set the preview device |
 | Panels undock / float / dock back | docked by default (`dock.rs`); View › Panels closes and reopens; saved in prefs; Timeline, States, Triggers, Variables, Question and Notes are dock panels of their own, and Slide Layers sits beside them; a floating panel can be dragged out of the app window into its own OS window (desktop; off on Wayland, which reports no window positions), and keys typed there reach the editor's shortcuts. The layout is plain splits with craft-ui's side-edge zones (no dock columns): dropping a panel on the thin band along the window's bottom or top edge gives it a row across the whole width (the Timeline under Slides, canvas and Inspector), on the left or right edge a full-height column; layouts saved with dock columns are converted on load | ✅ | — |
-| Status bar: Slide n of m, size, theme | `status.rs` | 🟡 | add size and theme name |
+| Status bar: Slide n of m, size, theme | `status.rs`; a status message or error shows for 5 seconds, a long one is cut with … and shows in full on hover, and a click on an error opens the error history | 🟡 | add size and theme name |
 | Status bar: view buttons, zoom %, slider, fit | zoom in View | 🟡 | |
+
+**Drag cursors.** While a drag is active, the pointer keeps its cursor even when it leaves the handle that started the drag: a closed hand to move, rotate or pan, Copy for an Alt-drag duplicate, the matching resize arrow (turned with the object) for a handle, and column or row arrows for a table border. Canvas, crop, rulers and guides, timeline bars and handles, Slides, Course Map, Slide Layers and Focus Order rows all follow this.
 
 ## Panels
 
@@ -131,7 +133,9 @@ New Slide ▸, New Scene, Apply Layout ▸, Duplicate, Delete, Rename, Move to S
 |---|---|---|---|
 | Slide Size | Design › Slide Size | `slide_size_dialog.rs` | ✅ add Lock aspect ratio, Current Default Size, Scale existing content ⛔ |
 | Create New Theme Colors | Design › Colors ▾ | `theme_dialog.rs` | 🟡 match the slot list: Light 1, Dark 1, Light 2, Dark 2, Accent 1–6, Hyperlink, Control, Quiz Correct, Quiz Incorrect, Custom 1–2 |
-| Theme | Design › Colors or Fonts | `theme_dialog.rs` | ✅ shared picker for the course theme font: course, recent and installed fonts, plus Add font… |
+| Theme | Design › Colors or Fonts | `theme_dialog.rs` | ✅ shared picker for the course theme font: course, recent and installed fonts, plus Add font…; **Reset** asks first |
+| Version History | File › Version History… | `version_history.rs` | ✅ Open as copy; **Delete** asks first, because a deleted version cannot be restored |
+| Restore autosave | opening a project with a newer autosave | `apps/coursecraft` | ✅ Restore or Discard; Escape or a click outside opens the saved file and keeps the autosave |
 | Create New Theme Fonts | Design › Fonts ▾ | `font_picker.rs` | ⛔ heading + body + sample + name |
 | Trigger | Triggers › New | `triggers.rs` (inline editor) | 🟡 add the dialog form: Action, target, When, Object, Conditions |
 | Insert Slide | New Slide ▾ | `slides::show_new_slide_popup`, `interaction_gallery.rs` | 🟡 one dialog with filters (Type, In Use), search, sort, preview pane, multi-select |

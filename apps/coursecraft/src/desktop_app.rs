@@ -532,6 +532,8 @@ impl EditorApp {
             return self.perform_save_as();
         }
         self.bump_save_epoch();
+        // A failed version copy leaves its own warning in the status bar.
+        let mut version_kept = true;
         let saved = match kind {
             SaveKind::Folder => {
                 // A folder is kept in git, so there is no version history for it.
@@ -547,7 +549,7 @@ impl EditorApp {
             }
             SaveKind::JsonNeedsSaveAs => return self.perform_save_as(),
             SaveKind::Json => {
-                self.keep_version(&path);
+                version_kept = self.keep_version(&path);
                 self.editor
                     .session
                     .course
@@ -559,7 +561,7 @@ impl EditorApp {
                     })
             }
             SaveKind::Ccraft => {
-                self.keep_version(&path);
+                version_kept = self.keep_version(&path);
                 files::save_to_arc(&path, &self.editor.session.course, &media)
             }
         };
@@ -578,6 +580,9 @@ impl EditorApp {
                     let _ = prefs::save_prefs(dir, &self.prefs);
                 }
                 self.editor.set_recent(self.prefs.recent.clone());
+                if version_kept {
+                    self.editor.set_status(coursecraft_ui_egui::tl!("Saved"));
+                }
                 true
             }
             Err(err) => {
@@ -589,9 +594,10 @@ impl EditorApp {
 
     /// Copy the file about to be replaced into the version history. A failure
     /// is logged and shown in the status bar but never stops the save.
-    fn keep_version(&mut self, path: &Path) {
+    /// Returns `false` only when a copy was due and failed.
+    fn keep_version(&mut self, path: &Path) -> bool {
         let Some(dir) = self.config_dir.clone() else {
-            return;
+            return true;
         };
         let keep = self.prefs.versions_to_keep_clamped();
         let title = self.editor.session.course.title.clone();
@@ -599,7 +605,17 @@ impl EditorApp {
             eprintln!("Couldn't keep a version of {}: {e}", path.display());
             self.editor
                 .set_status("Couldn't keep a version of this file");
+            return false;
         }
+        true
+    }
+
+    /// Show an error once, in red in the status bar and in the error history.
+    /// It is not also set as a neutral status message.
+    pub(crate) fn set_error(&mut self, message: String) {
+        self.editor.ui.report.record(&message);
+        self.editor.ui.error_history.push(message.clone());
+        self.editor.ui.last_error = Some((message, self.editor.ui.current_time));
     }
 
     /// The rows for the Version History window.
@@ -832,6 +848,11 @@ impl EditorApp {
                 } else {
                     self.project.saved_revision = self.editor.session.revision;
                 }
+                self.editor.set_status(if is_restored {
+                    coursecraft_ui_egui::tl!("Restored from autosave")
+                } else {
+                    coursecraft_ui_egui::tl!("Opened")
+                });
                 if let Some(ref path) = final_path {
                     self.prefs.add_recent(path);
                     if let Some(ref dir) = self.config_dir {
@@ -1006,8 +1027,11 @@ impl EditorApp {
                 .and_then(|n| n.to_str())
                 .unwrap_or("animation.json")
                 .to_string();
-            if let Ok(bytes) = std::fs::read(&path) {
-                self.editor.import_lottie(&name, &bytes);
+            match std::fs::read(&path) {
+                Ok(bytes) => {
+                    self.editor.import_lottie(&name, &bytes);
+                }
+                Err(e) => self.set_error(format!("Failed to read {name}: {e}")),
             }
         }
     }
@@ -1517,8 +1541,11 @@ impl EditorApp {
                 .and_then(|n| n.to_str())
                 .unwrap_or("font.ttf")
                 .to_string();
-            if let Ok(bytes) = std::fs::read(&path) {
-                self.editor.import_font(&name, &bytes);
+            match std::fs::read(&path) {
+                Ok(bytes) => {
+                    self.editor.import_font(&name, &bytes);
+                }
+                Err(e) => self.set_error(format!("Failed to read {name}: {e}")),
             }
         }
     }
@@ -1587,37 +1614,42 @@ impl EditorApp {
                 continue;
             }
 
-            if let Ok(bytes) = std::fs::read(path) {
-                if is_font {
-                    self.editor.import_font(&name, &bytes);
-                } else if is_audio {
-                    self.editor.import_audio(&name, &bytes);
-                } else if is_video {
-                    self.editor.import_video(&name, &bytes);
-                } else if is_lottie {
-                    self.editor.import_lottie(&name, &bytes);
-                } else if is_vtt {
-                    if self.editor.pending_image_pick.is_none()
-                        && let Some(obj_id) = self.editor.selection.object.clone()
-                        && let Some(slide) = self
-                            .editor
-                            .session
-                            .course
-                            .slide(&self.editor.selection.slide)
-                        && let Some((obj, _)) = slide.object(&obj_id)
-                        && matches!(
-                            obj.kind,
-                            coursecraft_course::ObjectKind::Audio { .. }
-                                | coursecraft_course::ObjectKind::Video { .. }
-                        )
-                    {
-                        self.editor.pending_image_pick =
-                            Some(coursecraft_ui_egui::PendingImagePick::ReplaceObject(obj_id));
-                    }
-                    self.editor.import_captions(&name, &bytes);
-                } else {
-                    self.editor.import_image(&name, &bytes);
+            let bytes = match std::fs::read(path) {
+                Ok(bytes) => bytes,
+                Err(e) => {
+                    self.set_error(format!("Failed to read {name}: {e}"));
+                    continue;
                 }
+            };
+            if is_font {
+                self.editor.import_font(&name, &bytes);
+            } else if is_audio {
+                self.editor.import_audio(&name, &bytes);
+            } else if is_video {
+                self.editor.import_video(&name, &bytes);
+            } else if is_lottie {
+                self.editor.import_lottie(&name, &bytes);
+            } else if is_vtt {
+                if self.editor.pending_image_pick.is_none()
+                    && let Some(obj_id) = self.editor.selection.object.clone()
+                    && let Some(slide) = self
+                        .editor
+                        .session
+                        .course
+                        .slide(&self.editor.selection.slide)
+                    && let Some((obj, _)) = slide.object(&obj_id)
+                    && matches!(
+                        obj.kind,
+                        coursecraft_course::ObjectKind::Audio { .. }
+                            | coursecraft_course::ObjectKind::Video { .. }
+                    )
+                {
+                    self.editor.pending_image_pick =
+                        Some(coursecraft_ui_egui::PendingImagePick::ReplaceObject(obj_id));
+                }
+                self.editor.import_captions(&name, &bytes);
+            } else {
+                self.editor.import_image(&name, &bytes);
             }
         }
     }
@@ -1631,10 +1663,8 @@ impl EditorApp {
             "course.export_xliff",
             serde_json::json!({ "target_language": target_language }),
         );
-        if let Some(serde_json::Value::String(text)) = result
-            && let Err(e) = files::write_atomic(&path, text.as_bytes())
-        {
-            self.error_modal = Some(format!("Failed to write translation: {e}"));
+        if let Some(serde_json::Value::String(text)) = result {
+            self.write_translation(&path, &text);
         }
     }
 
@@ -1643,8 +1673,16 @@ impl EditorApp {
         let Some(path) = files::pick_xliff_save_file(&title) else {
             return;
         };
-        if let Err(e) = files::write_atomic(&path, xliff.as_bytes()) {
-            self.error_modal = Some(format!("Failed to write translation: {e}"));
+        self.write_translation(&path, xliff);
+    }
+
+    /// Write an XLIFF file and report the result.
+    fn write_translation(&mut self, path: &Path, xliff: &str) {
+        match files::write_atomic(path, xliff.as_bytes()) {
+            Ok(()) => self
+                .editor
+                .set_status(coursecraft_ui_egui::tl!("Translation file saved")),
+            Err(e) => self.error_modal = Some(format!("Failed to write translation: {e}")),
         }
     }
 
@@ -2044,11 +2082,7 @@ impl EditorApp {
                 self.exported_path = Some(outcome.path);
                 self.editor.set_export_report(message);
             }
-            Err(message) => {
-                self.editor.ui.last_error = Some((message.clone(), self.editor.ui.current_time));
-                self.editor.ui.error_history.push(message.clone());
-                self.editor.set_status(message);
-            }
+            Err(message) => self.set_error(message),
         }
     }
 
@@ -2087,11 +2121,7 @@ impl EditorApp {
                 self.exported_path = Some(path);
                 self.editor.set_export_report(format!("Exported {name}"));
             }
-            Err(message) => {
-                self.editor.ui.last_error = Some((message.clone(), self.editor.ui.current_time));
-                self.editor.ui.error_history.push(message.clone());
-                self.editor.set_status(message);
-            }
+            Err(message) => self.set_error(message),
         }
     }
 
@@ -2185,6 +2215,8 @@ impl EditorApp {
 }
 
 /// Open the system file browser at `path`, without a shell.
+// The Windows block returns early; the other platforms' block follows under `cfg`.
+#[allow(clippy::needless_return)]
 pub(crate) fn reveal_in_folder(path: &Path) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {

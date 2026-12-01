@@ -215,6 +215,7 @@ fn show_scene_header(editor: &mut Editor, ui: &mut Ui, scene_id: &str, title: &s
         ui.scope_id().with("map_scene_header").with(scene_id),
         Sense::click(),
     );
+    let resp = crate::widgets::with_pointer(resp, editor.ui.course_map.rename.is_none());
     if resp.double_clicked() {
         editor.ui.course_map.rename = Some(SceneRename {
             scene: scene_id.to_owned(),
@@ -372,6 +373,7 @@ fn show_map_thumbnail(
     // Tab reachability: a clicked thumbnail can take keyboard focus, and
     // Enter on it opens the slide (handled with the global map keys too).
     let resp = resp.on_hover_text(slide_title.clone());
+    let resp = crate::widgets::with_pointer(resp, editor.ui.course_map.drag.is_none());
     let raw_pointer = ui.input(|i| i.pointer.interact_pos());
     let covered = raw_pointer.is_some_and(|pos| !crate::widgets::pointer_reaches(ui, pos));
     if !covered
@@ -423,6 +425,13 @@ fn show_map_thumbnail(
             CornerRadius::same((coursecraft_render::RADIUS_MD + 2.0) as u8),
             Stroke::new(2.0, p.accent),
             StrokeKind::Outside,
+        );
+    } else {
+        crate::widgets::paint_focus_ring(
+            ui,
+            thumb_rect,
+            CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
+            &resp,
         );
     }
 
@@ -741,6 +750,9 @@ fn handle_map_drag(
                 drag.target_scene = scene;
                 drag.target_index = index;
             }
+        }
+        if drag.moved {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
         }
         if drag.moved
             && let Some(y) = map_drop_line_y(rows, headers, &drag.target_scene, drag.target_index)

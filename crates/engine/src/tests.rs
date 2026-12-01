@@ -2574,6 +2574,35 @@ fn question_hotspot_lifecycle_and_undo() {
         json!({ "slide": "slide1", "markers": 3 }),
     );
     assert_eq!(quiz(&s).markers, 3);
+    assert!(quiz(&s).require_all_regions);
+
+    // Turn off "find every correct region"; markers stays as set.
+    ok(
+        &mut s,
+        "question.set_markers",
+        json!({ "slide": "slide1", "require_all_regions": false }),
+    );
+    assert!(!quiz(&s).require_all_regions);
+    assert_eq!(quiz(&s).markers, 3);
+    s.undo().expect("undo require_all_regions");
+    assert!(quiz(&s).require_all_regions);
+    ok(
+        &mut s,
+        "question.set_markers",
+        json!({ "slide": "slide1", "markers": 2, "require_all_regions": false }),
+    );
+    assert_eq!(quiz(&s).markers, 2);
+    assert!(!quiz(&s).require_all_regions);
+    // Neither field is an error.
+    assert!(
+        s.execute("question.set_markers", &json!({ "slide": "slide1" }))
+            .is_err()
+    );
+    ok(
+        &mut s,
+        "question.set_markers",
+        json!({ "slide": "slide1", "markers": 3, "require_all_regions": true }),
+    );
 
     // Remove region
     ok(
@@ -13148,10 +13177,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 27_921, "registry golden table byte length");
+    assert_eq!(table.len(), 27_952, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        2_516_520_379_350_656_140,
+        13_804_238_591_202_060_893,
         "registry golden table FNV-1a hash"
     );
 }

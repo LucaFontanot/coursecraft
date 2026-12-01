@@ -162,7 +162,8 @@ fn combo_button(ui: &mut Ui, shown_font: &str, selected_font: FontId) -> Respons
         Stroke::NONE,
     ));
 
-    response
+    crate::widgets::paint_focus_ring(ui, rect, CornerRadius::same(RADIUS_SM as u8), &response);
+    crate::widgets::with_pointer(response, true)
 }
 
 fn build_rows(
@@ -665,19 +666,34 @@ fn font_list_body(
                     let (rect, mut resp) =
                         ui.allocate_exact_size(vec2(row_w, row_height), Sense::click());
                     let is_highlighted = state.highlighted == Some(idx);
-                    if *is_current || is_highlighted {
+                    // The current font is an accent tint with a left accent bar; the keyboard
+                    // highlight and the pointer use the neutral hover tone, so both can show.
+                    let row_radius = CornerRadius::same(RADIUS_SM as u8);
+                    let hot = is_highlighted || resp.hovered();
+                    if *is_current {
+                        let fill = if hot {
+                            crate::widgets::selected_hover_fill(&p)
+                        } else {
+                            p.accent_subtle
+                        };
+                        ui.painter().rect_filled(rect, row_radius, fill);
+                        // A short accent mark at the left edge, centred on the row.
                         ui.painter().rect_filled(
-                            rect,
-                            CornerRadius::same(RADIUS_SM as u8),
-                            p.accent_subtle,
+                            egui::Rect::from_center_size(
+                                pos2(rect.left() + 1.5, rect.center().y),
+                                vec2(3.0, 14.0_f32.min(rect.height())),
+                            ),
+                            CornerRadius::same(2),
+                            p.accent,
                         );
-                    } else if resp.hovered() {
+                    } else if hot {
                         ui.painter().rect_filled(
                             rect,
-                            CornerRadius::same(RADIUS_SM as u8),
-                            p.hover,
+                            row_radius,
+                            crate::widgets::hover_fill(ui, &p),
                         );
                     }
+                    resp = crate::widgets::with_pointer(resp, true);
 
                     let badge_reserve = if *embedding_restricted { 68.0 } else { 12.0 };
                     let text_max_w = (rect.width() - badge_reserve - 8.0).max(20.0);

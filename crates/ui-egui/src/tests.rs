@@ -6372,7 +6372,14 @@ fn theme_dialog_picks_course_font_and_resets_to_defaults() {
         .expect("Reset to defaults button");
     harness.click_at(reset_btn);
     harness.idle_frame();
+    // Reset asks first; nothing changes until the person confirms.
+    assert!(harness.editor.ui.theme_dialog.confirm_reset);
+    assert_eq!(harness.editor.session.course.theme.font, "Lato");
+    let confirm_btn = harness.find_text("Reset").expect("Reset confirm button");
+    harness.click_at(confirm_btn);
+    harness.idle_frame();
 
+    assert!(!harness.editor.ui.theme_dialog.confirm_reset);
     assert_eq!(harness.editor.ui.theme_dialog.font, def.font);
     assert_eq!(harness.editor.session.course.theme, def);
     harness.editor.run("edit.undo", serde_json::json!({}));
@@ -7242,6 +7249,9 @@ fn switching_question_kind_to_hotspot_shows_the_hotspot_form_and_adds_region() {
     assert!(q.hotspot_image.is_some());
     assert_eq!(q.regions.len(), 1);
     assert_eq!(q.markers, 1);
+    // The hotspot form is taller than the panel: scroll it so the regions list shows.
+    let markers = harness.find_text("Markers").expect("markers row");
+    harness.scroll_over(markers, -200.0);
     assert!(harness.find_text("+ Add region").is_some());
 
     // Click "+ Add region"
@@ -7250,6 +7260,59 @@ fn switching_question_kind_to_hotspot_shows_the_hotspot_form_and_adds_region() {
     harness.idle_frame();
     let q = quiz_question(&harness);
     assert_eq!(q.regions.len(), 2);
+
+    // "Learner must find every correct area" is on by default; the checkbox turns it off
+    // and on through question.set_markers.
+    assert!(q.require_all_regions);
+    let find_all = harness
+        .find_text("Learner must find every correct area")
+        .expect("find-all checkbox");
+    harness.click_at(find_all);
+    harness.idle_frame();
+    assert!(!quiz_question(&harness).require_all_regions);
+    let find_all = harness
+        .find_text("Learner must find every correct area")
+        .expect("find-all checkbox");
+    harness.click_at(find_all);
+    harness.idle_frame();
+    assert!(quiz_question(&harness).require_all_regions);
+
+    // With two correct regions and one marker, the form warns that the question can
+    // never be answered; turning the setting off removes the warning.
+    let ids: Vec<String> = quiz_question(&harness)
+        .regions
+        .iter()
+        .map(|r| r.id.clone())
+        .collect();
+    for id in ids {
+        harness.editor.run(
+            "question.update_region",
+            serde_json::json!({ "slide": "s-quiz", "id": id, "correct": true }),
+        );
+    }
+    assert_eq!(
+        quiz_question(&harness)
+            .regions
+            .iter()
+            .filter(|r| r.correct)
+            .count(),
+        2
+    );
+    harness.idle_frame();
+    harness.idle_frame();
+    let warning = "Set Markers to at least 2, or the learner can never mark every correct area.";
+    assert!(
+        harness.find_text(warning).is_some(),
+        "too-few-markers warning"
+    );
+    let find_all = harness
+        .find_text("Learner must find every correct area")
+        .expect("find-all checkbox");
+    harness.click_at(find_all);
+    harness.idle_frame();
+    harness.idle_frame();
+    assert!(!quiz_question(&harness).require_all_regions);
+    assert!(harness.find_text(warning).is_none());
 }
 
 #[test]

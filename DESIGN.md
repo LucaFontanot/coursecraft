@@ -7,8 +7,9 @@ colors:
   panel: "#252528"
   raised: "#2F2F33"
   input: "#1E1E21"
-  hover: "#323236"
-  pressed: "#3A3A3F"
+  hover: "#3D3D43"
+  hover-raised: "#45454D"
+  pressed: "#4A4A52"
   border: "#36363A"
   border-strong: "#48484E"
   text: "#F2F2F5"
@@ -29,8 +30,9 @@ colors:
   light-panel: "#F6F6F7"
   light-raised: "#FFFFFF"
   light-input: "#FFFFFF"
-  light-hover: "#E9E9EC"
-  light-pressed: "#DEDEE2"
+  light-hover: "#DCDCE3"
+  light-hover-raised: "#DCDCE3"
+  light-pressed: "#CACAD4"
   light-border: "#E1E1E4"
   light-border-strong: "#C9C9CE"
   light-text: "#1D1D1F"
@@ -196,7 +198,7 @@ One cool blue accent on layered charcoal (dark) or soft grey (light) surfaces; s
 - **Panel** (#252528 / #F6F6F7): toolbar, navigator, inspector, timeline and status bar.
 - **Raised** (#2F2F33 / #FFFFFF): menus, popovers, dialogs and cards.
 - **Input** (#1E1E21 / #FFFFFF): text fields, drag values and combos.
-- **Hover / Pressed** (#323236, #3A3A3F / #E9E9EC, #DEDEE2): interaction fills on panels.
+- **Hover / Pressed** (#3D3D43, #4A4A52 / #DCDCE3, #CACAD4): interaction fills on panels. Each step is at least 1.2:1 against the surface under it, so hover and press read at a glance. On raised surfaces (popups, menus, dialogs) hover uses **Hover raised** (#45454D dark, #DCDCE3 light). Buttons have a quiet rest fill (#313136 on panels, #38383E raised; #EAEAEF light) so they read as buttons before the pointer arrives. A selected control under the pointer deepens its selection wash toward the accent.
 - **Border / Border strong** (#36363A, #48484E / #E1E1E4, #C9C9CE): hairlines; input outlines and hover outlines.
 - **Text, secondary, tertiary, disabled** (#F2F2F5, #A8A8B0, #8E8E96, #55555B / #1D1D1F, #5E5E66, #6E6E75, #B4B4BA): primary text; labels and section headers; hints and timecodes; disabled text.
 - **Player ground** (#0E0E10): behind the letterboxed slide in the learner player.
@@ -266,7 +268,7 @@ The system is mostly flat with tonal layering: app ground, then canvas, panel, r
 
 ## Shapes
 
-Radii form a four-step scale: 4 (checkboxes, swatches, keycap chips), 6 (buttons, inputs, thumbnails, timeline bars), 8 (popovers, menus, toolbar buttons, cards) and 12 (dialogs, the welcome card, the player strip, the player card). Pills, such as layer pills, use half their height. Selection is a 2 px accent ring drawn outside the shape. Focus is a 2 px accent ring.
+Radii form a four-step scale: 4 (checkboxes, swatches, keycap chips), 6 (buttons, inputs, thumbnails, timeline bars), 8 (popovers, menus, toolbar buttons, cards) and 12 (dialogs, the welcome card, the player strip, the player card). Pills, such as layer pills, use half their height. Selection is a 2 px accent ring drawn outside the shape. Focus is a 2 px `accent_text` ring drawn 1 px outside the control, and only for keyboard focus (a click never shows it). Every clickable control shows the hand pointer when enabled; tooltips appear after 0.35 s.
 
 Course shapes are one fill with no outline, drawn from their own contours. Detail is measured from the frame's smaller side, so arrowheads and corner cuts keep their proportions when a shape is stretched. The Shape gallery is 340 px wide and at most 420 px tall: a search field, then each category's small header and a wrapped grid of 32 px icon buttons. Icons are `text_secondary` at rest, use the hover fill or selection wash behind them, and show the shape's label as a tooltip. The toolbar and Inspector open the same gallery; the Insert menu opens it as a small floating window so its search field can take typing.
 
@@ -279,7 +281,7 @@ Course shapes are one fill with no outline, drawn from their own contours. Detai
 - **Toolbar buttons:** an 18 px icon over an 11 pt label, about 52×44, quiet until hovered; the active inspector switch uses the selection wash.
 - **Inputs:** input fill with a 1 px strong-border outline, radius 6, 26 px. Colour fields are an 18×18 swatch plus a hex input on one row.
 - **Navigator thumbnails:** 16:9, radius 6, 1 px border. The number sits in a 22 px gutter. Selected shows a 2 px accent ring, with the number in accent bold. Hover reveals a "⋯" menu, which is also on right-click.
-- **Timeline:** 28 px rows with hairlines, 20 px bars at radius 6 (accent with trim grips when selected, a flat pressed fill otherwise), names in the left column only with timing in the tooltip, and a seconds ruler.
+- **Timeline:** 28 px rows with hairlines, 20 px bars at radius 6 (accent with trim grips when selected, a flat hover fill otherwise), names in the left column only with timing in the tooltip, and a seconds ruler.
 - **Slide Layers:** 30 px rows listed front to back, with the Base Layer pinned last below a hairline. Each layer row has an eye, its name and a gear; selecting a row uses the selection wash. The panel footer holds `+ New layer`, duplicate and delete icon buttons, and the Dim checkbox. Layer Settings opens from the gear in a 360 px centred window.
 - **Motion:** quiet controls fade between rest, hover and active in 0.1 s, and pressing is instant. The bottom tabs' selected fill glides to the new tab in 0.14 s.
 - **Empty states:** a one-line explanation in secondary text plus a single action, quiet when a primary is already in view (the toolbar's Publish); never a blank area, and never two copies of the same action.

@@ -844,16 +844,25 @@ fn tile(ui: &mut Ui, t: &Tile, enabled: bool) -> Response {
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, t.selected, label));
     let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
     if t.selected {
-        ui.painter().rect_filled(rect, radius, p.accent_subtle);
+        let fill = if enabled && resp.hovered() {
+            crate::widgets::selected_hover_fill(&p)
+        } else {
+            p.accent_subtle
+        };
+        ui.painter().rect_filled(rect, radius, fill);
         ui.painter().rect_stroke(
             rect,
             radius,
             Stroke::new(1.0, p.accent),
             egui::StrokeKind::Inside,
         );
+    } else if enabled && resp.is_pointer_button_down_on() {
+        ui.painter().rect_filled(rect, radius, p.pressed);
     } else if enabled && resp.hovered() {
-        ui.painter().rect_filled(rect, radius, p.hover);
+        ui.painter()
+            .rect_filled(rect, radius, crate::widgets::hover_fill(ui, &p));
     }
+    crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
     let ink = if enabled { p.text } else { p.text_disabled };
     let art = Rect::from_center_size(
         egui::pos2(rect.center().x, rect.min.y + 22.0),
@@ -960,7 +969,7 @@ fn tile(ui: &mut Ui, t: &Tile, enabled: bool) -> Response {
         FontId::proportional(10.5),
         ink,
     );
-    resp.on_hover_text(label)
+    crate::widgets::with_pointer(resp, enabled).on_hover_text(label)
 }
 
 /// One effect tile (the Animate panel's effect gallery uses the ribbon's tiles): `effect`
@@ -1043,8 +1052,11 @@ pub fn show(
         );
         let p = coursecraft_render::palette(ui.ctx());
         if enabled && more.hovered() {
-            ui.painter().rect_filled(more_rect, 3.0, p.hover);
+            ui.painter()
+                .rect_filled(more_rect, 3.0, crate::widgets::hover_fill(ui, &p));
         }
+        crate::widgets::paint_focus_ring(ui, more_rect, 3, &more);
+        let more = crate::widgets::with_pointer(more, enabled);
         super::widgets::chevron(
             ui.painter(),
             more_rect.center(),
@@ -1188,10 +1200,18 @@ pub fn effect_options_menu(editor: &mut Editor, ui: &mut Ui, motion: Motion) {
             resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &name));
             let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
             if on {
-                ui.painter().rect_filled(rect, radius, p.accent_subtle);
+                let fill = if resp.hovered() {
+                    crate::widgets::selected_hover_fill(&p)
+                } else {
+                    p.accent_subtle
+                };
+                ui.painter().rect_filled(rect, radius, fill);
             } else if resp.hovered() {
-                ui.painter().rect_filled(rect, radius, p.hover);
+                ui.painter()
+                    .rect_filled(rect, radius, crate::widgets::hover_fill(ui, &p));
             }
+            crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
+            let resp = crate::widgets::with_pointer(resp, true);
             let ink = if on { p.accent_text } else { p.text };
             let glyph_at = if text {
                 egui::pos2(rect.min.x + 13.0, rect.center().y)
@@ -1337,10 +1357,18 @@ fn sequence_section(editor: &mut Editor, ui: &mut Ui, motion: Motion) {
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
         let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
         if on {
-            ui.painter().rect_filled(rect, radius, p.accent_subtle);
+            let fill = if resp.hovered() {
+                crate::widgets::selected_hover_fill(&p)
+            } else {
+                p.accent_subtle
+            };
+            ui.painter().rect_filled(rect, radius, fill);
         } else if resp.hovered() {
-            ui.painter().rect_filled(rect, radius, p.hover);
+            ui.painter()
+                .rect_filled(rect, radius, crate::widgets::hover_fill(ui, &p));
         }
+        crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
+        let resp = crate::widgets::with_pointer(resp, true);
         let ink = if on { p.accent_text } else { p.text };
         super::effect_art::paint_glyph(
             ui.painter(),
@@ -1455,6 +1483,13 @@ fn paint_table_style(
     use coursecraft_course::{CellPlace, Color, cell_look};
     let text = Color("#1F1F1F".into());
     let parse = |c: &Color| coursecraft_render::parse_color(c);
+    // A disabled tile is dimmed with opacity, so it sinks into the panel in
+    // both themes instead of getting a white wash.
+    let mut painter = painter.clone();
+    if !enabled {
+        painter.multiply_opacity(0.4);
+    }
+    let painter = &painter;
     painter.rect_filled(art, CornerRadius::ZERO, Color32::WHITE);
     let rows = 4_u8;
     let columns = 3_u8;
@@ -1494,8 +1529,5 @@ fn paint_table_style(
                 }
             }
         }
-    }
-    if !enabled {
-        painter.rect_filled(art, CornerRadius::ZERO, Color32::from_white_alpha(140));
     }
 }

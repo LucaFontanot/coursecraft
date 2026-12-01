@@ -6,8 +6,8 @@ use std::collections::HashSet;
 use coursecraft_course::ObjectKind;
 use coursecraft_render::{ThemePref, dialog_shadow, palette, theme_mode};
 use egui::{
-    Area, Color32, CornerRadius, FontId, Id, Key, Modifiers, Order, Rect, RichText, ScrollArea,
-    Sense, Stroke, TextEdit, pos2, vec2,
+    Area, CornerRadius, FontId, Id, Key, Modifiers, Order, Rect, RichText, ScrollArea, Sense,
+    Stroke, TextEdit, pos2, vec2,
 };
 use serde_json::json;
 
@@ -1187,21 +1187,32 @@ pub fn show_command_search(
                                 ui.scroll_to_rect(row_rect, None);
                             }
 
+                            // The keyboard selection is an accent tint with a left accent bar; the
+                            // pointer gets the opaque raised hover tone, so the two never look alike.
                             if is_selected {
+                                let fill = if enabled && row_resp.hovered() {
+                                    crate::widgets::selected_hover_fill(&p)
+                                } else {
+                                    p.accent_subtle
+                                };
                                 ui.painter()
-                                    .rect_filled(row_rect, CornerRadius::same(6), p.hover);
+                                    .rect_filled(row_rect, CornerRadius::same(6), fill);
+                                ui.painter().rect_filled(
+                                    egui::Rect::from_min_size(
+                                        row_rect.min + vec2(0.0, 6.0),
+                                        vec2(3.0, (row_rect.height() - 12.0).max(0.0)),
+                                    ),
+                                    CornerRadius::same(2),
+                                    p.accent,
+                                );
                             } else if enabled && row_resp.hovered() {
                                 ui.painter().rect_filled(
                                     row_rect,
                                     CornerRadius::same(6),
-                                    Color32::from_rgba_unmultiplied(
-                                        p.hover.r(),
-                                        p.hover.g(),
-                                        p.hover.b(),
-                                        120,
-                                    ),
+                                    p.hover_raised,
                                 );
                             }
+                            let row_resp = crate::widgets::with_pointer(row_resp, enabled);
 
                             let text_color = if enabled { p.text } else { p.text_disabled };
                             let mut content_rect = row_rect.shrink2(vec2(10.0, 4.0));

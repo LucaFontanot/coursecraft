@@ -5,10 +5,7 @@ use crate::dialog::Dialog;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use coursecraft_render::{
-    CONTROL_PRIMARY, RADIUS_MD, SIZE_BODY, SPACE_MD, SPACE_SM, palette, small,
-};
-use egui::{Color32, RichText};
+use coursecraft_render::{SIZE_BODY, SPACE_MD, SPACE_SM, palette, small};
 
 use crate::{Editor, EditorRequest};
 
@@ -161,21 +158,20 @@ pub fn show_export_dialog(
             }
 
             ui.horizontal(|ui| {
-                if desktop {
-                    let button = egui::Button::new(RichText::new("Export…").color(Color32::WHITE))
-                        .fill(p.accent)
-                        .corner_radius(RADIUS_MD as u8)
-                        .min_size(egui::vec2(0.0, CONTROL_PRIMARY));
-                    if ui.add(button).clicked() {
-                        requests.push(EditorRequest::ExportMp4 {
-                            width: editor.ui.export_width,
-                            fps: editor.ui.export_fps,
-                        });
-                        close_after = true;
-                    }
-                } else {
-                    ui.add_enabled(false, egui::Button::new("Export…"))
-                        .on_disabled_hover_text("Available in the desktop app");
+                // Same primary button in both builds: disabled (not shrunk) in the browser.
+                if crate::primary_button_enabled(
+                    ui,
+                    "Export…",
+                    desktop,
+                    "Available in the desktop app",
+                )
+                .clicked()
+                {
+                    requests.push(EditorRequest::ExportMp4 {
+                        width: editor.ui.export_width,
+                        fps: editor.ui.export_fps,
+                    });
+                    close_after = true;
                 }
                 if ui.button("Cancel").clicked() {
                     close_after = true;
@@ -234,21 +230,20 @@ pub fn show_export_review_dialog(
             }
 
             ui.horizontal(|ui| {
-                if desktop {
-                    let button = egui::Button::new(RichText::new("Export…").color(Color32::WHITE))
-                        .fill(p.accent)
-                        .corner_radius(RADIUS_MD as u8)
-                        .min_size(egui::vec2(0.0, CONTROL_PRIMARY));
-                    if ui.add(button).clicked() {
-                        requests.push(EditorRequest::ExportReview {
-                            format: editor.ui.review_format,
-                            options: editor.ui.review_options,
-                        });
-                        close_after = true;
-                    }
-                } else {
-                    ui.add_enabled(false, egui::Button::new("Export…"))
-                        .on_disabled_hover_text("Available in the desktop app");
+                // Same primary button in both builds: disabled (not shrunk) in the browser.
+                if crate::primary_button_enabled(
+                    ui,
+                    "Export…",
+                    desktop,
+                    "Available in the desktop app",
+                )
+                .clicked()
+                {
+                    requests.push(EditorRequest::ExportReview {
+                        format: editor.ui.review_format,
+                        options: editor.ui.review_options,
+                    });
+                    close_after = true;
                 }
                 if ui.button("Cancel").clicked() {
                     close_after = true;

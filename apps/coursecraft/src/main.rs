@@ -904,7 +904,7 @@ impl EditorApp {
             if let Some(prompt) = self.restore_prompt.clone() {
                 let modal_id = egui::Id::unique("restore_autosave_modal");
                 let mode = self.prefs.theme.resolve(ui.ctx());
-                egui::Modal::new(modal_id)
+                let modal = egui::Modal::new(modal_id)
                     .backdrop_color(coursecraft_ui_egui::modal_backdrop_color(mode))
                     .show(ui.ctx(), |ui| {
                         ui.set_max_width(480.0);
@@ -938,6 +938,15 @@ impl EditorApp {
                             self.restore_prompt = None;
                         }
                     });
+                // Esc (or a click outside) closes the prompt like Discard does,
+                // opening the saved file, but keeps the autosave on disk: a key
+                // press alone never deletes unsaved work.
+                if modal.should_close() && self.restore_prompt.is_some() {
+                    self.restore_prompt = None;
+                    if let Some(ref file_path) = prompt.file_path {
+                        self.finish_open(file_path, Some(file_path.clone()), false);
+                    }
+                }
             }
 
             // Modal error dialog

@@ -9,7 +9,7 @@
 use crate::dialog::Dialog;
 use coursecraft_course::{CourseOutline, OutlineProblem, outline_from_markdown};
 use coursecraft_render::{SIZE_BODY, SIZE_SMALL, palette};
-use egui::{Button, Color32, Id, Key, Modifiers, RichText, ScrollArea, TextEdit};
+use egui::{Id, Key, Modifiers, RichText, ScrollArea, TextEdit};
 use serde_json::{Value as Json, json};
 
 use crate::Editor;
@@ -205,16 +205,13 @@ pub fn show_outline_dialog(editor: &mut Editor, ctx: &egui::Context) {
             });
             dialog.footer(|ui| {
                 ui.horizontal(|ui| {
-                    let add = Button::new(RichText::new("Add slides").color(Color32::WHITE))
-                        .fill(p.accent);
-                    if ui
-                        .add_enabled(can, add)
-                        .on_disabled_hover_text(if can {
-                            ""
-                        } else {
-                            "Fix the problems above first"
-                        })
-                        .clicked()
+                    if crate::primary_button_enabled(
+                        ui,
+                        "Add slides",
+                        can,
+                        "Fix the problems above first",
+                    )
+                    .clicked()
                     {
                         add_clicked = true;
                     }

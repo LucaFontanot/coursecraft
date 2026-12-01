@@ -241,7 +241,16 @@ fn entry(
         egui::FontId::proportional(14.0),
         ink,
     );
-    resp
+    // On the accent column the ring is white, like the entry text.
+    if resp.has_focus() {
+        ui.painter().rect_stroke(
+            rect.shrink(1.0),
+            4.0,
+            egui::Stroke::new(2.0, ON_ACCENT),
+            egui::StrokeKind::Inside,
+        );
+    }
+    crate::widgets::with_pointer(resp, ui.is_enabled())
 }
 
 fn column_entries(editor: &mut Editor, ui: &mut Ui, ink: egui::Color32, pick: &mut Option<Pick>) {

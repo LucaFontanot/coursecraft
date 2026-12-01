@@ -4,7 +4,7 @@
 use coursecraft_course::EditorSettings;
 pub use coursecraft_course::Guide;
 use coursecraft_render::{SlideTransform, palette};
-use egui::{Align2, FontId, Painter, Pos2, Rect, Stroke, Ui, pos2};
+use egui::{Align2, CursorIcon, FontId, Painter, Pos2, Rect, Stroke, Ui, pos2};
 
 use crate::Editor;
 use crate::snap::LineSnaps;
@@ -256,7 +256,51 @@ pub fn show(editor: &mut Editor, ui: &Ui, painter: &Painter, t: &SlideTransform,
         }
     }
 
+    if let Some(vertical) = guide_cursor_axis(editor, ui, canvas, t, pos) {
+        ui.ctx().set_cursor_icon(guide_cursor(vertical));
+    }
+
     paint(editor, painter, t, canvas);
+}
+
+/// The resize cursor for a guide: a vertical guide moves left and right, a
+/// horizontal one up and down.
+fn guide_cursor(vertical: bool) -> CursorIcon {
+    if vertical {
+        CursorIcon::ResizeHorizontal
+    } else {
+        CursorIcon::ResizeVertical
+    }
+}
+
+/// The axis of the guide being dragged, or of the guide or ruler under the
+/// pointer (`true` for a vertical guide). `None` when the pointer is elsewhere.
+fn guide_cursor_axis(
+    editor: &Editor,
+    ui: &Ui,
+    canvas: Rect,
+    t: &SlideTransform,
+    pos: Option<Pos2>,
+) -> Option<bool> {
+    if let Some(drag) = editor.ui.rulers.drag {
+        return Some(drag.vertical);
+    }
+    let pos = pos.filter(|pos| crate::widgets::pointer_reaches(ui, *pos))?;
+    let settings = &editor.session.course.editor;
+    if settings.show_guides
+        && let Some(guide) = guide_at(settings, canvas, t, pos).and_then(|i| settings.guides.get(i))
+    {
+        return Some(guide.vertical);
+    }
+    if settings.show_rulers {
+        if left_strip(canvas).contains(pos) {
+            return Some(true);
+        }
+        if top_strip(canvas).contains(pos) {
+            return Some(false);
+        }
+    }
+    None
 }
 
 /// A new guide is added only when it was dragged off the ruler and ends on the slide: a plain

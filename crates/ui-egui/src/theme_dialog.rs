@@ -23,6 +23,8 @@ pub struct ThemeDialogState {
     /// Heading and body font chosen in that dialog, not yet saved.
     pub fonts_heading: String,
     pub fonts_body: String,
+    /// "Reset to defaults" was clicked and waits for the person to confirm.
+    pub confirm_reset: bool,
 }
 
 /// The most course fonts the Design › Fonts ▾ built-in pairs draw on.
@@ -286,10 +288,12 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
     let mut palette_actions = Vec::new();
     let mut open_fonts = false;
 
+    let has_confirm = editor.ui.theme_dialog.confirm_reset;
     // The id stays English, so a changed language keeps the window where it was.
     Dialog::new(tl!("Theme"))
         .id(egui::Id::unique("theme_dialog"))
         .open(&mut open)
+        .close_on_escape(!has_confirm)
         .width(420.0)
         .show_with_footer(ctx, |dialog| {
             dialog.body(|ui| {
@@ -461,23 +465,7 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
             dialog.footer(|ui| {
                 ui.horizontal(|ui| {
                     if ui.button(tl!("Reset to defaults")).clicked() {
-                        let def = Theme::default();
-                        editor.ui.theme_dialog.accent = def.accent.0.clone();
-                        editor.ui.theme_dialog.background = def.background.0.clone();
-                        editor.ui.theme_dialog.text = def.text.0.clone();
-                        editor.ui.theme_dialog.font = def.font.clone();
-                        editor.ui.theme_dialog.bar = def.player.bar.0.clone();
-                        editor.ui.theme_dialog.bar_text = def.player.bar_text.0.clone();
-                        update_theme = Some(serde_json::json!({
-                            "accent": def.accent.0,
-                            "background": def.background.0,
-                            "text": def.text.0,
-                            "font": def.font,
-                            "heading_font": serde_json::Value::Null,
-                            "bar": def.player.bar.0,
-                            "bar_text": def.player.bar_text.0,
-                            "player_mode": def.player.mode,
-                        }));
+                        editor.ui.theme_dialog.confirm_reset = true;
                     }
 
                     if crate::primary_button(ui, tl!("Close")).clicked() {
@@ -486,6 +474,14 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
                 });
             });
         });
+
+    if editor.ui.theme_dialog.confirm_reset
+        && !close
+        && open
+        && show_reset_confirm(&mut editor.ui.theme_dialog, ctx)
+    {
+        update_theme = Some(reset_theme_to_defaults(&mut editor.ui.theme_dialog));
+    }
 
     if open_fonts {
         open_theme_fonts_dialog(editor);
@@ -501,7 +497,59 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
 
     if close || !open {
         editor.ui.show_theme_window = false;
+        editor.ui.theme_dialog.confirm_reset = false;
         // Draft edits that were never applied must not come back on the next open (`N103`).
         editor.ui.theme_dialog.last_synced_revision = crate::SyncRevision::default();
     }
+}
+
+/// Ask before "Reset to defaults" replaces every theme color and font.
+/// Returns `true` when the person confirms. Any answer clears the request.
+fn show_reset_confirm(state: &mut ThemeDialogState, ctx: &egui::Context) -> bool {
+    let mut open = true;
+    let mut confirmed = false;
+    let mut cancel = false;
+    Dialog::new(tl!("Reset theme"))
+        .id(egui::Id::unique("theme_reset_confirm"))
+        .open(&mut open)
+        .width(340.0)
+        .show(ctx, |ui| {
+            ui.label(tl!(
+                "Reset the theme colors, font and player bar to the defaults?"
+            ));
+            ui.horizontal(|ui| {
+                if ui.button(tl!("Reset")).clicked() {
+                    confirmed = true;
+                }
+                if ui.button(tl!("Cancel")).clicked() {
+                    cancel = true;
+                }
+            });
+        });
+    if confirmed || cancel || !open {
+        state.confirm_reset = false;
+    }
+    confirmed
+}
+
+/// Put the default theme in the dialog buffers and return the
+/// `course.set_theme` parameters that apply it.
+fn reset_theme_to_defaults(state: &mut ThemeDialogState) -> serde_json::Value {
+    let def = Theme::default();
+    state.accent = def.accent.0.clone();
+    state.background = def.background.0.clone();
+    state.text = def.text.0.clone();
+    state.font = def.font.clone();
+    state.bar = def.player.bar.0.clone();
+    state.bar_text = def.player.bar_text.0.clone();
+    serde_json::json!({
+        "accent": def.accent.0,
+        "background": def.background.0,
+        "text": def.text.0,
+        "font": def.font,
+        "heading_font": serde_json::Value::Null,
+        "bar": def.player.bar.0,
+        "bar_text": def.player.bar_text.0,
+        "player_mode": def.player.mode,
+    })
 }

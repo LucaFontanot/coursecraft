@@ -4552,7 +4552,9 @@ fn hotspot_grading_covers_edges_regions_and_unanswered() {
             "correct": true
         }
     ]);
-    let c = hotspot_course(1, regions);
+    // Two correct regions and one marker: this test covers the per-marker rule.
+    let mut c = hotspot_course(1, regions);
+    hotspot_question(&mut c).require_all_regions = false;
     let mut p = open_quiz(&c);
     let fx = submit(&mut p);
     assert!(fx.iter().any(|e| matches!(e, Effect::AnswerRequired)));
@@ -4589,6 +4591,119 @@ fn hotspot_grading_covers_edges_regions_and_unanswered() {
     let mut p = open_quiz(&overlap);
     p.handle(&Input::HotspotClicked { x: 160.0, y: 160.0 });
     assert_eq!(answered(&submit(&mut p)).map(|a| a.0), Some(true));
+}
+
+fn hotspot_question(c: &mut Course) -> &mut coursecraft_course::Question {
+    c.slide_mut("s-quiz").unwrap().question.as_mut().unwrap()
+}
+
+/// Three correct regions and one incorrect one, like "Find the three hazards".
+fn three_hazards(scoring: coursecraft_course::Scoring, require_all: bool) -> Course {
+    let mut c = hotspot_course(
+        3,
+        serde_json::json!([
+            rect_region("h1", 0.0, 0.0, 50.0, 50.0, true),
+            rect_region("h2", 100.0, 0.0, 50.0, 50.0, true),
+            rect_region("h3", 200.0, 0.0, 50.0, 50.0, true),
+            rect_region("safe", 300.0, 0.0, 50.0, 50.0, false)
+        ]),
+    );
+    let q = hotspot_question(&mut c);
+    q.scoring = scoring;
+    q.points = 9;
+    q.require_all_regions = require_all;
+    c
+}
+
+fn place_and_submit(c: &Course, points: &[(f32, f32)]) -> (Option<bool>, Option<u32>) {
+    let mut p = open_quiz(c);
+    for (x, y) in points {
+        p.handle(&Input::HotspotClicked { x: *x, y: *y });
+    }
+    let fx = submit(&mut p);
+    let correct = answered(&fx).map(|a| a.0);
+    let points = p.state().answers.get("s-quiz").map(|a| a.points);
+    (correct, points)
+}
+
+#[test]
+fn hotspot_require_all_regions_needs_a_marker_in_every_correct_region() {
+    use coursecraft_course::Scoring;
+    let c = three_hazards(Scoring::AllOrNothing, true);
+    // One marker on one hazard is not enough.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0)]),
+        (Some(false), Some(0))
+    );
+    // Two markers on the same hazard still miss two hazards.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (20.0, 20.0), (30.0, 30.0)]),
+        (Some(false), Some(0))
+    );
+    // All three found.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (110.0, 10.0), (210.0, 10.0)]),
+        (Some(true), Some(9))
+    );
+    // Three markers, one outside every correct region.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (110.0, 10.0), (310.0, 10.0)]),
+        (Some(false), Some(0))
+    );
+    // No markers still asks for an answer.
+    let mut p = open_quiz(&c);
+    let fx = submit(&mut p);
+    assert!(fx.iter().any(|e| matches!(e, Effect::AnswerRequired)));
+    assert!(answered(&fx).is_none());
+}
+
+#[test]
+fn hotspot_require_all_regions_partial_counts_found_regions_minus_strays() {
+    use coursecraft_course::Scoring;
+    let c = three_hazards(Scoring::Partial, true);
+    // 1 of 3 found: floor(9 * 1 / 3) = 3.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0)]),
+        (Some(false), Some(3))
+    );
+    // 2 of 3 found: 6.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (110.0, 10.0)]),
+        (Some(false), Some(6))
+    );
+    // 2 found, 1 stray in the incorrect region: (2 - 1) of 3 = 3.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (110.0, 10.0), (310.0, 10.0)]),
+        (Some(false), Some(3))
+    );
+    // 1 found, 2 strays: floored at 0.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (310.0, 10.0), (400.0, 400.0)]),
+        (Some(false), Some(0))
+    );
+    // All found: full points.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (110.0, 10.0), (210.0, 10.0)]),
+        (Some(true), Some(9))
+    );
+}
+
+#[test]
+fn hotspot_require_all_regions_off_keeps_the_per_marker_rule() {
+    use coursecraft_course::Scoring;
+    let c = three_hazards(Scoring::AllOrNothing, false);
+    assert_eq!(place_and_submit(&c, &[(10.0, 10.0)]), (Some(true), Some(9)));
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (310.0, 10.0)]),
+        (Some(false), Some(0))
+    );
+    let c = three_hazards(Scoring::Partial, false);
+    // Old formula: markers inside a correct region over markers placed.
+    assert_eq!(
+        place_and_submit(&c, &[(10.0, 10.0), (310.0, 10.0), (400.0, 400.0)]),
+        (Some(false), Some(3))
+    );
+    assert_eq!(place_and_submit(&c, &[(10.0, 10.0)]), (Some(true), Some(9)));
 }
 
 #[test]
@@ -7999,6 +8114,8 @@ fn partial_scoring_awards_fraction() {
         .as_mut()
         .unwrap()
         .points = 10;
+    // The old per-marker partial formula: markers inside a correct region over markers.
+    hotspot_question(&mut c).require_all_regions = false;
     let mut p = open_quiz(&c);
     p.handle(&Input::HotspotClicked { x: 120.0, y: 120.0 });
     p.handle(&Input::HotspotClicked { x: 10.0, y: 10.0 });

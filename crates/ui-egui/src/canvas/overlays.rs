@@ -914,7 +914,12 @@ pub(super) fn draw_handles_and_outline(
             && editor.ui.placement_tool.is_none()
             && let Some(pos) = current_pointer
         {
-            let over_point = path.points.iter().any(|point| {
+            // Only the points drawn above can be dragged: a connector outside point
+            // editing shows its two ends, so its middle points get no cursor.
+            let over_point = path.points.iter().enumerate().any(|(index, point)| {
+                if !editing_path && connector_path && index != 0 && index != last_index {
+                    return false;
+                }
                 let centre = t.to_screen_pos(pos2(
                     object.frame.x + point.x * object.frame.w,
                     object.frame.y + point.y * object.frame.h,
@@ -922,7 +927,7 @@ pub(super) fn draw_handles_and_outline(
                 Rect::from_center_size(centre, vec2(12.0, 12.0)).contains(pos)
             });
             if over_point {
-                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                ui.ctx().set_cursor_icon(CursorIcon::Grab);
             }
         }
     }
@@ -945,7 +950,9 @@ pub(super) fn draw_handles_and_outline(
                 && editor.ui.placement_tool.is_none()
                 && current_pointer.is_some_and(|pos| hit_rect.contains(pos))
             {
-                ui.ctx().set_cursor_icon(CursorIcon::ResizeNwSe);
+                // An adjust handle moves along a path that depends on the shape, so it
+                // takes the move hand rather than one fixed resize axis.
+                ui.ctx().set_cursor_icon(CursorIcon::Grab);
                 egui::Tooltip::always_open(
                     ui.ctx().clone(),
                     painter.layer_id(),
@@ -1010,7 +1017,7 @@ fn draw_motion_paths(
     ui: &Ui,
     current_pointer: Option<Pos2>,
 ) {
-    let path_color = Color32::from_rgb(0x1B, 0x87, 0x3F);
+    let path_color = coursecraft_render::palette(ui.ctx()).success;
 
     for path in &obj.motion_paths {
         let mut screen_pts = Vec::with_capacity(path.points.len());
@@ -1114,12 +1121,7 @@ pub(super) fn show_edit_state_banner(editor: &mut Editor, ui: &mut Ui) {
                 vec2(ui.available_width(), 32.0),
                 egui::Layout::right_to_left(egui::Align::Center),
                 |ui| {
-                    let done_btn = egui::Button::new(
-                        RichText::new("Done editing").color(egui::Color32::WHITE),
-                    )
-                    .fill(p.accent)
-                    .min_size(vec2(0.0, 32.0));
-                    if ui.add(done_btn).clicked() {
+                    if crate::primary_button_sized(ui, "Done editing", true, "", 32.0).clicked() {
                         do_done = true;
                     }
                     let reset_btn = ui
@@ -1314,13 +1316,24 @@ pub(super) fn draw_empty_slide_hint(editor: &mut Editor, ui: &mut Ui, t: &SlideT
     let p = coursecraft_render::palette(ui.ctx());
     let s_rect = t.slide_rect();
     let hint_w = 340.0f32.min(s_rect.width() - 32.0);
-    let hint_h = 70.0f32;
+    let hint_h = 84.0f32;
     let hint_rect = Rect::from_center_size(s_rect.center(), vec2(hint_w, hint_h));
 
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(hint_rect));
+    // The hint sits on a raised pill with a border so it reads on any slide
+    // background, light or dark, photo or flat colour.
+    ui.painter().rect(
+        hint_rect,
+        CornerRadius::same(8),
+        p.raised,
+        Stroke::new(1.0, p.border_strong),
+        egui::StrokeKind::Inside,
+    );
+
+    let mut child =
+        ui.new_child(egui::UiBuilder::new().max_rect(hint_rect.shrink2(vec2(8.0, 8.0))));
     child.vertical_centered(|ui| {
         ui.label(
-            RichText::new("Add something to this slide")
+            RichText::new(tl!("Add something to this slide"))
                 .size(coursecraft_render::SIZE_BODY)
                 .color(p.text_secondary),
         );
@@ -1331,42 +1344,34 @@ pub(super) fn draw_empty_slide_hint(editor: &mut Editor, ui: &mut Ui, t: &SlideT
             let pad = ((ui.available_width() - btn_total_w) * 0.5).max(0.0);
             ui.add_space(pad);
 
-            let text_btn = egui::Button::new(
-                coursecraft_render::icon_text(coursecraft_render::Icon::TextT, "Text")
-                    .size(coursecraft_render::SIZE_BODY)
-                    .color(p.text_secondary),
-            )
-            .fill(Color32::TRANSPARENT);
+            // No frame at rest; the theme's hover fill shows on hover.
+            let hint_button = |icon: coursecraft_render::Icon, label: &str| {
+                egui::Button::new(
+                    coursecraft_render::icon_text(icon, label)
+                        .size(coursecraft_render::SIZE_BODY)
+                        .color(p.text),
+                )
+                .frame_when_inactive(false)
+            };
+
             if ui
-                .add(text_btn)
+                .add(hint_button(coursecraft_render::Icon::TextT, tl!("Text")))
                 .on_hover_cursor(CursorIcon::PointingHand)
                 .clicked()
             {
                 crate::toolbar::insert_text_box(editor);
             }
 
-            let shape_btn = egui::Button::new(
-                coursecraft_render::icon_text(coursecraft_render::Icon::Shapes, "Shape")
-                    .size(coursecraft_render::SIZE_BODY)
-                    .color(p.text_secondary),
-            )
-            .fill(Color32::TRANSPARENT);
             if ui
-                .add(shape_btn)
+                .add(hint_button(coursecraft_render::Icon::Shapes, tl!("Shape")))
                 .on_hover_cursor(CursorIcon::PointingHand)
                 .clicked()
             {
                 crate::toolbar::insert_rectangle(editor);
             }
 
-            let img_btn = egui::Button::new(
-                coursecraft_render::icon_text(coursecraft_render::Icon::Image, "Image")
-                    .size(coursecraft_render::SIZE_BODY)
-                    .color(p.text_secondary),
-            )
-            .fill(Color32::TRANSPARENT);
             if ui
-                .add(img_btn)
+                .add(hint_button(coursecraft_render::Icon::Image, tl!("Image")))
                 .on_hover_cursor(CursorIcon::PointingHand)
                 .clicked()
             {

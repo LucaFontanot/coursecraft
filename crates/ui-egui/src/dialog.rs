@@ -208,6 +208,8 @@ impl<'a> Dialog<'a> {
         let close_on_escape = self.close_on_escape;
         let show_window = |window: Window<'_>| {
             window.show(ctx, move |ui| {
+                // Dialogs sit on `raised`: use the raised button rest and hover fills.
+                coursecraft_render::raised_widget_visuals(ui.visuals_mut());
                 let footer_h = ui
                     .ctx()
                     .data(|d| d.get_temp::<f32>(footer_id(window_id)))

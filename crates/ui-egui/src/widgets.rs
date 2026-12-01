@@ -6,7 +6,8 @@ use coursecraft_render::{
     CONTROL_COMPACT, ICON_SM, ICON_TOOLBAR, Icon, RADIUS_MD, SIZE_SMALL, palette,
 };
 use egui::{
-    Color32, CornerRadius, CursorIcon, FontFamily, FontId, Response, Sense, Ui, pos2, vec2,
+    Color32, CornerRadius, CursorIcon, FontFamily, FontId, Response, Sense, Stroke, StrokeKind, Ui,
+    pos2, vec2,
 };
 
 /// Tone for icon buttons.
@@ -147,8 +148,75 @@ pub fn icon_button_danger_reason(
 /// A compact 26×26 icon toggle button.
 ///
 /// When active, uses the filled icon in `accent_text` on `accent_subtle` background fill.
+/// When inactive, the icon is `text_secondary` at rest and `text` on hover, so the on and off
+/// states read differently.
 pub fn icon_toggle(ui: &mut Ui, icon: Icon, active: bool, tooltip: &str) -> Response {
-    icon_button_impl(ui, icon, active, IconTone::Accent, true, tooltip, tooltip)
+    icon_button_impl(
+        ui,
+        icon,
+        active,
+        IconTone::Secondary,
+        true,
+        tooltip,
+        tooltip,
+    )
+}
+
+/// Show the hand pointer over `resp` when the control is enabled.
+///
+/// Every clickable control uses it, so the pointer tells the user what reacts to a click.
+pub fn with_pointer(resp: Response, enabled: bool) -> Response {
+    if enabled {
+        resp.on_hover_cursor(CursorIcon::PointingHand)
+    } else {
+        resp
+    }
+}
+
+/// Paint the keyboard focus ring: a 2 px `accent_text` line 1 px outside `rect`.
+///
+/// Draws only while `resp` has keyboard focus (egui gives focus by Tab, not by a click).
+pub fn paint_focus_ring(
+    ui: &Ui,
+    rect: egui::Rect,
+    radius: impl Into<CornerRadius>,
+    resp: &Response,
+) {
+    if !resp.has_focus() {
+        return;
+    }
+    let p = palette(ui.ctx());
+    let mut radius: CornerRadius = radius.into();
+    radius = CornerRadius {
+        nw: radius.nw.saturating_add(1),
+        ne: radius.ne.saturating_add(1),
+        sw: radius.sw.saturating_add(1),
+        se: radius.se.saturating_add(1),
+    };
+    ui.painter().rect_stroke(
+        rect.expand(1.0),
+        radius,
+        Stroke::new(2.0, p.accent_text),
+        StrokeKind::Outside,
+    );
+}
+
+/// The hover fill for a control drawn in `ui`: `hover` on panels, `hover_raised` on menus,
+/// popups and dialogs (any layer above the background panels), where `hover` reads too weakly.
+#[must_use]
+pub fn hover_fill(ui: &Ui, p: &coursecraft_render::Palette) -> Color32 {
+    if ui.layer_id().order == egui::Order::Background {
+        p.hover
+    } else {
+        p.hover_raised
+    }
+}
+
+/// The fill for a selected control under the pointer: a step stronger than `accent_subtle`,
+/// so hover stays visible on a selected item.
+#[must_use]
+pub fn selected_hover_fill(p: &coursecraft_render::Palette) -> Color32 {
+    p.accent_subtle.lerp_to_gamma(p.accent, 0.22)
 }
 
 /// How long a control takes to fade between its rest, hover and active fills.
@@ -166,11 +234,12 @@ fn state_fill(
     let ctx = ui.ctx();
     let hover = ctx.animate_bool_with_time(resp.id.with("hover"), hovered, HOVER_FADE_SECONDS);
     let on = ctx.animate_bool_with_time(resp.id.with("active"), active, HOVER_FADE_SECONDS);
-    let rest = Color32::TRANSPARENT.lerp_to_gamma(p.hover, hover);
+    let rest = Color32::TRANSPARENT.lerp_to_gamma(hover_fill(ui, p), hover);
     if pressed && !active {
         p.pressed
     } else {
-        rest.lerp_to_gamma(p.accent_subtle, on)
+        let selected = p.accent_subtle.lerp_to_gamma(selected_hover_fill(p), hover);
+        rest.lerp_to_gamma(selected, on)
     }
 }
 
@@ -237,17 +306,14 @@ fn icon_button_impl(
                     rect.center().y - galley.size().y * 0.5,
                 );
                 ui.painter().galley(pos, galley, icon_color);
+                paint_focus_ring(ui, rect, radius, &resp);
             }
             resp
         })
         .inner
         .on_hover_text(tooltip)
         .on_disabled_hover_text(disabled_reason);
-    if enabled {
-        resp.on_hover_cursor(CursorIcon::PointingHand)
-    } else {
-        resp
-    }
+    with_pointer(resp, enabled)
 }
 
 /// A Keynote-style toolbar button with an 18 px icon above an 11 pt label.
@@ -376,10 +442,10 @@ pub fn toolbar_primary_button(ui: &mut Ui, icon: Icon, label: &str, tooltip: &st
                 Color32::WHITE,
             );
         }
+        paint_focus_ring(ui, rect, radius, &resp);
     }
 
-    resp.on_hover_text(tooltip)
-        .on_hover_cursor(CursorIcon::PointingHand)
+    with_pointer(resp.on_hover_text(tooltip), true)
 }
 
 /// A small caret button companion for toolbar dropdowns (e.g. next to Add Slide).
@@ -397,7 +463,7 @@ pub fn toolbar_caret_button(ui: &mut Ui, tooltip: &str) -> Response {
         if pressed {
             ui.painter().rect_filled(rect, radius, p.pressed);
         } else if hovered {
-            ui.painter().rect_filled(rect, radius, p.hover);
+            ui.painter().rect_filled(rect, radius, hover_fill(ui, &p));
         }
 
         let icon_color = if hovered || pressed {
@@ -417,10 +483,10 @@ pub fn toolbar_caret_button(ui: &mut Ui, tooltip: &str) -> Response {
             rect.center().y - galley.size().y * 0.5,
         );
         ui.painter().galley(pos, galley, icon_color);
+        paint_focus_ring(ui, rect, radius, &resp);
     }
 
-    resp.on_hover_text(tooltip)
-        .on_hover_cursor(CursorIcon::PointingHand)
+    with_pointer(resp.on_hover_text(tooltip), true)
 }
 
 fn toolbar_button_impl(
@@ -514,14 +580,10 @@ fn toolbar_button_impl(
             );
             ui.painter().galley(icon_pos, icon_galley, icon_color);
         }
+        paint_focus_ring(ui, rect, radius, &resp);
     }
 
-    let resp = resp.on_hover_text(tooltip);
-    if enabled {
-        resp.on_hover_cursor(CursorIcon::PointingHand)
-    } else {
-        resp
-    }
+    with_pointer(resp.on_hover_text(tooltip), enabled)
 }
 
 /// Minimum width in points for [`styled_combo`] so labels never collapse into cramped boxes.
@@ -597,6 +659,8 @@ pub fn mixed_toggle(
             Some(true) => {
                 if pressed {
                     p.pressed
+                } else if hovered {
+                    selected_hover_fill(&p)
                 } else {
                     p.accent_subtle
                 }
@@ -605,7 +669,7 @@ pub fn mixed_toggle(
                 if pressed {
                     p.pressed
                 } else if hovered {
-                    p.hover
+                    hover_fill(ui, &p)
                 } else {
                     Color32::TRANSPARENT
                 }
@@ -614,7 +678,7 @@ pub fn mixed_toggle(
                 if pressed {
                     p.pressed
                 } else if hovered {
-                    p.hover
+                    hover_fill(ui, &p)
                 } else {
                     p.raised
                 }
@@ -653,10 +717,10 @@ pub fn mixed_toggle(
             ui.painter()
                 .rect_filled(bar, CornerRadius::same(1), p.accent);
         }
+        paint_focus_ring(ui, rect, radius, &resp);
     }
 
-    resp.on_hover_text(tooltip)
-        .on_hover_cursor(CursorIcon::PointingHand)
+    with_pointer(resp.on_hover_text(tooltip), true)
 }
 
 #[cfg(test)]

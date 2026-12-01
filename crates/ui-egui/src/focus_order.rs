@@ -346,6 +346,12 @@ fn draw_rows(ui: &mut egui::Ui, state: &mut FocusOrderState, slide: &Slide) {
                 .min_size(egui::vec2(ui.available_width(), 0.0)),
         );
         rects.push((index, response.rect));
+        // Rows reorder by dragging: open hand over a row, closed hand while moving.
+        if response.dragged() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        } else if response.hovered() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
+        }
         if response.clicked() {
             state.selected = Some(index);
         }

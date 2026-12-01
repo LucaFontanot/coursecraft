@@ -4,10 +4,8 @@ use crate::dialog::Dialog;
 use coursecraft_course::{Course, LmsStatus};
 use coursecraft_engine::autopilot::{AutopilotOptions, AutopilotReport, AutopilotRunner};
 use coursecraft_engine::pretend_lms::LmsTestStandard;
-use coursecraft_render::{
-    CONTROL_PRIMARY, RADIUS_MD, SIZE_BODY, SPACE_MD, SPACE_SM, palette, small,
-};
-use egui::{Color32, RichText};
+use coursecraft_render::{SIZE_BODY, SPACE_MD, SPACE_SM, palette, small};
+use egui::RichText;
 
 use crate::{Editor, EditorRequest};
 
@@ -962,12 +960,7 @@ fn show_success_buttons(
 }
 
 fn publish_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
-    let p = palette(ui.ctx());
-    let button = egui::Button::new(RichText::new(label).color(Color32::WHITE))
-        .fill(p.accent)
-        .corner_radius(RADIUS_MD as u8)
-        .min_size(egui::vec2(0.0, CONTROL_PRIMARY));
-    ui.add(button)
+    crate::primary_button(ui, label)
 }
 
 /// Clear any active Course Autopilot job and cached results.

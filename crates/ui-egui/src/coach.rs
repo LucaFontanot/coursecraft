@@ -6,12 +6,11 @@
 //! 3. Inspector panel: "Select anything to edit it here."
 
 use coursecraft_render::{
-    CONTROL_COMPACT, RADIUS_LG, RADIUS_SM, SIZE_BODY, SIZE_SMALL, palette, popover_shadow,
-    theme_mode,
+    CONTROL_COMPACT, RADIUS_LG, SIZE_BODY, SIZE_SMALL, palette, popover_shadow, theme_mode,
 };
 use egui::{
-    Align, Area, Color32, Context, CursorIcon, Id, Key, Layout, Modifiers, Pos2, Rect, RichText,
-    Stroke, Ui, pos2, vec2,
+    Align, Area, Color32, Context, Id, Key, Layout, Modifiers, Pos2, Rect, RichText, Stroke, Ui,
+    pos2, vec2,
 };
 
 use crate::{Editor, tl};
@@ -205,13 +204,13 @@ pub fn show_coach_marks(editor: &mut Editor, ui: &mut Ui) {
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let label = if step == 3 { tl!("Done") } else { tl!("Next") };
-                        let btn = egui::Button::new(
-                            RichText::new(label).color(Color32::WHITE).size(SIZE_SMALL),
-                        )
-                        .fill(p.accent)
-                        .corner_radius(RADIUS_SM as u8)
-                        .min_size(vec2(52.0, CONTROL_COMPACT));
-                        let resp = ui.add(btn).on_hover_cursor(CursorIcon::PointingHand);
+                        let resp = crate::primary_button_sized(
+                            ui,
+                            RichText::new(label).size(SIZE_SMALL),
+                            true,
+                            "",
+                            CONTROL_COMPACT,
+                        );
                         if resp.clicked() {
                             advance = true;
                         }

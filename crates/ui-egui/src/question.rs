@@ -91,6 +91,8 @@ pub struct QuestionState {
     pub hotspot_image: Option<String>,
     pub regions: Vec<HotspotRegion>,
     pub markers: u32,
+    /// Hotspot: the learner must put a marker in every correct region.
+    pub require_all_regions: bool,
     pub drag_items: Vec<DragItem>,
     pub drop_targets: Vec<String>,
     pub snap_to_center: bool,
@@ -143,6 +145,7 @@ impl Default for QuestionState {
             hotspot_image: None,
             regions: Vec::new(),
             markers: 1,
+            require_all_regions: true,
             drag_items: Vec::new(),
             drop_targets: Vec::new(),
             snap_to_center: true,
@@ -207,6 +210,7 @@ impl QuestionState {
             self.hotspot_image = q.hotspot_image.clone();
             self.regions = q.regions.clone();
             self.markers = q.markers;
+            self.require_all_regions = q.require_all_regions;
             self.drag_items = q.drag_items.clone();
             self.drop_targets = q.drop_targets.clone();
             self.snap_to_center = q.snap_to_center;
@@ -244,6 +248,7 @@ impl QuestionState {
             self.hotspot_image = None;
             self.regions.clear();
             self.markers = 1;
+            self.require_all_regions = true;
             self.drag_items.clear();
             self.drop_targets.clear();
             self.snap_to_center = true;
@@ -280,6 +285,7 @@ impl QuestionState {
             hotspot_image: self.hotspot_image.clone(),
             regions: self.regions.clone(),
             markers: self.markers,
+            require_all_regions: self.require_all_regions,
             drag_items: self.drag_items.clone(),
             drop_targets: self.drop_targets.clone(),
             snap_to_center: self.snap_to_center,
@@ -1739,6 +1745,57 @@ fn show_hotspot(
             ));
         }
     });
+    let mut require_all = editor.ui.question.require_all_regions;
+    if ui
+        .checkbox(
+            &mut require_all,
+            crate::tl!("Learner must find every correct area"),
+        )
+        .on_hover_text(crate::tl!(
+            "When off, any marker inside a correct area counts as correct."
+        ))
+        .changed()
+    {
+        editor.ui.question.require_all_regions = require_all;
+        structural.push((
+            "question.set_markers",
+            serde_json::json!({
+                "slide": sid,
+                "require_all_regions": require_all,
+            }),
+        ));
+    }
+    let correct_regions = editor
+        .ui
+        .question
+        .regions
+        .iter()
+        .filter(|r| r.correct)
+        .count();
+    if editor.ui.question.require_all_regions
+        && (editor.ui.question.markers as usize) < correct_regions
+    {
+        let p = coursecraft_render::palette(ui.ctx());
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                coursecraft_render::icon(
+                    coursecraft_render::Icon::Warning,
+                    coursecraft_render::ICON_SM,
+                )
+                .color(p.warning),
+            );
+            ui.label(
+                RichText::new(craft_i18n::fmt(
+                    crate::tl!(
+                        "Set Markers to at least {n}, or the learner can never mark every correct area."
+                    ),
+                    &[("n", correct_regions.to_string().as_str())],
+                ))
+                .color(p.warning)
+                .size(coursecraft_render::SIZE_BODY),
+            );
+        });
+    }
 
     ui.add_space(8.0);
 

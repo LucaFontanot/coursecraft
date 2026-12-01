@@ -52,6 +52,11 @@ pub struct Question {
     /// How many hotspot markers the learner may place. Omitted when 1.
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub markers: u32,
+    /// Hotspot grading: when true the learner must also put a marker in every correct
+    /// region; when false any set of markers that are all inside correct regions is
+    /// correct. Omitted when true.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub require_all_regions: bool,
     /// Drag item → correct target. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub drag_items: Vec<DragItem>,

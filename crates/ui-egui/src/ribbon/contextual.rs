@@ -590,17 +590,32 @@ pub fn number_field(
     inner.response
 }
 
-/// The caption colour of a context.
+/// The caption colour of a context in theme `mode`. Each colour keeps at least
+/// 4.5:1 against the ribbon panel, and against the caption's own tinted block, in
+/// its theme: light tints on the dark panel, deep shades on the light one.
 #[must_use]
-pub fn caption_color(context: Context) -> egui::Color32 {
-    match context {
-        Context::Drawing => egui::Color32::from_rgb(0xD9, 0x8C, 0x1F),
-        Context::Button => egui::Color32::from_rgb(0x2F, 0x9E, 0x6E),
-        Context::Picture => egui::Color32::from_rgb(0x8E, 0x5B, 0xD0),
-        Context::Video | Context::Audio => egui::Color32::from_rgb(0xC9, 0x4F, 0x7C),
-        Context::Table => egui::Color32::from_rgb(0x3D, 0x7E, 0xD6),
-        Context::Icon => egui::Color32::from_rgb(0x1F, 0x8F, 0x9E),
-        Context::Question => egui::Color32::from_rgb(0xC0, 0x5A, 0x2E),
+pub fn caption_color(context: Context, mode: coursecraft_render::ThemeMode) -> egui::Color32 {
+    use coursecraft_render::ThemeMode;
+    let rgb = |hex: u32| egui::Color32::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8);
+    match mode {
+        ThemeMode::Dark => match context {
+            Context::Drawing => rgb(0xF0_A8_47),
+            Context::Button => rgb(0x4C_C8_8F),
+            Context::Picture => rgb(0xBF_9B_F5),
+            Context::Video | Context::Audio => rgb(0xF5_89_B0),
+            Context::Table => rgb(0x6F_A6_F5),
+            Context::Icon => rgb(0x45_C4_D2),
+            Context::Question => rgb(0xEE_8A_5E),
+        },
+        ThemeMode::Light => match context {
+            Context::Drawing => rgb(0x8A_51_00),
+            Context::Button => rgb(0x18_66_42),
+            Context::Picture => rgb(0x6E_3D_B3),
+            Context::Video | Context::Audio => rgb(0xA3_2D_5C),
+            Context::Table => rgb(0x24_59_A8),
+            Context::Icon => rgb(0x13_6A_76),
+            Context::Question => rgb(0x9C_40_15),
+        },
     }
 }
 

@@ -329,6 +329,14 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
                                 Label::new(format!("Used by {}", used_count(&references, src)))
                                     .sense(Sense::click()),
                             );
+                            if thumb_resp.hovered()
+                                || name_resp.hovered()
+                                || kind_resp.hovered()
+                                || size_resp.hovered()
+                                || used_resp.hovered()
+                            {
+                                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                            }
                             let row_clicked = thumb_resp.clicked()
                                 || name_resp.clicked()
                                 || kind_resp.clicked()

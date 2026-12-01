@@ -234,6 +234,18 @@ pub fn show_variables_tab(
         VariablesView::Course if !master => show_course_variables(editor, ui, actions, &p),
         _ => show_builtin_variables(editor, ui, &p),
     }
+    let copied = ui
+        .ctx()
+        .data_mut(|d| d.remove_temp::<bool>(copied_reference_id()))
+        .unwrap_or(false);
+    if copied {
+        editor.set_status(tl!("Copied"));
+    }
+}
+
+/// Temp-data flag set when a `%reference%` was copied this frame.
+fn copied_reference_id() -> egui::Id {
+    egui::Id::unique("variables_copied_reference")
 }
 
 fn add_variable_action(state: &mut VariablesState, name: String) -> (&'static str, Json) {
@@ -593,6 +605,8 @@ fn copy_reference_button(ui: &mut Ui, name: &str) {
     .clicked()
     {
         ui.ctx().copy_text(format!("%{name}%"));
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(copied_reference_id(), true));
     }
 }
 

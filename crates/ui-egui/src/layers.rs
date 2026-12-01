@@ -459,7 +459,12 @@ fn show_base_row(
         Sense::click(),
     );
     if selected {
-        painter.rect_filled(rect, CornerRadius::ZERO, p.accent_subtle);
+        let fill = if response.hovered() {
+            crate::widgets::selected_hover_fill(p)
+        } else {
+            p.accent_subtle
+        };
+        painter.rect_filled(rect, CornerRadius::ZERO, fill);
     } else if response.hovered() {
         painter.rect_filled(rect, CornerRadius::ZERO, p.hover);
     }
@@ -468,11 +473,38 @@ fn show_base_row(
         Align2::LEFT_CENTER,
         "Base layer",
         FontId::proportional(coursecraft_render::SIZE_BODY),
-        if selected { p.text } else { p.text_secondary },
+        if selected || response.hovered() {
+            p.text
+        } else {
+            p.text_secondary
+        },
     );
+    crate::widgets::paint_focus_ring(ui, rect.shrink(2.0), CornerRadius::ZERO, &response);
+    let response = crate::widgets::with_pointer(response, true);
     if response.clicked() {
         editor.selection.layer = None;
         editor.selection.repair(&editor.session.course);
+    }
+}
+
+/// The fill behind a layer row: hover while dragged, the selection wash (deeper under the
+/// pointer) when selected, and the hover fill under the pointer.
+fn layer_row_fill(
+    p: &coursecraft_render::Palette,
+    is_dragged: bool,
+    selected: bool,
+    hovered: bool,
+) -> Option<egui::Color32> {
+    if is_dragged {
+        Some(p.hover)
+    } else if selected && hovered {
+        Some(crate::widgets::selected_hover_fill(p))
+    } else if selected {
+        Some(p.accent_subtle)
+    } else if hovered {
+        Some(p.hover)
+    } else {
+        None
     }
 }
 
@@ -513,13 +545,11 @@ fn show_layer_row(
         .as_ref()
         .is_some_and(|drag| drag.layer == layer_id);
     let painter = ui.painter_at(row_rect);
-    if is_dragged {
-        painter.rect_filled(row_rect, CornerRadius::ZERO, p.hover);
-    } else if selected {
-        painter.rect_filled(row_rect, CornerRadius::ZERO, p.accent_subtle);
-    } else if response.hovered() {
-        painter.rect_filled(row_rect, CornerRadius::ZERO, p.hover);
+    if let Some(fill) = layer_row_fill(&p, is_dragged, selected, response.hovered()) {
+        painter.rect_filled(row_rect, CornerRadius::ZERO, fill);
     }
+    crate::widgets::paint_focus_ring(ui, row_rect.shrink(2.0), CornerRadius::ZERO, &response);
+    let response = crate::widgets::with_pointer(response, !is_dragged && !renaming);
 
     if renaming {
         show_rename_editor(editor, ui, row_rect, slide_id, layer_id, actions);
@@ -649,7 +679,9 @@ fn show_layer_row(
             coursecraft_render::Icon::EyeSlash
         };
         // Off is a normal, clickable state: muted, not the disabled colour.
-        let color = if focused || shown {
+        let color = if !focused && ui.is_enabled() && ui.rect_contains_pointer(eye_rect) {
+            p.text
+        } else if focused || shown {
             p.text_secondary
         } else {
             p.text_tertiary
@@ -669,8 +701,9 @@ fn show_layer_row(
             ui.scope_id().with(("layer_eye", slide_id, layer_id)),
             Sense::hover(),
         )
-        .on_hover_text(eye_tooltip)
-        .on_hover_cursor(CursorIcon::PointingHand);
+        .on_hover_text(eye_tooltip);
+    // The focused layer's eye cannot be turned off, so it shows no hand.
+    let eye_resp = crate::widgets::with_pointer(eye_resp, !focused && ui.is_enabled());
     eye_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !focused, eye_tooltip));
 
     // Gear opens Layer Settings.
@@ -680,12 +713,12 @@ fn show_layer_row(
         .gear_rects
         .insert(layer_id.to_owned(), gear_rect);
     if ui.is_rect_visible(gear_rect) {
-        paint_icon(
-            ui,
-            gear_rect,
-            coursecraft_render::Icon::Gear,
-            p.text_secondary,
-        );
+        let color = if ui.is_enabled() && ui.rect_contains_pointer(gear_rect) {
+            p.text
+        } else {
+            p.text_secondary
+        };
+        paint_icon(ui, gear_rect, coursecraft_render::Icon::Gear, color);
     }
     let gear_resp = ui
         .interact(
@@ -995,6 +1028,7 @@ fn handle_row_drag(
                 drag.moved = true;
             }
             if drag.moved {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
                 drag.target_slot = drop_slot(display, &editor.ui.layers.layer_row_rects, pos.y);
                 if let Some(y) =
                     drop_line_y(display, &editor.ui.layers.layer_row_rects, drag.target_slot)
@@ -1215,16 +1249,8 @@ pub fn show_layer_settings_window(editor: &mut crate::Editor, ctx: &egui::Contex
                     close = true;
                 }
                 let ok_enabled = !state.name.trim().is_empty();
-                let p = coursecraft_render::palette(ui.ctx());
-                let ok = ui
-                    .add_enabled(
-                        ok_enabled,
-                        egui::Button::new(RichText::new("OK").color(Color32::WHITE))
-                            .fill(p.accent)
-                            .corner_radius(coursecraft_render::RADIUS_MD as u8)
-                            .min_size(vec2(0.0, coursecraft_render::CONTROL_PRIMARY)),
-                    )
-                    .on_disabled_hover_text("Enter a layer name");
+                let ok =
+                    crate::primary_button_enabled(ui, "OK", ok_enabled, "Enter a layer name");
                 state.ok_rect = Some(ok.rect);
                 if ok.clicked() {
                     commit = true;

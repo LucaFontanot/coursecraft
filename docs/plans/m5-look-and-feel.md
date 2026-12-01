@@ -20,8 +20,9 @@ Both themes meet WCAG AA for text roles on their surfaces; this is unit-tested. 
 | `panel` | `#252528` | `#F6F6F7` | toolbar, navigator, inspector, timeline, status bar |
 | `raised` | `#2F2F33` | `#FFFFFF` | popovers, menus, dialogs, cards |
 | `input` | `#1E1E21` | `#FFFFFF` | text fields, drag values, combo buttons |
-| `hover` | `#323236` | `#E9E9EC` | hover fill on panel |
-| `pressed` | `#3A3A3F` | `#DEDEE2` | pressed or neutral-selected fill |
+| `hover` | `#3D3D43` | `#DCDCE3` | hover fill on panel (at least 1.2:1 against it) |
+| `hover_raised` | `#45454D` | `#DCDCE3` | hover fill on raised surfaces: popups, menus, dialogs |
+| `pressed` | `#4A4A52` | `#CACAD4` | pressed or neutral-selected fill (at least 1.15:1 against `hover`) |
 | `border` | `#36363A` | `#E1E1E4` | hairlines and separators (1 px) |
 | `border_strong` | `#48484E` | `#C9C9CE` | input outlines and focused-panel edges |
 | `text` | `#F2F2F5` | `#1D1D1F` | primary text |
@@ -29,8 +30,8 @@ Both themes meet WCAG AA for text roles on their surfaces; this is unit-tested. 
 | `text_tertiary` | `#8E8E96` | `#6E6E75` | placeholders, hints, timecodes |
 | `text_disabled` | `#55555B` | `#B4B4BA` | disabled |
 | `accent` | `#0B7F72` | `#0B7F72` | primary buttons, selection handles, active tab, File tab and File page column (white text on it ≥ 4.5:1). Teal from the app icon (`#12A594`), darkened for contrast; was blue `#0A6CFF` / `#0066E0` until 2026-11-23 |
-| `accent_hover` | `#0E8C7E` | `#0E8C7E` | |
-| `accent_pressed` | `#096A5F` | `#08695F` | |
+| `accent_hover` | `#086A5F` | `#086A5F` | darker than `accent`; white text 6.5:1 |
+| `accent_pressed` | `#06554C` | `#06554C` | darker again; white text 8.7:1 |
 | `accent_text` | `#3CCFBC` | `#08695F` | accent used as text or icons on panel |
 | `accent_subtle` | `#163C38` | `#D4F0EC` | selected row or thumbnail fill, text selection |
 | `success` | `#30D158` | `#1F9D44` | |
@@ -87,7 +88,7 @@ A single outline icon family drawn at 16 px (toolbar 18 px), 1.5 px stroke, `tex
   - the footer has an "Add slide" button.
 - **Canvas** (`canvas` ground): the slide is centred with its shadow and outline. The layers strip is a row of segmented pills above the slide. A zoom control at the bottom right offers Fit, 50%, 100% and 200%.
 - **Inspector** (right, 300 px, resizable 260–400): a segmented control at the top (Format, Animate, Slide, Course). It replaces the stacked collapsing headers. Sections use `caption` headers, and rows are a label on the left with the control on the right.
-- **Bottom panel** (timeline, triggers, variables, question): a segmented tab bar; rows alternate a subtle zebra; timeline bars use 4 px radius in `accent` (selected) or `pressed` (others); a time ruler in `text_tertiary`.
+- **Bottom panel** (timeline, triggers, variables, question): a segmented tab bar; rows alternate a subtle zebra; timeline bars use 4 px radius in `accent` (selected) or `hover` (others); a time ruler in `text_tertiary`.
 - **Status bar** (26 px): the course title on the left; the validation chip shows a green dot for 0 errors, amber for warnings, red for errors, and opens the list; undo state and the automation chip are on the right.
 - **Dialogs:** `raised`, 12 px radius, dialog shadow, a 20 pt heading, primary action at the bottom right in `accent`, Cancel as a quiet button.
 

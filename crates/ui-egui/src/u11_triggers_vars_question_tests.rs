@@ -627,6 +627,7 @@ fn t8_5_drag_drop_combos_fit_long_names_and_twelve_item_popup() {
         hotspot_image: None,
         regions: vec![],
         markers: 1,
+        require_all_regions: true,
         drag_items: vec![coursecraft_course::DragItem {
             item: "dd_0".to_owned(),
             target: "dd_1".to_owned(),

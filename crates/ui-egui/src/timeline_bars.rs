@@ -161,7 +161,18 @@ pub(crate) fn press_anim_handle(
     let Some(animation) = animation else {
         return false;
     };
-    ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+    // Handles are drawn only on a selected (or dragged) bar; an unselected bar shows
+    // no resize cursor over a handle it does not draw.
+    let handles_drawn = editor.selection.contains(oid)
+        || editor
+            .ui
+            .timeline
+            .anim_drag
+            .as_ref()
+            .is_some_and(|d| d.object_id == oid);
+    if handles_drawn {
+        ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+    }
     if primary_pressed {
         let end = timing.end_ms.unwrap_or(duration_ms);
         editor.ui.timeline.anim_drag = Some(AnimDurationDrag {
@@ -488,7 +499,14 @@ pub(crate) fn horizontal_scrollbar(editor: &mut Editor, ui: &Ui, rect: Rect) {
     };
     painter.rect_filled(thumb, CornerRadius::same(3), thumb_color);
     if max_scroll > 0.0 {
-        response.on_hover_cursor(CursorIcon::Default);
+        // Closed hand while the thumb is dragged, open hand over the thumb.
+        if editor.ui.timeline.hscroll_drag.is_some() {
+            ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
+        } else if response.hovered()
+            && pointer.is_some_and(|pos| thumb.expand2(vec2(0.0, 4.0)).contains(pos))
+        {
+            ui.ctx().set_cursor_icon(CursorIcon::Grab);
+        }
     }
 }
 

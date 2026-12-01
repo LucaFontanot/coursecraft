@@ -430,3 +430,41 @@ fn table_design_styles_bands_shades_and_layout_distributes() {
     assert!(rows[0].cells[0].fill.is_none(), "only the selected cell");
     assert!(columns.windows(2).all(|w| (w[0] - w[1]).abs() < 0.001));
 }
+
+#[test]
+fn contextual_caption_colours_reach_aa_contrast_in_both_themes() {
+    use coursecraft_render::{Palette, ThemeMode, contrast_ratio};
+    let contexts = [
+        Context::Drawing,
+        Context::Button,
+        Context::Picture,
+        Context::Video,
+        Context::Audio,
+        Context::Table,
+        Context::Icon,
+        Context::Question,
+    ];
+    for mode in [ThemeMode::Dark, ThemeMode::Light] {
+        let panel = Palette::for_mode(mode).panel;
+        for context in contexts {
+            let color = super::contextual::caption_color(context, mode);
+            let on_panel = contrast_ratio(color, panel);
+            assert!(
+                on_panel >= 4.5,
+                "{context:?} caption in {mode:?}: {on_panel:.2}:1 on the panel"
+            );
+            // The caption sits on a block tinted with 16% of its own colour.
+            let tint = |c: u8, bg: u8| (f32::from(c) * 0.16 + f32::from(bg) * 0.84).round() as u8;
+            let block = egui::Color32::from_rgb(
+                tint(color.r(), panel.r()),
+                tint(color.g(), panel.g()),
+                tint(color.b(), panel.b()),
+            );
+            let on_block = contrast_ratio(color, block);
+            assert!(
+                on_block >= 4.5,
+                "{context:?} caption in {mode:?}: {on_block:.2}:1 on its tinted block"
+            );
+        }
+    }
+}

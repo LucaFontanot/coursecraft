@@ -823,20 +823,27 @@ fn show_state_card(
     card_resp.widget_info(|| {
         egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{display_name} state"))
     });
+    let card_hot = card_resp.hovered();
 
-    let fill = if is_active { p.hover } else { p.raised };
+    let fill = if is_active {
+        p.hover
+    } else if card_hot {
+        p.hover_raised
+    } else {
+        p.raised
+    };
     let stroke = if is_active {
         Stroke::new(2.0, p.accent)
+    } else if card_hot {
+        Stroke::new(1.0, p.border_strong)
     } else {
         Stroke::new(1.0, p.border)
     };
-    ui.painter().rect(
-        card_rect,
-        CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
-        fill,
-        stroke,
-        StrokeKind::Inside,
-    );
+    let card_radius = CornerRadius::same(coursecraft_render::RADIUS_MD as u8);
+    ui.painter()
+        .rect(card_rect, card_radius, fill, stroke, StrokeKind::Inside);
+    crate::widgets::paint_focus_ring(ui, card_rect, card_radius, &card_resp);
+    let card_resp = crate::widgets::with_pointer(card_resp, true);
 
     let thumb_rect = Rect::from_min_size(
         pos2(card_rect.min.x + 10.0, card_rect.min.y + 8.0),
@@ -923,6 +930,7 @@ fn show_state_card(
                         .sense(Sense::click()),
                 )
                 .on_hover_text(display_name);
+            let label_resp = crate::widgets::with_pointer(label_resp, true);
             if is_custom && label_resp.double_clicked() {
                 start_inline_rename(editor, state_name);
                 label_clicked = true;
@@ -1424,10 +1432,23 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                                     vec2(CARD_WIDTH, CARD_HEIGHT),
                                     Sense::click(),
                                 );
+                                let add_radius =
+                                    CornerRadius::same(coursecraft_render::RADIUS_MD as u8);
+                                let add_hot = add_resp.hovered();
+                                if add_hot {
+                                    ui.painter().rect_filled(
+                                        add_rect,
+                                        add_radius,
+                                        crate::widgets::hover_fill(ui, &p),
+                                    );
+                                }
                                 ui.painter().rect_stroke(
                                     add_rect,
-                                    CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
-                                    Stroke::new(1.0, p.border),
+                                    add_radius,
+                                    Stroke::new(
+                                        1.0,
+                                        if add_hot { p.border_strong } else { p.border },
+                                    ),
                                     StrokeKind::Inside,
                                 );
                                 ui.painter().text(
@@ -1435,8 +1456,12 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                                     Align2::CENTER_CENTER,
                                     "+ Add state",
                                     FontId::proportional(coursecraft_render::SIZE_BODY),
-                                    p.text_secondary,
+                                    if add_hot { p.text } else { p.text_secondary },
                                 );
+                                crate::widgets::paint_focus_ring(
+                                    ui, add_rect, add_radius, &add_resp,
+                                );
+                                let add_resp = crate::widgets::with_pointer(add_resp, true);
                                 if add_resp.clicked() {
                                     editor.ui.states.show_new_state_input = true;
                                 }

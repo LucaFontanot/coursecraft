@@ -519,8 +519,21 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
         } else {
             p.input
         };
-        ui.painter()
-            .rect_filled(rect, egui::CornerRadius::same(12), bg);
+        // A 1px border marks the pill as a control at rest; it strengthens under the pointer.
+        let pill_border = if resp.hovered() {
+            p.border_strong
+        } else {
+            p.border
+        };
+        ui.painter().rect(
+            rect,
+            egui::CornerRadius::same(12),
+            bg,
+            egui::Stroke::new(1.0, pill_border),
+            egui::StrokeKind::Inside,
+        );
+        crate::widgets::paint_focus_ring(ui, rect, 12, &resp);
+        let resp = crate::widgets::with_pointer(resp, true);
         let dot_center = egui::pos2(rect.min.x + 8.0 + 3.0, rect.center().y);
         ui.painter().circle_filled(dot_center, 3.0, dot_color);
         let text_pos = egui::pos2(
@@ -536,30 +549,84 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
             editor.ui.show_validation_window = !editor.ui.show_validation_window;
         }
 
-        // Last error (shown in red for ~5 seconds)
-        if let Some((ref err_msg, err_time)) = editor.ui.last_error
-            && editor.ui.current_time - err_time <= 5.0
+        // Toasts: the last error (red) and a neutral status message, each for
+        // TOAST_SECONDS. Long text is cut with an ellipsis so the size pill
+        // keeps its place; the full text is in the hover tooltip.
+        const TOAST_SECONDS: f64 = 5.0;
+        let now = editor.ui.current_time;
+        let error_left = editor
+            .ui
+            .last_error
+            .as_ref()
+            .map(|(_, at)| TOAST_SECONDS - (now - at))
+            .filter(|left| *left >= 0.0);
+        let status_left = editor
+            .ui
+            .status_message
+            .as_ref()
+            .map(|(_, at)| TOAST_SECONDS - (now - at))
+            .filter(|left| *left >= 0.0);
+        let toasts = usize::from(error_left.is_some()) + usize::from(status_left.is_some());
+        let toast_max_w = if toasts == 0 {
+            0.0
+        } else {
+            ((ui.available_width() - 240.0) / toasts as f32).clamp(80.0, 360.0)
+        };
+        if error_left.is_some()
+            && let Some((ref err_msg, _)) = editor.ui.last_error
         {
             ui.separator();
-            if ui
-                .button(coursecraft_render::small(err_msg).color(p.danger))
-                .on_hover_text("Click to view error history")
-                .clicked()
-            {
+            let clicked = ui
+                .scope(|ui| {
+                    ui.set_max_width(toast_max_w);
+                    ui.add(
+                        egui::Button::new(coursecraft_render::small(err_msg).color(p.danger))
+                            .truncate(),
+                    )
+                    .on_hover_ui(|ui| {
+                        ui.label(err_msg);
+                        ui.label(
+                            coursecraft_render::small(tl!("Click to view error history"))
+                                .color(p.text_secondary),
+                        );
+                    })
+                    .clicked()
+                })
+                .inner;
+            if clicked {
                 editor.ui.show_error_history_window = !editor.ui.show_error_history_window;
             }
         }
         // Neutral status message (paste results, skipped triggers)
-        if let Some((ref message, shown_at)) = editor.ui.status_message
-            && editor.ui.current_time - shown_at <= 5.0
+        if status_left.is_some()
+            && let Some((ref message, _)) = editor.ui.status_message
         {
             ui.separator();
-            ui.label(coursecraft_render::small(message).color(p.text_secondary));
+            ui.scope(|ui| {
+                ui.set_max_width(toast_max_w);
+                ui.add(
+                    egui::Label::new(coursecraft_render::small(message).color(p.text_secondary))
+                        .truncate(),
+                )
+                .on_hover_text(message);
+            });
+        }
+        // Wake up when the next toast expires, so it does not stay on screen
+        // until the pointer moves.
+        if let Some(left) = [error_left, status_left]
+            .into_iter()
+            .flatten()
+            .reduce(f64::min)
+        {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_secs_f64(
+                    left.clamp(0.0, TOAST_SECONDS) + 0.05,
+                ));
         }
         if let Some(painter) = editor.ui.format_painter.as_ref() {
             ui.separator();
             let hint = tl!(painter_hint(painter.kind, painter.sticky));
-            ui.label(coursecraft_render::small(hint).color(p.accent));
+            ui.label(coursecraft_render::small(hint).color(p.accent_text));
         }
         // MP4 export progress or the finished report
         crate::export_dialog::show_export_status(editor, ui);
@@ -591,8 +658,20 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
                 } else {
                     p.input
                 };
-                ui.painter()
-                    .rect_filled(rect, egui::CornerRadius::same(12), bg);
+                let pill_border = if resp.hovered() {
+                    p.border_strong
+                } else {
+                    p.border
+                };
+                ui.painter().rect(
+                    rect,
+                    egui::CornerRadius::same(12),
+                    bg,
+                    egui::Stroke::new(1.0, pill_border),
+                    egui::StrokeKind::Inside,
+                );
+                crate::widgets::paint_focus_ring(ui, rect, 12, &resp);
+                let resp = crate::widgets::with_pointer(resp, true);
                 let text_pos = egui::pos2(
                     rect.min.x + 10.0,
                     rect.center().y - size_galley.size().y / 2.0,

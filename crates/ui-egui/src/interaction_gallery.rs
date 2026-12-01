@@ -321,7 +321,7 @@ pub fn show_interaction_gallery(
                 egui::WidgetInfo::labeled(egui::Role::Button, true, card.name.to_owned())
             });
             let bg = if response.hovered() {
-                p.hover
+                p.hover_raised
             } else {
                 p.raised
             };
@@ -352,6 +352,8 @@ pub fn show_interaction_gallery(
                 p.text_secondary,
             );
             rects.push((card.id, rect));
+            crate::widgets::paint_focus_ring(ui, rect, CornerRadius::same(8), &response);
+            let response = crate::widgets::with_pointer(response, true);
             if response.clicked() {
                 on_pick(card.id);
             }

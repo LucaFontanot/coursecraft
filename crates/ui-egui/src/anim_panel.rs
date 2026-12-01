@@ -146,9 +146,18 @@ fn effect_picker(
     ui.painter().rect_stroke(
         rect,
         radius,
-        Stroke::new(1.0, p.border),
+        Stroke::new(
+            1.0,
+            if resp.hovered() {
+                p.border_strong
+            } else {
+                p.border
+            },
+        ),
         egui::StrokeKind::Inside,
     );
+    crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
+    let resp = crate::widgets::with_pointer(resp, true);
     let art = Rect::from_min_size(rect.min + vec2(6.0, 4.5), vec2(36.0, 27.0));
     if effect == "none" {
         ui.painter().text(
@@ -327,7 +336,12 @@ pub(crate) fn option_rows(ui: &mut Ui, exit: bool, fx: &mut AnimEffect) -> bool 
                     });
                     let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
                     if on {
-                        ui.painter().rect_filled(rect, radius, p.accent_subtle);
+                        let fill = if resp.hovered() {
+                            crate::widgets::selected_hover_fill(&p)
+                        } else {
+                            p.accent_subtle
+                        };
+                        ui.painter().rect_filled(rect, radius, fill);
                         ui.painter().rect_stroke(
                             rect,
                             radius,
@@ -335,10 +349,13 @@ pub(crate) fn option_rows(ui: &mut Ui, exit: bool, fx: &mut AnimEffect) -> bool 
                             egui::StrokeKind::Inside,
                         );
                     } else if resp.hovered() {
-                        ui.painter().rect_filled(rect, radius, p.hover);
+                        ui.painter()
+                            .rect_filled(rect, radius, crate::widgets::hover_fill(ui, &p));
                     }
                     let ink = if on { p.accent_text } else { p.text };
                     paint_glyph(ui.painter(), rect.center(), 14.0, ink, v.glyph(exit));
+                    crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
+                    let resp = crate::widgets::with_pointer(resp, !on);
                     if resp.on_hover_text(&name).clicked() && !on {
                         pick = Some(v);
                     }
@@ -406,6 +423,16 @@ fn easing_row(ui: &mut Ui, easing: &mut Easing) -> bool {
         let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
         ui.painter()
             .rect_filled(rect, radius, if resp.hovered() { p.hover } else { p.input });
+        if resp.hovered() {
+            ui.painter().rect_stroke(
+                rect,
+                radius,
+                Stroke::new(1.0, p.border_strong),
+                egui::StrokeKind::Inside,
+            );
+        }
+        crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
+        let resp = crate::widgets::with_pointer(resp, true);
         let curve = Rect::from_min_size(rect.min + vec2(6.0, 5.0), vec2(22.0, 14.0));
         paint_curve(ui.painter(), curve, *easing, p.accent);
         ui.painter().text(
@@ -421,10 +448,18 @@ fn easing_row(ui: &mut Ui, easing: &mut Easing) -> bool {
                 let (r, item) = ui.allocate_exact_size(vec2(170.0, 24.0), Sense::click());
                 let on = value == *easing;
                 if on {
-                    ui.painter().rect_filled(r, radius, p.accent_subtle);
+                    let fill = if item.hovered() {
+                        crate::widgets::selected_hover_fill(&p)
+                    } else {
+                        p.accent_subtle
+                    };
+                    ui.painter().rect_filled(r, radius, fill);
                 } else if item.hovered() {
-                    ui.painter().rect_filled(r, radius, p.hover);
+                    ui.painter()
+                        .rect_filled(r, radius, crate::widgets::hover_fill(ui, &p));
                 }
+                crate::widgets::paint_focus_ring(ui, r, radius, &item);
+                let item = crate::widgets::with_pointer(item, true);
                 let curve = Rect::from_min_size(r.min + vec2(6.0, 5.0), vec2(22.0, 14.0));
                 paint_curve(ui.painter(), curve, value, p.accent);
                 ui.painter().text(

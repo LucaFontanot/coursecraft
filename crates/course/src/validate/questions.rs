@@ -73,6 +73,13 @@ fn check_hotspot(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
     if !(1..=10).contains(&q.markers) {
         cx.err(format!("markers must be 1 to 10, found {}", q.markers));
     }
+    let correct_regions = q.regions.iter().filter(|r| r.correct).count();
+    if q.require_all_regions && (q.markers as usize) < correct_regions {
+        cx.warn(format!(
+            "markers is {} but the learner must find all {correct_regions} correct regions, so the question can never be answered correctly",
+            q.markers
+        ));
+    }
 }
 
 fn check_drag_drop(cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {

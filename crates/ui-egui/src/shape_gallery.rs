@@ -125,12 +125,19 @@ fn show_shape_gallery_inner(
                                 ui.painter().rect_filled(
                                     rect,
                                     CornerRadius::same(RADIUS_SM as u8),
-                                    p.hover,
+                                    crate::widgets::hover_fill(ui, &p),
                                 );
                             }
                             paint_draw_tool(ui.painter(), rect.shrink(5.0), tool, p.text_secondary);
                             output.draw_icons.push((tool, rect));
-                            let response = response.on_hover_text(tool.label());
+                            crate::widgets::paint_focus_ring(
+                                ui,
+                                rect,
+                                CornerRadius::same(RADIUS_SM as u8),
+                                &response,
+                            );
+                            let response = crate::widgets::with_pointer(response, true)
+                                .on_hover_text(tool.label());
                             if response.clicked() {
                                 on_pick(GalleryPick::Draw(tool));
                                 if close_on_pick {
@@ -179,13 +186,17 @@ fn show_shape_gallery_inner(
                             ui.painter().rect_filled(
                                 rect,
                                 CornerRadius::same(RADIUS_SM as u8),
-                                p.accent_subtle,
+                                if response.hovered() {
+                                    crate::widgets::selected_hover_fill(&p)
+                                } else {
+                                    p.accent_subtle
+                                },
                             );
                         } else if response.hovered() {
                             ui.painter().rect_filled(
                                 rect,
                                 CornerRadius::same(RADIUS_SM as u8),
-                                p.hover,
+                                crate::widgets::hover_fill(ui, &p),
                             );
                         }
                         let color = if is_selected {
@@ -195,7 +206,14 @@ fn show_shape_gallery_inner(
                         };
                         paint_shape(ui.painter(), rect.shrink(5.0), info.kind, &[], color);
                         output.icons.push((info.kind, rect));
-                        let response = response.on_hover_text(info.label);
+                        crate::widgets::paint_focus_ring(
+                            ui,
+                            rect,
+                            CornerRadius::same(RADIUS_SM as u8),
+                            &response,
+                        );
+                        let response =
+                            crate::widgets::with_pointer(response, true).on_hover_text(info.label);
                         if response.clicked() {
                             on_pick(GalleryPick::Shape(info.kind));
                             if close_on_pick {
@@ -311,6 +329,7 @@ pub fn shape_picker_button(ui: &mut Ui, kind: ShapeKind, width: f32) -> Response
         Stroke::new(1.0, p.border_strong),
         StrokeKind::Inside,
     );
+    crate::widgets::paint_focus_ring(ui, rect, CornerRadius::same(RADIUS_SM as u8), &response);
     let icon_rect = Rect::from_center_size(
         egui::pos2(rect.left() + 14.0, rect.center().y),
         vec2(16.0, 16.0),
@@ -326,7 +345,7 @@ pub fn shape_picker_button(ui: &mut Ui, kind: ShapeKind, width: f32) -> Response
         galley,
         p.text,
     );
-    response.on_hover_text("Choose a shape")
+    crate::widgets::with_pointer(response, true).on_hover_text("Choose a shape")
 }
 
 /// The Insert menu's floating shape gallery. Search needs a real text field,

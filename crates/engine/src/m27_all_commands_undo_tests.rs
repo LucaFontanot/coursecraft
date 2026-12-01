@@ -158,6 +158,7 @@ fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
         hotspot_image: None,
         regions: Vec::new(),
         markers: 1,
+        require_all_regions: true,
         drag_items: Vec::new(),
         drop_targets: Vec::new(),
         snap_to_center: true,
