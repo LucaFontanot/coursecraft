@@ -814,6 +814,13 @@ pub fn start_content(
 
             let (row_rect, resp) =
                 ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
+            resp.widget_info(|| {
+                egui::WidgetInfo::labeled(
+                    egui::Role::Button,
+                    true,
+                    craft_i18n::fmt(crate::tl!("Open recent course {name}"), &[("name", name)]),
+                )
+            });
             if ui.is_rect_visible(row_rect) {
                 if resp.hovered() {
                     ui.painter().rect_filled(

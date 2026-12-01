@@ -1433,3 +1433,106 @@ fn tr_18_tracking_surfaces_zero_must_violations() {
             .join("\n")
     );
 }
+
+#[test]
+fn m67_s9_dialog_and_picker_custom_controls_expose_accessible_names() {
+    use egui::accesskit::Role;
+
+    // 1. Icon picker tiles: >= 24x24, Role::Button, accessible name >= 3 chars.
+    {
+        let mut h = TestHarness::new_with_size(showcase(), (1280.0, 800.0));
+        h.editor.ui.insert_text.icon.open = true;
+        h.idle_frame();
+        h.idle_frame();
+        let tile_nodes: Vec<_> = h
+            .last_widgets
+            .iter()
+            .filter(|n| {
+                n.role == Role::Button
+                    && (n.bounds.width() - 40.0).abs() < 1.0
+                    && (n.bounds.height() - 40.0).abs() < 1.0
+            })
+            .collect();
+        assert!(
+            !tile_nodes.is_empty(),
+            "expected icon picker tiles in AccessKit tree"
+        );
+        for node in &tile_nodes {
+            let label = node.label.as_deref().unwrap_or("");
+            assert!(
+                label.chars().count() >= 3,
+                "icon tile accessible name must be >= 3 chars, got {label:?}"
+            );
+            assert!(
+                node.bounds.width() >= 24.0 && node.bounds.height() >= 24.0,
+                "icon tile bounds must be >= 24x24, got {:?}",
+                node.bounds
+            );
+        }
+    }
+
+    // 2. Course settings layout cards: Role::RadioButton, accessible name >= 3 chars, >= 24x24.
+    {
+        let mut h = TestHarness::new_with_size(showcase(), (1280.0, 800.0));
+        h.editor.ui.show_course_settings_window = true;
+        h.editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Layout;
+        h.idle_frame();
+        h.idle_frame();
+        let layout_radios: Vec<_> = h
+            .last_widgets
+            .iter()
+            .filter(|n| {
+                n.role == Role::RadioButton
+                    && matches!(n.label.as_deref(), Some("Classic" | "Fixed side menu"))
+            })
+            .collect();
+        assert_eq!(
+            layout_radios.len(),
+            2,
+            "expected Classic and Fixed side menu RadioButton nodes, got: {layout_radios:?}"
+        );
+        for node in &layout_radios {
+            let label = node.label.as_deref().unwrap_or("");
+            assert!(
+                label.chars().count() >= 3,
+                "layout card name must be >= 3 chars, got {label:?}"
+            );
+            assert!(
+                node.bounds.width() >= 24.0 && node.bounds.height() >= 24.0,
+                "layout card bounds must be >= 24x24, got {:?}",
+                node.bounds
+            );
+        }
+    }
+
+    // 3. Focus order rows: Role::Button, accessible name >= 3 chars, >= 24x24.
+    {
+        let mut h = TestHarness::new_with_size(showcase(), (1280.0, 800.0));
+        h.editor.open_focus_order();
+        h.idle_frame();
+        h.idle_frame();
+        let focus_rows: Vec<_> = h
+            .last_widgets
+            .iter()
+            .filter(|n| {
+                n.role == Role::Button && n.label.as_deref().is_some_and(|l| l.starts_with("1.  "))
+            })
+            .collect();
+        assert!(
+            !focus_rows.is_empty(),
+            "expected at least one focus order row in AccessKit tree"
+        );
+        for node in &focus_rows {
+            let label = node.label.as_deref().unwrap_or("");
+            assert!(
+                label.chars().count() >= 3,
+                "focus order row name must be >= 3 chars, got {label:?}"
+            );
+            assert!(
+                node.bounds.width() >= 24.0 && node.bounds.height() >= 24.0,
+                "focus order row bounds must be >= 24x24, got {:?}",
+                node.bounds
+            );
+        }
+    }
+}

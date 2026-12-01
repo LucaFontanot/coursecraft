@@ -1341,7 +1341,8 @@ fn d12_8_all_13_audit_checks_triggered_and_cleared() {
             serde_json::json!({
                 "slide": "s1",
                 "object": "vid1",
-                "kind": { "type": "video", "src": "v.mp4", "autoplay": false, "captions": "v.vtt" }
+                "kind": { "type": "video", "src": "v.mp4", "autoplay": false, "captions": "v.vtt" },
+                "description": "Video overview"
             }),
         )
         .expect("fix vid1");

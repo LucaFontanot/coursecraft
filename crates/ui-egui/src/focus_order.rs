@@ -343,7 +343,7 @@ fn draw_rows(ui: &mut egui::Ui, state: &mut FocusOrderState, slide: &Slide) {
         let response = ui.add(
             egui::Button::selectable(state.selected == Some(index), text)
                 .sense(egui::Sense::click_and_drag())
-                .min_size(egui::vec2(ui.available_width(), 0.0)),
+                .min_size(egui::vec2(ui.available_width(), 24.0)),
         );
         rects.push((index, response.rect));
         // Rows reorder by dragging: open hand over a row, closed hand while moving.

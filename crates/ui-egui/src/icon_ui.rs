@@ -250,8 +250,25 @@ pub fn show_icon_window(editor: &mut crate::Editor, ctx: &egui::Context) {
                             paint_preview(ui, rect.shrink(8.0), glyph, color);
                         }
                         crate::widgets::paint_focus_ring(ui, rect, 4, &response);
-                        let response = crate::widgets::with_pointer(response, true)
-                            .on_hover_text(icon.label());
+                        let icon_label = icon.label();
+                        let label = if icon_label.chars().count() < 3 {
+                            craft_i18n::fmt(
+                                crate::tl!("Icon {name}"),
+                                &[("name", icon_label.as_str())],
+                            )
+                        } else {
+                            icon_label.clone()
+                        };
+                        response.widget_info(|| {
+                            egui::WidgetInfo::selected(
+                                egui::Role::Button,
+                                true,
+                                is_selected,
+                                label.clone(),
+                            )
+                        });
+                        let response =
+                            crate::widgets::with_pointer(response, true).on_hover_text(icon_label);
                         if response.clicked() {
                             state.selected = Some(icon.name);
                         }

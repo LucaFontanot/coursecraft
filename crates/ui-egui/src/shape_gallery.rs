@@ -318,7 +318,15 @@ fn paint_draw_tool(painter: &egui::Painter, rect: Rect, tool: DrawTool, color: e
 /// A compact button showing the current shape's icon and label.
 pub fn shape_picker_button(ui: &mut Ui, kind: ShapeKind, width: f32) -> Response {
     let width = width.max(32.0);
-    let (rect, response) = ui.allocate_exact_size(vec2(width, CONTROL_COMPACT), Sense::click());
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(width, CONTROL_COMPACT.max(24.0)), Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::ComboBox,
+            true,
+            craft_i18n::fmt(crate::tl!("Shape {name}"), &[("name", shape_label(kind))]),
+        )
+    });
     let p = palette(ui.ctx());
     let fill = if response.hovered() { p.hover } else { p.input };
     ui.painter()

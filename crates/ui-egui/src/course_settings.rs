@@ -269,7 +269,7 @@ fn layout_picker(ui: &mut egui::Ui, current: PlayerLayout) -> Option<PlayerLayou
             let width = column.available_width();
             let card = column.vertical(|ui| {
                 let size = egui::vec2(width, LAYOUT_PREVIEW.y * width / LAYOUT_PREVIEW.x);
-                let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+                let (rect, response) = ui.allocate_exact_size(size, egui::Sense::hover());
                 paint_layout_preview(ui, rect, layout, selected, response.hovered());
                 ui.add_space(coursecraft_render::SPACE_SM);
                 // Plain labels, so a press on the text reaches the card.
@@ -287,13 +287,20 @@ fn layout_picker(ui: &mut egui::Ui, current: PlayerLayout) -> Option<PlayerLayou
                     )
                     .selectable(false),
                 );
-                response
             });
             let whole = card
                 .response
                 .interact(egui::Sense::click())
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
-            if (card.inner.clicked() || whole.clicked()) && !selected {
+            whole.widget_info(|| {
+                egui::WidgetInfo::selected(
+                    egui::Role::RadioButton,
+                    true,
+                    selected,
+                    crate::tl!(layout_title(layout)),
+                )
+            });
+            if whole.clicked() && !selected {
                 chosen = Some(layout);
             }
         }

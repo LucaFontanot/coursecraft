@@ -638,6 +638,13 @@ fn paint_thumbnail(
     kind: MediaKindFilter,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            true,
+            craft_i18n::fmt(crate::tl!("Select media {name}"), &[("name", src)]),
+        )
+    });
     let p = palette(ui.ctx());
     ui.painter()
         .rect_filled(rect, egui::CornerRadius::same(RADIUS_SM as u8), p.hover);

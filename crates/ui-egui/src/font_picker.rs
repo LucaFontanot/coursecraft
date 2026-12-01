@@ -115,7 +115,15 @@ pub fn remember_recent_font(recent_fonts: &mut Vec<String>, family: &str) {
 
 fn combo_button(ui: &mut Ui, shown_font: &str, selected_font: FontId) -> Response {
     let width = ui.available_width().max(48.0);
-    let (rect, response) = ui.allocate_exact_size(vec2(width, CONTROL_COMPACT), Sense::click());
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(width, CONTROL_COMPACT.max(24.0)), Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::ComboBox,
+            true,
+            craft_i18n::fmt(crate::tl!("Font {name}"), &[("name", shown_font)]),
+        )
+    });
     let p = palette(ui.ctx());
     let fill = if response.hovered() { p.hover } else { p.input };
     ui.painter()
@@ -665,6 +673,17 @@ fn font_list_body(
                     let shown_name = label.as_ref().unwrap_or(name);
                     let (rect, mut resp) =
                         ui.allocate_exact_size(vec2(row_w, row_height), Sense::click());
+                    resp.widget_info(|| {
+                        egui::WidgetInfo::selected(
+                            egui::Role::Button,
+                            true,
+                            *is_current,
+                            craft_i18n::fmt(
+                                crate::tl!("Font {name}"),
+                                &[("name", shown_name.as_str())],
+                            ),
+                        )
+                    });
                     let is_highlighted = state.highlighted == Some(idx);
                     // The current font is an accent tint with a left accent bar; the keyboard
                     // highlight and the pointer use the neutral hover tone, so both can show.

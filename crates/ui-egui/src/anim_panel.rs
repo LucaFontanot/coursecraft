@@ -447,6 +447,9 @@ fn easing_row(ui: &mut Ui, easing: &mut Easing) -> bool {
                 let name = value.label();
                 let (r, item) = ui.allocate_exact_size(vec2(170.0, 24.0), Sense::click());
                 let on = value == *easing;
+                item.widget_info(|| {
+                    egui::WidgetInfo::selected(egui::Role::Button, true, on, crate::tl!(name))
+                });
                 if on {
                     let fill = if item.hovered() {
                         crate::widgets::selected_hover_fill(&p)
