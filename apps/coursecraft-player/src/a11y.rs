@@ -460,11 +460,18 @@ impl AccessLayer {
                 return;
             };
             if role == AccessRole::Radio {
-                if let Some(target) = target
+                let checked = element
+                    .dyn_ref::<HtmlInputElement>()
+                    .is_none_or(|input| input.checked());
+                if checked
+                    && let Some(target) = target
                     && let Ok(mut queue) = events.try_borrow_mut()
                 {
-                    queue.push(ExternalFocus::Activated(target));
-                    ctx.request_repaint();
+                    let event = ExternalFocus::Activated(target);
+                    if !queue.contains(&event) {
+                        queue.push(event);
+                        ctx.request_repaint();
+                    }
                 }
                 return;
             }
@@ -768,9 +775,6 @@ impl AccessLayer {
             }
             AccessRole::Radio | AccessRole::Checkbox => {
                 let _ = element.set_attribute("aria-label", &node.label);
-                if let Some(input) = element.dyn_ref::<HtmlInputElement>() {
-                    input.set_checked(node.checked.unwrap_or(false));
-                }
                 if node.role == AccessRole::Radio {
                     match &node.radio_group {
                         Some(name) => {
@@ -780,6 +784,9 @@ impl AccessLayer {
                             let _ = element.remove_attribute("name");
                         }
                     }
+                }
+                if let Some(input) = element.dyn_ref::<HtmlInputElement>() {
+                    input.set_checked(node.checked.unwrap_or(false));
                 }
             }
             AccessRole::TextBox => {
@@ -837,55 +844,7 @@ impl AccessLayer {
             | AccessRole::Group
             | AccessRole::ChoiceRadioGroup => {}
         }
-        match dom_element_id(&node.key) {
-            Some(id) => {
-                let _ = element.set_attribute("id", &id);
-            }
-            None => {
-                let _ = element.remove_attribute("id");
-            }
-        }
-        match &node.labelled_by {
-            Some(id) => {
-                let _ = element.set_attribute("aria-labelledby", id);
-            }
-            None => {
-                let _ = element.remove_attribute("aria-labelledby");
-            }
-        }
-        // An input with no keyboard target is disabled, behind a modal layer or
-        // out of reach: draw it disabled instead of live and focusable.
-        if node.is_disabled_input() {
-            let _ = element.set_attribute("disabled", "");
-            let _ = element.set_attribute("aria-disabled", "true");
-            let _ = element.set_attribute("tabindex", "-1");
-        } else {
-            let _ = element.remove_attribute("disabled");
-            let _ = element.remove_attribute("aria-disabled");
-            if node.role == AccessRole::RadioGroup {
-                let _ = element.set_attribute("tabindex", "0");
-            } else if element.get_attribute("tabindex").as_deref() == Some("-1") {
-                let _ = element.remove_attribute("tabindex");
-            }
-        }
-        if let Some(pressed) = access_aria_pressed(node.role, node.pressed, node.checked) {
-            let _ = element.set_attribute("aria-pressed", if pressed { "true" } else { "false" });
-        } else {
-            let _ = element.remove_attribute("aria-pressed");
-        }
-        if let Some(expanded) = node.expanded {
-            let _ = element.set_attribute("aria-expanded", if expanded { "true" } else { "false" });
-        } else {
-            let _ = element.remove_attribute("aria-expanded");
-        }
-        match access_aria_description(node.role, node.value.as_deref(), node.hint.as_deref()) {
-            Some(description) => {
-                let _ = element.set_attribute("aria-description", &description);
-            }
-            None => {
-                let _ = element.remove_attribute("aria-description");
-            }
-        }
+        update_common_attributes(element, node);
     }
 
     fn update_select(&self, element: &Element, node: &AccessNode) {
@@ -983,6 +942,58 @@ impl AccessLayer {
             self.restore_focus = false;
         }
         self.last_focused = focused;
+    }
+}
+
+fn update_common_attributes(element: &Element, node: &AccessNode) {
+    match dom_element_id(&node.key) {
+        Some(id) => {
+            let _ = element.set_attribute("id", &id);
+        }
+        None => {
+            let _ = element.remove_attribute("id");
+        }
+    }
+    match &node.labelled_by {
+        Some(id) => {
+            let _ = element.set_attribute("aria-labelledby", id);
+        }
+        None => {
+            let _ = element.remove_attribute("aria-labelledby");
+        }
+    }
+    // An input with no keyboard target is disabled, behind a modal layer or
+    // out of reach: draw it disabled instead of live and focusable.
+    if node.is_disabled_input() {
+        let _ = element.set_attribute("disabled", "");
+        let _ = element.set_attribute("aria-disabled", "true");
+        let _ = element.set_attribute("tabindex", "-1");
+    } else {
+        let _ = element.remove_attribute("disabled");
+        let _ = element.remove_attribute("aria-disabled");
+        if node.role == AccessRole::RadioGroup {
+            let _ = element.set_attribute("tabindex", "0");
+        } else if element.get_attribute("tabindex").as_deref() == Some("-1") {
+            let _ = element.remove_attribute("tabindex");
+        }
+    }
+    if let Some(pressed) = access_aria_pressed(node.role, node.pressed, node.checked) {
+        let _ = element.set_attribute("aria-pressed", if pressed { "true" } else { "false" });
+    } else {
+        let _ = element.remove_attribute("aria-pressed");
+    }
+    if let Some(expanded) = node.expanded {
+        let _ = element.set_attribute("aria-expanded", if expanded { "true" } else { "false" });
+    } else {
+        let _ = element.remove_attribute("aria-expanded");
+    }
+    match access_aria_description(node.role, node.value.as_deref(), node.hint.as_deref()) {
+        Some(description) => {
+            let _ = element.set_attribute("aria-description", &description);
+        }
+        None => {
+            let _ = element.remove_attribute("aria-description");
+        }
     }
 }
 

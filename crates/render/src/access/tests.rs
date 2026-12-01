@@ -2454,11 +2454,21 @@ fn m67_s4_mc_tf_likert_choices_nest_in_radiogroup_with_shared_name() {
 
         let group_key = format!("choice-group:{slide_id}");
         let prompt_key = format!("prompt:{slide_id}");
+        let expected_prompt_id = format!("cc-prompt-{slide_id}");
         let group = find(&tree, |n| n.key == group_key).expect("choice group node");
         assert_eq!(group.role, AccessRole::ChoiceRadioGroup);
-        assert_eq!(group.labelled_by, dom_element_id(&prompt_key));
+        assert_eq!(
+            dom_element_id(&prompt_key).as_deref(),
+            Some(expected_prompt_id.as_str())
+        );
+        assert_eq!(
+            group.labelled_by.as_deref(),
+            Some(expected_prompt_id.as_str())
+        );
         assert!(!group.is_disabled_input());
         assert!(is_container_role(group.role));
+        assert!(!is_container_role(AccessRole::RadioGroup));
+        assert_eq!(dom_parent_key(&tree, group), None);
 
         let choices: Vec<_> = tree
             .nodes
@@ -2513,7 +2523,7 @@ fn m67_s4_mr_choices_nest_in_group_without_radio_name_and_standalone_checkbox_st
 
     let group = find(&tree, |n| n.key == "choice-group:mr1").expect("mr group");
     assert_eq!(group.role, AccessRole::Group);
-    assert_eq!(group.labelled_by, dom_element_id("prompt:mr1"));
+    assert_eq!(group.labelled_by.as_deref(), Some("cc-prompt-mr1"));
     assert!(!group.is_disabled_input());
     assert!(is_container_role(group.role));
 
@@ -2627,5 +2637,42 @@ fn m67_s4_dom_key_action_ignores_arrows_on_radio_so_slides_do_not_jump() {
             false
         ),
         DomKeyAction::Forward
+    );
+}
+
+#[test]
+fn m67_s4_dom_element_id_sanitizes_prompt_keys_and_locked_question_omits_empty_group() {
+    assert_eq!(
+        dom_element_id("prompt:slide 1/a:b").as_deref(),
+        Some("cc-prompt-slide-1-a-b")
+    );
+    assert_eq!(dom_element_id("heading:slide1"), None);
+    assert_eq!(dom_element_id("choice:slide1:a"), None);
+
+    let c = course(json!([{
+        "id": "q1",
+        "title": "Locked",
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick one",
+            "attempts": 1,
+            "choices": [
+                { "id": "a", "text": "Alpha", "correct": true },
+                { "id": "b", "text": "Beta", "correct": false }
+            ]
+        },
+        "triggers": [{
+            "action": { "action": "submit_question" },
+            "when": { "event": "submit" }
+        }]
+    }]));
+    let mut p = player(&c);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&Input::Submit);
+    assert!(p.question_locked());
+    let tree = tree_for(&p, false, false);
+    assert!(
+        find(&tree, |n| n.key == "choice-group:q1").is_none(),
+        "locked question with no choices must not emit an empty choice group"
     );
 }
