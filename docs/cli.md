@@ -436,8 +436,8 @@ question.update_pair -                        -          {"slide": id, "id": str
 question.reorder_pair -                        -          {"slide": id, "id": string, "to": number}
 question.reorder_sequence -                        -          {"slide": id, "id": string, "to": number}
 question.set_hotspot_image -                        -          {"slide": id, "image": string}
-question.add_region  -                        -          {"slide": id, "shape"?: HotspotShape, "x"?: number, "y"?: number, "w"?: number, "h"?: number, "correct"?: bool}
-question.update_region -                        -          {"slide": id, "id": string, "shape"?: HotspotShape, "x"?: number, "y"?: number, "w"?: number, "h"?: number, "correct"?: bool}
+question.add_region  -                        -          {"slide": id, "shape"?: HotspotShape, "x"?: number, "y"?: number, "w"?: number, "h"?: number, "correct"?: bool, "label"?: string}
+question.update_region -                        -          {"slide": id, "id": string, "shape"?: HotspotShape, "x"?: number, "y"?: number, "w"?: number, "h"?: number, "correct"?: bool, "label"?: string}
 question.remove_region -                        -          {"slide": id, "id": string}
 question.set_markers -                        -          {"slide": id, "markers"?: number, "require_all_regions"?: bool}
 question.add_drag_item -                        -          {"slide": id, "item": string, "target": string}

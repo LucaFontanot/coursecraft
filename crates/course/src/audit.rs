@@ -69,6 +69,7 @@ const AUDIO_CAPTIONS: &str = "WCAG 1.2.1";
 const AUTOPLAY_CONTROL: &str = "WCAG 1.4.2";
 const FOCUS_ORDER: &str = "WCAG 2.4.3";
 const DECORATIVE_INTERACTIVE: &str = "WCAG 4.1.2";
+const HOTSPOT_ALTERNATIVE: &str = "WCAG 1.1.1 / 2.1.1";
 
 /// Minimum slide-pixel size for body text (12 pt).
 pub const MIN_TEXT_PX: f32 = 16.0;
@@ -208,7 +209,99 @@ impl Audit<'_> {
             }
         }
         self.check_question_text(slide);
+        self.check_hotspot_alternative(slide);
         self.check_focus_order(slide);
+    }
+
+    fn check_hotspot_alternative(&mut self, slide: &Slide) {
+        let Some(question) = &slide.question else {
+            return;
+        };
+        if question.kind != crate::QuestionKind::Hotspot {
+            return;
+        }
+        let labelled: Vec<&crate::HotspotRegion> = question
+            .regions
+            .iter()
+            .filter(|r| !r.label.trim().is_empty())
+            .collect();
+        if labelled.is_empty() {
+            self.push(
+                AuditSeverity::Warning,
+                "hotspot-alternative",
+                HOTSPOT_ALTERNATIVE,
+                Some(slide),
+                None,
+                "Screen-reader users can't answer this hotspot. Give its areas a screen-reader label.",
+                "Add a screen-reader label to each hotspot area, including incorrect ones.",
+            );
+            return;
+        }
+        if labelled.iter().all(|r| r.correct) {
+            self.push(
+                AuditSeverity::Warning,
+                "hotspot-alternative",
+                HOTSPOT_ALTERNATIVE,
+                Some(slide),
+                None,
+                "Label some incorrect areas too, or the list gives the answer away.",
+                "Add at least one incorrect hotspot region with a screen-reader label.",
+            );
+        }
+        let image_frame = question
+            .hotspot_image
+            .as_deref()
+            .and_then(|id| slide.objects.iter().find(|o| o.id == id))
+            .and_then(|obj| Frame::from_rect(&obj.frame));
+        if let Some(frame) = image_frame {
+            for region in &labelled {
+                let (cx, cy) = region.center();
+                if !cx.is_finite()
+                    || !cy.is_finite()
+                    || cx < frame.x
+                    || cx > frame.x + frame.w
+                    || cy < frame.y
+                    || cy > frame.y + frame.h
+                {
+                    self.push(
+                        AuditSeverity::Warning,
+                        "hotspot-alternative",
+                        HOTSPOT_ALTERNATIVE,
+                        Some(slide),
+                        None,
+                        format!(
+                            "Hotspot area {:?} has its centre outside the hotspot image.",
+                            region.label.trim()
+                        ),
+                        "Move the hotspot area so its centre lies inside the hotspot image.",
+                    );
+                }
+            }
+        }
+        for region in &labelled {
+            if region.correct {
+                continue;
+            }
+            let (cx, cy) = region.center();
+            if question
+                .regions
+                .iter()
+                .any(|other| other.correct && other.contains_point(cx, cy))
+            {
+                self.push(
+                    AuditSeverity::Warning,
+                    "hotspot-alternative",
+                    HOTSPOT_ALTERNATIVE,
+                    Some(slide),
+                    None,
+                    format!(
+                        "Incorrect hotspot area {:?} has its centre inside a correct area, so choosing it would grade as correct.",
+                        region.label.trim()
+                    ),
+                    "Move the incorrect hotspot area so its centre does not overlap a correct area.",
+                );
+            }
+        }
     }
 
     fn check_object(&mut self, slide: &Slide, object: &Object, below: &[&Object]) {

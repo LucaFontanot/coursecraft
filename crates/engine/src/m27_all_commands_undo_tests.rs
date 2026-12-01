@@ -908,6 +908,7 @@ fn fixture_session() -> Session {
             w: 100.0,
             h: 100.0,
             correct: true,
+            label: String::new(),
         },
         HotspotRegion {
             id: "hr2".into(),
@@ -917,6 +918,7 @@ fn fixture_session() -> Session {
             w: 100.0,
             h: 100.0,
             correct: false,
+            label: String::new(),
         },
     ];
     slide_q_hotspot.question = Some(q_hotspot);

@@ -531,6 +531,15 @@ fn walk_question<S: StringSink>(out: &mut S, slide: &str, place: &str, question:
             &pair.right,
         );
     }
+    for (index, region) in question.regions.iter().enumerate() {
+        if !region.label.is_empty() {
+            out.emit(
+                at(format!("question/region/{}", region.id)),
+                || format!("{place} ▸ Hotspot region {}", index.saturating_add(1)),
+                &region.label,
+            );
+        }
+    }
 }
 
 // ---------------------------------------------------------------- lookup
@@ -789,6 +798,13 @@ fn question_target<'a>(question: &'a mut Question, field: &str) -> Option<String
             "right" => Some(StringTarget::Plain(&mut pair.right)),
             _ => None,
         };
+    }
+    if let Some(region_id) = field.strip_prefix("question/region/") {
+        let region = question
+            .regions
+            .iter_mut()
+            .find(|region| region.id == region_id)?;
+        return Some(StringTarget::Plain(&mut region.label));
     }
     None
 }
@@ -1651,6 +1667,76 @@ mod tests {
                 .text
                 .as_deref(),
             Some("CourseCraft Updated")
+        );
+    }
+
+    #[test]
+    fn m67_s2_strings_walk_and_replace_hotspot_region_label() {
+        let mut course = Course::from_json(
+            &serde_json::json!({
+                "schema_version": 1,
+                "id": "hotspot-strings",
+                "title": "Hotspot Strings",
+                "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "img1",
+                        "kind": { "type": "image", "src": "diagram.png", "alt": "Diagram" },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 300.0 }
+                    }],
+                    "question": {
+                        "kind": "hotspot",
+                        "prompt": "Pick the valve",
+                        "choices": [],
+                        "hotspot_image": "img1",
+                        "regions": [
+                            { "id": "r1", "shape": "rect", "x": 10.0, "y": 10.0, "w": 40.0, "h": 40.0, "correct": true, "label": "Main valve" },
+                            { "id": "r2", "shape": "rect", "x": 80.0, "y": 10.0, "w": 40.0, "h": 40.0, "correct": false }
+                        ]
+                    }
+                }] }]
+            })
+            .to_string(),
+        )
+        .expect("hotspot course");
+
+        let items = course_strings(&course);
+        assert!(items.iter().any(|item| {
+            item.location.slide.as_deref() == Some("s1")
+                && item.location.field == "question/region/r1"
+                && item.text == "Main valve"
+                && item.label.contains("Hotspot region 1")
+        }));
+        assert!(
+            !items
+                .iter()
+                .any(|item| item.location.field == "question/region/r2")
+        );
+
+        let loc = Location {
+            slide: Some("s1".to_owned()),
+            object: None,
+            layer: None,
+            field: "question/region/r1".to_owned(),
+        };
+        let outcome = replace_in_target(
+            string_mut(&mut course, &loc).expect("region target"),
+            "Main",
+            "Primary",
+            true,
+            false,
+            100,
+        );
+        assert_eq!(outcome.replaced, 1);
+        assert_eq!(
+            course.scenes[0].slides[0]
+                .question
+                .as_ref()
+                .expect("question")
+                .regions[0]
+                .label,
+            "Primary valve"
         );
     }
 }

@@ -1262,3 +1262,54 @@ fn m37_golden_ccraft_roundtrip() {
         ".ccraft course.json changed: {actual:#x?}"
     );
 }
+
+#[test]
+fn m67_s2_xliff_exports_and_applies_hotspot_region_label() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "xliff-hotspot",
+            "title": "XLIFF Hotspot",
+            "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+                "id": "s1",
+                "title": "Slide",
+                "objects": [{
+                    "id": "img1",
+                    "kind": { "type": "image", "src": "map.png", "alt": "Map" },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 300.0 }
+                }],
+                "question": {
+                    "kind": "hotspot",
+                    "prompt": "Find the harbor",
+                    "choices": [],
+                    "hotspot_image": "img1",
+                    "regions": [
+                        { "id": "r1", "shape": "rect", "x": 10.0, "y": 10.0, "w": 40.0, "h": 40.0, "correct": true, "label": "Harbor" },
+                        { "id": "r2", "shape": "rect", "x": 80.0, "y": 10.0, "w": 40.0, "h": 40.0, "correct": false }
+                    ]
+                }
+            }] }]
+        })
+        .to_string(),
+    )
+    .expect("hotspot course");
+
+    let xliff = crate::xliff::export_xliff(&course, "fr").expect("export xliff");
+    assert!(xliff.contains("slide/s1/question/region/r1"));
+    assert!(!xliff.contains("slide/s1/question/region/r2"));
+
+    let replaced = xliff.replace(
+        "<source>Harbor</source>",
+        "<source>Harbor</source>\n        <target state=\"translated\">  Port  </target>",
+    );
+    assert_ne!(replaced, xliff, "expected Harbor unit in xliff:\n{xliff}");
+    let doc = crate::xliff::parse_xliff(replaced.as_bytes()).expect("parse xliff");
+    let (translated, report) = crate::xliff::apply_xliff(&course, &doc);
+    assert_eq!(report.applied, 1);
+    assert!(report.unknown_ids.is_empty());
+    let q = translated.scenes[0].slides[0]
+        .question
+        .as_ref()
+        .expect("question");
+    assert_eq!(q.regions[0].label, "Port");
+}

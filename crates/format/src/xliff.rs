@@ -666,6 +666,15 @@ fn collect_slide_units<'a>(units: &mut Vec<ExportUnit<'a>>, slide: &'a coursecra
                 });
             }
         }
+        for region in &question.regions {
+            if !region.label.is_empty() {
+                units.push(ExportUnit {
+                    id: format!("slide/{sid}/question/region/{}", region.id),
+                    text: &region.label,
+                    runs: None,
+                });
+            }
+        }
     }
 }
 
@@ -1441,6 +1450,13 @@ fn slide_text(slide: &coursecraft_course::Slide, field: &str) -> Option<String> 
         let index = index.parse::<usize>().ok()?;
         return question.accepted.get(index).cloned();
     }
+    if let Some(region_id) = field.strip_prefix("question/region/") {
+        return question
+            .regions
+            .iter()
+            .find(|region| region.id == region_id)
+            .map(|region| region.label.clone());
+    }
     let pair_field = field.strip_prefix("question/pair/")?;
     let (pair_id, side) = pair_field.split_once('/')?;
     let pair = question.pairs.iter().find(|pair| pair.id == pair_id)?;
@@ -1730,6 +1746,17 @@ fn set_slide_text(slide: &mut coursecraft_course::Slide, field: &str, target: &P
             return false;
         };
         *answer = target.text();
+        return true;
+    }
+    if let Some(region_id) = field.strip_prefix("question/region/") {
+        let Some(region) = question
+            .regions
+            .iter_mut()
+            .find(|region| region.id == region_id)
+        else {
+            return false;
+        };
+        region.label = target.text().trim().chars().take(200).collect();
         return true;
     }
     let Some(pair_field) = field.strip_prefix("question/pair/") else {

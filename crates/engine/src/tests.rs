@@ -13185,10 +13185,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 27_952, "registry golden table byte length");
+    assert_eq!(table.len(), 27_988, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        13_804_238_591_202_060_893,
+        8_263_981_841_326_660_537,
         "registry golden table FNV-1a hash"
     );
 }
@@ -17135,5 +17135,120 @@ fn m66_slide_size_scales_styled_button_and_keeps_unstyled_none() {
             right: 20.0,
             bottom: 8.0
         })
+    );
+}
+
+#[test]
+fn m67_s2_question_region_label_add_update_trim_cap_and_undo() {
+    let mut s = Session::blank("Test");
+    let slide = s.course.slides().next().expect("slide").id.clone();
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": slide,
+            "kind": { "type": "image", "src": "diagram.png", "alt": "Diagram" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 300.0 }
+        }),
+    );
+    ok(
+        &mut s,
+        "question.insert",
+        json!({
+            "slide": slide,
+            "kind": "hotspot"
+        }),
+    );
+
+    let long_label = format!("  {}  ", "é".repeat(250));
+    let added = ok(
+        &mut s,
+        "question.add_region",
+        json!({
+            "slide": slide,
+            "shape": "rect",
+            "x": 20.0,
+            "y": 20.0,
+            "w": 60.0,
+            "h": 40.0,
+            "correct": false,
+            "label": long_label
+        }),
+    );
+    let region_id = added["id"].as_str().expect("region id").to_owned();
+    let q = s
+        .course
+        .slide(&slide)
+        .expect("slide")
+        .question
+        .as_ref()
+        .expect("question");
+    let added_region = q
+        .regions
+        .iter()
+        .find(|r| r.id == region_id)
+        .expect("region");
+    assert_eq!(added_region.label.chars().count(), 200);
+    assert!(added_region.label.chars().all(|c| c == 'é'));
+
+    ok(
+        &mut s,
+        "question.update_region",
+        json!({
+            "slide": slide,
+            "id": region_id,
+            "label": "  Updated target  "
+        }),
+    );
+    let q = s
+        .course
+        .slide(&slide)
+        .expect("slide")
+        .question
+        .as_ref()
+        .expect("question");
+    assert_eq!(
+        q.regions
+            .iter()
+            .find(|r| r.id == region_id)
+            .expect("region")
+            .label,
+        "Updated target"
+    );
+
+    s.undo().expect("undo update_region");
+    let q = s
+        .course
+        .slide(&slide)
+        .expect("slide")
+        .question
+        .as_ref()
+        .expect("question");
+    assert_eq!(
+        q.regions
+            .iter()
+            .find(|r| r.id == region_id)
+            .expect("region")
+            .label
+            .chars()
+            .count(),
+        200
+    );
+
+    s.redo().expect("redo update_region");
+    let q = s
+        .course
+        .slide(&slide)
+        .expect("slide")
+        .question
+        .as_ref()
+        .expect("question");
+    assert_eq!(
+        q.regions
+            .iter()
+            .find(|r| r.id == region_id)
+            .expect("region")
+            .label,
+        "Updated target"
     );
 }

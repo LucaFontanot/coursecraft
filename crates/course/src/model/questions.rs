@@ -243,6 +243,47 @@ pub struct HotspotRegion {
     pub h: f32,
     #[serde(default)]
     pub correct: bool,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+}
+
+impl HotspotRegion {
+    /// Returns whether `(px, py)` lies inside this region in slide coordinates.
+    #[must_use]
+    pub fn contains_point(&self, px: f32, py: f32) -> bool {
+        if !px.is_finite()
+            || !py.is_finite()
+            || !self.x.is_finite()
+            || !self.y.is_finite()
+            || !self.w.is_finite()
+            || !self.h.is_finite()
+            || self.w <= 0.0
+            || self.h <= 0.0
+        {
+            return false;
+        }
+        match self.shape {
+            HotspotShape::Rect => {
+                px >= self.x && px <= self.x + self.w && py >= self.y && py <= self.y + self.h
+            }
+            HotspotShape::Ellipse => {
+                let rx = self.w * 0.5;
+                let ry = self.h * 0.5;
+                if rx <= 0.0 || ry <= 0.0 {
+                    return false;
+                }
+                let dx = (px - (self.x + rx)) / rx;
+                let dy = (py - (self.y + ry)) / ry;
+                dx * dx + dy * dy <= 1.0
+            }
+        }
+    }
+
+    /// Returns the centre `(x, y)` of this region's bounding box.
+    #[must_use]
+    pub fn center(&self) -> (f32, f32) {
+        (self.x + self.w * 0.5, self.y + self.h * 0.5)
+    }
 }
 
 /// A drag item and the drop target that grades as correct.

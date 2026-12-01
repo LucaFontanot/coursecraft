@@ -975,6 +975,7 @@ pub(super) fn apply_question_kind(
                 w: 120.0,
                 h: 80.0,
                 correct: true,
+                label: String::new(),
             }];
             q.markers = 1;
             q.shuffle = false;
@@ -1374,6 +1375,9 @@ pub(super) fn question_add_region(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let correct = opt::<bool>(C, p, "correct")?
         .unwrap_or(q.regions.is_empty() || !q.regions.iter().any(|r| r.correct));
+    let label = opt::<String>(C, p, "label")?
+        .map(|value| normalize_region_label(&value))
+        .unwrap_or_default();
     let id = fresh_id("r", q.regions.iter().map(|r| r.id.as_str()));
     q.regions.push(HotspotRegion {
         id: id.clone(),
@@ -1383,6 +1387,7 @@ pub(super) fn question_add_region(s: &mut Session, p: &Json) -> Result<Json> {
         w,
         h,
         correct,
+        label,
     });
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": id }))
@@ -1399,6 +1404,7 @@ pub(super) fn question_update_region(s: &mut Session, p: &Json) -> Result<Json> 
     let w: Option<f32> = opt(C, p, "w")?;
     let h: Option<f32> = opt(C, p, "h")?;
     let correct: Option<bool> = opt(C, p, "correct")?;
+    let label: Option<String> = opt(C, p, "label")?;
 
     for v in [&x, &y].into_iter().flatten() {
         if !v.is_finite() || *v < -100_000.0 || *v > 100_000.0 {
@@ -1443,8 +1449,15 @@ pub(super) fn question_update_region(s: &mut Session, p: &Json) -> Result<Json> 
     if let Some(c) = correct {
         region.correct = c;
     }
+    if let Some(value) = label {
+        region.label = normalize_region_label(&value);
+    }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
+}
+
+fn normalize_region_label(label: &str) -> String {
+    label.trim().chars().take(200).collect()
 }
 
 pub(super) fn question_remove_region(s: &mut Session, p: &Json) -> Result<Json> {

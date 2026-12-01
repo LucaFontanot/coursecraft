@@ -926,6 +926,24 @@ fn crowded_course() -> Course {
         h: 100.0,
     };
     objects.objects.push(over_photo);
+    objects.question = Some(
+        serde_json::from_value(serde_json::json!({
+            "kind": "hotspot",
+            "prompt": "Pick the target",
+            "choices": [],
+            "hotspot_image": "photo",
+            "regions": [{
+                "id": "r1",
+                "shape": "rect",
+                "x": 10.0,
+                "y": 160.0,
+                "w": 40.0,
+                "h": 40.0,
+                "correct": true
+            }]
+        }))
+        .expect("hotspot question"),
+    );
     course
 }
 
@@ -947,6 +965,7 @@ fn every_row_of_the_table_can_fire() {
         "autoplay-control",
         "focus-order",
         "decorative-interactive",
+        "hotspot-alternative",
     ] {
         assert!(checks.contains(expected), "missing {expected}: {checks:?}");
     }
@@ -1618,4 +1637,161 @@ fn m66_button_audit_uses_styled_color_size_and_weight() {
         has(&trans_fg, "contrast"),
         "translucent white text over black button must be composited and fail contrast"
     );
+}
+
+#[test]
+fn m67_s2_audit_hotspot_alternative_none_only_correct_mixed_outside_overlap() {
+    let make_hotspot = |regions: Vec<crate::HotspotRegion>| {
+        let mut c = empty_course();
+        let s = slide(&mut c);
+        s.objects.push(object(
+            "img1",
+            ObjectKind::Image {
+                src: "map.png".to_owned(),
+                alt: "Map".to_owned(),
+                crop: None,
+                outline: None,
+                shape: None,
+            },
+            (100.0, 100.0, 400.0, 300.0),
+        ));
+        s.question = Some(
+            serde_json::from_value(serde_json::json!({
+                "kind": "hotspot",
+                "prompt": "Select the port",
+                "choices": [],
+                "hotspot_image": "img1",
+                "regions": regions
+            }))
+            .expect("hotspot question"),
+        );
+        c
+    };
+    let hotspot_findings = |c: &Course| -> Vec<AuditFinding> {
+        findings(c)
+            .into_iter()
+            .filter(|f| f.check == "hotspot-alternative")
+            .collect()
+    };
+
+    // 1. Zero labels -> warning.
+    let c_none = make_hotspot(vec![crate::HotspotRegion {
+        id: "r1".to_owned(),
+        shape: crate::HotspotShape::Rect,
+        x: 150.0,
+        y: 150.0,
+        w: 60.0,
+        h: 40.0,
+        correct: true,
+        label: String::new(),
+    }]);
+    let f_none = hotspot_findings(&c_none);
+    assert_eq!(f_none.len(), 1);
+    assert_eq!(f_none[0].severity, AuditSeverity::Warning);
+
+    // 2. Only correct regions labelled -> warning.
+    let c_only_correct = make_hotspot(vec![
+        crate::HotspotRegion {
+            id: "r1".to_owned(),
+            shape: crate::HotspotShape::Rect,
+            x: 150.0,
+            y: 150.0,
+            w: 60.0,
+            h: 40.0,
+            correct: true,
+            label: "Harbor".to_owned(),
+        },
+        crate::HotspotRegion {
+            id: "r2".to_owned(),
+            shape: crate::HotspotShape::Rect,
+            x: 250.0,
+            y: 150.0,
+            w: 60.0,
+            h: 40.0,
+            correct: false,
+            label: String::new(),
+        },
+    ]);
+    let f_only_correct = hotspot_findings(&c_only_correct);
+    assert_eq!(f_only_correct.len(), 1);
+    assert!(f_only_correct[0].message.contains("incorrect"));
+
+    // 3. Outside hotspot image centre -> warning.
+    let c_outside = make_hotspot(vec![
+        crate::HotspotRegion {
+            id: "r1".to_owned(),
+            shape: crate::HotspotShape::Rect,
+            x: 150.0,
+            y: 150.0,
+            w: 60.0,
+            h: 40.0,
+            correct: true,
+            label: "Harbor".to_owned(),
+        },
+        crate::HotspotRegion {
+            id: "r2".to_owned(),
+            shape: crate::HotspotShape::Rect,
+            x: 10.0,
+            y: 10.0,
+            w: 40.0,
+            h: 40.0,
+            correct: false,
+            label: "Off-image".to_owned(),
+        },
+    ]);
+    let f_outside = hotspot_findings(&c_outside);
+    assert_eq!(f_outside.len(), 1);
+    assert!(f_outside[0].message.contains("outside"));
+
+    // 4. Incorrect region whose centre overlaps a correct region -> warning.
+    let c_overlap = make_hotspot(vec![
+        crate::HotspotRegion {
+            id: "r1".to_owned(),
+            shape: crate::HotspotShape::Rect,
+            x: 150.0,
+            y: 150.0,
+            w: 100.0,
+            h: 100.0,
+            correct: true,
+            label: "Harbor".to_owned(),
+        },
+        crate::HotspotRegion {
+            id: "r2".to_owned(),
+            shape: crate::HotspotShape::Rect,
+            x: 170.0,
+            y: 170.0,
+            w: 40.0,
+            h: 40.0,
+            correct: false,
+            label: "Dock".to_owned(),
+        },
+    ]);
+    let f_overlap = hotspot_findings(&c_overlap);
+    assert_eq!(f_overlap.len(), 1);
+    assert!(f_overlap[0].message.contains("grade as correct"));
+
+    // 5. Valid mixed labels inside image and non-overlapping -> zero warnings.
+    let c_valid = make_hotspot(vec![
+        crate::HotspotRegion {
+            id: "r1".to_owned(),
+            shape: crate::HotspotShape::Rect,
+            x: 150.0,
+            y: 150.0,
+            w: 60.0,
+            h: 40.0,
+            correct: true,
+            label: "Harbor".to_owned(),
+        },
+        crate::HotspotRegion {
+            id: "r2".to_owned(),
+            shape: crate::HotspotShape::Ellipse,
+            x: 300.0,
+            y: 200.0,
+            w: 60.0,
+            h: 40.0,
+            correct: false,
+            label: "Lighthouse".to_owned(),
+        },
+    ]);
+    assert!(hotspot_findings(&c_valid).is_empty());
 }

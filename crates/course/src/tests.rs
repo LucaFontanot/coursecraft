@@ -9454,3 +9454,84 @@ fn m66_button_find_replace_preserves_style() {
     assert_eq!(st.size, 28.0);
     assert!(st.bold);
 }
+
+#[test]
+fn m67_s2_hotspot_region_label_roundtrip_omits_empty() {
+    let empty = crate::HotspotRegion {
+        id: "r1".to_owned(),
+        shape: crate::HotspotShape::Rect,
+        x: 10.0,
+        y: 20.0,
+        w: 30.0,
+        h: 40.0,
+        correct: true,
+        label: String::new(),
+    };
+    let empty_json = serde_json::to_string(&empty).expect("serialize empty label region");
+    assert!(
+        !empty_json.contains("\"label\""),
+        "empty label must be omitted: {empty_json}"
+    );
+    let back_empty: crate::HotspotRegion =
+        serde_json::from_str(&empty_json).expect("deserialize empty label region");
+    assert_eq!(back_empty, empty);
+
+    let labelled = crate::HotspotRegion {
+        id: "r2".to_owned(),
+        shape: crate::HotspotShape::Ellipse,
+        x: 50.0,
+        y: 60.0,
+        w: 80.0,
+        h: 40.0,
+        correct: false,
+        label: "Emergency stop".to_owned(),
+    };
+    let labelled_json = serde_json::to_string(&labelled).expect("serialize labelled region");
+    assert!(labelled_json.contains("\"label\":\"Emergency stop\""));
+    let back_labelled: crate::HotspotRegion =
+        serde_json::from_str(&labelled_json).expect("deserialize labelled region");
+    assert_eq!(back_labelled, labelled);
+}
+
+#[test]
+fn m67_s2_hotspot_region_contains_point_rect_and_ellipse() {
+    let rect = crate::HotspotRegion {
+        id: "r1".to_owned(),
+        shape: crate::HotspotShape::Rect,
+        x: 10.0,
+        y: 20.0,
+        w: 100.0,
+        h: 50.0,
+        correct: true,
+        label: String::new(),
+    };
+    assert!(rect.contains_point(10.0, 20.0));
+    assert!(rect.contains_point(110.0, 70.0));
+    assert!(rect.contains_point(60.0, 45.0));
+    assert!(!rect.contains_point(9.9, 45.0));
+    assert!(!rect.contains_point(60.0, 70.1));
+    assert!(!rect.contains_point(f32::NAN, 45.0));
+    assert!(!rect.contains_point(60.0, f32::INFINITY));
+    assert_eq!(rect.center(), (60.0, 45.0));
+
+    let ellipse = crate::HotspotRegion {
+        id: "r2".to_owned(),
+        shape: crate::HotspotShape::Ellipse,
+        x: 0.0,
+        y: 0.0,
+        w: 100.0,
+        h: 60.0,
+        correct: false,
+        label: String::new(),
+    };
+    assert!(ellipse.contains_point(50.0, 30.0));
+    assert!(ellipse.contains_point(100.0, 30.0));
+    assert!(!ellipse.contains_point(0.0, 0.0));
+    assert!(!ellipse.contains_point(95.0, 5.0));
+
+    let zero_w = crate::HotspotRegion {
+        w: 0.0,
+        ..rect.clone()
+    };
+    assert!(!zero_w.contains_point(10.0, 20.0));
+}
