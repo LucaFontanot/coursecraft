@@ -442,6 +442,9 @@ pub(crate) fn collect_pending_edits(
         .iter()
         .filter_map(|r| {
             let buf = editor.ui.question.region_label_edits.get(&r.id)?;
+            if buf == &r.label {
+                return None;
+            }
             let normalized: String = buf.trim().chars().take(200).collect();
             (normalized != r.label).then(|| (r.id.clone(), normalized))
         })
@@ -2134,7 +2137,7 @@ fn show_hotspot(
             });
         }
 
-        let narrow_label = ui.available_width() < 280.0;
+        let narrow_label = ui.available_width() < 340.0;
         let mut show_region_label_input = |ui: &mut Ui, text_w: f32| {
             let buf = editor
                 .ui
@@ -2176,14 +2179,14 @@ fn show_hotspot(
             });
             ui.horizontal(|ui| {
                 ui.add_space(22.0);
-                let text_w = ui.available_width().clamp(80.0, 320.0);
+                let text_w = ui.available_width().clamp(0.0, 320.0);
                 show_region_label_input(ui, text_w);
             });
         } else {
             ui.horizontal(|ui| {
                 ui.add_space(22.0);
                 ui.label(crate::tl!("Screen-reader label"));
-                let text_w = ui.available_width().clamp(120.0, 320.0);
+                let text_w = ui.available_width().clamp(0.0, 320.0);
                 show_region_label_input(ui, text_w);
             });
         }

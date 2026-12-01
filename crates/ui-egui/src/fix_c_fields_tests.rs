@@ -474,3 +474,108 @@ fn m67_s3_hotspot_region_label_field_commits_update_region() {
     h.idle_frame();
     assert!(region_of(&h, &slide, &region).label.is_empty());
 }
+
+#[test]
+fn m67_s3_hotspot_region_label_flush_commits_and_skips_unmodified_whitespace() {
+    let mut h = TestHarness::new_with_size(hello(), (1600.0, 1000.0));
+    let (slide, region) = hotspot_slide(&mut h);
+
+    // Simulate a loaded course whose region label already has surrounding whitespace.
+    if let Some(reg) = h
+        .editor
+        .session
+        .course
+        .slide_mut(&slide)
+        .and_then(|s| s.question.as_mut())
+        .and_then(|q| q.regions.iter_mut().find(|r| r.id == region))
+    {
+        reg.label = "  Saved area  ".to_owned();
+    }
+    h.editor.ui.question.last_synced_revision = u64::MAX;
+    h.idle_frame();
+    let rev_before = h.editor.session.revision;
+    let undo_before = undo_len(&h);
+
+    // Flushing or switching slides without editing the buffer must not emit a phantom edit.
+    h.editor.flush_pending_edits();
+    assert_eq!(h.editor.session.revision, rev_before);
+    assert_eq!(undo_len(&h), undo_before);
+    assert_eq!(region_of(&h, &slide, &region).label, "  Saved area  ");
+
+    // Editing the buffer without Enter/blur and switching slides flushes via question.update_region.
+    h.editor
+        .ui
+        .question
+        .region_label_edits
+        .insert(region.clone(), "  Fire alarm  ".to_owned());
+    h.editor.selection.slide = "s-intro".to_owned();
+    h.idle_frame();
+
+    assert_eq!(region_of(&h, &slide, &region).label, "Fire alarm");
+    assert_eq!(undo_len(&h), undo_before + 1);
+    h.editor.session.undo().expect("undo flushed update_region");
+    assert_eq!(region_of(&h, &slide, &region).label, "  Saved area  ");
+}
+
+#[test]
+fn m67_s3_hotspot_region_label_fits_inside_narrow_right_panel() {
+    let mut h = TestHarness::new_with_size(hello(), (1600.0, 1000.0));
+    let (slide, region) = hotspot_slide(&mut h);
+    h.editor
+        .run(
+            "question.update_region",
+            serde_json::json!({
+                "slide": slide,
+                "id": region,
+                "label": "Fire extinguisher",
+            }),
+        )
+        .expect("set region label");
+
+    let panel_w = 300.0_f32;
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    coursecraft_render::apply_style(&ctx, coursecraft_render::ThemeMode::Light);
+    let screen = egui::Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(panel_w, 900.0));
+    let mut update = None;
+    for step in 0..2 {
+        let raw = egui::RawInput {
+            screen_rect: Some(screen),
+            time: Some(f64::from(step) / 60.0),
+            ..Default::default()
+        };
+        let mut actions = Vec::new();
+        let out = ctx.run_ui(raw, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                crate::question::show_question_section(&mut h.editor, ui, &mut actions);
+            });
+        });
+        update = out.platform_output.accesskit_update.clone();
+        out.drop_without_applying_deltas();
+    }
+
+    let update = update.expect("accesskit update");
+    let label_input = update
+        .nodes
+        .iter()
+        .find_map(|(_, node)| {
+            if node.role() == egui::accesskit::Role::TextInput
+                && node.value() == Some("Fire extinguisher")
+            {
+                node.bounds()
+            } else {
+                None
+            }
+        })
+        .expect("region label text input node");
+    assert!(
+        label_input.x1 as f32 <= panel_w,
+        "region label input must not overflow {panel_w}pt panel: x1={}",
+        label_input.x1
+    );
+    assert!(
+        (label_input.y1 - label_input.y0) as f32 >= 24.0,
+        "region label input must be at least 24pt tall: h={}",
+        label_input.y1 - label_input.y0
+    );
+}
