@@ -2,7 +2,9 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.8.3
+
+Hotspot questions that check every answer, and an editor that responds more clearly to your mouse and keyboard. A hotspot now needs a marker on every correct area, and buttons, rows and handles show hover, press, focus and the right pointer.
 
 **Authoring**
 - Hotspot questions: by default the learner must now find every correct area. One marker on one of three hazards is graded incorrect, and partial scoring counts the correct areas found. Turn off **Learner must find every correct area** in the question form for the old rule (every marker on a correct area). The question form warns when Markers is lower than the number of correct areas. Thanks to BlueRain for the feedback.
@@ -14,6 +16,9 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - Contextual tab captions, the empty-slide hint, timeline waveforms and cue markers are readable in light mode.
 - Deleting a version and resetting the theme now ask first. Escape closes the Restore Autosave prompt without deleting the autosave.
 - The status bar confirms Save, Open, translation export and Copy, and its messages disappear on time.
+
+**Downloads**
+- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
 
 ## 0.8.2
 
