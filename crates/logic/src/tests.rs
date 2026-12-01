@@ -6732,6 +6732,7 @@ fn opening_a_lightbox_on_the_current_slide_is_a_warning() {
                 label: "Self".into(),
                 fill: coursecraft_course::Color("#2F6FEB".into()),
                 fill_style: None,
+                style: None,
             },
             frame: coursecraft_course::Rect {
                 x: 10.0,
@@ -10441,6 +10442,7 @@ fn hello_with_try_again() -> Course {
                 label: "Try Again".into(),
                 fill: Color("#3B82F6".into()),
                 fill_style: None,
+                style: None,
             },
             frame: Rect {
                 x: 80.0,
@@ -12643,6 +12645,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         label: "Before".into(),
         fill: Color("#2F6FEB".into()),
         fill_style: None,
+        style: None,
     };
 
     // Even a Button member inside an interactive group must be omitted individually.
@@ -12651,6 +12654,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         label: "Inside".into(),
         fill: Color("#2F6FEB".into()),
         fill_style: None,
+        style: None,
     };
 
     let mut scroll_panel = shape("panel", None, 200.0, None);

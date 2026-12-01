@@ -4817,7 +4817,9 @@ fn show_object_properties(
             label,
             fill,
             fill_style,
+            ..
         } => {
+            let base_kind = serde_json::to_value(&obj.kind).unwrap_or(Json::Null);
             let state_label =
                 state_ctx_ref.and_then(|ctx| crate::states::state_plain_text(ctx.state));
             let eff_label = state_label.as_deref().unwrap_or(label.as_str());
@@ -4851,17 +4853,16 @@ fn show_object_properties(
                                 }),
                             ));
                         } else {
+                            let mut kind = base_kind.clone();
+                            kind["label"] = serde_json::json!(props.button_label);
+                            kind["fill"] = serde_json::json!(fill.0);
+                            kind["fill_style"] = fill_style_json.clone();
                             action_to_run = Some((
                                 "object.update",
                                 serde_json::json!({
                                     "slide": slide.id,
                                     "object": obj.id,
-                                    "kind": {
-                                        "type": "button",
-                                        "label": props.button_label,
-                                        "fill": fill.0,
-                                        "fill_style": fill_style_json.clone(),
-                                    },
+                                    "kind": kind,
                                 }),
                             ));
                         }
@@ -4908,17 +4909,16 @@ fn show_object_properties(
                                     }),
                                 ));
                             } else {
+                                let mut kind = base_kind.clone();
+                                kind["label"] = serde_json::json!(props.button_label);
+                                kind["fill"] = serde_json::json!("#00000000");
+                                kind["fill_style"] = Json::Null;
                                 action_to_run = Some((
                                     "object.update",
                                     serde_json::json!({
                                         "slide": slide.id,
                                         "object": obj.id,
-                                        "kind": {
-                                            "type": "button",
-                                            "label": props.button_label,
-                                            "fill": "#00000000",
-                                            "fill_style": Json::Null,
-                                        },
+                                        "kind": kind,
                                     }),
                                 ));
                             }
@@ -4942,17 +4942,17 @@ fn show_object_properties(
                                     }),
                                 ));
                             } else {
+                                let mut kind = base_kind.clone();
+                                kind["label"] = serde_json::json!(props.button_label);
+                                kind["fill"] = serde_json::json!(next_color);
+                                kind["fill_style"] =
+                                    crate::properties::fill_style_json(&next_style);
                                 action_to_run = Some((
                                     "object.update",
                                     serde_json::json!({
                                         "slide": slide.id,
                                         "object": obj.id,
-                                        "kind": {
-                                            "type": "button",
-                                            "label": props.button_label,
-                                            "fill": next_color,
-                                            "fill_style": crate::properties::fill_style_json(&next_style),
-                                        },
+                                        "kind": kind,
                                     }),
                                 ));
                             }
@@ -4972,17 +4972,16 @@ fn show_object_properties(
                                     serde_json::json!({ "fill": props.button_fill.trim() }),
                                 ));
                             } else {
+                                let mut kind = base_kind.clone();
+                                kind["label"] = serde_json::json!(props.button_label);
+                                kind["fill"] = serde_json::json!(props.button_fill.trim());
+                                kind["fill_style"] = fill_style_json.clone();
                                 action_to_run = Some((
                                     "object.update",
                                     serde_json::json!({
                                         "slide": slide.id,
                                         "object": obj.id,
-                                        "kind": {
-                                            "type": "button",
-                                            "label": props.button_label,
-                                            "fill": props.button_fill.trim(),
-                                            "fill_style": fill_style_json.clone(),
-                                        },
+                                        "kind": kind,
                                     }),
                                 ));
                             }

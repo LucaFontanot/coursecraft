@@ -4413,3 +4413,71 @@ fn publish_reencodes_slide_jpegs_at_the_chosen_quality_but_not_resource_files() 
         "a resource file is a download and keeps its bytes"
     );
 }
+
+#[test]
+fn m66_publish_collects_button_only_font_face() {
+    let mut course = minimal_course("Button font");
+    course.fonts.push(coursecraft_course::FontFace {
+        weight: Some(700),
+        family: "ButtonOnlyFont".into(),
+        style: coursecraft_course::FontStyle::Italic,
+        src: "fonts/btn.ttf".into(),
+    });
+    course.scenes[0].slides[0]
+        .objects
+        .push(coursecraft_course::Object {
+            id: "b1".into(),
+            name: "Button".into(),
+            kind: coursecraft_course::ObjectKind::Button {
+                label: "Go".into(),
+                fill: coursecraft_course::Color("#2F6FEB".into()),
+                fill_style: None,
+                style: Some(coursecraft_course::TextStyle {
+                    font: "ButtonOnlyFont".into(),
+                    bold: true,
+                    italic: true,
+                    ..coursecraft_course::TextStyle::default()
+                }),
+            },
+            frame: coursecraft_course::Rect {
+                x: 10.0,
+                y: 10.0,
+                w: 160.0,
+                h: 48.0,
+            },
+            timing: Default::default(),
+            entrance: None,
+            exit: None,
+            motion_paths: Vec::new(),
+            emphasis: Vec::new(),
+            states: Vec::new(),
+            initial_state: "normal".into(),
+            focus_order: None,
+            decorative: false,
+            description: None,
+            group: None,
+            panel: None,
+            rotation: 0.0,
+            flip_h: false,
+            flip_v: false,
+            opacity: 1.0,
+            shadow: None,
+            glow: None,
+            drag: None,
+            locked: false,
+            editor_hidden: false,
+        });
+    let faces = collect_used_font_faces(&course);
+    assert!(
+        faces.contains(&(
+            "ButtonOnlyFont".to_string(),
+            coursecraft_course::FontStyle::BoldItalic
+        )),
+        "{faces:?}"
+    );
+    let weights = collect_used_font_weights(&course);
+    assert!(
+        weights.contains(&("ButtonOnlyFont".to_string(), 700, true)),
+        "{weights:?}"
+    );
+}

@@ -2748,6 +2748,7 @@ fn describe_covers_all_action_and_event_variants() {
                     label: "Start".to_owned(),
                     fill: coursecraft_course::Color("#2F6FEB".to_owned()),
                     fill_style: None,
+                    style: None,
                 },
                 frame: Rect::default(),
                 timing: Default::default(),

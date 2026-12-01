@@ -266,8 +266,13 @@ fn scale_object(o: &mut Object, m: Map) {
                 scale_outline(outline, m);
             }
         }
-        ObjectKind::Button { fill_style, .. } => {
+        ObjectKind::Button {
+            fill_style, style, ..
+        } => {
             scale_fill_style(fill_style.as_mut(), m);
+            if let Some(style) = style {
+                scale_text_style(style, m);
+            }
         }
         ObjectKind::Shape {
             outline,

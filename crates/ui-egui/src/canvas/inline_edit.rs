@@ -535,21 +535,30 @@ pub(crate) fn commit_inline_edit(editor: &mut Editor) {
             editor.run("text.set", params);
         }
         coursecraft_course::ObjectKind::Button {
-            fill, fill_style, ..
+            label: _,
+            fill,
+            fill_style,
+            style,
         } => {
             let fill = fill.0.clone();
             let fill_style = serde_json::to_value(fill_style).unwrap_or(serde_json::Value::Null);
+            let mut kind = serde_json::json!({
+                "type": "button",
+                "label": edit.buffer,
+                "fill": fill,
+                "fill_style": fill_style,
+            });
+            if let Some(style) = style
+                && let Ok(style_json) = serde_json::to_value(style)
+            {
+                kind["style"] = style_json;
+            }
             editor.run(
                 "object.update",
                 serde_json::json!({
                     "slide": edit.slide,
                     "object": edit.object,
-                    "kind": {
-                        "type": "button",
-                        "label": edit.buffer,
-                        "fill": fill,
-                        "fill_style": fill_style,
-                    },
+                    "kind": kind,
                 }),
             );
         }

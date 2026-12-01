@@ -7653,6 +7653,7 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
             label: "Go".into(),
             fill: crate::Color("#2F6FEB".into()),
             fill_style: None,
+            style: None,
         },
         Some("g-btn"),
     );
@@ -9111,4 +9112,258 @@ fn m55c_p1_percent_encode_url_path_encodes_special_and_utf8() {
         crate::media_url("dir/my video #2 100%?café.mp4"),
         "media/dir/my%20video%20%232%20100%25%3Fcaf%C3%A9.mp4"
     );
+}
+
+#[test]
+fn m66_button_unstyled_round_trip_is_byte_identical() {
+    let raw_course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "btn-unstyled",
+            "title": "Unstyled Button",
+            "scenes": [{
+                "id": "sc",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "b1",
+                        "kind": { "type": "button", "label": "Next", "fill": "#2F6FEB" },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 160.0, "h": 48.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let serialized = raw_course.to_json().expect("serialize");
+    assert!(!serialized.contains("\"style\""), "{serialized}");
+    let back = Course::from_json(&serialized).expect("round-trip");
+    assert_eq!(back.to_json().expect("reserialize"), serialized);
+}
+
+#[test]
+fn m66_button_styled_round_trip_keeps_all_fields() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "btn-styled",
+            "title": "Styled Button",
+            "scenes": [{
+                "id": "sc",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "b1",
+                        "kind": {
+                            "type": "button",
+                            "label": "Submit",
+                            "fill": "#2F6FEB",
+                            "style": {
+                                "font": "Inter",
+                                "size": 24.0,
+                                "color": "#FFEEAA",
+                                "bold": true,
+                                "weight": 700,
+                                "italic": true,
+                                "underline": true,
+                                "strikethrough": true,
+                                "letter_spacing": 1.5,
+                                "align": "right",
+                                "valign": "bottom",
+                                "wrap": false,
+                                "insets": { "left": 8.0, "top": 4.0, "right": 12.0, "bottom": 6.0 },
+                                "direction": "vertical"
+                            }
+                        },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 180.0, "h": 56.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid styled course");
+    let raw = course.to_json().expect("serialize");
+    let back = Course::from_json(&raw).expect("round-trip");
+    let crate::ObjectKind::Button { style, .. } = &back.scenes[0].slides[0].objects[0].kind else {
+        panic!("expected button");
+    };
+    let st = style.as_ref().expect("style preserved");
+    assert_eq!(st.font, "Inter");
+    assert_eq!(st.size, 24.0);
+    assert_eq!(st.color.0, "#FFEEAA");
+    assert!(st.bold);
+    assert_eq!(st.weight, Some(700));
+    assert!(st.italic);
+    assert!(st.underline);
+    assert!(st.strikethrough);
+    assert_eq!(st.letter_spacing, 1.5);
+    assert_eq!(st.align, crate::Align::Right);
+    assert_eq!(st.valign, crate::VAlign::Bottom);
+    assert!(!st.wrap);
+    assert_eq!(
+        st.insets,
+        Some(crate::TextInsets {
+            left: 8.0,
+            top: 4.0,
+            right: 12.0,
+            bottom: 6.0
+        })
+    );
+    assert_eq!(st.direction, crate::TextDirection::Vertical);
+}
+
+#[test]
+fn m66_button_default_style_uses_inter_and_slide_backdrop() {
+    let white_bg = crate::effective_slide_background(
+        Some(&crate::Color("#FFFFFF".to_owned())),
+        Some(&crate::Color("#000000".to_owned())),
+    );
+    let style = crate::button_default_style(&crate::Color("#00000000".to_owned()), white_bg);
+    assert_eq!(style.font, "Inter");
+    assert_eq!(style.size, 20.0);
+    assert_eq!(style.color.0, "#1F1F1F");
+    assert_eq!(style.align, crate::Align::Center);
+    assert_eq!(style.valign, crate::VAlign::Middle);
+    assert!(style.wrap);
+    assert_eq!(style.insets, None);
+    assert_eq!(style.direction, crate::TextDirection::Horizontal);
+}
+
+#[test]
+fn m66_button_validation_rejects_bad_color_size_and_nonfinite_insets() {
+    let mut course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "btn-val",
+            "title": "Button Validation",
+            "scenes": [{
+                "id": "sc",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "b1",
+                        "kind": {
+                            "type": "button",
+                            "label": "Go",
+                            "fill": "not-a-color",
+                            "style": {
+                                "font": "UnknownFont",
+                                "size": 0.0,
+                                "color": "bad-color",
+                                "insets": { "left": -2.0, "top": 0.0, "right": 0.0, "bottom": 0.0 }
+                            }
+                        },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 160.0, "h": 48.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("deserialize");
+    let errs = errors(&course);
+    assert!(errs.iter().any(|e| e.contains("kind/fill")), "{errs:?}");
+    assert!(
+        errs.iter().any(|e| e.contains("kind/style/color")),
+        "{errs:?}"
+    );
+    assert!(
+        errs.iter().any(|e| e.contains("kind/style/size")),
+        "{errs:?}"
+    );
+
+    let warnings: Vec<_> = course
+        .validate()
+        .into_iter()
+        .filter(|issue| issue.severity == crate::Severity::Warning)
+        .collect();
+    assert!(
+        warnings.iter().any(|w| w.path.contains("kind/style/font")),
+        "{warnings:?}"
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w.path.contains("kind/style/insets/left")),
+        "{warnings:?}"
+    );
+
+    if let crate::ObjectKind::Button {
+        fill,
+        style: Some(st),
+        ..
+    } = &mut course.scenes[0].slides[0].objects[0].kind
+    {
+        *fill = crate::Color("#2F6FEB".to_owned());
+        st.color = crate::Color("#FFFFFF".to_owned());
+        st.size = 401.0;
+        st.insets = Some(crate::TextInsets {
+            left: f32::NAN,
+            top: 0.0,
+            right: 0.0,
+            bottom: 0.0,
+        });
+    }
+    let errs2 = errors(&course);
+    assert!(
+        errs2.iter().any(|e| e.contains("kind/style/size")),
+        "{errs2:?}"
+    );
+    assert!(
+        errs2.iter().any(|e| e.contains("kind/style/insets/left")),
+        "{errs2:?}"
+    );
+}
+
+#[test]
+fn m66_button_find_replace_preserves_style() {
+    let mut c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "btn-replace",
+            "title": "Button replace",
+            "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+                "id": "s1",
+                "title": "Slide",
+                "objects": [{
+                    "id": "b1",
+                    "kind": {
+                        "type": "button",
+                        "label": "Old Label",
+                        "fill": "#2F6FEB",
+                        "style": { "font": "Inter", "size": 28.0, "color": "#FFFFFF", "bold": true }
+                    },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 48.0 }
+                }]
+            }] }]
+        })
+        .to_string(),
+    )
+    .expect("button course");
+    let items: Vec<crate::StringItem> = crate::course_strings(&c)
+        .into_iter()
+        .filter(|item| item.location.object.as_deref() == Some("b1"))
+        .collect();
+    for item in &items {
+        let location = item.location.clone();
+        if let Some(crate::StringTarget::Plain(text)) = crate::string_mut(&mut c, &location) {
+            *text = "New Label".to_owned();
+        }
+    }
+    let crate::ObjectKind::Button { label, style, .. } = &c.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("expected button");
+    };
+    assert_eq!(label, "New Label");
+    let st = style.as_ref().expect("style must be preserved");
+    assert_eq!(st.size, 28.0);
+    assert!(st.bold);
 }

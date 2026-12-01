@@ -86,7 +86,7 @@ Course
 | `scroll_panel` | `content_height` (slide px), `bar?` (`visible` default, `hidden`) |
 | `timer` | `duration_ms` (1..=86400000, default 60000), `format?` (`mm_ss` default, `seconds`, `hidden`), `autostart?` (default true), `style` (text box style) |
 | `progress_meter` | `variable`, `min`, `max`, `style?` (`bar` default, `ring`), `show_value?` (default false) |
-| `button` | `label`, `fill`, `fill_style?` |
+| `button` | `label`, `fill`, `fill_style?`, `style?` |
 | `path` | `points [{x,y}]`, `style?`, `closed?`, `fill?`, `outline {color, width, dash?}`, `start_end?`, `end_end?`, `connector?` |
 | `icon` | `name`, `style?` (`filled` default, `outlined`, `round`, `sharp`), `path`, `even_odd?`, `fill?` (default `#1F1F1F`), `outline? {color, width, dash?}`, `background? {shape?, fill, outline?, padding?}` (see [Icons](#icons)) |
 | `table` | `columns [number]`, `rows [{height, cells [{text, style?, runs?, paragraphs?, fill?, row_span?, col_span?, valign?, borders?, margins?}]}]`, `borders?`, `header_row?`, `banded_rows?`, `style?` |
@@ -95,7 +95,11 @@ Colours are `#RRGGBB` or `#RRGGBBAA`. `style.font`, a run's `font` and `theme.fo
 
 `point_text` on `text` objects (and state-extra `text` items) is an optional boolean (default `false`, omitted when `false`). A point-text box uses `style.wrap: false` and `autofit: none`, auto-fits its frame width and height to its content on text or style edits, and converts to fixed-width area text (`point_text: false`) when wrap is turned on or its width is resized.
 
-`button` labels are drawn at 20 px in either white (`#FFFFFF`) or dark ink (`#1F1F1F`), whichever gives the higher WCAG contrast ratio against the effective button fill (composited over the slide background when translucent, or white if the background is unknown).
+`button` labels are drawn at 20 px Inter in either white (`#FFFFFF`) or dark ink (`#1F1F1F`), whichever gives the higher WCAG contrast ratio against the effective button fill (composited over the slide background when translucent, or white if the background is unknown). A button may also carry `style?` (`TextStyle`, omitted when unset so unstyled buttons save byte-identically). The first formatting edit materialises a `TextStyle` matching that default look (with the automatic contrast colour computed over the slide background), after which the colour is author-controlled until `text.clear_formatting` clears `style` back to `None`. `style` is shared by all button states.
+
+```json
+{ "type": "button", "label": "Continue", "fill": "#2F6FEB", "style": { "font": "Inter", "size": 20, "color": "#FFFFFF", "bold": true, "align": "center", "valign": "middle" } }
+```
 
 Audio and video may set `captions` to a WebVTT file path relative to `media/`, for example `"captions": "intro.vtt"`. The path follows the same safe-relative-path rule as `src` and must end in `.vtt` (case-insensitive); validation rejects anything else and names the object. The field is omitted when unset, so existing courses stay byte-identical. Captions are presentational: they are never part of `coursecraft-logic` state and never send inputs.
 

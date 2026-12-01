@@ -17030,3 +17030,73 @@ fn set_paragraphs_line_height_exact_minimum_and_back_to_multiple() {
         );
     }
 }
+
+#[test]
+fn m66_slide_size_scales_styled_button_and_keeps_unstyled_none() {
+    let mut s = Session::blank("Scale Button");
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "id": "btn-unstyled",
+            "kind": { "type": "button", "label": "Unstyled", "fill": "#2F6FEB" },
+            "frame": { "x": 100.0, "y": 100.0, "w": 200.0, "h": 60.0 }
+        }),
+    );
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "id": "btn-styled",
+            "kind": {
+                "type": "button",
+                "label": "Styled",
+                "fill": "#2F6FEB",
+                "style": {
+                    "font": "Inter",
+                    "size": 20.0,
+                    "color": "#FFFFFF",
+                    "insets": { "left": 10.0, "top": 4.0, "right": 10.0, "bottom": 4.0 }
+                }
+            },
+            "frame": { "x": 100.0, "y": 200.0, "w": 200.0, "h": 60.0 }
+        }),
+    );
+    ok(
+        &mut s,
+        "course.set_slide_size",
+        json!({ "w": 2560, "h": 1440, "mode": "scale" }),
+    );
+    let slide = s.course.slide("slide1").expect("slide1");
+    let unstyled = slide
+        .objects
+        .iter()
+        .find(|o| o.id == "btn-unstyled")
+        .expect("btn-unstyled");
+    let styled = slide
+        .objects
+        .iter()
+        .find(|o| o.id == "btn-styled")
+        .expect("btn-styled");
+    let ObjectKind::Button { style: None, .. } = &unstyled.kind else {
+        panic!("unstyled button must keep style: None");
+    };
+    let ObjectKind::Button {
+        style: Some(st), ..
+    } = &styled.kind
+    else {
+        panic!("styled button must keep style: Some");
+    };
+    assert_eq!(st.size, 40.0);
+    assert_eq!(
+        st.insets,
+        Some(coursecraft_course::TextInsets {
+            left: 20.0,
+            top: 8.0,
+            right: 20.0,
+            bottom: 8.0
+        })
+    );
+}

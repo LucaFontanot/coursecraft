@@ -126,6 +126,7 @@ pub(super) fn ensure_question_support(slide: &mut Slide, kind: QuestionKind, the
                         label: "Drag me".to_owned(),
                         fill: theme.accent.clone(),
                         fill_style: None,
+                        style: None,
                     },
                     frame: Rect {
                         x: 200.0,
@@ -314,6 +315,7 @@ pub(super) fn add_finish_button(slide: &mut Slide, theme: &Theme, slide_size: Si
             label: "Finish".to_owned(),
             fill: theme.accent.clone(),
             fill_style: None,
+            style: None,
         },
         frame: finish_button_frame(slide, slide_size),
         timing: Timing::default(),
@@ -372,6 +374,7 @@ pub(super) fn add_submit_button(slide: &mut Slide, theme: &Theme, slide_size: Si
             label: "Submit".to_owned(),
             fill: theme.accent.clone(),
             fill_style: None,
+            style: None,
         },
         frame: submit_button_frame(slide_size),
         timing: Timing::default(),

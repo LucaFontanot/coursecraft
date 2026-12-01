@@ -2798,7 +2798,13 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             .saturating_add(body.capacity())
             .saturating_add(estimate_vec_plain(runs))
             .saturating_add(estimate_vec_plain(paragraphs)),
-        ObjectKind::Button { label, .. } => label.capacity(),
+        ObjectKind::Button { label, style, .. } => {
+            label
+                .capacity()
+                .saturating_add(style.as_ref().map_or(0, |s| {
+                    s.font.capacity().saturating_add(s.color.0.capacity())
+                }))
+        }
         ObjectKind::RadioGroup { variable, options } => variable
             .capacity()
             .saturating_add(estimate_vec_plain(options)),

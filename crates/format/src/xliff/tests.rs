@@ -1322,3 +1322,57 @@ fn m54_i13_untranslated_target_states_matching_source_are_skipped() {
     };
     assert_eq!(t2, "Fait");
 }
+
+#[test]
+fn m66_button_xliff_round_trip_preserves_style() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "xliff-btn",
+            "title": "XLIFF Button",
+            "scenes": [{
+                "id": "sc",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "b1",
+                        "name": "Button 1",
+                        "kind": {
+                            "type": "button",
+                            "label": "Continue",
+                            "fill": "#2F6FEB",
+                            "style": {
+                                "font": "Inter",
+                                "size": 26.0,
+                                "color": "#FFEE00",
+                                "bold": true
+                            }
+                        },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 180.0, "h": 48.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let xliff = export_xliff(&course, "fr").expect("export xliff");
+    let replaced = xliff.replace(
+        "<source>Continue</source>",
+        "<source>Continue</source><target>Continuer</target>",
+    );
+    let doc = parse_xliff(replaced.as_bytes()).expect("parse xliff");
+    let (translated, report) = apply_xliff(&course, &doc);
+    assert!(report.applied >= 1, "{report:?}");
+    let ObjectKind::Button { label, style, .. } = &translated.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("expected button");
+    };
+    assert_eq!(label, "Continuer");
+    let st = style.as_ref().expect("style must survive XLIFF round-trip");
+    assert_eq!(st.size, 26.0);
+    assert_eq!(st.color.0, "#FFEE00");
+    assert!(st.bold);
+}

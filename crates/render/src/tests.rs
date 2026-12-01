@@ -425,6 +425,7 @@ fn compose_state_fill_overrides_on_tabs() {
             label: "Slips".to_owned(),
             fill: Color32::from_rgb(0x2F, 0x6F, 0xEB),
             fill_style: None,
+            text_style: None,
             hover_fill: None,
             down_fill: None,
             down_has_fill_style: false,
@@ -449,6 +450,7 @@ fn compose_state_fill_overrides_on_tabs() {
             label: "Slips".to_owned(),
             fill: Color32::from_rgb(0x2E, 0x8B, 0x57),
             fill_style: None,
+            text_style: None,
             hover_fill: None,
             down_fill: None,
             down_has_fill_style: false,
@@ -995,6 +997,7 @@ fn compose_with_hover_down_states_and_disabled() {
             label: "Click me".to_owned(),
             fill: Color32::from_rgb(0x2F, 0x6F, 0xEB),
             fill_style: None,
+            text_style: None,
             hover_fill: Some(Color32::from_rgb(0x33, 0x44, 0x55)),
             down_fill: Some(Color32::from_rgb(0x66, 0x77, 0x88)),
             down_has_fill_style: false,
@@ -1210,6 +1213,7 @@ fn paint_button_hover_down_and_disabled_fills() {
             label: "Test".to_owned(),
             fill: base_fill,
             fill_style: None,
+            text_style: None,
             hover_fill: None,
             down_fill: None,
             down_has_fill_style: false,
@@ -1239,6 +1243,7 @@ fn paint_button_hover_down_and_disabled_fills() {
             label: "Disabled".to_owned(),
             fill: base_fill,
             fill_style: None,
+            text_style: None,
             hover_fill: None,
             down_fill: None,
             down_has_fill_style: false,
@@ -1728,6 +1733,7 @@ fn paint_smoke_dimmed_item_does_not_panic() {
             label: "Dimmed Button".to_owned(),
             fill: base_fill,
             fill_style: None,
+            text_style: None,
             hover_fill: None,
             down_fill: None,
             down_has_fill_style: false,
@@ -2919,6 +2925,7 @@ fn paint_without_install_fonts_falls_back_without_panic() {
                 label: "Btn".to_owned(),
                 fill: egui::Color32::BLUE,
                 fill_style: None,
+                text_style: None,
                 hover_fill: None,
                 down_fill: None,
                 down_has_fill_style: false,
@@ -10735,6 +10742,7 @@ fn m47_s2_paint_button_label_contrasts_with_fill_and_states() {
             label: "Click".to_owned(),
             fill,
             fill_style: None,
+            text_style: None,
             hover_fill,
             down_fill: None,
             down_has_fill_style: false,
@@ -11173,4 +11181,263 @@ fn m55b_b39_5_table_link_has_tab_stop_cell_focus_rect_hit_test_and_access_rect()
         .collect();
     assert_eq!(link_nodes.len(), 1, "expected exactly 1 link access node");
     assert_eq!(link_nodes[0].rect, rect);
+}
+
+struct M66NoMedia;
+impl crate::MediaSource for M66NoMedia {
+    fn get(&self, _src: &str) -> crate::MediaFetch {
+        crate::MediaFetch::Missing
+    }
+}
+
+#[test]
+fn m66_button_unstyled_renders_pixel_identical() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "btn-render-unstyled",
+            "title": "Unstyled Button",
+            "scenes": [{
+                "id": "sc",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "b1",
+                        "kind": { "type": "button", "label": "Continue", "fill": "#2F6FEB" },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 220.0, "h": 60.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let opts = crate::offscreen::RenderOptions {
+        width: 640,
+        ..Default::default()
+    };
+    let img_a = crate::offscreen::render_slide_rgba(&course, "s1", &opts, &M66NoMedia)
+        .expect("render unstyled a");
+    let img_b = crate::offscreen::render_slide_rgba(&course, "s1", &opts, &M66NoMedia)
+        .expect("render unstyled b");
+    assert_eq!(img_a.pixels, img_b.pixels);
+    assert!(
+        img_a
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|p| p[0] != 255 || p[1] != 255 || p[2] != 255)
+    );
+}
+
+#[test]
+fn m66_button_styled_applies_font_size_color_and_insets() {
+    let make_course = |styled: bool| {
+        let mut kind = serde_json::json!({
+            "type": "button",
+            "label": "Click Here",
+            "fill": "#2F6FEB"
+        });
+        if styled {
+            kind["style"] = serde_json::json!({
+                "font": "Inter",
+                "size": 32.0,
+                "color": "#FFDD00",
+                "bold": true,
+                "align": "left",
+                "valign": "top",
+                "insets": { "left": 24.0, "top": 12.0, "right": 4.0, "bottom": 4.0 }
+            });
+        }
+        Course::from_json(
+            &serde_json::json!({
+                "schema_version": 1,
+                "id": "btn-render-styled",
+                "title": "Styled Button",
+                "scenes": [{
+                    "id": "sc",
+                    "title": "Scene",
+                    "slides": [{
+                        "id": "s1",
+                        "title": "Slide",
+                        "objects": [{
+                            "id": "b1",
+                            "kind": kind,
+                            "frame": { "x": 100.0, "y": 100.0, "w": 260.0, "h": 80.0 }
+                        }]
+                    }]
+                }]
+            })
+            .to_string(),
+        )
+        .expect("valid course")
+    };
+    let opts = crate::offscreen::RenderOptions {
+        width: 640,
+        ..Default::default()
+    };
+    let unstyled =
+        crate::offscreen::render_slide_rgba(&make_course(false), "s1", &opts, &M66NoMedia)
+            .expect("render unstyled");
+    let styled = crate::offscreen::render_slide_rgba(&make_course(true), "s1", &opts, &M66NoMedia)
+        .expect("render styled");
+    assert_ne!(unstyled.pixels, styled.pixels);
+    assert!(
+        styled
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|p| p[0] > 200 && p[1] > 180 && p[2] < 80),
+        "expected yellow text pixels in styled button render"
+    );
+}
+
+#[test]
+fn m66_button_styled_substitutes_variables() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "btn-vars",
+            "title": "Button Vars",
+            "variables": [{ "name": "user_name", "value": "Ada" }],
+            "scenes": [{
+                "id": "sc",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "b1",
+                        "kind": {
+                            "type": "button",
+                            "label": "Hi %user_name%",
+                            "fill": "#2F6FEB",
+                            "style": { "font": "Inter", "size": 22.0, "color": "#FFFFFF" }
+                        },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 60.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let items = compose(&player);
+    let btn = items
+        .iter()
+        .find(|i| i.hit == Hit::Object("b1".to_owned()))
+        .expect("b1");
+    let Visual::Button {
+        label, text_style, ..
+    } = &btn.visual
+    else {
+        panic!("expected button visual");
+    };
+    assert_eq!(label, "Hi Ada");
+    assert!(text_style.is_some());
+}
+
+#[test]
+fn m66_button_styled_flip_and_rotation_renders_unmirrored() {
+    let make = |styled: bool| {
+        let mut kind = serde_json::json!({
+            "type": "button",
+            "label": "FlipRot",
+            "fill": "#2F6FEB"
+        });
+        if styled {
+            kind["style"] = serde_json::json!({
+                "font": "Inter",
+                "size": 24.0,
+                "color": "#00FF88"
+            });
+        }
+        Course::from_json(
+            &serde_json::json!({
+                "schema_version": 1,
+                "id": "btn-flip-rot",
+                "title": "Flip Rot",
+                "scenes": [{
+                    "id": "sc",
+                    "title": "Scene",
+                    "slides": [{
+                        "id": "s1",
+                        "title": "Slide",
+                        "objects": [{
+                            "id": "b1",
+                            "kind": kind,
+                            "frame": { "x": 120.0, "y": 120.0, "w": 200.0, "h": 60.0 },
+                            "flip_h": true,
+                            "rotation": 25.0
+                        }]
+                    }]
+                }]
+            })
+            .to_string(),
+        )
+        .expect("valid course")
+    };
+    let opts = crate::offscreen::RenderOptions {
+        width: 640,
+        ..Default::default()
+    };
+    let unstyled = crate::offscreen::render_slide_rgba(&make(false), "s1", &opts, &M66NoMedia)
+        .expect("render unstyled");
+    let styled = crate::offscreen::render_slide_rgba(&make(true), "s1", &opts, &M66NoMedia)
+        .expect("render styled");
+    assert_ne!(unstyled.pixels, styled.pixels);
+}
+
+#[test]
+fn m66_button_ignores_state_text_style_override() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "btn-state-style",
+            "title": "Button State Style",
+            "scenes": [{
+                "id": "sc",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "b1",
+                        "kind": {
+                            "type": "button",
+                            "label": "Hover me",
+                            "fill": "#2F6FEB",
+                            "style": { "font": "Inter", "size": 20.0, "color": "#FFFFFF" }
+                        },
+                        "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 60.0 },
+                        "states": [{
+                            "name": "hover",
+                            "text_style": { "font": "Inter", "size": 36.0, "color": "#FF0000" }
+                        }]
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let items = crate::compose_with_pointer(&player, Some("b1"), None);
+    let btn = items
+        .iter()
+        .find(|i| i.hit == Hit::Object("b1".to_owned()))
+        .expect("b1");
+    let Visual::Button { text_style, .. } = &btn.visual else {
+        panic!("expected button visual");
+    };
+    let st = text_style.as_ref().expect("text_style");
+    assert_eq!(st.size, 20.0);
+    assert_eq!(st.color, Color32::WHITE);
 }

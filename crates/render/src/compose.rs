@@ -188,6 +188,26 @@ pub struct ResolvedShapeText {
     pub direction: coursecraft_course::TextDirection,
 }
 
+/// Resolved whole-label text style carried by a button.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedButtonTextStyle {
+    pub font: String,
+    pub size: f32,
+    pub color: egui::Color32,
+    pub bold: bool,
+    pub weight: Option<u16>,
+    pub italic: bool,
+    pub underline: bool,
+    pub strikethrough: bool,
+    pub baseline: coursecraft_course::Baseline,
+    pub letter_spacing: f32,
+    pub align: coursecraft_course::Align,
+    pub valign: coursecraft_course::VAlign,
+    pub wrap: bool,
+    pub insets: Option<coursecraft_course::TextInsets>,
+    pub direction: coursecraft_course::TextDirection,
+}
+
 /// Resolved text carried inside one table cell.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedCellText {
@@ -309,6 +329,7 @@ pub enum Visual {
         label: String,
         fill: egui::Color32,
         fill_style: Option<ResolvedFill>,
+        text_style: Option<ResolvedButtonTextStyle>,
         hover_fill: Option<egui::Color32>,
         down_fill: Option<egui::Color32>,
         down_has_fill_style: bool,
@@ -1935,6 +1956,7 @@ fn compose_object_opts(
             label,
             fill,
             fill_style,
+            style,
         } => {
             let state_fill = state_overrides.fill.and_then(parse_color);
             let resolved_label = state_overrides
@@ -1943,6 +1965,39 @@ fn compose_object_opts(
                 .unwrap_or_else(|| label.clone());
             let resolved_fill =
                 state_fill.unwrap_or_else(|| parse_color(fill).unwrap_or(default_btn_color));
+            let text_style = style.as_ref().map(|st| {
+                let font = if st.font.trim().eq_ignore_ascii_case("Open Sans") {
+                    theme
+                        .map(|t| t.font.as_str())
+                        .unwrap_or(&st.font)
+                        .to_owned()
+                } else {
+                    st.font.clone()
+                };
+                let size = if st.size.is_finite() && st.size > 0.0 {
+                    st.size
+                } else {
+                    20.0
+                };
+                let color = parse_color(&st.color).unwrap_or(default_txt_color);
+                ResolvedButtonTextStyle {
+                    font,
+                    size,
+                    color,
+                    bold: st.bold,
+                    weight: st.weight,
+                    italic: st.italic,
+                    underline: st.underline,
+                    strikethrough: st.strikethrough,
+                    baseline: st.baseline,
+                    letter_spacing: st.letter_spacing,
+                    align: st.align,
+                    valign: st.valign,
+                    wrap: st.wrap,
+                    insets: st.insets,
+                    direction: st.direction,
+                }
+            });
             Visual::Button {
                 label: resolved_label,
                 fill: resolved_fill,
@@ -1951,6 +2006,7 @@ fn compose_object_opts(
                     NullableOverride::Clear => None,
                     NullableOverride::Inherit => fill_style.as_ref().and_then(resolve_fill_style),
                 },
+                text_style,
                 hover_fill,
                 down_fill,
                 down_has_fill_style,

@@ -405,17 +405,8 @@ pub fn paint_items(
     let slide_painter = painter.with_clip_rect(slide_rect);
     let scale = t.scale();
 
-    let slide_bg_rgba = slide_bg
-        .and_then(coursecraft_course::parse_color)
-        .or_else(|| theme.and_then(|th| coursecraft_course::parse_color(&th.background)))
-        .map(|bg| {
-            bg.over(coursecraft_course::Rgba {
-                r: 255,
-                g: 255,
-                b: 255,
-                a: 255,
-            })
-        });
+    let slide_bg_rgba =
+        coursecraft_course::effective_slide_background(slide_bg, theme.map(|th| &th.background));
 
     let theme_text_color = theme
         .and_then(|th| crate::color::parse_color(&th.text))
@@ -1192,6 +1183,7 @@ fn paint_single_item(
             label,
             fill,
             fill_style,
+            text_style,
             hover_fill,
             down_fill,
             down_has_fill_style,
@@ -1286,31 +1278,81 @@ fn paint_single_item(
                 item_painter.rect_filled(screen_rect, CornerRadius::same(radius), fill_color);
             }
 
-            let font_size = (20.0 * scale).max(1.0);
-            let font_id = crate::font::slide_font(item_painter.ctx(), false, false, font_size);
-            let [r, g, b, a] = effective_fill.to_srgba_unmultiplied();
-            let label_rgba = coursecraft_course::button_label_color(
-                coursecraft_course::Rgba { r, g, b, a },
-                slide_bg_rgba,
-            );
-            let label_color = Color32::from_rgba_unmultiplied(
-                label_rgba.r,
-                label_rgba.g,
-                label_rgba.b,
-                label_rgba.a,
-            );
-            let text_color = apply_dim(label_color, item.dimmed, op);
-            let galley = item_painter.layout(
-                label.clone(),
-                font_id,
-                text_color,
-                screen_rect.width().max(0.0),
-            );
-            let text_pos = pos2(
-                screen_rect.center().x - galley.size().x * 0.5,
-                screen_rect.center().y - galley.size().y * 0.5,
-            );
-            item_painter.galley(text_pos, galley, text_color);
+            if let Some(st) = text_style {
+                if !label.is_empty() {
+                    if (item.flip_h || item.flip_v)
+                        && let Some(shape_marker) = marker.take()
+                    {
+                        transform_painted_shapes(&item_painter, shape_marker, &post);
+                    }
+                    let text_marker = ((item.flip_h || item.flip_v)
+                        && (rotation != 0.0 || animated))
+                        .then(|| item_painter.add(egui::Shape::Noop));
+                    let runs = [ResolvedTextRun {
+                        text: label.clone(),
+                        size: st.size,
+                        color: st.color,
+                        bold: st.bold,
+                        weight: st.weight,
+                        italic: st.italic,
+                        underline: st.underline,
+                        strikethrough: st.strikethrough,
+                        baseline: st.baseline,
+                        letter_spacing: st.letter_spacing,
+                        font: Some(st.font.clone()),
+                        link: None,
+                        highlight: None,
+                        shadow: false,
+                    }];
+                    if screen_rect.width() > 0.0 && screen_rect.height() > 0.0 {
+                        paint_text_with_options(
+                            &item_painter,
+                            screen_rect,
+                            scale,
+                            &runs,
+                            &[],
+                            &st.align,
+                            &st.valign,
+                            coursecraft_course::Autofit::None,
+                            st.wrap,
+                            st.insets,
+                            st.direction,
+                            item.dimmed,
+                            op,
+                            theme_text_color,
+                        );
+                    }
+                    if let Some(tm) = text_marker {
+                        transform_painted_shapes(&item_painter, tm, &post.unmirrored_text());
+                    }
+                }
+            } else {
+                let font_size = (20.0 * scale).max(1.0);
+                let font_id = crate::font::slide_font(item_painter.ctx(), false, false, font_size);
+                let [r, g, b, a] = effective_fill.to_srgba_unmultiplied();
+                let label_rgba = coursecraft_course::button_label_color(
+                    coursecraft_course::Rgba { r, g, b, a },
+                    slide_bg_rgba,
+                );
+                let label_color = Color32::from_rgba_unmultiplied(
+                    label_rgba.r,
+                    label_rgba.g,
+                    label_rgba.b,
+                    label_rgba.a,
+                );
+                let text_color = apply_dim(label_color, item.dimmed, op);
+                let galley = item_painter.layout(
+                    label.clone(),
+                    font_id,
+                    text_color,
+                    screen_rect.width().max(0.0),
+                );
+                let text_pos = pos2(
+                    screen_rect.center().x - galley.size().x * 0.5,
+                    screen_rect.center().y - galley.size().y * 0.5,
+                );
+                item_painter.galley(text_pos, galley, text_color);
+            }
         }
         Visual::Shape {
             shape,

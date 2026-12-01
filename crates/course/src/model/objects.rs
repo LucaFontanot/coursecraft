@@ -1692,6 +1692,8 @@ pub enum ObjectKind {
         fill: Color,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         fill_style: Option<FillStyle>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        style: Option<TextStyle>,
     },
     Path {
         #[serde(flatten)]

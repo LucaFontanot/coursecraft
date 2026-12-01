@@ -1054,6 +1054,11 @@ fn collect_object_faces(out: &mut Vec<UsedFace>, obj: &Object) {
         ObjectKind::Timer { style, .. } => {
             push_used_face(out, &style.font, style_weight(style), style.italic);
         }
+        ObjectKind::Button {
+            style: Some(style), ..
+        } => {
+            push_used_face(out, &style.font, style_weight(style), style.italic);
+        }
         _ => {}
     }
     let base_style = match &obj.kind {

@@ -2374,6 +2374,7 @@ pub(super) fn results_button(id: String, label: &str, fill: Color, frame: Rect) 
             label: label.to_owned(),
             fill,
             fill_style: None,
+            style: None,
         },
         frame,
         timing: Timing::default(),

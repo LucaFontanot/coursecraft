@@ -12,7 +12,10 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::{Color, Course, Event, Object, ObjectKind, Rect, Slide, Theme};
+use crate::{
+    Align, Baseline, Color, Course, Event, Object, ObjectKind, Rect, Slide, TextDirection,
+    TextStyle, Theme, VAlign,
+};
 
 /// How serious an audit finding is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -397,7 +400,10 @@ impl Audit<'_> {
     }
 
     fn check_button(&mut self, slide: &Slide, object: &Object, below: &[&Object]) {
-        let ObjectKind::Button { label, fill, .. } = &object.kind else {
+        let ObjectKind::Button {
+            label, fill, style, ..
+        } = &object.kind
+        else {
             return;
         };
         if label.trim().is_empty() {
@@ -421,7 +427,23 @@ impl Audit<'_> {
         match background {
             Background::Unknown => self.push_contrast_unknown(slide, object, &subject),
             Background::Known(background) => {
-                let foreground = button_label_color(background, None);
+                let (foreground, size, bold) = match style {
+                    None => (button_label_color(background, None), 20.0, false),
+                    Some(st) => {
+                        let fg = match parse_color(&st.color) {
+                            Some(fg) if fg.a < 255 => fg.over(background),
+                            Some(fg) => fg,
+                            None => button_label_color(background, None),
+                        };
+                        let size = if st.size.is_finite() && st.size > 0.0 {
+                            st.size
+                        } else {
+                            20.0
+                        };
+                        let bold = crate::effective_weight(st.bold, st.weight) >= 600;
+                        (fg, size, bold)
+                    }
+                };
                 self.push_contrast(
                     slide,
                     Some(object),
@@ -429,8 +451,8 @@ impl Audit<'_> {
                         subject: &subject,
                         foreground,
                         background,
-                        size: 20.0,
-                        bold: false,
+                        size,
+                        bold,
                     },
                 );
             }
@@ -850,6 +872,47 @@ pub fn button_label_color(fill: Rgba, backdrop: Option<Rgba>) -> Rgba {
         WHITE
     } else {
         BUTTON_DARK_INK
+    }
+}
+
+/// Resolve the effective slide background color, composited over white.
+#[must_use]
+pub fn effective_slide_background(
+    slide_bg: Option<&Color>,
+    theme_bg: Option<&Color>,
+) -> Option<Rgba> {
+    slide_bg
+        .and_then(parse_color)
+        .or_else(|| theme_bg.and_then(parse_color))
+        .map(|bg| bg.over(WHITE))
+}
+
+/// Resolved default [`TextStyle`] for an unstyled button.
+#[must_use]
+pub fn button_default_style(fill: &Color, slide_bg: Option<Rgba>) -> TextStyle {
+    let color = match parse_color(fill) {
+        Some(rgba) => {
+            let c = button_label_color(rgba, slide_bg);
+            Color(format!("#{:02X}{:02X}{:02X}", c.r, c.g, c.b))
+        }
+        None => Color("#FFFFFF".to_owned()),
+    };
+    TextStyle {
+        font: "Inter".to_owned(),
+        size: 20.0,
+        color,
+        bold: false,
+        weight: None,
+        italic: false,
+        underline: false,
+        strikethrough: false,
+        baseline: Baseline::Normal,
+        letter_spacing: 0.0,
+        align: Align::Center,
+        valign: VAlign::Middle,
+        wrap: true,
+        insets: None,
+        direction: TextDirection::Horizontal,
     }
 }
 

@@ -467,6 +467,7 @@ mod tests {
                 label: id.into(),
                 fill: coursecraft_course::Color("#2F6FEB".into()),
                 fill_style: None,
+                style: None,
             },
             frame: Rect {
                 x: 10.0,

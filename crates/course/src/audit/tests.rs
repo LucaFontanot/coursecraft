@@ -88,6 +88,7 @@ fn button(id: &str, label: &str, fill: &str) -> Object {
             label: label.to_owned(),
             fill: Color(fill.to_owned()),
             fill_style: None,
+            style: None,
         },
         (0.0, 0.0, 200.0, 56.0),
     )
@@ -1131,6 +1132,7 @@ fn m47_s2_audit_yellow_button_passes_and_mid_grey_button_fails_contrast() {
                 label: "Continue".to_owned(),
                 fill: Color(fill.to_owned()),
                 fill_style: None,
+                style: None,
             },
             (100.0, 100.0, 180.0, 48.0),
         )
@@ -1516,5 +1518,68 @@ fn m54_i17_contrast_skips_hidden_shapes_and_marks_gradients_and_translucent_unkn
         has(&translucent_shape_course, "contrast-unknown")
             && !has(&translucent_shape_course, "contrast"),
         "text inside translucent shape must emit contrast-unknown"
+    );
+}
+
+#[test]
+fn m66_button_audit_uses_styled_color_size_and_weight() {
+    // Low-contrast explicit grey on white button fails contrast.
+    let mut low = empty_course();
+    let mut btn_low = button("b-low", "Go", "#FFFFFF");
+    if let ObjectKind::Button { style, .. } = &mut btn_low.kind {
+        *style = Some(TextStyle {
+            color: Color("#999999".to_owned()),
+            size: 16.0,
+            ..TextStyle::default()
+        });
+    }
+    slide(&mut low).objects.push(btn_low);
+    assert!(
+        has(&low, "contrast"),
+        "low-contrast explicit button text colour must fail contrast"
+    );
+
+    // 3.1:1 contrast passes at 24px (large text) or 19px bold, fails at 16px normal.
+    let mut mid_small = empty_course();
+    let mut btn_small = button("b-small", "Go", "#FFFFFF");
+    if let ObjectKind::Button { style, .. } = &mut btn_small.kind {
+        *style = Some(TextStyle {
+            color: Color("#949494".to_owned()), // ~3.03:1 on white
+            size: 16.0,
+            ..TextStyle::default()
+        });
+    }
+    slide(&mut mid_small).objects.push(btn_small);
+    assert!(has(&mid_small, "contrast"));
+
+    let mut mid_large = empty_course();
+    let mut btn_large = button("b-large", "Go", "#FFFFFF");
+    if let ObjectKind::Button { style, .. } = &mut btn_large.kind {
+        *style = Some(TextStyle {
+            color: Color("#949494".to_owned()),
+            size: 24.0,
+            ..TextStyle::default()
+        });
+    }
+    slide(&mut mid_large).objects.push(btn_large);
+    assert!(
+        !has(&mid_large, "contrast"),
+        "24px large button text should pass 3:1 contrast"
+    );
+
+    // Translucent foreground is composited over the button fill.
+    let mut trans_fg = empty_course();
+    let mut btn_trans = button("b-trans", "Go", "#000000");
+    if let ObjectKind::Button { style, .. } = &mut btn_trans.kind {
+        *style = Some(TextStyle {
+            color: Color("#FFFFFF40".to_owned()), // 25% white over black -> low contrast
+            size: 16.0,
+            ..TextStyle::default()
+        });
+    }
+    slide(&mut trans_fg).objects.push(btn_trans);
+    assert!(
+        has(&trans_fg, "contrast"),
+        "translucent white text over black button must be composited and fail contrast"
     );
 }

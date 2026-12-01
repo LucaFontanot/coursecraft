@@ -1345,7 +1345,7 @@ fn check_media_src(cx: &mut Ctx<'_>, src: &str) {
 
 fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms: u32) {
     match &o.kind {
-        ObjectKind::Shape { fill, .. } | ObjectKind::Button { fill, .. } if !fill.is_valid() => {
+        ObjectKind::Shape { fill, .. } if !fill.is_valid() => {
             cx.err_at(
                 "kind/fill",
                 format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
@@ -1522,10 +1522,13 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 );
             }
         }
-        ObjectKind::Button { fill_style, .. } => {
-            if let Some(fill_style) = fill_style {
-                check_fill_style(cx, fill_style);
-            }
+        ObjectKind::Button {
+            fill,
+            fill_style,
+            style,
+            ..
+        } => {
+            check_button_kind(course, cx, fill, fill_style.as_ref(), style.as_ref());
         }
         ObjectKind::Audio {
             src,
@@ -1545,6 +1548,40 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 check_media_options(cx, *volume, trim.as_ref());
             }
         }
+    }
+}
+
+fn check_button_kind(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    fill: &crate::Color,
+    fill_style: Option<&crate::FillStyle>,
+    style: Option<&crate::TextStyle>,
+) {
+    if !fill.is_valid() {
+        cx.err_at(
+            "kind/fill",
+            format!("color {:?} is not #RRGGBB or #RRGGBBAA", fill.0),
+        );
+    }
+    if let Some(fill_style) = fill_style {
+        check_fill_style(cx, fill_style);
+    }
+    if let Some(style) = style {
+        if !style.color.is_valid() {
+            cx.err_at(
+                "kind/style/color",
+                format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
+            );
+        }
+        if !style.size.is_finite() || style.size <= 0.0 || style.size > 400.0 {
+            cx.err_at(
+                "kind/style/size",
+                "button text size must be finite and within 0..=400",
+            );
+        }
+        check_font_name(course, cx, &style.font, "kind/style/font");
+        cx.with_field("kind", |cx| check_insets(cx, style.insets.as_ref()));
     }
 }
 
