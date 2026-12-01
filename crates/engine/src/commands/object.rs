@@ -1843,8 +1843,27 @@ pub(super) fn object_hide_in_editor(s: &mut Session, p: &Json) -> Result<Json> {
         let slide = slide_mut(s, &sid)?;
         for id in &ids {
             let object = find_object_mut(slide, id)?;
+            // The eye hides the object in the player too: it starts `hidden`, so hidden
+            // media never autoplay. Opening the eye starts it `normal` again.
+            let start = if hidden {
+                Some("hidden")
+            } else if object.initial_state == "hidden" {
+                Some("normal")
+            } else {
+                None
+            };
+            let mut touched = false;
             if object.editor_hidden != hidden {
                 object.editor_hidden = hidden;
+                touched = true;
+            }
+            if let Some(start) = start
+                && object.initial_state != start
+            {
+                object.initial_state = start.to_owned();
+                touched = true;
+            }
+            if touched {
                 changed += 1;
             }
         }

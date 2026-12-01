@@ -113,7 +113,7 @@ Counted from the tables below; recount when a row changes.
 | Rotate, flip | `object.set_rotation`, `object.flip` | ✅ | — |
 | X, Y, width, height | `object.update` | ✅ | — |
 | Smart guides, grid, guides, rulers | `snap.rs`, `rulers.rs`; the Grid and Guides panel (`grid_panel.rs`) sets the grid spacing and lists the guides | ✅ | — |
-| Lock and hide in editor | `object.lock`, `object.hide_in_editor` | ✅ | — |
+| Lock and hide in editor (hidden objects also start hidden in the player; hidden media stay silent) | `object.lock`, `object.hide_in_editor` | ✅ | — |
 | Pictures: insert, replace, crop | `object.set_crop`, `crop.rs` | ✅ | — |
 | EMF and WMF clip art, kept as vectors | `coursecraft_media::metafile` converts to SVG on insert, media library import and PowerPoint import | ✅ | — |
 | Picture border | `object.update` | ✅ | — |

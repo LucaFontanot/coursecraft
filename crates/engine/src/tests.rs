@@ -17137,3 +17137,39 @@ fn m66_slide_size_scales_styled_button_and_keeps_unstyled_none() {
         })
     );
 }
+
+#[test]
+fn timeline_eye_hides_the_object_in_the_player_and_opening_it_shows_it_again() {
+    let mut s = Session::blank("Test");
+    let id = ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "kind": { "type": "audio", "src": "voice.mp3", "autoplay": true },
+            "frame": { "x": 10, "y": 10, "w": 48, "h": 48 }
+        }),
+    )["id"]
+        .as_str()
+        .expect("object id")
+        .to_owned();
+    let start = |s: &Session| {
+        s.course
+            .slide("slide1")
+            .and_then(|sl| sl.object(&id))
+            .map(|(o, _)| (o.editor_hidden, o.initial_state.clone()))
+            .expect("audio")
+    };
+    ok(
+        &mut s,
+        "object.hide_in_editor",
+        json!({ "slide": "slide1", "object": id, "hidden": true }),
+    );
+    assert_eq!(start(&s), (true, "hidden".to_owned()));
+    ok(
+        &mut s,
+        "object.hide_in_editor",
+        json!({ "slide": "slide1", "object": id, "hidden": false }),
+    );
+    assert_eq!(start(&s), (false, "normal".to_owned()));
+}
