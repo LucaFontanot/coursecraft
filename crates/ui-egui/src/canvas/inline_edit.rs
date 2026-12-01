@@ -674,6 +674,18 @@ pub(crate) fn inline_button_label_color_for_test(
     inline_edit_text_props(object, None, None, None, None).map(|props| props.style.color.0)
 }
 
+#[cfg(test)]
+pub(crate) fn inline_button_style_for_test(
+    object: &coursecraft_course::Object,
+    state_name: Option<&str>,
+) -> Option<(
+    coursecraft_course::TextStyle,
+    Option<coursecraft_course::TextInsets>,
+)> {
+    inline_edit_text_props(object, None, state_name, None, None)
+        .map(|props| (props.style, props.insets))
+}
+
 /// Measure the fitted slide-space `(w, h)` of unwrapped point text using egui's
 /// active font layout plus point-text padding and insets.
 pub(super) fn measure_point_text_box_size(
@@ -2197,8 +2209,10 @@ pub(super) fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransf
         }
         galley
     };
-    let button_enter =
-        edit.is_button && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+    let button_enter = edit.is_button
+        && !editor.ui.inline_edit_yielded_to_panel
+        && !editor.ui.insert_text.any_window_open()
+        && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
     let edit_builder = if edit.is_button && !style.wrap {
         egui::TextEdit::singleline(&mut buffer)
     } else {

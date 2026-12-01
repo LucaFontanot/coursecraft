@@ -409,57 +409,41 @@ fn m66_ribbon_applies_font_size_align_and_clear_formatting_to_button() {
     h.editor.selection.set_many(["btn-start"]);
     h.idle_frame();
 
-    assert!(text_format::apply(
-        &mut h.editor,
-        &Change::Font("Georgia".into())
-    ));
-    assert_eq!(button_kind(&h).1.map(|s| s.font.as_str()), Some("Georgia"));
-
-    assert!(text_format::apply(&mut h.editor, &Change::Size(24.0)));
-    assert_eq!(button_kind(&h).1.map(|s| s.size), Some(24.0));
-
-    assert!(text_format::apply(&mut h.editor, &Change::Bold));
-    assert_eq!(button_kind(&h).1.map(|s| s.bold), Some(true));
-
-    assert!(text_format::apply(
-        &mut h.editor,
-        &Change::Color("#112233".into())
-    ));
-    assert_eq!(
-        button_kind(&h).1.map(|s| s.color.0.as_str()),
-        Some("#112233")
-    );
-
-    assert!(text_format::apply(
-        &mut h.editor,
-        &Change::Align(Align::Left)
-    ));
-    assert_eq!(button_kind(&h).1.map(|s| s.align), Some(Align::Left));
-
-    assert!(text_format::apply(
-        &mut h.editor,
-        &Change::VAlign(coursecraft_course::VAlign::Top)
-    ));
-    assert_eq!(
-        button_kind(&h).1.map(|s| s.valign),
-        Some(coursecraft_course::VAlign::Top)
-    );
-
-    assert!(text_format::apply(&mut h.editor, &Change::Wrap));
-    assert_eq!(button_kind(&h).1.map(|s| s.wrap), Some(false));
-
-    assert!(text_format::apply(&mut h.editor, &Change::ClearFormatting));
+    let changes = [
+        Change::Font("Georgia".into()),
+        Change::Size(24.0),
+        Change::Bold,
+        Change::Color("#112233".into()),
+        Change::Align(Align::Left),
+        Change::VAlign(coursecraft_course::VAlign::Top),
+        Change::Wrap,
+        Change::ClearFormatting,
+    ];
+    let mut history = Vec::new();
+    for change in &changes {
+        history.push(button_kind(&h).1.cloned());
+        assert!(
+            text_format::apply(&mut h.editor, change),
+            "{change:?} should apply to button"
+        );
+    }
     assert!(
         button_kind(&h).1.is_none(),
         "ClearFormatting resets button style to None"
     );
+    let styled = history.last().and_then(|s| s.as_ref()).expect("styled");
+    assert_eq!(styled.font, "Georgia");
+    assert_eq!(styled.size, 24.0);
+    assert!(styled.bold);
+    assert_eq!(styled.color.0, "#112233");
+    assert_eq!(styled.align, Align::Left);
+    assert_eq!(styled.valign, coursecraft_course::VAlign::Top);
+    assert!(!styled.wrap);
 
-    h.editor.run("edit.undo", serde_json::json!({}));
-    assert!(
-        button_kind(&h).1.is_some(),
-        "undo restores style after ClearFormatting"
-    );
-    assert_eq!(button_kind(&h).1.map(|s| s.wrap), Some(false));
+    for expected in history.into_iter().rev() {
+        h.editor.run("edit.undo", serde_json::json!({}));
+        assert_eq!(button_kind(&h).1.cloned(), expected);
+    }
 }
 
 #[test]
@@ -468,12 +452,33 @@ fn m66_ribbon_mixed_selection_text_box_and_button() {
     h.editor.selection.set_many(["title", "btn-start"]);
     h.idle_frame();
 
-    // Bold is mixed (title is bold, button is not) -> applies bold: true to both.
+    // Mixed selection enables button-unsupported ops for the text box.
+    for op in [TextOp::Bullets, TextOp::Highlight, TextOp::Shadow] {
+        assert_eq!(
+            crate::ribbon::availability(&h.editor, Action::Text(op), None),
+            Ok(()),
+            "{op:?} should remain enabled on mixed text box + button selection"
+        );
+    }
+
+    // Bold is mixed (title is bold, button is not) -> applies bold: true to both;
+    // toggling again turns bold: false on both.
     assert!(text_format::apply(&mut h.editor, &Change::Bold));
-    assert!(title(&h).0.bold, "title remains bold");
+    assert_eq!(
+        text_format::state(&h.editor).and_then(|s| s.bold),
+        Some(true)
+    );
     assert_eq!(button_kind(&h).1.map(|s| s.bold), Some(true));
+    assert!(text_format::apply(&mut h.editor, &Change::Bold));
+    let (_, title_runs) = title(&h);
+    assert!(
+        !title_runs.is_empty() && title_runs.iter().all(|r| r.bold == Some(false)),
+        "second Bold toggle turns title runs off too"
+    );
+    assert_eq!(button_kind(&h).1.map(|s| s.bold), Some(false));
 
     // Reset button to unstyled so we can verify unsupported ops don't materialise or fail.
+    h.editor.run("edit.undo", serde_json::json!({}));
     h.editor.run("edit.undo", serde_json::json!({}));
     assert!(button_kind(&h).1.is_none());
 
@@ -482,15 +487,43 @@ fn m66_ribbon_mixed_selection_text_box_and_button() {
         &Change::List(ListKind::Bullet)
     ));
     assert!(button_kind(&h).1.is_none(), "Bullets skips button");
+    let title_list = h
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|s| s.object("title"))
+        .and_then(|(o, _)| match &o.kind {
+            ObjectKind::Text { paragraphs, .. } => paragraphs.first().map(|p| p.list),
+            _ => None,
+        });
+    assert_eq!(
+        title_list,
+        Some(ListKind::Bullet),
+        "Bullets still applies to the text box"
+    );
 
     assert!(text_format::apply(
         &mut h.editor,
         &Change::Highlight(Some("#FFFF00".into()))
     ));
     assert!(button_kind(&h).1.is_none(), "Highlight skips button");
+    let (_, runs) = title(&h);
+    assert!(
+        !runs.is_empty()
+            && runs
+                .iter()
+                .all(|r| r.highlight.as_ref().map(|c| c.0.as_str()) == Some("#FFFF00")),
+        "Highlight still applies to the text box"
+    );
 
     assert!(text_format::apply(&mut h.editor, &Change::Shadow));
     assert!(button_kind(&h).1.is_none(), "Shadow skips button");
+    let (_, runs) = title(&h);
+    assert!(
+        !runs.is_empty() && runs.iter().all(|r| r.shadow == Some(true)),
+        "Shadow still applies to the text box"
+    );
 }
 
 #[test]
@@ -534,6 +567,56 @@ fn m66_inline_button_edit_commits_with_enter_and_preserves_style() {
         &Change::Font("Georgia".into())
     ));
     assert!(text_format::apply(&mut h.editor, &Change::Size(16.0)));
+    let expected_insets = coursecraft_course::TextInsets {
+        left: 12.0,
+        right: 14.0,
+        top: 6.0,
+        bottom: 8.0,
+    };
+    h.editor
+        .run(
+            "text.set_paragraph",
+            serde_json::json!({
+                "slide": "s-intro",
+                "object": "btn-start",
+                "insets": expected_insets
+            }),
+        )
+        .expect("insets set");
+    // Even if a button state carries a legacy text_style, inline edit ignores it.
+    h.editor
+        .run(
+            "object.add_state",
+            serde_json::json!({
+                "slide": "s-intro",
+                "object": "btn-start",
+                "state": {
+                    "name": "Hover",
+                    "text_style": { "font": "Courier New", "size": 40.0 }
+                }
+            }),
+        )
+        .expect("Hover state added");
+    let btn_obj = h
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|s| s.object("btn-start"))
+        .expect("btn-start")
+        .0
+        .clone();
+    let (edit_style, edit_insets) =
+        crate::canvas::inline_button_style_for_test(&btn_obj, None).expect("button edit props");
+    assert_eq!(edit_style.font, "Georgia");
+    assert_eq!(edit_style.size, 16.0);
+    assert_eq!(edit_insets, Some(expected_insets));
+    let (state_edit_style, state_edit_insets) =
+        crate::canvas::inline_button_style_for_test(&btn_obj, Some("Hover"))
+            .expect("button state edit props");
+    assert_eq!(state_edit_style.font, "Georgia");
+    assert_eq!(state_edit_style.size, 16.0);
+    assert_eq!(state_edit_insets, Some(expected_insets));
 
     // Open inline edit on the styled button and type new label.
     h.editor.ui.inline_edit = Some(crate::canvas::InlineEdit {
@@ -551,6 +634,16 @@ fn m66_inline_button_edit_commits_with_enter_and_preserves_style() {
         state_name: None,
         extra_id: None,
     });
+    // While yielded to a side panel, bare Enter must not steal focus or commit.
+    h.editor.ui.inline_edit_yielded_to_panel = true;
+    h.idle_frame();
+    h.press(egui::Key::Enter, egui::Modifiers::NONE);
+    assert!(
+        h.editor.ui.inline_edit.is_some(),
+        "Enter while yielded to side panel must not commit button inline edit"
+    );
+
+    h.editor.ui.inline_edit_yielded_to_panel = false;
     h.idle_frame();
     h.press(egui::Key::Enter, egui::Modifiers::NONE);
 
@@ -561,6 +654,7 @@ fn m66_inline_button_edit_commits_with_enter_and_preserves_style() {
     let style = style.expect("styled button keeps its style");
     assert_eq!(style.font, "Georgia");
     assert_eq!(style.size, 16.0);
+    assert_eq!(style.insets, Some(expected_insets));
 
     // Unstyled button stays at style: None after inline edit commit.
     assert!(text_format::apply(&mut h.editor, &Change::ClearFormatting));
@@ -660,5 +754,13 @@ fn m66_inline_button_edit_shortcuts_commit_and_format_in_one_undo_step() {
     assert!(
         hover.text_style.is_none(),
         "Ctrl+B inside a button state must not write state.text_style"
+    );
+    assert!(
+        hover.runs.is_none(),
+        "Ctrl+B inside a button state must not write state.runs"
+    );
+    assert!(
+        button_kind(&h).1.is_none(),
+        "Ctrl+B inside a button state must not style the base button"
     );
 }

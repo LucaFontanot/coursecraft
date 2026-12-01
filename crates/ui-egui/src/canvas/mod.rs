@@ -23,7 +23,9 @@ pub(crate) use inline_edit::{
     inline_edit_slide_rect, inline_edit_visuals,
 };
 #[cfg(test)]
-pub(crate) use inline_edit::{inline_button_label_color_for_test, inline_measure_count};
+pub(crate) use inline_edit::{
+    inline_button_label_color_for_test, inline_button_style_for_test, inline_measure_count,
+};
 pub use path_edit::{
     DrawSession, PathEdit, delete_selected_path_point, path_points_editable, start_path_edit,
 };
