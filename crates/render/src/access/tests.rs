@@ -763,6 +763,8 @@ fn drag_node(label: &str, pressed: Option<bool>) -> AccessNode {
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: Some(FocusTarget::DragItem("item".to_owned())),
         rect: egui::Rect::NOTHING,
         screen: false,
@@ -1993,6 +1995,8 @@ fn n114_drag_held_ignores_toggle_buttons_that_use_pressed() {
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: None,
         rect: egui::Rect::NOTHING,
         screen: false,
@@ -3627,4 +3631,216 @@ fn m67_s7_audio_respects_timing_and_non_interactive_video_uses_content_node() {
             .any(|n| n.key == "object:s1:aud_delayed"),
         "delayed audio must be omitted after end_ms"
     );
+}
+
+#[test]
+fn m67_s8_drawer_tabs_nest_in_tablist_without_aria_pressed() {
+    let text = json!({
+        "schema_version": 1,
+        "id": "tablist-test",
+        "title": "Tablist Test",
+        "glossary": [{ "id": "g1", "term": "Term", "definition": "Def" }],
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [
+                { "id": "s1", "title": "First", "objects": [] },
+                { "id": "s2", "title": "Second", "objects": [] }
+            ]
+        }]
+    })
+    .to_string();
+    let mut c = Course::from_json(&text).expect("valid course");
+
+    // Modal drawer (Classic layout)
+    let p_classic = player(&c);
+    let mut frame_classic = PlayerFrame::new();
+    frame_classic.open_drawer();
+    frame_classic
+        .focus_mut()
+        .rebuild(&p_classic, true, true, true);
+    let tree_classic = build_access_tree(&p_classic, &frame_classic, &[], true, true);
+
+    // Docked sidebar (Sidebar layout)
+    c.player.layout = coursecraft_course::PlayerLayout::Sidebar;
+    let p_sidebar = player(&c);
+    let mut frame_sidebar = PlayerFrame::new();
+    frame_sidebar.open_drawer();
+    frame_sidebar
+        .focus_mut()
+        .rebuild(&p_sidebar, true, true, true);
+    let tree_sidebar = build_access_tree(&p_sidebar, &frame_sidebar, &[], true, true);
+
+    for (mode, tree) in [("modal", &tree_classic), ("sidebar", &tree_sidebar)] {
+        let tablist_pos = tree
+            .nodes
+            .iter()
+            .position(|n| n.key == "chrome:drawer-tablist" && n.role == AccessRole::TabList)
+            .unwrap_or_else(|| panic!("{mode}: expected chrome:drawer-tablist TabList node"));
+        let tablist = &tree.nodes[tablist_pos];
+        assert!(is_container_role(tablist.role));
+        assert!(!tablist.is_disabled_input());
+        assert_eq!(tablist.target, None);
+        assert!(tablist.screen);
+
+        let tabs: Vec<(usize, &AccessNode)> = tree
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| n.role == AccessRole::Tab)
+            .collect();
+        assert!(tabs.len() >= 2, "{mode}: expected multiple drawer tabs");
+        for (pos, tab) in tabs {
+            assert!(
+                pos > tablist_pos,
+                "{mode}: tab {} must follow tablist",
+                tab.key
+            );
+            assert_eq!(
+                dom_parent_key(tree, tab),
+                Some("chrome:drawer-tablist"),
+                "{mode}: tab {} must nest under tablist",
+                tab.key
+            );
+            assert_eq!(
+                super::access_aria_pressed(tab.role, tab.pressed, tab.checked),
+                None,
+                "{mode}: tab {} must not expose aria-pressed",
+                tab.key
+            );
+        }
+    }
+}
+
+#[test]
+fn m67_s8_locked_next_and_drawer_row_use_disabled_and_current_flags() {
+    let text = json!({
+        "schema_version": 1,
+        "id": "locked-test",
+        "title": "Locked Test",
+        "player": { "navigation": "locked" },
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [
+                { "id": "s1", "title": "First", "objects": [], "duration_ms": 5000, "player": { "next_requires": { "kind": "timeline_ends" } } },
+                { "id": "s2", "title": "Second", "objects": [] }
+            ]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&text).expect("valid course");
+    let p = player(&c);
+
+    // Strip with drawer closed: Next is locked.
+    let strip_tree = tree_for(&p, true, true);
+    let next = find(&strip_tree, |n| n.key == "chrome:next").expect("next button");
+    assert!(next.disabled, "locked Next must set disabled=true");
+    assert!(!next.is_disabled_input(), "locked Next must stay tabbable");
+    assert_eq!(
+        next.value, None,
+        "locked Next must not put 'locked' in value"
+    );
+
+    // Drawer open: current row and locked row.
+    let mut frame = PlayerFrame::new();
+    frame.open_drawer();
+    frame.focus_mut().rebuild(&p, true, true, true);
+    let tree = build_access_tree(&p, &frame, &[], true, true);
+
+    let row_current = find(&tree, |n| n.key == "chrome:drawer-row:s1").expect("current drawer row");
+    assert!(
+        row_current.current,
+        "current slide row must set current=true"
+    );
+    assert!(!row_current.disabled);
+    assert_eq!(row_current.value, None);
+
+    let row_locked = find(&tree, |n| n.key == "chrome:drawer-row:s2").expect("locked drawer row");
+    assert!(
+        row_locked.disabled,
+        "locked slide row must set disabled=true"
+    );
+    assert!(!row_locked.current);
+    assert_eq!(row_locked.value, None);
+}
+
+#[test]
+fn m67_s8_seek_and_volume_expose_min_max_now_and_stay_button_sliders() {
+    let text = json!({
+        "schema_version": 1,
+        "id": "slider-test",
+        "title": "Slider Test",
+        "variables": [{ "name": "v1", "value": 4.0 }],
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{
+                "id": "s1",
+                "title": "Sliders",
+                "duration_ms": 10000,
+                "objects": [{
+                    "id": "sl1",
+                    "description": "Slide slider",
+                    "kind": {
+                        "type": "slider",
+                        "variable": "v1",
+                        "min": 0.0,
+                        "max": 10.0,
+                        "step": 1.0
+                    },
+                    "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 40.0 }
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&text).expect("valid course");
+    let mut p = player(&c);
+    p.handle(&Input::Tick { ms: 2500 });
+    let tree = tree_for(&p, true, false);
+
+    let seek = find(&tree, |n| n.key == "chrome:seek").expect("seek slider");
+    assert_eq!(seek.role, AccessRole::Slider);
+    assert!(seek.screen);
+    assert!(!super::is_range_slider(seek));
+    assert!(seek.options.iter().any(|(k, v)| k == "min" && v == "0"));
+    assert!(seek.options.iter().any(|(k, v)| k == "max" && v == "10000"));
+    assert!(seek.options.iter().any(|(k, v)| k == "now" && v == "2500"));
+
+    let volume = find(&tree, |n| n.key == "chrome:volume").expect("volume slider");
+    assert_eq!(volume.role, AccessRole::Slider);
+    assert!(volume.screen);
+    assert!(!super::is_range_slider(volume));
+    assert!(volume.options.iter().any(|(k, v)| k == "min" && v == "0"));
+    assert!(volume.options.iter().any(|(k, v)| k == "max" && v == "100"));
+    assert!(volume.options.iter().any(|(k, _)| k == "now"));
+
+    let slide_slider = find(&tree, |n| n.key == "object:s1:sl1").expect("slide slider");
+    assert_eq!(slide_slider.role, AccessRole::Slider);
+    assert!(!slide_slider.screen);
+    assert!(super::is_range_slider(slide_slider));
+}
+
+#[test]
+fn m67_s8_dom_description_id_is_valid_and_unique() {
+    let keys = [
+        "drag:s1:obj1",
+        "drag:s1_obj1",
+        "drag:s1-obj1",
+        "hotspot:s1",
+        "chrome:speed",
+        "chrome:glossary-term:t1",
+    ];
+    let mut ids = BTreeSet::new();
+    for key in keys {
+        let id = super::dom_description_id(key);
+        assert!(id.starts_with("cc-desc-"), "{id}");
+        assert!(
+            id.chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'),
+            "invalid char in {id}"
+        );
+        assert!(ids.insert(id.clone()), "duplicate id {id} for {key}");
+    }
 }

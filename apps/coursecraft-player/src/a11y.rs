@@ -14,7 +14,8 @@ use coursecraft_logic::Player;
 use coursecraft_render::{
     AccessNode, AccessRole, AccessTree, DrawItem, ExternalFocus, FocusManager, FocusTarget,
     PlayerFrame, SlideTransform, access_aria_description, access_aria_pressed, announcement,
-    build_access_tree, dom_element_id, dom_parent_key, is_container_role,
+    build_access_tree, dom_description_id, dom_element_id, dom_parent_key, is_container_role,
+    is_range_slider,
 };
 use coursecraft_render::{DomKeyAction, dom_key_action, drag_is_held, map_dom_key};
 use eframe::wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
@@ -38,9 +39,13 @@ pub struct AccessLayer {
     /// Managed children live here, below the live region.
     items: Element,
     live: Element,
+    /// Visually-hidden container for `aria-describedby` `<span>`s, outside
+    /// `items` so `reorder()` never sees it and browse mode never double-reads hints.
+    descriptions: Element,
     canvas: Option<HtmlCanvasElement>,
     text_agent: Option<HtmlInputElement>,
     elements: BTreeMap<String, Element>,
+    desc_elements: BTreeMap<String, Element>,
     roles: Rc<RefCell<RoleMap>>,
     events: Rc<RefCell<Vec<ExternalFocus>>>,
     drag_held: Rc<Cell<bool>>,
@@ -58,6 +63,8 @@ pub struct AccessLayer {
     start_button: Option<HtmlElement>,
     /// Set by the Play button's click handler, read by the app each frame.
     start_requested: Rc<Cell<bool>>,
+    /// Move focus to the slide's `<h1>` heading once the start gate closes.
+    focus_heading_after_gate: bool,
 }
 
 impl AccessLayer {
@@ -110,7 +117,20 @@ impl AccessLayer {
             let _ = live_style.set_property("overflow", "hidden");
         }
 
+        let descriptions = document.create_element("div").ok()?;
+        let _ = descriptions.set_attribute("aria-hidden", "true");
+        if let Some(desc_style) = element_style(&descriptions) {
+            let _ = desc_style.set_property("position", "absolute");
+            let _ = desc_style.set_property("left", "0");
+            let _ = desc_style.set_property("top", "0");
+            let _ = desc_style.set_property("width", "1px");
+            let _ = desc_style.set_property("height", "1px");
+            let _ = desc_style.set_property("overflow", "hidden");
+            let _ = desc_style.set_property("pointer-events", "none");
+        }
+
         root.append_child(&live).ok()?;
+        root.append_child(&descriptions).ok()?;
         root.append_child(&items).ok()?;
         body.append_child(&root).ok()?;
 
@@ -135,9 +155,11 @@ impl AccessLayer {
             root,
             items,
             live,
+            descriptions,
             canvas,
             text_agent: None,
             elements: BTreeMap::new(),
+            desc_elements: BTreeMap::new(),
             roles,
             events,
             drag_held,
@@ -149,6 +171,7 @@ impl AccessLayer {
             listeners: Vec::new(),
             start_button: None,
             start_requested: Rc::new(Cell::new(false)),
+            focus_heading_after_gate: false,
         };
         layer.install_listeners();
         layer.keep_eframe_text_agent_out();
@@ -182,6 +205,13 @@ impl AccessLayer {
     fn sync_start_gate(&mut self, gate: Option<(egui::Rect, &str)>) {
         let Some((rect, label)) = gate else {
             if let Some(button) = self.start_button.take() {
+                let gate_focused = self
+                    .document
+                    .active_element()
+                    .is_some_and(|el| el.is_same_node(Some(button.as_ref())));
+                if gate_focused || self.start_requested.get() {
+                    self.focus_heading_after_gate = true;
+                }
                 button.remove();
                 let _ = self.items.remove_attribute("aria-hidden");
                 let _ = self.items.remove_attribute("inert");
@@ -275,6 +305,15 @@ impl AccessLayer {
         }
         if in_layer && !self.focus_in_layer() {
             self.restore_focus = true;
+        }
+        if self.focus_heading_after_gate {
+            self.focus_heading_after_gate = false;
+            if let Some(heading_node) = tree.nodes.iter().find(|n| n.role == AccessRole::Heading)
+                && let Some(el) = self.elements.get(&heading_node.key)
+                && let Some(heading) = el.dyn_ref::<HtmlElement>()
+            {
+                focus_without_scroll(heading);
+            }
         }
         let mut announced = false;
         if changed {
@@ -624,7 +663,7 @@ impl AccessLayer {
             // Input sliders and dials get a native range control; the player's
             // own seek and volume sliders stay buttons.
             AccessRole::Slider => {
-                if node.options.iter().any(|(name, _)| name == "min") {
+                if is_range_slider(node) {
                     "input"
                 } else {
                     "button"
@@ -642,7 +681,8 @@ impl AccessLayer {
             AccessRole::Dialog
             | AccessRole::ListItem
             | AccessRole::Group
-            | AccessRole::ChoiceRadioGroup => "div",
+            | AccessRole::ChoiceRadioGroup
+            | AccessRole::TabList => "div",
             AccessRole::Timer => "div",
             AccessRole::ProgressBar => "div",
         };
@@ -686,9 +726,12 @@ impl AccessLayer {
             AccessRole::ChoiceRadioGroup => {
                 let _ = element.set_attribute("role", "radiogroup");
             }
+            AccessRole::TabList => {
+                let _ = element.set_attribute("role", "tablist");
+            }
             AccessRole::Slider => {
                 let _ = element.set_attribute("role", "slider");
-                if node.options.iter().any(|(name, _)| name == "min") {
+                if is_range_slider(node) {
                     let _ = element.set_attribute("type", "range");
                 } else {
                     let _ = element.set_attribute("type", "button");
@@ -718,12 +761,15 @@ impl AccessLayer {
             AccessRole::ColumnHeader => {
                 let _ = element.set_attribute("scope", "col");
             }
-            AccessRole::Heading | AccessRole::Text | AccessRole::Select | AccessRole::Cell => {}
+            AccessRole::Heading => {
+                let _ = element.set_attribute("tabindex", "-1");
+            }
+            AccessRole::Text | AccessRole::Select | AccessRole::Cell => {}
         }
         Some(element)
     }
 
-    fn update_element(&self, element: &Element, node: &AccessNode) {
+    fn update_element(&mut self, element: &Element, node: &AccessNode) {
         match node.role {
             AccessRole::Heading | AccessRole::Text | AccessRole::Button | AccessRole::Link => {
                 element.set_text_content(Some(&node.label));
@@ -853,9 +899,42 @@ impl AccessLayer {
             AccessRole::Table
             | AccessRole::Row
             | AccessRole::Group
-            | AccessRole::ChoiceRadioGroup => {}
+            | AccessRole::ChoiceRadioGroup
+            | AccessRole::TabList => {}
         }
         update_common_attributes(element, node);
+        self.update_description(element, node);
+    }
+
+    fn update_description(&mut self, element: &Element, node: &AccessNode) {
+        let _ = element.remove_attribute("aria-description");
+        match access_aria_description(node.role, node.value.as_deref(), node.hint.as_deref()) {
+            Some(description) => {
+                let id = dom_description_id(&node.key);
+                let span = match self.desc_elements.get(&node.key).cloned() {
+                    Some(span) => span,
+                    None => {
+                        let Ok(span) = self.document.create_element("span") else {
+                            return;
+                        };
+                        let _ = span.set_attribute("id", &id);
+                        let _ = self.descriptions.append_child(&span);
+                        self.desc_elements.insert(node.key.clone(), span.clone());
+                        span
+                    }
+                };
+                if span.text_content().as_deref() != Some(description.as_str()) {
+                    span.set_text_content(Some(&description));
+                }
+                let _ = element.set_attribute("aria-describedby", &id);
+            }
+            None => {
+                let _ = element.remove_attribute("aria-describedby");
+                if let Some(span) = self.desc_elements.remove(&node.key) {
+                    span.remove();
+                }
+            }
+        }
     }
 
     fn update_select(&self, element: &Element, node: &AccessNode) {
@@ -912,7 +991,7 @@ impl AccessLayer {
         }
     }
 
-    fn remove_extra(&self, desired: &BTreeSet<String>) {
+    fn remove_extra(&mut self, desired: &BTreeSet<String>) {
         let mut extra = Vec::new();
         for (key, element) in &self.elements {
             if !desired.contains(key) {
@@ -924,6 +1003,14 @@ impl AccessLayer {
                 let _ = parent.remove_child(&element);
             }
         }
+        self.desc_elements.retain(|key, span| {
+            if desired.contains(key) {
+                true
+            } else {
+                span.remove();
+                false
+            }
+        });
     }
 
     fn push_focus(&mut self, focus: &FocusManager, dom_owned: bool) {
@@ -981,12 +1068,23 @@ fn update_common_attributes(element: &Element, node: &AccessNode) {
         let _ = element.set_attribute("tabindex", "-1");
     } else {
         let _ = element.remove_attribute("disabled");
-        let _ = element.remove_attribute("aria-disabled");
+        if node.disabled {
+            let _ = element.set_attribute("aria-disabled", "true");
+        } else {
+            let _ = element.remove_attribute("aria-disabled");
+        }
         if node.role == AccessRole::RadioGroup {
             let _ = element.set_attribute("tabindex", "0");
+        } else if node.role == AccessRole::Heading {
+            let _ = element.set_attribute("tabindex", "-1");
         } else if element.get_attribute("tabindex").as_deref() == Some("-1") {
             let _ = element.remove_attribute("tabindex");
         }
+    }
+    if node.current {
+        let _ = element.set_attribute("aria-current", "page");
+    } else {
+        let _ = element.remove_attribute("aria-current");
     }
     if let Some(pressed) = access_aria_pressed(node.role, node.pressed, node.checked) {
         let _ = element.set_attribute("aria-pressed", if pressed { "true" } else { "false" });
@@ -997,14 +1095,6 @@ fn update_common_attributes(element: &Element, node: &AccessNode) {
         let _ = element.set_attribute("aria-expanded", if expanded { "true" } else { "false" });
     } else {
         let _ = element.remove_attribute("aria-expanded");
-    }
-    match access_aria_description(node.role, node.value.as_deref(), node.hint.as_deref()) {
-        Some(description) => {
-            let _ = element.set_attribute("aria-description", &description);
-        }
-        None => {
-            let _ = element.remove_attribute("aria-description");
-        }
     }
 }
 

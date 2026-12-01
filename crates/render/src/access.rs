@@ -56,6 +56,8 @@ pub enum AccessRole {
     Timer,
     /// A progress meter, announced as a progress bar with min/max/now.
     ProgressBar,
+    /// A tablist container (`role="tablist"`) wrapping drawer tabs.
+    TabList,
     /// A tab button in the drawer; `pressed` marks the selected tab.
     Tab,
     /// One row of a list, such as a glossary term.
@@ -91,6 +93,11 @@ pub struct AccessNode {
     pub labelled_by: Option<String>,
     /// Shared HTML `name` attribute for `<input type="radio">`.
     pub radio_group: Option<String>,
+    /// `aria-disabled="true"` for non-input controls (e.g. locked Next or menu rows)
+    /// that stay tabbable.
+    pub disabled: bool,
+    /// `aria-current="page"` for the current slide's menu row.
+    pub current: bool,
     /// The keyboard target, or `None` for non-interactive content.
     pub target: Option<FocusTarget>,
     /// Slide coordinates, or screen coordinates when [`AccessNode::screen`].
@@ -169,12 +176,45 @@ pub fn dom_element_id(key: &str) -> Option<String> {
     Some(format!("cc-prompt-{sanitized}"))
 }
 
+/// Stable, valid, collision-free HTML `id` for a node's hidden
+/// `aria-describedby` element.
+#[must_use]
+pub fn dom_description_id(key: &str) -> String {
+    let mut out = String::from("cc-desc-");
+    for ch in key.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '-' {
+            out.push(ch);
+        } else if ch == '_' {
+            out.push_str("__");
+        } else if ch == ':' {
+            out.push_str("_c");
+        } else {
+            use std::fmt::Write as _;
+            let _ = write!(out, "_{:x}_", ch as u32);
+        }
+    }
+    out
+}
+
+/// Whether a slider node should be rendered as a native `<input type="range">`
+/// (slide input sliders/dials) rather than a `<button role="slider">` (player
+/// chrome Seek and Volume sliders).
+#[must_use]
+pub fn is_range_slider(node: &AccessNode) -> bool {
+    node.role == AccessRole::Slider
+        && !node.screen
+        && node.options.iter().any(|(name, _)| name == "min")
+}
+
 /// Whether `role` is a non-interactive container whose DOM box fills its parent
 /// (`left: 0; top: 0; width: 100%; height: 100%`) so child coordinates are not
 /// double-offset.
 #[must_use]
 pub fn is_container_role(role: AccessRole) -> bool {
-    matches!(role, AccessRole::Group | AccessRole::ChoiceRadioGroup)
+    matches!(
+        role,
+        AccessRole::Group | AccessRole::ChoiceRadioGroup | AccessRole::TabList
+    )
 }
 
 /// Resolve the DOM parent key for `node` inside `tree`: honours `node.parent`
@@ -403,6 +443,7 @@ pub fn access_aria_pressed(
 ) -> Option<bool> {
     match role {
         AccessRole::Button => pressed.or(checked),
+        AccessRole::Tab => None,
         _ => pressed,
     }
 }
@@ -470,6 +511,8 @@ pub fn build_access_tree(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: None,
                 rect: Rect::NOTHING,
                 screen: false,
@@ -489,6 +532,8 @@ pub fn build_access_tree(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(FocusTarget::Chrome(ChromeButton::StartOver)),
                 rect: frame
                     .chrome_rect(&ChromeButton::StartOver)
@@ -523,6 +568,8 @@ pub fn build_access_tree(
             parent: None,
             labelled_by: None,
             radio_group: None,
+            disabled: false,
+            current: false,
             target: None,
             rect: Rect::NOTHING,
             screen: false,
@@ -542,6 +589,8 @@ pub fn build_access_tree(
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: None,
         rect: Rect::NOTHING,
         screen: false,
@@ -636,12 +685,38 @@ fn push_chrome_nodes(
     list: &[FocusTarget],
     nodes: &mut Vec<AccessNode>,
 ) {
+    let mut emitted_tablist = false;
     for target in list {
         if target.is_chrome()
             && target != &FocusTarget::Chrome(ChromeButton::DismissNotice)
             && target != &FocusTarget::Chrome(ChromeButton::ExitReview)
-            && let Some(node) = target_node(player, frame, items, slide, target)
+            && let Some(mut node) = target_node(player, frame, items, slide, target)
         {
+            if matches!(target, FocusTarget::Chrome(ChromeButton::DrawerTab(_))) {
+                if !emitted_tablist {
+                    emitted_tablist = true;
+                    nodes.push(AccessNode {
+                        key: "chrome:drawer-tablist".to_owned(),
+                        role: AccessRole::TabList,
+                        label: String::new(),
+                        value: None,
+                        options: Vec::new(),
+                        checked: None,
+                        pressed: None,
+                        expanded: None,
+                        hint: None,
+                        parent: None,
+                        labelled_by: None,
+                        radio_group: None,
+                        disabled: false,
+                        current: false,
+                        target: None,
+                        rect: frame.drawer_rect().unwrap_or(Rect::NOTHING),
+                        screen: true,
+                    });
+                }
+                node.parent = Some("chrome:drawer-tablist".to_owned());
+            }
             nodes.push(node);
         }
     }
@@ -671,6 +746,8 @@ fn push_question_nodes(
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: None,
         rect: question_prompt_rect(player, question),
         screen: false,
@@ -711,6 +788,8 @@ fn push_question_nodes(
             parent: None,
             labelled_by: prompt_dom_id,
             radio_group: None,
+            disabled: false,
+            current: false,
             target: None,
             rect: Rect::NOTHING,
             screen: false,
@@ -894,6 +973,8 @@ fn notice_nodes(
             parent: None,
             labelled_by: None,
             radio_group: None,
+            disabled: false,
+            current: false,
             target: None,
             rect: frame.notice_rect().unwrap_or(Rect::NOTHING),
             screen: true,
@@ -919,6 +1000,8 @@ fn notice_nodes(
             parent: None,
             labelled_by: None,
             radio_group: None,
+            disabled: false,
+            current: false,
             target: None,
             rect: frame.review_rect().unwrap_or(Rect::NOTHING),
             screen: true,
@@ -1313,6 +1396,8 @@ fn content_node(
             parent: None,
             labelled_by: None,
             radio_group: None,
+            disabled: false,
+            current: false,
             target: None,
             rect: object_rect(object),
             screen: false,
@@ -1501,6 +1586,8 @@ fn content_node(
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: None,
         rect: item.rect,
         screen: false,
@@ -1548,6 +1635,8 @@ fn push_table_nodes(
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: None,
         rect: item.rect,
         screen: false,
@@ -1570,6 +1659,8 @@ fn push_table_nodes(
             parent: None,
             labelled_by: None,
             radio_group: None,
+            disabled: false,
+            current: false,
             target: None,
             rect: row_rect(item.rect, &row_offsets, row_index),
             screen: false,
@@ -1606,6 +1697,8 @@ fn push_table_nodes(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: None,
                 rect: cell_rect(item.rect, &col_offsets, &row_offsets, row_index, column),
                 screen: false,
@@ -1686,6 +1779,8 @@ fn input_access_node(
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: Some(target.clone()),
         rect,
         screen: false,
@@ -1797,6 +1892,8 @@ fn push_marker_card(
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: None,
         rect: object_rect(object),
         screen: false,
@@ -1845,6 +1942,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect,
                 screen: false,
@@ -1875,6 +1974,8 @@ fn target_node(
                     parent: None,
                     labelled_by: None,
                     radio_group: None,
+                    disabled: false,
+                    current: false,
                     target: Some(FocusTarget::Object(group.id.clone())),
                     rect: interactive_group_rect(items, slide, &group.id).unwrap_or(Rect::NOTHING),
                     screen: false,
@@ -1907,6 +2008,8 @@ fn target_node(
                     parent: None,
                     labelled_by: None,
                     radio_group: None,
+                    disabled: false,
+                    current: false,
                     target: Some(target.clone()),
                     rect: item.map_or_else(|| object_rect(object), |i| i.rect),
                     screen: false,
@@ -1982,6 +2085,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect: item.map_or_else(|| object_rect(object), |i| i.rect),
                 screen: false,
@@ -2016,6 +2121,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -2074,6 +2181,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -2107,6 +2216,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -2152,6 +2263,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -2179,6 +2292,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -2227,6 +2342,8 @@ fn target_node(
                 parent: Some(format!("choice-group:{}", slide.id)),
                 labelled_by: None,
                 radio_group: single.then(|| format!("choice:{}", slide.id)),
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -2277,6 +2394,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled: false,
+                current: false,
                 target: Some(target.clone()),
                 rect: item.map_or_else(|| object_rect(object), |i| i.rect),
                 screen: false,
@@ -2284,6 +2403,9 @@ fn target_node(
         }
         FocusTarget::Chrome(button) => {
             let course = player.course();
+            let mut options = Vec::new();
+            let mut disabled = false;
+            let mut current = false;
             let (label, rect, role, value, pressed, hint) = match button {
                 ChromeButton::DismissNotice => (
                     course.chrome_string("dismissNotice").to_owned(),
@@ -2332,6 +2454,11 @@ fn target_node(
                 ),
                 ChromeButton::Seek => {
                     let info = player.seek_info();
+                    options = vec![
+                        ("min".to_owned(), "0".to_owned()),
+                        ("max".to_owned(), info.duration_ms.to_string()),
+                        ("now".to_owned(), info.elapsed_ms.to_string()),
+                    ];
                     (
                         course.chrome_string("slidePosition").to_owned(),
                         frame.chrome_rect(button).unwrap_or(Rect::NOTHING),
@@ -2360,14 +2487,22 @@ fn target_node(
                         None,
                     )
                 }
-                ChromeButton::Volume => (
-                    course.chrome_string("volume").to_owned(),
-                    frame.chrome_rect(button).unwrap_or(Rect::NOTHING),
-                    AccessRole::Slider,
-                    Some(format!("{}%", (frame.volume() * 100.0).round() as i32)),
-                    None,
-                    None,
-                ),
+                ChromeButton::Volume => {
+                    let now = ((frame.volume() * 100.0).round() as i32).clamp(0, 100);
+                    options = vec![
+                        ("min".to_owned(), "0".to_owned()),
+                        ("max".to_owned(), "100".to_owned()),
+                        ("now".to_owned(), now.to_string()),
+                    ];
+                    (
+                        course.chrome_string("volume").to_owned(),
+                        frame.chrome_rect(button).unwrap_or(Rect::NOTHING),
+                        AccessRole::Slider,
+                        Some(format!("{now}%")),
+                        None,
+                        None,
+                    )
+                }
                 ChromeButton::Captions => (
                     course.chrome_string("captions").to_owned(),
                     frame
@@ -2401,17 +2536,20 @@ fn target_node(
                     None,
                     None,
                 ),
-                ChromeButton::Next => (
-                    course.chrome_string("nextSlide").to_owned(),
-                    frame
-                        .chrome_rect(button)
-                        .or_else(|| frame.strip_rect())
-                        .unwrap_or(Rect::NOTHING),
-                    AccessRole::Button,
-                    (!player.can_next()).then(|| course.chrome_string("locked").to_owned()),
-                    None,
-                    None,
-                ),
+                ChromeButton::Next => {
+                    disabled = !player.can_next();
+                    (
+                        course.chrome_string("nextSlide").to_owned(),
+                        frame
+                            .chrome_rect(button)
+                            .or_else(|| frame.strip_rect())
+                            .unwrap_or(Rect::NOTHING),
+                        AccessRole::Button,
+                        None,
+                        None,
+                        None,
+                    )
+                }
                 ChromeButton::Speed => (
                     course.chrome_string("playbackSpeed").to_owned(),
                     frame
@@ -2470,16 +2608,11 @@ fn target_node(
                         .chrome_rect(button)
                         .or_else(|| frame.drawer_rect())
                         .unwrap_or(Rect::NOTHING);
-                    let current = player.current_slide().is_some_and(|s| &s.id == slide_id);
-                    let locked = !current && !player.can_go_to(slide_id);
-                    (
-                        label,
-                        rect,
-                        AccessRole::Button,
-                        locked.then(|| course.chrome_string("locked").to_owned()),
-                        None,
-                        None,
-                    )
+                    let is_current = player.current_slide().is_some_and(|s| &s.id == slide_id);
+                    let locked = !is_current && !player.can_go_to(slide_id);
+                    current = is_current;
+                    disabled = locked;
+                    (label, rect, AccessRole::Button, None, None, None)
                 }
                 ChromeButton::DrawerTab(tab) => (
                     course.chrome_string(tab.label_key()).to_owned(),
@@ -2567,7 +2700,7 @@ fn target_node(
                 role,
                 label,
                 value,
-                options: Vec::new(),
+                options,
                 checked: None,
                 pressed,
                 expanded: None,
@@ -2575,6 +2708,8 @@ fn target_node(
                 parent: None,
                 labelled_by: None,
                 radio_group: None,
+                disabled,
+                current,
                 target: Some(target.clone()),
                 rect,
                 screen: true,
@@ -2800,6 +2935,8 @@ fn push_link_nodes(
             parent: None,
             labelled_by: None,
             radio_group: None,
+            disabled: false,
+            current: false,
             target: Some(FocusTarget::Link {
                 object: object_id.to_owned(),
                 index,
@@ -2934,6 +3071,8 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
         parent: None,
         labelled_by: None,
         radio_group: None,
+        disabled: false,
+        current: false,
         target: None,
         rect: object_rect(object),
         screen: false,

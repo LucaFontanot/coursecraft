@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::{
-    Align, Baseline, Color, Course, Event, Object, ObjectKind, Rect, Slide, TextDirection,
-    TextStyle, Theme, VAlign,
+    Action, Align, Baseline, Color, Course, Event, Object, ObjectKind, Rect, Slide, TextDirection,
+    TextStyle, Theme, TimelineTarget, Trigger, VAlign,
 };
 
 /// How serious an audit finding is.
@@ -70,6 +70,7 @@ const AUTOPLAY_CONTROL: &str = "WCAG 1.4.2";
 const FOCUS_ORDER: &str = "WCAG 2.4.3";
 const DECORATIVE_INTERACTIVE: &str = "WCAG 4.1.2";
 const HOTSPOT_ALTERNATIVE: &str = "WCAG 1.1.1 / 2.1.1";
+const TIMED_ADVANCE: &str = "WCAG 2.2.1";
 
 /// Minimum slide-pixel size for body text (12 pt).
 pub const MIN_TEXT_PX: f32 = 16.0;
@@ -212,6 +213,89 @@ impl Audit<'_> {
         self.check_hotspot_alternative(slide);
         self.check_interactive_groups(slide);
         self.check_focus_order(slide);
+        self.check_timed_advance(slide);
+    }
+
+    fn check_timed_advance(&mut self, slide: &Slide) {
+        let all_triggers: Vec<&Trigger> = slide
+            .triggers
+            .iter()
+            .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
+            .filter(|t| !t.disabled)
+            .collect();
+
+        let has_timeline_pause = slide.triggers.iter().filter(|t| !t.disabled).any(|t| {
+            matches!(t.when, Event::Click { .. } | Event::KeyPressed { .. })
+                && matches!(
+                    t.action,
+                    Action::PauseTimeline {
+                        timeline: None | Some(TimelineTarget::Slide)
+                    }
+                )
+        }) || slide
+            .layers
+            .iter()
+            .flat_map(|l| l.triggers.iter())
+            .filter(|t| !t.disabled)
+            .any(|t| {
+                matches!(t.when, Event::Click { .. } | Event::KeyPressed { .. })
+                    && matches!(
+                        t.action,
+                        Action::PauseTimeline {
+                            timeline: Some(TimelineTarget::Slide)
+                        }
+                    )
+            });
+
+        if slide.duration_ms > 0
+            && !has_timeline_pause
+            && all_triggers.iter().any(|t| {
+                matches!(
+                    t.when,
+                    Event::TimelineEnds { layer: None }
+                        | Event::TimelineReaches { layer: None, .. }
+                ) && matches!(t.action, Action::JumpToSlide { .. } | Action::ExitCourse)
+            })
+        {
+            self.push(
+                AuditSeverity::Warning,
+                "timed-advance",
+                TIMED_ADVANCE,
+                Some(slide),
+                None,
+                "This slide advances automatically when its timeline ends or reaches a cue, without a pause control.",
+                "Add a clickable or key-triggered Pause timeline action, or let the learner advance with Next.",
+            );
+        }
+
+        for trigger in &all_triggers {
+            let Event::TimerEnds { timer } = &trigger.when else {
+                continue;
+            };
+            if !matches!(
+                trigger.action,
+                Action::JumpToSlide { .. } | Action::ExitCourse | Action::SubmitQuestion
+            ) {
+                continue;
+            }
+            let has_timer_control = all_triggers.iter().any(|other| match &other.action {
+                Action::PauseTimer { timer: t } | Action::ResetTimer { timer: t } => t == timer,
+                _ => false,
+            });
+            if !has_timer_control {
+                self.push(
+                    AuditSeverity::Warning,
+                    "timed-advance",
+                    TIMED_ADVANCE,
+                    Some(slide),
+                    None,
+                    format!(
+                        "Timer {timer:?} advances or submits automatically when it ends without a pause or reset control."
+                    ),
+                    "Add a Pause timer or Reset timer trigger so learners can extend or stop the countdown.",
+                );
+            }
+        }
     }
 
     fn check_hotspot_alternative(&mut self, slide: &Slide) {

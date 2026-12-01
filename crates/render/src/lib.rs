@@ -85,8 +85,8 @@ mod uiux_player_tests;
 pub use access::{
     ANSWER_REQUIRED_ANNOUNCEMENT, AccessNode, AccessRole, AccessTree, DomKeyAction,
     QuestionAnswerSummary, access_aria_description, access_aria_pressed, announcement,
-    build_access_tree, dom_element_id, dom_key_action, dom_parent_key, drag_is_held,
-    is_container_role, map_dom_key, returned_item_announcement,
+    build_access_tree, dom_description_id, dom_element_id, dom_key_action, dom_parent_key,
+    drag_is_held, is_container_role, is_range_slider, map_dom_key, returned_item_announcement,
 };
 pub use chrome::{
     DEFAULT_BAR_COLOR, DEFAULT_BAR_TEXT_COLOR, format_ms, nav_limits, progress_fraction,

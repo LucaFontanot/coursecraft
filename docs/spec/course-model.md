@@ -578,6 +578,7 @@ Validation rules for `Group` records and interactive groups:
 | `focus-order` | warning | WCAG 2.4.3 | two objects on a slide share a `focus_order` |
 | `decorative-interactive` | error | WCAG 4.1.2 | a `decorative` object is a pointer target or button |
 | `hotspot-alternative` | warning | WCAG 1.1.1 / 2.1.1 | a hotspot question has no labelled areas, only labelled correct areas, a labelled area whose centre is outside the hotspot image, or a labelled incorrect area whose centre lies inside a correct area |
+| `timed-advance` | warning | WCAG 2.2.1 | a slide's base timeline or a timer automatically jumps, exits, or submits without a pause or reset control |
 
 Large text is at least 24 slide px, or at least 18.66 slide px and bold (WCAG's 18 pt and 14 pt bold). Slide pixels are treated as CSS pixels; the player may scale text, so the measured size is a floor. Backgrounds are measured from the slide background and from shapes that fully cover the text frame, with sRGB alpha compositing. Images, videos and partly covering shapes make contrast unknown rather than guessed.
 

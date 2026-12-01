@@ -944,6 +944,14 @@ fn crowded_course() -> Course {
         }))
         .expect("hotspot question"),
     );
+    objects.triggers.push(crate::Trigger {
+        when: crate::Event::TimelineEnds { layer: None },
+        action: crate::Action::JumpToSlide {
+            target: crate::SlideTarget::Next,
+        },
+        condition: None,
+        disabled: false,
+    });
     course
 }
 
@@ -966,6 +974,7 @@ fn every_row_of_the_table_can_fire() {
         "focus-order",
         "decorative-interactive",
         "hotspot-alternative",
+        "timed-advance",
     ] {
         assert!(checks.contains(expected), "missing {expected}: {checks:?}");
     }
@@ -1870,4 +1879,115 @@ fn m67_s7_control_name_warns_on_undescribed_video_and_unnamed_interactive_group(
         .collect();
     assert_eq!(grp_warnings.len(), 1);
     assert!(grp_warnings[0].message.contains("g_unnamed"));
+}
+
+#[test]
+fn m67_s8_timed_advance_warns_on_auto_jump_and_timer_end_skips_paused_and_next_requirement() {
+    let timed_findings = |c: &Course| -> Vec<_> {
+        findings(c)
+            .into_iter()
+            .filter(|f| f.check == "timed-advance")
+            .collect()
+    };
+
+    // 1. TimelineEnds -> JumpToSlide warns.
+    let mut c = empty_course();
+    let s = slide(&mut c);
+    s.duration_ms = 5000;
+    s.triggers.push(crate::Trigger {
+        when: crate::Event::TimelineEnds { layer: None },
+        action: crate::Action::JumpToSlide {
+            target: crate::SlideTarget::Next,
+        },
+        condition: None,
+        disabled: false,
+    });
+    let f = timed_findings(&c);
+    assert_eq!(f.len(), 1);
+    assert_eq!(f[0].severity, AuditSeverity::Warning);
+    assert_eq!(f[0].criterion, "WCAG 2.2.1");
+
+    // 2. Same with Click -> PauseTimeline suppresses warning.
+    c.scenes[0].slides[0].triggers.push(crate::Trigger {
+        when: crate::Event::Click {
+            object: "btn".to_owned(),
+        },
+        action: crate::Action::PauseTimeline { timeline: None },
+        condition: None,
+        disabled: false,
+    });
+    assert!(timed_findings(&c).is_empty());
+
+    // 3. TimelineReaches -> ExitCourse warns.
+    let mut c2 = empty_course();
+    let s2 = slide(&mut c2);
+    s2.duration_ms = 5000;
+    s2.triggers.push(crate::Trigger {
+        when: crate::Event::TimelineReaches {
+            ms: 4000,
+            layer: None,
+            cue: None,
+        },
+        action: crate::Action::ExitCourse,
+        condition: None,
+        disabled: false,
+    });
+    assert_eq!(timed_findings(&c2).len(), 1);
+
+    // 4. TimerEnds -> SubmitQuestion without pause/reset warns.
+    let mut c3 = empty_course();
+    let s3 = slide(&mut c3);
+    s3.triggers.push(crate::Trigger {
+        when: crate::Event::TimerEnds {
+            timer: "quiz_timer".to_owned(),
+        },
+        action: crate::Action::SubmitQuestion,
+        condition: None,
+        disabled: false,
+    });
+    assert_eq!(timed_findings(&c3).len(), 1);
+
+    // 5. TimerEnds with PauseTimer for the same timer suppresses warning.
+    c3.scenes[0].slides[0].triggers.push(crate::Trigger {
+        when: crate::Event::Click {
+            object: "pause_btn".to_owned(),
+        },
+        action: crate::Action::PauseTimer {
+            timer: "quiz_timer".to_owned(),
+        },
+        condition: None,
+        disabled: false,
+    });
+    assert!(timed_findings(&c3).is_empty());
+
+    // 6. TimerEnds with ResetTimer for the same timer suppresses warning.
+    c3.scenes[0].slides[0].triggers[1].action = crate::Action::ResetTimer {
+        timer: "quiz_timer".to_owned(),
+    };
+    assert!(timed_findings(&c3).is_empty());
+
+    // 7. TimerEnds -> ShowLayer does not warn.
+    let mut c4 = empty_course();
+    let s4 = slide(&mut c4);
+    s4.triggers.push(crate::Trigger {
+        when: crate::Event::TimerEnds {
+            timer: "hint_timer".to_owned(),
+        },
+        action: crate::Action::ShowLayer {
+            layer: "hint".to_owned(),
+        },
+        condition: None,
+        disabled: false,
+    });
+    assert!(timed_findings(&c4).is_empty());
+
+    // 8. NextRequirement::TimelineEnds does not warn.
+    let mut c5 = empty_course();
+    let s5 = slide(&mut c5);
+    s5.duration_ms = 5000;
+    s5.player = Some(crate::SlidePlayerOverrides {
+        next_requires: Some(crate::NextRequirement::TimelineEnds),
+        ..Default::default()
+    });
+    assert!(timed_findings(&c5).is_empty());
 }
