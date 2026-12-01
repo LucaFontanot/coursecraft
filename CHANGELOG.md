@@ -2,24 +2,31 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.8.2
 
-Smaller packages: publish can now re-encode pictures, audio and video, with presets in **Course settings › General › Output quality**. Every codec is now CourseCraft's own Rust code from craft-libs.
+Smaller course packages, button text you can format, and a more capable timeline. Publish can now shrink pictures, sound and video with simple presets, a button's text takes its own font, size, colour and margins, and timeline bars are easier to read and adjust.
 
 **Authoring**
-- Buttons: change the font, size, colour, alignment, wrapping, text direction and inner margins of a button's text from the ribbon, the Text panel or the Format inspector.
+- Buttons: change the font, size, colour, alignment, wrapping, text direction and inner margins of a button's text from the ribbon, the Text panel or the Format inspector. Buttons you don't change look exactly as before. Thanks to PhilOB for the feedback.
+- Timeline: a selected bar shows handles where its entrance ends and its exit starts; drag one to change how long the animation lasts (100 ms steps, 10 ms with Shift, Escape cancels). Bars show the object's icon and the start of its text, and a scrollbar under the timeline pans a zoomed-in view. The canvas zoom control floats in the corner, so the slide gets a little more room. Thanks to Luca.
 
 **Publishing**
-- **Output quality** has presets (Original, High, Standard, Light) and per-kind settings: pictures as JPEG, WebP or PNG with a quality and a longest side; video as H.264, VP9 or AV1 with a quality and a maximum resolution; audio as AAC, MP3 or Opus with a bit rate, mono and a sample rate. It shows the package size before and after.
+- **Output quality** has presets (Original, High, Standard, Light) and per-kind settings: pictures as JPEG, WebP or PNG with a quality and a longest side; video as H.264, VP9 or AV1 with a quality and a maximum resolution; audio as AAC, MP3 or Opus with a bit rate, mono and a sample rate. It shows the package size before and after. Thanks to Luca.
 - New courses start on **High**. Courses made before keep their files as they are until you choose a preset; an older "Re-encode JPEG" setting carries over as Custom.
 - A file is kept as it is when re-encoding would not make it smaller. Pictures with transparency never become JPEG. Resources, fonts, captions and web objects are never re-encoded.
 - Publishing shows a progress bar with the step, the file being worked on and a **Cancel** button; a cancelled publish writes nothing.
 - Re-encoded media is cached on this computer, so publishing again is quick. Video re-encoding needs the desktop app or the CLI.
 
+**Importing (experimental)**
+- Storyline files: AI-voice narration on a slide now comes across as audio, with the buttons that play or pause it. Thanks to Luca.
+
 **Under the hood**
 - Sounds, pictures and video are decoded and encoded by craft-libs (craft-audio, craft-image-codecs, craft-video), replacing rodio's decoders and the `image` crate. craft-libs moved to its latest commit, except craft-ui, craft-i18n and craft-update.
 - Timeline waveforms are worked out in the background, and long or damaged sound files can no longer use unbounded memory.
-- `course.set_publish_settings` takes `output`; its old `image_quality` argument is gone.
+- For scripts and AI agents: `course.set_publish_settings` takes `output`; its old `image_quality` argument is gone. The `text.*` commands now also format a button's whole label.
+
+**Downloads**
+- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
 
 ## 0.8.1
 
