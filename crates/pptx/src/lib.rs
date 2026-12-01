@@ -879,6 +879,7 @@ pub fn import_pptx_with_limits(
         let slide = Slide {
             hide_from_menu: false,
             id: format!("slide{slide_idx}"),
+            uid: String::new(),
             title: final_title,
             duration_ms: slide_duration_ms,
             background: slide_background,
@@ -951,6 +952,7 @@ pub fn import_pptx_with_limits(
 
     let course = Course {
         schema_version: SCHEMA_VERSION,
+        build_id: None,
         id: "imported-course".to_string(),
         title: clean_title,
         slide_size: layout.slide_size,

@@ -8,6 +8,7 @@ const HELLO_COURSE_JSON: &str = include_str!("../../../examples/hello-course/cou
 fn minimal_course(title: &str) -> Course {
     Course {
         schema_version: 1,
+        build_id: None,
         id: "test-course".into(),
         title: title.into(),
         slide_size: Size::default(),
@@ -19,6 +20,7 @@ fn minimal_course(title: &str) -> Course {
             slides: vec![Slide {
                 hide_from_menu: false,
                 id: "slide1".into(),
+                uid: String::new(),
                 title: "Slide 1".into(),
                 duration_ms: 5000,
                 background: None,
@@ -1214,7 +1216,7 @@ fn m37_golden_ccraft_roundtrip() {
 
     const SHOWCASE_COURSE_JSON: &str = include_str!("../../../examples/showcase/course.json");
     let expected: [(&str, usize, u64); 2] = [
-        ("hello-course", 19_661, 0x0376_c459_8af0_a02c),
+        ("hello-course", 19_889, 0x3f29_b37f_a0eb_eb15),
         ("showcase", 92_523, 0xf72d_eff4_ae12_2639),
     ];
 

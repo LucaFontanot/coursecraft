@@ -367,6 +367,14 @@ pub struct Course {
     /// Omitted when default.
     #[serde(default, skip_serializing_if = "EditorSettings::is_default")]
     pub editor: EditorSettings,
+    /// Identity of the build being played. The player sets it when it loads a
+    /// package, from the exact `course.json` text ([`Course::derive_build_id`]), so
+    /// every republish that changed the course is a new build. Saved learner
+    /// progress records it: a relaunch on another build imports that progress by
+    /// slide uid instead of reading it by position. A value written in the file
+    /// pins it. Omitted when unset (authoring files do not carry it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build_id: Option<String>,
 }
 
 /// One guide line across the authoring canvas.
@@ -1129,6 +1137,13 @@ impl Group {
 #[serde(deny_unknown_fields)]
 pub struct Slide {
     pub id: String,
+    /// Stable identity of the slide across edits and publishes, used to carry a
+    /// learner's saved progress over to a newer build of the course. Ids can be
+    /// reused after a delete and are renumbered by a fresh import; the uid is not.
+    /// Omitted when empty: the slide then uses [`Slide::effective_uid`]'s derived
+    /// value, so existing courses stay byte-identical.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub uid: String,
     pub title: String,
     /// Length of the base timeline in milliseconds.
     #[serde(default = "default_duration")]

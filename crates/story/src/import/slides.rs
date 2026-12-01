@@ -277,6 +277,7 @@ pub(crate) fn convert<'a>(
 
     let mut s = Map::new();
     s.insert("id".into(), json!(id));
+    s.extend(story_slide_uid(info.slide_g).map(|uid| ("uid".into(), json!(uid))));
     let name = root.attr("name").unwrap_or_default().trim();
     let title = if name.is_empty() {
         format!("Slide {slide_no}")
@@ -481,6 +482,17 @@ fn alias_feedback_layers(scx: &mut SlideCx<'_>, root: &Item, layers: &[&Item], i
 }
 
 /// Every `@g` in `root`'s tree (at most 100 000 elements visited).
+/// A slide uid from Storyline's slide GUID. The GUID survives re-imports while slide
+/// ids are renumbered, so a learner's saved progress follows the slide to a
+/// re-imported, republished course.
+fn story_slide_uid(guid: Option<&str>) -> Option<String> {
+    let guid = guid.map(str::trim).filter(|g| !g.is_empty())?;
+    Some(coursecraft_course::stable_uid(&[
+        b"story-slide",
+        guid.as_bytes(),
+    ]))
+}
+
 fn guids_in(root: &Item) -> HashSet<String> {
     let mut out = HashSet::new();
     let mut stack = vec![root];

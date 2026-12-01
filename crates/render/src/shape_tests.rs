@@ -376,6 +376,7 @@ fn outline_text_slide() -> Slide {
     Slide {
         hide_from_menu: false,
         id: "shapes-outline-text".to_owned(),
+        uid: String::new(),
         title: "Shapes: outline, dash, no fill and text".to_owned(),
         duration_ms: 5000,
         background: None,
@@ -437,6 +438,7 @@ fn adjust_slide(text_color: Color) -> Slide {
     Slide {
         hide_from_menu: false,
         id: "shapes-adjust".to_owned(),
+        uid: String::new(),
         title: "Shapes: adjustment handles at non-default values".to_owned(),
         duration_ms: 5000,
         background: None,
@@ -550,6 +552,7 @@ fn category_slide(category: ShapeCategory, text_color: Color) -> Slide {
     Slide {
         hide_from_menu: false,
         id: format!("shapes-{}", category_slug(category)),
+        uid: String::new(),
         title: format!("Shapes: {}", category.label()),
         duration_ms: 5000,
         background: None,
@@ -965,6 +968,7 @@ fn draw_slide(text_color: Color) -> Slide {
     Slide {
         hide_from_menu: false,
         id: "shapes-draw".to_owned(),
+        uid: String::new(),
         title: "Shapes: draw tools".to_owned(),
         duration_ms: 5000,
         background: None,
@@ -1227,6 +1231,7 @@ fn shape_gallery_course_is_written_for_review() {
     assert!(!slides.is_empty());
     let course = Course {
         schema_version: SCHEMA_VERSION,
+        build_id: None,
         id: "shape-gallery".to_owned(),
         title: "Shape gallery".to_owned(),
         slide_size: coursecraft_course::Size::default(),

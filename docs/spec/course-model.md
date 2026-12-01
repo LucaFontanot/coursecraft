@@ -43,8 +43,10 @@ Course
 ├─ background_audio? {src, volume=0.5, loop=true} (omitted when unset)
 ├─ start_slide?     slide id (default: first slide)
 ├─ editor?          {last_publish?: {standard, lms_status?="auto", output?, image_quality? (legacy)}} (omitted when default)
+├─ build_id?        identity of the build being played (omitted when unset; authoring files do not carry it).
+│                   The player sets it from a hash of the package's course.json text; a value in the file pins it.
 ├─ scenes[] {id, title}
-   └─ slides[] {id, title, duration_ms=5000, background?, transition?, notes?, master?, revisit=auto, draw?, player?}
+   └─ slides[] {id, uid?, title, duration_ms=5000, background?, transition?, notes?, master?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
       ├─ groups[]?      {id, name?, interactive?, initial_state?="normal", focus_order?, description?} (omitted when empty)
       ├─ layers[] {id, name, duration_ms, hide_other_layers=true,   (back → front)
@@ -470,6 +472,8 @@ Layer options beyond the basic flags are omitted from JSON when default, so exis
 `Slide.player` is an optional struct of per-slide player overrides, omitted when unset. Its `next_requires` (same shape as `player.next_requires`) replaces the course rule on that slide. Its `show_bar`, `show_nav`, `show_seekbar` and `show_menu` (each true, false or unset) replace the course flags of the same name on that slide. On a draw slide they also apply to every question it draws; a bank slide's own overrides win over them. A `variable` rule must name a true/false variable. `PlayerSettings::for_slide` is the one resolver of these overrides; `course.clear_slide_player_overrides` removes one (or all) on every slide. See "Player navigation modes" in `triggers.md`.
 
 `Slide.revisit` uses the same `auto | reset | resume` values and applies when entering an already-visited slide. See `triggers.md` for the runtime rules.
+
+`Slide.uid` is the slide's stable identity, in UUID text form, omitted when empty. Saved learner progress names slides by it, so it survives a course update: an id can be reused after a delete and a fresh import renumbers ids, a uid cannot. A slide with no stored uid uses one derived from the course id and its slide id (`Slide::effective_uid`), so courses made before uids existed stay byte-identical. The engine gives every scene or bank slide that a command adds (add, duplicate, paste, import, a free id reused) a fresh uid; edits, moves, undo and redo keep it, and a slide that only changed id keeps a stored uid. Fresh uids are derived from the course before and after the command, never from a clock or random source, so the same commands always build the same course. The Storyline importer derives it from the slide's Storyline GUID. Masters and templates are never played and keep none. See "Suspend and resume" in `triggers.md`.
 
 ### Groups
 

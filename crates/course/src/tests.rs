@@ -6639,7 +6639,7 @@ fn m37_golden_course_json_roundtrip() {
 
     const SHOWCASE: &str = include_str!("../../../examples/showcase/course.json");
     let expected: [(&str, usize, u64); 2] = [
-        ("hello-course", 19_660, 0x59fa_a48f_cd1e_912e),
+        ("hello-course", 19_888, 0x6819_e385_e25b_2c1d),
         ("showcase", 92_522, 0x6f5c_2ed0_e4bd_8a69),
     ];
 
@@ -6719,7 +6719,7 @@ fn pt_01_old_course_json_defaults_point_text_false_and_roundtrips() {
 
     const SHOWCASE: &str = include_str!("../../../examples/showcase/course.json");
     let expected: [(&str, &str, usize, u64); 2] = [
-        ("hello-course", HELLO, 19_660, 0x59fa_a48f_cd1e_912e),
+        ("hello-course", HELLO, 19_888, 0x6819_e385_e25b_2c1d),
         ("showcase", SHOWCASE, 92_522, 0x6f5c_2ed0_e4bd_8a69),
     ];
 
@@ -6996,7 +6996,7 @@ fn gb_01_courses_without_groups_serialize_byte_identically() {
 
     const SHOWCASE: &str = include_str!("../../../examples/showcase/course.json");
     let expected: [(&str, &str, usize, u64); 2] = [
-        ("hello-course", HELLO, 19_660, 0x59fa_a48f_cd1e_912e),
+        ("hello-course", HELLO, 19_888, 0x6819_e385_e25b_2c1d),
         ("showcase", SHOWCASE, 92_522, 0x6f5c_2ed0_e4bd_8a69),
     ];
 
@@ -8003,7 +8003,7 @@ fn tr_01_existing_courses_round_trip_byte_identically_and_tracking_serde() {
 
     const SHOWCASE: &str = include_str!("../../../examples/showcase/course.json");
     let expected: [(&str, &str, usize, u64); 2] = [
-        ("hello-course", HELLO, 19_660, 0x59fa_a48f_cd1e_912e),
+        ("hello-course", HELLO, 19_888, 0x6819_e385_e25b_2c1d),
         ("showcase", SHOWCASE, 92_522, 0x6f5c_2ed0_e4bd_8a69),
     ];
 

@@ -119,6 +119,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
     Slide {
         hide_from_menu: false,
         id: id.into(),
+        uid: String::new(),
         title: title.into(),
         duration_ms: 5000,
         background: None,

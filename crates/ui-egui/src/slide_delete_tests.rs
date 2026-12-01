@@ -12,6 +12,7 @@ fn course_with_slides(count: usize) -> Course {
         course.scenes[0].slides.push(Slide {
             hide_from_menu: false,
             id: format!("s{i}"),
+            uid: String::new(),
             title: format!("Slide {i}"),
             duration_ms: 5000,
             background: None,
@@ -138,6 +139,7 @@ fn multi_scene_course(counts: &[usize]) -> Course {
             slides.push(Slide {
                 hide_from_menu: false,
                 id: format!("s{n}"),
+                uid: String::new(),
                 title: format!("Slide {n}"),
                 duration_ms: 5000,
                 background: None,

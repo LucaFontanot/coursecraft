@@ -11341,10 +11341,12 @@ impl Df02LegacyOracle {
             return (cmd.run)(&mut tmp, params);
         }
         tmp.skip_undo = false;
+        let identities = tmp.course.slide_identities();
         let val = (cmd.run)(&mut tmp, params)?;
         let unchanged = std::mem::take(&mut tmp.skip_undo) || tmp.course == snapshot;
         if !unchanged {
             crate::reroute_connectors(&mut tmp.course);
+            tmp.course.assign_new_slide_uids(&identities);
             self.course = tmp.course;
             self.push_undo(snapshot, cmd.label.to_owned());
         }
@@ -11388,7 +11390,13 @@ impl Df02LegacyOracle {
             let step_snapshot = (name.is_none() && first_label.is_none() && cmd.mutates)
                 .then(|| tmp.course.clone());
             tmp.skip_undo = false;
+            let identities = cmd.mutates.then(|| tmp.course.slide_identities());
             let outcome = (cmd.run)(&mut tmp, params);
+            if outcome.is_ok()
+                && let Some(identities) = &identities
+            {
+                tmp.course.assign_new_slide_uids(identities);
+            }
             if cmd.mutates {
                 tmp.valid_at_revision = None;
             }

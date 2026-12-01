@@ -264,6 +264,7 @@ impl Session {
     pub fn blank(title: &str) -> Self {
         Self::new(Course {
             schema_version: SCHEMA_VERSION,
+            build_id: None,
             id: "course".into(),
             title: title.into(),
             slide_size: Size::default(),
@@ -275,6 +276,7 @@ impl Session {
                 slides: vec![Slide {
                     hide_from_menu: false,
                     id: "slide1".into(),
+                    uid: String::new(),
                     title: "Slide 1".into(),
                     duration_ms: 5000,
                     background: None,
@@ -584,6 +586,7 @@ impl Session {
 
     fn execute_full_course(&mut self, cmd: &Command, params: &Json) -> Result<Json> {
         let snapshot = clone_course_counted(&self.course);
+        let identities = self.course.slide_identities();
         self.skip_undo = false;
         self.validated_in_cmd = false;
         let outcome = (cmd.run)(self, params);
@@ -595,6 +598,7 @@ impl Session {
             Ok(v) if unchanged => Ok(v),
             Ok(v) => {
                 reroute_connectors(&mut self.course);
+                self.course.assign_new_slide_uids(&identities);
                 if let Some(delta) = CourseDelta::diff(snapshot, &self.course) {
                     self.commit_delta(delta, cmd.label.to_owned());
                     if self.validated_in_cmd {
@@ -686,7 +690,15 @@ impl Session {
 
             self.skip_undo = false;
             self.validated_in_cmd = false;
+            // Uids are assigned per step, so a batch builds the same course as its
+            // commands run one by one.
+            let identities = cmd.mutates.then(|| self.course.slide_identities());
             let outcome = (cmd.run)(self, params);
+            if outcome.is_ok()
+                && let Some(identities) = &identities
+            {
+                self.course.assign_new_slide_uids(identities);
+            }
             let skip_undo = std::mem::take(&mut self.skip_undo);
             if cmd.mutates && !skip_undo {
                 self.last_validation = None;
@@ -960,6 +972,8 @@ mod m51_pretend_lms_tests;
 mod m66_button_text_tests;
 #[cfg(test)]
 mod outline_tests;
+#[cfg(test)]
+mod slide_uid_tests;
 #[cfg(test)]
 mod styles_tests;
 #[cfg(test)]
