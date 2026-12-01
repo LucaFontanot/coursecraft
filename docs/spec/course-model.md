@@ -781,6 +781,8 @@ Any breaking change bumps `SCHEMA_VERSION` and ships a migration in `coursecraft
 - `output` (optional, omitted when unset): the output quality publish writes pictures, video and audio at. Described below.
 - `image_quality` (legacy: read, never written; `10..=100`): the JPEG quality older files re-encoded pictures at. When `output` is unset, it loads as a Custom `output` with `pictures` `{"codec": "jpeg", "quality": <image_quality>, "max_side": "original"}` and video and audio `original`. Setting `output` (with `course.set_publish_settings`) drops it.
 
+`view.set` with a `last_publish` that has neither `output` nor `image_quality` (what the Publish button sends to remember the standard) keeps the stored output quality; it does not reset it to Original.
+
 ### Output quality
 
 `editor.last_publish.output` holds every output setting; every object rejects unknown fields and every enum is `snake_case`:

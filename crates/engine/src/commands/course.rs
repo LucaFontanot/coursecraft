@@ -1008,7 +1008,17 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(v) = opt::<coursecraft_course::BaseSlideView>(C, p, "base_slide_view")? {
         s.course.editor.base_slide_view = v;
     }
-    if let Some(v) = opt::<coursecraft_course::PublishSettings>(C, p, "last_publish")? {
+    if let Some(mut v) = opt::<coursecraft_course::PublishSettings>(C, p, "last_publish")? {
+        // `last_publish` without `output` remembers the standard only: the output quality
+        // (and a legacy `image_quality`) the author chose stays as it was.
+        let has_output = p
+            .get("last_publish")
+            .and_then(Json::as_object)
+            .is_some_and(|m| m.contains_key("output") || m.contains_key("image_quality"));
+        if !has_output && let Some(prev) = s.course.editor.last_publish.as_ref() {
+            v.output = prev.output;
+            v.image_quality = prev.image_quality;
+        }
         s.course.editor.last_publish = Some(v);
     }
     // Remembering the last publish standard is not an author edit; skip undo

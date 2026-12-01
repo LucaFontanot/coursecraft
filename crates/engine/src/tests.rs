@@ -17173,3 +17173,27 @@ fn timeline_eye_hides_the_object_in_the_player_and_opening_it_shows_it_again() {
     );
     assert_eq!(start(&s), (false, "normal".to_owned()));
 }
+
+#[test]
+fn publishing_remembers_the_standard_without_dropping_the_output_quality() {
+    let mut s = Session::blank("Test");
+    ok(
+        &mut s,
+        "course.set_publish_settings",
+        json!({ "standard": "scorm12", "output": coursecraft_codecs::OutputQuality::preset(
+            coursecraft_codecs::Preset::Light
+        ) }),
+    );
+    // The Publish button remembers the standard and LMS status through `view.set`.
+    ok(
+        &mut s,
+        "view.set",
+        json!({ "last_publish": { "standard": "web", "lms_status": "auto" } }),
+    );
+    let saved = s.course.editor.last_publish.as_ref().expect("settings");
+    assert_eq!(saved.standard, "web");
+    assert_eq!(
+        saved.effective_output(),
+        coursecraft_codecs::OutputQuality::preset(coursecraft_codecs::Preset::Light)
+    );
+}
