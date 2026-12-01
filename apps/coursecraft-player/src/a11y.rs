@@ -14,7 +14,7 @@ use coursecraft_logic::Player;
 use coursecraft_render::{
     AccessNode, AccessRole, AccessTree, DrawItem, ExternalFocus, FocusManager, FocusTarget,
     PlayerFrame, SlideTransform, access_aria_description, access_aria_pressed, announcement,
-    build_access_tree,
+    build_access_tree, dom_element_id, dom_parent_key, is_container_role,
 };
 use coursecraft_render::{DomKeyAction, dom_key_action, drag_is_held, map_dom_key};
 use eframe::wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
@@ -459,6 +459,15 @@ impl AccessLayer {
             else {
                 return;
             };
+            if role == AccessRole::Radio {
+                if let Some(target) = target
+                    && let Ok(mut queue) = events.try_borrow_mut()
+                {
+                    queue.push(ExternalFocus::Activated(target));
+                    ctx.request_repaint();
+                }
+                return;
+            }
             if role != AccessRole::Select {
                 return;
             }
@@ -581,29 +590,9 @@ impl AccessLayer {
         self.drag_held.set(drag_is_held(tree));
     }
 
-    /// The parent a new node belongs under: rows inside their table, cells
-    /// inside their row, everything else in the flat item list.
+    /// The parent a new node belongs under, resolved by [`dom_parent_key`].
     fn parent_element(&self, tree: &AccessTree, node: &AccessNode) -> Element {
-        let before = tree
-            .nodes
-            .iter()
-            .position(|candidate| candidate.key == node.key)
-            .unwrap_or(tree.nodes.len());
-        let earlier = tree.nodes.get(..before).unwrap_or(&[]);
-        let parent_key = match node.role {
-            AccessRole::Row => earlier
-                .iter()
-                .rev()
-                .find(|candidate| candidate.role == AccessRole::Table)
-                .map(|candidate| candidate.key.as_str()),
-            AccessRole::Cell | AccessRole::ColumnHeader => earlier
-                .iter()
-                .rev()
-                .find(|candidate| candidate.role == AccessRole::Row)
-                .map(|candidate| candidate.key.as_str()),
-            _ => None,
-        };
-        parent_key
+        dom_parent_key(tree, node)
             .and_then(|key| self.elements.get(key).cloned())
             .unwrap_or_else(|| self.items.clone())
     }
@@ -632,7 +621,10 @@ impl AccessLayer {
             AccessRole::Row => "tr",
             AccessRole::Cell => "td",
             AccessRole::ColumnHeader => "th",
-            AccessRole::Dialog | AccessRole::ListItem => "div",
+            AccessRole::Dialog
+            | AccessRole::ListItem
+            | AccessRole::Group
+            | AccessRole::ChoiceRadioGroup => "div",
             AccessRole::Timer => "div",
             AccessRole::ProgressBar => "div",
         };
@@ -669,6 +661,12 @@ impl AccessLayer {
             AccessRole::ListItem => {
                 let _ = element.set_attribute("role", "listitem");
                 let _ = element.set_attribute("tabindex", "0");
+            }
+            AccessRole::Group => {
+                let _ = element.set_attribute("role", "group");
+            }
+            AccessRole::ChoiceRadioGroup => {
+                let _ = element.set_attribute("role", "radiogroup");
             }
             AccessRole::Slider => {
                 let _ = element.set_attribute("role", "slider");
@@ -773,6 +771,16 @@ impl AccessLayer {
                 if let Some(input) = element.dyn_ref::<HtmlInputElement>() {
                     input.set_checked(node.checked.unwrap_or(false));
                 }
+                if node.role == AccessRole::Radio {
+                    match &node.radio_group {
+                        Some(name) => {
+                            let _ = element.set_attribute("name", name);
+                        }
+                        None => {
+                            let _ = element.remove_attribute("name");
+                        }
+                    }
+                }
             }
             AccessRole::TextBox => {
                 let _ = element.set_attribute("aria-label", &node.label);
@@ -824,7 +832,26 @@ impl AccessLayer {
                     let _ = element.set_attribute(attribute, number);
                 }
             }
-            AccessRole::Table | AccessRole::Row => {}
+            AccessRole::Table
+            | AccessRole::Row
+            | AccessRole::Group
+            | AccessRole::ChoiceRadioGroup => {}
+        }
+        match dom_element_id(&node.key) {
+            Some(id) => {
+                let _ = element.set_attribute("id", &id);
+            }
+            None => {
+                let _ = element.remove_attribute("id");
+            }
+        }
+        match &node.labelled_by {
+            Some(id) => {
+                let _ = element.set_attribute("aria-labelledby", id);
+            }
+            None => {
+                let _ = element.remove_attribute("aria-labelledby");
+            }
         }
         // An input with no keyboard target is disabled, behind a modal layer or
         // out of reach: draw it disabled instead of live and focusable.
@@ -889,59 +916,16 @@ impl AccessLayer {
 
     fn reorder(&self, tree: &AccessTree) {
         let mut anchors: BTreeMap<String, Option<web_sys::Node>> = BTreeMap::new();
-        let mut table_key = String::new();
-        let mut row_key = String::new();
-        let mut dialog_key = String::new();
         for node in &tree.nodes {
             let Some(element) = self.elements.get(&node.key) else {
                 continue;
             };
-            let dialog_parent = |key: &str| {
-                self.elements
-                    .get(key)
-                    .cloned()
-                    .unwrap_or_else(|| self.items.clone())
-            };
-            let (parent, anchor_key) = match node.role {
-                AccessRole::Dialog => {
-                    dialog_key = node.key.clone();
-                    table_key.clear();
-                    row_key.clear();
-                    (self.items.clone(), String::new())
-                }
-                AccessRole::Table => {
-                    table_key = node.key.clone();
-                    row_key.clear();
-                    if dialog_key.is_empty() {
-                        (self.items.clone(), String::new())
-                    } else {
-                        (dialog_parent(&dialog_key), dialog_key.clone())
-                    }
-                }
-                AccessRole::Row => {
-                    row_key = node.key.clone();
-                    let parent = self
-                        .elements
-                        .get(&table_key)
-                        .cloned()
-                        .unwrap_or_else(|| self.items.clone());
-                    (parent, table_key.clone())
-                }
-                AccessRole::Cell | AccessRole::ColumnHeader => {
-                    let parent = self
-                        .elements
-                        .get(&row_key)
-                        .cloned()
-                        .unwrap_or_else(|| self.items.clone());
-                    (parent, row_key.clone())
-                }
-                _ => {
-                    if dialog_key.is_empty() {
-                        (self.items.clone(), String::new())
-                    } else {
-                        (dialog_parent(&dialog_key), dialog_key.clone())
-                    }
-                }
+            let (parent, anchor_key) = match dom_parent_key(tree, node) {
+                Some(key) => match self.elements.get(key) {
+                    Some(parent) => (parent.clone(), key.to_owned()),
+                    None => (self.items.clone(), String::new()),
+                },
+                None => (self.items.clone(), String::new()),
             };
             let anchor = anchors
                 .entry(anchor_key)
@@ -1066,6 +1050,22 @@ fn option_pairs(select: &HtmlSelectElement) -> Vec<(String, String)> {
 }
 
 fn apply_rect(element: &Element, node: &AccessNode, transform: Option<SlideTransform>) {
+    let style = element_style(element);
+    let Some(style) = style else {
+        return;
+    };
+    let _ = style.set_property("position", "absolute");
+    let _ = style.set_property("box-sizing", "border-box");
+    let _ = style.set_property("margin", "0");
+    let _ = style.set_property("padding", "0");
+    if is_container_role(node.role) {
+        let _ = style.set_property("left", "0");
+        let _ = style.set_property("top", "0");
+        let _ = style.set_property("width", "100%");
+        let _ = style.set_property("height", "100%");
+        let _ = style.set_property("pointer-events", "none");
+        return;
+    }
     let rect = if node.screen {
         node.rect
     } else {
@@ -1082,14 +1082,6 @@ fn apply_rect(element: &Element, node: &AccessNode, transform: Option<SlideTrans
     } else {
         egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1.0, 1.0))
     };
-    let style = element_style(element);
-    let Some(style) = style else {
-        return;
-    };
-    let _ = style.set_property("position", "absolute");
-    let _ = style.set_property("box-sizing", "border-box");
-    let _ = style.set_property("margin", "0");
-    let _ = style.set_property("padding", "0");
     let _ = style.set_property("left", &format!("{}px", rect.min.x));
     let _ = style.set_property("top", &format!("{}px", rect.min.y));
     let _ = style.set_property("width", &format!("{}px", rect.width()));

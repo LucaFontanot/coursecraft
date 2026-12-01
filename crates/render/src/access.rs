@@ -58,6 +58,11 @@ pub enum AccessRole {
     Tab,
     /// One row of a list, such as a glossary term.
     ListItem,
+    /// A non-interactive group container (`role="group"`).
+    Group,
+    /// A non-interactive radio group container (`role="radiogroup"`), distinct
+    /// from [`AccessRole::RadioGroup`] which is a standalone input widget.
+    ChoiceRadioGroup,
 }
 
 /// One item in the accessible reading order.
@@ -78,6 +83,12 @@ pub struct AccessNode {
     pub expanded: Option<bool>,
     /// `aria-description` text.
     pub hint: Option<String>,
+    /// Explicit parent node key for DOM nesting.
+    pub parent: Option<String>,
+    /// HTML `id` referenced by `aria-labelledby`.
+    pub labelled_by: Option<String>,
+    /// Shared HTML `name` attribute for `<input type="radio">`.
+    pub radio_group: Option<String>,
     /// The keyboard target, or `None` for non-interactive content.
     pub target: Option<FocusTarget>,
     /// Slide coordinates, or screen coordinates when [`AccessNode::screen`].
@@ -126,6 +137,65 @@ pub fn drag_is_held(tree: &AccessTree) -> bool {
     tree.nodes
         .iter()
         .any(|node| node.is_drag_control() && node.pressed == Some(true))
+}
+
+/// Stable, valid HTML `id` for nodes referenced by `aria-labelledby`.
+#[must_use]
+pub fn dom_element_id(key: &str) -> Option<String> {
+    let rest = key.strip_prefix("prompt:")?;
+    let sanitized: String = rest
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    Some(format!("cc-prompt-{sanitized}"))
+}
+
+/// Whether `role` is a non-interactive container whose DOM box fills its parent
+/// (`left: 0; top: 0; width: 100%; height: 100%`) so child coordinates are not
+/// double-offset.
+#[must_use]
+pub fn is_container_role(role: AccessRole) -> bool {
+    matches!(role, AccessRole::Group | AccessRole::ChoiceRadioGroup)
+}
+
+/// Resolve the DOM parent key for `node` inside `tree`: honours `node.parent`
+/// first, then falls back to `Table -> Row -> Cell/ColumnHeader` and `Dialog`
+/// nesting rules.
+#[must_use]
+pub fn dom_parent_key<'a>(tree: &'a AccessTree, node: &'a AccessNode) -> Option<&'a str> {
+    if let Some(parent) = node.parent.as_deref() {
+        return Some(parent);
+    }
+    let before = tree
+        .nodes
+        .iter()
+        .position(|candidate| candidate.key == node.key)
+        .unwrap_or(tree.nodes.len());
+    let earlier = tree.nodes.get(..before).unwrap_or(&[]);
+    match node.role {
+        AccessRole::Dialog => None,
+        AccessRole::Row => earlier
+            .iter()
+            .rev()
+            .find(|candidate| candidate.role == AccessRole::Table)
+            .map(|candidate| candidate.key.as_str()),
+        AccessRole::Cell | AccessRole::ColumnHeader => earlier
+            .iter()
+            .rev()
+            .find(|candidate| candidate.role == AccessRole::Row)
+            .map(|candidate| candidate.key.as_str()),
+        _ => earlier
+            .iter()
+            .rev()
+            .find(|candidate| candidate.role == AccessRole::Dialog)
+            .map(|candidate| candidate.key.as_str()),
+    }
 }
 
 /// What the DOM layer does with a `keydown` on one of its elements.
@@ -258,11 +328,12 @@ pub fn dom_key_action(
     // Arrows, Home, End and Escape on a control that is not a text field are
     // slide navigation, sliders and drawers. Letters and digits reach the
     // slide's key triggers, which the canvas would otherwise never hear.
+    // Radio buttons keep Left/Right arrows for native radio group selection.
+    let slide_arrow = role != AccessRole::Radio && matches!(key, Key::ArrowLeft | Key::ArrowRight);
     let chrome_key = !text_like
-        && (matches!(
-            key,
-            Key::ArrowLeft | Key::ArrowRight | Key::Home | Key::End | Key::Escape
-        ) || LETTER_KEYS.contains(&key));
+        && (slide_arrow
+            || matches!(key, Key::Home | Key::End | Key::Escape)
+            || LETTER_KEYS.contains(&key));
     let text_key = role == AccessRole::TextBox && key == Key::Enter;
     let input_key = matches!(
         role,
@@ -382,6 +453,9 @@ pub fn build_access_tree(
                 pressed: None,
                 expanded: None,
                 hint: None,
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: None,
                 rect: Rect::NOTHING,
                 screen: false,
@@ -398,6 +472,9 @@ pub fn build_access_tree(
                 pressed: None,
                 expanded: None,
                 hint: None,
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(FocusTarget::Chrome(ChromeButton::StartOver)),
                 rect: frame
                     .chrome_rect(&ChromeButton::StartOver)
@@ -425,6 +502,9 @@ pub fn build_access_tree(
             pressed: None,
             expanded: None,
             hint: None,
+            parent: None,
+            labelled_by: None,
+            radio_group: None,
             target: None,
             rect: Rect::NOTHING,
             screen: false,
@@ -441,6 +521,9 @@ pub fn build_access_tree(
         pressed: None,
         expanded: None,
         hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
         target: None,
         rect: Rect::NOTHING,
         screen: false,
@@ -517,6 +600,86 @@ fn push_chrome_nodes(
             && target != &FocusTarget::Chrome(ChromeButton::ExitReview)
             && let Some(node) = target_node(player, frame, items, slide, target)
         {
+            nodes.push(node);
+        }
+    }
+}
+
+fn push_question_nodes(
+    player: &Player<'_>,
+    frame: &PlayerFrame,
+    items: &[DrawItem],
+    slide: &Slide,
+    question: &coursecraft_course::Question,
+    list: &[FocusTarget],
+    nodes: &mut Vec<AccessNode>,
+) {
+    let prompt_key = format!("prompt:{}", slide.id);
+    let prompt_dom_id = dom_element_id(&prompt_key);
+    nodes.push(AccessNode {
+        key: prompt_key,
+        role: AccessRole::Text,
+        label: player.display_text(&question.prompt),
+        value: None,
+        options: Vec::new(),
+        checked: None,
+        pressed: None,
+        expanded: None,
+        hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
+        target: None,
+        rect: question_prompt_rect(player, question),
+        screen: false,
+    });
+    let grouped = matches!(
+        question.kind,
+        QuestionKind::MultipleChoice
+            | QuestionKind::TrueFalse
+            | QuestionKind::Likert
+            | QuestionKind::MultipleResponse
+    ) && list
+        .iter()
+        .any(|target| matches!(target, FocusTarget::Choice(_)));
+    let group_key = grouped.then(|| format!("choice-group:{}", slide.id));
+    if let Some(ref group_key) = group_key {
+        let group_role = if question.kind == QuestionKind::MultipleResponse {
+            AccessRole::Group
+        } else {
+            AccessRole::ChoiceRadioGroup
+        };
+        nodes.push(AccessNode {
+            key: group_key.clone(),
+            role: group_role,
+            label: String::new(),
+            value: None,
+            options: Vec::new(),
+            checked: None,
+            pressed: None,
+            expanded: None,
+            hint: None,
+            parent: None,
+            labelled_by: prompt_dom_id,
+            radio_group: None,
+            target: None,
+            rect: Rect::NOTHING,
+            screen: false,
+        });
+    }
+    for target in list {
+        if !is_question_control(target) {
+            continue;
+        }
+        if let Some(mut node) = target_node(player, frame, items, slide, target) {
+            if matches!(target, FocusTarget::Choice(_)) {
+                if let Some(ref group_key) = group_key {
+                    node.parent = Some(group_key.clone());
+                }
+                if node.role == AccessRole::Radio {
+                    node.radio_group = Some(format!("choice:{}", slide.id));
+                }
+            }
             nodes.push(node);
         }
     }
@@ -618,28 +781,7 @@ fn push_base_nodes(
 
     // The question prompt, then its controls in focus order.
     if let Some(question) = slide.question.as_ref() {
-        nodes.push(AccessNode {
-            key: format!("prompt:{}", slide.id),
-            role: AccessRole::Text,
-            label: player.display_text(&question.prompt),
-            value: None,
-            options: Vec::new(),
-            checked: None,
-            pressed: None,
-            expanded: None,
-            hint: None,
-            target: None,
-            rect: question_prompt_rect(player, question),
-            screen: false,
-        });
-        for target in list {
-            if !is_question_control(target) {
-                continue;
-            }
-            if let Some(node) = target_node(player, frame, items, slide, target) {
-                nodes.push(node);
-            }
-        }
+        push_question_nodes(player, frame, items, slide, question, list, nodes);
     }
 
     // Interactive base objects and interactive groups without an author focus order.
@@ -700,6 +842,9 @@ fn notice_nodes(
             pressed: None,
             expanded: None,
             hint: None,
+            parent: None,
+            labelled_by: None,
+            radio_group: None,
             target: None,
             rect: frame.notice_rect().unwrap_or(Rect::NOTHING),
             screen: true,
@@ -722,6 +867,9 @@ fn notice_nodes(
             pressed: None,
             expanded: None,
             hint: None,
+            parent: None,
+            labelled_by: None,
+            radio_group: None,
             target: None,
             rect: frame.review_rect().unwrap_or(Rect::NOTHING),
             screen: true,
@@ -1135,6 +1283,9 @@ fn content_node(
         pressed: None,
         expanded: None,
         hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
         target: None,
         rect: item.rect,
         screen: false,
@@ -1179,6 +1330,9 @@ fn push_table_nodes(
         pressed: None,
         expanded: None,
         hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
         target: None,
         rect: item.rect,
         screen: false,
@@ -1198,6 +1352,9 @@ fn push_table_nodes(
             pressed: None,
             expanded: None,
             hint: None,
+            parent: None,
+            labelled_by: None,
+            radio_group: None,
             target: None,
             rect: row_rect(item.rect, &row_offsets, row_index),
             screen: false,
@@ -1231,6 +1388,9 @@ fn push_table_nodes(
                 pressed: None,
                 expanded: None,
                 hint: None,
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: None,
                 rect: cell_rect(item.rect, &col_offsets, &row_offsets, row_index, column),
                 screen: false,
@@ -1308,6 +1468,9 @@ fn input_access_node(
         pressed: None,
         expanded: None,
         hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
         target: Some(target.clone()),
         rect,
         screen: false,
@@ -1416,6 +1579,9 @@ fn push_marker_card(
         pressed: None,
         expanded: None,
         hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
         target: None,
         rect: object_rect(object),
         screen: false,
@@ -1461,6 +1627,9 @@ fn target_node(
                 pressed: None,
                 expanded: None,
                 hint: None,
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect,
                 screen: false,
@@ -1488,6 +1657,9 @@ fn target_node(
                     pressed: None,
                     expanded: None,
                     hint: None,
+                    parent: None,
+                    labelled_by: None,
+                    radio_group: None,
                     target: Some(FocusTarget::Object(group.id.clone())),
                     rect: interactive_group_rect(items, slide, &group.id).unwrap_or(Rect::NOTHING),
                     screen: false,
@@ -1517,6 +1689,9 @@ fn target_node(
                     pressed: None,
                     expanded: Some(player.marker_open() == Some(object.id.as_str())),
                     hint: None,
+                    parent: None,
+                    labelled_by: None,
+                    radio_group: None,
                     target: Some(target.clone()),
                     rect: item.map_or_else(|| object_rect(object), |i| i.rect),
                     screen: false,
@@ -1589,6 +1764,9 @@ fn target_node(
                 },
                 expanded: None,
                 hint,
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect: item.map_or_else(|| object_rect(object), |i| i.rect),
                 screen: false,
@@ -1620,6 +1798,9 @@ fn target_node(
                 pressed: None,
                 expanded: None,
                 hint: None,
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -1675,6 +1856,9 @@ fn target_node(
                 pressed: None,
                 expanded: None,
                 hint: None,
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -1705,6 +1889,9 @@ fn target_node(
                 pressed: None,
                 expanded: None,
                 hint: mark_value(player, mark),
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -1747,6 +1934,9 @@ fn target_node(
                 pressed: None,
                 expanded: None,
                 hint: mark_value(player, mark),
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -1771,6 +1961,9 @@ fn target_node(
                 pressed: None,
                 expanded: None,
                 hint: Some(player.course().chrome_string("placeMarkerHint").to_owned()),
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
@@ -1818,6 +2011,9 @@ fn target_node(
                 pressed: Some(held),
                 expanded: None,
                 hint: Some(player.course().chrome_string("dragHint").to_owned()),
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect: item.map_or_else(|| object_rect(object), |i| i.rect),
                 screen: false,
@@ -2111,6 +2307,9 @@ fn target_node(
                 pressed,
                 expanded: None,
                 hint,
+                parent: None,
+                labelled_by: None,
+                radio_group: None,
                 target: Some(target.clone()),
                 rect,
                 screen: true,
@@ -2333,6 +2532,9 @@ fn push_link_nodes(
             pressed: None,
             expanded: None,
             hint: None,
+            parent: None,
+            labelled_by: None,
+            radio_group: None,
             target: Some(FocusTarget::Link {
                 object: object_id.to_owned(),
                 index,
@@ -2447,6 +2649,9 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
         pressed: None,
         expanded: None,
         hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
         target: None,
         rect: object_rect(object),
         screen: false,

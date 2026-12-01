@@ -4,7 +4,10 @@ use coursecraft_course::Course;
 use coursecraft_logic::{Input, Player};
 use serde_json::{Value, json};
 
-use super::{AccessNode, AccessRole, AccessTree, announcement, build_access_tree};
+use super::{
+    AccessNode, AccessRole, AccessTree, DomKeyAction, announcement, build_access_tree,
+    dom_element_id, dom_key_action, dom_parent_key, is_container_role,
+};
 use crate::PlayerFrame;
 use crate::compose::compose;
 use crate::focus::FocusTarget;
@@ -757,6 +760,9 @@ fn drag_node(label: &str, pressed: Option<bool>) -> AccessNode {
         pressed,
         expanded: None,
         hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
         target: Some(FocusTarget::DragItem("item".to_owned())),
         rect: egui::Rect::NOTHING,
         screen: false,
@@ -1964,6 +1970,9 @@ fn n114_drag_held_ignores_toggle_buttons_that_use_pressed() {
         pressed,
         expanded: None,
         hint: None,
+        parent: None,
+        labelled_by: None,
+        radio_group: None,
         target: None,
         rect: egui::Rect::NOTHING,
         screen: false,
@@ -2393,5 +2402,230 @@ fn m67_s1_sync_focus_after_slide_jump_updates_heading() {
     assert!(
         spoken.as_deref().is_some_and(|s| s.contains("Second")),
         "expected slide announcement containing Second, got {spoken:?}"
+    );
+}
+
+#[test]
+fn m67_s4_mc_tf_likert_choices_nest_in_radiogroup_with_shared_name() {
+    let cases = [
+        (
+            "mc",
+            json!({
+                "kind": "multiple_choice",
+                "prompt": "Pick one",
+                "choices": [
+                    { "id": "a", "text": "Alpha", "correct": true },
+                    { "id": "b", "text": "Beta", "correct": false }
+                ]
+            }),
+        ),
+        (
+            "tf",
+            json!({
+                "kind": "true_false",
+                "prompt": "Is sky blue?",
+                "choices": [
+                    { "id": "t", "text": "True", "correct": true },
+                    { "id": "f", "text": "False", "correct": false }
+                ]
+            }),
+        ),
+        (
+            "likert",
+            json!({
+                "kind": "likert",
+                "prompt": "How satisfied?",
+                "choices": [
+                    { "id": "1", "text": "Low" },
+                    { "id": "2", "text": "High" }
+                ]
+            }),
+        ),
+    ];
+
+    for (slide_id, question) in cases {
+        let c = course(json!([{
+            "id": slide_id,
+            "title": "Question",
+            "question": question
+        }]));
+        let p = player(&c);
+        let tree = tree_for(&p, false, false);
+
+        let group_key = format!("choice-group:{slide_id}");
+        let prompt_key = format!("prompt:{slide_id}");
+        let group = find(&tree, |n| n.key == group_key).expect("choice group node");
+        assert_eq!(group.role, AccessRole::ChoiceRadioGroup);
+        assert_eq!(group.labelled_by, dom_element_id(&prompt_key));
+        assert!(!group.is_disabled_input());
+        assert!(is_container_role(group.role));
+
+        let choices: Vec<_> = tree
+            .nodes
+            .iter()
+            .filter(|n| matches!(n.target, Some(FocusTarget::Choice(_))))
+            .collect();
+        assert_eq!(choices.len(), 2);
+        for choice in choices {
+            assert_eq!(choice.role, AccessRole::Radio);
+            assert_eq!(choice.parent.as_deref(), Some(group_key.as_str()));
+            assert_eq!(
+                choice.radio_group.as_deref(),
+                Some(format!("choice:{slide_id}").as_str())
+            );
+        }
+    }
+}
+
+#[test]
+fn m67_s4_mr_choices_nest_in_group_without_radio_name_and_standalone_checkbox_stays_outside() {
+    let text = json!({
+        "schema_version": 1,
+        "id": "access-test-mr",
+        "title": "Access Test",
+        "variables": [{ "name": "agree", "value": false }],
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{
+                "id": "mr1",
+                "title": "MR",
+                "objects": [{
+                    "id": "cb1",
+                    "kind": { "type": "checkbox", "variable": "agree", "label": "I agree" },
+                    "frame": { "x": 20.0, "y": 400.0, "w": 200.0, "h": 40.0 }
+                }],
+                "question": {
+                    "kind": "multiple_response",
+                    "prompt": "Pick all",
+                    "choices": [
+                        { "id": "a", "text": "One", "correct": true },
+                        { "id": "b", "text": "Two", "correct": false }
+                    ]
+                }
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&text).expect("valid course");
+    let p = player(&c);
+    let tree = tree_for(&p, false, false);
+
+    let group = find(&tree, |n| n.key == "choice-group:mr1").expect("mr group");
+    assert_eq!(group.role, AccessRole::Group);
+    assert_eq!(group.labelled_by, dom_element_id("prompt:mr1"));
+    assert!(!group.is_disabled_input());
+    assert!(is_container_role(group.role));
+
+    let choices: Vec<_> = tree
+        .nodes
+        .iter()
+        .filter(|n| matches!(n.target, Some(FocusTarget::Choice(_))))
+        .collect();
+    assert_eq!(choices.len(), 2);
+    for choice in choices {
+        assert_eq!(choice.role, AccessRole::Checkbox);
+        assert_eq!(choice.parent.as_deref(), Some("choice-group:mr1"));
+        assert_eq!(choice.radio_group, None);
+    }
+
+    let standalone = find(&tree, |n| {
+        n.target == Some(FocusTarget::Object("cb1".into()))
+    })
+    .expect("standalone checkbox");
+    assert_eq!(standalone.role, AccessRole::Checkbox);
+    assert_eq!(standalone.parent, None);
+}
+
+#[test]
+fn m67_s4_dom_parent_key_resolves_groups_tables_and_lightbox_dialogs() {
+    let c = course(json!([
+        {
+            "id": "s1",
+            "title": "Main",
+            "objects": [{
+                "id": "open_lb",
+                "kind": { "type": "button", "label": "Open" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 40.0 }
+            }],
+            "triggers": [{
+                "action": { "action": "lightbox_slide", "slide": "lb" },
+                "when": { "event": "click", "object": "open_lb" }
+            }]
+        },
+        {
+            "id": "lb",
+            "title": "Lightbox",
+            "objects": [
+                table_object("tbl"),
+                button_object("extra", "Extra")
+            ],
+            "question": {
+                "kind": "multiple_choice",
+                "prompt": "Inside lightbox",
+                "choices": [
+                    { "id": "a", "text": "Yes", "correct": true },
+                    { "id": "b", "text": "No", "correct": false }
+                ]
+            }
+        }
+    ]));
+    let mut p = player(&c);
+    p.handle(&Input::Click {
+        object: "open_lb".into(),
+    });
+    let tree = tree_for(&p, false, false);
+
+    let dialog = find(&tree, |n| n.role == AccessRole::Dialog).expect("dialog");
+    assert_eq!(dom_parent_key(&tree, dialog), None);
+
+    let table = find(&tree, |n| n.role == AccessRole::Table).expect("table");
+    assert_eq!(dom_parent_key(&tree, table), Some(dialog.key.as_str()));
+
+    let row = find(&tree, |n| n.role == AccessRole::Row).expect("row");
+    assert_eq!(dom_parent_key(&tree, row), Some(table.key.as_str()));
+
+    let header = find(&tree, |n| n.role == AccessRole::ColumnHeader).expect("header");
+    assert_eq!(dom_parent_key(&tree, header), Some(row.key.as_str()));
+
+    let group = find(&tree, |n| n.key == "choice-group:lb").expect("choice group");
+    assert_eq!(dom_parent_key(&tree, group), Some(dialog.key.as_str()));
+
+    let choice = find(&tree, |n| matches!(n.target, Some(FocusTarget::Choice(_)))).expect("choice");
+    assert_eq!(dom_parent_key(&tree, choice), Some("choice-group:lb"));
+
+    let extra = find(&tree, |n| {
+        n.target == Some(FocusTarget::Object("extra".into()))
+    })
+    .expect("extra button");
+    assert_eq!(dom_parent_key(&tree, extra), Some(dialog.key.as_str()));
+}
+
+#[test]
+fn m67_s4_dom_key_action_ignores_arrows_on_radio_so_slides_do_not_jump() {
+    use egui::Key;
+    let target = FocusTarget::Choice("a".into());
+    for key in [
+        Key::ArrowLeft,
+        Key::ArrowRight,
+        Key::ArrowUp,
+        Key::ArrowDown,
+    ] {
+        assert_eq!(
+            dom_key_action(AccessRole::Radio, "choice:s1:a", &target, key, false, false),
+            DomKeyAction::Ignore,
+            "expected Ignore for {key:?} on Radio"
+        );
+    }
+    assert_eq!(
+        dom_key_action(
+            AccessRole::Radio,
+            "choice:s1:a",
+            &target,
+            Key::Escape,
+            false,
+            false
+        ),
+        DomKeyAction::Forward
     );
 }
