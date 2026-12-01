@@ -995,7 +995,9 @@ fn a_well_formed_slide_has_no_findings() {
     objects.objects.push(text("t", "Readable", 20.0, "#1F1F1F"));
     objects.objects.push(button("btn", "Continue", "#2563EB"));
     objects.objects.push(image("img", "A cat"));
-    objects.objects.push(video("v", false, Some("v.vtt")));
+    let mut demo_video = video("v", false, Some("v.vtt"));
+    demo_video.description = Some("Demo video".to_owned());
+    objects.objects.push(demo_video);
     objects.objects.push(audio("a", false, Some("a.vtt")));
     assert_eq!(findings(&course), Vec::new());
 }
@@ -1794,4 +1796,78 @@ fn m67_s2_audit_hotspot_alternative_none_only_correct_mixed_outside_overlap() {
         },
     ]);
     assert!(hotspot_findings(&c_valid).is_empty());
+}
+
+#[test]
+fn m67_s7_control_name_warns_on_undescribed_video_and_unnamed_interactive_group() {
+    // 1. Bare undescribed video -> Warning; described video -> clean.
+    let mut c = empty_course();
+    let s = slide(&mut c);
+    s.objects.push(video("v_bare", false, Some("v.vtt")));
+    let mut v_desc = video("v_desc", false, Some("v.vtt"));
+    v_desc.description = Some("Safety demonstration".to_owned());
+    s.objects.push(v_desc);
+
+    let f = findings(&c);
+    let bare_findings: Vec<_> = f
+        .iter()
+        .filter(|x| x.check == "control-name" && x.object.as_deref() == Some("v_bare"))
+        .collect();
+    assert_eq!(bare_findings.len(), 1);
+    assert_eq!(bare_findings[0].severity, AuditSeverity::Warning);
+    assert!(!f.iter().any(|x| x.object.as_deref() == Some("v_desc")));
+
+    // 2. Clickable undescribed video -> Error.
+    let mut c_click = empty_course();
+    let s_click = slide(&mut c_click);
+    s_click.objects.push(video("v_click", false, Some("v.vtt")));
+    s_click.triggers.push(click_trigger("v_click"));
+    let f_click = findings(&c_click);
+    let click_findings: Vec<_> = f_click
+        .iter()
+        .filter(|x| x.check == "control-name" && x.object.as_deref() == Some("v_click"))
+        .collect();
+    assert_eq!(click_findings.len(), 1);
+    assert_eq!(click_findings[0].severity, AuditSeverity::Error);
+
+    // 3. Unnamed interactive group -> Warning; group with labelled member -> clean.
+    let mut c_grp = empty_course();
+    let s_grp = slide(&mut c_grp);
+    s_grp.groups.push(crate::Group {
+        id: "g_unnamed".to_owned(),
+        name: String::new(),
+        description: None,
+        interactive: true,
+        initial_state: "normal".to_owned(),
+        focus_order: None,
+        entrance: None,
+        exit: None,
+        emphasis: Vec::new(),
+    });
+    let mut shape_obj = button("m_unnamed", "", "#2563EB");
+    shape_obj.group = Some("g_unnamed".to_owned());
+    s_grp.objects.push(shape_obj);
+
+    s_grp.groups.push(crate::Group {
+        id: "g_named".to_owned(),
+        name: String::new(),
+        description: None,
+        interactive: true,
+        initial_state: "normal".to_owned(),
+        focus_order: None,
+        entrance: None,
+        exit: None,
+        emphasis: Vec::new(),
+    });
+    let mut labelled_member = button("m_named", "Continue", "#2563EB");
+    labelled_member.group = Some("g_named".to_owned());
+    s_grp.objects.push(labelled_member);
+
+    let f_grp = findings(&c_grp);
+    let grp_warnings: Vec<_> = f_grp
+        .iter()
+        .filter(|x| x.check == "control-name" && x.severity == AuditSeverity::Warning)
+        .collect();
+    assert_eq!(grp_warnings.len(), 1);
+    assert!(grp_warnings[0].message.contains("g_unnamed"));
 }

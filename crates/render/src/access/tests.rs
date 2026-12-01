@@ -345,7 +345,7 @@ fn label_fallback_order_is_text_then_description_then_name_then_id() {
     assert_eq!(label("btn-text"), Some("Text"));
     assert_eq!(label("btn-description"), Some("Description"));
     assert_eq!(label("btn-name"), Some("Name"));
-    assert_eq!(label("btn-id"), Some("btn-id"));
+    assert_eq!(label("btn-id"), Some("Shape"));
 }
 
 #[test]
@@ -939,7 +939,7 @@ fn answer_required_announcement_text_is_stable() {
 fn chrome_overrides() -> Course {
     let mut course = course(json!([{
         "id": "s1",
-        "title": "Slide",
+        "title": "Intro",
         "objects": [
             text_object("a", "Apple"),
             text_object("b", "Basket"),
@@ -965,7 +965,8 @@ fn chrome_overrides() -> Course {
 
 #[test]
 fn chrome_overrides_reach_access_labels_and_hints() {
-    let plain = chrome_overrides();
+    let mut plain = chrome_overrides();
+    plain.strings.clear();
     let overridden = chrome_overrides();
     let plain_player = player(&plain);
     let player = player(&overridden);
@@ -986,7 +987,12 @@ fn chrome_overrides_reach_access_labels_and_hints() {
     let before = node_text(&plain_tree);
     let after = node_text(&tree);
     for (key, default) in coursecraft_course::CHROME_STRINGS {
-        if !before.contains(default) {
+        let present = if default.contains(' ') {
+            before.contains(default)
+        } else {
+            before.lines().any(|line| line == *default)
+        };
+        if !present {
             continue;
         }
         let marker = format!("[{key}]");
@@ -994,10 +1000,12 @@ fn chrome_overrides_reach_access_labels_and_hints() {
             after.contains(&marker),
             "chrome key {key} did not replace {default:?} in the access tree"
         );
-        assert!(
-            !after.contains(default),
-            "chrome key {key} still shows {default:?}"
-        );
+        let leaked = if default.contains(' ') {
+            after.contains(default)
+        } else {
+            after.lines().any(|line| line == *default)
+        };
+        assert!(!leaked, "chrome key {key} still shows {default:?}");
     }
 }
 
@@ -1040,17 +1048,35 @@ fn no_learner_facing_english_default_remains_with_overrides() {
         let tree = build_access_tree(&player, &frame, &items, true, true);
         for node in &tree.nodes {
             for default in &defaults {
-                assert!(
-                    !node.label.contains(default),
-                    "slide {slide_id} node {} leaked {default:?}",
-                    node.key
-                );
-                if let Some(hint) = &node.hint {
-                    assert!(
-                        !hint.contains(default),
-                        "slide {slide_id} node {} hint leaked {default:?}",
+                if !default.contains(' ') {
+                    assert_ne!(
+                        node.label.trim(),
+                        *default,
+                        "slide {slide_id} node {} leaked {default:?}",
                         node.key
                     );
+                } else {
+                    assert!(
+                        !node.label.contains(default),
+                        "slide {slide_id} node {} leaked {default:?}",
+                        node.key
+                    );
+                }
+                if let Some(hint) = &node.hint {
+                    if !default.contains(' ') {
+                        assert_ne!(
+                            hint.trim(),
+                            *default,
+                            "slide {slide_id} node {} hint leaked {default:?}",
+                            node.key
+                        );
+                    } else {
+                        assert!(
+                            !hint.contains(default),
+                            "slide {slide_id} node {} hint leaked {default:?}",
+                            node.key
+                        );
+                    }
                 }
             }
         }
@@ -1850,7 +1876,7 @@ fn gb_09_interactive_group_single_button_access_node() {
         n.target == Some(FocusTarget::Object("g-empty".into()))
     })
     .expect("g-empty node");
-    assert_eq!(empty_node.label, "g-empty");
+    assert_eq!(empty_node.label, "Button");
     assert_eq!(empty_node.role, AccessRole::Button);
 
     let layer_node = find(&tree_fb, |n| {
@@ -3316,5 +3342,201 @@ fn m67_s6_drawer_close_does_not_reannounce_result_and_prefix_checks_word_boundar
     assert_eq!(
         announcement(Some(&before), &after, &p).as_deref(),
         Some("Correct. Correction: the limit is 10.")
+    );
+}
+
+#[test]
+fn m67_s7_video_and_audio_content_nodes_use_description_and_skip_undescribed_audio() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "Media",
+        "objects": [
+            {
+                "id": "vid_described_id",
+                "description": "Safety walkthrough",
+                "kind": { "type": "video", "src": "secret_filename.mp4" },
+                "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 120.0 }
+            },
+            {
+                "id": "vid_bare_id",
+                "kind": { "type": "video", "src": "bare_clip.mp4" },
+                "frame": { "x": 10.0, "y": 140.0, "w": 200.0, "h": 120.0 }
+            },
+            {
+                "id": "vid_click_id",
+                "kind": { "type": "video", "src": "click_clip.mp4" },
+                "frame": { "x": 10.0, "y": 270.0, "w": 200.0, "h": 120.0 }
+            },
+            {
+                "id": "aud_described_id",
+                "description": "Host welcome narration",
+                "kind": { "type": "audio", "src": "welcome.mp3" },
+                "frame": { "x": 220.0, "y": 10.0, "w": 40.0, "h": 40.0 }
+            },
+            {
+                "id": "aud_bare_id",
+                "kind": { "type": "audio", "src": "bg_music.mp3" },
+                "frame": { "x": 220.0, "y": 60.0, "w": 40.0, "h": 40.0 }
+            }
+        ],
+        "triggers": [{
+            "when": { "event": "click", "object": "vid_click_id" },
+            "action": { "action": "play_media", "object": "vid_click_id" }
+        }]
+    }]));
+    let p = player(&c);
+    let tree = tree_for(&p, false, false);
+
+    let vid_desc = tree
+        .nodes
+        .iter()
+        .find(|n| n.key == "object:s1:vid_described_id")
+        .expect("described video node");
+    assert_eq!(vid_desc.role, AccessRole::Button);
+    assert_eq!(vid_desc.label, "Safety walkthrough");
+
+    let vid_bare = tree
+        .nodes
+        .iter()
+        .find(|n| n.key == "object:s1:vid_bare_id")
+        .expect("bare video node");
+    assert_eq!(vid_bare.role, AccessRole::Button);
+    assert_eq!(vid_bare.label, "Video");
+
+    let vid_click = tree
+        .nodes
+        .iter()
+        .find(|n| n.key == "object:s1:vid_click_id")
+        .expect("clickable video node");
+    assert_eq!(vid_click.role, AccessRole::Button);
+    assert_eq!(vid_click.label, "Video");
+
+    let aud_desc = tree
+        .nodes
+        .iter()
+        .find(|n| n.key == "object:s1:aud_described_id")
+        .expect("described audio node");
+    assert_eq!(aud_desc.role, AccessRole::Text);
+    assert_eq!(aud_desc.label, "Host welcome narration");
+
+    assert!(
+        !tree
+            .nodes
+            .iter()
+            .any(|n| n.key.contains("aud_bare_id") || n.label == "Audio"),
+        "undescribed background audio should be omitted"
+    );
+    for node in &tree.nodes {
+        assert!(!node.label.contains("_id"), "leaked id in {}", node.label);
+        assert!(
+            !node.label.contains(".mp4") && !node.label.contains(".mp3"),
+            "leaked filename in {}",
+            node.label
+        );
+    }
+}
+
+#[test]
+fn m67_s7_no_internal_id_leaks_on_clickable_objects_drag_items_or_groups() {
+    let mut c = course(json!([{
+        "id": "s1",
+        "title": "Fallbacks",
+        "objects": [
+            {
+                "id": "click_shape_id",
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#ffffff" },
+                "frame": { "x": 10.0, "y": 10.0, "w": 80.0, "h": 40.0 }
+            },
+            {
+                "id": "drag_shape_id",
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#ffffff" },
+                "frame": { "x": 10.0, "y": 60.0, "w": 80.0, "h": 40.0 }
+            },
+            {
+                "id": "drop_target_id",
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#ffffff" },
+                "frame": { "x": 200.0, "y": 60.0, "w": 100.0, "h": 80.0 }
+            },
+            {
+                "id": "group_member_id",
+                "group": "grp_unnamed_id",
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#ffffff" },
+                "frame": { "x": 10.0, "y": 120.0, "w": 80.0, "h": 40.0 }
+            }
+        ],
+        "groups": [{
+            "id": "grp_unnamed_id",
+            "interactive": true
+        }],
+        "question": {
+            "kind": "drag_drop",
+            "prompt": "Drag it",
+            "choices": [],
+            "drag_items": [{ "item": "drag_shape_id", "target": "drop_target_id" }],
+            "drop_targets": ["drop_target_id"]
+        },
+        "triggers": [{
+            "when": { "event": "click", "object": "click_shape_id" },
+            "action": { "action": "jump_to_slide", "target": "next" }
+        }]
+    }]));
+
+    let p = player(&c);
+    let tree = tree_for(&p, false, false);
+    assert_eq!(
+        tree.nodes
+            .iter()
+            .find(|n| n.key == "object:s1:click_shape_id")
+            .expect("clickable shape")
+            .label,
+        "Shape"
+    );
+    assert_eq!(
+        tree.nodes
+            .iter()
+            .find(|n| n.key == "drag:s1:drag_shape_id")
+            .expect("drag item")
+            .label,
+        "Shape"
+    );
+    assert_eq!(
+        tree.nodes
+            .iter()
+            .find(|n| n.key == "group:s1:grp_unnamed_id")
+            .expect("interactive group")
+            .label,
+        "Button"
+    );
+
+    c.strings.insert("shape".to_owned(), "Forme".to_owned());
+    c.strings.insert("button".to_owned(), "Bouton".to_owned());
+    let p_fr = player(&c);
+    let tree_fr = tree_for(&p_fr, false, false);
+    assert_eq!(
+        tree_fr
+            .nodes
+            .iter()
+            .find(|n| n.key == "object:s1:click_shape_id")
+            .expect("clickable shape fr")
+            .label,
+        "Forme"
+    );
+    assert_eq!(
+        tree_fr
+            .nodes
+            .iter()
+            .find(|n| n.key == "drag:s1:drag_shape_id")
+            .expect("drag item fr")
+            .label,
+        "Forme"
+    );
+    assert_eq!(
+        tree_fr
+            .nodes
+            .iter()
+            .find(|n| n.key == "group:s1:grp_unnamed_id")
+            .expect("interactive group fr")
+            .label,
+        "Bouton"
     );
 }

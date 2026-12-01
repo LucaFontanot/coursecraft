@@ -7,7 +7,9 @@
 
 use std::collections::BTreeSet;
 
-use coursecraft_course::{Group, Link, Object, ObjectKind, QuestionKind, Slide, Value, fill};
+use coursecraft_course::{
+    Course, Group, Link, Object, ObjectKind, QuestionKind, Slide, Value, fill,
+};
 use coursecraft_logic::Player;
 use egui::Rect;
 
@@ -1064,7 +1066,7 @@ pub fn returned_item_announcement(
     }?;
     let label = object_label(player, slide, item_id)
         .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| item_id.to_owned());
+        .unwrap_or_else(|| player.course().chrome_string("item").to_owned());
     Some(fill(
         player.course().chrome_string("itemReturned"),
         &[("item", &label)],
@@ -1284,6 +1286,37 @@ fn content_node(
     if object.decorative || slide.interactive_group_of_object(&object.id).is_some() {
         return None;
     }
+    if matches!(object.kind, ObjectKind::Audio { .. }) {
+        if player
+            .object_state(&object.id)
+            .unwrap_or(&object.initial_state)
+            == "hidden"
+        {
+            return None;
+        }
+        let label = object
+            .description
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| player.display_text(s))?;
+        return Some(AccessNode {
+            key,
+            role: AccessRole::Text,
+            label,
+            value: None,
+            options: Vec::new(),
+            checked: None,
+            pressed: None,
+            expanded: None,
+            hint: None,
+            parent: None,
+            labelled_by: None,
+            radio_group: None,
+            target: None,
+            rect: object_rect(object),
+            screen: false,
+        });
+    }
     let item = object_item(items, object).or_else(|| {
         slide
             .question
@@ -1352,11 +1385,12 @@ fn content_node(
                 .filter(|text| !text.trim().is_empty())
                 .map(|text| player.display_text(text))
                 .or_else(|| (!object.name.trim().is_empty()).then(|| object.name.clone()))
-                .unwrap_or_else(|| "Table".to_owned());
+                .unwrap_or_else(|| player.course().chrome_string("table").to_owned());
             (AccessRole::Table, label)
         }
         ObjectKind::TextEntry { .. } => {
-            let label = input_node_label(player, object, "Text field");
+            let label =
+                input_node_label(player, object, player.course().chrome_string("textField"));
             (
                 if matches!(
                     &object.kind,
@@ -1374,23 +1408,46 @@ fn content_node(
         }
         ObjectKind::Slider { .. } | ObjectKind::Dial { .. } => (
             AccessRole::Slider,
-            input_node_label(player, object, "Slider"),
+            input_node_label(player, object, player.course().chrome_string("slider")),
         ),
         ObjectKind::Checkbox { .. } => (
             AccessRole::Checkbox,
-            input_node_label(player, object, "Checkbox"),
+            input_node_label(player, object, player.course().chrome_string("checkbox")),
         ),
         ObjectKind::RadioGroup { .. } => (
             AccessRole::RadioGroup,
-            input_node_label(player, object, "Radio group"),
+            input_node_label(player, object, player.course().chrome_string("radioGroup")),
         ),
-        ObjectKind::Timer { .. } => (AccessRole::Timer, input_node_label(player, object, "Timer")),
+        ObjectKind::Timer { .. } => (
+            AccessRole::Timer,
+            input_node_label(player, object, player.course().chrome_string("timer")),
+        ),
         ObjectKind::ProgressMeter { .. } => (
             AccessRole::ProgressBar,
-            input_node_label(player, object, "Progress meter"),
+            input_node_label(
+                player,
+                object,
+                player.course().chrome_string("progressMeter"),
+            ),
         ),
         ObjectKind::Marker { .. } | ObjectKind::ScrollPanel { .. } => return None,
-        ObjectKind::Audio { .. } | ObjectKind::Video { .. } => return None,
+        ObjectKind::Video { .. } => {
+            let label = object
+                .description
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| player.display_text(s))
+                .unwrap_or_else(|| player.course().chrome_string("video").to_owned());
+            (AccessRole::Image, label)
+        }
+        ObjectKind::Audio { .. } => {
+            let label = object
+                .description
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| player.display_text(s))?;
+            (AccessRole::Text, label)
+        }
     };
     let (value, options) = match &object.kind {
         ObjectKind::Timer { format, .. } => {
@@ -1482,7 +1539,7 @@ fn push_table_nodes(
         .filter(|text| !text.trim().is_empty())
         .map(|text| player.display_text(text))
         .or_else(|| (!object.name.trim().is_empty()).then(|| object.name.clone()))
-        .unwrap_or_else(|| "Table".to_owned());
+        .unwrap_or_else(|| player.course().chrome_string("table").to_owned());
     nodes.push(AccessNode {
         key: format!("{key}:table"),
         role: AccessRole::Table,
@@ -1624,7 +1681,7 @@ fn input_access_node(
     let mut node = AccessNode {
         key: format!("object:{}:{}", slide.id, object.id),
         role: AccessRole::Button,
-        label: input_node_label(player, object, "Input"),
+        label: input_node_label(player, object, player.course().chrome_string("input")),
         value: None,
         options: Vec::new(),
         checked: None,
@@ -1839,7 +1896,7 @@ fn target_node(
                     .filter(|text| !text.trim().is_empty())
                     .map(|text| player.display_text(text))
                     .or_else(|| object_label(player, slide, id).filter(|label| !label.is_empty()))
-                    .unwrap_or_else(|| "Marker".to_owned());
+                    .unwrap_or_else(|| player.course().chrome_string("marker").to_owned());
                 append_extra_labels(player, items, object, &mut label);
                 let item = object_item(items, object);
                 return Some(AccessNode {
@@ -1877,7 +1934,7 @@ fn target_node(
                         .map(|s| player.display_text(s))
                 })
                 .or_else(|| (!object.name.is_empty()).then(|| player.display_text(&object.name)))
-                .unwrap_or_else(|| object.id.clone());
+                .unwrap_or_else(|| object_role_word(player.course(), &object.kind).to_owned());
             append_extra_labels(player, items, object, &mut label);
             let checked =
                 object.states.iter().any(|s| s.name == "selected").then(|| {
@@ -1978,7 +2035,7 @@ fn target_node(
                 .iter()
                 .find(|c| &c.id == choice)
                 .map(|c| player.display_text(&c.text))
-                .unwrap_or_else(|| choice.clone());
+                .unwrap_or_else(|| player.course().chrome_string("item").to_owned());
             let direction = if *up {
                 player.course().chrome_string("directionUp")
             } else {
@@ -2194,7 +2251,7 @@ fn target_node(
                         .map(|s| player.display_text(s))
                 })
                 .or_else(|| (!object.name.is_empty()).then(|| player.display_text(&object.name)))
-                .unwrap_or_else(|| object.id.clone());
+                .unwrap_or_else(|| object_role_word(player.course(), &object.kind).to_owned());
             append_extra_labels(player, items, object, &mut label);
             let drag = frame.focus().drag_visual();
             let held = drag.as_ref().is_some_and(|drag| &drag.item == id);
@@ -2413,7 +2470,7 @@ fn target_node(
                         .iter()
                         .find(|s| &s.id == slide_id)
                         .map(|s| player.display_text(&s.title))
-                        .unwrap_or_else(|| slide_id.clone());
+                        .unwrap_or_else(|| course.chrome_string("slide").to_owned());
                     let rect = frame
                         .chrome_rect(button)
                         .or_else(|| frame.drawer_rect())
@@ -2441,11 +2498,10 @@ fn target_node(
                     None,
                 ),
                 ChromeButton::ResourceRow(id) => (
-                    course
-                        .resources
-                        .iter()
-                        .find(|r| &r.id == id)
-                        .map_or_else(|| id.clone(), |r| r.title.clone()),
+                    course.resources.iter().find(|r| &r.id == id).map_or_else(
+                        || course.chrome_string("link").to_owned(),
+                        |r| r.title.clone(),
+                    ),
                     frame
                         .chrome_rect(button)
                         .or_else(|| frame.drawer_rect())
@@ -2470,7 +2526,10 @@ fn target_node(
                     let entry = course.glossary.iter().find(|g| &g.id == id);
                     let open = frame.focus().drawer_view().selected.as_deref() == Some(id.as_str());
                     (
-                        entry.map_or_else(|| id.clone(), |g| g.term.clone()),
+                        entry.map_or_else(
+                            || course.chrome_string("item").to_owned(),
+                            |g| g.term.clone(),
+                        ),
                         frame
                             .chrome_rect(button)
                             .or_else(|| frame.drawer_rect())
@@ -2765,7 +2824,7 @@ fn link_label(player: &Player<'_>, link: &Link) -> String {
             .iter()
             .find(|s| &s.id == slide)
             .map(|s| player.display_text(&s.title))
-            .unwrap_or_else(|| slide.clone()),
+            .unwrap_or_else(|| player.course().chrome_string("slide").to_owned()),
     }
 }
 
@@ -2846,6 +2905,23 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
             if label.trim().is_empty() {
                 return None;
             }
+            (AccessRole::Text, label)
+        }
+        ObjectKind::Video { .. } => {
+            let label = object
+                .description
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| player.display_text(s))
+                .unwrap_or_else(|| player.course().chrome_string("video").to_owned());
+            (AccessRole::Image, label)
+        }
+        ObjectKind::Audio { .. } => {
+            let label = object
+                .description
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| player.display_text(s))?;
             (AccessRole::Text, label)
         }
         _ => return None,
@@ -2964,7 +3040,7 @@ fn interactive_group_label(player: &Player<'_>, slide: &Slide, group: &Group) ->
     if !parts.is_empty() {
         return parts.join(" ");
     }
-    group.id.clone()
+    player.course().chrome_string("button").to_owned()
 }
 
 fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) -> Option<String> {
@@ -3140,7 +3216,30 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
             .map(|s| player.display_text(s))
     })
     .or_else(|| (!object.name.is_empty()).then(|| player.display_text(&object.name)))
-    .or_else(|| Some(object.id.clone()))
+    .or_else(|| Some(object_role_word(player.course(), &object.kind).to_owned()))
+}
+
+fn object_role_word<'a>(course: &'a Course, kind: &ObjectKind) -> &'a str {
+    let key = match kind {
+        ObjectKind::Video { .. } => "video",
+        ObjectKind::Audio { .. } => "audio",
+        ObjectKind::Image { .. } => "image",
+        ObjectKind::Shape { .. } | ObjectKind::Path { .. } | ObjectKind::Icon { .. } => "shape",
+        ObjectKind::Button { .. } => "button",
+        ObjectKind::Table { .. } => "table",
+        ObjectKind::TextEntry { .. } => "textField",
+        ObjectKind::Slider { .. } | ObjectKind::Dial { .. } => "slider",
+        ObjectKind::Checkbox { .. } => "checkbox",
+        ObjectKind::RadioGroup { .. } => "radioGroup",
+        ObjectKind::Timer { .. } => "timer",
+        ObjectKind::ProgressMeter { .. } => "progressMeter",
+        ObjectKind::Marker { .. } => "marker",
+        ObjectKind::ScrollPanel { .. } => "scrollPanel",
+        ObjectKind::Web { .. } => "webObject",
+        ObjectKind::Lottie { .. } => "animation",
+        ObjectKind::Text { .. } => "item",
+    };
+    course.chrome_string(key)
 }
 
 #[cfg(test)]

@@ -788,7 +788,7 @@ A canvas is invisible to assistive technology, so the web player places a hidden
 2. The slide title as a heading.
    While the outline drawer is open it is modal: only the heading and the drawer's own controls (chrome, in focus order) follow, and nothing behind it is read or reachable. Once the course has ended, the tree is the card's two lines, `Course complete` as a heading and `You can close this window.` as text, and nothing else.
 3. Interactive objects with `focus_order`, ascending.
-4. Non-interactive base objects, bottom to top: text with its displayed text, images with `description`, else `alt`. A shape with neither text nor description, and a text object with empty text, are left out. An image with neither `alt` nor `description` stays with an empty label so a checker can flag it.
+4. Non-interactive base objects, bottom to top: text with its displayed text, images with `description`, else `alt`, videos as images with `description` (else `video`, never the file name or id), and described audio as text (undescribed audio is omitted so background narration does not add noise). A shape with neither text nor description, and a text object with empty text, are left out. An image with neither `alt` nor `description` stays with an empty label so a checker can flag it.
 5. The question prompt as text, then its controls.
 6. Interactive base objects.
 7. Visible layers, bottom to top, each layer's objects in order, interactive or not, so feedback is read before its Continue button.
@@ -821,7 +821,7 @@ A canvas is invisible to assistive technology, so the web player places a hidden
 | `ProgressBar` | progressbar (a `div`) | the object's name or `description`, else `Progress meter` | `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext` as a percentage |
 | Lightbox container | dialog | the lightboxed slide's title | `aria-modal="true"`; its controls and close button follow in reading order |
 
-These are the English defaults. A course can replace every label and description through `course.strings` (see Localisation); the placeholders above must stay.
+These are the English defaults. A course can replace every label, role-word fallback (such as `video`, `shape`, `button`, `item`, `slide`, or `link` — never an internal id), and description through `course.strings` (see Localisation); the placeholders above must stay.
 
 Each element is positioned from its composed slide rect through the slide transform (chrome uses screen coordinates), so a screen reader's highlight and touch exploration land in the right place.
 

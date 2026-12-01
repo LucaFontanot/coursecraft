@@ -567,7 +567,7 @@ Validation rules for `Group` records and interactive groups:
 | `course-title` | error | WCAG 2.4.2 | the course title is empty |
 | `slide-title` | error | WCAG 2.4.2 | a slide title is empty |
 | `alt-text` | error | WCAG 1.1.1 | an image that isn't decorative has no `alt` and no `description` |
-| `control-name` | error | WCAG 4.1.2 | a pointer target or button has no label text and no `description` |
+| `control-name` | error / warning | WCAG 4.1.2 | error when a pointer target or button has no label text and no `description`; warning when a bare non-decorative video has no `description` or an interactive group has no label |
 | `contrast` | error | WCAG 1.4.3 | text is below 4.5:1, or below 3:1 when large, against its measured background |
 | `contrast-unknown` | note | WCAG 1.4.3 | the text sits over an image or video, or over a partly covering shape, so a tool cannot measure it |
 | `text-size` | warning | Best practice | text is under 16 slide px (12 pt) |

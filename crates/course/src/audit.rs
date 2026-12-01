@@ -210,6 +210,7 @@ impl Audit<'_> {
         }
         self.check_question_text(slide);
         self.check_hotspot_alternative(slide);
+        self.check_interactive_groups(slide);
         self.check_focus_order(slide);
     }
 
@@ -364,18 +365,63 @@ impl Audit<'_> {
     }
 
     fn check_control_name(&mut self, slide: &Slide, object: &Object) {
-        if !is_interactive(slide, object) || has_label(object) || has_description(object) {
+        if is_interactive(slide, object) {
+            if !has_label(object) && !has_description(object) {
+                self.push(
+                    AuditSeverity::Error,
+                    "control-name",
+                    CONTROL_NAME,
+                    Some(slide),
+                    Some(object),
+                    "The interactive object has no label.",
+                    "Add a label or description that names what it does, or mark it decorative.",
+                );
+            }
             return;
         }
-        self.push(
-            AuditSeverity::Error,
-            "control-name",
-            CONTROL_NAME,
-            Some(slide),
-            Some(object),
-            "The interactive object has no label.",
-            "Add a label or description that names what it does, or mark it decorative.",
-        );
+        if matches!(object.kind, ObjectKind::Video { .. }) && !has_description(object) {
+            self.push(
+                AuditSeverity::Warning,
+                "control-name",
+                CONTROL_NAME,
+                Some(slide),
+                Some(object),
+                "The video has no description.",
+                "Add a description that says what the video shows, or mark it decorative.",
+            );
+        }
+    }
+
+    fn check_interactive_groups(&mut self, slide: &Slide) {
+        for group in slide
+            .groups
+            .iter()
+            .chain(slide.layers.iter().flat_map(|layer| layer.groups.iter()))
+        {
+            if !group.interactive && !has_pointer_trigger(slide, &group.id) {
+                continue;
+            }
+            let has_group_desc = group
+                .description
+                .as_deref()
+                .is_some_and(|d| !d.trim().is_empty());
+            let has_group_name = !group.name.trim().is_empty();
+            let has_member_label = slide
+                .group_members(&group.id)
+                .into_iter()
+                .any(|member| !member.decorative && (has_label(member) || has_description(member)));
+            if !has_group_desc && !has_group_name && !has_member_label {
+                self.push(
+                    AuditSeverity::Warning,
+                    "control-name",
+                    CONTROL_NAME,
+                    Some(slide),
+                    None,
+                    format!("Interactive group {:?} has no label.", group.id),
+                    "Add a description or name to the group, or give one of its members text or alt text.",
+                );
+            }
+        }
     }
 
     fn check_text(&mut self, slide: &Slide, object: &Object, below: &[&Object]) {
