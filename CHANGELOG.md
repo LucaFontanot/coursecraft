@@ -2,7 +2,20 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.8.4
+
+Courses that work better with screen readers, and saved progress that survives a course update. Blind learners can now answer hotspot questions from a list, hear when they drop an item and whether an answer was right, and reach every control with a clear name. Learners who started a course no longer get stuck when you publish a new version of it.
+
+**Screen readers and keyboard**
+- Hotspot questions: give each area a **Screen-reader label** in the question form, and screen-reader users answer from a list of those labels instead of guessing where to click. Choosing a label marks that area, so grading is the same as for a mouse. Label some wrong areas too, or the list gives the answer away; the accessibility check reminds you.
+- Drag and drop now says when an item is dropped, and when a wrong item goes back to its start.
+- After Submit, the learner hears "Correct" or "Incorrect", followed by the feedback text.
+- Answer choices are grouped with their question, so a screen reader says "2 of 4" and the arrow keys move between them.
+- Videos are read with their description, and objects without a name are read by what they are ("Video", "Button") instead of an internal code.
+- After pressing Play on the start screen, the screen reader starts at the slide title.
+- The outline tabs, locked slides, the current slide and the seek and volume bars now use the labels screen readers expect.
+- The accessibility check warns about slides and timers that move on by themselves with no way to pause, and about videos a learner can focus that have no description.
+- In the editor, more panels, pickers and dialogs give their buttons names a screen reader can read.
 
 **Player**
 - Updating a published course no longer breaks learners who had already started it. The LMS keeps a learner's saved progress, and before this fix it was read by position in the new version, so an answer from one question could land on another (whose choices could then not be selected, and whose Continue button never appeared), and states and typed text could land on the wrong objects and fields. Progress is now saved with the build it came from and an identity for each slide; on a newer build it is imported slide by slide. Slides, answers, object states and variables that still exist carry over, a question whose grading changed can be answered again, and anything removed is dropped cleanly. Progress saved before this version is still read as before. Thanks to Luca for the report.
@@ -12,6 +25,9 @@ What changed in each release, newest first. Versions follow [semantic versioning
 **Authoring**
 - Every slide now has a stable identity that survives edits, and a new or duplicated slide gets its own even when it reuses a deleted slide's name. Storyline imports keep it across re-imports.
 - Undoing a change to several objects on a slide hidden from the menu no longer shows the slide in the menu again.
+
+**Downloads**
+- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
 
 ## 0.8.3
 
