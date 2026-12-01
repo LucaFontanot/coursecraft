@@ -1617,13 +1617,16 @@ fn show_shadow_highlight_row(
         }
         let mut hex = run_highlight.clone().unwrap_or_default();
         let picked = color_swatch_picker(ui, &mut hex, "prop_run_highlight", 18.0, 4);
-        let none = ui
-            .add_enabled(
-                run_highlight.is_some(),
-                egui::Button::new(tl!("No Color")).small(),
-            )
-            .on_disabled_hover_text(tl!("The text has no highlight."))
-            .clicked();
+        let none_resp = ui.add_enabled(
+            run_highlight.is_some(),
+            egui::Button::new(tl!("No Color")).small(),
+        );
+        let none_resp = if ui.is_enabled() {
+            none_resp.on_disabled_hover_text(tl!("The text has no highlight."))
+        } else {
+            none_resp
+        };
+        let none = none_resp.clicked();
         let next: Option<Option<String>> = if none {
             Some(None)
         } else if picked && parse_color(&Color(hex.trim().to_owned())).is_some() {
@@ -2341,10 +2344,7 @@ fn show_baseline_toggles(
             coursecraft_course::Baseline::Subscript,
         ),
     ] {
-        if crate::widgets::mixed_toggle(ui, label, tri_val, tip)
-            .on_disabled_hover_text(tl!("Not available on buttons"))
-            .clicked()
-        {
+        if crate::widgets::mixed_toggle(ui, label, tri_val, tip).clicked() {
             let next = if tri_val == Some(true) {
                 coursecraft_course::Baseline::Normal
             } else {

@@ -901,33 +901,74 @@ fn m66_text_panel_formats_button_and_disables_unsupported_controls() {
         .rect(Panel::Text)
         .expect("Text panel drawn");
 
-    // Bold and Align are active for buttons.
+    // Bold, Font size, and Align are active for buttons.
     let bold_pos = h.find_text_in("B", text_rect).expect("Bold toggle");
     h.click_at(bold_pos);
+    frames(&mut h, 2);
+    let size_label = h
+        .find_text_in("Font size", text_rect)
+        .expect("Font size label");
+    let size_pos = egui::pos2(text_rect.min.x + 155.0, size_label.y);
+    h.type_field_then_enter(size_pos, "28");
     frames(&mut h, 2);
     let left_pos = h.find_text_in("Left", text_rect).expect("Left align");
     h.click_at(left_pos);
     frames(&mut h, 2);
 
     // Unsupported controls in Font & Paragraph are disabled.
+    let rev_before_disabled = h.editor.session.revision;
+    h.advance_time(0.2);
     let sup_pos = h
         .find_text_in("x\u{b2}", text_rect)
         .expect("Superscript toggle");
+    let sup_tip = h.probe_tooltip(sup_pos);
     h.click_at(sup_pos);
     frames(&mut h, 2);
 
+    h.advance_time(0.2);
     let sub_pos = h
         .find_text_in("x\u{2082}", text_rect)
         .expect("Subscript toggle");
+    let sub_tip = h.probe_tooltip(sub_pos);
     h.click_at(sub_pos);
     frames(&mut h, 2);
 
+    h.advance_time(0.2);
     let shadow_pos = h.find_text_in("Sh", text_rect).expect("Shadow toggle");
+    let shadow_tip = h.probe_tooltip(shadow_pos);
     h.click_at(shadow_pos);
     frames(&mut h, 2);
 
+    h.advance_time(0.2);
+    let no_color_pos = h
+        .find_text_in("No Color", text_rect)
+        .expect("Highlight No Color button");
+    let no_color_tip = h.probe_tooltip(no_color_pos);
+    h.click_at(no_color_pos);
+    frames(&mut h, 2);
+
+    assert_eq!(
+        (
+            sup_tip.as_deref(),
+            sub_tip.as_deref(),
+            shadow_tip.as_deref(),
+            no_color_tip.as_deref(),
+        ),
+        (
+            Some("Not available on buttons"),
+            Some("Not available on buttons"),
+            Some("Not available on buttons"),
+            Some("Not available on buttons"),
+        ),
+    );
+    assert_eq!(
+        h.editor.session.revision, rev_before_disabled,
+        "clicking disabled Superscript/Subscript/Shadow/Highlight must not dispatch commands"
+    );
+
     panels::open_at(&mut h.editor, Panel::Text, Some(Section::Paragraph));
     frames(&mut h, 3);
+    h.advance_time(0.2);
     let space_before_pos = h
         .find_text_in("Space before", text_rect)
         .expect("Space before label");
@@ -938,6 +979,7 @@ fn m66_text_panel_formats_button_and_disables_unsupported_controls() {
 
     panels::open_at(&mut h.editor, Panel::Text, Some(Section::TextBox));
     frames(&mut h, 3);
+    h.advance_time(0.2);
     let autofit_pos = h.find_text_in("Off", text_rect).expect("Autofit combo");
     assert_eq!(
         h.probe_tooltip(autofit_pos).as_deref(),
@@ -946,14 +988,19 @@ fn m66_text_panel_formats_button_and_disables_unsupported_controls() {
     let top_pos = h.find_text_in("Top", text_rect).expect("VAlign Top");
     h.click_at(top_pos);
     frames(&mut h, 2);
+    let top_inset_label = h.find_text_in("T", text_rect).expect("Top inset label");
+    h.type_field_then_enter(egui::pos2(top_inset_label.x + 25.0, top_inset_label.y), "8");
+    frames(&mut h, 2);
 
     let slide = h.editor.session.course.slide("sl1").expect("slide");
     match &slide.object("btn1").expect("btn1").0.kind {
         coursecraft_course::ObjectKind::Button { style, .. } => {
             let st = style.as_ref().expect("style materialized");
             assert!(st.bold);
+            assert!((st.size - 28.0).abs() < 0.01);
             assert_eq!(st.align, coursecraft_course::Align::Left);
             assert_eq!(st.valign, coursecraft_course::VAlign::Top);
+            assert_eq!(st.insets.map(|i| i.top), Some(8.0));
             assert_eq!(st.baseline, coursecraft_course::Baseline::Normal);
         }
         other => panic!("expected button, got {other:?}"),
@@ -1123,7 +1170,7 @@ fn m66_button_state_editing_disables_text_style_in_both_panels() {
     h.click_at(fmt_bold);
     frames(&mut h, 2);
 
-    // Text panel disables button text controls
+    // Text panel disables button text controls in Font and Text Box sections
     panels::open_at(&mut h.editor, Panel::Text, Some(Section::Font));
     frames(&mut h, 3);
     let text_rect = h
@@ -1132,12 +1179,26 @@ fn m66_button_state_editing_disables_text_style_in_both_panels() {
         .dock
         .rect(Panel::Text)
         .expect("Text panel drawn");
+    h.advance_time(0.2);
     let txt_bold = h.find_text_in("B", text_rect).expect("Bold in Text panel");
     assert_eq!(
         h.probe_tooltip(txt_bold).as_deref(),
         Some("Button text style is shared by all states")
     );
     h.click_at(txt_bold);
+    frames(&mut h, 2);
+
+    panels::open_at(&mut h.editor, Panel::Text, Some(Section::TextBox));
+    frames(&mut h, 3);
+    h.advance_time(0.2);
+    let txt_top = h
+        .find_text_in("Top", text_rect)
+        .expect("VAlign Top in Text panel");
+    assert_eq!(
+        h.probe_tooltip(txt_top).as_deref(),
+        Some("Button text style is shared by all states")
+    );
+    h.click_at(txt_top);
     frames(&mut h, 2);
 
     let slide = h.editor.session.course.slide("sl1").expect("slide");
@@ -1155,4 +1216,69 @@ fn m66_button_state_editing_disables_text_style_in_both_panels() {
         }
         other => panic!("expected button, got {other:?}"),
     }
+}
+
+#[test]
+fn m66_text_panel_commits_dirty_inline_button_edit_in_one_undo_step() {
+    let course =
+        Course::from_json(&button_course_json(false, false).to_string()).expect("valid course");
+    let mut h = TestHarness::new_with_size(course, (1800.0, 900.0));
+    h.editor.ui.dock.enabled = true;
+    h.editor.ui.ribbon.visible = true;
+    h.editor.selection = crate::Selection::new("sl1");
+    h.editor.selection.object = Some("btn1".into());
+    panels::open_at(&mut h.editor, Panel::Text, Some(Section::Font));
+    frames(&mut h, 3);
+
+    // Simulate an active dirty inline edit on the button with a partial selection.
+    h.editor.ui.inline_edit = Some(crate::canvas::InlineEdit {
+        slide: "sl1".into(),
+        object: "btn1".into(),
+        buffer: "Go".into(),
+        original: "Click me".into(),
+        is_button: true,
+        is_shape: false,
+        cell: None,
+        just_entered: false,
+        live_runs: Vec::new(),
+        live_paragraphs: Vec::new(),
+        last_revision: h.editor.session.revision,
+        state_name: None,
+        extra_id: None,
+    });
+    h.editor.ui.inline_edit_selection = Some(("sl1".into(), "btn1".into(), Some((0, 1)), 1));
+    frames(&mut h, 2);
+
+    let text_rect = h
+        .editor
+        .ui
+        .dock
+        .rect(Panel::Text)
+        .expect("Text panel drawn");
+    let bold_pos = h.find_text_in("B", text_rect).expect("Bold toggle");
+    h.click_at(bold_pos);
+    frames(&mut h, 2);
+
+    assert!(
+        h.editor.ui.properties.pending_caret_style.is_none(),
+        "button mode must never write pending_caret_style"
+    );
+    let read_btn = |h: &TestHarness| {
+        let slide = h.editor.session.course.slide("sl1").expect("slide");
+        match &slide.object("btn1").expect("btn1").0.kind {
+            coursecraft_course::ObjectKind::Button { label, style, .. } => {
+                (label.clone(), style.clone())
+            }
+            other => panic!("expected button, got {other:?}"),
+        }
+    };
+    let (label, style) = read_btn(&h);
+    assert_eq!(label, "Go");
+    assert!(style.as_ref().is_some_and(|st| st.bold));
+
+    // One undo must revert both the committed label and the bold style together.
+    assert!(h.editor.run("edit.undo", serde_json::json!({})).is_some());
+    let (label, style) = read_btn(&h);
+    assert_eq!(label, "Click me");
+    assert!(style.is_none());
 }
