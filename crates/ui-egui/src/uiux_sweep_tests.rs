@@ -1697,10 +1697,18 @@ fn m67_s10_course_map_status_pills_and_trigger_rows_have_accessible_names() {
         h.idle_frame();
         h.idle_frame();
 
+        let map_thumb_rects = h.editor.ui.course_map.thumb_rects.clone();
+        assert!(
+            !map_thumb_rects.is_empty(),
+            "expected laid-out course map thumbnails"
+        );
         assert!(
             h.last_widgets.iter().any(|n| {
                 n.role == Role::Button
                     && n.label.as_deref().is_some_and(|l| l.starts_with("Slide "))
+                    && map_thumb_rects
+                        .iter()
+                        .any(|(_, r)| n.bounds.contains(r.center()))
             }),
             "expected course map slide thumbnails with 'Slide ...' accessible names"
         );
@@ -1746,8 +1754,8 @@ fn m67_s10_course_map_status_pills_and_trigger_rows_have_accessible_names() {
     // 2. Trigger rows in Triggers bottom tab.
     {
         let mut h = TestHarness::new_with_size(showcase(), (1280.0, 800.0));
-        // Find a slide in showcase that has triggers.
-        let trig_slide = h
+        // Find a slide in showcase that has triggers and compute their expected descriptions.
+        let (trig_slide, expected_descs) = h
             .editor
             .session
             .course
@@ -1755,7 +1763,14 @@ fn m67_s10_course_map_status_pills_and_trigger_rows_have_accessible_names() {
             .iter()
             .flat_map(|s| s.slides.iter())
             .find(|sl| !sl.triggers.is_empty())
-            .map(|sl| sl.id.clone())
+            .map(|sl| {
+                let descs: Vec<String> = sl
+                    .triggers
+                    .iter()
+                    .map(|t| crate::triggers::describe_with_course(t, sl, &h.editor.session.course))
+                    .collect();
+                (sl.id.clone(), descs)
+            })
             .expect("showcase has at least one slide with triggers");
         h.editor.selection.slide = trig_slide;
         h.editor.ui.bottom_tab = BottomTab::Triggers;
@@ -1769,13 +1784,25 @@ fn m67_s10_course_map_status_pills_and_trigger_rows_have_accessible_names() {
             .filter(|n| {
                 n.role == Role::Button
                     && n.bounds.center().y >= bottom_top
-                    && n.bounds.height() >= 28.0
-                    && n.label.as_deref().is_some_and(|l| l.chars().count() >= 3)
+                    && n.label
+                        .as_deref()
+                        .is_some_and(|l| expected_descs.iter().any(|d| d == l))
             })
             .collect();
         assert!(
             !trigger_rows.is_empty(),
-            "expected trigger row buttons with accessible names >= 3 chars in Triggers panel"
+            "expected trigger row buttons matching trigger descriptions {expected_descs:?} in Triggers panel"
+        );
+        let tip_findings = h.check_tooltips_and_disabled();
+        assert!(
+            tip_findings.is_empty(),
+            "unexpected tooltip/name findings in Triggers panel: {tip_findings:?}"
+        );
+        let hit_findings =
+            crate::test_harness::check_hit_targets(&h.last_widgets, egui::vec2(24.0, 24.0));
+        assert!(
+            hit_findings.is_empty(),
+            "unexpected hit target findings in Triggers panel: {hit_findings:?}"
         );
     }
 }
