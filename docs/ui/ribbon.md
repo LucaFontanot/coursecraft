@@ -122,7 +122,7 @@ Shown when the Course Map view tab is active.
 | | Reset | S | `slide.set_master` (reapply) | ⛔ | reset placeholders to the layout |
 | | Duplicate | S | `slide.duplicate` | ✅ | |
 | | Record Screen | LS | — | 🚫 | Not planned (patent watch list: Assima) |
-| Publish | Player | L | `ui:player.properties` | ✅ | Course settings, a tabbed dialog: General (title, id, language, slide size, course image, background audio, output quality), Player layout (Classic or Fixed side menu cards), Player settings (controls, logo with Add…, menu access, seekbar, Next rule; slides that set their own player value are named under the course setting, with Use on all slides, `course.clear_slide_player_overrides`), Quiz settings, Tracking, Resources |
+| Publish | Player | L | `ui:player.properties` | ✅ | Course settings, a tabbed dialog: General (title, id, language, slide size, course image, background audio, Output quality: a preset (Original, High, Standard, Light, Custom once a knob changes), the package size estimate, then pictures (format, quality, longest side), video (codec, quality, max resolution; disabled in the web editor) and audio (codec, bitrate, channels, sample rate), each saying Original files while its codec is Original, through `course.set_publish_settings {output}`), Player layout (Classic or Fixed side menu cards), Player settings (controls, logo with Add…, menu access, seekbar, Next rule; slides that set their own player value are named under the course setting, with Use on all slides, `course.clear_slide_player_overrides`), Quiz settings, Tracking, Resources |
 | | Preview | LS | `ui:preview.*` | ✅ | ▾ This Slide, This Scene, Selected Slides, Entire Course, Publish… (`toolbar` preview popup) |
 | | Publish | L | `ui:publish` | ✅ | |
 

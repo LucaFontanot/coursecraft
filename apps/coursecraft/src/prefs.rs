@@ -516,7 +516,7 @@ impl Prefs {
     /// A new blank course at the default slide size.
     #[must_use]
     pub fn blank_course(&self) -> coursecraft_course::Course {
-        let mut course = coursecraft_engine::Session::blank("Untitled course").course;
+        let mut course = coursecraft_engine::Session::new_course("Untitled course").course;
         let (w, h) = self.default_slide.size();
         course.slide_size = coursecraft_course::Size { w, h };
         course

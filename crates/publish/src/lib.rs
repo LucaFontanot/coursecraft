@@ -24,8 +24,26 @@ use coursecraft_course::{
 use coursecraft_scorm::Standard;
 use coursecraft_xapi::{Flavor, MoveOn, PackageSpec, cmi5_xml, tincan_xml};
 
+#[cfg(not(target_arch = "wasm32"))]
+mod cache;
+mod progress;
+mod transcode;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use cache::{CachedTranscoder, default_cache_dir};
+pub use coursecraft_codecs::{Encoded, OutputQuality};
+pub use progress::{PublishPhase, PublishProgress};
+pub use transcode::{
+    DefaultTranscoder, MEDIA_KEYS, MediaTranscoder, TranscodeJob, estimate_package,
+    rewrite_media_srcs,
+};
+
+use progress::{Tracker, ZIP_WEIGHT};
+
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod transcode_tests;
 
 /// Root marker naming the package standard. Missing means SCORM 1.2.
 pub const PACKAGE_MARKER: &str = "coursecraft-package.json";
@@ -58,6 +76,14 @@ pub struct PackageInput<'a> {
     pub course_json: &'a str,
     pub player_files: &'a [PackageFile],
     pub media: &'a dyn Fn(&str) -> Option<Arc<[u8]>>,
+    /// Re-encodes media at the course's output quality; `None` uses [`DefaultTranscoder`]
+    /// (pictures and audio). Desktop and CLI pass a [`CachedTranscoder`], which adds video.
+    pub transcoder: Option<&'a dyn MediaTranscoder>,
+    /// Receives progress reports on the publishing thread.
+    pub progress: Option<&'a dyn Fn(&PublishProgress)>,
+    /// Polled between files and video frames; `true` stops the publish with
+    /// [`PublishError::Cancelled`].
+    pub cancel: Option<&'a dyn Fn() -> bool>,
 }
 
 /// Publishing errors. Every invalid input is an error, never a panic.
@@ -75,6 +101,10 @@ pub enum PublishError {
     Manifest(#[from] coursecraft_scorm::ScormError),
     #[error("zip error: {0}")]
     Zip(String),
+    #[error("course.json could not be rewritten: {0}")]
+    CourseJson(String),
+    #[error("publishing was cancelled")]
+    Cancelled,
 }
 
 impl From<zip::result::ZipError> for PublishError {
@@ -208,24 +238,90 @@ pub fn build_package_standard_with_folders(
     standard: PackageStandard,
     web_folder: &WebFolderFiles<'_>,
 ) -> Result<Vec<PackageFile>, PublishError> {
-    build_package_entries(
-        input.course,
-        input.course_json,
-        input.player_files,
-        input.media,
-        standard,
-        web_folder,
-    )
+    let tracker = Tracker::new(input.progress, input.cancel);
+    build_package_entries(input, standard, web_folder, &tracker, false)
+}
+
+/// Build a package and zip it into `out`, reporting progress over both steps (re-encoding and
+/// zipping, weighted by bytes) and ending with [`PublishPhase::Done`]. Returns the package
+/// files, for hosts that also write a folder.
+///
+/// # Errors
+/// As [`build_package_standard_with_folders`], plus zip errors and
+/// [`PublishError::Cancelled`].
+pub fn write_package_to<W: std::io::Write + std::io::Seek>(
+    input: &PackageInput<'_>,
+    standard: PackageStandard,
+    web_folder: &WebFolderFiles<'_>,
+    out: W,
+) -> Result<Vec<PackageFile>, PublishError> {
+    let tracker = Tracker::new(input.progress, input.cancel);
+    let files = build_package_entries(input, standard, web_folder, &tracker, true)?;
+    tracker.set_span(tracker.hi(), 1.0);
+    zip_with_tracker(&files, out, &tracker)?;
+    tracker.report(PublishPhase::Done, files.len(), files.len(), None, 1.0);
+    Ok(files)
+}
+
+/// Build a package and write its zip to `path`: through a temporary file next to it, renamed
+/// into place only when complete, so a failed or cancelled publish leaves no partial file.
+/// Returns the package files and the zip's size in bytes.
+///
+/// # Errors
+/// As [`write_package_to`], plus file errors (as [`PublishError::Zip`]).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn write_package_file(
+    input: &PackageInput<'_>,
+    standard: PackageStandard,
+    web_folder: &WebFolderFiles<'_>,
+    path: &std::path::Path,
+) -> Result<(Vec<PackageFile>, u64), PublishError> {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)?;
+    }
+    let tmp = cache::tmp_sibling(path);
+    let result = (|| {
+        let file = std::fs::File::create(&tmp)?;
+        let mut writer = std::io::BufWriter::with_capacity(256 * 1024, file);
+        let files = write_package_to(input, standard, web_folder, &mut writer)?;
+        writer.flush()?;
+        let file = writer
+            .into_inner()
+            .map_err(|e| PublishError::Zip(e.error().to_string()))?;
+        file.sync_all()?;
+        let len = file.metadata().map_or(0, |m| m.len());
+        drop(file);
+        std::fs::rename(&tmp, path)?;
+        Ok((files, len))
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
+}
+
+/// One media file of the package, before re-encoding.
+struct MediaEntry<'c> {
+    src: &'c str,
+    bytes: Arc<[u8]>,
 }
 
 fn build_package_entries(
-    course: &Course,
-    input_course_json: &str,
-    player_files: &[PackageFile],
-    media: &dyn Fn(&str) -> Option<Arc<[u8]>>,
+    input: &PackageInput<'_>,
     standard: PackageStandard,
     web_folder: &WebFolderFiles<'_>,
+    tracker: &Tracker<'_>,
+    zip_follows: bool,
 ) -> Result<Vec<PackageFile>, PublishError> {
+    let course = input.course;
+    let input_course_json = input.course_json;
+    let player_files = input.player_files;
+    let media = input.media;
+    tracker.check()?;
+    tracker.report(PublishPhase::Collecting, 0, 0, None, 0.0);
+
     // 1. Validate player files and check for index.html.
     let mut has_index = false;
     let mut files: Vec<PackageFile> = Vec::new();
@@ -254,7 +350,8 @@ fn build_package_entries(
         return Err(PublishError::MissingIndexHtml);
     }
 
-    // 2. Add course.json. Templates are authoring-only and never published.
+    // 2. course.json. Templates are authoring-only and never published. It is added after the
+    // media, which may rename files.
     let course_json = if course.templates.is_empty() {
         input_course_json.to_owned()
     } else {
@@ -264,10 +361,6 @@ fn build_package_entries(
             .to_json_compact()
             .unwrap_or_else(|_| input_course_json.to_owned())
     };
-    files.push(PackageFile {
-        path: "course.json".to_string(),
-        bytes: Arc::from(course_json.into_bytes()),
-    });
 
     // 3. Collect media references from base objects and layer objects, and from
     // masters, which draw under every slide that names them. Template media is
@@ -279,6 +372,7 @@ fn build_package_entries(
     let mut resource_refs: Vec<(&str, &str)> = Vec::new();
     let mut web_folders: HashSet<String> = HashSet::new();
     let mut web_entries: HashMap<String, String> = HashMap::new();
+    let mut usage: HashMap<&str, transcode::Usage> = HashMap::new();
 
     visit_course_media(course, MediaScope::Publishable, &mut |r| {
         if matches!(
@@ -310,6 +404,7 @@ fn build_package_entries(
         {
             return;
         }
+        usage.entry(r.src).or_default().add(r.role, &r.owner);
         match r.owner {
             MediaOwner::Object { object, .. } => object_refs.push((object.id.as_str(), r.src)),
             MediaOwner::BackgroundAudio => bg_audio_refs.push((BACKGROUND_AUDIO_ID, r.src)),
@@ -320,63 +415,195 @@ fn build_package_entries(
         }
     });
 
-    // Pictures the player draws may be re-encoded at the chosen JPEG quality;
-    // resource files are downloads and keep their bytes.
-    let image_quality = course
-        .editor
-        .last_publish
-        .as_ref()
-        .and_then(|p| p.image_quality);
-    let recompressible: HashSet<&str> = if image_quality.is_some() {
-        object_refs
-            .iter()
-            .chain(logo_refs.iter())
-            .map(|(_, src)| *src)
-            .collect()
-    } else {
-        HashSet::new()
-    };
-    let mut seen_sources = HashSet::new();
-    for (object_id, src) in object_refs
+    // Remote http:// and https:// sources are not packaged.
+    let refs: Vec<(&str, &str)> = object_refs
         .into_iter()
         .chain(bg_audio_refs)
         .chain(font_refs)
         .chain(logo_refs)
         .chain(resource_refs)
-    {
-        // Skip remote http:// and https:// sources.
-        if src.starts_with("http://") || src.starts_with("https://") {
-            continue;
-        }
-
+        .filter(|(_, src)| !(src.starts_with("http://") || src.starts_with("https://")))
+        .collect();
+    let unique_total = refs
+        .iter()
+        .map(|(_, src)| *src)
+        .collect::<HashSet<_>>()
+        .len();
+    let mut seen_sources = HashSet::new();
+    let mut entries: Vec<MediaEntry<'_>> = Vec::new();
+    for (object_id, src) in refs {
         if !is_safe_relative_path(src) {
             return Err(PublishError::UnsafePath {
                 object: object_id.to_string(),
                 src: src.to_string(),
             });
         }
-
         if !seen_sources.insert(src) {
             continue;
         }
-
+        tracker.check()?;
+        tracker.report(
+            PublishPhase::Collecting,
+            entries.len(),
+            unique_total,
+            Some(src),
+            0.0,
+        );
         let bytes = media(src).ok_or_else(|| PublishError::MissingMedia {
             object: object_id.to_string(),
             src: src.to_string(),
         })?;
-
-        let bytes = match image_quality {
-            Some(quality) if recompressible.contains(src) && is_jpeg_src(src) => {
-                recompress_jpeg(&bytes, quality).map_or(bytes, Arc::from)
-            }
-            _ => bytes,
-        };
-
-        // Package layout rule: always "media/" + src (the player loads `media/{src}`).
-        let path = format!("media/{src}");
-
-        files.push(PackageFile { path, bytes });
+        entries.push(MediaEntry { src, bytes });
     }
+
+    // 3a. Re-encode player media at the output quality. A changed format gets a new name; a
+    // file that is also a Resource keeps its original bytes at its path for the download.
+    let quality = course
+        .editor
+        .last_publish
+        .as_ref()
+        .map(coursecraft_course::PublishSettings::effective_output)
+        .unwrap_or_default();
+    let slide_long_side = course.slide_size.w.max(course.slide_size.h);
+    // A file inside a web folder belongs to that web object and always ships as it is.
+    let web_prefixes: Vec<String> = web_folders
+        .iter()
+        .map(|w| format!("media/{}/", w.to_ascii_lowercase()))
+        .collect();
+    let in_web_folder = |src: &str| {
+        let path = format!("media/{src}").to_ascii_lowercase();
+        web_prefixes.iter().any(|w| path.starts_with(w.as_str()))
+    };
+    let role_of = |src: &str| {
+        if in_web_folder(src) {
+            return None;
+        }
+        usage.get(src).and_then(|u| u.transcode_role(&quality))
+    };
+    let work_bytes: f64 = entries
+        .iter()
+        .filter(|e| role_of(e.src).is_some())
+        .map(|e| e.bytes.len() as f64)
+        .sum();
+    if zip_follows {
+        let zip_bytes: f64 = entries
+            .iter()
+            .map(|e| e.bytes.len() as f64)
+            .chain(files.iter().map(|f| f.bytes.len() as f64))
+            .sum::<f64>()
+            * ZIP_WEIGHT;
+        let total = work_bytes + zip_bytes;
+        let share = if total > 0.0 { work_bytes / total } else { 0.0 };
+        tracker.set_span(0.0, share as f32);
+    }
+    // Package paths in use, lower case: LMS file servers may ignore case.
+    let mut taken: HashSet<String> = files
+        .iter()
+        .map(|f| f.path.to_ascii_lowercase())
+        .chain(
+            entries
+                .iter()
+                .map(|e| format!("media/{}", e.src).to_ascii_lowercase()),
+        )
+        .collect();
+    let mut renamed: HashMap<String, String> = HashMap::new();
+    let default_transcoder = DefaultTranscoder;
+    let transcoder: &dyn MediaTranscoder = input.transcoder.unwrap_or(&default_transcoder);
+    let never = || false;
+    let cancel: &dyn Fn() -> bool = tracker.cancel_fn().unwrap_or(&never);
+    let total = entries.len();
+    let mut done_bytes = 0.0f64;
+    for (index, entry) in entries.into_iter().enumerate() {
+        tracker.check()?;
+        let Some(role) = role_of(entry.src) else {
+            files.push(PackageFile {
+                path: format!("media/{}", entry.src),
+                bytes: entry.bytes,
+            });
+            continue;
+        };
+        let len = entry.bytes.len() as f64;
+        let start = done_bytes;
+        let local = |p: f64| {
+            if work_bytes > 0.0 {
+                (start + p.clamp(0.0, 1.0) * len) / work_bytes
+            } else {
+                1.0
+            }
+        };
+        let report = |p: f32| {
+            tracker.report(
+                PublishPhase::Transcoding,
+                index,
+                total,
+                Some(entry.src),
+                local(f64::from(p)),
+            );
+        };
+        report(0.0);
+        let job = TranscodeJob {
+            src: entry.src,
+            role,
+            bytes: &entry.bytes,
+            quality: &quality,
+            slide_long_side,
+            progress: &report,
+            cancel,
+        };
+        let encoded = transcoder
+            .transcode(&job)?
+            .filter(|e| e.bytes.len() < entry.bytes.len());
+        done_bytes += len;
+        tracker.report(
+            PublishPhase::Transcoding,
+            index.saturating_add(1),
+            total,
+            Some(entry.src),
+            local(1.0),
+        );
+        let Some(encoded) = encoded else {
+            files.push(PackageFile {
+                path: format!("media/{}", entry.src),
+                bytes: entry.bytes,
+            });
+            continue;
+        };
+        let resource = usage.get(entry.src).is_some_and(|u| u.resource);
+        let new_src = if transcode::same_extension(entry.src, encoded.ext) && !resource {
+            entry.src.to_owned()
+        } else if let Some(name) = new_media_name(entry.src, encoded.ext, &mut taken, &web_prefixes)
+        {
+            renamed.insert(entry.src.to_owned(), name.clone());
+            name
+        } else {
+            // No free name: the original ships under its own path.
+            files.push(PackageFile {
+                path: format!("media/{}", entry.src),
+                bytes: entry.bytes,
+            });
+            continue;
+        };
+        if resource {
+            files.push(PackageFile {
+                path: format!("media/{}", entry.src),
+                bytes: entry.bytes,
+            });
+        }
+        files.push(PackageFile {
+            path: format!("media/{new_src}"),
+            bytes: Arc::from(encoded.bytes),
+        });
+    }
+
+    let course_json = if renamed.is_empty() {
+        course_json
+    } else {
+        rewrite_media_srcs(&course_json, &renamed)?
+    };
+    files.push(PackageFile {
+        path: "course.json".to_string(),
+        bytes: Arc::from(course_json.into_bytes()),
+    });
 
     // 3b. Web object folders: every file ships under media/<path>/ and keeps
     // its relative path, so the iframe can load `media/web/<name>/<entry>`.
@@ -490,39 +717,19 @@ fn build_package_entries(
     Ok(files)
 }
 
-/// The largest picture, in pixels, publish re-encodes; larger ones ship as they are.
-const MAX_RECOMPRESS_PIXELS: u64 = 40_000_000;
-
-fn is_jpeg_src(src: &str) -> bool {
-    let lower = src.to_ascii_lowercase();
-    lower.ends_with(".jpg") || lower.ends_with(".jpeg")
-}
-
-/// Re-encode a JPEG at `quality` (clamped to `MIN_IMAGE_QUALITY..=100`).
-/// `None` when the picture does not decode, is too large, or the result is
-/// not smaller than the original, so publish keeps the original bytes.
-#[must_use]
-pub fn recompress_jpeg(bytes: &[u8], quality: u8) -> Option<Vec<u8>> {
-    let quality = quality.clamp(coursecraft_course::MIN_IMAGE_QUALITY, 100);
-    let mut reader =
-        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Jpeg);
-    let mut limits = image::Limits::default();
-    limits.max_alloc = Some(MAX_RECOMPRESS_PIXELS.saturating_mul(4));
-    reader.limits(limits);
-    let (w, h) = reader.into_dimensions().ok()?;
-    if u64::from(w).saturating_mul(u64::from(h)) > MAX_RECOMPRESS_PIXELS {
-        return None;
-    }
-    let mut reader =
-        image::ImageReader::with_format(std::io::Cursor::new(bytes), image::ImageFormat::Jpeg);
-    let mut limits = image::Limits::default();
-    limits.max_alloc = Some(MAX_RECOMPRESS_PIXELS.saturating_mul(4));
-    reader.limits(limits);
-    let picture = reader.decode().ok()?.to_rgb8();
-    let mut out = Vec::new();
-    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
-    picture.write_with_encoder(encoder).ok()?;
-    (out.len() < bytes.len()).then_some(out)
+/// A free media path for `src` re-encoded as `ext`: not a package path in `taken` (lower case,
+/// with `media/`) and not inside a web folder. The package path is added to `taken`. `None`
+/// when no free name is found within a bounded number of tries.
+fn new_media_name(
+    src: &str,
+    ext: &str,
+    taken: &mut HashSet<String>,
+    web_prefixes: &[String],
+) -> Option<String> {
+    transcode::unique_name(src, ext, |candidate| {
+        let path = format!("media/{candidate}").to_ascii_lowercase();
+        !web_prefixes.iter().any(|w| path.starts_with(w.as_str())) && taken.insert(path)
+    })
 }
 
 /// Pack package files into a deterministic SCORM 1.2 zip archive.
@@ -560,6 +767,65 @@ pub fn zip_package_to<W: std::io::Write + std::io::Seek>(
         writer.write_all(&file.bytes)?;
     }
     writer.finish()?;
+    Ok(())
+}
+
+/// [`zip_package_to`] with progress ([`PublishPhase::Writing`], then [`PublishPhase::Done`];
+/// `fraction` by bytes) and a cancel flag polled between files. Same bytes as
+/// [`zip_package`].
+///
+/// # Errors
+/// Returns [`PublishError`] if writing or compressing any file fails, or
+/// [`PublishError::Cancelled`].
+pub fn zip_package_to_with_progress<W: std::io::Write + std::io::Seek>(
+    files: &[PackageFile],
+    out: W,
+    progress: &dyn Fn(&PublishProgress),
+    cancel: &dyn Fn() -> bool,
+) -> Result<(), PublishError> {
+    let tracker = Tracker::new(Some(progress), Some(cancel));
+    zip_with_tracker(files, out, &tracker)?;
+    tracker.report(PublishPhase::Done, files.len(), files.len(), None, 1.0);
+    Ok(())
+}
+
+fn zip_with_tracker<W: std::io::Write + std::io::Seek>(
+    files: &[PackageFile],
+    out: W,
+    tracker: &Tracker<'_>,
+) -> Result<(), PublishError> {
+    let total_bytes: f64 = files.iter().map(|f| f.bytes.len() as f64).sum();
+    let local = |done: f64| {
+        if total_bytes > 0.0 {
+            done / total_bytes
+        } else {
+            1.0
+        }
+    };
+    let mut done = 0.0f64;
+    let mut writer = zip::ZipWriter::new(out);
+    for (index, file) in files.iter().enumerate() {
+        tracker.check()?;
+        tracker.report(
+            PublishPhase::Writing,
+            index,
+            files.len(),
+            Some(&file.path),
+            local(done),
+        );
+        writer.start_file(&file.path, coursecraft_format::zip_options_for(&file.path))?;
+        writer.write_all(&file.bytes)?;
+        done += file.bytes.len() as f64;
+    }
+    tracker.check()?;
+    writer.finish()?;
+    tracker.report(
+        PublishPhase::Writing,
+        files.len(),
+        files.len(),
+        None,
+        local(done),
+    );
     Ok(())
 }
 

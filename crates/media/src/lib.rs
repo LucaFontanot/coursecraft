@@ -12,11 +12,7 @@
     clippy::unreachable
 )]
 
-use std::io::Cursor;
-
-use image::{ImageError, ImageFormat, ImageReader};
-
-pub use image;
+use craft_image_codecs::{CodecError, DecodeOptions, Format};
 
 #[cfg(test)]
 mod tests;
@@ -24,6 +20,7 @@ mod tests;
 pub mod animation;
 pub mod font;
 pub mod metafile;
+pub mod picture;
 pub mod svg;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod system_fonts;
@@ -39,6 +36,9 @@ pub use font::{
 pub use metafile::{
     BundledFonts, MAX_METAFILE_BYTES, MetafileFonts, MetafileSvg, is_metafile, is_metafile_name,
     metafile_svg_name, metafile_to_svg,
+};
+pub use picture::{
+    MAX_REENCODE_PIXELS, PictureTarget, ReencodedPicture, fit_within, reencode_picture, resize_rgba,
 };
 pub use svg::{MAX_SVG_BYTES, MAX_SVG_ELEMENTS, MAX_SVG_TEXT_CHARS, decode_svg, svg_natural_size};
 pub use webvtt::{CaptionError, Cue, cue_text_at, parse_webvtt};
@@ -70,6 +70,19 @@ impl Default for Limits {
             max_height: DEFAULT_MAX_HEIGHT,
             max_decoded_bytes: DEFAULT_MAX_DECODED_BYTES,
         }
+    }
+}
+
+impl Limits {
+    /// The codec limits matching these: a 16-bit source may use twice the RGBA8 budget while
+    /// decoding.
+    pub(crate) fn codec(&self) -> craft_image_codecs::Limits {
+        craft_image_codecs::Limits::new(
+            self.max_width,
+            self.max_height,
+            self.max_decoded_bytes / 4,
+            self.max_decoded_bytes.saturating_mul(2),
+        )
     }
 }
 
@@ -116,16 +129,75 @@ pub enum MediaError {
     AnimationTooLarge { frames: usize, bytes: u64 },
 }
 
-impl From<ImageError> for MediaError {
-    fn from(err: ImageError) -> Self {
+impl MediaError {
+    /// The error for a codec failure on a `width` × `height` picture (0 × 0 when unknown).
+    pub(crate) fn from_codec(err: CodecError, width: u32, height: u32) -> Self {
         match err {
-            ImageError::Unsupported(_) => MediaError::Unsupported,
-            ImageError::Limits(_) => MediaError::TooLarge {
-                width: 0,
-                height: 0,
-            },
+            CodecError::UnknownFormat | CodecError::Unsupported { .. } => MediaError::Unsupported,
+            CodecError::LimitExceeded(_) => MediaError::TooLarge { width, height },
+            CodecError::Encode { message, .. } => MediaError::Encode(message),
             other => MediaError::Corrupt(other.to_string()),
         }
+    }
+}
+
+/// A raster picture format CourseCraft accepts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PictureFormat {
+    /// PNG (also APNG).
+    Png,
+    /// JPEG.
+    Jpeg,
+    /// GIF.
+    Gif,
+    /// WebP.
+    WebP,
+}
+
+impl PictureFormat {
+    /// The media type, such as `image/png`.
+    #[must_use]
+    pub fn mime(self) -> &'static str {
+        match self {
+            PictureFormat::Png => "image/png",
+            PictureFormat::Jpeg => "image/jpeg",
+            PictureFormat::Gif => "image/gif",
+            PictureFormat::WebP => "image/webp",
+        }
+    }
+}
+
+/// The raster format of `bytes`, from their content (not a file name). `None` for anything
+/// that is not PNG, JPEG, GIF or WebP.
+#[must_use]
+pub fn sniff_picture_format(bytes: &[u8]) -> Option<PictureFormat> {
+    match craft_image_codecs::detect(bytes)? {
+        Format::Png => Some(PictureFormat::Png),
+        Format::Jpeg => Some(PictureFormat::Jpeg),
+        Format::Gif => Some(PictureFormat::Gif),
+        Format::WebP => Some(PictureFormat::WebP),
+        _ => None,
+    }
+}
+
+/// The upright size of a picture from its header, checked against `limits` (RGBA8 bytes).
+pub(crate) fn checked_size(bytes: &[u8], limits: &Limits) -> Result<(u32, u32), MediaError> {
+    let (width, height) =
+        craft_image_codecs::probe_size(bytes).map_err(|e| MediaError::from_codec(e, 0, 0))?;
+    if width == 0 || height == 0 {
+        return Err(MediaError::Corrupt(
+            "image dimensions must be non-zero".to_string(),
+        ));
+    }
+    if width > limits.max_width || height > limits.max_height {
+        return Err(MediaError::TooLarge { width, height });
+    }
+    let decoded_bytes = u64::from(width)
+        .checked_mul(u64::from(height))
+        .and_then(|p| p.checked_mul(4));
+    match decoded_bytes {
+        Some(bytes) if bytes <= limits.max_decoded_bytes => Ok((width, height)),
+        _ => Err(MediaError::TooLarge { width, height }),
     }
 }
 
@@ -133,9 +205,10 @@ impl From<ImageError> for MediaError {
 /// downscaling to fit within `max_dim` while preserving aspect ratio.
 ///
 /// Enforces the exact same header, format, dimension, and byte-limit checks as
-/// [`decode_image`] before decoding. Returns `(image, [natural_w, natural_h])`,
-/// where `[natural_w, natural_h]` are the original full-resolution dimensions
-/// before any downscaling.
+/// [`decode_image`] before decoding. The picture is turned upright from its EXIF
+/// orientation. Returns `(image, [natural_w, natural_h])`, where
+/// `[natural_w, natural_h]` are the upright full-resolution dimensions before any
+/// downscaling.
 ///
 /// # Errors
 /// Returns [`MediaError`] if the format is unsupported, dimensions or memory exceed limits,
@@ -145,83 +218,40 @@ pub fn decode_image_fitted(
     max_dim: Option<(u32, u32)>,
     limits: &Limits,
 ) -> Result<(Rgba8Image, [u32; 2]), MediaError> {
-    if bytes.is_empty() {
+    if sniff_picture_format(bytes).is_none() {
         return Err(MediaError::Unsupported);
     }
+    let (width, height) = checked_size(bytes, limits)?;
 
-    let cursor = Cursor::new(bytes);
-    let reader = ImageReader::new(cursor)
-        .with_guessed_format()
-        .map_err(|e| MediaError::Corrupt(e.to_string()))?;
-
-    let format = match reader.format() {
-        Some(fmt) => fmt,
-        None => return Err(MediaError::Unsupported),
+    let codec_limits = limits.codec();
+    let opts = DecodeOptions {
+        limits: codec_limits,
+        keep_orientation: false,
     };
-
-    match format {
-        ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif => {}
-        _ => return Err(MediaError::Unsupported),
-    }
-
-    // Read dimensions first without decoding pixels
-    let (width, height) = reader.into_dimensions().map_err(MediaError::from)?;
-
-    if width == 0 || height == 0 {
-        return Err(MediaError::Corrupt(
-            "image dimensions must be non-zero".to_string(),
-        ));
-    }
-
-    if width > limits.max_width || height > limits.max_height {
-        return Err(MediaError::TooLarge { width, height });
-    }
-
-    let Some(pixel_count) = (width as u64).checked_mul(height as u64) else {
-        return Err(MediaError::TooLarge { width, height });
-    };
-    let Some(decoded_bytes) = pixel_count.checked_mul(4) else {
-        return Err(MediaError::TooLarge { width, height });
-    };
-    if decoded_bytes > limits.max_decoded_bytes {
-        return Err(MediaError::TooLarge { width, height });
-    }
-
-    // Prepare reader with strict limits
-    let mut decode_reader = ImageReader::with_format(Cursor::new(bytes), format);
-    let mut image_limits = image::Limits::default();
-    image_limits.max_image_width = Some(limits.max_width);
-    image_limits.max_image_height = Some(limits.max_height);
-    image_limits.max_alloc = Some(limits.max_decoded_bytes);
-    decode_reader.limits(image_limits);
-
-    let dyn_img = decode_reader.decode().map_err(|e| match e {
-        ImageError::Limits(_) => MediaError::TooLarge { width, height },
-        ImageError::Unsupported(_) => MediaError::Unsupported,
-        other => MediaError::Corrupt(other.to_string()),
-    })?;
-
-    let decoded_w = dyn_img.width();
-    let decoded_h = dyn_img.height();
+    let decoded = craft_image_codecs::decode_with(bytes, &opts)
+        .map_err(|e| MediaError::from_codec(e, width, height))?;
+    let (decoded_w, decoded_h) = decoded.dimensions();
     if decoded_w == 0 || decoded_h == 0 {
         return Err(MediaError::Corrupt(
             "image dimensions must be non-zero".to_string(),
         ));
     }
     let natural = [decoded_w, decoded_h];
+    let rgba = decoded
+        .into_rgba8(&codec_limits)
+        .map_err(|e| MediaError::from_codec(e, width, height))?;
 
-    let dyn_img = match max_dim {
+    let (out_w, out_h, pixels) = match max_dim {
         Some((max_w, max_h))
             if max_w > 0 && max_h > 0 && (decoded_w > max_w || decoded_h > max_h) =>
         {
-            dyn_img.resize(max_w, max_h, image::imageops::FilterType::Triangle)
+            let (nw, nh) = fit_within(decoded_w, decoded_h, max_w, max_h);
+            let pixels = resize_rgba(&rgba, decoded_w, decoded_h, nw, nh)
+                .ok_or(MediaError::TooLarge { width, height })?;
+            (nw, nh, pixels)
         }
-        _ => dyn_img,
+        _ => (decoded_w, decoded_h, rgba),
     };
-
-    let rgba = dyn_img.to_rgba8();
-    let (out_w, out_h) = rgba.dimensions();
-    let pixels = rgba.into_raw();
 
     Ok((
         Rgba8Image {
@@ -252,8 +282,50 @@ pub fn decode_image(bytes: &[u8], limits: &Limits) -> Result<Rgba8Image, MediaEr
 /// Returns [`MediaError::Corrupt`] or [`MediaError::TooLarge`] if dimensions are zero,
 /// or [`MediaError::Encode`] if buffer sizing or encoding fails.
 pub fn encode_png_rgba(width: u32, height: u32, pixels: &[u8]) -> Result<Vec<u8>, MediaError> {
-    use image::ImageEncoder;
+    check_rgba_len(width, height, pixels)?;
+    craft_image_codecs::encode_png_rgba8(
+        width,
+        height,
+        pixels,
+        &craft_image_codecs::EncodeOptions::default(),
+    )
+    .map_err(|e| MediaError::Encode(e.to_string()))
+}
 
+/// Encode an 8-bit RGBA pixel buffer as a JPEG at `quality` (1..=100); alpha is dropped.
+///
+/// # Errors
+/// As [`encode_png_rgba`].
+pub fn encode_jpeg_rgba(
+    width: u32,
+    height: u32,
+    pixels: &[u8],
+    quality: u8,
+) -> Result<Vec<u8>, MediaError> {
+    check_rgba_len(width, height, pixels)?;
+    let rgb: Vec<u8> = pixels
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|p| [p[0], p[1], p[2]])
+        .collect();
+    let image = craft_image_codecs::Image::from_u8(
+        width,
+        height,
+        craft_image_codecs::ChannelLayout::Rgb,
+        rgb,
+    )
+    .map_err(|e| MediaError::Encode(e.to_string()))?;
+    let opts = craft_image_codecs::EncodeOptions {
+        jpeg_quality: quality.clamp(1, 100),
+        ..craft_image_codecs::EncodeOptions::default()
+    };
+    craft_image_codecs::encode(&image, Format::Jpeg, &opts)
+        .map_err(|e| MediaError::Encode(e.to_string()))
+}
+
+/// Zero sizes, or a buffer that is not `width * height * 4` bytes.
+fn check_rgba_len(width: u32, height: u32, pixels: &[u8]) -> Result<(), MediaError> {
     if width == 0 || height == 0 {
         return Err(MediaError::Corrupt(
             "image dimensions must be non-zero".to_string(),
@@ -272,12 +344,5 @@ pub fn encode_png_rgba(width: u32, height: u32, pixels: &[u8]) -> Result<Vec<u8>
             pixels.len()
         )));
     }
-
-    let mut out = Vec::new();
-    let encoder = image::codecs::png::PngEncoder::new(&mut out);
-    encoder
-        .write_image(pixels, width, height, image::ExtendedColorType::Rgba8)
-        .map_err(|e| MediaError::Encode(e.to_string()))?;
-
-    Ok(out)
+    Ok(())
 }

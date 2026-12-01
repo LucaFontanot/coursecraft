@@ -248,7 +248,7 @@ impl EditorApp {
             allow_close: false,
             last_title: None,
             control_server,
-            publish_rx: None,
+            publish_worker: None,
             export_rx: None,
             export_review_rx: None,
             system_fonts_rx: Some(fonts_rx),
@@ -1741,7 +1741,7 @@ impl EditorApp {
         standard: coursecraft_ui_egui::PublishStandard,
         ctx: &egui::Context,
     ) {
-        if self.publish_rx.is_some() {
+        if self.publish_worker.is_some() {
             return;
         }
         let title = self.editor.session.course.title.clone();
@@ -1756,27 +1756,26 @@ impl EditorApp {
             player: player_bundle::player_files(),
             out: path,
         };
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.publish_rx = Some(rx);
         self.editor.set_publish_busy();
         let repaint = ctx.clone();
-        let font_index = self.system_font_index.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(publish::run_publish_job_with_fonts(
-                job,
-                font_index.as_deref(),
-            ));
-            repaint.request_repaint();
-        });
+        self.publish_worker = Some(publish::PublishWorker::spawn(
+            job,
+            self.system_font_index.clone(),
+            move || repaint.request_repaint(),
+        ));
     }
 
-    /// Poll the background publish, requesting repaints until it finishes.
+    /// Poll the background publish: show its progress, pass on Cancel, and show the result.
+    /// Never waits; the worker requests a repaint when there is news.
     pub(crate) fn poll_publish(&mut self, ctx: &egui::Context) {
-        let Some(rx) = self.publish_rx.take() else {
+        let Some(worker) = self.publish_worker.take() else {
             return;
         };
-        match rx.try_recv() {
-            Ok(Ok(outcome)) => {
+        if self.editor.publish_cancel_requested() {
+            worker.cancel();
+        }
+        match worker.try_finish() {
+            Some(publish::PublishFinish::Done(outcome)) => {
                 let name = outcome
                     .path
                     .file_name()
@@ -1792,18 +1791,21 @@ impl EditorApp {
                     outcome.pending_save_fonts,
                 );
             }
-            Ok(Err(message)) => {
+            Some(publish::PublishFinish::Failed(message)) => {
                 self.editor.set_publish_failure(message);
             }
-            Err(std::sync::mpsc::TryRecvError::Empty) => {
-                self.publish_rx = Some(rx);
-                // Waiting on a background job: check at most once a second
-                // instead of forcing a redraw every frame.
-                ctx.request_repaint_after(std::time::Duration::from_secs(1));
+            Some(publish::PublishFinish::Cancelled) => {
+                self.editor.set_publish_cancelled();
             }
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.editor
-                    .set_publish_failure("Publishing stopped unexpectedly. Try again.");
+            None => {
+                if let Some(report) = worker.latest_progress() {
+                    self.editor
+                        .set_publish_progress_info(publish::progress_info(&report));
+                }
+                self.publish_worker = Some(worker);
+                // A safety net in case a worker repaint is missed; progress repaints come
+                // from the worker itself.
+                ctx.request_repaint_after(std::time::Duration::from_millis(500));
             }
         }
     }

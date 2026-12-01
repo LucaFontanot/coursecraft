@@ -254,7 +254,7 @@ pub fn main_with_args(args: impl IntoIterator<Item = std::ffi::OsString>) -> Exi
             }
         }
     } else if let Some(ref title) = args.create {
-        let session = Session::blank(title);
+        let session = Session::new_course(title);
         Box::new(HeadlessHost::new(session, None))
     } else if args.attach {
         let config_dir = args.config_dir.or_else(default_config_dir);

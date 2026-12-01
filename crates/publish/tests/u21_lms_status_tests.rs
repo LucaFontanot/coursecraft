@@ -14,6 +14,7 @@ fn published_scorm12_package_preserves_lms_status_in_course_json() {
         standard: "scorm12".to_string(),
         lms_status: LmsStatus::CompletedIncomplete,
         image_quality: None,
+        output: None,
     });
     let course_json = course.to_json().expect("serialize");
     let player_files = vec![PackageFile {
@@ -25,6 +26,9 @@ fn published_scorm12_package_preserves_lms_status_in_course_json() {
         course_json: &course_json,
         player_files: &player_files,
         media: &|_| None,
+        transcoder: None,
+        progress: None,
+        cancel: None,
     };
 
     let files = build_package_standard(&input, PackageStandard::Scorm(Standard::Scorm12))

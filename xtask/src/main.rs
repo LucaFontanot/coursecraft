@@ -47,6 +47,7 @@ const LAYERS: &[(&str, u8, bool)] = &[
     ("spell", 0, true),
     ("icons", 0, true),
     ("xapi", 0, true),
+    ("codecs", 0, true),
     ("course", 1, false),
     ("strict-lms", 1, false),
     ("video", 1, true),
@@ -150,6 +151,7 @@ fn cargo(args: &[&str]) -> bool {
 const WASM_CRATES: &[&str] = &[
     "coursecraft-scorm",
     "coursecraft-icons",
+    "coursecraft-codecs",
     "coursecraft-strict-lms",
     "coursecraft-course",
     "coursecraft-logic",

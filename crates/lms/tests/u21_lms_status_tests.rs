@@ -14,6 +14,7 @@ fn hello_course_with_lms_status(lms_status: LmsStatus) -> Course {
         standard: "scorm12".to_string(),
         lms_status,
         image_quality: None,
+        output: None,
     });
     course
 }

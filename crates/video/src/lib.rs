@@ -4,6 +4,8 @@
 //!   AV1) as RGBA frames, decoded in order or from a seek.
 //! - [`VideoFile::decode_audio`]: a file's whole audio track as 16-bit PCM.
 //! - [`mp4::Mp4Writer`]: H.264 video and AAC audio written to an MP4.
+//! - [`transcode::transcode`]: a video re-encoded smaller as H.264 or AV1 MP4, or VP9 WebM, with
+//!   its audio as AAC or Opus (native builds).
 //!
 //! The containers and codecs are craft-libs' clean-room crates (`craft-media`, `craft-video`,
 //! `craft-audio`), as in DeckCraft; no operating-system media framework is used.
@@ -19,6 +21,8 @@
 
 mod decode;
 pub mod mp4;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod transcode;
 mod yuv;
 
 use std::collections::VecDeque;
@@ -48,6 +52,22 @@ impl std::fmt::Display for VideoError {
 }
 
 impl std::error::Error for VideoError {}
+
+impl VideoError {
+    /// The error a cancelled long operation (such as a transcode) returns.
+    #[must_use]
+    pub fn cancelled() -> Self {
+        VideoError(CANCELLED.to_string())
+    }
+
+    /// Whether this error is [`Self::cancelled`].
+    #[must_use]
+    pub fn is_cancelled(&self) -> bool {
+        self.0 == CANCELLED
+    }
+}
+
+const CANCELLED: &str = "cancelled";
 
 /// One decoded video frame, RGBA with alpha 255.
 #[derive(Debug, Clone)]

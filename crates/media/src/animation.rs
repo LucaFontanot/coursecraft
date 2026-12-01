@@ -4,13 +4,9 @@
 //! memory. Timing is normalised to what browsers do: a zero or tiny delay is
 //! treated as 100 ms, and every other delay is clamped to 20..=10000 ms.
 
-use std::io::Cursor;
+use craft_image_codecs::{CodecError, DecodeOptions};
 
-use image::codecs::gif::GifDecoder;
-use image::codecs::webp::WebPDecoder;
-use image::{AnimationDecoder, ImageError, ImageFormat, ImageReader};
-
-use crate::{Limits, MediaError, Rgba8Image};
+use crate::{Limits, MediaError, PictureFormat, Rgba8Image, checked_size, sniff_picture_format};
 
 /// Largest number of frames accepted in one animation.
 pub const MAX_ANIMATION_FRAMES: usize = 300;
@@ -124,101 +120,67 @@ pub fn clamp_frame_delay_ms(delay_ms: u32) -> u32 {
 /// Returns [`MediaError`] for unsupported/corrupt input, or when the frame,
 /// per-frame size or total decoded size cap is exceeded.
 pub fn decode_animation(bytes: &[u8], limits: &Limits) -> Result<Option<Animation>, MediaError> {
-    if bytes.is_empty() {
+    let Some(format) = sniff_picture_format(bytes) else {
         return Err(MediaError::Unsupported);
-    }
-
-    let format = match ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .map_err(|e| MediaError::Corrupt(e.to_string()))?
-        .format()
-    {
-        Some(format) => format,
-        None => return Err(MediaError::Unsupported),
     };
-
-    match format {
-        ImageFormat::Gif | ImageFormat::WebP => {
-            // Validate the canvas before the decoder allocates a frame.
-            let (width, height) = ImageReader::with_format(Cursor::new(bytes), format)
-                .into_dimensions()
-                .map_err(MediaError::from)?;
-            if width == 0 || height == 0 {
-                return Err(MediaError::Corrupt(
-                    "animation dimensions must be non-zero".to_string(),
-                ));
-            }
-            if width > limits.max_width || height > limits.max_height {
-                return Err(MediaError::TooLarge { width, height });
-            }
-            let frame_bytes = (width as u64)
-                .saturating_mul(height as u64)
-                .saturating_mul(4);
-            if frame_bytes > limits.max_decoded_bytes {
-                return Err(MediaError::TooLarge { width, height });
-            }
-            if format == ImageFormat::Gif {
-                decode_frames(
-                    GifDecoder::new(Cursor::new(bytes)).map_err(MediaError::from)?,
-                    limits,
-                )
-            } else {
-                decode_frames(
-                    WebPDecoder::new(Cursor::new(bytes)).map_err(MediaError::from)?,
-                    limits,
-                )
-            }
-        }
+    if matches!(format, PictureFormat::Png | PictureFormat::Jpeg) {
         // Any other accepted image type is a still picture.
-        ImageFormat::Png | ImageFormat::Jpeg => Ok(None),
-        _ => Err(MediaError::Unsupported),
+        return Ok(None);
     }
-}
 
-fn decode_frames<'a, D>(decoder: D, limits: &Limits) -> Result<Option<Animation>, MediaError>
-where
-    D: AnimationDecoder<'a>,
-{
-    let mut frames: Vec<AnimationFrame> = Vec::new();
+    // Validate the canvas before the decoder allocates a frame.
+    // `max_alloc` below is a cumulative budget: craft-image-codecs refuses the
+    // next frame once frame size × frames decoded would pass it, so all frames
+    // together stay within MAX_ANIMATION_BYTES during decoding. The frame-count
+    // check after decoding is policy, not the memory bound.
+    let (width, height) = checked_size(bytes, limits)?;
+    let opts = DecodeOptions {
+        limits: craft_image_codecs::Limits::new(
+            limits.max_width,
+            limits.max_height,
+            limits.max_decoded_bytes / 4,
+            MAX_ANIMATION_BYTES,
+        ),
+        keep_orientation: false,
+    };
+    let decoded = if format == PictureFormat::Gif {
+        craft_image_codecs::decode_gif_frames(bytes, &opts)
+    } else {
+        craft_image_codecs::decode_webp_frames(bytes, &opts)
+    };
+    let decoded = decoded.map_err(|e| match e {
+        CodecError::LimitExceeded(_) => MediaError::AnimationTooLarge {
+            frames: 0,
+            bytes: MAX_ANIMATION_BYTES.saturating_add(1),
+        },
+        other => MediaError::from_codec(other, width, height),
+    })?;
+    if decoded.len() > MAX_ANIMATION_FRAMES {
+        return Err(MediaError::AnimationTooLarge {
+            frames: decoded.len(),
+            bytes: 0,
+        });
+    }
+    if decoded.len() <= 1 {
+        return Ok(None);
+    }
+
+    let mut frames: Vec<AnimationFrame> = Vec::with_capacity(decoded.len());
     let mut total_bytes = 0u64;
-    let mut dimensions: Option<(u32, u32)> = None;
-
-    for frame in decoder.into_frames() {
-        if frames.len() >= MAX_ANIMATION_FRAMES {
-            return Err(MediaError::AnimationTooLarge {
-                frames: frames.len().saturating_add(1),
-                bytes: total_bytes,
-            });
-        }
-        let frame = frame.map_err(map_image_error)?;
-        let delay = frame.delay();
-        let (numerator, denominator) = delay.numer_denom_ms();
-        let delay_ms = numerator
-            .checked_div(denominator)
-            .unwrap_or(TINY_FRAME_DELAY_MS);
-
-        let buffer = frame.into_buffer();
-        let (width, height) = buffer.dimensions();
-        if width == 0 || height == 0 {
+    for frame in decoded {
+        let (frame_w, frame_h) = frame.image.dimensions();
+        if frame_w == 0 || frame_h == 0 {
             return Err(MediaError::Corrupt(
                 "animation frame has zero size".to_string(),
             ));
         }
-        if width > limits.max_width || height > limits.max_height {
-            return Err(MediaError::TooLarge { width, height });
+        if (frame_w, frame_h) != (width, height) {
+            return Err(MediaError::Corrupt(
+                "animation frames have inconsistent sizes".to_string(),
+            ));
         }
-        if let Some((expected_w, expected_h)) = dimensions {
-            if width != expected_w || height != expected_h {
-                return Err(MediaError::Corrupt(
-                    "animation frames have inconsistent sizes".to_string(),
-                ));
-            }
-        } else {
-            dimensions = Some((width, height));
-        }
-
-        let Some(frame_bytes) = (width as u64)
-            .checked_mul(height as u64)
+        let Some(frame_bytes) = u64::from(frame_w)
+            .checked_mul(u64::from(frame_h))
             .and_then(|pixels| pixels.checked_mul(4))
         else {
             return Err(MediaError::TooLarge { width, height });
@@ -230,38 +192,23 @@ where
                 bytes: total_bytes,
             });
         }
-
+        let pixels = frame
+            .image
+            .into_rgba8(&limits.codec())
+            .map_err(|e| MediaError::from_codec(e, width, height))?;
         frames.push(AnimationFrame {
-            delay_ms: clamp_frame_delay_ms(delay_ms),
+            delay_ms: clamp_frame_delay_ms(frame.delay_ms),
             image: Rgba8Image {
-                width,
-                height,
-                pixels: buffer.into_raw(),
+                width: frame_w,
+                height: frame_h,
+                pixels,
             },
         });
     }
 
-    if frames.len() <= 1 {
-        return Ok(None);
-    }
-
-    let Some((width, height)) = dimensions else {
-        return Ok(None);
-    };
     Ok(Some(Animation {
         width,
         height,
         frames,
     }))
-}
-
-fn map_image_error(error: ImageError) -> MediaError {
-    match error {
-        ImageError::Unsupported(_) => MediaError::Unsupported,
-        ImageError::Limits(_) => MediaError::TooLarge {
-            width: 0,
-            height: 0,
-        },
-        other => MediaError::Corrupt(other.to_string()),
-    }
 }

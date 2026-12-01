@@ -14,7 +14,7 @@ use std::sync::{Arc, OnceLock};
 use resvg::usvg::{self, ImageHrefResolver, ImageKind, Options, Tree, fontdb};
 
 use crate::text_metrics::{INTER_BOLD, INTER_BOLD_ITALIC, INTER_ITALIC, INTER_REGULAR};
-use crate::{Limits, MediaError, Rgba8Image};
+use crate::{Limits, MediaError, PictureFormat, Rgba8Image, sniff_picture_format};
 
 /// Largest SVG file accepted, in bytes (5 MiB).
 pub const MAX_SVG_BYTES: usize = 5 * 1024 * 1024;
@@ -60,11 +60,10 @@ fn options(limits: &Limits, draw_text: bool) -> Options<'static> {
                     return None;
                 }
                 match format {
-                    image::ImageFormat::Png => Some(ImageKind::PNG(data)),
-                    image::ImageFormat::Jpeg => Some(ImageKind::JPEG(data)),
-                    image::ImageFormat::Gif => Some(ImageKind::GIF(data)),
-                    image::ImageFormat::WebP => Some(ImageKind::WEBP(data)),
-                    _ => None,
+                    PictureFormat::Png => Some(ImageKind::PNG(data)),
+                    PictureFormat::Jpeg => Some(ImageKind::JPEG(data)),
+                    PictureFormat::Gif => Some(ImageKind::GIF(data)),
+                    PictureFormat::WebP => Some(ImageKind::WEBP(data)),
                 }
             }),
             // Any path or URL is refused: usvg never reads a file or the network.
@@ -83,21 +82,9 @@ fn options(limits: &Limits, draw_text: bool) -> Options<'static> {
 /// Inspect an embedded raster image's header and return its format and decoded
 /// RGBA byte size when within `limits`. Unreadable or non-raster inputs return
 /// `None`.
-fn raster_format_and_bytes(bytes: &[u8], limits: &Limits) -> Option<(image::ImageFormat, u64)> {
-    let reader = image::ImageReader::new(std::io::Cursor::new(bytes))
-        .with_guessed_format()
-        .ok()?;
-    let format = reader.format()?;
-    if !matches!(
-        format,
-        image::ImageFormat::Png
-            | image::ImageFormat::Jpeg
-            | image::ImageFormat::Gif
-            | image::ImageFormat::WebP
-    ) {
-        return None;
-    }
-    let (width, height) = reader.into_dimensions().ok()?;
+fn raster_format_and_bytes(bytes: &[u8], limits: &Limits) -> Option<(PictureFormat, u64)> {
+    let format = sniff_picture_format(bytes)?;
+    let (width, height) = craft_image_codecs::probe_size(bytes).ok()?;
     if width == 0 || height == 0 || width > limits.max_width || height > limits.max_height {
         return None;
     }
@@ -431,11 +418,10 @@ mod tests {
     use super::*;
 
     fn png(width: u32, height: u32) -> Vec<u8> {
-        let img = image::RgbaImage::from_pixel(width, height, image::Rgba([0, 200, 0, 255]));
-        let mut out = Vec::new();
-        img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
-            .unwrap();
-        out
+        let pixels: Vec<u8> = std::iter::repeat_n([0, 200, 0, 255], (width * height) as usize)
+            .flatten()
+            .collect();
+        crate::encode_png_rgba(width, height, &pixels).unwrap()
     }
 
     /// A PNG whose header claims `width` × `height` (the CRC is fixed up).

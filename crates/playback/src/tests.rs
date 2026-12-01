@@ -185,9 +185,194 @@ fn rodio_backend_no_device_reports_ended() {
 #[test]
 fn tiny_wav_decodes_successfully() {
     let bytes = tiny_wav_bytes();
-    let cursor = std::io::Cursor::new(bytes);
-    let decoder = rodio::Decoder::try_from(cursor);
-    assert!(decoder.is_ok(), "tiny_wav_bytes must be a valid WAV format");
+    assert!(
+        crate::sound::decode_sound("tiny.wav", &bytes).is_some(),
+        "tiny_wav_bytes must be a valid WAV format"
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod sound_tests {
+    use std::sync::Arc;
+
+    use coursecraft_codecs::Pcm;
+
+    use crate::sound::{PcmSource, SoundCache, SoundKey, pcm_offset_for_ms};
+    use crate::{MediaBackend, MediaKind};
+
+    /// One second of stereo at 1 kHz whose samples count up, so a sample's
+    /// value says where it came from.
+    fn counting_pcm() -> Arc<Pcm> {
+        Arc::new(Pcm {
+            sample_rate: 1_000,
+            channels: 2,
+            samples: (0..2_000u16).map(f32::from).collect(),
+        })
+    }
+
+    #[test]
+    fn sound_seek_back_replays_from_start() {
+        let pcm = counting_pcm();
+        // Played half way, then seeked back to 0 (Play again, scrub left).
+        let mut played = PcmSource::starting_at(Arc::clone(&pcm), 500);
+        assert_eq!(played.position(), 1_000);
+        let _ = played.nth(99);
+        let mut again = PcmSource::starting_at(Arc::clone(&pcm), 0);
+        assert_eq!(again.position(), 0);
+        assert_eq!(again.next(), Some(0.0));
+        assert_eq!(again.next(), Some(1.0));
+        assert_eq!(pcm_offset_for_ms(1_000, 2, 2_000, 0), 0);
+    }
+
+    #[test]
+    fn sound_seek_forward_skips_samples() {
+        let pcm = counting_pcm();
+        // 250 ms at 1 kHz stereo skips 250 frames: 500 interleaved samples.
+        let mut source = PcmSource::starting_at(Arc::clone(&pcm), 250);
+        assert_eq!(source.position(), 500);
+        assert_eq!(source.next(), Some(500.0));
+        // Always on a frame boundary, so channels never swap.
+        assert_eq!(pcm_offset_for_ms(44_100, 2, 1_000_000, 1) % 2, 0);
+        assert_eq!(pcm_offset_for_ms(44_100, 2, 1_000_000, 1), 88);
+        // A seek past the end plays nothing, so the sound ends.
+        let mut past = PcmSource::starting_at(Arc::clone(&pcm), 5_000);
+        assert_eq!(past.next(), None);
+        assert_eq!(pcm_offset_for_ms(1_000, 2, 2_001, u64::MAX), 2_000);
+        // Hostile shapes never panic.
+        assert_eq!(pcm_offset_for_ms(u32::MAX, 0, 7, u64::MAX), 7);
+        assert_eq!(pcm_offset_for_ms(48_000, 8, 0, 1_000), 0);
+    }
+
+    #[test]
+    fn undecodable_sound_reports_ended() {
+        let garbage: Arc<[u8]> = Arc::from(&b"not a sound at all, just some bytes"[..]);
+        assert!(crate::sound::decode_sound("bad.mp3", &garbage).is_none());
+        assert!(crate::sound::decode_sound("empty.wav", &[]).is_none());
+
+        // With a device the decode fails on its thread and the sound ends;
+        // without one the sound ends at once. Either way it ends, once.
+        let mut backend = crate::RodioBackend::new();
+        backend.play("a1", "bad.mp3", MediaKind::Audio, Arc::clone(&garbage));
+        let mut ended = Vec::new();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while ended.is_empty() && std::time::Instant::now() < deadline {
+            ended = backend.take_ended();
+            if ended.is_empty() {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+        assert_eq!(ended, vec!["a1"]);
+        assert!(backend.take_ended().is_empty());
+        assert_eq!(backend.position_ms("a1"), None);
+    }
+
+    /// An 8-bit mono WAV at 8 kHz of `samples` silent samples.
+    fn wav8_of_samples(samples: u32) -> Vec<u8> {
+        let rate: u32 = 8_000;
+        let mut b = Vec::with_capacity(44 + samples as usize);
+        b.extend_from_slice(b"RIFF");
+        b.extend_from_slice(&36u32.saturating_add(samples).to_le_bytes());
+        b.extend_from_slice(b"WAVEfmt ");
+        b.extend_from_slice(&16u32.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&rate.to_le_bytes());
+        b.extend_from_slice(&rate.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&8u16.to_le_bytes());
+        b.extend_from_slice(b"data");
+        b.extend_from_slice(&samples.to_le_bytes());
+        b.resize(b.len() + samples as usize, 0x80);
+        b
+    }
+
+    /// One sample more than a single sound may decode to.
+    fn oversized_wav() -> Vec<u8> {
+        let samples = u32::try_from(crate::sound::MAX_SOUND_SAMPLES + 1).unwrap_or(u32::MAX);
+        wav8_of_samples(samples)
+    }
+
+    #[test]
+    fn duration_probe_does_not_decode() {
+        let ten = super::wav_of_ms(10_000);
+        assert_eq!(
+            crate::media_duration_ms(MediaKind::Audio, "ten.wav", &ten),
+            Some(10_000)
+        );
+        // A sound too long to decode at all still has its length read from
+        // the header: the probe never decodes it.
+        let big = oversized_wav();
+        assert!(crate::sound::decode_sound("big.wav", &big).is_none());
+        let expected = (crate::sound::MAX_SOUND_SAMPLES + 1) * 1000 / 8_000;
+        let started = std::time::Instant::now();
+        assert_eq!(
+            crate::media_duration_ms(MediaKind::Audio, "big.wav", &big),
+            Some(expected)
+        );
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(2),
+            "the header read took {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn oversized_sound_is_refused() {
+        // One second of 8 kHz mono is 8 000 samples: over a 7 999 budget.
+        let bytes = super::wav_of_ms(1_000);
+        assert!(crate::sound::decode_sound_limited("one.wav", &bytes, 8_000).is_some());
+        assert!(crate::sound::decode_sound_limited("one.wav", &bytes, 7_999).is_none());
+        // A header declaring more than the sound budget is refused before
+        // decoding, and the played sound reports ended.
+        let big = oversized_wav();
+        assert!(crate::sound::decode_sound("big.wav", &big).is_none());
+        let mut backend = crate::RodioBackend::new();
+        backend.play("big", "big.wav", MediaKind::Audio, Arc::from(big));
+        let mut ended = Vec::new();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while ended.is_empty() && std::time::Instant::now() < deadline {
+            ended = backend.take_ended();
+            if ended.is_empty() {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+        assert_eq!(ended, vec!["big"]);
+    }
+
+    #[test]
+    fn audio_analysis_runs_off_thread_from_one_decode() {
+        let bytes: Arc<[u8]> = Arc::from(super::wav_of_ms(2_000));
+        let rx = crate::spawn_audio_analysis("two.wav", bytes, crate::MAX_WAVEFORM_PEAKS);
+        let analysis = rx
+            .recv_timeout(std::time::Duration::from_secs(30))
+            .expect("analysis result");
+        assert_eq!(analysis.duration_ms, Some(2_000));
+        let peaks = analysis.peaks.expect("peaks");
+        assert!(!peaks.is_empty() && peaks.len() <= crate::MAX_WAVEFORM_PEAKS);
+        let bad = crate::spawn_audio_analysis("bad.mp3", Arc::from(&b"junk"[..]), 10)
+            .recv_timeout(std::time::Duration::from_secs(30))
+            .expect("analysis result");
+        assert_eq!(bad, crate::AudioAnalysis::default());
+    }
+
+    #[test]
+    fn sound_cache_is_bounded() {
+        let mut cache = SoundCache::default();
+        for i in 0..20 {
+            let name = format!("s{i}.wav");
+            cache.insert(SoundKey::new(&name, name.as_bytes()), counting_pcm());
+        }
+        assert!(cache.len() <= 8, "cache kept {} sounds", cache.len());
+        let last = SoundKey::new("s19.wav", b"s19.wav");
+        assert!(cache.get(&last).is_some(), "the newest sound stays cached");
+        let first = SoundKey::new("s0.wav", b"s0.wav");
+        assert!(cache.get(&first).is_none(), "the oldest sound was dropped");
+        // A file replaced under the same name is a different sound.
+        assert_ne!(
+            SoundKey::new("a.wav", b"one"),
+            SoundKey::new("a.wav", b"two")
+        );
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -243,10 +428,11 @@ mod record_tests {
         assert_eq!(le_u32(&bytes, 40), data_len, "data size");
         assert_eq!(bytes.len(), 44 + data_len as usize);
 
-        // rodio decodes the same signal back to the same sample count.
-        let cursor = std::io::Cursor::new(bytes);
-        let decoder = rodio::Decoder::try_from(cursor).expect("valid WAV");
-        let decoded = decoder.count();
+        // The decoder reads the same signal back to the same sample count.
+        let decoded = coursecraft_codecs::decode_pcm(&bytes, Some("wav"))
+            .expect("valid WAV")
+            .samples
+            .len();
         assert!(
             decoded.abs_diff(44_100) <= 1,
             "round trip kept {decoded} of 44100 samples"
@@ -970,22 +1156,19 @@ fn wav_of_ms(ms: u32) -> Vec<u8> {
 
 /// Play again from the start (and scrubbing left) seeks the sound
 /// backwards. A forward-only decoder ignored that, so a second Play of a
-/// sound longer than the slide jumped straight to the end.
+/// sound longer than the slide jumped straight to the end. The decoded PCM
+/// now plays again from any offset.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn audio_decoder_seeks_backwards() {
-    use rodio::Source;
     let bytes: Arc<[u8]> = Arc::from(wav_of_ms(1000).into_boxed_slice());
-    let Ok(mut decoder) = crate::seekable_decoder(&bytes, "media/Tone.WAV") else {
+    let Some(pcm) = crate::sound::decode_sound("media/Tone.WAV", &bytes) else {
         panic!("the WAV decodes");
     };
-    let total = decoder.by_ref().take(4000).count();
+    let mut first = crate::sound::PcmSource::starting_at(Arc::clone(&pcm), 0);
+    let total = first.by_ref().take(4000).count();
     assert_eq!(total, 4000, "half a second read");
-    assert!(
-        decoder.try_seek(std::time::Duration::ZERO).is_ok(),
-        "seeking back to the start works"
-    );
-    let remaining = decoder.count();
+    let remaining = crate::sound::PcmSource::starting_at(pcm, 0).count();
     assert!(
         remaining > 7500,
         "after seeking back the whole second plays again, got {remaining} samples"

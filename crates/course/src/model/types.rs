@@ -459,10 +459,61 @@ pub struct PublishSettings {
     pub standard: String,
     #[serde(default, skip_serializing_if = "LmsStatus::is_default")]
     pub lms_status: LmsStatus,
-    /// JPEG quality (`MIN_IMAGE_QUALITY..=100`) publish re-encodes JPEG pictures
-    /// at. `None` keeps every picture as it is. Omitted when `None`.
+    /// Legacy (read, never written): JPEG quality (`MIN_IMAGE_QUALITY..=100`) older
+    /// files re-encoded JPEG pictures at. [`PublishSettings::effective_output`] maps it
+    /// to a Custom output with JPEG pictures; setting `output` clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_quality: Option<u8>,
+    /// What publish writes for pictures, video and audio. `None` falls back to the
+    /// legacy `image_quality`, else Original. Omitted when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<coursecraft_codecs::OutputQuality>,
+}
+
+impl PublishSettings {
+    /// The settings a new course starts with: SCORM 1.2 and the High output preset.
+    /// Not the [`Default`], so a course saved without settings stays Original.
+    #[must_use]
+    pub fn new_course() -> Self {
+        Self {
+            standard: "scorm12".to_string(),
+            lms_status: LmsStatus::Auto,
+            image_quality: None,
+            output: Some(coursecraft_codecs::OutputQuality::preset(
+                coursecraft_codecs::Preset::High,
+            )),
+        }
+    }
+
+    /// The output quality publish applies: `output` when set; else the legacy
+    /// `image_quality` as Custom with JPEG pictures at that quality (no resize, video
+    /// and audio Original); else Original.
+    #[must_use]
+    pub fn effective_output(&self) -> coursecraft_codecs::OutputQuality {
+        use coursecraft_codecs::{MaxSide, OutputQuality, PictureCodec, PictureSettings, Preset};
+        if let Some(output) = self.output {
+            return output;
+        }
+        match self.image_quality {
+            Some(quality) => OutputQuality {
+                preset: Preset::Custom,
+                pictures: PictureSettings {
+                    codec: PictureCodec::Jpeg,
+                    quality,
+                    max_side: MaxSide::Original,
+                },
+                ..OutputQuality::default()
+            },
+            None => OutputQuality::default(),
+        }
+    }
+
+    /// Sets the output quality and drops the legacy `image_quality`, so the file is
+    /// saved in the new form only.
+    pub fn set_output(&mut self, output: Option<coursecraft_codecs::OutputQuality>) {
+        self.output = output;
+        self.image_quality = None;
+    }
 }
 
 /// The lowest JPEG quality publish accepts.

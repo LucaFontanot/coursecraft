@@ -461,7 +461,10 @@ pub use preview::Preview;
 pub use properties::{
     InspectorTab, PROPERTIES_PANEL_WIDTH, PropertiesState, show_properties_panel,
 };
-pub use publish::{PublishPhase, PublishStandard, PublishState, show_publish_dialog};
+pub use publish::{
+    PublishPhase, PublishProgressInfo, PublishStandard, PublishState, PublishStep,
+    show_publish_dialog,
+};
 pub use question::{QuestionState, next_choice_id, show_question_tab};
 pub use selection::Selection;
 pub use shape_gallery::{
@@ -555,6 +558,12 @@ pub struct Editor {
     pub audio_waveforms: std::collections::HashMap<String, Option<Vec<f32>>>,
     /// Cached audio file durations in ms keyed by media id (`src`).
     pub audio_durations: std::collections::HashMap<String, Option<u64>>,
+    /// Audio decodes running off the UI thread, at most one per media id (`src`). Their results
+    /// fill `audio_waveforms` and `audio_durations` when they arrive.
+    pub(crate) audio_analysis_jobs: std::collections::HashMap<
+        String,
+        std::sync::mpsc::Receiver<coursecraft_playback::AudioAnalysis>,
+    >,
     /// Cached video durations in ms keyed by media `src`, populated off the UI thread.
     pub video_durations:
         std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Option<u64>>>>,
@@ -741,6 +750,7 @@ impl Editor {
             media_cache: coursecraft_render::MediaCache::new(),
             audio_waveforms: std::collections::HashMap::new(),
             audio_durations: std::collections::HashMap::new(),
+            audio_analysis_jobs: std::collections::HashMap::new(),
             video_durations: std::sync::Arc::new(std::sync::Mutex::new(
                 std::collections::HashMap::new(),
             )),
@@ -1136,6 +1146,8 @@ impl Editor {
 
         self.audio_waveforms.clear();
         self.audio_durations.clear();
+        // Dropping the receivers discards any result from the previous project.
+        self.audio_analysis_jobs.clear();
         // Replace the Arc so any in-flight video duration probe from the previous project
         // cannot write stale durations into the new project's map.
         self.video_durations =
@@ -1349,6 +1361,8 @@ impl Editor {
         self.media_cache = coursecraft_render::MediaCache::new();
         self.audio_waveforms.remove(src);
         self.audio_durations.remove(src);
+        // A decode of the old bytes may still be running: drop it and start over.
+        self.audio_analysis_jobs.remove(src);
         self.ensure_audio_waveform(src);
         self.mark_media_changed();
         self.set_status(format!(
@@ -2282,24 +2296,73 @@ impl Editor {
         Some(src)
     }
 
-    /// Compute (once) and return the cached peak envelope for audio `src`.
+    /// Return the cached peak envelope for audio `src`. The first call starts one decode off
+    /// the UI thread (never blocks); until it finishes this returns `None` and the timeline
+    /// draws its placeholder. [`Editor::poll_audio_analysis`] collects the result.
     pub(crate) fn ensure_audio_waveform(&mut self, src: &str) -> Option<&[f32]> {
-        if !self.audio_waveforms.contains_key(src) {
-            let found = self.media.iter().find(|(name, _)| name == src);
-            let peaks = found.and_then(|(_, bytes)| {
-                coursecraft_playback::audio_peak_envelope(
-                    src,
-                    bytes,
-                    coursecraft_playback::MAX_WAVEFORM_PEAKS,
-                )
-            });
-            let dur = found.and_then(|(_, bytes)| {
-                coursecraft_playback::media_duration_ms(MediaKind::Audio, src, bytes)
-            });
-            self.audio_waveforms.insert(src.to_owned(), peaks);
-            self.audio_durations.insert(src.to_owned(), dur);
+        self.collect_audio_analysis(src);
+        if !self.audio_waveforms.contains_key(src) && !self.audio_analysis_jobs.contains_key(src) {
+            match self.media.iter().find(|(name, _)| name == src) {
+                Some((_, bytes)) => {
+                    let rx = coursecraft_playback::spawn_audio_analysis(
+                        src,
+                        std::sync::Arc::clone(bytes),
+                        coursecraft_playback::MAX_WAVEFORM_PEAKS,
+                    );
+                    self.audio_analysis_jobs.insert(src.to_owned(), rx);
+                    // On wasm the result is already there.
+                    self.collect_audio_analysis(src);
+                }
+                None => {
+                    self.audio_waveforms.insert(src.to_owned(), None);
+                    self.audio_durations.insert(src.to_owned(), None);
+                }
+            }
         }
         self.audio_waveforms.get(src).and_then(|v| v.as_deref())
+    }
+
+    /// Take the finished decode for `src`, if any, into the waveform and duration caches.
+    fn collect_audio_analysis(&mut self, src: &str) {
+        let Some(rx) = self.audio_analysis_jobs.get(src) else {
+            return;
+        };
+        let analysis = match rx.try_recv() {
+            Ok(analysis) => analysis,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                coursecraft_playback::AudioAnalysis::default()
+            }
+        };
+        self.audio_analysis_jobs.remove(src);
+        self.audio_waveforms.insert(src.to_owned(), analysis.peaks);
+        self.audio_durations
+            .insert(src.to_owned(), analysis.duration_ms);
+    }
+
+    /// Collect finished audio decodes; while any is running, check again shortly.
+    pub(crate) fn poll_audio_analysis(&mut self, ctx: &egui::Context) {
+        if self.audio_analysis_jobs.is_empty() {
+            return;
+        }
+        let srcs: Vec<String> = self.audio_analysis_jobs.keys().cloned().collect();
+        for src in &srcs {
+            self.collect_audio_analysis(src);
+        }
+        if !self.audio_analysis_jobs.is_empty() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
+    }
+
+    /// Wait for every running audio decode and collect it. Tests only.
+    #[cfg(test)]
+    pub(crate) fn finish_audio_analysis(&mut self) {
+        let jobs: Vec<_> = self.audio_analysis_jobs.drain().collect();
+        for (src, rx) in jobs {
+            let analysis = rx.recv().unwrap_or_default();
+            self.audio_waveforms.insert(src.clone(), analysis.peaks);
+            self.audio_durations.insert(src, analysis.duration_ms);
+        }
     }
 
     /// Import a video file into the editor's media library and arm placement or replace selected object.
@@ -3854,6 +3917,7 @@ impl Editor {
         // Strings are looked up on the drawing thread in the saved language.
         i18n::set_current(i18n::resolve(&self.language));
         self.media_cache.begin_frame();
+        self.poll_audio_analysis(ui.ctx());
         self.sync_perf_profile(Some(ui.ctx()));
         self.check_memory_pressure();
         widgets::begin_press_guard(ui.ctx());

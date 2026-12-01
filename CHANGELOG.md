@@ -2,6 +2,22 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## Unreleased
+
+Smaller packages: publish can now re-encode pictures, audio and video, with presets in **Course settings › General › Output quality**. Every codec is now CourseCraft's own Rust code from craft-libs.
+
+**Publishing**
+- **Output quality** has presets (Original, High, Standard, Light) and per-kind settings: pictures as JPEG, WebP or PNG with a quality and a longest side; video as H.264, VP9 or AV1 with a quality and a maximum resolution; audio as AAC, MP3 or Opus with a bit rate, mono and a sample rate. It shows the package size before and after.
+- New courses start on **High**. Courses made before keep their files as they are until you choose a preset; an older "Re-encode JPEG" setting carries over as Custom.
+- A file is kept as it is when re-encoding would not make it smaller. Pictures with transparency never become JPEG. Resources, fonts, captions and web objects are never re-encoded.
+- Publishing shows a progress bar with the step, the file being worked on and a **Cancel** button; a cancelled publish writes nothing.
+- Re-encoded media is cached on this computer, so publishing again is quick. Video re-encoding needs the desktop app or the CLI.
+
+**Under the hood**
+- Sounds, pictures and video are decoded and encoded by craft-libs (craft-audio, craft-image-codecs, craft-video), replacing rodio's decoders and the `image` crate. craft-libs moved to its latest commit, except craft-ui, craft-i18n and craft-update.
+- Timeline waveforms are worked out in the background, and long or damaged sound files can no longer use unbounded memory.
+- `course.set_publish_settings` takes `output`; its old `image_quality` argument is gone.
+
 ## 0.8.1
 
 Safer web objects, uploads that strict LMSs accept, and fixes to how the player handles groups, layers, markers and keyboard links. Under the hood, a big tidy-up of the code (about 2,000 fewer lines and smaller files) with no change to what you see.

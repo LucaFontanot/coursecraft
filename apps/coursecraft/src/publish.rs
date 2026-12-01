@@ -8,13 +8,14 @@ use std::sync::Arc;
 use coursecraft_course::Course;
 #[cfg(not(target_arch = "wasm32"))]
 use coursecraft_course::{FontFace, FontStyle};
-use coursecraft_publish::{
-    PackageFile, PackageInput, PackageStandard, PublishError, build_package_standard_with_folders,
-    zip_package,
-};
 #[cfg(not(target_arch = "wasm32"))]
 use coursecraft_publish::{
-    PublishFontLookup, PublishFontProvider, auto_embed_fonts, zip_package_to,
+    CachedTranscoder, PublishFontLookup, PublishFontProvider, auto_embed_fonts, default_cache_dir,
+    write_package_file,
+};
+use coursecraft_publish::{
+    MediaTranscoder, PackageFile, PackageInput, PackageStandard, PublishError, PublishProgress,
+    WebFolderFiles, build_package_standard_with_folders, zip_package,
 };
 use coursecraft_scorm::Standard;
 use coursecraft_ui_egui::PublishStandard;
@@ -72,6 +73,23 @@ pub(crate) fn package_files_from(
     standard: PackageStandard,
     player: &[PackageFile],
 ) -> Result<Vec<PackageFile>, String> {
+    with_package_input(course, media, player, None, None, None, |input, folder| {
+        build_package_standard_with_folders(input, standard, folder)
+    })?
+    .map_err(readable_error)
+}
+
+/// Hand `f` the package input for `course` and its media, with an optional transcoder,
+/// progress callback and cancel flag.
+fn with_package_input<R>(
+    course: &Course,
+    media: &[(String, Arc<[u8]>)],
+    player: &[PackageFile],
+    transcoder: Option<&dyn MediaTranscoder>,
+    progress: Option<&dyn Fn(&PublishProgress)>,
+    cancel: Option<&dyn Fn() -> bool>,
+    f: impl FnOnce(&PackageInput<'_>, &WebFolderFiles<'_>) -> R,
+) -> Result<R, String> {
     let course_json = course
         .to_json_compact()
         .map_err(|e| format!("Couldn't prepare the course for publishing: {e}"))?;
@@ -96,8 +114,11 @@ pub(crate) fn package_files_from(
         course_json: &course_json,
         player_files: player,
         media: &resolve,
+        transcoder,
+        progress,
+        cancel,
     };
-    build_package_standard_with_folders(&input, standard, &folder).map_err(readable_error)
+    Ok(f(&input, &folder))
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -190,8 +211,26 @@ pub fn run_publish_job(job: PublishJob) -> Result<PublishOutcome, String> {
 /// Returns a plain sentence an author can act on.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run_publish_job_with_fonts(
+    job: PublishJob,
+    font_index: Option<&SystemFontIndex>,
+) -> Result<PublishOutcome, String> {
+    run_publish_job_with_progress(job, font_index, &|_| {}, &|| false)
+}
+
+/// [`run_publish_job_with_fonts`] reporting progress and polling `cancel`. Media is re-encoded
+/// at the course's output quality, video included, through the user cache
+/// (`<cache>/coursecraft/transcode`). The zip goes to a temporary file renamed into place, so a
+/// failed or cancelled publish leaves nothing at `job.out`. Runs on the calling thread: the
+/// editor calls it from its publish worker thread.
+///
+/// # Errors
+/// Returns a plain sentence an author can act on.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn run_publish_job_with_progress(
     mut job: PublishJob,
     font_index: Option<&SystemFontIndex>,
+    progress: &dyn Fn(&PublishProgress),
+    cancel: &dyn Fn() -> bool,
 ) -> Result<PublishOutcome, String> {
     let provider = font_index.map(DesktopFontProvider);
     let auto = auto_embed_fonts(
@@ -209,42 +248,22 @@ pub fn run_publish_job_with_fonts(
             pending_save_fonts.push((face, arc));
         }
     }
-    let files = package_files_from(&job.course, &job.media, job.standard, &job.player)?;
 
-    if let Some(parent) = job.out.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Couldn't create {}: {e}", parent.display()))?;
-    }
-    // Stream the zip into a temporary file next to the target and rename it
-    // into place, so a big package is never held in memory a second time.
-    let file_name = job
-        .out
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("package.zip");
-    let tmp = job
-        .out
-        .with_file_name(format!("{file_name}.tmp-{}", std::process::id()));
-    let written = std::fs::File::create(&tmp)
-        .map_err(|e| format!("Couldn't write {}: {e}", job.out.display()))
-        .and_then(|file| {
-            let mut file = std::io::BufWriter::with_capacity(256 * 1024, file);
-            zip_package_to(&files, &mut file)
-                .map_err(|e| format!("Couldn't create the zip file: {e}"))?;
-            std::io::Write::flush(&mut file)
-                .map_err(|e| format!("Couldn't write {}: {e}", job.out.display()))
-        })
-        .and_then(|()| {
-            std::fs::rename(&tmp, &job.out)
-                .map_err(|e| format!("Couldn't write {}: {e}", job.out.display()))
-        });
-    if let Err(e) = written {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(e);
-    }
-    let bytes = std::fs::metadata(&job.out).map_or(0, |m| m.len());
+    let cached = default_cache_dir().map(CachedTranscoder::new);
+    let transcoder = cached.as_ref().map(|c| c as &dyn MediaTranscoder);
+    let (_, bytes) = with_package_input(
+        &job.course,
+        &job.media,
+        &job.player,
+        transcoder,
+        Some(progress),
+        Some(cancel),
+        |input, folder| write_package_file(input, job.standard, folder, &job.out),
+    )?
+    .map_err(|e| match e {
+        PublishError::Zip(e) => format!("Couldn't write {}: {e}", job.out.display()),
+        other => readable_error(other),
+    })?;
 
     Ok(PublishOutcome {
         path: job.out,
@@ -254,6 +273,136 @@ pub fn run_publish_job_with_fonts(
         pending_save_fonts,
     })
 }
+
+/// How a background publish ended.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug)]
+pub(crate) enum PublishFinish {
+    /// The package was written.
+    Done(PublishOutcome),
+    /// The publish failed; a plain sentence for the author.
+    Failed(String),
+    /// The author cancelled; nothing was written.
+    Cancelled,
+}
+
+/// Fewest milliseconds between two repaint requests from the worker (about 20 a second).
+#[cfg(not(target_arch = "wasm32"))]
+const PROGRESS_REPAINT_MS: u64 = 50;
+
+/// A publish running on its own thread: its result, its latest progress and its cancel flag.
+/// The UI thread polls it each frame and never waits on it.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) struct PublishWorker {
+    rx: std::sync::mpsc::Receiver<PublishFinish>,
+    progress: Arc<std::sync::Mutex<Option<PublishProgress>>>,
+    cancel: Arc<std::sync::atomic::AtomicBool>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl PublishWorker {
+    /// Start `job` on a worker thread. `repaint` is called (at most about 20 times a second)
+    /// when there is new progress, and once when the job ends.
+    pub(crate) fn spawn(
+        job: PublishJob,
+        font_index: Option<Arc<SystemFontIndex>>,
+        repaint: impl Fn() + Send + 'static,
+    ) -> Self {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let (tx, rx) = std::sync::mpsc::channel();
+        let progress = Arc::new(std::sync::Mutex::new(None));
+        let cancel = Arc::new(AtomicBool::new(false));
+        let worker_progress = Arc::clone(&progress);
+        let worker_cancel = Arc::clone(&cancel);
+        let spawned = std::thread::Builder::new()
+            .name("coursecraft-publish".to_owned())
+            .spawn(move || {
+                let last_repaint = std::cell::Cell::new(None::<std::time::Instant>);
+                let on_progress = |report: &PublishProgress| {
+                    if let Ok(mut slot) = worker_progress.lock() {
+                        *slot = Some(report.clone());
+                    }
+                    let now = std::time::Instant::now();
+                    let due = last_repaint.get().is_none_or(|last| {
+                        now.duration_since(last)
+                            >= std::time::Duration::from_millis(PROGRESS_REPAINT_MS)
+                    });
+                    if due {
+                        last_repaint.set(Some(now));
+                        repaint();
+                    }
+                };
+                let is_cancelled = || worker_cancel.load(Ordering::Relaxed);
+                let result = run_publish_job_with_progress(
+                    job,
+                    font_index.as_deref(),
+                    &on_progress,
+                    &is_cancelled,
+                );
+                let finish = match result {
+                    Ok(outcome) => PublishFinish::Done(outcome),
+                    // Only a cancel the job itself reported; a real error raised after the
+                    // author pressed Cancel still shows as an error.
+                    Err(message) if message == CANCELLED_MESSAGE => PublishFinish::Cancelled,
+                    Err(message) => PublishFinish::Failed(message),
+                };
+                let _ = tx.send(finish);
+                repaint();
+            });
+        // If the thread could not start, `tx` is gone and `try_finish` reports the failure.
+        drop(spawned);
+        Self {
+            rx,
+            progress,
+            cancel,
+        }
+    }
+
+    /// Ask the job to stop at its next check (between files, or between video frames).
+    pub(crate) fn cancel(&self) {
+        self.cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The latest progress report, if any.
+    pub(crate) fn latest_progress(&self) -> Option<PublishProgress> {
+        self.progress.lock().ok().and_then(|slot| slot.clone())
+    }
+
+    /// The result once the job has ended; `None` while it runs.
+    pub(crate) fn try_finish(&self) -> Option<PublishFinish> {
+        match self.rx.try_recv() {
+            Ok(finish) => Some(finish),
+            Err(std::sync::mpsc::TryRecvError::Empty) => None,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Some(PublishFinish::Failed(
+                "Publishing stopped unexpectedly. Try again.".to_string(),
+            )),
+        }
+    }
+}
+
+/// The editor's view of one progress report.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub(crate) fn progress_info(report: &PublishProgress) -> coursecraft_ui_egui::PublishProgressInfo {
+    use coursecraft_publish::PublishPhase;
+    use coursecraft_ui_egui::PublishStep;
+    let step = match report.phase {
+        PublishPhase::Collecting => PublishStep::Preparing,
+        PublishPhase::Transcoding => PublishStep::Encoding,
+        PublishPhase::Writing | PublishPhase::Done => PublishStep::Writing,
+    };
+    coursecraft_ui_egui::PublishProgressInfo {
+        fraction: report.fraction,
+        step,
+        done_files: report.done_files,
+        total_files: report.total_files,
+        current: report.current.clone(),
+    }
+}
+
+/// The message a cancelled publish returns, which the worker tells apart from real errors.
+const CANCELLED_MESSAGE: &str = "Publishing was cancelled.";
 
 fn readable_error(error: PublishError) -> String {
     match error {
@@ -266,6 +415,7 @@ fn readable_error(error: PublishError) -> String {
         PublishError::UnsafePath { object, src } => format!(
             "The path '{src}' used by object {object} can't be included in a published package."
         ),
+        PublishError::Cancelled => CANCELLED_MESSAGE.to_string(),
         other => format!("Couldn't build the package: {other}"),
     }
 }
@@ -303,5 +453,78 @@ mod tests {
         .expect("in-memory publish succeeds");
         assert!(zip_bytes.starts_with(b"PK\x03\x04"));
         assert!(!zip_bytes.is_empty());
+    }
+
+    fn worker_job(name: &str) -> PublishJob {
+        let dir =
+            std::env::temp_dir().join(format!("cc_publish_worker_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        PublishJob {
+            course: Session::blank("Worker Test").course,
+            media: Vec::new(),
+            standard: PackageStandard::Scorm(Standard::Scorm12),
+            player: vec![PackageFile {
+                path: "index.html".to_string(),
+                bytes: Arc::from(b"<!doctype html><html></html>".as_slice()),
+            }],
+            out: dir.join("course.zip"),
+        }
+    }
+
+    fn wait(worker: &PublishWorker) -> PublishFinish {
+        for _ in 0..2_000 {
+            if let Some(finish) = worker.try_finish() {
+                return finish;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        panic!("publish worker did not finish");
+    }
+
+    #[test]
+    fn publish_worker_reports_progress_and_writes_the_package() {
+        let job = worker_job("ok");
+        let out = job.out.clone();
+        let repaints = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counter = Arc::clone(&repaints);
+        let worker = PublishWorker::spawn(job, None, move || {
+            counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        });
+        let PublishFinish::Done(outcome) = wait(&worker) else {
+            panic!("publish should succeed");
+        };
+        assert_eq!(outcome.path, out);
+        assert!(out.is_file());
+        let last = worker.latest_progress().expect("progress reported");
+        assert!((last.fraction - 1.0).abs() < f32::EPSILON);
+        let info = progress_info(&last);
+        assert_eq!(info.step, coursecraft_ui_egui::PublishStep::Writing);
+        assert!(repaints.load(std::sync::atomic::Ordering::Relaxed) >= 1);
+        let _ = std::fs::remove_dir_all(out.parent().expect("parent"));
+    }
+
+    #[test]
+    fn publish_worker_cancel_reports_cancelled_and_leaves_no_file() {
+        let job = worker_job("cancel");
+        let out = job.out.clone();
+        // Hold the worker before it starts: cancel is raised before its first check.
+        let gate = Arc::new(std::sync::Barrier::new(2));
+        let worker_gate = Arc::clone(&gate);
+        let first = std::sync::atomic::AtomicBool::new(true);
+        let worker = PublishWorker::spawn(job, None, move || {
+            if first.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                worker_gate.wait();
+            }
+        });
+        worker.cancel();
+        gate.wait();
+        let finish = wait(&worker);
+        assert!(
+            matches!(finish, PublishFinish::Cancelled),
+            "expected Cancelled, got {finish:?}"
+        );
+        assert!(!out.exists(), "a cancelled publish leaves no file");
+        let _ = std::fs::remove_dir_all(out.parent().expect("parent"));
     }
 }

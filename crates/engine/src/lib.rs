@@ -247,6 +247,18 @@ impl Session {
         }
     }
 
+    /// A new course as File > New, the CLI `new` command and MCP `--create` make it:
+    /// [`Session::blank`] whose publish settings start on the High output preset.
+    /// [`Session::blank`] itself and a loaded course with no publish settings stay
+    /// Original.
+    #[must_use]
+    pub fn new_course(title: &str) -> Self {
+        let mut session = Self::blank(title);
+        session.course.editor.last_publish =
+            Some(coursecraft_course::PublishSettings::new_course());
+        session
+    }
+
     /// A one-scene, one-slide course.
     #[must_use]
     pub fn blank(title: &str) -> Self {

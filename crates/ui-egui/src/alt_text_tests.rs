@@ -664,9 +664,10 @@ fn larger_images_are_downscaled_to_1024_on_the_longest_side() {
     let original = png(2000, 1000);
     let (media_type, prepared) = crate::alt_text::prepare_image_bytes(&original).expect("prepared");
     assert_eq!(media_type, "image/png");
-    let decoded = coursecraft_media::image::load_from_memory(&prepared).expect("resized png");
-    assert_eq!(decoded.width(), 1024);
-    assert_eq!(decoded.height(), 512);
+    let decoded = coursecraft_media::decode_image(&prepared, &coursecraft_media::Limits::default())
+        .expect("resized png");
+    assert_eq!(decoded.width, 1024);
+    assert_eq!(decoded.height, 512);
 
     let small = png(40, 30);
     let (media_type, prepared) = crate::alt_text::prepare_image_bytes(&small).expect("prepared");
