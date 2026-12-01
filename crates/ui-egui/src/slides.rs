@@ -2933,7 +2933,10 @@ mod tests {
         );
 
         // (a) Scroll across all 300 slides and verify the cache never exceeds 128 entries.
-        let list_pos = h.find_text("Slide 0").unwrap_or_else(|| pos2(90.0, 200.0));
+        let slides_panel = h.left_panel_rect();
+        let list_pos = h
+            .find_text_in("Slide 0", slides_panel)
+            .unwrap_or_else(|| pos2(90.0, 200.0));
         h.frame(vec![Event::PointerMoved(list_pos)]);
         for _ in 0..80 {
             h.frame(vec![wheel(-600.0)]);

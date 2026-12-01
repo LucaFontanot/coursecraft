@@ -109,6 +109,7 @@ pub mod text_format;
 pub mod text_styles_ui;
 pub mod theme_dialog;
 pub mod timeline;
+pub mod timeline_bars;
 pub mod timeline_playback;
 pub mod toolbar;
 pub mod tracking_ui;
@@ -352,6 +353,8 @@ mod text_format_ribbon_tests;
 mod text_format_tests;
 #[cfg(test)]
 mod text_resize_tests;
+#[cfg(test)]
+mod timeline_bars_tests;
 #[cfg(test)]
 mod timeline_cue_tests;
 #[cfg(test)]

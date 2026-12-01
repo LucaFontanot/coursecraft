@@ -19,13 +19,13 @@
 | Shapes, pictures and buttons | 17 | 4 | 9 | 0 |
 | Media | 10 | 3 | 5 | 1 |
 | Interactivity | 13 | 3 | 2 | 0 |
-| Animation, transitions, timeline | 19 | 1 | 5 | 0 |
+| Animation, transitions, timeline | 22 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
 | Player, preview, publish | 18 | 4 | 6 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **145** | **35** | **45** | **12** |
+| **Total** | **148** | **35** | **45** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -197,6 +197,9 @@ Counted from the tables below; recount when a row changes.
 | Slide duration | `slide.set_duration` | ✅ | — |
 | Play / stop / zoom in timeline | `timeline_playback.rs` | ✅ | — |
 | Timeline shows current layer; group rows expand | `timeline.rs` (group bars also show group animation strips) | ✅ | — |
+| Timeline: drag an entrance or exit's length on its bar | `timeline_bars.rs`: a selected bar shows a handle where its entrance ends (green) and its exit starts (red); dragging it runs `object.set_animation` with the new duration (100 ms steps, 10 ms with Shift, kept within the bar). Object bars only; group bars to come | ✅ | — |
+| Timeline bars show the object's kind and text | `timeline_bars.rs`: kind icon and first line of the text (text, shape text, button label, media file name) at the start of each bar's visible part | ✅ | — |
+| Timeline horizontal scrollbar | `timeline_bars.rs`: always under the track; drag the thumb to pan a zoomed timeline, click the trough to page | ✅ | — |
 | Full entrance gallery (16 effects) | Animations › Entrance / Exit galleries (`ribbon/gallery.rs`): 26 effects from the registry, each also as an exit | ✅ | M46 |
 | Effect icons and Effect Options menu | Each gallery tile draws its effect with the effect's own sample function (entrance green, exit red, plays on hover); Effect Options ▾ has one section per option of the effect, with icons (`ribbon/effect_art.rs`) | ✅ | M46 |
 | Transition effect options | Transitions › Effect Options ▾ and the Slide inspector: direction (eight), orientation, in/out, shape, spokes | ✅ | M46 |

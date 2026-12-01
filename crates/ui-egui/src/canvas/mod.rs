@@ -206,13 +206,13 @@ pub fn canvas_rect(central_rect: Rect) -> Rect {
     )
 }
 
-/// Compute the canvas fit rect reserving zoom HUD space.
+/// Compute the canvas fit rect. The zoom HUD floats over the canvas corner and
+/// reserves no space, so the slide keeps the same small margin top and bottom.
 #[must_use]
 pub fn canvas_fit_rect(canvas_rect: Rect) -> Rect {
-    let zoom_hud_h = 32.0;
     let margin_x = 32.0;
     let margin_top = 20.0;
-    let margin_bottom = zoom_hud_h + 16.0 + coursecraft_render::SPACE_XL;
+    let margin_bottom = margin_top;
     Rect::from_min_max(
         pos2(canvas_rect.min.x + margin_x, canvas_rect.min.y + margin_top),
         pos2(
@@ -472,8 +472,8 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
     let zoom_hud_w = 132.0;
     let zoom_hud_h = 32.0;
     let zoom_hud_pos = pos2(
-        (hud_bounds.max.x - zoom_hud_w - 16.0).max(hud_bounds.min.x + 4.0),
-        (hud_bounds.max.y - zoom_hud_h - 16.0).max(hud_bounds.min.y + 4.0),
+        (hud_bounds.max.x - zoom_hud_w - 8.0).max(hud_bounds.min.x + 4.0),
+        (hud_bounds.max.y - zoom_hud_h - 8.0).max(hud_bounds.min.y + 4.0),
     );
     let zoom_hud_rect = Rect::from_min_size(zoom_hud_pos, vec2(zoom_hud_w, zoom_hud_h));
 

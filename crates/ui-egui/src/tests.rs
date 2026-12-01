@@ -7649,46 +7649,33 @@ fn toolbar_narrow_width_drops_labels_icon_only() {
 }
 
 #[test]
-fn test_fit_zoom_does_not_intersect_zoom_hud_at_1440x900_and_1024x768() {
+fn test_fit_zoom_hud_floats_and_reserves_no_space_at_1440x900_and_1024x768() {
     let course = Course::from_json(COURSE_JSON).expect("valid course");
-
-    // 1. At 1440x900
-    let mut harness_1440 = TestHarness::new_with_size(course.clone(), (1440.0, 900.0));
-    harness_1440.editor.ui.zoom = ZoomLevel::Fit;
-    harness_1440.idle_frame();
-    let slide_rect_1440 = harness_1440
-        .editor
-        .ui
-        .last_slide_rect
-        .expect("slide rect at 1440x900");
-    let zoom_rect_1440 = harness_1440
-        .editor
-        .ui
-        .last_zoom_hud_rect
-        .expect("zoom hud rect at 1440x900");
-    assert!(
-        !slide_rect_1440.intersects(zoom_rect_1440),
-        "slide rect {slide_rect_1440:?} must not intersect zoom control {zoom_rect_1440:?} at 1440x900"
-    );
-
-    // 2. At 1024x768
-    let mut harness_1024 = TestHarness::new_with_size(course, (1024.0, 768.0));
-    harness_1024.editor.ui.zoom = ZoomLevel::Fit;
-    harness_1024.idle_frame();
-    let slide_rect_1024 = harness_1024
-        .editor
-        .ui
-        .last_slide_rect
-        .expect("slide rect at 1024x768");
-    let zoom_rect_1024 = harness_1024
-        .editor
-        .ui
-        .last_zoom_hud_rect
-        .expect("zoom hud rect at 1024x768");
-    assert!(
-        !slide_rect_1024.intersects(zoom_rect_1024),
-        "slide rect {slide_rect_1024:?} must not intersect zoom control {zoom_rect_1024:?} at 1024x768"
-    );
+    for size in [(1440.0, 900.0), (1024.0, 768.0)] {
+        let mut h = TestHarness::new_with_size(course.clone(), size);
+        h.editor.ui.zoom = ZoomLevel::Fit;
+        h.idle_frame();
+        let slide = h.editor.ui.last_slide_rect.expect("slide rect");
+        let hud = h.editor.ui.last_zoom_hud_rect.expect("zoom hud rect");
+        let canvas = crate::canvas_rect(h.central_panel_rect());
+        // The HUD floats in the canvas corner, inside the viewport.
+        assert!(
+            canvas.contains_rect(hud),
+            "zoom HUD {hud:?} must sit inside the canvas {canvas:?} at {size:?}"
+        );
+        assert!(
+            canvas.max.y - hud.max.y <= 12.0,
+            "zoom HUD {hud:?} must hug the canvas bottom at {size:?}"
+        );
+        // The slide keeps no band for the HUD: when height-bound, the gap under
+        // it is the same small margin as above it.
+        let gap_below = canvas.max.y - slide.max.y;
+        let gap_above = slide.min.y - canvas.min.y;
+        assert!(
+            gap_below <= gap_above + 1.0,
+            "slide {slide:?} leaves {gap_below} below but {gap_above} above at {size:?}"
+        );
+    }
 }
 
 #[test]

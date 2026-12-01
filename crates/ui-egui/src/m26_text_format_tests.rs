@@ -137,7 +137,12 @@ fn canvas_justified_text_snaps_words_at_100_and_150_zoom() {
             harness.editor.ui.zoom = crate::canvas::ZoomLevel::Custom(zoom);
             let shapes = harness.frame_shapes(vec![]);
             let mut texts = Vec::new();
-            for cs in &shapes {
+            // Timeline bars preview the same text; look on the canvas only.
+            let canvas_bottom = harness.bottom_panel_top();
+            for cs in shapes
+                .iter()
+                .filter(|cs| cs.clip_rect.min.y < canvas_bottom)
+            {
                 collect_text_shapes(&cs.shape, &mut texts);
             }
             let ts = texts
