@@ -162,7 +162,7 @@ object@assetG ──► story.xml mediaLst › media|audio|video @g
 
 | Rule | Status |
 |---|---|
-| Pictures (`pic`), picture fills (`picFill`), characters (`char`), audio (`sound`), text-to-speech audio (`tts`) and video objects carry `assetG` → a library entry `g` | ✅ |
+| Pictures (`pic`), picture fills (`picFill`), characters (`char`), audio (`sound`), text-to-speech audio (`tts`), AI voiceovers (`aisound`) and video objects carry `assetG` → a library entry `g` | ✅ |
 | Library entries: `media` (images, EMF, VTT captions, other files), `audio`, `video`, each with `type` (`Png`, `Jpeg`, `Gif`, `Emf`, `Vtt`, `Mp3`, `Mp4`, `Unknown`), `bytes`, `displayName`, dates and alt text | ✅ |
 | Older builds store `md5Checksum/stream` (MD5, 32 hex); newer builds store `checksum/stream` (SHA-256, 64 hex). Hashing every part and matching resolves 98–100 % of entries | ✅ |
 | `source` next to `stream` is the hash of the original file before the tool re-encoded it (video) | 🟡 |

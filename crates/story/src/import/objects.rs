@@ -558,7 +558,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
         "textBox" | "ph" | "intrTitleTextBox" => text_kind(scx, el)?,
         "feedbackTextBox" => feedback_title(cx, text_kind(scx, el)?),
         "pic" | "char" | "svgimage" => image_kind(cx, scx, el)?,
-        "sound" | "tts" => media_kind(cx, scx, el, "audio")?,
+        "sound" | "tts" | "aisound" => media_kind(cx, scx, el, "audio")?,
         "video" => media_kind(cx, scx, el, "video")?,
         "textEntry" => text_entry_kind(cx, scx, el)?,
         "slider" => slider_kind(cx, scx, el)?,
