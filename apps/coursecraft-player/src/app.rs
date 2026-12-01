@@ -1247,6 +1247,15 @@ impl Playing {
             post_paint_dispatched = true;
         }
 
+        // Feed returned inputs after the frame has painted, before updating
+        // the access layer so DOM nodes and announcements reflect this frame.
+        if !frame_output.inputs.is_empty() {
+            post_paint_dispatched = true;
+        }
+        for input in frame_output.inputs {
+            playing.handle_input(&input, Some(ui.ctx()));
+        }
+
         #[cfg(target_arch = "wasm32")]
         if let Some(layer) = playing.a11y.as_mut() {
             let settings = &playing.player.effective_player();
@@ -1258,23 +1267,30 @@ impl Playing {
             } else {
                 playing.view.last_transform()
             };
-            let items = playing.view.last_items();
-            layer.after_frame(
-                &playing.player,
-                &playing.frame,
-                items,
-                transform,
-                show_nav,
-                show_menu,
-            );
-        }
-
-        // Feed returned inputs after the frame has painted
-        if !frame_output.inputs.is_empty() {
-            post_paint_dispatched = true;
-        }
-        for input in frame_output.inputs {
-            playing.handle_input(&input, Some(ui.ctx()));
+            if post_paint_dispatched {
+                playing
+                    .frame
+                    .sync_focus(&playing.player, show_nav, show_menu);
+                let recomposed = coursecraft_render::compose(&playing.player);
+                layer.after_frame(
+                    &playing.player,
+                    &playing.frame,
+                    &recomposed,
+                    transform,
+                    show_nav,
+                    show_menu,
+                );
+            } else {
+                let items = playing.view.last_items();
+                layer.after_frame(
+                    &playing.player,
+                    &playing.frame,
+                    items,
+                    transform,
+                    show_nav,
+                    show_menu,
+                );
+            }
         }
 
         // Poll media ends, pending async media fetches, and update video element layout

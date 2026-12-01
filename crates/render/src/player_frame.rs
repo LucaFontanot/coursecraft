@@ -443,6 +443,13 @@ impl PlayerFrame {
         &mut self.focus
     }
 
+    /// Resynchronise the focus manager after post-paint inputs are dispatched,
+    /// so the access layer sees the updated focus state on the same frame.
+    pub fn sync_focus(&mut self, player: &Player<'_>, show_nav: bool, show_menu: bool) {
+        self.focus
+            .rebuild(player, show_nav, show_menu, self.drawer_open);
+    }
+
     /// The screen rect of `button` in the most recent frame, when it was laid out.
     #[must_use]
     pub fn chrome_rect(&self, button: &crate::focus::ChromeButton) -> Option<Rect> {

@@ -2167,3 +2167,186 @@ fn m50_s3_ended_card_exposes_start_over_button_when_can_restart() {
         "chrome_rect is in screen coordinates; screen must be true so DOM apply_rect does not double-transform it"
     );
 }
+
+fn step_focus(
+    ctx: &egui::Context,
+    frame: &mut PlayerFrame,
+    player: &Player<'_>,
+    events: Vec<egui::Event>,
+) -> Vec<Input> {
+    let raw = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::pos2(0.0, 0.0),
+            egui::vec2(800.0, 450.0),
+        )),
+        events,
+        ..Default::default()
+    };
+    let mut inputs = Vec::new();
+    let mut drawer = frame.drawer_open();
+    let full = ctx.run_ui(raw, |ui| {
+        inputs = frame
+            .focus_mut()
+            .update(ui, player, true, true, &mut drawer, None);
+    });
+    full.drop_without_applying_deltas();
+    inputs
+}
+
+fn key_press(key: egui::Key) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    }
+}
+
+#[test]
+fn m67_s1_sync_focus_and_recompose_announces_drop_same_frame() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "Drag",
+        "objects": [
+            {
+                "id": "item",
+                "kind": { "type": "text", "text": "Apple" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 40.0 }
+            },
+            {
+                "id": "other",
+                "kind": { "type": "text", "text": "Grain" },
+                "frame": { "x": 150.0, "y": 0.0, "w": 100.0, "h": 40.0 }
+            },
+            {
+                "id": "target",
+                "kind": { "type": "text", "text": "Fruit" },
+                "frame": { "x": 300.0, "y": 0.0, "w": 100.0, "h": 40.0 }
+            }
+        ],
+        "question": {
+            "kind": "drag_drop",
+            "prompt": "Drag",
+            "choices": [],
+            "drag_items": [{ "item": "item", "target": "target" }],
+            "drop_targets": ["other", "target"]
+        }
+    }]));
+    let mut p = player(&c);
+    let ctx = egui::Context::default();
+    let mut frame = PlayerFrame::new();
+    frame
+        .focus_mut()
+        .external(crate::focus::ExternalFocus::Focused(FocusTarget::DragItem(
+            "item".into(),
+        )));
+    let _ = step_focus(&ctx, &mut frame, &p, Vec::new());
+
+    // Pick up the drag item, then arrow onto "target".
+    let pickup_inputs = step_focus(&ctx, &mut frame, &p, vec![key_press(egui::Key::Space)]);
+    assert!(pickup_inputs.is_empty());
+    let _ = step_focus(&ctx, &mut frame, &p, vec![key_press(egui::Key::ArrowRight)]);
+    let held_items = compose(&p);
+    let held_tree = build_access_tree(&p, &frame, &held_items, true, true);
+
+    // Drop on "target": FocusManager clears its drag state and emits Input::DragDropped.
+    let drop_inputs = step_focus(&ctx, &mut frame, &p, vec![key_press(egui::Key::Space)]);
+    assert!(
+        matches!(
+            drop_inputs.as_slice(),
+            [Input::DragDropped {
+                item,
+                target: Some(target),
+                ..
+            }] if item == "item" && target == "target"
+        ),
+        "expected DragDropped onto target, got {drop_inputs:?}"
+    );
+    for input in &drop_inputs {
+        p.handle(input);
+    }
+
+    // Same-frame post-paint sync_focus + compose must announce the drop immediately.
+    frame.sync_focus(&p, true, true);
+    let recomposed = compose(&p);
+    let dropped_tree = build_access_tree(&p, &frame, &recomposed, true, true);
+    let spoken = announcement(Some(&held_tree), &dropped_tree, &p);
+    assert!(
+        spoken
+            .as_deref()
+            .is_some_and(|text| text.contains("dropped on") && text.contains("Fruit")),
+        "expected drop announcement on same frame, got {spoken:?}"
+    );
+}
+
+#[test]
+fn m67_s1_sync_focus_and_recompose_announces_new_layer_same_frame() {
+    let c = course(json!([{
+        "id": "s1",
+        "title": "Layers",
+        "objects": [{
+            "id": "btn",
+            "kind": { "type": "button", "label": "Show tip" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 120.0, "h": 40.0 }
+        }],
+        "layers": [{
+            "id": "tip",
+            "name": "Tip",
+            "objects": [text_object("tip-text", "Layer hint")]
+        }],
+        "triggers": [{
+            "when": { "event": "click", "object": "btn" },
+            "action": { "action": "show_layer", "layer": "tip" }
+        }]
+    }]));
+    let mut p = player(&c);
+    let mut frame = PlayerFrame::new();
+    frame.sync_focus(&p, true, true);
+    let before_items = compose(&p);
+    let before_tree = build_access_tree(&p, &frame, &before_items, true, true);
+
+    p.handle(&Input::Click {
+        object: "btn".into(),
+    });
+    frame.sync_focus(&p, true, true);
+    let recomposed = compose(&p);
+    let after_tree = build_access_tree(&p, &frame, &recomposed, true, true);
+
+    assert_eq!(
+        announcement(Some(&before_tree), &after_tree, &p).as_deref(),
+        Some("Layer hint")
+    );
+}
+
+#[test]
+fn m67_s1_sync_focus_after_slide_jump_updates_heading() {
+    let c = course(json!([
+        { "id": "s1", "title": "First", "objects": [] },
+        { "id": "s2", "title": "Second", "objects": [] }
+    ]));
+    let mut p = player(&c);
+    let mut frame = PlayerFrame::new();
+    frame.sync_focus(&p, true, true);
+    let before_items = compose(&p);
+    let before_tree = build_access_tree(&p, &frame, &before_items, true, true);
+
+    p.handle(&Input::Next);
+    frame.sync_focus(&p, true, true);
+    let recomposed = compose(&p);
+    let after_tree = build_access_tree(&p, &frame, &recomposed, true, true);
+
+    assert!(
+        after_tree
+            .nodes
+            .iter()
+            .any(|n| n.role == AccessRole::Heading && n.label == "Second"),
+        "expected Second heading in {:#?}",
+        after_tree.nodes
+    );
+    let spoken = announcement(Some(&before_tree), &after_tree, &p);
+    assert!(
+        spoken.as_deref().is_some_and(|s| s.contains("Second")),
+        "expected slide announcement containing Second, got {spoken:?}"
+    );
+}
