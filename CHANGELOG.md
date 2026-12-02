@@ -4,6 +4,9 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+**Player**
+- An audio, video or animation set to play automatically now always respects a trigger that shows or hides it at or before its start time: the same on slow and fast computers, and when the learner skips ahead with the seekbar.
+
 **Editor**
 - Hiding an object with the eye on the timeline now hides it for learners too, and hidden audio and video stay silent, in Preview, in the published course and when you play the timeline. Opening the eye brings back the object exactly as it started before, including one you had set to start hidden. Courses made before this version that have objects hidden with the eye will now start those objects hidden for learners. Thanks to Luca.
 - Publishing keeps the output quality you chose, instead of setting it back to Original. Thanks to Luca.
