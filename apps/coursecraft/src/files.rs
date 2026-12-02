@@ -905,6 +905,35 @@ pub fn pick_image_save_file(default_name: &str) -> Option<PathBuf> {
     })
 }
 
+/// Open a native save dialog for a media file taken out of the course.
+///
+/// The dialog proposes `default_name` and filters on its extension.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub fn pick_media_save_file(default_name: &str) -> Option<PathBuf> {
+    let name = default_name.trim();
+    let name = if name.is_empty() { "media" } else { name };
+    let mut dialog = rfd::FileDialog::new().set_file_name(name);
+    let ext = Path::new(name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    if let Some(ref ext) = ext {
+        dialog = dialog.add_filter(
+            format!("{} file (*.{ext})", ext.to_ascii_uppercase()),
+            &[ext],
+        );
+    }
+    dialog.save_file().map(|mut path| {
+        if path.extension().is_none()
+            && let Some(ref ext) = ext
+        {
+            path.set_extension(ext);
+        }
+        path
+    })
+}
+
 /// Open a native save dialog for a published zip.
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]

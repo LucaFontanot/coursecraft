@@ -1356,6 +1356,7 @@ dependencies = [
 name = "coursecraft-ui-egui"
 version = "0.8.4"
 dependencies = [
+ "base64",
  "coursecraft-ai",
  "coursecraft-codecs",
  "coursecraft-course",
@@ -1376,6 +1377,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

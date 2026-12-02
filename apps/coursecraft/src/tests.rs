@@ -1461,6 +1461,24 @@ fn replace_media_file_goes_through_the_file_dialog_seam() {
 }
 
 #[test]
+fn export_media_saves_the_entry_bytes_to_the_picked_file() {
+    let dir = scratch_dir("test-export-media-file");
+    let target = dir.join("saved.png");
+
+    let mut app = test_app(None);
+    let original = include_bytes!("../../../examples/showcase/media/banner.png");
+    let src = app
+        .editor
+        .add_media_bytes("photo.png", original)
+        .expect("add media");
+    app.test_export_media_path = Some(target.clone());
+    let ctx = egui::Context::default();
+    app.handle_request(EditorRequest::ExportMedia { src }, &ctx);
+
+    assert_eq!(std::fs::read(&target).expect("file written"), original);
+}
+
+#[test]
 fn publish_job_unwritable_path_reports_an_error() {
     let dir = scratch_dir("test-publish-unwritable");
     let job = PublishJob {

@@ -114,6 +114,11 @@ pub enum EditorRequest {
     PickFonts,
     /// Choose files to add to the media library without placing them.
     PickMediaFiles,
+    /// Save the media entry `src` to a file the author picks (a download on the web).
+    ExportMedia {
+        /// The media key to save; its bytes are read from the editor's media store.
+        src: String,
+    },
     /// Choose a file whose bytes replace the media entry `src`.
     ReplaceMediaFile {
         /// The media key to replace, keeping its name.

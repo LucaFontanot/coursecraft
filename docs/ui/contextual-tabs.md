@@ -91,8 +91,9 @@ already creates them (M29), check the set matches.
 | Adjust | Brightness | SS | — | ⛔ | |
 | | Contrast | SS | — | ⛔ | (`contrast` in code is the accessibility checker) |
 | | Recolor | SS | `course.recolor` | 🟡 | recolours SVG/icons; photos ⛔ |
-| | Replace Picture | SS | `object.update` `{src}` | ✅ | from a file (▾ From Media Library ⛔) |
+| | Replace Picture | SS | `object.update` `{src}` | ✅ | from a file (▾ From Media Library ⛔); a picture of another shape opens the Replace picture dialog (`replace_crop.rs`): Crop to fit (drag and size the kept area, `{crop}`) or Keep picture's shape (`object.set_frame`), one undo step |
 | | Reset Picture | SS | `object.set_crop` (clear) + reset size | ✅ | clears the crop, back to the picture's own size |
+| | Save as Picture | S | `ui:media.export` | ✅ | saves the picture file to disk (a download on the web) |
 | Picture Styles ↘ | style gallery | G | `object.apply_style` | ⛔ | frames, bevels: needs picture style presets |
 | | Picture Shape | SS | `object.set_crop` `{mask}` | ⛔ | crop to shape |
 | | Picture Border | SS | `object.update` `{outline}` | ✅ | drawn disabled: ribbon wiring (Format inspector) |
@@ -113,7 +114,7 @@ Mirrors Audio Tools plus video specifics.
 | Video Options ↘ | Volume | LS | `object.set_media` `{volume}` | ✅ |
 | | Video Editor (trim) | L | `object.set_media` `{trim}` | 🟡 |
 | | Replace Video | SS | `object.update` `{src}` | ✅ wired |
-| | Export Video | S | `ui:media.export` | ⛔ |
+| | Export Video | S | `ui:media.export` | ✅ saves the video file to disk (a download on the web) |
 | | Show Video: On Slide / In New Window | C | `object.set_media` | ⛔ |
 | | Play Video: Automatically / When Clicked / From Trigger | C | `object.set_media` `{autoplay}` | ✅ |
 | | Video Controls: Show / Hide | C | `object.set_media` `{controls}` | ✅ |
@@ -130,7 +131,7 @@ Mirrors Audio Tools plus video specifics.
 | Audio Options ↘ | Audio Volume | LS | `object.set_media` `{volume}` | ✅ |
 | | Audio Editor | L | `ui:audioEditor` | 🟡 trim ✅, edit waveform ⛔ |
 | | Replace Audio | SS | `object.update` `{src}` | ✅ wired, from a file (▾ Record Mic, Text-to-Speech ⛔ here) |
-| | Export Audio | S | `ui:media.export` | ⛔ |
+| | Export Audio | S | `ui:media.export` | ✅ saves the audio file to disk (a download on the web) |
 | | Compression | C | — | ⛔ |
 | Closed Captions | Add Captions | L | `object.set_captions` | 🟡 |
 | | Import / Export / Delete | S | `object.set_captions` | 🟡 Import Captions ✅ wired |

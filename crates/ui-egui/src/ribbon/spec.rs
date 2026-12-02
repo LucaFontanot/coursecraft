@@ -417,6 +417,8 @@ pub enum ContextOp {
     ReplaceMedia,
     /// Clear the crop and go back to the picture's own size.
     ResetPicture,
+    /// Save the selected picture, video or audio file to disk.
+    ExportMedia,
     ImportCaptions,
     TableHeaderRow,
     TableBandedRows,
@@ -2859,6 +2861,16 @@ const PICTURE_FORMAT: &[Group] = &[
                 ),
                 "Remove the crop and go back to the picture's own size.",
             ),
+            helped(
+                item(
+                    "picture_fmt.export",
+                    "Save as Picture",
+                    Icon::Export,
+                    Small,
+                    ctx(ContextOp::ExportMedia),
+                ),
+                "Save the picture file to your computer.",
+            ),
         ],
     },
     Group {
@@ -2973,12 +2985,15 @@ const VIDEO_OPTIONS: &[Group] = &[
                 ),
                 "Pick another video file; size, position and triggers stay.",
             ),
-            item(
-                "video_opt.export",
-                "Export Video",
-                Icon::Export,
-                Small,
-                NotYet("exporting media from the course"),
+            helped(
+                item(
+                    "video_opt.export",
+                    "Export Video",
+                    Icon::Export,
+                    Small,
+                    ctx(ContextOp::ExportMedia),
+                ),
+                "Save the video file to your computer.",
             ),
             item(
                 "video_opt.show",
@@ -3070,12 +3085,15 @@ const AUDIO_OPTIONS: &[Group] = &[
                 ),
                 "Pick another audio file; timing and triggers stay.",
             ),
-            item(
-                "audio_opt.export",
-                "Export Audio",
-                Icon::Export,
-                Small,
-                NotYet("exporting media from the course"),
+            helped(
+                item(
+                    "audio_opt.export",
+                    "Export Audio",
+                    Icon::Export,
+                    Small,
+                    ctx(ContextOp::ExportMedia),
+                ),
+                "Save the audio file to your computer.",
             ),
             item(
                 "audio_opt.compression",
