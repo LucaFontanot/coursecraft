@@ -2034,10 +2034,11 @@ fn target_node(
                 .or_else(|| (!object.name.is_empty()).then(|| player.display_text(&object.name)))
                 .unwrap_or_else(|| object_role_word(player.course(), &object.kind).to_owned());
             append_extra_labels(player, items, object, &mut label);
-            let checked =
-                object.states.iter().any(|s| s.name == "selected").then(|| {
-                    player.object_state(id).unwrap_or(object.start_state()) == "selected"
-                });
+            let checked = object
+                .states
+                .iter()
+                .any(|s| s.name == "selected")
+                .then(|| player.object_state(id).unwrap_or(object.start_state()) == "selected");
             let drag = frame.focus().drag_visual();
             let held = drag.as_ref().is_some_and(|d| &d.item == id);
             let target_id = if object.drag.is_some() {

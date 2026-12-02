@@ -1015,7 +1015,10 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
         let Some(m) = lp.as_object() else {
             return Err(bad(C, "`last_publish` must be an object"));
         };
-        if let Some(key) = m.keys().find(|k| !matches!(k.as_str(), "standard" | "lms_status")) {
+        if let Some(key) = m
+            .keys()
+            .find(|k| !matches!(k.as_str(), "standard" | "lms_status"))
+        {
             return Err(bad(
                 C,
                 &format!(

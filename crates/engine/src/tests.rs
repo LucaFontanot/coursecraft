@@ -17280,7 +17280,13 @@ fn timeline_eye_hides_the_object_for_the_learner_and_keeps_its_start_state() {
             s.course
                 .slide("slide1")
                 .and_then(|sl| sl.object(&id))
-                .map(|(o, _)| (o.editor_hidden, o.initial_state.clone(), o.start_state().to_owned()))
+                .map(|(o, _)| {
+                    (
+                        o.editor_hidden,
+                        o.initial_state.clone(),
+                        o.start_state().to_owned(),
+                    )
+                })
                 .expect("audio")
         };
         let eye = |s: &mut Session, hidden: bool| {
@@ -17291,14 +17297,30 @@ fn timeline_eye_hides_the_object_for_the_learner_and_keeps_its_start_state() {
             );
         };
         eye(&mut s, true);
-        assert_eq!(look(&s), (true, start.to_owned(), "hidden".to_owned()), "{start}");
+        assert_eq!(
+            look(&s),
+            (true, start.to_owned(), "hidden".to_owned()),
+            "{start}"
+        );
         eye(&mut s, false);
-        assert_eq!(look(&s), (false, start.to_owned(), start.to_owned()), "{start}");
+        assert_eq!(
+            look(&s),
+            (false, start.to_owned(), start.to_owned()),
+            "{start}"
+        );
         // Undo and redo move the eye and nothing else.
         ok(&mut s, "edit.undo", json!({}));
-        assert_eq!(look(&s), (true, start.to_owned(), "hidden".to_owned()), "{start}");
+        assert_eq!(
+            look(&s),
+            (true, start.to_owned(), "hidden".to_owned()),
+            "{start}"
+        );
         ok(&mut s, "edit.redo", json!({}));
-        assert_eq!(look(&s), (false, start.to_owned(), start.to_owned()), "{start}");
+        assert_eq!(
+            look(&s),
+            (false, start.to_owned(), start.to_owned()),
+            "{start}"
+        );
     }
 }
 
@@ -17326,7 +17348,6 @@ fn publishing_remembers_the_standard_without_dropping_the_output_quality() {
     );
 }
 
-
 #[test]
 fn view_set_last_publish_keeps_unsent_settings_and_refuses_output() {
     let mut s = Session::blank("Test");
@@ -17337,10 +17358,17 @@ fn view_set_last_publish_keeps_unsent_settings_and_refuses_output() {
             coursecraft_codecs::Preset::Light
         ) }),
     );
-    ok(&mut s, "view.set", json!({ "last_publish": { "standard": "web" } }));
+    ok(
+        &mut s,
+        "view.set",
+        json!({ "last_publish": { "standard": "web" } }),
+    );
     let saved = s.course.editor.last_publish.clone().expect("settings");
     assert_eq!(saved.standard, "web");
-    assert_eq!(saved.lms_status, coursecraft_course::LmsStatus::PassedFailed);
+    assert_eq!(
+        saved.lms_status,
+        coursecraft_course::LmsStatus::PassedFailed
+    );
     assert_eq!(
         saved.effective_output(),
         coursecraft_codecs::OutputQuality::preset(coursecraft_codecs::Preset::Light)
@@ -17349,7 +17377,8 @@ fn view_set_last_publish_keeps_unsent_settings_and_refuses_output() {
         let mut lp = bad_key;
         lp["standard"] = json!("web");
         assert!(
-            s.execute("view.set", &json!({ "last_publish": lp })).is_err(),
+            s.execute("view.set", &json!({ "last_publish": lp }))
+                .is_err(),
             "{lp}"
         );
     }
