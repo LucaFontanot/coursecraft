@@ -1021,7 +1021,7 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
         {
             return Err(bad(
                 C,
-                &format!(
+                format!(
                     "`last_publish.{key}` is not set here; use course.set_publish_settings for the output quality"
                 ),
             ));
@@ -1029,11 +1029,11 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
         let mut v = s.course.editor.last_publish.clone().unwrap_or_default();
         if let Some(standard) = m.get("standard") {
             v.standard = serde_json::from_value(standard.clone())
-                .map_err(|e| bad(C, &format!("`last_publish.standard`: {e}")))?;
+                .map_err(|e| bad(C, format!("`last_publish.standard`: {e}")))?;
         }
         if let Some(status) = m.get("lms_status") {
             v.lms_status = serde_json::from_value(status.clone())
-                .map_err(|e| bad(C, &format!("`last_publish.lms_status`: {e}")))?;
+                .map_err(|e| bad(C, format!("`last_publish.lms_status`: {e}")))?;
         }
         s.course.editor.last_publish = Some(v);
     }
