@@ -17312,3 +17312,36 @@ fn publishing_remembers_the_standard_without_dropping_the_output_quality() {
         coursecraft_codecs::OutputQuality::preset(coursecraft_codecs::Preset::Light)
     );
 }
+
+#[test]
+fn opening_the_eye_on_a_visible_object_keeps_its_own_hidden_start_state() {
+    let mut s = Session::blank("Test");
+    let id = ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" },
+            "frame": { "x": 10, "y": 10, "w": 48, "h": 48 }
+        }),
+    )["id"]
+        .as_str()
+        .expect("object id")
+        .to_owned();
+    if let Some(slide) = s.course.slide_mut("slide1")
+        && let Some(object) = slide.objects.iter_mut().find(|o| o.id == id)
+    {
+        object.initial_state = "hidden".to_owned();
+    }
+    // The eye is already open: showing it again must not reset the author's start state.
+    let _ = s.execute(
+        "object.hide_in_editor",
+        &json!({ "slide": "slide1", "object": id, "hidden": false }),
+    );
+    let state = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.object(&id))
+        .map(|(o, _)| o.initial_state.clone());
+    assert_eq!(state.as_deref(), Some("hidden"));
+}
