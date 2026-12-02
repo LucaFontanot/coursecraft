@@ -150,6 +150,10 @@ pub fn timeline_track_specs(course: &Course, slide_id: &str) -> Vec<TrackSpec> {
     };
     let mut specs = Vec::new();
     let mut push = |object: &coursecraft_course::Object| {
+        // A closed timeline eye mutes the object here too, as it does for the learner.
+        if object.editor_hidden {
+            return;
+        }
         let (src, kind, trim) = match &object.kind {
             ObjectKind::Audio { src, trim, .. } => (src.clone(), MediaKind::Audio, *trim),
             ObjectKind::Video { src, trim, .. } => (src.clone(), MediaKind::Video, *trim),

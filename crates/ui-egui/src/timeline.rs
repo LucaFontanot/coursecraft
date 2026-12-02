@@ -1866,9 +1866,9 @@ fn render_object_rows(
             .map(|(o, _)| (o.editor_hidden, o.locked))
             .unwrap_or((false, false));
         let eye_label = if is_hidden {
-            "Show on canvas"
+            "Show (editor and player)"
         } else {
-            "Hide on canvas"
+            "Hide (editor and player)"
         };
         let lock_label = if is_locked { "Unlock" } else { "Lock" };
         let eye_resp = ui
@@ -2784,9 +2784,9 @@ fn render_group_row(
         "Collapse group"
     };
     let eye_label = if all_hidden {
-        "Show group on canvas"
+        "Show group (editor and player)"
     } else {
-        "Hide group on canvas"
+        "Hide group (editor and player)"
     };
     let lock_label = if all_locked {
         "Unlock group"

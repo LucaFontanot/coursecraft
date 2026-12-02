@@ -17254,39 +17254,52 @@ fn m67_s2_question_region_label_add_update_trim_cap_and_undo() {
 }
 
 #[test]
-fn timeline_eye_hides_the_object_in_the_player_and_opening_it_shows_it_again() {
-    let mut s = Session::blank("Test");
-    let id = ok(
-        &mut s,
-        "object.add",
-        json!({
-            "slide": "slide1",
-            "kind": { "type": "audio", "src": "voice.mp3", "autoplay": true },
-            "frame": { "x": 10, "y": 10, "w": 48, "h": 48 }
-        }),
-    )["id"]
-        .as_str()
-        .expect("object id")
-        .to_owned();
-    let start = |s: &Session| {
-        s.course
-            .slide("slide1")
-            .and_then(|sl| sl.object(&id))
-            .map(|(o, _)| (o.editor_hidden, o.initial_state.clone()))
-            .expect("audio")
-    };
-    ok(
-        &mut s,
-        "object.hide_in_editor",
-        json!({ "slide": "slide1", "object": id, "hidden": true }),
-    );
-    assert_eq!(start(&s), (true, "hidden".to_owned()));
-    ok(
-        &mut s,
-        "object.hide_in_editor",
-        json!({ "slide": "slide1", "object": id, "hidden": false }),
-    );
-    assert_eq!(start(&s), (false, "normal".to_owned()));
+fn timeline_eye_hides_the_object_for_the_learner_and_keeps_its_start_state() {
+    for start in ["normal", "hidden"] {
+        let mut s = Session::blank("Test");
+        let id = ok(
+            &mut s,
+            "object.add",
+            json!({
+                "slide": "slide1",
+                "kind": { "type": "audio", "src": "voice.mp3", "autoplay": true },
+                "frame": { "x": 10, "y": 10, "w": 48, "h": 48 }
+            }),
+        )["id"]
+            .as_str()
+            .expect("object id")
+            .to_owned();
+        if let Some(object) = s
+            .course
+            .slide_mut("slide1")
+            .and_then(|sl| sl.objects.iter_mut().find(|o| o.id == id))
+        {
+            object.initial_state = start.to_owned();
+        }
+        let look = |s: &Session| {
+            s.course
+                .slide("slide1")
+                .and_then(|sl| sl.object(&id))
+                .map(|(o, _)| (o.editor_hidden, o.initial_state.clone(), o.start_state().to_owned()))
+                .expect("audio")
+        };
+        let eye = |s: &mut Session, hidden: bool| {
+            ok(
+                s,
+                "object.hide_in_editor",
+                json!({ "slide": "slide1", "object": id, "hidden": hidden }),
+            );
+        };
+        eye(&mut s, true);
+        assert_eq!(look(&s), (true, start.to_owned(), "hidden".to_owned()), "{start}");
+        eye(&mut s, false);
+        assert_eq!(look(&s), (false, start.to_owned(), start.to_owned()), "{start}");
+        // Undo and redo move the eye and nothing else.
+        ok(&mut s, "edit.undo", json!({}));
+        assert_eq!(look(&s), (true, start.to_owned(), "hidden".to_owned()), "{start}");
+        ok(&mut s, "edit.redo", json!({}));
+        assert_eq!(look(&s), (false, start.to_owned(), start.to_owned()), "{start}");
+    }
 }
 
 #[test]
@@ -17313,35 +17326,32 @@ fn publishing_remembers_the_standard_without_dropping_the_output_quality() {
     );
 }
 
+
 #[test]
-fn opening_the_eye_on_a_visible_object_keeps_its_own_hidden_start_state() {
+fn view_set_last_publish_keeps_unsent_settings_and_refuses_output() {
     let mut s = Session::blank("Test");
-    let id = ok(
+    ok(
         &mut s,
-        "object.add",
-        json!({
-            "slide": "slide1",
-            "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" },
-            "frame": { "x": 10, "y": 10, "w": 48, "h": 48 }
-        }),
-    )["id"]
-        .as_str()
-        .expect("object id")
-        .to_owned();
-    if let Some(slide) = s.course.slide_mut("slide1")
-        && let Some(object) = slide.objects.iter_mut().find(|o| o.id == id)
-    {
-        object.initial_state = "hidden".to_owned();
-    }
-    // The eye is already open: showing it again must not reset the author's start state.
-    let _ = s.execute(
-        "object.hide_in_editor",
-        &json!({ "slide": "slide1", "object": id, "hidden": false }),
+        "course.set_publish_settings",
+        json!({ "standard": "scorm12", "lms_status": "passed_failed", "output": coursecraft_codecs::OutputQuality::preset(
+            coursecraft_codecs::Preset::Light
+        ) }),
     );
-    let state = s
-        .course
-        .slide("slide1")
-        .and_then(|sl| sl.object(&id))
-        .map(|(o, _)| o.initial_state.clone());
-    assert_eq!(state.as_deref(), Some("hidden"));
+    ok(&mut s, "view.set", json!({ "last_publish": { "standard": "web" } }));
+    let saved = s.course.editor.last_publish.clone().expect("settings");
+    assert_eq!(saved.standard, "web");
+    assert_eq!(saved.lms_status, coursecraft_course::LmsStatus::PassedFailed);
+    assert_eq!(
+        saved.effective_output(),
+        coursecraft_codecs::OutputQuality::preset(coursecraft_codecs::Preset::Light)
+    );
+    for bad_key in [json!({ "output": null }), json!({ "image_quality": 1 })] {
+        let mut lp = bad_key;
+        lp["standard"] = json!("web");
+        assert!(
+            s.execute("view.set", &json!({ "last_publish": lp })).is_err(),
+            "{lp}"
+        );
+    }
+    assert_eq!(s.course.editor.last_publish, Some(saved));
 }

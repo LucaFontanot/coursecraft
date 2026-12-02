@@ -725,7 +725,8 @@ impl Audit<'_> {
     }
 
     fn check_autoplay(&mut self, slide: &Slide, object: &Object, autoplay: bool, kind: &str) {
-        if !autoplay || has_pause_or_stop(slide, &object.id) {
+        // Media that start hidden never autoplay (docs/spec/triggers.md, Media).
+        if !autoplay || object.start_state() == "hidden" || has_pause_or_stop(slide, &object.id) {
             return;
         }
         self.push(
@@ -1272,7 +1273,7 @@ fn measure_background(
         .unwrap_or(WHITE)
         .over(WHITE);
     for object in below {
-        if object.initial_state == "hidden" || object.opacity <= 0.0 {
+        if object.start_state() == "hidden" || object.opacity <= 0.0 {
             continue;
         }
         let Some(candidate) = Frame::from_rect(&object.frame) else {

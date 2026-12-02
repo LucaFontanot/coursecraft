@@ -1372,7 +1372,7 @@ fn content_node(
     if matches!(object.kind, ObjectKind::Audio { .. }) {
         if player
             .object_state(&object.id)
-            .unwrap_or(&object.initial_state)
+            .unwrap_or(object.start_state())
             == "hidden"
             || player.sample_object(&object.id).is_none()
         {
@@ -2036,7 +2036,7 @@ fn target_node(
             append_extra_labels(player, items, object, &mut label);
             let checked =
                 object.states.iter().any(|s| s.name == "selected").then(|| {
-                    player.object_state(id).unwrap_or(&object.initial_state) == "selected"
+                    player.object_state(id).unwrap_or(object.start_state()) == "selected"
                 });
             let drag = frame.focus().drag_visual();
             let held = drag.as_ref().is_some_and(|d| &d.item == id);
@@ -2970,7 +2970,7 @@ fn push_master_nodes(player: &Player<'_>, slide: &Slide, nodes: &mut Vec<AccessN
         return;
     };
     for object in &master.objects {
-        if object.initial_state == "hidden" {
+        if object.start_state() == "hidden" {
             continue;
         }
         if player

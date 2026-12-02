@@ -11,7 +11,7 @@ pub(super) fn seed_slide_states(slide: &Slide, states: &mut BTreeMap<String, Str
         .iter()
         .chain(slide.layers.iter().flat_map(|l| l.objects.iter()))
     {
-        states.insert(obj.id.clone(), obj.initial_state.clone());
+        states.insert(obj.id.clone(), obj.start_state().to_owned());
     }
     for group in slide
         .groups
@@ -19,7 +19,7 @@ pub(super) fn seed_slide_states(slide: &Slide, states: &mut BTreeMap<String, Str
         .chain(slide.layers.iter().flat_map(|l| l.groups.iter()))
         .filter(|g| g.interactive)
     {
-        states.insert(group.id.clone(), group.initial_state.clone());
+        states.insert(group.id.clone(), slide.group_start_state(group).to_owned());
     }
 }
 
@@ -47,13 +47,13 @@ impl<'c> Player<'c> {
         let initial: Vec<(String, String)> = layer
             .objects
             .iter()
-            .map(|obj| (obj.id.clone(), obj.initial_state.clone()))
+            .map(|obj| (obj.id.clone(), obj.start_state().to_owned()))
             .chain(
                 layer
                     .groups
                     .iter()
                     .filter(|g| g.interactive)
-                    .map(|g| (g.id.clone(), g.initial_state.clone())),
+                    .map(|g| (g.id.clone(), slide.group_start_state(g).to_owned())),
             )
             .collect();
         let states = self.st.object_states.entry(slide.id.clone()).or_default();

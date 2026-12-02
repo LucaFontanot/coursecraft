@@ -1951,7 +1951,7 @@ impl<'c> Player<'c> {
             return states
                 .get(&group.id)
                 .map(String::as_str)
-                .or(Some(group.initial_state.as_str()));
+                .or(Some(slide.group_start_state(group)));
         }
         states.get(object).map(String::as_str)
     }
@@ -2720,7 +2720,7 @@ fn clock_next_wake(
         && let Some(master) = master
     {
         for obj in &master.objects {
-            if obj.initial_state == "hidden" {
+            if obj.start_state() == "hidden" {
                 continue;
             }
             if let Some(wake) = inspect_anim(
@@ -2737,7 +2737,7 @@ fn clock_next_wake(
                 continue;
             }
             if !master.objects.iter().any(|o| {
-                o.group.as_deref() == Some(group.id.as_str()) && o.initial_state != "hidden"
+                o.group.as_deref() == Some(group.id.as_str()) && o.start_state() != "hidden"
             }) {
                 continue;
             }

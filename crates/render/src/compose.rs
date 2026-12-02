@@ -3157,7 +3157,7 @@ fn push_master_items(
     > = std::collections::HashMap::new();
 
     for obj in &master.objects {
-        if obj.initial_state == "hidden" {
+        if obj.start_state() == "hidden" {
             continue;
         }
         let Some(player) = player else {
@@ -3433,7 +3433,7 @@ fn push_base_items(
     let theme = Some(&player.course().theme);
     let base_clock_ms = player.state().base.ms;
     for obj in &slide.objects {
-        let current_state = player.object_state(&obj.id).unwrap_or(&obj.initial_state);
+        let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
         if current_state == "hidden" {
             continue;
         }
@@ -3548,7 +3548,7 @@ fn push_layer_items(
             |c| c.ms,
         );
         for obj in &layer.objects {
-            let current_state = player.object_state(&obj.id).unwrap_or(&obj.initial_state);
+            let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
             if current_state == "hidden" || !is_visible_at(&obj.timing, layer_clock_ms) {
                 continue;
             }

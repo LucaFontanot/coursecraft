@@ -83,8 +83,9 @@ pub struct Object {
     /// ignore this. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false")]
     pub locked: bool,
-    /// Hidden on the authoring canvas (the timeline eye). `object.hide_in_editor` also sets
-    /// `initial_state` to `hidden`, which is what the player reads. Omitted when false.
+    /// The timeline eye: hidden on the authoring canvas, and the object starts `hidden`
+    /// for the learner too ([`Object::start_state`]). `initial_state` is left as the author
+    /// set it. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false")]
     pub editor_hidden: bool,
 }

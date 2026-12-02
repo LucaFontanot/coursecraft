@@ -555,6 +555,19 @@ impl Course {
 }
 
 impl Slide {
+    /// The state an interactive group starts in at play time: `hidden` when every member
+    /// has its timeline eye closed (the group eye closes them all), otherwise the group's
+    /// `initial_state`. A group with only some members hidden keeps its `initial_state`.
+    #[must_use]
+    pub fn group_start_state<'a>(&self, group: &'a Group) -> &'a str {
+        let members = self.group_members(&group.id);
+        if !members.is_empty() && members.iter().all(|o| o.editor_hidden) {
+            "hidden"
+        } else {
+            &group.initial_state
+        }
+    }
+
     /// True when the slide or any of its layers has an enabled `SubmitResults` trigger.
     #[must_use]
     pub fn has_submit_results_trigger(&self) -> bool {
@@ -778,6 +791,18 @@ pub fn is_disallowed_interactive_group_member(obj: &Object, question: Option<&Qu
 }
 
 impl Object {
+    /// The state the object starts in when a learner plays the slide: `hidden` while
+    /// its timeline eye is closed (`editor_hidden`), otherwise `initial_state`. The eye
+    /// never rewrites `initial_state`, so opening it gives the author's start state back.
+    #[must_use]
+    pub fn start_state(&self) -> &str {
+        if self.editor_hidden {
+            "hidden"
+        } else {
+            &self.initial_state
+        }
+    }
+
     /// Whether `state` is valid for this object: a built-in that needs no
     /// definition (`normal`, `hidden`) or one listed in `states`.
     #[must_use]

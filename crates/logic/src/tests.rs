@@ -16983,3 +16983,60 @@ fn hidden_media_never_autoplay() {
     assert!(!p.is_media_playing("aud_hidden"));
     assert!(!p.is_media_playing("aud_late_hidden"));
 }
+
+#[test]
+fn a_closed_timeline_eye_starts_objects_and_whole_interactive_groups_hidden() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "eye",
+        "title": "Eye",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 10000,
+                "groups": [
+                    { "id": "g_all", "interactive": true },
+                    { "id": "g_some", "interactive": true }
+                ],
+                "objects": [
+                    {
+                        "id": "vid_eye",
+                        "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 90.0 },
+                        "editor_hidden": true
+                    },
+                    {
+                        "id": "lottie_eye",
+                        "kind": { "type": "lottie", "src": "a.json", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 },
+                        "editor_hidden": true
+                    },
+                    { "id": "a", "group": "g_all", "editor_hidden": true, "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" }, "frame": { "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0 } },
+                    { "id": "b", "group": "g_all", "editor_hidden": true, "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" }, "frame": { "x": 20.0, "y": 0.0, "w": 10.0, "h": 10.0 } },
+                    { "id": "c", "group": "g_some", "editor_hidden": true, "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" }, "frame": { "x": 40.0, "y": 0.0, "w": 10.0, "h": 10.0 } },
+                    { "id": "d", "group": "g_some", "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" }, "frame": { "x": 60.0, "y": 0.0, "w": 10.0, "h": 10.0 } }
+                ],
+                "triggers": [{
+                    "when": { "event": "timeline_reaches", "ms": 1000 },
+                    "action": { "action": "play_media", "object": "vid_eye" }
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert_eq!(p.object_state("vid_eye"), Some("hidden"));
+    assert!(!has(&fx, &media_effect("vid_eye", MediaOp::Play)));
+    assert!(!has(&fx, &media_effect("lottie_eye", MediaOp::Play)));
+    assert!(!p.is_media_playing("lottie_eye"));
+    assert_eq!(p.object_state("a"), Some("hidden"));
+    assert_eq!(p.object_state("c"), Some("normal"));
+    // A trigger can still play a media object hidden with the eye.
+    p.handle(&Input::Tick { ms: 1500 });
+    assert!(p.is_media_playing("vid_eye"));
+}

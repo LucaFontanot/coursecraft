@@ -1008,16 +1008,29 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(v) = opt::<coursecraft_course::BaseSlideView>(C, p, "base_slide_view")? {
         s.course.editor.base_slide_view = v;
     }
-    if let Some(mut v) = opt::<coursecraft_course::PublishSettings>(C, p, "last_publish")? {
-        // `last_publish` without `output` remembers the standard only: the output quality
-        // (and a legacy `image_quality`) the author chose stays as it was.
-        let has_output = p
-            .get("last_publish")
-            .and_then(Json::as_object)
-            .is_some_and(|m| m.contains_key("output") || m.contains_key("image_quality"));
-        if !has_output && let Some(prev) = s.course.editor.last_publish.as_ref() {
-            v.output = prev.output;
-            v.image_quality = prev.image_quality;
+    if let Some(lp) = p.get("last_publish").filter(|v| !v.is_null()) {
+        // `view.set` only remembers the standard and LMS status the Publish button used.
+        // The output quality is set (validated, with undo) by `course.set_publish_settings`;
+        // keys left out keep their stored value.
+        let Some(m) = lp.as_object() else {
+            return Err(bad(C, "`last_publish` must be an object"));
+        };
+        if let Some(key) = m.keys().find(|k| !matches!(k.as_str(), "standard" | "lms_status")) {
+            return Err(bad(
+                C,
+                &format!(
+                    "`last_publish.{key}` is not set here; use course.set_publish_settings for the output quality"
+                ),
+            ));
+        }
+        let mut v = s.course.editor.last_publish.clone().unwrap_or_default();
+        if let Some(standard) = m.get("standard") {
+            v.standard = serde_json::from_value(standard.clone())
+                .map_err(|e| bad(C, &format!("`last_publish.standard`: {e}")))?;
+        }
+        if let Some(status) = m.get("lms_status") {
+            v.lms_status = serde_json::from_value(status.clone())
+                .map_err(|e| bad(C, &format!("`last_publish.lms_status`: {e}")))?;
         }
         s.course.editor.last_publish = Some(v);
     }

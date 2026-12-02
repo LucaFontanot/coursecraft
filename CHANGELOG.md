@@ -2,6 +2,12 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## Unreleased
+
+**Editor**
+- Hiding an object with the eye on the timeline now hides it for learners too, and hidden audio and video stay silent, in Preview, in the published course and when you play the timeline. Opening the eye brings back the object exactly as it started before, including one you had set to start hidden. Courses made before this version that have objects hidden with the eye will now start those objects hidden for learners. Thanks to Luca.
+- Publishing keeps the output quality you chose, instead of setting it back to Original. Thanks to Luca.
+
 ## 0.8.4
 
 Courses that work better with screen readers, and saved progress that survives a course update. Blind learners can now answer hotspot questions from a list, hear when they drop an item and whether an answer was right, and reach every control with a clear name. Learners who started a course no longer get stuck when you publish a new version of it.

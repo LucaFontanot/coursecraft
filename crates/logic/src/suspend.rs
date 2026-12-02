@@ -389,11 +389,11 @@ fn index_to_state(obj: &Object, idx: u64) -> Result<&str, SuspendError> {
 
 fn rebuild_initial_states(slide: &Slide) -> BTreeMap<String, String> {
     slide_objects(slide)
-        .map(|o| (o.id.clone(), o.initial_state.clone()))
+        .map(|o| (o.id.clone(), o.start_state().to_owned()))
         .chain(
             slide_interactive_groups(slide)
                 .into_iter()
-                .map(|g| (g.id.clone(), g.initial_state.clone())),
+                .map(|g| (g.id.clone(), slide.group_start_state(g).to_owned())),
         )
         .collect()
 }
@@ -449,7 +449,7 @@ pub(crate) fn encode_suspend_v1(course: &Course, st: &PlayerState) -> String {
             for (obj_idx, obj) in slide_objects(slide).enumerate() {
                 obj_len = obj_idx.saturating_add(1);
                 if let Some(cur_state) = slide_states.get(&obj.id)
-                    && cur_state != &obj.initial_state
+                    && cur_state != obj.start_state()
                     && let Some(state_idx) = state_to_index(obj, cur_state)
                 {
                     diffs.push((obj_idx as u64, state_idx));
@@ -457,7 +457,7 @@ pub(crate) fn encode_suspend_v1(course: &Course, st: &PlayerState) -> String {
             }
             for (g_idx, group) in slide_interactive_groups(slide).into_iter().enumerate() {
                 if let Some(cur_state) = slide_states.get(&group.id)
-                    && cur_state != &group.initial_state
+                    && cur_state != slide.group_start_state(group)
                     && let Some(state_idx) = group_state_to_index(slide, &group.id, cur_state)
                     && let Some(slot) = obj_len.checked_add(g_idx)
                     && let Ok(slot_u64) = u64::try_from(slot)

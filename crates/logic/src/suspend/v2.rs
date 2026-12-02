@@ -302,7 +302,7 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         for (obj_idx, obj) in slide_objects(slide).enumerate() {
             obj_len = obj_idx.saturating_add(1);
             if let Some(cur) = slide_states.get(&obj.id)
-                && cur != &obj.initial_state
+                && cur != obj.start_state()
                 && let Some(state_idx) = state_to_index(obj, cur)
             {
                 diffs.push((obj_idx as u64, state_idx));
@@ -310,7 +310,7 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         }
         for (g_idx, group) in slide_interactive_groups(slide).into_iter().enumerate() {
             if let Some(cur) = slide_states.get(&group.id)
-                && cur != &group.initial_state
+                && cur != slide.group_start_state(group)
                 && let Some(state_idx) = group_state_to_index(slide, &group.id, cur)
                 && let Some(slot) = obj_len.checked_add(g_idx)
             {

@@ -17985,7 +17985,7 @@ fn a_hidden_object_is_not_on_the_canvas_but_still_in_the_course() {
         items
             .iter()
             .any(|i| i.hit == coursecraft_render::Hit::Object("b".into())),
-        "preview and player still compose it"
+        "authoring compose still lists it (the canvas skips it)"
     );
     h.click_at(t.to_screen_pos(pos2(200.0, 160.0)));
     assert_eq!(h.editor.selection.object.as_deref(), Some("a"));

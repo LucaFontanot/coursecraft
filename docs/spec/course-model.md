@@ -69,7 +69,9 @@ Course
 
 ## Objects
 
-`{id, name, kind, frame {x,y,w,h}, timing {start_ms, end_ms?}, states[], initial_state="normal", group?, panel?, rotation?, flip_h?, flip_v?, opacity?, shadow?, glow?}`
+`{id, name, kind, frame {x,y,w,h}, timing {start_ms, end_ms?}, states[], initial_state="normal", group?, panel?, rotation?, flip_h?, flip_v?, opacity?, shadow?, glow?, locked?, editor_hidden?}`
+
+`editor_hidden` (omitted when false) is the timeline eye: the object is left off the authoring canvas and starts `hidden` for the learner (preview and published player), whatever its `initial_state`. The eye never changes `initial_state`, so opening it gives back the author's start state. An interactive group starts `hidden` when every member has `editor_hidden`; with only some members hidden it keeps its own `initial_state`. Courses saved before 0.8.5 with a closed eye now start those objects hidden for learners.
 
 | `kind.type` | fields |
 |---|---|
@@ -783,7 +785,7 @@ Any breaking change bumps `SCHEMA_VERSION` and ships a migration in `coursecraft
 - `output` (optional, omitted when unset): the output quality publish writes pictures, video and audio at. Described below.
 - `image_quality` (legacy: read, never written; `10..=100`): the JPEG quality older files re-encoded pictures at. When `output` is unset, it loads as a Custom `output` with `pictures` `{"codec": "jpeg", "quality": <image_quality>, "max_side": "original"}` and video and audio `original`. Setting `output` (with `course.set_publish_settings`) drops it.
 
-`view.set` with a `last_publish` that has neither `output` nor `image_quality` (what the Publish button sends to remember the standard) keeps the stored output quality; it does not reset it to Original.
+`view.set` with `last_publish` (what the Publish button sends) only takes `standard` and `lms_status`; a key left out keeps its stored value, and the stored output quality is never touched. Any other key (`output`, `image_quality`) is refused: set the output quality with `course.set_publish_settings`, which validates it and can be undone.
 
 ### Output quality
 

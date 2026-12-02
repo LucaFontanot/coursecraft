@@ -158,8 +158,8 @@ fn t6_2_timeline_and_layers_icon_buttons_meet_hit_targets_and_tooltips() {
     let timeline_hit_issues: Vec<_> = hit_issues
         .into_iter()
         .filter(|msg| {
-            msg.contains("Hide on canvas")
-                || msg.contains("Show on canvas")
+            msg.contains("Hide (editor and player)")
+                || msg.contains("Show (editor and player)")
                 || msg.contains("Lock")
                 || msg.contains("Unlock")
                 || msg.contains("Play timeline")
