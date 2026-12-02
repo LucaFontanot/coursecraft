@@ -4640,6 +4640,10 @@ pub(crate) fn rewrite_object_media_srcs(
                 remap(src);
             }
         }
+        coursecraft_course::ObjectKind::Web {
+            source: coursecraft_course::WebSource::Folder { path, .. },
+            ..
+        } => remap(path),
         _ => {}
     }
     for state in &mut obj.states {

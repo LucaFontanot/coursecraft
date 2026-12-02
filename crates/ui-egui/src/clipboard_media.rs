@@ -26,6 +26,10 @@ use crate::Editor;
 /// Keys come from [`stash_key`] and are checked with [`is_stash_key`] before
 /// use; an implementation must still treat them as untrusted text.
 pub trait ClipboardMediaStash: Send + Sync {
+    /// Called once before a batch of [`Self::put`] calls for one copy.
+    fn begin_batch(&self) {}
+    /// Called once after a batch of [`Self::put`] calls for one copy.
+    fn end_batch(&self) {}
     /// Keep `bytes` under `key`. `false` when they could not be kept.
     fn put(&self, key: &str, bytes: &[u8]) -> bool;
     /// The bytes kept under `key`, refusing anything longer than `max_len`.
@@ -111,20 +115,31 @@ impl ClipMedia {
     }
 }
 
+/// Media keys and `web/<dir>/` prefixes referenced by `visit`.
+fn collect_refs(
+    visit: impl FnOnce(&mut dyn FnMut(coursecraft_course::MediaRef<'_>)),
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let mut keys = BTreeSet::new();
+    let mut folders = BTreeSet::new();
+    visit(&mut |r| {
+        if r.role == MediaRole::WebFolder {
+            let trimmed = r.src.trim_end_matches('/');
+            if coursecraft_course::is_valid_web_folder_path(trimmed) {
+                folders.insert(format!("{trimmed}/"));
+            }
+        } else if !r.src.is_empty() {
+            keys.insert(r.src.to_owned());
+        }
+    });
+    (keys, folders)
+}
+
 /// Media keys used by `visit`, with every file under a used web folder.
 fn collect(
     editor: &Editor,
     visit: impl FnOnce(&mut dyn FnMut(coursecraft_course::MediaRef<'_>)),
 ) -> Vec<ClipMedia> {
-    let mut keys = BTreeSet::new();
-    let mut folders = BTreeSet::new();
-    visit(&mut |r| {
-        if r.role == MediaRole::WebFolder {
-            folders.insert(format!("{}/", r.src));
-        } else if !r.src.is_empty() {
-            keys.insert(r.src.to_owned());
-        }
-    });
+    let (keys, folders) = collect_refs(visit);
     editor
         .media
         .iter()
@@ -155,6 +170,14 @@ pub fn for_slides(editor: &Editor, slides: &[Slide]) -> Vec<ClipMedia> {
 
 /// Put every file that has its bytes in `stash`, marking the ones kept.
 pub fn stash_all(media: &mut [ClipMedia], stash: &dyn ClipboardMediaStash) {
+    struct BatchGuard<'a>(&'a dyn ClipboardMediaStash);
+    impl Drop for BatchGuard<'_> {
+        fn drop(&mut self) {
+            self.0.end_batch();
+        }
+    }
+    stash.begin_batch();
+    let _guard = BatchGuard(stash);
     for item in media {
         if let Some(bytes) = item.bytes.as_ref() {
             item.stashed = stash.put(&item.key(), bytes);
@@ -190,12 +213,14 @@ pub fn to_json(media: &[ClipMedia]) -> serde_json::Value {
 }
 
 /// Read the `"media"` list of a payload. Bad entries are dropped; inline bytes
-/// that do not match their length and hash are dropped too.
+/// that do not match their length and hash, or exceed [`MAX_INLINE_MEDIA_BYTES`],
+/// are dropped too.
 #[must_use]
 pub fn from_json(value: Option<&serde_json::Value>) -> Vec<ClipMedia> {
     let Some(items) = value.and_then(serde_json::Value::as_array) else {
         return Vec::new();
     };
+    let mut inline_left = MAX_INLINE_MEDIA_BYTES;
     items
         .iter()
         .take(MAX_CLIP_MEDIA_ENTRIES)
@@ -222,9 +247,13 @@ pub fn from_json(value: Option<&serde_json::Value>) -> Vec<ClipMedia> {
                 stashed,
             };
             if let Some(data) = entry.get("data").and_then(serde_json::Value::as_str)
+                && let Ok(declared_len) = usize::try_from(len)
+                && declared_len <= inline_left
+                && data.len() <= declared_len.div_ceil(3).saturating_mul(4)
                 && let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data)
                 && item.matches(&bytes)
             {
+                inline_left = inline_left.saturating_sub(bytes.len());
                 item.bytes = Some(bytes.into());
             }
             Some(item)
@@ -232,7 +261,7 @@ pub fn from_json(value: Option<&serde_json::Value>) -> Vec<ClipMedia> {
         .collect()
 }
 
-/// What [`bring_in`] did.
+/// What [`bring_in_for_objects`] or [`bring_in_for_slides`] did.
 #[derive(Debug, Default)]
 pub struct Imported {
     /// Pasted keys that now go by another name in this project.
@@ -245,55 +274,222 @@ pub struct Imported {
     pub added: bool,
 }
 
-/// Add the files of a payload this project lacks.
-pub fn bring_in(editor: &mut Editor, media: &[ClipMedia]) -> Imported {
+fn is_safe_portable_segment(seg: &str) -> bool {
+    !seg.is_empty()
+        && seg != "."
+        && seg != ".."
+        && !seg.chars().any(|c| {
+            c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
+        })
+}
+
+fn is_safe_portable_path(path: &str) -> bool {
+    !path.is_empty() && path.split('/').all(is_safe_portable_segment)
+}
+
+fn is_clean_single_segment(src: &str) -> bool {
+    !src.is_empty()
+        && src != "."
+        && src != ".."
+        && !src.starts_with('.')
+        && !src.ends_with('.')
+        && src
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+}
+
+fn starts_with_ignore_ascii_case(haystack: &str, prefix: &str) -> bool {
+    haystack
+        .get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+}
+
+fn paths_collide_ci(a: &str, b: &str) -> bool {
+    a.eq_ignore_ascii_case(b)
+        || (!b.is_empty()
+            && starts_with_ignore_ascii_case(a, b)
+            && a.as_bytes().get(b.len()) == Some(&b'/'))
+        || (!a.is_empty()
+            && starts_with_ignore_ascii_case(b, a)
+            && b.as_bytes().get(a.len()) == Some(&b'/'))
+}
+
+fn has_case_or_prefix_collision(candidate: &str, existing: &[(String, Arc<[u8]>)]) -> bool {
+    existing
+        .iter()
+        .any(|(name, _)| paths_collide_ci(candidate, name))
+}
+
+fn unique_sanitized_src(raw: &str, existing: &[(String, Arc<[u8]>)]) -> String {
+    let candidate = crate::sanitize_media_src(raw, existing);
+    if !has_case_or_prefix_collision(&candidate, existing) {
+        return candidate;
+    }
+    let (stem, ext) = candidate.rsplit_once('.').unwrap_or((&candidate, "png"));
+    let mut counter = 2usize;
+    loop {
+        let next = format!("{stem}-{counter}.{ext}");
+        if !has_case_or_prefix_collision(&next, existing) {
+            return next;
+        }
+        counter = counter.saturating_add(1);
+    }
+}
+
+fn unique_web_folder(base_folder: &str, existing: &[(String, Arc<[u8]>)]) -> String {
+    let mut counter = 2usize;
+    loop {
+        let candidate = format!("{base_folder}-{counter}");
+        if !has_case_or_prefix_collision(&candidate, existing) {
+            return candidate;
+        }
+        counter = counter.saturating_add(1);
+    }
+}
+
+fn resolve_item_bytes(
+    item: &ClipMedia,
+    stash: Option<&Arc<dyn ClipboardMediaStash>>,
+    max_len: usize,
+) -> Option<Arc<[u8]>> {
+    item.bytes.clone().or_else(|| {
+        if !item.stashed || usize::try_from(item.len).map_or(true, |len| len > max_len) {
+            return None;
+        }
+        let stash = stash?;
+        let bytes = stash.get(&item.key(), max_len)?;
+        item.matches(&bytes).then(|| Arc::from(bytes))
+    })
+}
+
+/// Add the media files referenced by `objects` that this project lacks.
+pub fn bring_in_for_objects(
+    editor: &mut Editor,
+    media: &[ClipMedia],
+    objects: &[Object],
+) -> Imported {
+    let (used_keys, used_folders) = collect_refs(|visit| {
+        for object in objects {
+            coursecraft_course::visit_object_media(object, visit);
+        }
+    });
+    bring_in_used(editor, media, &used_keys, &used_folders)
+}
+
+/// Add the media files referenced by `slides` that this project lacks.
+pub fn bring_in_for_slides(editor: &mut Editor, media: &[ClipMedia], slides: &[Slide]) -> Imported {
+    let (used_keys, used_folders) = collect_refs(|visit| {
+        for slide in slides {
+            coursecraft_course::visit_slide_media(slide, visit);
+        }
+    });
+    bring_in_used(editor, media, &used_keys, &used_folders)
+}
+
+fn bring_in_used(
+    editor: &mut Editor,
+    media: &[ClipMedia],
+    used_keys: &BTreeSet<String>,
+    used_folders: &BTreeSet<String>,
+) -> Imported {
     let mut out = Imported {
         media_len_before: editor.media.len(),
         ..Imported::default()
     };
     let stash = editor.clipboard_stash.clone();
     let max_len = Editor::MAX_MEDIA_IMPORT_BYTES;
+
+    // Bring in referenced `web/<dir>/` folders as atomic units so a colliding
+    // folder is remapped as a whole rather than mixed into an existing one.
+    for folder_prefix in used_folders {
+        let folder_path = folder_prefix.trim_end_matches('/');
+        if !is_safe_portable_path(folder_path) {
+            continue;
+        }
+        let mut seen_in_folder = BTreeSet::new();
+        let folder_items: Vec<&ClipMedia> = media
+            .iter()
+            .filter(|item| {
+                item.src.starts_with(folder_prefix) && seen_in_folder.insert(item.src.as_str())
+            })
+            .collect();
+        if folder_items.is_empty() {
+            continue;
+        }
+        let collides = has_case_or_prefix_collision(folder_path, &editor.media);
+        if collides
+            && folder_items.iter().all(|item| {
+                editor
+                    .media
+                    .get(&item.src)
+                    .is_some_and(|existing| item.matches(existing))
+            })
+        {
+            continue;
+        }
+        let target_prefix = if collides {
+            let dest_folder = unique_web_folder(folder_path, &editor.media);
+            out.renames
+                .insert(folder_path.to_owned(), dest_folder.clone());
+            format!("{dest_folder}/")
+        } else {
+            folder_prefix.clone()
+        };
+        for item in folder_items {
+            if !is_safe_portable_path(&item.src) {
+                out.missing += 1;
+                continue;
+            }
+            let Some(rel) = item.src.strip_prefix(folder_prefix) else {
+                continue;
+            };
+            let Some(bytes) = resolve_item_bytes(item, stash.as_ref(), max_len) else {
+                out.missing += 1;
+                continue;
+            };
+            editor.media.push(format!("{target_prefix}{rel}"), bytes);
+            out.added = true;
+        }
+    }
+
+    let mut seen_non_web = BTreeSet::new();
     for item in media {
+        if used_folders.iter().any(|p| item.src.starts_with(p)) {
+            continue;
+        }
+        if !used_keys.contains(&item.src) || !seen_non_web.insert(item.src.clone()) {
+            continue;
+        }
         if let Some(existing) = editor.media.get(&item.src)
             && item.matches(existing)
         {
             continue;
         }
-        // The same bytes under another name already here: point at those.
-        if let Some(name) = editor
-            .media
-            .iter()
-            .find(|(_, bytes)| item.matches(bytes))
-            .map(|(name, _)| name.clone())
-            && !item.src.starts_with("web/")
+        // The same bytes under another non-web name already here: point at those.
+        if !item.src.starts_with("web/")
+            && let Some(name) = editor
+                .media
+                .iter()
+                .find(|(name, bytes)| !name.starts_with("web/") && item.matches(bytes))
+                .map(|(name, _)| name.clone())
         {
             out.renames.insert(item.src.clone(), name);
             continue;
         }
-        let bytes = item.bytes.clone().or_else(|| {
-            if !item.stashed || usize::try_from(item.len).map_or(true, |len| len > max_len) {
-                return None;
-            }
-            let stash = stash.as_ref()?;
-            let bytes = stash.get(&item.key(), max_len)?;
-            item.matches(&bytes).then(|| Arc::from(bytes))
-        });
-        let Some(bytes) = bytes else {
+        let Some(bytes) = resolve_item_bytes(item, stash.as_ref(), max_len) else {
             out.missing += 1;
             continue;
         };
-        if editor.media.contains(&item.src) {
-            // A web folder's files are found by path, so they can't be renamed.
-            if item.src.starts_with("web/") {
-                out.missing += 1;
-                continue;
-            }
-            let fresh = crate::sanitize_media_src(&item.src, &editor.media);
-            editor.media.push(fresh.clone(), bytes);
-            out.renames.insert(item.src.clone(), fresh);
+        let dest_src = if is_clean_single_segment(&item.src)
+            && !has_case_or_prefix_collision(&item.src, &editor.media)
+        {
+            item.src.clone()
         } else {
-            editor.media.push(item.src.clone(), bytes);
-        }
+            let fresh = unique_sanitized_src(&item.src, &editor.media);
+            out.renames.insert(item.src.clone(), fresh.clone());
+            fresh
+        };
+        editor.media.push(dest_src, bytes);
         out.added = true;
     }
     out
@@ -365,6 +561,35 @@ mod tests {
         let mut unsafe_src = json;
         unsafe_src[0]["src"] = serde_json::json!("../a.png");
         assert!(from_json(Some(&unsafe_src)).is_empty());
+    }
+
+    #[test]
+    fn from_json_rejects_oversized_base64_for_small_declared_len() {
+        let big_payload = base64::engine::general_purpose::STANDARD.encode(b"123456789012");
+        let json = serde_json::json!([{
+            "src": "a.png",
+            "len": 1,
+            "hash": content_hash(b"1"),
+            "data": big_payload,
+        }]);
+        let back = from_json(Some(&json));
+        assert_eq!(back.len(), 1);
+        assert!(back[0].bytes.is_none());
+    }
+
+    #[test]
+    fn from_json_enforces_total_inline_budget() {
+        let half_plus = vec![9u8; MAX_INLINE_MEDIA_BYTES / 2 + 1];
+        let encoded = base64::engine::general_purpose::STANDARD.encode(&half_plus);
+        let hash = content_hash(&half_plus);
+        let json = serde_json::json!([
+            { "src": "a.png", "len": half_plus.len(), "hash": hash, "data": encoded },
+            { "src": "b.png", "len": half_plus.len(), "hash": hash, "data": encoded },
+        ]);
+        let back = from_json(Some(&json));
+        assert_eq!(back.len(), 2);
+        assert!(back[0].bytes.is_some());
+        assert!(back[1].bytes.is_none());
     }
 
     #[test]

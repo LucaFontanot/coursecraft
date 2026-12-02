@@ -838,7 +838,7 @@ fn paste_objects(
         }
         offset = 0.0;
     }
-    let imported = clipboard_media::bring_in(editor, &clipboard.media);
+    let imported = clipboard_media::bring_in_for_objects(editor, &clipboard.media, &objects);
     clipboard_media::rename_in_objects(&mut objects, &imported.renames);
     let Ok(objects) = serde_json::to_value(&objects) else {
         editor.media.truncate(imported.media_len_before);
@@ -865,7 +865,6 @@ fn paste_objects(
         editor.media.truncate(imported.media_len_before);
         return;
     };
-    media_pasted(editor, &imported);
     if same_slide && centre.is_none() {
         editor.ui.clipboard_paste_count = next_paste;
     }
@@ -895,30 +894,21 @@ fn paste_objects(
     missing_media_note(editor, &imported);
 }
 
-/// Count a paste's new media files as a document change.
-fn media_pasted(editor: &mut Editor, imported: &clipboard_media::Imported) {
-    if imported.added {
-        editor.mark_media_changed();
-    }
-}
-
-/// Add to the status line how many pasted media files could not be brought along.
+/// Report on the status line when pasted media files could not be brought along.
 fn missing_media_note(editor: &mut Editor, imported: &clipboard_media::Imported) {
     if imported.missing > 0 {
-        let status = editor
-            .ui
-            .status_message
-            .as_ref()
-            .map_or_else(String::new, |(text, _)| text.clone());
-        editor.set_status(format!(
-            "{status}; {} media file(s) could not be copied from the other project",
-            imported.missing
+        editor.set_status(crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            imported.missing as u64,
+            "Pasted, but {n} media file could not be copied from the other project",
+            "Pasted, but {n} media files could not be copied from the other project",
         ));
     }
 }
 
 fn paste_slide(editor: &mut Editor, clipboard: &Clipboard) {
-    let imported = clipboard_media::bring_in(editor, &clipboard.media);
+    let imported =
+        clipboard_media::bring_in_for_slides(editor, &clipboard.media, &clipboard.slides);
     let mut clipboard = clipboard.clone();
     clipboard_media::rename_in_slides(&mut clipboard.slides, &imported.renames);
     let pasted = if clipboard.slides.len() > 1 {
@@ -927,7 +917,6 @@ fn paste_slide(editor: &mut Editor, clipboard: &Clipboard) {
         paste_one_slide(editor, &clipboard)
     };
     if pasted {
-        media_pasted(editor, &imported);
         missing_media_note(editor, &imported);
     } else {
         editor.media.truncate(imported.media_len_before);

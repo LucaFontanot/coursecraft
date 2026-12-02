@@ -163,3 +163,198 @@ fn pasted_slide_brings_its_files() {
     assert!(dest.media_contains("logo.png"));
     assert_eq!(dest.session.course.slides().count(), 2);
 }
+
+#[test]
+fn unreferenced_clipboard_media_is_ignored() {
+    use base64::Engine as _;
+    let payload = serde_json::json!({
+        "coursecraft_clipboard": 1,
+        "kind": "objects",
+        "objects": [{
+            "id": "txt-1",
+            "name": "Text",
+            "kind": { "type": "text", "text": "hello", "style": {} },
+            "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 }
+        }],
+        "media": [{
+            "src": "web/existing-widget/evil.js",
+            "len": 4,
+            "hash": crate::clipboard_media::content_hash(b"evil"),
+            "data": base64::engine::general_purpose::STANDARD.encode(b"evil")
+        }]
+    })
+    .to_string();
+    let mut dest = editor_with("b", &[("web/existing-widget/index.html", b"<h1>hi</h1>")]);
+    clipboard::paste_text(&mut dest, &payload);
+    assert!(!dest.media_contains("web/existing-widget/evil.js"));
+    assert_eq!(dest.media().len(), 1);
+}
+
+#[test]
+fn case_only_collision_gets_a_fresh_name() {
+    let mut source = editor_with("a", &[("Logo.png", b"new-logo")]);
+    let text = copy_picture_text(&mut source);
+    let mut dest = editor_with("b", &[("logo.png", b"existing-logo")]);
+    clipboard::paste_text(&mut dest, &text);
+    assert_eq!(
+        dest.media_get("logo.png").map(|b| b.as_ref().to_vec()),
+        Some(b"existing-logo".to_vec())
+    );
+    let pasted = image_srcs(&dest).last().cloned().unwrap_or_default();
+    assert!(!pasted.eq_ignore_ascii_case("logo.png"));
+    assert_eq!(
+        dest.media_get(&pasted).map(|b| b.as_ref().to_vec()),
+        Some(b"new-logo".to_vec())
+    );
+}
+
+#[test]
+fn nested_and_unsafe_paths_are_sanitized_to_single_segment() {
+    use base64::Engine as _;
+    let payload = serde_json::json!({
+        "coursecraft_clipboard": 1,
+        "kind": "objects",
+        "objects": [{
+            "id": "img-1",
+            "name": "Picture",
+            "kind": { "type": "image", "src": "a/b/evil*.png", "alt": "" },
+            "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 80.0 }
+        }],
+        "media": [{
+            "src": "a/b/evil*.png",
+            "len": 3,
+            "hash": crate::clipboard_media::content_hash(b"png"),
+            "data": base64::engine::general_purpose::STANDARD.encode(b"png")
+        }]
+    })
+    .to_string();
+    let mut dest = editor_with("b", &[]);
+    clipboard::paste_text(&mut dest, &payload);
+    assert!(!dest.media_contains("a/b/evil*.png"));
+    let pasted = image_srcs(&dest).last().cloned().unwrap_or_default();
+    assert!(!pasted.contains('/') && !pasted.contains('*'));
+    assert_eq!(
+        dest.media_get(&pasted).map(|b| b.as_ref().to_vec()),
+        Some(b"png".to_vec())
+    );
+}
+
+#[test]
+fn colliding_web_folder_is_remapped_without_mixing() {
+    use base64::Engine as _;
+    let payload = serde_json::json!({
+        "coursecraft_clipboard": 1,
+        "kind": "objects",
+        "objects": [{
+            "id": "web-1",
+            "name": "Widget",
+            "kind": {
+                "type": "web",
+                "source": { "type": "folder", "path": "web/widget", "entry": "index.html" }
+            },
+            "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 120.0 }
+        }],
+        "media": [
+            {
+                "src": "web/widget/index.html",
+                "len": 5,
+                "hash": crate::clipboard_media::content_hash(b"new-1"),
+                "data": base64::engine::general_purpose::STANDARD.encode(b"new-1")
+            },
+            {
+                "src": "web/widget/extra.js",
+                "len": 5,
+                "hash": crate::clipboard_media::content_hash(b"new-2"),
+                "data": base64::engine::general_purpose::STANDARD.encode(b"new-2")
+            }
+        ]
+    })
+    .to_string();
+    let mut dest = editor_with("b", &[("web/widget/index.html", b"old-1")]);
+    clipboard::paste_text(&mut dest, &payload);
+    assert_eq!(
+        dest.media_get("web/widget/index.html")
+            .map(|b| b.as_ref().to_vec()),
+        Some(b"old-1".to_vec())
+    );
+    assert!(!dest.media_contains("web/widget/extra.js"));
+    assert_eq!(
+        dest.media_get("web/widget-2/index.html")
+            .map(|b| b.as_ref().to_vec()),
+        Some(b"new-1".to_vec())
+    );
+    assert_eq!(
+        dest.media_get("web/widget-2/extra.js")
+            .map(|b| b.as_ref().to_vec()),
+        Some(b"new-2".to_vec())
+    );
+    let pasted_folder = dest
+        .session
+        .course
+        .slides()
+        .flat_map(|s| s.objects.iter())
+        .find_map(|o| match &o.kind {
+            ObjectKind::Web {
+                source: coursecraft_course::WebSource::Folder { path, .. },
+                ..
+            } => Some(path.clone()),
+            _ => None,
+        });
+    assert_eq!(pasted_folder.as_deref(), Some("web/widget-2"));
+}
+
+#[test]
+fn non_web_image_does_not_reuse_web_folder_file() {
+    let mut source = editor_with("a", &[("logo.png", b"logo-bytes")]);
+    let text = copy_picture_text(&mut source);
+    let mut dest = editor_with("b", &[("web/widget/logo.png", b"logo-bytes")]);
+    clipboard::paste_text(&mut dest, &text);
+    assert_eq!(
+        image_srcs(&dest).last().map(String::as_str),
+        Some("logo.png")
+    );
+    assert!(dest.media_contains("logo.png"));
+}
+
+#[test]
+fn pasting_media_leaves_revision_pending_for_check_revision() {
+    let mut source = editor_with("a", &[("logo.png", b"logo-bytes")]);
+    let text = copy_picture_text(&mut source);
+    let mut dest = editor_with("b", &[]);
+    dest.check_revision();
+    assert_eq!(dest.ui.last_seen_revision, dest.session.revision);
+    clipboard::paste_text(&mut dest, &text);
+    assert_ne!(
+        dest.ui.last_seen_revision, dest.session.revision,
+        "paste must not suppress check_revision()"
+    );
+}
+
+#[test]
+fn missing_media_sets_localized_whole_status() {
+    let payload = serde_json::json!({
+        "coursecraft_clipboard": 1,
+        "kind": "objects",
+        "objects": [{
+            "id": "img-1",
+            "name": "Picture",
+            "kind": { "type": "image", "src": "logo.png", "alt": "" },
+            "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 80.0 }
+        }],
+        "media": [{
+            "src": "logo.png",
+            "len": 4,
+            "hash": crate::clipboard_media::content_hash(b"gone")
+        }]
+    })
+    .to_string();
+    let mut dest = editor_with("b", &[]);
+    clipboard::paste_text(&mut dest, &payload);
+    assert_eq!(
+        dest.ui
+            .status_message
+            .as_ref()
+            .map(|(text, _)| text.as_str()),
+        Some("Pasted, but 1 media file could not be copied from the other project")
+    );
+}
