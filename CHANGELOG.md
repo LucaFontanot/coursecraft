@@ -27,7 +27,10 @@ Courses that work better with screen readers, and saved progress that survives a
 - Undoing a change to several objects on a slide hidden from the menu no longer shows the slide in the menu again.
 
 **Downloads**
-- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
 
 ## 0.8.3
 
@@ -45,7 +48,10 @@ Hotspot questions that check every answer, and an editor that responds more clea
 - The status bar confirms Save, Open, translation export and Copy, and its messages disappear on time.
 
 **Downloads**
-- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
 
 ## 0.8.2
 
@@ -71,7 +77,10 @@ Smaller course packages, button text you can format, and a more capable timeline
 - For scripts and AI agents: `course.set_publish_settings` takes `output`; its old `image_quality` argument is gone. The `text.*` commands now also format a button's whole label.
 
 **Downloads**
-- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
 
 ## 0.8.1
 
@@ -94,7 +103,10 @@ Safer web objects, uploads that strict LMSs accept, and fixes to how the player 
 - Removed unused code and merged duplicated code; split the largest source files into smaller parts. Two small bugs found on the way are fixed: the package checker now rejects paths like `C:foo`, and a trigger check now spots timer variables.
 
 **Downloads**
-- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
 
 ## 0.8.0
 
@@ -129,7 +141,10 @@ Over 70 bug fixes and improvements from a full code review, plus a big contribut
 - Many smaller fixes to spell check, accessibility checks, translation files (XLIFF), PowerPoint import, Course Autopilot, Logic Guard, the command line and the MCP server.
 
 **Downloads**
-- Windows: the installer and the portable zip, as before. Unzip the portable version and run it; your settings stay next to it.
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
 
 ## 0.7.0
 
