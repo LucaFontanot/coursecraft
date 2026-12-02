@@ -48,6 +48,11 @@ struct Timeline<'a> {
     objects: &'a [coursecraft_course::Object],
 }
 
+enum AdvanceOutcome {
+    Completed(Clock),
+    Aborted,
+}
+
 pub(super) fn warn(out: &mut Vec<Effect>, message: impl Into<String>) {
     out.push(Effect::Warning {
         message: message.into(),
@@ -440,6 +445,7 @@ impl<'c> Player<'c> {
         mut trace: Option<&mut TraceSink<'_>>,
     ) {
         let mut q = Queue::new();
+        let mut budget = MAX_EVENTS_PER_INPUT;
         match input {
             Input::Start => {
                 self.st.started = true;
@@ -448,7 +454,7 @@ impl<'c> Player<'c> {
             }
             Input::Tick { ms } => {
                 let scaled = self.scale_tick(*ms);
-                self.tick(scaled, &mut q, out);
+                self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
             }
             Input::OpenResource { resource } => {
                 self.open_resource(resource, out);
@@ -740,7 +746,7 @@ impl<'c> Player<'c> {
             Input::PlayerSeek { ms } => self.seek(*ms, &mut q, out, trace.as_deref_mut()),
             Input::ExitReview => self.exit_review(&mut q, out),
         }
-        self.process(&mut q, out, trace);
+        self.process_with_budget(&mut q, out, trace, &mut budget);
     }
 
     fn evaluate_tracking(&mut self, out_start: usize, attempts_before: u32, out: &mut Vec<Effect>) {
@@ -1013,19 +1019,24 @@ impl<'c> Player<'c> {
 
     // ------------------------------------------------------------ processing
 
-    fn process(
+    fn process(&mut self, q: &mut Queue, out: &mut Vec<Effect>, trace: Option<&mut TraceSink<'_>>) {
+        let mut budget = MAX_EVENTS_PER_INPUT;
+        self.process_with_budget(q, out, trace, &mut budget);
+    }
+
+    fn process_with_budget(
         &mut self,
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
+        budget: &mut usize,
     ) {
-        let mut budget = MAX_EVENTS_PER_INPUT;
         let mut pending_autoplay: Vec<(u64, Option<String>)> = Vec::new();
         while let Some(fired) = q.pop_front() {
             if fired.epoch != self.st.epoch {
                 continue; // belongs to a slide we already left
             }
-            if budget == 0 {
+            if *budget == 0 {
                 warn(
                     out,
                     format!(
@@ -1035,7 +1046,7 @@ impl<'c> Player<'c> {
                 q.clear();
                 return;
             }
-            budget -= 1;
+            *budget -= 1;
             if fired.autoplay_at_start
                 && let Event::TimelineStarts { layer } = &fired.event
             {
@@ -3052,7 +3063,14 @@ impl<'c> Player<'c> {
 
     // ------------------------------------------------------------ timelines
 
-    fn tick(&mut self, dt: u32, q: &mut Queue, out: &mut Vec<Effect>) {
+    fn tick(
+        &mut self,
+        dt: u32,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        mut trace: Option<&mut TraceSink<'_>>,
+        budget: &mut usize,
+    ) {
         self.st.background.started_pending = false;
         if self.st.player_paused {
             return;
@@ -3064,10 +3082,10 @@ impl<'c> Player<'c> {
             return;
         };
         self.advance_media_clocks(dt);
+        let epoch = self.st.epoch;
+        let visible_layers_before = self.st.visible_layers.clone();
         let base_before = self.st.base.ms;
-        let base_held = self
-            .st
-            .visible_layers
+        let base_held = visible_layers_before
             .iter()
             .any(|l| slide.layer(l).is_some_and(|l| l.pause_base_timeline));
         if !base_held {
@@ -3077,12 +3095,18 @@ impl<'c> Player<'c> {
                 layer: None,
                 objects: &slide.objects,
             };
-            self.st.base = self.advance(clock, dt, &tl, q, out);
+            match self.advance(clock, dt, &tl, false, q, out, trace.as_deref_mut(), budget) {
+                AdvanceOutcome::Completed(next) => self.st.base = next,
+                AdvanceOutcome::Aborted => return,
+            }
         }
         let base_after = self.st.base.ms;
         // How far each visible layer's clock moved this tick, for its timers.
         let mut layer_deltas: BTreeMap<String, (u32, u32)> = BTreeMap::new();
-        for id in self.st.visible_layers.clone() {
+        for id in visible_layers_before {
+            if !self.st.visible_layers.iter().any(|v| v == &id) {
+                continue;
+            }
             let (Some(layer), Some(clock)) =
                 (slide.layer(&id), self.st.layer_clocks.get(&id).copied())
             else {
@@ -3094,9 +3118,17 @@ impl<'c> Player<'c> {
                 layer: Some(&id),
                 objects: &layer.objects,
             };
-            let next = self.advance(clock, dt, &tl, q, out);
-            layer_deltas.insert(id.clone(), (before, next.ms));
-            self.st.layer_clocks.insert(id, next);
+            match self.advance(clock, dt, &tl, false, q, out, trace.as_deref_mut(), budget) {
+                AdvanceOutcome::Completed(next) => {
+                    layer_deltas.insert(id.clone(), (before, next.ms));
+                    self.st.layer_clocks.insert(id, next);
+                }
+                AdvanceOutcome::Aborted => {
+                    if self.st.epoch != epoch || self.st.exited {
+                        return;
+                    }
+                }
+            }
         }
 
         self.clear_stale_marker();
@@ -3262,74 +3294,19 @@ impl<'c> Player<'c> {
         self.check_intersections(q);
     }
 
-    fn advance(
+    fn stop_media_whose_window_ended(
         &mut self,
-        clock: Clock,
-        dt: u32,
-        tl: &Timeline<'_>,
-        q: &mut Queue,
+        objects: &[coursecraft_course::Object],
+        old: u32,
+        limit_ms: u32,
+        duration: u32,
         out: &mut Vec<Effect>,
-    ) -> Clock {
-        let Timeline {
-            duration,
-            layer,
-            objects,
-        } = *tl;
-        if clock.paused || clock.ended {
-            return clock;
-        }
-        let old = clock.ms;
-        let new = old.saturating_add(dt).min(duration);
-        let layer_owned = layer.map(str::to_owned);
-        let mut buf = std::mem::take(&mut self.reach_buf);
-        self.fill_reach_points(layer, &mut buf);
-        for &(ms, cue) in &buf {
-            if old < ms && ms <= new {
-                self.push(
-                    q,
-                    Event::TimelineReaches {
-                        ms,
-                        layer: layer_owned.clone(),
-                        cue: cue.map(str::to_owned),
-                    },
-                );
-            }
-        }
-        self.reach_buf = buf;
+    ) {
         for o in objects {
-            if let Some(ref anim) = o.entrance {
-                let finish_ms = o.timing.start_ms.saturating_add(anim.duration_ms);
-                // An entrance that does not fit completes when the timeline ends.
-                let cut_short = new >= duration && o.timing.start_ms <= new;
-                if old < finish_ms && (finish_ms <= new || cut_short) {
-                    self.push(
-                        q,
-                        Event::AnimationCompletes {
-                            object: o.id.clone(),
-                            path: None,
-                        },
-                    );
-                }
-            }
-            if old < o.timing.start_ms
-                && o.timing.start_ms <= new
-                && object_in_timing_window(o, new, duration)
-            {
-                let auto = matches!(
-                    o.kind,
-                    ObjectKind::Audio { autoplay: true, .. }
-                        | ObjectKind::Video { autoplay: true, .. }
-                        | ObjectKind::Lottie { autoplay: true, .. }
-                );
-                if auto {
-                    let elapsed = u64::from(new.saturating_sub(o.timing.start_ms));
-                    self.start_autoplay(&o.id, elapsed, out);
-                }
-            }
             if matches!(o.kind, ObjectKind::Audio { .. } | ObjectKind::Video { .. })
                 && let Some(end_ms) = object_visible_end_ms(o, duration)
                 && old < end_ms
-                && end_ms <= new
+                && end_ms <= limit_ms
                 && self.st.media_playback.remove(&o.id).is_some()
             {
                 self.st.media_clocks.remove(&o.id);
@@ -3340,6 +3317,237 @@ impl<'c> Player<'c> {
                 });
             }
         }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn advance(
+        &mut self,
+        clock: Clock,
+        dt: u32,
+        tl: &Timeline<'_>,
+        is_seek: bool,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        mut trace: Option<&mut TraceSink<'_>>,
+        budget: &mut usize,
+    ) -> AdvanceOutcome {
+        let Timeline {
+            duration,
+            layer,
+            objects,
+        } = *tl;
+        if clock.paused || clock.ended {
+            return AdvanceOutcome::Completed(clock);
+        }
+        let old = clock.ms;
+        let new = old.saturating_add(dt).min(duration);
+        let epoch = self.st.epoch;
+        let layer_owned = layer.map(str::to_owned);
+        let mut buf = std::mem::take(&mut self.reach_buf);
+        self.fill_reach_points(layer, &mut buf);
+        let crossed_reaches: Vec<(u32, Option<&'c str>)> = buf
+            .iter()
+            .copied()
+            .filter(|&(ms, _)| old < ms && ms <= new)
+            .collect();
+        self.reach_buf = buf;
+
+        let autoplays: Vec<(u32, usize)> = objects
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, o)| {
+                let auto = matches!(
+                    o.kind,
+                    ObjectKind::Audio { autoplay: true, .. }
+                        | ObjectKind::Video { autoplay: true, .. }
+                        | ObjectKind::Lottie { autoplay: true, .. }
+                );
+                if auto
+                    && old < o.timing.start_ms
+                    && o.timing.start_ms <= new
+                    && object_in_timing_window(o, new, duration)
+                {
+                    Some((o.timing.start_ms, idx))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        if autoplays.is_empty() {
+            for &(ms, cue) in &crossed_reaches {
+                self.push(
+                    q,
+                    Event::TimelineReaches {
+                        ms,
+                        layer: layer_owned.clone(),
+                        cue: cue.map(str::to_owned),
+                    },
+                );
+            }
+            for o in objects {
+                if let Some(ref anim) = o.entrance {
+                    let finish_ms = o.timing.start_ms.saturating_add(anim.duration_ms);
+                    // An entrance that does not fit completes when the timeline ends.
+                    let cut_short = new >= duration && o.timing.start_ms <= new;
+                    if old < finish_ms && (finish_ms <= new || cut_short) {
+                        self.push(
+                            q,
+                            Event::AnimationCompletes {
+                                object: o.id.clone(),
+                                path: None,
+                            },
+                        );
+                    }
+                }
+            }
+            self.stop_media_whose_window_ended(objects, old, new, duration, out);
+            let ended = new >= duration;
+            if ended {
+                let hide_after = layer.and_then(|id| {
+                    self.layer(id)
+                        .filter(|layer| layer.hide_when_timeline_ends && duration > 0)
+                        .map(|_| id.to_owned())
+                });
+                self.push_with_hide(q, Event::TimelineEnds { layer: layer_owned }, hide_after);
+            }
+            return AdvanceOutcome::Completed(Clock {
+                ms: new,
+                ended,
+                paused: false,
+            });
+        }
+
+        let max_autoplay_ms = autoplays.iter().map(|(ms, _)| *ms).max().unwrap_or(old);
+        let entrance_completions: Vec<(u32, String)> = objects
+            .iter()
+            .filter_map(|o| {
+                let anim = o.entrance.as_ref()?;
+                let finish_ms = o.timing.start_ms.saturating_add(anim.duration_ms);
+                // An entrance that does not fit completes when the timeline ends.
+                let cut_short = new >= duration && o.timing.start_ms <= new;
+                if old < finish_ms && (finish_ms <= new || cut_short) {
+                    Some((finish_ms.min(duration), o.id.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        let mut moments: Vec<u32> = crossed_reaches
+            .iter()
+            .map(|&(ms, _)| ms)
+            .filter(|&ms| ms <= max_autoplay_ms)
+            .chain(
+                entrance_completions
+                    .iter()
+                    .map(|(at_ms, _)| *at_ms)
+                    .filter(|&at_ms| at_ms <= max_autoplay_ms),
+            )
+            .chain(autoplays.iter().map(|&(start_ms, _)| start_ms))
+            .collect();
+        moments.sort_unstable();
+        moments.dedup();
+
+        let set_clock_ms = |this: &mut Self, t: u32| match layer {
+            None => this.st.base.ms = t,
+            Some(lid) => {
+                if let Some(c) = this.st.layer_clocks.get_mut(lid) {
+                    c.ms = t;
+                }
+            }
+        };
+        let timeline_paused = |this: &Self| match layer {
+            None => this.base_timeline_is_paused(),
+            Some(lid) => this.st.layer_clocks.get(lid).is_none_or(|c| c.paused),
+        };
+        let clock_paused_flag = |this: &Self| match layer {
+            None => this.st.base.paused,
+            Some(lid) => this.st.layer_clocks.get(lid).is_some_and(|c| c.paused),
+        };
+
+        for t in moments {
+            set_clock_ms(self, t);
+            for &(ms, cue) in &crossed_reaches {
+                if ms == t {
+                    self.push(
+                        q,
+                        Event::TimelineReaches {
+                            ms,
+                            layer: layer_owned.clone(),
+                            cue: cue.map(str::to_owned),
+                        },
+                    );
+                }
+            }
+            for (at_ms, obj_id) in &entrance_completions {
+                if *at_ms == t {
+                    self.push(
+                        q,
+                        Event::AnimationCompletes {
+                            object: obj_id.clone(),
+                            path: None,
+                        },
+                    );
+                }
+            }
+            if !q.is_empty() {
+                self.process_with_budget(q, out, trace.as_deref_mut(), budget);
+                if self.st.epoch != epoch || self.st.exited {
+                    return AdvanceOutcome::Aborted;
+                }
+                if layer.is_some_and(|lid| !self.st.visible_layers.iter().any(|v| v == lid)) {
+                    return AdvanceOutcome::Aborted;
+                }
+            }
+            let paused_now = !is_seek && timeline_paused(self);
+            for &(start_ms, idx) in &autoplays {
+                if start_ms == t
+                    && let Some(o) = objects.get(idx)
+                {
+                    let elapsed = if paused_now {
+                        0
+                    } else {
+                        u64::from(new.saturating_sub(start_ms))
+                    };
+                    self.start_autoplay(&o.id, elapsed, out);
+                }
+            }
+            if paused_now {
+                self.stop_media_whose_window_ended(objects, old, t, duration, out);
+                return AdvanceOutcome::Completed(Clock {
+                    ms: t,
+                    ended: t >= duration,
+                    paused: clock_paused_flag(self),
+                });
+            }
+        }
+
+        set_clock_ms(self, new);
+        for &(ms, cue) in &crossed_reaches {
+            if ms > max_autoplay_ms {
+                self.push(
+                    q,
+                    Event::TimelineReaches {
+                        ms,
+                        layer: layer_owned.clone(),
+                        cue: cue.map(str::to_owned),
+                    },
+                );
+            }
+        }
+        for (at_ms, obj_id) in &entrance_completions {
+            if *at_ms > max_autoplay_ms {
+                self.push(
+                    q,
+                    Event::AnimationCompletes {
+                        object: obj_id.clone(),
+                        path: None,
+                    },
+                );
+            }
+        }
+        self.stop_media_whose_window_ended(objects, old, new, duration, out);
         let ended = new >= duration;
         if ended {
             let hide_after = layer.and_then(|id| {
@@ -3349,11 +3557,11 @@ impl<'c> Player<'c> {
             });
             self.push_with_hide(q, Event::TimelineEnds { layer: layer_owned }, hide_after);
         }
-        Clock {
+        AdvanceOutcome::Completed(Clock {
             ms: new,
             ended,
-            paused: false,
-        }
+            paused: clock_paused_flag(self),
+        })
     }
 
     /// Autoplay reached `object`. While the learner is paused it waits as
@@ -3488,13 +3696,14 @@ impl<'c> Player<'c> {
         slide: &Slide,
         q: &mut Queue,
         out: &mut Vec<Effect>,
-        trace: Option<&mut TraceSink<'_>>,
+        mut trace: Option<&mut TraceSink<'_>>,
     ) {
         let duration = slide.duration_ms;
         let target = u32::try_from(ms).unwrap_or(u32::MAX).min(duration);
         let old = self.st.base.ms;
         let paused = self.st.base.paused;
         let epoch = self.st.epoch;
+        let mut budget = MAX_EVENTS_PER_INPUT;
         if target > old {
             let tl = Timeline {
                 duration,
@@ -3508,7 +3717,19 @@ impl<'c> Player<'c> {
                 ended: false,
                 paused: false,
             };
-            let next = self.advance(clock, target - old, &tl, q, out);
+            let next = match self.advance(
+                clock,
+                target - old,
+                &tl,
+                true,
+                q,
+                out,
+                trace.as_deref_mut(),
+                &mut budget,
+            ) {
+                AdvanceOutcome::Completed(next) => next,
+                AdvanceOutcome::Aborted => return,
+            };
             self.st.base = Clock {
                 ms: next.ms,
                 ended: next.ended,
@@ -3530,7 +3751,7 @@ impl<'c> Player<'c> {
         self.clear_stale_marker();
         self.check_intersections(q);
         // Run the events the seek crossed first: a jump or exit among them ends this seek.
-        self.process(q, out, trace);
+        self.process_with_budget(q, out, trace, &mut budget);
         if self.st.epoch != epoch || self.st.exited {
             return;
         }
@@ -3543,7 +3764,7 @@ impl<'c> Player<'c> {
         ms: u64,
         q: &mut Queue,
         out: &mut Vec<Effect>,
-        trace: Option<&mut TraceSink<'_>>,
+        mut trace: Option<&mut TraceSink<'_>>,
     ) {
         let Some(slide) = self.slides.get(self.st.slide).copied() else {
             return;
@@ -3562,13 +3783,14 @@ impl<'c> Player<'c> {
         let old = clock.ms;
         let paused = clock.paused;
         let epoch = self.st.epoch;
+        let mut budget = MAX_EVENTS_PER_INPUT;
         let next = if target > old {
             let tl = Timeline {
                 duration,
                 layer: Some(id),
                 objects: &layer.objects,
             };
-            let moved = self.advance(
+            let moved = match self.advance(
                 Clock {
                     ms: old,
                     ended: false,
@@ -3576,9 +3798,15 @@ impl<'c> Player<'c> {
                 },
                 target - old,
                 &tl,
+                true,
                 q,
                 out,
-            );
+                trace.as_deref_mut(),
+                &mut budget,
+            ) {
+                AdvanceOutcome::Completed(moved) => moved,
+                AdvanceOutcome::Aborted => return,
+            };
             Clock {
                 ms: moved.ms,
                 ended: moved.ended,
@@ -3605,7 +3833,7 @@ impl<'c> Player<'c> {
         self.clear_stale_marker();
         self.check_intersections(q);
         // Run the events the seek crossed first: a jump, exit or hide among them ends this seek.
-        self.process(q, out, trace);
+        self.process_with_budget(q, out, trace, &mut budget);
         if self.st.epoch != epoch
             || self.st.exited
             || !self.st.visible_layers.iter().any(|visible| visible == id)
