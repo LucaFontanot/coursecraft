@@ -411,6 +411,7 @@ impl EditorApp {
         let mut added = 0usize;
         let mut failed = 0usize;
         let mut failures = Vec::new();
+        let mut shrunk_notes = Vec::new();
         for path in self.pick_media_files() {
             let name = path
                 .file_name()
@@ -421,6 +422,9 @@ impl EditorApp {
                 Ok(bytes) => {
                     if self.editor.add_media_bytes(&name, &bytes).is_some() {
                         added = added.saturating_add(1);
+                        if let Some(note) = self.editor.take_shrunk_note() {
+                            shrunk_notes.push(note);
+                        }
                     }
                 }
                 Err(error) => {
@@ -448,6 +452,10 @@ impl EditorApp {
                 status.push(' ');
             }
         }
+        if !shrunk_notes.is_empty() {
+            status.push_str(&shrunk_notes.join(" "));
+            status.push(' ');
+        }
         if added > 0 {
             status.push_str("File operations are not undoable.");
         }
@@ -468,9 +476,15 @@ impl EditorApp {
         match std::fs::read(&path) {
             Ok(bytes) => {
                 if self.editor.replace_media_bytes(src, &bytes) {
-                    self.editor.set_status(format!(
-                        "Replaced {src} with {name}. File operations are not undoable."
-                    ));
+                    if let Some(note) = self.editor.take_shrunk_note() {
+                        self.editor.set_status(format!(
+                            "Replaced {src} with {name}. {note} File operations are not undoable."
+                        ));
+                    } else {
+                        self.editor.set_status(format!(
+                            "Replaced {src} with {name}. File operations are not undoable."
+                        ));
+                    }
                 }
             }
             Err(error) => self
@@ -481,15 +495,12 @@ impl EditorApp {
 
     /// Save the media entry `src` to a file the author picks.
     fn export_media_file(&mut self, src: &str) {
-        let Some(bytes) = self
-            .editor
-            .media()
-            .iter()
-            .find(|(name, _)| name == src)
-            .map(|(_, bytes)| std::sync::Arc::clone(bytes))
-        else {
+        let Some(bytes) = self.editor.media_get(src).map(std::sync::Arc::clone) else {
             self.editor
-                .set_status(format!("“{src}” has no file to save"));
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "“{src}” has no file to save",
+                    &[("src", &coursecraft_ui_egui::i18n::ltr(src))],
+                ));
             return;
         };
         let name = coursecraft_ui_egui::media_file_name(src);
@@ -501,8 +512,24 @@ impl EditorApp {
             return;
         };
         match files::write_atomic(&path, &bytes) {
-            Ok(()) => self.editor.set_status(format!("Saved {}", path.display())),
-            Err(e) => self.error_modal = Some(format!("Failed to save {name}: {e}")),
+            Ok(()) => self
+                .editor
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "Saved {path}",
+                    &[(
+                        "path",
+                        &coursecraft_ui_egui::i18n::ltr(&path.display().to_string()),
+                    )],
+                )),
+            Err(e) => {
+                self.error_modal = Some(coursecraft_ui_egui::i18n::translate_with(
+                    "Failed to save {name}: {error}",
+                    &[
+                        ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                        ("error", &e.to_string()),
+                    ],
+                ));
+            }
         }
     }
 

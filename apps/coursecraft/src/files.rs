@@ -917,7 +917,8 @@ pub fn pick_media_save_file(default_name: &str) -> Option<PathBuf> {
     let ext = Path::new(name)
         .extension()
         .and_then(|e| e.to_str())
-        .map(str::to_ascii_lowercase);
+        .map(str::to_ascii_lowercase)
+        .filter(|e| !e.is_empty() && e.chars().all(|c| c.is_ascii_alphanumeric()));
     if let Some(ref ext) = ext {
         dialog = dialog.add_filter(
             format!("{} file (*.{ext})", ext.to_ascii_uppercase()),

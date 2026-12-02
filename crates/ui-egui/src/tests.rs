@@ -22330,3 +22330,13 @@ fn timeline_playback_skips_media_hidden_with_the_eye() {
         .collect();
     assert_eq!(ids, vec!["shown".to_owned()]);
 }
+
+#[test]
+fn media_file_name_rejects_traversal_and_control_chars() {
+    assert_eq!(crate::media_file_name("images/logo.png"), "logo.png");
+    assert_eq!(crate::media_file_name("foo/.."), "media");
+    assert_eq!(crate::media_file_name("."), "media");
+    assert_eq!(crate::media_file_name("foo\\bar.png"), "bar.png");
+    assert_eq!(crate::media_file_name("a\x00b\n.png"), "ab.png");
+    assert_eq!(crate::media_file_name(""), "media");
+}

@@ -244,3 +244,29 @@ fn shrink_to_limits_leaves_a_picture_that_fits() {
     let png = crate::encode_png_rgba(4, 4, &[1u8; 64]).unwrap();
     assert!(shrink_to_limits(&png, &crate::Limits::default()).is_none());
 }
+
+#[test]
+fn fit_to_limits_enforces_budget_on_extreme_aspect_ratios() {
+    let limits = crate::Limits {
+        max_width: 8192,
+        max_height: 8192,
+        max_decoded_bytes: 4000 * 4,
+    };
+    let (w, h) = fit_to_limits(8000, 1, &limits);
+    assert!(u64::from(w) * u64::from(h) <= 4000, "{w}x{h}");
+    assert_eq!((w, h), (4000, 1));
+
+    let (w2, h2) = fit_to_limits(1, 8000, &limits);
+    assert!(u64::from(w2) * u64::from(h2) <= 4000, "{w2}x{h2}");
+    assert_eq!((w2, h2), (1, 4000));
+}
+
+#[test]
+fn resize_rgba_handles_vertical_first_path() {
+    // sw=10, sh=100, dw=10, dh=10 => vert_first (10*10=100) < horiz_first (10*100=1000)
+    let src = vec![128u8; 10 * 100 * 4];
+    let out = resize_rgba(&src, 10, 100, 10, 10).unwrap();
+    assert_eq!(out.len(), 10 * 10 * 4);
+    assert_eq!(out[0], 128);
+    assert_eq!(out[3], 128);
+}

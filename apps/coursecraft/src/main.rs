@@ -1395,30 +1395,31 @@ pub(crate) fn into_arc_media(media: Vec<(String, Vec<u8>)>) -> Vec<(String, std:
 impl EditorApp {
     /// Download the media entry `src` from the browser.
     fn web_export_media(&mut self, src: &str) {
-        let Some(bytes) = self
-            .editor
-            .media()
-            .iter()
-            .find(|(name, _)| name == src)
-            .map(|(_, bytes)| std::sync::Arc::clone(bytes))
-        else {
+        let Some(bytes) = self.editor.media_get(src).map(std::sync::Arc::clone) else {
             self.editor
-                .set_status(format!("“{src}” has no file to save"));
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "“{src}” has no file to save",
+                    &[("src", &coursecraft_ui_egui::i18n::ltr(src))],
+                ));
             return;
         };
         let name = coursecraft_ui_egui::media_file_name(src);
-        #[cfg(target_arch = "wasm32")]
         match wasm_app::web_download_bytes(&name, &bytes, "application/octet-stream") {
-            Ok(()) => self.editor.set_status(format!("Downloaded {name}")),
+            Ok(()) => self
+                .editor
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "Downloaded {name}",
+                    &[("name", &coursecraft_ui_egui::i18n::ltr(&name))],
+                )),
             Err(e) => self
                 .editor
-                .set_status(format!("Couldn't download {name}: {e}")),
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let _ = bytes;
-            self.editor
-                .set_status(format!("Downloading {name} works in the browser build"));
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "Couldn't download {name}: {error}",
+                    &[
+                        ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                        ("error", &e.to_string()),
+                    ],
+                )),
         }
     }
 }

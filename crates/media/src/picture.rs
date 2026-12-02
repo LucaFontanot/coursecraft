@@ -84,7 +84,9 @@ pub fn resize_rgba(rgba: &[u8], w: u32, h: u32, nw: u32, nh: u32) -> Option<Vec<
         return None;
     }
     let out_bytes = u64::from(nw).checked_mul(u64::from(nh))?.checked_mul(4)?;
-    let mid_bytes = u64::from(nw).checked_mul(u64::from(h))?.checked_mul(16)?;
+    let horiz_first = u64::from(nw).checked_mul(u64::from(h))?;
+    let vert_first = u64::from(w).checked_mul(u64::from(nh))?;
+    let mid_bytes = horiz_first.min(vert_first).checked_mul(16)?;
     if out_bytes > MAX_RESIZE_BYTES || mid_bytes > MAX_RESIZE_BYTES.saturating_mul(4) {
         return None;
     }
@@ -94,7 +96,25 @@ pub fn resize_rgba(rgba: &[u8], w: u32, h: u32, nw: u32, nh: u32) -> Option<Vec<
 
     let xs = weights(sw, dw);
     let ys = weights(sh, dh);
+    let mut out = vec![0u8; dw.checked_mul(dh)?.checked_mul(4)?];
 
+    if horiz_first <= vert_first {
+        resize_horizontal_first(rgba, sw, sh, dw, &xs, &ys, &mut out)?;
+    } else {
+        resize_vertical_first(rgba, sw, dw, dh, &xs, &ys, &mut out)?;
+    }
+    Some(out)
+}
+
+fn resize_horizontal_first(
+    rgba: &[u8],
+    sw: usize,
+    sh: usize,
+    dw: usize,
+    xs: &[Tap],
+    ys: &[Tap],
+    out: &mut [u8],
+) -> Option<()> {
     // Horizontal pass: premultiplied f32, `dw` × `sh`.
     let mut mid = vec![0f32; dw.checked_mul(sh)?.checked_mul(4)?];
     for y in 0..sh {
@@ -115,7 +135,6 @@ pub fn resize_rgba(rgba: &[u8], w: u32, h: u32, nw: u32, nh: u32) -> Option<Vec<
     }
 
     // Vertical pass, then un-premultiply.
-    let mut out = vec![0u8; dw.checked_mul(dh)?.checked_mul(4)?];
     for (y, tap) in ys.iter().enumerate() {
         for x in 0..dw {
             let mut acc = [0f32; 4];
@@ -126,18 +145,67 @@ pub fn resize_rgba(rgba: &[u8], w: u32, h: u32, nw: u32, nh: u32) -> Option<Vec<
                     acc[c] += wt * px[c];
                 }
             }
-            let alpha = acc[3].clamp(0.0, 1.0);
-            let o = (y * dw + x) * 4;
-            let dst = out.get_mut(o..o + 4)?;
-            if alpha > 0.0 {
-                for c in 0..3 {
-                    dst[c] = to_u8(acc[c] / alpha);
-                }
-            }
-            dst[3] = to_u8(alpha * 255.0);
+            write_unpremultiplied(out, (y * dw + x) * 4, acc)?;
         }
     }
-    Some(out)
+    Some(())
+}
+
+fn resize_vertical_first(
+    rgba: &[u8],
+    sw: usize,
+    dw: usize,
+    dh: usize,
+    xs: &[Tap],
+    ys: &[Tap],
+    out: &mut [u8],
+) -> Option<()> {
+    // Vertical pass first when `sw * dh < dw * sh` to reduce peak intermediate memory.
+    let mut mid = vec![0f32; sw.checked_mul(dh)?.checked_mul(4)?];
+    for (y, tap) in ys.iter().enumerate() {
+        for x in 0..sw {
+            let mut acc = [0f32; 4];
+            for (k, &wt) in tap.weights.iter().enumerate() {
+                let o = ((tap.start + k) * sw + x) * 4;
+                let px = rgba.get(o..o + 4)?;
+                let a = f32::from(px[3]) / 255.0;
+                acc[0] += wt * f32::from(px[0]) * a;
+                acc[1] += wt * f32::from(px[1]) * a;
+                acc[2] += wt * f32::from(px[2]) * a;
+                acc[3] += wt * a;
+            }
+            let o = (y * sw + x) * 4;
+            mid.get_mut(o..o + 4)?.copy_from_slice(&acc);
+        }
+    }
+
+    // Horizontal pass, then un-premultiply.
+    for y in 0..dh {
+        let row = mid.get(y * sw * 4..(y + 1) * sw * 4)?;
+        for (x, tap) in xs.iter().enumerate() {
+            let mut acc = [0f32; 4];
+            for (k, &wt) in tap.weights.iter().enumerate() {
+                let px = row.get((tap.start + k) * 4..(tap.start + k) * 4 + 4)?;
+                for c in 0..4 {
+                    acc[c] += wt * px[c];
+                }
+            }
+            write_unpremultiplied(out, (y * dw + x) * 4, acc)?;
+        }
+    }
+    Some(())
+}
+
+fn write_unpremultiplied(out: &mut [u8], offset: usize, acc: [f32; 4]) -> Option<()> {
+    let alpha = acc[3].clamp(0.0, 1.0);
+    let dst = out.get_mut(offset..offset + 4)?;
+    if alpha > 0.0 {
+        for c in 0..3 {
+            dst[c] = to_u8(acc[c] / alpha);
+        }
+    }
+    dst[3] = to_u8(alpha * 255.0);
+    Some(())
 }
 
 fn to_u8(v: f32) -> u8 {
@@ -235,8 +303,13 @@ pub struct ShrunkPicture {
     pub to: (u32, u32),
 }
 
-/// Largest picture, in pixels, [`shrink_to_limits`] decodes (256 MiB as RGBA).
-pub const MAX_SHRINK_PIXELS: u64 = 64_000_000;
+/// Largest picture, in pixels, [`shrink_to_limits`] decodes (128 MiB as RGBA).
+#[cfg(not(target_arch = "wasm32"))]
+pub const MAX_SHRINK_PIXELS: u64 = 32_000_000;
+
+/// Largest picture, in pixels, [`shrink_to_limits`] decodes on `wasm32` (80 MiB as RGBA).
+#[cfg(target_arch = "wasm32")]
+pub const MAX_SHRINK_PIXELS: u64 = 20_000_000;
 
 /// Scale a picture that is over `limits` down until it fits them, keeping its aspect ratio
 /// and format (JPEG, PNG or still WebP) at high quality.
@@ -282,6 +355,13 @@ pub fn fit_to_limits(width: u32, height: u32, limits: &crate::Limits) -> (u32, u
         let ratio = (budget_px as f64 / pixels as f64).sqrt();
         let side = |v: u32| (f64::from(v) * ratio).floor().clamp(1.0, f64::from(v)) as u32;
         (w, h) = (side(w), side(h));
+        if u64::from(w).saturating_mul(u64::from(h)) > budget_px {
+            if w >= h {
+                w = (budget_px / u64::from(h)).max(1).min(u64::from(w)) as u32;
+            } else {
+                h = (budget_px / u64::from(w)).max(1).min(u64::from(h)) as u32;
+            }
+        }
     }
     (w, h)
 }

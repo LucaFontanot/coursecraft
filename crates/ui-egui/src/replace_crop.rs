@@ -67,9 +67,10 @@ pub fn centred_crop(natural: (f32, f32), frame_aspect: f32, scale: f32) -> CropR
         1.0
     };
     let (w, h) = (w * scale, h * scale);
+    let (w, h) = (w.clamp(1e-4, 1.0), h.clamp(1e-4, 1.0));
     CropRect {
-        x: (1.0 - w) * 0.5,
-        y: (1.0 - h) * 0.5,
+        x: ((1.0 - w) * 0.5).clamp(0.0, 1.0 - w),
+        y: ((1.0 - h) * 0.5).clamp(0.0, 1.0 - h),
         w,
         h,
     }
@@ -125,11 +126,22 @@ pub fn reshaped_frame(frame: &ModelRect, natural: (f32, f32)) -> ModelRect {
     let Some(picture) = aspect(natural.0, natural.1) else {
         return *frame;
     };
-    let h = (frame.w / picture).max(1.0);
+    let mut w = frame.w.clamp(1.0, 100_000.0);
+    let mut h = w / picture;
+    if !h.is_finite() || h > 100_000.0 {
+        h = 100_000.0;
+        w = (h * picture).clamp(1.0, 100_000.0);
+    } else if h < 1.0 {
+        h = 1.0;
+        w = (h * picture).clamp(1.0, 100_000.0);
+    }
+    let cx = frame.x + frame.w * 0.5;
+    let cy = frame.y + frame.h * 0.5;
     ModelRect {
-        y: frame.y + (frame.h - h) * 0.5,
+        x: (cx - w * 0.5).clamp(-100_000.0, 100_000.0),
+        y: (cy - h * 0.5).clamp(-100_000.0, 100_000.0),
+        w,
         h,
-        ..*frame
     }
 }
 
@@ -144,6 +156,9 @@ impl Editor {
         natural: (f32, f32),
         added: bool,
     ) {
+        if let Some(old) = self.ui.replace_crop.take() {
+            drop_unused(self, &old);
+        }
         let slide = self.selection.slide.clone();
         let Some((kind, frame)) = self
             .session
@@ -218,39 +233,40 @@ pub fn show_replace_crop(editor: &mut Editor, ctx: &Context) {
         .id(egui::Id::unique("replace_picture_crop"))
         .open(&mut open)
         .width(PREVIEW.0 + 32.0)
-        .show(ctx, |ui| {
-            ui.label(tl!(
-                "The new picture has another shape. Drag the box to choose the part that fills the frame, or keep the whole picture and change the frame's shape."
-            ));
-            ui.add_space(8.0);
-            preview(editor, ui, &mut pending);
-            ui.add_space(8.0);
-            let largest = largest_crop(pending.natural, frame_aspect).0;
-            let mut scale = if largest > 0.0 {
-                pending.crop.w / largest
-            } else {
-                1.0
-            };
-            ui.horizontal(|ui| {
-                ui.label(tl!("Crop size"));
+        .show_with_footer(ctx, |dialog| {
+            dialog.body(|ui| {
+                ui.label(tl!(
+                    "The new picture has another shape. Drag the box to choose the part that fills the frame, or keep the whole picture and change the frame's shape."
+                ));
+                ui.add_space(8.0);
+                preview(editor, ui, &mut pending);
+                ui.add_space(8.0);
+                let largest = largest_crop(pending.natural, frame_aspect).0;
+                let mut scale = if largest > 0.0 {
+                    pending.crop.w / largest
+                } else {
+                    1.0
+                };
                 let slider = egui::Slider::new(&mut scale, MIN_CROP_SCALE..=1.0)
+                    .text(tl!("Crop size"))
                     .show_value(false);
                 if ui.add(slider).changed() {
                     pending.crop =
                         scaled_crop(pending.crop, pending.natural, frame_aspect, scale);
                 }
             });
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                if crate::quiet_primary_button(ui, tl!("Crop to fit")).clicked() {
-                    choice = Some(ReplaceChoice::CropToFit);
-                }
-                if ui.button(tl!("Keep picture's shape")).clicked() {
-                    choice = Some(ReplaceChoice::KeepPictureShape);
-                }
-                if ui.button(tl!("Cancel")).clicked() {
-                    choice = Some(ReplaceChoice::Cancel);
-                }
+            dialog.footer(|ui| {
+                ui.horizontal(|ui| {
+                    if crate::quiet_primary_button(ui, tl!("Crop to fit")).clicked() {
+                        choice = Some(ReplaceChoice::CropToFit);
+                    }
+                    if ui.button(tl!("Keep picture's shape")).clicked() {
+                        choice = Some(ReplaceChoice::KeepPictureShape);
+                    }
+                    if ui.button(tl!("Cancel")).clicked() {
+                        choice = Some(ReplaceChoice::Cancel);
+                    }
+                });
             });
         });
     if !open {
@@ -274,7 +290,12 @@ fn preview(editor: &mut Editor, ui: &mut egui::Ui, pending: &mut ReplaceCrop) {
     } else {
         vec2(PREVIEW.0, PREVIEW.1)
     };
-    let (rect, response) = ui.allocate_exact_size(size, Sense::drag());
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
+    let preview_label = tl!("Crop area preview");
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, preview_label));
+    if response.clicked() {
+        response.request_focus();
+    }
     let p = palette(ui.ctx());
     let source = MemoryMediaSource::from_store(&editor.media);
     let target = (size.x.ceil() as u32 * 2, size.y.ceil() as u32 * 2);
@@ -305,6 +326,31 @@ fn preview(editor: &mut Editor, ui: &mut egui::Ui, pending: &mut ReplaceCrop) {
             delta.x / rect.width(),
             delta.y / rect.height(),
         );
+    }
+    if response.has_focus() {
+        let step = if ui.input(|i| i.modifiers.shift) {
+            0.05
+        } else {
+            0.01
+        };
+        let (mut dx, mut dy) = (0.0, 0.0);
+        ui.input(|i| {
+            if i.key_pressed(egui::Key::ArrowLeft) {
+                dx -= step;
+            }
+            if i.key_pressed(egui::Key::ArrowRight) {
+                dx += step;
+            }
+            if i.key_pressed(egui::Key::ArrowUp) {
+                dy -= step;
+            }
+            if i.key_pressed(egui::Key::ArrowDown) {
+                dy += step;
+            }
+        });
+        if dx != 0.0 || dy != 0.0 {
+            pending.crop = moved_crop(pending.crop, dx, dy);
+        }
     }
     let kept = Rect::from_min_size(
         pos2(
@@ -347,14 +393,14 @@ fn preview(editor: &mut Editor, ui: &mut egui::Ui, pending: &mut ReplaceCrop) {
 
 /// Apply the author's choice.
 fn finish(editor: &mut Editor, pending: &ReplaceCrop, choice: ReplaceChoice) {
-    let kind = editor
+    let current = editor
         .session
         .course
         .slide(&pending.slide)
         .and_then(|s| s.object(&pending.object))
         .filter(|(o, _)| matches!(o.kind, ObjectKind::Image { .. }))
-        .map(|(o, _)| o.kind.clone());
-    let Some(kind) = kind else {
+        .map(|(o, _)| (o.kind.clone(), o.frame));
+    let Some((kind, current_frame)) = current else {
         drop_unused(editor, pending);
         editor.set_status(tl!("The picture is gone; nothing was replaced"));
         return;
@@ -374,17 +420,22 @@ fn finish(editor: &mut Editor, pending: &ReplaceCrop, choice: ReplaceChoice) {
     };
     match choice {
         ReplaceChoice::CropToFit => {
-            editor.run(
-                "object.update",
-                serde_json::json!({
-                    "slide": pending.slide,
-                    "object": pending.object,
-                    "kind": patched(Some(pending.crop)),
-                }),
-            );
+            if editor
+                .run(
+                    "object.update",
+                    serde_json::json!({
+                        "slide": pending.slide,
+                        "object": pending.object,
+                        "kind": patched(Some(pending.crop)),
+                    }),
+                )
+                .is_none()
+            {
+                drop_unused(editor, pending);
+            }
         }
         ReplaceChoice::KeepPictureShape => {
-            let frame = reshaped_frame(&pending.frame, pending.natural);
+            let frame = reshaped_frame(&current_frame, pending.natural);
             let steps = vec![
                 (
                     "object.update".to_owned(),
@@ -403,7 +454,9 @@ fn finish(editor: &mut Editor, pending: &ReplaceCrop, choice: ReplaceChoice) {
                     }),
                 ),
             ];
-            editor.run_batch(&steps);
+            if editor.run_batch(&steps).is_none() {
+                drop_unused(editor, pending);
+            }
         }
         ReplaceChoice::Cancel => {
             drop_unused(editor, pending);
@@ -608,5 +661,71 @@ mod tests {
         finish(&mut editor, &pending, ReplaceChoice::Cancel);
         assert_eq!(picture(&editor).0, "old.png");
         assert!(!editor.media_contains(&pending.src));
+    }
+
+    #[test]
+    fn replace_course_clears_replace_crop_and_modal_blocks_shortcuts() {
+        let mut editor = editor();
+        let _pending = replace_with_square(&mut editor);
+        assert!(editor.modal_dialog_open());
+        let other = editor.session.course.clone();
+        editor.replace_course(other);
+        assert!(editor.ui.replace_crop.is_none());
+        assert!(!editor.modal_dialog_open());
+    }
+
+    #[test]
+    fn starting_second_replace_drops_unused_first_media() {
+        let mut editor = editor();
+        let first = replace_with_square(&mut editor);
+        assert!(editor.media_contains(&first.src));
+        let _second = replace_with_square(&mut editor);
+        assert!(!editor.media_contains(&first.src));
+    }
+
+    #[test]
+    fn reshaped_frame_and_centred_crop_stay_within_validation_bounds() {
+        let wide = ModelRect {
+            x: 0.0,
+            y: 0.0,
+            w: 800.0,
+            h: 100.0,
+        };
+        let tall_reshaped = reshaped_frame(&wide, (1.0, 8000.0));
+        assert!(tall_reshaped.w >= 1.0 && tall_reshaped.w <= 100_000.0);
+        assert!(tall_reshaped.h >= 1.0 && tall_reshaped.h <= 100_000.0);
+        assert!((-100_000.0..=100_000.0).contains(&tall_reshaped.x));
+        assert!((-100_000.0..=100_000.0).contains(&tall_reshaped.y));
+
+        let crop = centred_crop((1e38, 1.0), 1.0, MIN_CROP_SCALE);
+        assert!(crop.w > 0.0 && crop.h > 0.0);
+        assert!(crop.x + crop.w <= 1.0 && crop.y + crop.h <= 1.0);
+    }
+
+    #[test]
+    fn finish_uses_current_frame_and_drops_media_on_command_failure() {
+        let mut ed = editor();
+        let pending = replace_with_square(&mut ed);
+        // Move/resize the object while the dialog was open.
+        ed.run(
+            "object.set_frame",
+            serde_json::json!({
+                "slide": "s1",
+                "object": "img-1",
+                "frame": { "x": 50.0, "y": 50.0, "w": 160.0, "h": 90.0 },
+            }),
+        );
+        ed.ui.replace_crop = None;
+        finish(&mut ed, &pending, ReplaceChoice::KeepPictureShape);
+        let (_, _, frame, _) = picture(&ed);
+        assert!(close(frame.w, 160.0) && close(frame.h, 160.0));
+
+        // Command failure (e.g. non-finite crop) drops unused added media.
+        let mut ed2 = editor();
+        let mut bad = replace_with_square(&mut ed2);
+        bad.crop.x = f32::NAN;
+        ed2.ui.replace_crop = None;
+        finish(&mut ed2, &bad, ReplaceChoice::CropToFit);
+        assert!(!ed2.media_contains(&bad.src));
     }
 }

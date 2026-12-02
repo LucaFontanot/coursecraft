@@ -867,6 +867,8 @@ pub struct UiState {
     pub trigger_form: Option<TriggerFormState>,
     /// A Replace Picture waiting for the author to crop or keep the new shape.
     pub replace_crop: Option<crate::replace_crop::ReplaceCrop>,
+    /// Notice from the most recent picture shrink on import/replace.
+    pub last_shrunk_note: Option<String>,
 }
 
 impl Default for UiState {
@@ -922,6 +924,7 @@ impl Default for UiState {
             timeline: TimelineState::default(),
             trigger_form: None,
             replace_crop: None,
+            last_shrunk_note: None,
         }
     }
 }
@@ -946,6 +949,8 @@ impl UiState {
         self.preview_state = None;
         self.properties = PropertiesState::default();
         self.properties_lists = PropertiesListCache::default();
+        self.replace_crop = None;
+        self.last_shrunk_note = None;
         self.show_course_settings_window = false;
         self.show_theme_window = false;
         self.table_cell = None;

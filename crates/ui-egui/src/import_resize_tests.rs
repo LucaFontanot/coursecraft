@@ -72,3 +72,62 @@ fn placed_size_shrinks_big_and_grows_tiny_pictures() {
         (320.0, 180.0)
     );
 }
+
+#[test]
+fn add_media_bytes_preserves_shrunk_picture_notice() {
+    let mut editor = editor();
+    let src = editor
+        .add_media_bytes("wide.png", &png(9000, 10))
+        .unwrap_or_else(|| panic!("oversized picture imports"));
+    assert_eq!(src, "wide.png");
+    let status = editor
+        .ui
+        .status_message
+        .as_ref()
+        .map(|(m, _)| m.as_str())
+        .unwrap_or("");
+    assert!(status.contains("8192"), "status was: {status}");
+}
+
+#[test]
+fn state_image_pick_notes_shrunk_picture() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "state-shrink",
+        "title": "State shrink",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "scene-1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "objects": [{
+                    "id": "img-1",
+                    "name": "Picture",
+                    "kind": { "type": "image", "src": "old.png", "alt": "" },
+                    "frame": { "x": 100.0, "y": 100.0, "w": 200.0, "h": 100.0 },
+                    "states": [{ "name": "Hover", "src": "old.png" }]
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let course = Course::from_json(&json).unwrap_or_else(|e| panic!("course: {e}"));
+    let mut editor = Editor::new(course);
+    editor.pending_image_pick = Some(crate::PendingImagePick::StateImage {
+        slide: "s1".to_owned(),
+        object: "img-1".to_owned(),
+        state: "Hover".to_owned(),
+    });
+    editor
+        .import_image("wide.png", &png(9000, 10))
+        .unwrap_or_else(|| panic!("state image imports"));
+    let status = editor
+        .ui
+        .status_message
+        .as_ref()
+        .map(|(m, _)| m.as_str())
+        .unwrap_or("");
+    assert!(status.contains("8192"), "status was: {status}");
+}

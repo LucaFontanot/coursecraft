@@ -1241,7 +1241,9 @@ impl Editor {
         self.media.push(name, bytes);
     }
 
-    pub(crate) fn media_get(&self, src: &str) -> Option<&std::sync::Arc<[u8]>> {
+    /// Return the bytes of media entry `src`, if present.
+    #[must_use]
+    pub fn media_get(&self, src: &str) -> Option<&std::sync::Arc<[u8]>> {
         self.media.get(src)
     }
 
@@ -1268,6 +1270,7 @@ impl Editor {
     /// Validation, sanitising and size limits match the Insert pickers. The
     /// entry is added to [`Self::media`] only; the course is untouched.
     pub fn add_media_bytes(&mut self, file_name: &str, bytes: &[u8]) -> Option<String> {
+        self.ui.last_shrunk_note = None;
         let lower = file_name.to_ascii_lowercase();
         let is_image = lower.ends_with(".png")
             || lower.ends_with(".jpg")
@@ -1333,8 +1336,19 @@ impl Editor {
         self.pending_image_pick = previous_pick;
         let src = src?;
         self.mark_media_changed();
-        self.set_status(format!("Added “{src}”. File operations are not undoable."));
+        if let Some(note) = self.ui.last_shrunk_note.as_deref() {
+            self.set_status(format!(
+                "Added “{src}”. {note} File operations are not undoable."
+            ));
+        } else {
+            self.set_status(format!("Added “{src}”. File operations are not undoable."));
+        }
         Some(src)
+    }
+
+    /// Take and clear the most recent shrunk-picture notice, if any.
+    pub fn take_shrunk_note(&mut self) -> Option<String> {
+        self.ui.last_shrunk_note.take()
     }
 
     /// Replace the bytes of an existing media entry, keeping its name.
@@ -1342,6 +1356,7 @@ impl Editor {
     /// The course is untouched. Images get a fresh media cache so the new
     /// picture is decoded and drawn.
     pub fn replace_media_bytes(&mut self, src: &str, bytes: &[u8]) -> bool {
+        self.ui.last_shrunk_note = None;
         if bytes.len() > Self::MAX_MEDIA_IMPORT_BYTES {
             let msg =
                 format!("Failed to replace '{src}': file exceeds maximum allowed size of 200 MiB");
@@ -2104,6 +2119,9 @@ impl Editor {
                     "This SVG has text, which CourseCraft draws only as shapes. Convert text to outlines in your drawing app.",
                 );
             }
+            if let Some(shrunk) = shrunk.as_ref() {
+                self.note_shrunk_picture(file_name, shrunk);
+            }
             return Some(src);
         }
         if let Some(PendingImagePick::StateExtraImage {
@@ -2181,6 +2199,9 @@ impl Editor {
                     "This SVG has text, which CourseCraft draws only as shapes. Convert text to outlines in your drawing app.",
                 );
             }
+            if let Some(shrunk) = shrunk.as_ref() {
+                self.note_shrunk_picture(file_name, shrunk);
+            }
             return Some(src);
         }
 
@@ -2251,10 +2272,20 @@ impl Editor {
 
     /// Say that an imported picture was scaled down to fit the limits.
     fn note_shrunk_picture(&mut self, file_name: &str, shrunk: &coursecraft_media::ShrunkPicture) {
-        self.set_status(format!(
-            "“{file_name}” was {}×{} px, more than CourseCraft shows; scaled it to {}×{} px",
-            shrunk.from.0, shrunk.from.1, shrunk.to.0, shrunk.to.1
-        ));
+        let note = craft_i18n::fmt(
+            tl!(
+                "“{name}” was {from_w}×{from_h} px, more than CourseCraft shows; scaled it to {to_w}×{to_h} px"
+            ),
+            &[
+                ("name", &craft_i18n::ltr(file_name)),
+                ("from_w", &shrunk.from.0.to_string()),
+                ("from_h", &shrunk.from.1.to_string()),
+                ("to_w", &shrunk.to.0.to_string()),
+                ("to_h", &shrunk.to.1.to_string()),
+            ],
+        );
+        self.ui.last_shrunk_note = Some(note.clone());
+        self.set_status(note);
     }
 
     /// Make picture `src` the fill of shape or button `object_id`, keeping its
@@ -4708,10 +4739,16 @@ pub fn placed_picture_size(natural: (f32, f32), slide: (f32, f32)) -> (f32, f32)
 /// path segment, or `media` when that is empty.
 #[must_use]
 pub fn media_file_name(src: &str) -> String {
-    src.rsplit('/')
-        .find(|segment| !segment.is_empty())
-        .unwrap_or("media")
-        .to_owned()
+    let segment = src
+        .rsplit(['/', '\\'])
+        .find(|s| !s.is_empty())
+        .unwrap_or("");
+    let cleaned: String = segment.chars().filter(|c| !c.is_control()).collect();
+    if cleaned.is_empty() || cleaned == "." || cleaned == ".." {
+        "media".to_owned()
+    } else {
+        cleaned
+    }
 }
 
 /// Sanitize a file name into a safe, unique media source key matching `[A-Za-z0-9._-]`.

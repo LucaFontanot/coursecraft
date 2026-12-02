@@ -199,6 +199,8 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
         let export = ui.add_enabled(exportable, Button::new(tl!("Save to disk…")));
         let export = if selected.is_none() {
             export.on_disabled_hover_text(tl!("Select a file to save"))
+        } else if !exportable {
+            export.on_disabled_hover_text(tl!("This entry has no file to save"))
         } else {
             export.on_hover_text(tl!("Save a copy of this file to your computer"))
         };

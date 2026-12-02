@@ -8,7 +8,7 @@
 use std::cell::Cell;
 use std::sync::LazyLock;
 
-pub use craft_i18n::Lang;
+pub use craft_i18n::{Lang, ltr};
 
 include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
 
