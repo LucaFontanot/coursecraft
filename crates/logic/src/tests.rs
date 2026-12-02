@@ -17777,3 +17777,129 @@ fn m68_s2_lottie_autoplay_after_trigger_has_right_elapsed_clock() {
     assert!(p_small.is_media_playing("lot"));
     assert_eq!(p_small.media_clock_ms("lot"), Some(1000));
 }
+
+#[test]
+fn m68_s2_seek_preserves_pause_timeline_trigger_before_autoplay() {
+    let base_json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s2-seek-pause-base",
+        "title": "Seek preserves base pause",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "vid",
+                    "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 90.0 },
+                    "timing": { "start_ms": 2000 }
+                }],
+                "triggers": [{
+                    "when": { "event": "timeline_reaches", "ms": 1000 },
+                    "action": { "action": "pause_timeline" }
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&base_json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::PlayerSeek { ms: 3000 });
+    assert_eq!(p.state().base.ms, 3000);
+    assert!(p.state().base.paused);
+    assert_eq!(
+        p.media_state("vid"),
+        Some(MediaPlaybackState::PausedByTimeline)
+    );
+
+    let layer_json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s2-seek-pause-layer",
+        "title": "Seek preserves layer pause",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "triggers": [{
+                    "when": { "event": "timeline_starts" },
+                    "action": { "action": "show_layer", "layer": "l1" }
+                }],
+                "layers": [{
+                    "id": "l1",
+                    "name": "Layer 1",
+                    "duration_ms": 5000,
+                    "allow_seek": "yes",
+                    "objects": [{
+                        "id": "lvid",
+                        "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 90.0 },
+                        "timing": { "start_ms": 2000 }
+                    }],
+                    "triggers": [{
+                        "when": { "event": "timeline_reaches", "ms": 1000, "layer": "l1" },
+                        "action": { "action": "pause_timeline" }
+                    }]
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let c_layer = Course::from_json(&layer_json).expect("valid course");
+    let mut p_layer = Player::new(&c_layer).expect("player");
+    p_layer.handle(&Input::Start);
+    p_layer.handle(&Input::PlayerSeek { ms: 3000 });
+    let lc = p_layer.state().layer_clocks.get("l1").copied();
+    assert_eq!(lc.map(|c| c.ms), Some(3000));
+    assert_eq!(lc.map(|c| c.paused), Some(true));
+}
+
+#[test]
+fn m68_s2_pause_at_timeline_duration_still_fires_timeline_ends() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s2-pause-at-end",
+        "title": "Pause at duration fires TimelineEnds",
+        "variables": [{ "name": "done", "value": 0.0 }],
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 2000,
+                "objects": [{
+                    "id": "vid",
+                    "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 90.0 },
+                    "timing": { "start_ms": 2000 }
+                }],
+                "triggers": [
+                    {
+                        "when": { "event": "timeline_reaches", "ms": 2000 },
+                        "action": { "action": "pause_timeline" }
+                    },
+                    {
+                        "when": { "event": "timeline_ends" },
+                        "action": { "action": "set_variable", "variable": "done", "op": "assign", "value": 1 }
+                    }
+                ]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 2000 });
+    assert_eq!(p.state().base.ms, 2000);
+    assert!(p.state().base.ended);
+    assert!(p.state().base.paused);
+    assert_eq!(p.variable("done"), Some(&Value::Number(1.0)));
+}

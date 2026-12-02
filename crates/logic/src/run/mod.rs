@@ -3374,6 +3374,11 @@ impl<'c> Player<'c> {
             })
             .collect();
 
+        let clock_paused_flag = |this: &Self| match layer {
+            None => this.st.base.paused,
+            Some(lid) => this.st.layer_clocks.get(lid).is_some_and(|c| c.paused),
+        };
+
         if autoplays.is_empty() {
             for &(ms, cue) in &crossed_reaches {
                 self.push(
@@ -3414,7 +3419,7 @@ impl<'c> Player<'c> {
             return AdvanceOutcome::Completed(Clock {
                 ms: new,
                 ended,
-                paused: false,
+                paused: clock_paused_flag(self),
             });
         }
 
@@ -3460,10 +3465,6 @@ impl<'c> Player<'c> {
         let timeline_paused = |this: &Self| match layer {
             None => this.base_timeline_is_paused(),
             Some(lid) => this.st.layer_clocks.get(lid).is_none_or(|c| c.paused),
-        };
-        let clock_paused_flag = |this: &Self| match layer {
-            None => this.st.base.paused,
-            Some(lid) => this.st.layer_clocks.get(lid).is_some_and(|c| c.paused),
         };
 
         for t in moments {
@@ -3515,9 +3516,18 @@ impl<'c> Player<'c> {
             }
             if paused_now {
                 self.stop_media_whose_window_ended(objects, old, t, duration, out);
+                let ended = t >= duration;
+                if ended {
+                    let hide_after = layer.and_then(|id| {
+                        self.layer(id)
+                            .filter(|layer| layer.hide_when_timeline_ends && duration > 0)
+                            .map(|_| id.to_owned())
+                    });
+                    self.push_with_hide(q, Event::TimelineEnds { layer: layer_owned }, hide_after);
+                }
                 return AdvanceOutcome::Completed(Clock {
                     ms: t,
-                    ended: t >= duration,
+                    ended,
                     paused: clock_paused_flag(self),
                 });
             }
@@ -3730,11 +3740,7 @@ impl<'c> Player<'c> {
                 AdvanceOutcome::Completed(next) => next,
                 AdvanceOutcome::Aborted => return,
             };
-            self.st.base = Clock {
-                ms: next.ms,
-                ended: next.ended,
-                paused,
-            };
+            self.st.base = next;
             if self.st.epoch == epoch && !self.st.exited {
                 self.note_timeline_completed();
             }
@@ -3790,7 +3796,7 @@ impl<'c> Player<'c> {
                 layer: Some(id),
                 objects: &layer.objects,
             };
-            let moved = match self.advance(
+            match self.advance(
                 Clock {
                     ms: old,
                     ended: false,
@@ -3806,11 +3812,6 @@ impl<'c> Player<'c> {
             ) {
                 AdvanceOutcome::Completed(moved) => moved,
                 AdvanceOutcome::Aborted => return,
-            };
-            Clock {
-                ms: moved.ms,
-                ended: moved.ended,
-                paused,
             }
         } else if target < old {
             Clock {
