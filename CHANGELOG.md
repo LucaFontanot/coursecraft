@@ -2,7 +2,9 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.8.5
+
+Copy slides and objects between projects with their media, save media back to disk, and more control over hidden objects. Thanks to Luca for most of this release.
 
 **Player**
 - An audio, video or animation set to play automatically now always respects a trigger that shows or hides it at or before its start time: the same on slow and fast computers, and when the learner skips ahead with the seekbar.
@@ -14,6 +16,12 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - Save a picture, video or audio file from your course back to disk, from the media library or the object's ribbon tab. Thanks to Luca.
 - Very large pictures are scaled down when you insert them, instead of being refused. Thanks to Luca.
 - Replacing a picture with one of a different shape asks whether to crop it to fit or keep the new picture's shape. Thanks to Luca.
+
+**Downloads**
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
 
 ## 0.8.4
 
