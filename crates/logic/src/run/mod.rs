@@ -3310,6 +3310,10 @@ impl<'c> Player<'c> {
     /// animation is already behind the crossing, so a single long tick lands on
     /// the right frame.
     fn start_autoplay(&mut self, object: &str, elapsed_ms: u64, out: &mut Vec<Effect>) {
+        // A media object whose state is `hidden` (the timeline eye) never autoplays.
+        if self.object_state(object) == Some("hidden") {
+            return;
+        }
         if self.object_is_lottie(object) {
             self.st.media_clocks.insert(object.to_owned(), elapsed_ms);
         }
@@ -3586,10 +3590,13 @@ impl<'c> Player<'c> {
             if !autoplay {
                 continue;
             }
+            let state = self.st.media_playback.get(&obj.id).copied();
+            if state.is_none() && self.object_state(&obj.id) == Some("hidden") {
+                continue;
+            }
             let is_lottie = matches!(obj.kind, ObjectKind::Lottie { .. });
             let start = obj.timing.start_ms;
             let end = obj.timing.end_ms.unwrap_or(duration);
-            let state = self.st.media_playback.get(&obj.id).copied();
             if state == Some(MediaPlaybackState::PausedAtCue) {
                 self.st
                     .media_playback

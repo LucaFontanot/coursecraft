@@ -16928,3 +16928,58 @@ fn m67_s5_hotspot_choice_list_grades_require_all_true_and_false() {
     let fx = submit(&mut p);
     assert_eq!(answered(&fx), Some((true, Some(1))));
 }
+
+#[test]
+fn hidden_media_never_autoplay() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "hidden-audio",
+        "title": "Hidden audio",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 10000,
+                "objects": [
+                    {
+                        "id": "aud_hidden",
+                        "kind": { "type": "audio", "src": "a.mp3", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 },
+                        "initial_state": "hidden",
+                        "editor_hidden": true
+                    },
+                    {
+                        "id": "aud_late_hidden",
+                        "kind": { "type": "audio", "src": "b.mp3", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 },
+                        "timing": { "start_ms": 2000 },
+                        "initial_state": "hidden"
+                    },
+                    {
+                        "id": "aud_shown",
+                        "kind": { "type": "audio", "src": "c.mp3", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 }
+                    }
+                ]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert!(!has(&fx, &media_effect("aud_hidden", MediaOp::Play)));
+    assert!(!p.is_media_playing("aud_hidden"));
+    assert!(p.is_media_playing("aud_shown"));
+
+    let fx = p.handle(&Input::Tick { ms: 3000 });
+    assert!(!has(&fx, &media_effect("aud_late_hidden", MediaOp::Play)));
+    assert!(!p.is_media_playing("aud_late_hidden"));
+
+    // Seeking into a hidden clip's window does not start it either.
+    p.handle(&Input::PlayerSeek { ms: 5000 });
+    assert!(!p.is_media_playing("aud_hidden"));
+    assert!(!p.is_media_playing("aud_late_hidden"));
+}
