@@ -303,9 +303,10 @@ pub struct ShrunkPicture {
     pub to: (u32, u32),
 }
 
-/// Largest picture, in pixels, [`shrink_to_limits`] decodes (128 MiB as RGBA).
+/// Largest picture, in pixels, [`shrink_to_limits`] decodes on desktop (192 MiB as RGBA; covers
+/// 45-megapixel camera photos).
 #[cfg(not(target_arch = "wasm32"))]
-pub const MAX_SHRINK_PIXELS: u64 = 32_000_000;
+pub const MAX_SHRINK_PIXELS: u64 = 48_000_000;
 
 /// Largest picture, in pixels, [`shrink_to_limits`] decodes on `wasm32` (80 MiB as RGBA).
 #[cfg(target_arch = "wasm32")]
