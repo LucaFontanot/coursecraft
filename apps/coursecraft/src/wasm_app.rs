@@ -438,7 +438,7 @@ fn sanitize_filename_stem(title: &str, fallback: &str) -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn web_download_bytes(file_name: &str, bytes: &[u8], mime: &str) -> Result<(), String> {
+pub(crate) fn web_download_bytes(file_name: &str, bytes: &[u8], mime: &str) -> Result<(), String> {
     use eframe::wasm_bindgen::JsCast as _;
 
     let window = web_sys::window().ok_or_else(|| "no browser window".to_string())?;

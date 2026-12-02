@@ -16,8 +16,8 @@
 | Project and file | 7 | 3 | 1 | 2 |
 | Structure: scenes, slides, masters | 11 | 1 | 6 | 0 |
 | Text | 22 | 3 | 0 | 0 |
-| Shapes, pictures and buttons | 17 | 4 | 9 | 0 |
-| Media | 10 | 3 | 5 | 1 |
+| Shapes, pictures and buttons | 18 | 4 | 8 | 0 |
+| Media | 11 | 3 | 4 | 1 |
 | Interactivity | 13 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 22 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
@@ -25,7 +25,7 @@
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **149** | **35** | **44** | **12** |
+| **Total** | **151** | **35** | **42** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -114,7 +114,7 @@ Counted from the tables below; recount when a row changes.
 | X, Y, width, height | `object.update` | ✅ | — |
 | Smart guides, grid, guides, rulers | `snap.rs`, `rulers.rs`; the Grid and Guides panel (`grid_panel.rs`) sets the grid spacing and lists the guides | ✅ | — |
 | Lock and hide in editor (hidden objects also start hidden in the player; hidden media stay silent) | `object.lock`, `object.hide_in_editor` | ✅ | — |
-| Pictures: insert, replace, crop | `object.set_crop`, `crop.rs` | ✅ | — |
+| Pictures: insert, replace, crop | `object.set_crop`, `crop.rs`; a picture over the decode limits (8192 px a side, 64 MiB decoded) is scaled down on import (`coursecraft_media::shrink_to_limits`), a tiny one is placed at least 48 px; replacing with a picture of another shape offers Crop to fit or Keep picture's shape (`replace_crop.rs`) | ✅ | — |
 | EMF and WMF clip art, kept as vectors | `coursecraft_media::metafile` converts to SVG on insert, media library import and PowerPoint import | ✅ | — |
 | Picture border | `object.update` | ✅ | — |
 | States (built-in and custom, items inside states) | M29 | ✅ | — |
@@ -133,7 +133,7 @@ Counted from the tables below; recount when a row changes.
 | Button icons (gallery, align, colour, remove) | — | ⛔ | M40 |
 | Selection groups | — | ⛔ | M40 |
 | Caption / callout shapes | Insert › Media › Caption (Callouts category in `shape_gallery.rs`) | ✅ | — |
-| Export picture | — | ⛔ | M40 |
+| Export picture | Picture Tools › Save as Picture, Media Library › Save to disk (`ExportMedia`) | ✅ | — |
 
 ## Media
 
@@ -147,13 +147,13 @@ Counted from the tables below; recount when a row changes.
 | Video play options, controls, volume | `object.set_media` | ✅ | — |
 | Video cue points and in-video questions | `video.*` | ✅ | — |
 | Web object | `object.add`, `object.set_web_source`, `object.set_web_trusted` | ✅ | — |
-| Media library (list, replace, unused) | `media_library.rs` | ✅ | — |
+| Media library (list, replace, save to disk, unused) | `media_library.rs` | ✅ | — |
 | Lottie animation | `object.set_lottie` | ✅ (CourseCraft extra) | — |
 | Audio / video editor | trim only | 🟡 | M40 |
 | Closed captions (add, import, export, delete) | `object.set_captions` | 🟡 | M40 |
 | AI audio (sound effects, music) | — | ⛔ | M43 |
 | Audio options dialog | — | 🟡 | M40 |
-| Export audio / video | — | ⛔ | M40 |
+| Export audio / video / picture to disk | Export Video, Export Audio, Save as Picture, Media Library ▸ Save to disk (`ExportMedia`) | ✅ | — |
 | Compression setting | — | ⛔ | M40 |
 | Show video in a new window | — | ⛔ | M40 |
 | Record webcam | — | ⛔ | M40 |

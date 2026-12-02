@@ -95,6 +95,7 @@ enum Action {
     Import,
     Insert(String),
     Replace(String),
+    Export(String),
     DeleteSelected(String),
     DeleteUnused,
 }
@@ -190,6 +191,23 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
             && let Some(src) = selected.clone()
         {
             action = Some(Action::Replace(src));
+        }
+
+        let exportable = selected
+            .as_deref()
+            .is_some_and(|src| editor.media.contains(src) && !src.ends_with('/'));
+        let export = ui.add_enabled(exportable, Button::new(tl!("Save to disk…")));
+        let export = if selected.is_none() {
+            export.on_disabled_hover_text(tl!("Select a file to save"))
+        } else if !exportable {
+            export.on_disabled_hover_text(tl!("This entry has no file to save"))
+        } else {
+            export.on_hover_text(tl!("Save a copy of this file to your computer"))
+        };
+        if export.clicked()
+            && let Some(src) = selected.clone()
+        {
+            action = Some(Action::Export(src));
         }
 
         let selected_unused = selected
@@ -422,6 +440,7 @@ fn apply(editor: &mut Editor, action: Option<Action>) {
         Action::Import => editor.request(EditorRequest::PickMediaFiles),
         Action::Insert(src) => insert_on_slide(editor, &src),
         Action::Replace(src) => editor.request(EditorRequest::ReplaceMediaFile { src }),
+        Action::Export(src) => editor.request(EditorRequest::ExportMedia { src }),
         Action::DeleteSelected(src) => {
             let references = media_references(&editor.session.course);
             if editor.media.contains(&src) && used_count(&references, &src) == 0 {

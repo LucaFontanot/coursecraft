@@ -1461,6 +1461,53 @@ fn replace_media_file_goes_through_the_file_dialog_seam() {
 }
 
 #[test]
+fn export_media_saves_the_entry_bytes_to_the_picked_file() {
+    let dir = scratch_dir("test-export-media-file");
+    let target = dir.join("saved.png");
+
+    let mut app = test_app(None);
+    let original = include_bytes!("../../../examples/showcase/media/banner.png");
+    let src = app
+        .editor
+        .add_media_bytes("photo.png", original)
+        .expect("add media");
+    app.test_export_media_path = Some(target.clone());
+    let ctx = egui::Context::default();
+    app.handle_request(EditorRequest::ExportMedia { src }, &ctx);
+
+    assert_eq!(std::fs::read(&target).expect("file written"), original);
+}
+
+#[test]
+fn replace_media_file_preserves_shrunk_picture_notice() {
+    let dir = scratch_dir("test-replace-media-shrunk");
+    let replacement = dir.join("wide.png");
+    let pixels = vec![120u8; 9000 * 10 * 4];
+    let wide_png =
+        coursecraft_ui_egui::coursecraft_media::encode_png_rgba(9000, 10, &pixels).expect("png");
+    std::fs::write(&replacement, &wide_png).expect("write png");
+
+    let mut app = test_app(None);
+    let original = include_bytes!("../../../examples/showcase/media/banner.png");
+    let src = app
+        .editor
+        .add_media_bytes("photo.png", original)
+        .expect("add media");
+    app.test_picked_media_file = Some(replacement);
+    let ctx = egui::Context::default();
+    app.handle_request(EditorRequest::ReplaceMediaFile { src }, &ctx);
+
+    let status = app
+        .editor
+        .ui
+        .status_message
+        .as_ref()
+        .map(|(m, _)| m.as_str())
+        .unwrap_or("");
+    assert!(status.contains("8192"), "status was: {status}");
+}
+
+#[test]
 fn publish_job_unwritable_path_reports_an_error() {
     let dir = scratch_dir("test-publish-unwritable");
     let job = PublishJob {

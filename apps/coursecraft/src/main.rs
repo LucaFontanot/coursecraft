@@ -19,6 +19,8 @@ pub mod agents;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod autosave;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod clipboard_stash;
+#[cfg(not(target_arch = "wasm32"))]
 mod control_adapter;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod crash;
@@ -213,6 +215,9 @@ pub(crate) struct EditorApp {
     /// A file returned by the media-library replace picker in tests.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(crate) test_picked_media_file: Option<PathBuf>,
+    /// Where Export Media saves in tests instead of opening a native dialog.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) test_export_media_path: Option<PathBuf>,
     /// A file returned by Save As in tests instead of opening a native dialog.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(crate) test_save_as_path: Option<PathBuf>,
@@ -1312,6 +1317,7 @@ impl EditorApp {
                     EditorRequest::SaveImage { .. } => {
                         self.editor.set_status("Saving works in the desktop app.");
                     }
+                    EditorRequest::ExportMedia { src } => self.web_export_media(&src),
                     EditorRequest::SetRecentCommands(_) | EditorRequest::SetPreviewOnHover(_) => {}
                     _ => {}
                 }
@@ -1383,4 +1389,37 @@ pub(crate) fn into_arc_media(media: Vec<(String, Vec<u8>)>) -> Vec<(String, std:
         .into_iter()
         .map(|(k, v)| (k, std::sync::Arc::from(v)))
         .collect()
+}
+
+#[cfg(target_arch = "wasm32")]
+impl EditorApp {
+    /// Download the media entry `src` from the browser.
+    fn web_export_media(&mut self, src: &str) {
+        let Some(bytes) = self.editor.media_get(src).map(std::sync::Arc::clone) else {
+            self.editor
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "“{src}” has no file to save",
+                    &[("src", &coursecraft_ui_egui::i18n::ltr(src))],
+                ));
+            return;
+        };
+        let name = coursecraft_ui_egui::media_file_name(src);
+        match wasm_app::web_download_bytes(&name, &bytes, "application/octet-stream") {
+            Ok(()) => self
+                .editor
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "Downloaded {name}",
+                    &[("name", &coursecraft_ui_egui::i18n::ltr(&name))],
+                )),
+            Err(e) => self
+                .editor
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "Couldn't download {name}: {error}",
+                    &[
+                        ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                        ("error", &e.to_string()),
+                    ],
+                )),
+        }
+    }
 }

@@ -10,6 +10,10 @@ What changed in each release, newest first. Versions follow [semantic versioning
 **Editor**
 - Hiding an object with the eye on the timeline now hides it for learners too, and hidden audio and video stay silent, in Preview, in the published course and when you play the timeline. Opening the eye brings back the object exactly as it started before, including one you had set to start hidden. Courses made before this version that have objects hidden with the eye will now start those objects hidden for learners. Thanks to Luca.
 - Publishing keeps the output quality you chose, instead of setting it back to Original. Thanks to Luca.
+- Copy objects or whole slides from one project and paste them into another: their pictures, audio and video come along. Thanks to Luca.
+- Save a picture, video or audio file from your course back to disk, from the media library or the object's ribbon tab. Thanks to Luca.
+- Very large pictures are scaled down when you insert them, instead of being refused. Thanks to Luca.
+- Replacing a picture with one of a different shape asks whether to crop it to fit or keep the new picture's shape. Thanks to Luca.
 
 ## 0.8.4
 

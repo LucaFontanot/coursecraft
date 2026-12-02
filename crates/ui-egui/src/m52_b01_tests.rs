@@ -344,6 +344,15 @@ fn m52_b01_replace_image_media_and_ai_alt_preserve_fields() {
         .editor
         .import_image("new-layer.png", &png_bytes())
         .expect("import_image succeeds");
+    // A square picture in a 4:3 frame asks first; crop it to fit.
+    let expected_crop = h
+        .editor
+        .ui
+        .replace_crop
+        .as_ref()
+        .map(|pending| pending.crop)
+        .expect("another shape opens the Replace picture dialog");
+    crate::replace_crop::resolve(&mut h.editor, crate::replace_crop::ReplaceChoice::CropToFit);
     let (layer_obj, _) = h
         .editor
         .session
@@ -364,15 +373,7 @@ fn m52_b01_replace_image_media_and_ai_alt_preserve_fields() {
     };
     assert_eq!(src, &new_img_src);
     assert_eq!(alt, "Layer photo");
-    assert_eq!(
-        *crop,
-        Some(CropRect {
-            x: 0.1,
-            y: 0.2,
-            w: 0.7,
-            h: 0.6,
-        })
-    );
+    assert_eq!(*crop, Some(expected_crop));
     assert!(outline.is_some());
     assert_eq!(*shape, Some(ShapeKind::Ellipse));
 

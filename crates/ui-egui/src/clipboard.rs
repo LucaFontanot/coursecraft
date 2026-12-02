@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 
 use crate::Editor;
+use crate::clipboard_media::{self, ClipMedia};
 use crate::tl;
 use coursecraft_course::{Action, Condition, Event, Object, Slide, Trigger};
 
@@ -88,6 +89,9 @@ pub struct Clipboard {
     /// The theme of the course the objects came from. `None` for payloads written
     /// by older builds.
     pub theme: Option<SourceTheme>,
+    /// The media files the copied objects or slides use, so a paste into
+    /// another project brings them along. Empty for older payloads.
+    pub media: Vec<ClipMedia>,
 }
 
 impl Clipboard {
@@ -123,6 +127,9 @@ impl Clipboard {
             && let Ok(value) = serde_json::to_value(theme)
         {
             map.insert("theme".to_owned(), value);
+        }
+        if !self.media.is_empty() {
+            map.insert("media".to_owned(), clipboard_media::to_json(&self.media));
         }
         // `slide` is the first slide, as older builds wrote it; `slides` holds all.
         if let Some(slide) = self.slides.first()
@@ -179,6 +186,7 @@ impl Clipboard {
         let theme: Option<SourceTheme> = map
             .get("theme")
             .and_then(|value| serde_json::from_value(value.clone()).ok());
+        let media = clipboard_media::from_json(map.get("media"));
         if kind == ClipboardKind::Objects && objects.is_empty() {
             return None;
         }
@@ -193,6 +201,7 @@ impl Clipboard {
             triggers,
             slides,
             theme,
+            media,
         })
     }
 }
@@ -331,6 +340,7 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
             }
         }
     }
+    let media = clipboard_media::for_objects(editor, &objects);
     Some((
         Clipboard {
             kind: ClipboardKind::Objects,
@@ -340,6 +350,7 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
             triggers,
             slides: Vec::new(),
             theme: Some(SourceTheme::of(&editor.session.course)),
+            media,
         },
         skipped,
     ))
@@ -354,20 +365,25 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
         .filter_map(|id| editor.session.course.slide(id))
         .cloned()
         .collect();
-    let first = slides.first()?;
+    let first = slides.first()?.id.clone();
+    let media = clipboard_media::for_slides(editor, &slides);
     Some(Clipboard {
         kind: ClipboardKind::Slides,
-        source_slide: Some(first.id.clone()),
+        source_slide: Some(first),
         source_layer: None,
         objects: Vec::new(),
         triggers: Vec::new(),
         slides,
         theme: None,
+        media,
     })
 }
 
 /// Put a payload in the OS clipboard and keep a private copy for the menu.
-pub fn write(editor: &mut Editor, clipboard: Clipboard, message: String) {
+pub fn write(editor: &mut Editor, mut clipboard: Clipboard, message: String) {
+    if let Some(stash) = editor.clipboard_stash.clone() {
+        clipboard_media::stash_all(&mut clipboard.media, stash.as_ref());
+    }
     let text = clipboard.to_text();
     editor.ui.pending_copy_text = Some(text.clone());
     editor.ui.clipboard = Some(clipboard);
@@ -822,7 +838,10 @@ fn paste_objects(
         }
         offset = 0.0;
     }
+    let imported = clipboard_media::bring_in_for_objects(editor, &clipboard.media, &objects);
+    clipboard_media::rename_in_objects(&mut objects, &imported.renames);
     let Ok(objects) = serde_json::to_value(&objects) else {
+        editor.media.truncate(imported.media_len_before);
         editor.set_status("That clipboard payload can't be pasted");
         return;
     };
@@ -843,6 +862,7 @@ fn paste_objects(
         params["triggers"] = triggers;
     }
     let Some(result) = editor.run("object.paste", params) else {
+        editor.media.truncate(imported.media_len_before);
         return;
     };
     if same_slide && centre.is_none() {
@@ -871,16 +891,42 @@ fn paste_objects(
     } else {
         editor.set_status(format!("Pasted; skipped {skipped} trigger(s)"));
     }
+    missing_media_note(editor, &imported);
+}
+
+/// Report on the status line when pasted media files could not be brought along.
+fn missing_media_note(editor: &mut Editor, imported: &clipboard_media::Imported) {
+    if imported.missing > 0 {
+        editor.set_status(crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            imported.missing as u64,
+            "Pasted, but {n} media file could not be copied from the other project",
+            "Pasted, but {n} media files could not be copied from the other project",
+        ));
+    }
 }
 
 fn paste_slide(editor: &mut Editor, clipboard: &Clipboard) {
-    if clipboard.slides.len() > 1 {
-        paste_slides(editor, clipboard);
-        return;
+    let imported =
+        clipboard_media::bring_in_for_slides(editor, &clipboard.media, &clipboard.slides);
+    let mut clipboard = clipboard.clone();
+    clipboard_media::rename_in_slides(&mut clipboard.slides, &imported.renames);
+    let pasted = if clipboard.slides.len() > 1 {
+        paste_slides(editor, &clipboard)
+    } else {
+        paste_one_slide(editor, &clipboard)
+    };
+    if pasted {
+        missing_media_note(editor, &imported);
+    } else {
+        editor.media.truncate(imported.media_len_before);
     }
+}
+
+fn paste_one_slide(editor: &mut Editor, clipboard: &Clipboard) -> bool {
     let Some(slide) = clipboard.slides.first().cloned() else {
         editor.set_status("That clipboard payload has no slide");
-        return;
+        return false;
     };
     let after = if editor
         .session
@@ -894,14 +940,14 @@ fn paste_slide(editor: &mut Editor, clipboard: &Clipboard) {
     };
     let Ok(slide_value) = serde_json::to_value(&slide) else {
         editor.set_status("That clipboard payload can't be pasted");
-        return;
+        return false;
     };
     let mut params = serde_json::json!({ "slide": slide_value });
     if let Some(after) = after {
         params["after"] = serde_json::json!(after);
     }
     let Some(result) = editor.run("slide.paste", params) else {
-        return;
+        return false;
     };
     if let Some(id) = result.get("id").and_then(serde_json::Value::as_str) {
         editor.selection.slide = id.to_owned();
@@ -917,12 +963,13 @@ fn paste_slide(editor: &mut Editor, clipboard: &Clipboard) {
     } else {
         editor.set_status(format!("Pasted slide; skipped {skipped} trigger(s)"));
     }
+    true
 }
 
 /// Paste several slides after the current one, in their copied order, as one undo step.
 ///
 /// Each is inserted right after the current slide, last first, so they end up in order.
-fn paste_slides(editor: &mut Editor, clipboard: &Clipboard) {
+fn paste_slides(editor: &mut Editor, clipboard: &Clipboard) -> bool {
     let after = editor
         .session
         .course
@@ -932,7 +979,7 @@ fn paste_slides(editor: &mut Editor, clipboard: &Clipboard) {
     for slide in clipboard.slides.iter().rev() {
         let Ok(slide_value) = serde_json::to_value(slide) else {
             editor.set_status("That clipboard payload can't be pasted");
-            return;
+            return false;
         };
         let mut params = serde_json::json!({ "slide": slide_value });
         if let Some(ref after) = after {
@@ -941,7 +988,7 @@ fn paste_slides(editor: &mut Editor, clipboard: &Clipboard) {
         steps.push(("slide.paste".to_owned(), params));
     }
     let Some(results) = editor.run_batch(&steps) else {
-        return;
+        return false;
     };
     // Results come back last slide first.
     let ids: Vec<String> = results
@@ -968,6 +1015,7 @@ fn paste_slides(editor: &mut Editor, clipboard: &Clipboard) {
             clipboard.slides.len()
         ));
     }
+    true
 }
 
 fn paste_plain_text(editor: &mut Editor, text: &str) {

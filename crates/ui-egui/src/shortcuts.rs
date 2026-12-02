@@ -571,6 +571,7 @@ impl Editor {
             || ui.confirm_delete_library_template.is_some()
             || ui.pending_remove_font.is_some()
             || ui.timeline.pending_delete_cue.is_some()
+            || ui.replace_crop.is_some()
     }
 
     /// The one guard for editor keys that change the course or the selection:

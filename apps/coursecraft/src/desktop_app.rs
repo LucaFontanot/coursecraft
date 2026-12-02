@@ -143,6 +143,12 @@ impl EditorApp {
             .unwrap_or_default();
 
         let mut editor = Editor::new(course);
+        // In the user's own config folder, so other accounts can't plant files.
+        if let Some(dir) = config_dir.as_deref() {
+            editor.set_clipboard_stash(Some(std::sync::Arc::new(
+                crate::clipboard_stash::FolderStash::new(dir.join("clipboard-media")),
+            )));
+        }
         editor.set_recent(prefs.recent.clone());
         editor.set_recent_commands(prefs.recent_commands.clone());
         if let Some(dir) = config_dir.as_deref() {
@@ -265,6 +271,8 @@ impl EditorApp {
             test_picked_media_files: None,
             #[cfg(test)]
             test_picked_media_file: None,
+            #[cfg(test)]
+            test_export_media_path: None,
             #[cfg(test)]
             test_save_as_path: None,
             #[cfg(test)]
@@ -403,6 +411,7 @@ impl EditorApp {
         let mut added = 0usize;
         let mut failed = 0usize;
         let mut failures = Vec::new();
+        let mut shrunk_notes = Vec::new();
         for path in self.pick_media_files() {
             let name = path
                 .file_name()
@@ -413,38 +422,58 @@ impl EditorApp {
                 Ok(bytes) => {
                     if self.editor.add_media_bytes(&name, &bytes).is_some() {
                         added = added.saturating_add(1);
+                        if let Some(note) = self.editor.take_shrunk_note() {
+                            shrunk_notes.push(note);
+                        }
                     }
                 }
                 Err(error) => {
                     failed += 1;
                     if failures.len() < 3 {
-                        failures.push(format!("{name} ({error})"));
+                        failures.push(format!(
+                            "{} ({error})",
+                            coursecraft_ui_egui::i18n::ltr(&name)
+                        ));
                     }
                 }
             }
         }
-        let mut status = String::new();
+        let mut parts = Vec::new();
         if added > 0 {
-            status = format!(
-                "Imported {added} {}. ",
-                if added == 1 { "file" } else { "files" }
-            );
+            parts.push(coursecraft_ui_egui::i18n::I18N.trn(
+                coursecraft_ui_egui::i18n::current(),
+                added as u64,
+                "Imported {n} file.",
+                "Imported {n} files.",
+            ));
         }
         if failed > 0 {
-            status.push_str(&format!("Couldn't read {failed}: {}", failures.join(", ")));
-            if failed > failures.len() {
-                status.push_str(&format!(" and {} more", failed - failures.len()));
-            }
-            status.push('.');
-            if added > 0 {
-                status.push(' ');
-            }
+            let list = failures.join(", ");
+            let msg = if failed > failures.len() {
+                coursecraft_ui_egui::i18n::translate_with(
+                    "Couldn't read {failed}: {list} and {more} more.",
+                    &[
+                        ("failed", &failed.to_string()),
+                        ("list", &list),
+                        ("more", &(failed - failures.len()).to_string()),
+                    ],
+                )
+            } else {
+                coursecraft_ui_egui::i18n::translate_with(
+                    "Couldn't read {failed}: {list}.",
+                    &[("failed", &failed.to_string()), ("list", &list)],
+                )
+            };
+            parts.push(msg);
+        }
+        if !shrunk_notes.is_empty() {
+            parts.extend(shrunk_notes);
         }
         if added > 0 {
-            status.push_str("File operations are not undoable.");
+            parts.push(coursecraft_ui_egui::tl!("File operations are not undoable.").to_owned());
         }
-        if !status.is_empty() {
-            self.editor.set_status(status);
+        if !parts.is_empty() {
+            self.editor.set_status(parts.join(" "));
         }
     }
 
@@ -460,14 +489,77 @@ impl EditorApp {
         match std::fs::read(&path) {
             Ok(bytes) => {
                 if self.editor.replace_media_bytes(src, &bytes) {
-                    self.editor.set_status(format!(
-                        "Replaced {src} with {name}. File operations are not undoable."
-                    ));
+                    if let Some(note) = self.editor.take_shrunk_note() {
+                        self.editor.set_status(coursecraft_ui_egui::i18n::translate_with(
+                            "Replaced {src} with {name}. {note} File operations are not undoable.",
+                            &[
+                                ("src", &coursecraft_ui_egui::i18n::ltr(src)),
+                                ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                                ("note", &note),
+                            ],
+                        ));
+                    } else {
+                        self.editor
+                            .set_status(coursecraft_ui_egui::i18n::translate_with(
+                                "Replaced {src} with {name}. File operations are not undoable.",
+                                &[
+                                    ("src", &coursecraft_ui_egui::i18n::ltr(src)),
+                                    ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                                ],
+                            ));
+                    }
                 }
             }
             Err(error) => self
                 .editor
-                .set_status(format!("Couldn't read {name} to replace {src}: {error}")),
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "Couldn't read {name} to replace {src}: {error}",
+                    &[
+                        ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                        ("src", &coursecraft_ui_egui::i18n::ltr(src)),
+                        ("error", &error.to_string()),
+                    ],
+                )),
+        }
+    }
+
+    /// Save the media entry `src` to a file the author picks.
+    fn export_media_file(&mut self, src: &str) {
+        let Some(bytes) = self.editor.media_get(src).map(std::sync::Arc::clone) else {
+            self.editor
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "“{src}” has no file to save",
+                    &[("src", &coursecraft_ui_egui::i18n::ltr(src))],
+                ));
+            return;
+        };
+        let name = coursecraft_ui_egui::media_file_name(src);
+        #[cfg(test)]
+        let picked = self.test_export_media_path.take();
+        #[cfg(not(test))]
+        let picked = files::pick_media_save_file(&name);
+        let Some(path) = picked else {
+            return;
+        };
+        match files::write_atomic(&path, &bytes) {
+            Ok(()) => self
+                .editor
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "Saved {path}",
+                    &[(
+                        "path",
+                        &coursecraft_ui_egui::i18n::ltr(&path.display().to_string()),
+                    )],
+                )),
+            Err(e) => {
+                self.error_modal = Some(coursecraft_ui_egui::i18n::translate_with(
+                    "Failed to save {name}: {error}",
+                    &[
+                        ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                        ("error", &e.to_string()),
+                    ],
+                ));
+            }
         }
     }
 
@@ -1229,6 +1321,7 @@ impl EditorApp {
             EditorRequest::PickFonts => self.pick_fonts(),
             EditorRequest::PickMediaFiles => self.import_media_files(),
             EditorRequest::ReplaceMediaFile { src } => self.replace_media_file(&src),
+            EditorRequest::ExportMedia { src } => self.export_media_file(&src),
             EditorRequest::PickAudio => self.pick_audio(false),
             EditorRequest::PickBackgroundAudio => self.pick_audio(true),
             EditorRequest::PickResourceFile { resource } => self.pick_resource_file(&resource),
