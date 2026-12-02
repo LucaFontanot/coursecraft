@@ -358,3 +358,109 @@ fn missing_media_sets_localized_whole_status() {
         Some("Pasted, but 1 media file could not be copied from the other project")
     );
 }
+
+#[test]
+fn nested_web_folder_under_existing_is_remapped_to_top_level() {
+    use base64::Engine as _;
+    let payload = serde_json::json!({
+        "coursecraft_clipboard": 1,
+        "kind": "objects",
+        "objects": [{
+            "id": "web-1",
+            "name": "NestedWidget",
+            "kind": {
+                "type": "web",
+                "source": { "type": "folder", "path": "web/widget/sub", "entry": "index.html" }
+            },
+            "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 120.0 }
+        }],
+        "media": [{
+            "src": "web/widget/sub/index.html",
+            "len": 5,
+            "hash": crate::clipboard_media::content_hash(b"sub-1"),
+            "data": base64::engine::general_purpose::STANDARD.encode(b"sub-1")
+        }]
+    })
+    .to_string();
+    let mut dest = editor_with("b", &[("web/widget/index.html", b"old-1")]);
+    clipboard::paste_text(&mut dest, &payload);
+
+    assert!(!dest.media_contains("web/widget/sub/index.html"));
+    assert_eq!(
+        dest.media_get("web/widget-2/index.html")
+            .map(|b| b.as_ref().to_vec()),
+        Some(b"sub-1".to_vec())
+    );
+    let pasted_folder = dest
+        .session
+        .course
+        .slides()
+        .flat_map(|s| s.objects.iter())
+        .find_map(|o| match &o.kind {
+            ObjectKind::Web {
+                source: coursecraft_course::WebSource::Folder { path, .. },
+                ..
+            } => Some(path.clone()),
+            _ => None,
+        });
+    assert_eq!(pasted_folder.as_deref(), Some("web/widget-2"));
+}
+
+#[test]
+fn intra_folder_case_and_prefix_collisions_are_skipped_and_counted_missing() {
+    use base64::Engine as _;
+    let payload = serde_json::json!({
+        "coursecraft_clipboard": 1,
+        "kind": "objects",
+        "objects": [{
+            "id": "web-1",
+            "name": "Widget",
+            "kind": {
+                "type": "web",
+                "source": { "type": "folder", "path": "web/w", "entry": "App.js" }
+            },
+            "frame": { "x": 10.0, "y": 10.0, "w": 200.0, "h": 120.0 }
+        }],
+        "media": [
+            {
+                "src": "web/w/App.js",
+                "len": 5,
+                "hash": crate::clipboard_media::content_hash(b"upper"),
+                "data": base64::engine::general_purpose::STANDARD.encode(b"upper")
+            },
+            {
+                "src": "web/w/app.js",
+                "len": 5,
+                "hash": crate::clipboard_media::content_hash(b"lower"),
+                "data": base64::engine::general_purpose::STANDARD.encode(b"lower")
+            },
+            {
+                "src": "web/w/a",
+                "len": 4,
+                "hash": crate::clipboard_media::content_hash(b"file"),
+                "data": base64::engine::general_purpose::STANDARD.encode(b"file")
+            },
+            {
+                "src": "web/w/a/b",
+                "len": 6,
+                "hash": crate::clipboard_media::content_hash(b"nested"),
+                "data": base64::engine::general_purpose::STANDARD.encode(b"nested")
+            }
+        ]
+    })
+    .to_string();
+    let mut dest = editor_with("b", &[]);
+    clipboard::paste_text(&mut dest, &payload);
+
+    assert!(dest.media_contains("web/w/App.js"));
+    assert!(!dest.media_contains("web/w/app.js"));
+    assert!(dest.media_contains("web/w/a"));
+    assert!(!dest.media_contains("web/w/a/b"));
+    assert_eq!(
+        dest.ui
+            .status_message
+            .as_ref()
+            .map(|(text, _)| text.as_str()),
+        Some("Pasted, but 2 media files could not be copied from the other project")
+    );
+}

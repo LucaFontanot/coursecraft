@@ -263,10 +263,32 @@ fn fit_to_limits_enforces_budget_on_extreme_aspect_ratios() {
 
 #[test]
 fn resize_rgba_handles_vertical_first_path() {
-    // sw=10, sh=100, dw=10, dh=10 => vert_first (10*10=100) < horiz_first (10*100=1000)
-    let src = vec![128u8; 10 * 100 * 4];
-    let out = resize_rgba(&src, 10, 100, 10, 10).unwrap();
-    assert_eq!(out.len(), 10 * 10 * 4);
-    assert_eq!(out[0], 128);
-    assert_eq!(out[3], 128);
+    // sw=10, sh=100, dw=8, dh=10 => vert_first (10*10=100) < horiz_first (8*100=800)
+    let (sw, sh, dw, dh) = (10usize, 100usize, 8usize, 10usize);
+    let mut src = Vec::with_capacity(sw * sh * 4);
+    for y in 0..sh {
+        for x in 0..sw {
+            let px: [u8; 4] = match (x < sw / 2, y < sh / 2) {
+                (true, true) => [255, 0, 0, 255],
+                (false, true) => [0, 255, 0, 255],
+                (true, false) => [0, 0, 255, 255],
+                (false, false) => [255, 255, 0, 255],
+            };
+            src.extend_from_slice(&px);
+        }
+    }
+    let out = resize_rgba(&src, sw as u32, sh as u32, dw as u32, dh as u32).unwrap();
+    assert_eq!(out.len(), dw * dh * 4);
+    let pixel = |x: usize, y: usize| -> &[u8] {
+        let off = (y * dw + x) * 4;
+        &out[off..off + 4]
+    };
+    assert_eq!(pixel(0, 0), [255, 0, 0, 255], "top-left stays red");
+    assert_eq!(pixel(dw - 1, 0), [0, 255, 0, 255], "top-right stays green");
+    assert_eq!(pixel(0, dh - 1), [0, 0, 255, 255], "bottom-left stays blue");
+    assert_eq!(
+        pixel(dw - 1, dh - 1),
+        [255, 255, 0, 255],
+        "bottom-right stays yellow"
+    );
 }

@@ -430,37 +430,50 @@ impl EditorApp {
                 Err(error) => {
                     failed += 1;
                     if failures.len() < 3 {
-                        failures.push(format!("{name} ({error})"));
+                        failures.push(format!(
+                            "{} ({error})",
+                            coursecraft_ui_egui::i18n::ltr(&name)
+                        ));
                     }
                 }
             }
         }
-        let mut status = String::new();
+        let mut parts = Vec::new();
         if added > 0 {
-            status = format!(
-                "Imported {added} {}. ",
-                if added == 1 { "file" } else { "files" }
-            );
+            parts.push(coursecraft_ui_egui::i18n::I18N.trn(
+                coursecraft_ui_egui::i18n::current(),
+                added as u64,
+                "Imported {n} file.",
+                "Imported {n} files.",
+            ));
         }
         if failed > 0 {
-            status.push_str(&format!("Couldn't read {failed}: {}", failures.join(", ")));
-            if failed > failures.len() {
-                status.push_str(&format!(" and {} more", failed - failures.len()));
-            }
-            status.push('.');
-            if added > 0 {
-                status.push(' ');
-            }
+            let list = failures.join(", ");
+            let msg = if failed > failures.len() {
+                coursecraft_ui_egui::i18n::translate_with(
+                    "Couldn't read {failed}: {list} and {more} more.",
+                    &[
+                        ("failed", &failed.to_string()),
+                        ("list", &list),
+                        ("more", &(failed - failures.len()).to_string()),
+                    ],
+                )
+            } else {
+                coursecraft_ui_egui::i18n::translate_with(
+                    "Couldn't read {failed}: {list}.",
+                    &[("failed", &failed.to_string()), ("list", &list)],
+                )
+            };
+            parts.push(msg);
         }
         if !shrunk_notes.is_empty() {
-            status.push_str(&shrunk_notes.join(" "));
-            status.push(' ');
+            parts.extend(shrunk_notes);
         }
         if added > 0 {
-            status.push_str("File operations are not undoable.");
+            parts.push(coursecraft_ui_egui::tl!("File operations are not undoable.").to_owned());
         }
-        if !status.is_empty() {
-            self.editor.set_status(status);
+        if !parts.is_empty() {
+            self.editor.set_status(parts.join(" "));
         }
     }
 
@@ -477,19 +490,36 @@ impl EditorApp {
             Ok(bytes) => {
                 if self.editor.replace_media_bytes(src, &bytes) {
                     if let Some(note) = self.editor.take_shrunk_note() {
-                        self.editor.set_status(format!(
-                            "Replaced {src} with {name}. {note} File operations are not undoable."
+                        self.editor.set_status(coursecraft_ui_egui::i18n::translate_with(
+                            "Replaced {src} with {name}. {note} File operations are not undoable.",
+                            &[
+                                ("src", &coursecraft_ui_egui::i18n::ltr(src)),
+                                ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                                ("note", &note),
+                            ],
                         ));
                     } else {
-                        self.editor.set_status(format!(
-                            "Replaced {src} with {name}. File operations are not undoable."
-                        ));
+                        self.editor
+                            .set_status(coursecraft_ui_egui::i18n::translate_with(
+                                "Replaced {src} with {name}. File operations are not undoable.",
+                                &[
+                                    ("src", &coursecraft_ui_egui::i18n::ltr(src)),
+                                    ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                                ],
+                            ));
                     }
                 }
             }
             Err(error) => self
                 .editor
-                .set_status(format!("Couldn't read {name} to replace {src}: {error}")),
+                .set_status(coursecraft_ui_egui::i18n::translate_with(
+                    "Couldn't read {name} to replace {src}: {error}",
+                    &[
+                        ("name", &coursecraft_ui_egui::i18n::ltr(&name)),
+                        ("src", &coursecraft_ui_egui::i18n::ltr(src)),
+                        ("error", &error.to_string()),
+                    ],
+                )),
         }
     }
 

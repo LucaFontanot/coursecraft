@@ -5,9 +5,10 @@
 //! CourseCraft window can read them back. Files older than a day are removed
 //! on the next copy.
 
+use std::collections::{HashSet, VecDeque};
 use std::io::Read as _;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use coursecraft_ui_egui::Editor;
@@ -20,13 +21,26 @@ const MAX_STASH_BYTES: u64 = 256 * 1024 * 1024;
 /// Maximum number of files kept in the desktop clipboard stash.
 const MAX_STASH_ENTRIES: usize = 4096;
 
+#[derive(Default)]
+struct BatchState {
+    depth: usize,
+    /// Prior entries in the stash folder, oldest first: `(path, len)`.
+    prior: VecDeque<(PathBuf, u64)>,
+    /// Total bytes in the stash (prior + current batch).
+    total_bytes: u64,
+    /// Total entries in the stash (prior + current batch).
+    total_entries: usize,
+    /// Keys already written in this batch.
+    batch_keys: HashSet<String>,
+}
+
 /// Clipboard media kept as files in one folder.
 pub struct FolderStash {
     dir: PathBuf,
     max_bytes: u64,
     max_entries: usize,
     max_entry_bytes: usize,
-    batch_depth: AtomicUsize,
+    batch: Mutex<BatchState>,
 }
 
 impl FolderStash {
@@ -38,7 +52,7 @@ impl FolderStash {
             max_bytes: MAX_STASH_BYTES,
             max_entries: MAX_STASH_ENTRIES,
             max_entry_bytes: Editor::MAX_MEDIA_IMPORT_BYTES,
-            batch_depth: AtomicUsize::new(0),
+            batch: Mutex::new(BatchState::default()),
         }
     }
 
@@ -54,13 +68,17 @@ impl FolderStash {
             max_bytes,
             max_entries,
             max_entry_bytes,
-            batch_depth: AtomicUsize::new(0),
+            batch: Mutex::new(BatchState::default()),
         }
     }
 
-    fn prune(&self, incoming_bytes: u64) {
+    fn lock_batch(&self) -> MutexGuard<'_, BatchState> {
+        self.batch.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn scan_dir(&self) -> (VecDeque<(PathBuf, u64)>, u64) {
         let Ok(entries) = std::fs::read_dir(&self.dir) else {
-            return;
+            return (VecDeque::new(), 0);
         };
         let now = SystemTime::now();
         let mut kept: Vec<(PathBuf, SystemTime, u64)> = Vec::new();
@@ -86,16 +104,22 @@ impl FolderStash {
             kept.push((entry.path(), modified, len));
         }
 
-        if kept.len() < self.max_entries
+        kept.sort_by_key(|(_, modified, _)| *modified);
+        let prior = kept.into_iter().map(|(path, _, len)| (path, len)).collect();
+        (prior, total_bytes)
+    }
+
+    fn prune(&self, incoming_bytes: u64, incoming_entries: usize) {
+        let (prior, mut total_bytes) = self.scan_dir();
+        let mut remaining = prior.len();
+        if remaining.saturating_add(incoming_entries) <= self.max_entries
             && total_bytes.saturating_add(incoming_bytes) <= self.max_bytes
         {
             return;
         }
 
-        kept.sort_by_key(|(_, modified, _)| *modified);
-        let mut remaining = kept.len();
-        for (path, _, len) in kept {
-            if remaining < self.max_entries
+        for (path, len) in prior {
+            if remaining.saturating_add(incoming_entries) <= self.max_entries
                 && total_bytes.saturating_add(incoming_bytes) <= self.max_bytes
             {
                 break;
@@ -109,17 +133,27 @@ impl FolderStash {
 
 impl ClipboardMediaStash for FolderStash {
     fn begin_batch(&self) {
-        if self.batch_depth.fetch_add(1, Ordering::AcqRel) == 0 {
-            self.prune(0);
+        let mut state = self.lock_batch();
+        if state.depth == 0 {
+            self.prune(0, 0);
+            let (prior, total_bytes) = self.scan_dir();
+            state.total_entries = prior.len();
+            state.total_bytes = total_bytes;
+            state.prior = prior;
+            state.batch_keys.clear();
         }
+        state.depth = state.depth.saturating_add(1);
     }
 
     fn end_batch(&self) {
-        let _ = self
-            .batch_depth
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
-                Some(n.saturating_sub(1))
-            });
+        let mut state = self.lock_batch();
+        state.depth = state.depth.saturating_sub(1);
+        if state.depth == 0 {
+            state.prior.clear();
+            state.batch_keys.clear();
+            state.total_bytes = 0;
+            state.total_entries = 0;
+        }
     }
 
     fn put(&self, key: &str, bytes: &[u8]) -> bool {
@@ -129,11 +163,49 @@ impl ClipboardMediaStash for FolderStash {
         {
             return false;
         }
-        if self.batch_depth.load(Ordering::Acquire) == 0 {
-            self.prune(bytes.len() as u64);
+        let incoming_len = bytes.len() as u64;
+        let target_path = self.dir.join(key);
+        let mut state = self.lock_batch();
+        if state.depth == 0 {
+            if self.max_entries == 0 || incoming_len > self.max_bytes {
+                return false;
+            }
+            self.prune(incoming_len, 1);
+            // Always written afresh: a file already under this name is never trusted.
+            return crate::files::write_atomic(&target_path, bytes).is_ok();
         }
-        // Always written afresh: a file already under this name is never trusted.
-        crate::files::write_atomic(&self.dir.join(key), bytes).is_ok()
+
+        if state.batch_keys.contains(key) {
+            return crate::files::write_atomic(&target_path, bytes).is_ok();
+        }
+
+        if let Some(pos) = state.prior.iter().position(|(p, _)| p == &target_path) {
+            if crate::files::write_atomic(&target_path, bytes).is_err() {
+                return false;
+            }
+            state.prior.remove(pos);
+            state.batch_keys.insert(key.to_owned());
+            return true;
+        }
+
+        while state.total_entries.saturating_add(1) > self.max_entries
+            || state.total_bytes.saturating_add(incoming_len) > self.max_bytes
+        {
+            let Some((old_path, old_len)) = state.prior.pop_front() else {
+                return false;
+            };
+            let _ = std::fs::remove_file(&old_path);
+            state.total_entries = state.total_entries.saturating_sub(1);
+            state.total_bytes = state.total_bytes.saturating_sub(old_len);
+        }
+
+        if crate::files::write_atomic(&target_path, bytes).is_err() {
+            return false;
+        }
+        state.total_entries = state.total_entries.saturating_add(1);
+        state.total_bytes = state.total_bytes.saturating_add(incoming_len);
+        state.batch_keys.insert(key.to_owned());
+        true
     }
 
     fn get(&self, key: &str, max_len: usize) -> Option<Vec<u8>> {
@@ -209,6 +281,78 @@ mod tests {
         assert!(stash.get(&k1, 10).is_none(), "oldest entry was evicted");
         assert!(stash.get(&k2, 10).is_some());
         assert!(stash.get(&k3, 10).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn stash_all_enforces_caps_evicting_only_prior_entries() {
+        use coursecraft_ui_egui::clipboard_media::{ClipMedia, content_hash, stash_all, stash_key};
+        use std::sync::Arc;
+
+        let dir = std::env::temp_dir().join(format!("cc-stash-batch-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let stash = FolderStash::with_limits(dir.clone(), 10, 2, 10);
+
+        let prior_bytes = b"123456";
+        let prior_key = stash_key(&content_hash(prior_bytes), prior_bytes.len() as u64);
+        assert!(stash.put(&prior_key, prior_bytes));
+
+        // Begin/end with zero incoming items must not evict when at <= max_entries.
+        let prior2_bytes = b"78";
+        let prior2_key = stash_key(&content_hash(prior2_bytes), prior2_bytes.len() as u64);
+        assert!(stash.put(&prior2_key, prior2_bytes));
+        stash.begin_batch();
+        stash.end_batch();
+        assert!(stash.get(&prior_key, 10).is_some());
+        assert!(stash.get(&prior2_key, 10).is_some());
+
+        let make_item = |src: &str, data: &[u8]| ClipMedia {
+            src: src.to_owned(),
+            len: data.len() as u64,
+            hash: content_hash(data),
+            bytes: Some(Arc::from(data)),
+            stashed: false,
+        };
+        let mut items = vec![
+            make_item("a.png", b"aaaaa"),
+            make_item("b.png", b"bbbbb"),
+            make_item("c.png", b"c"),
+        ];
+        stash_all(&mut items, &stash);
+
+        assert!(
+            items[0].stashed,
+            "first batch item fits after evicting prior"
+        );
+        assert!(
+            items[1].stashed,
+            "second batch item fits after evicting prior"
+        );
+        assert!(
+            !items[2].stashed,
+            "third item exceeds both max_bytes=10 and max_entries=2 for the batch alone"
+        );
+        assert!(
+            stash.get(&prior_key, 10).is_none(),
+            "prior entry was evicted"
+        );
+        assert!(
+            stash.get(&prior2_key, 10).is_none(),
+            "prior entry 2 was evicted"
+        );
+        assert!(
+            stash
+                .get(&stash_key(&items[0].hash, items[0].len), 10)
+                .is_some(),
+            "first freshly stashed sibling was not evicted"
+        );
+        assert!(
+            stash
+                .get(&stash_key(&items[1].hash, items[1].len), 10)
+                .is_some(),
+            "second freshly stashed sibling was not evicted"
+        );
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

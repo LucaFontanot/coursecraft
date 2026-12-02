@@ -336,11 +336,40 @@ fn unique_sanitized_src(raw: &str, existing: &[(String, Arc<[u8]>)]) -> String {
     }
 }
 
-fn unique_web_folder(base_folder: &str, existing: &[(String, Arc<[u8]>)]) -> String {
+fn top_level_web_prefix(path: &str) -> Option<String> {
+    if !starts_with_ignore_ascii_case(path, "web/") {
+        return None;
+    }
+    let rest = path.get(4..)?;
+    let first = rest.split('/').next()?;
+    (!first.is_empty()).then(|| format!("web/{first}"))
+}
+
+fn web_folder_collides(
+    candidate: &str,
+    existing_media: &[(String, Arc<[u8]>)],
+    course_folders: &[String],
+) -> bool {
+    has_case_or_prefix_collision(candidate, existing_media)
+        || course_folders
+            .iter()
+            .any(|p| paths_collide_ci(candidate, p.trim_end_matches('/')))
+        || existing_media
+            .iter()
+            .filter_map(|(name, _)| top_level_web_prefix(name))
+            .any(|top| paths_collide_ci(candidate, &top))
+}
+
+fn unique_web_folder(
+    base_folder: &str,
+    existing_media: &[(String, Arc<[u8]>)],
+    course_folders: &[String],
+) -> String {
+    let top_base = top_level_web_prefix(base_folder).unwrap_or_else(|| base_folder.to_owned());
     let mut counter = 2usize;
     loop {
-        let candidate = format!("{base_folder}-{counter}");
-        if !has_case_or_prefix_collision(&candidate, existing) {
+        let candidate = format!("{top_base}-{counter}");
+        if !web_folder_collides(&candidate, existing_media, course_folders) {
             return candidate;
         }
         counter = counter.saturating_add(1);
@@ -399,11 +428,14 @@ fn bring_in_used(
     let stash = editor.clipboard_stash.clone();
     let max_len = Editor::MAX_MEDIA_IMPORT_BYTES;
 
+    let course_folders = crate::web_folder_prefixes(&editor.session.course);
+
     // Bring in referenced `web/<dir>/` folders as atomic units so a colliding
-    // folder is remapped as a whole rather than mixed into an existing one.
+    // or nested folder is remapped as a whole rather than mixed into an existing one.
     for folder_prefix in used_folders {
         let folder_path = folder_prefix.trim_end_matches('/');
         if !is_safe_portable_path(folder_path) {
+            out.missing += 1;
             continue;
         }
         let mut seen_in_folder = BTreeSet::new();
@@ -416,7 +448,10 @@ fn bring_in_used(
         if folder_items.is_empty() {
             continue;
         }
-        let collides = has_case_or_prefix_collision(folder_path, &editor.media);
+        let is_nested = folder_path
+            .strip_prefix("web/")
+            .is_some_and(|rest| rest.contains('/'));
+        let collides = web_folder_collides(folder_path, &editor.media, &course_folders);
         if collides
             && folder_items.iter().all(|item| {
                 editor
@@ -427,8 +462,8 @@ fn bring_in_used(
         {
             continue;
         }
-        let target_prefix = if collides {
-            let dest_folder = unique_web_folder(folder_path, &editor.media);
+        let target_prefix = if collides || is_nested {
+            let dest_folder = unique_web_folder(folder_path, &editor.media, &course_folders);
             out.renames
                 .insert(folder_path.to_owned(), dest_folder.clone());
             format!("{dest_folder}/")
@@ -443,11 +478,16 @@ fn bring_in_used(
             let Some(rel) = item.src.strip_prefix(folder_prefix) else {
                 continue;
             };
+            let dest = format!("{target_prefix}{rel}");
+            if has_case_or_prefix_collision(&dest, &editor.media) {
+                out.missing += 1;
+                continue;
+            }
             let Some(bytes) = resolve_item_bytes(item, stash.as_ref(), max_len) else {
                 out.missing += 1;
                 continue;
             };
-            editor.media.push(format!("{target_prefix}{rel}"), bytes);
+            editor.media.push(dest, bytes);
             out.added = true;
         }
     }

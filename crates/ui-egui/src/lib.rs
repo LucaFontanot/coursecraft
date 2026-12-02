@@ -1337,11 +1337,15 @@ impl Editor {
         let src = src?;
         self.mark_media_changed();
         if let Some(note) = self.ui.last_shrunk_note.as_deref() {
-            self.set_status(format!(
-                "Added “{src}”. {note} File operations are not undoable."
+            self.set_status(i18n::translate_with(
+                "Added “{src}”. {note} File operations are not undoable.",
+                &[("src", &craft_i18n::ltr(&src)), ("note", note)],
             ));
         } else {
-            self.set_status(format!("Added “{src}”. File operations are not undoable."));
+            self.set_status(i18n::translate_with(
+                "Added “{src}”. File operations are not undoable.",
+                &[("src", &craft_i18n::ltr(&src))],
+            ));
         }
         Some(src)
     }
