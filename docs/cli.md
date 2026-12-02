@@ -323,7 +323,7 @@ object.set_rotation  -                        -          {"slide": id, "object"?
 object.flip          -                        -          {"slide": id, "object"?: id, "objects"?: id[], "axis": "horizontal"|"vertical"}
 object.lock          -                        -          {"slide": id, "object"?: id, "objects"?: id[], "locked": bool}
 object.hide_in_editor -                       -          {"slide": id, "object"?: id, "objects"?: id[], "hidden": bool}
-view.set             -                        -          {"show_rulers"?: bool, "show_grid"?: bool, "snap_to_grid"?: bool, "grid_spacing"?: number, "show_guides"?: bool, "base_slide_view"?: "show"|"dim"|"hide"}
+view.set             -                        -          {"show_rulers"?: bool, "show_grid"?: bool, "snap_to_grid"?: bool, "grid_spacing"?: number, "show_guides"?: bool, "base_slide_view"?: "show"|"dim"|"hide", "last_publish"?: {"standard"?: string, "lms_status"?: string}}
 view.guides.add      -                        -          {"vertical": bool, "at": number}
 view.guides.move     -                        -          {"index": usize, "at": number}
 view.guides.remove   -                        -          {"index": usize}
@@ -459,6 +459,8 @@ course.replace       -                        -          {"query": string, "repl
 ```
 
 `kind` is `jump` (`jump_to_slide`), `lightbox` (`lightbox_slide`), `link` (a slide link in a text run) or `next` (the player's Next, only when no other edge from the same slide already reaches the next slide). `via` says where the edge comes from: `slide`, `layer:<layer id>`, `button:<object id>`, `question_pass` or `question_fail` (a trigger on the question's correct/incorrect layer), `link:<object id>` or `player_next`. `condition` is present only on conditional triggers, in words. `unreachable` is true when nothing leads to a slide and it is not the first slide or `start_slide`. Masters and templates never appear.
+
+`object.hide_in_editor` is the timeline eye: a hidden object is left off the canvas and also starts hidden for learners (preview and published course), and hidden media do not autoplay. The object's `initial_state` is not changed, so showing it again restores how it started. `view.set` `last_publish` remembers only the standard and LMS status the Publish button used; set the output quality with `course.set_publish_settings`.
 
 ### Shape kinds
 

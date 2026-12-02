@@ -17040,3 +17040,44 @@ fn a_closed_timeline_eye_starts_objects_and_whole_interactive_groups_hidden() {
     p.handle(&Input::Tick { ms: 1500 });
     assert!(p.is_media_playing("vid_eye"));
 }
+
+#[test]
+fn eye_hidden_media_on_a_layer_stay_silent_and_reset_hidden() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "eye-layer",
+        "title": "Eye layer",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [],
+                "layers": [{
+                    "id": "l1",
+                    "name": "Layer",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "aud",
+                        "editor_hidden": true,
+                        "kind": { "type": "audio", "src": "a.mp3", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 }
+                    }]
+                }],
+                "triggers": [{
+                    "when": { "event": "timeline_starts" },
+                    "action": { "action": "show_layer", "layer": "l1" }
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert!(!has(&fx, &media_effect("aud", MediaOp::Play)));
+    assert!(!p.is_media_playing("aud"));
+    assert_eq!(p.object_state("aud"), Some("hidden"));
+}

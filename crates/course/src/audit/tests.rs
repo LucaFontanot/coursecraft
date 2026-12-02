@@ -1991,3 +1991,15 @@ fn m67_s8_timed_advance_warns_on_auto_jump_and_timer_end_skips_paused_and_next_r
     });
     assert!(timed_findings(&c5).is_empty());
 }
+
+#[test]
+fn media_that_start_hidden_do_not_need_autoplay_control() {
+    for (initial, eye) in [("hidden", false), ("normal", true)] {
+        let mut course = empty_course();
+        let mut v = video("v", true, Some("v.vtt"));
+        v.initial_state = initial.to_owned();
+        v.editor_hidden = eye;
+        slide(&mut course).objects.push(v);
+        assert!(!has(&course, "autoplay-control"), "{initial} {eye}");
+    }
+}

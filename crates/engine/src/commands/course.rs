@@ -1019,14 +1019,26 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
             .keys()
             .find(|k| !matches!(k.as_str(), "standard" | "lms_status"))
         {
+            let hint = if matches!(key.as_str(), "output" | "image_quality") {
+                "; set the output quality with course.set_publish_settings"
+            } else {
+                ""
+            };
             return Err(bad(
                 C,
-                format!(
-                    "`last_publish.{key}` is not set here; use course.set_publish_settings for the output quality"
-                ),
+                format!("`last_publish` takes only `standard` and `lms_status`, not `{key}`{hint}"),
             ));
         }
-        let mut v = s.course.editor.last_publish.clone().unwrap_or_default();
+        if m.is_empty() {
+            return Err(bad(C, "`last_publish` needs `standard` or `lms_status`"));
+        }
+        // A course without saved settings starts from SCORM 1.2, as set_publish_settings does.
+        let mut v = s.course.editor.last_publish.clone().unwrap_or_else(|| {
+            coursecraft_course::PublishSettings {
+                standard: "scorm12".to_owned(),
+                ..Default::default()
+            }
+        });
         if let Some(standard) = m.get("standard") {
             v.standard = serde_json::from_value(standard.clone())
                 .map_err(|e| bad(C, format!("`last_publish.standard`: {e}")))?;

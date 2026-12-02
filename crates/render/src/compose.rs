@@ -3113,7 +3113,7 @@ fn course_input_value<'a>(course: &'a Course, obj: &Object) -> Option<&'a Value>
 
 /// Push a slide's master objects, under everything. Master objects never take
 /// a press. In authoring they dim with the base objects; in play they animate on
-/// the current slide's base timeline and are hidden when `initial_state == "hidden"`
+/// the current slide's base timeline and are hidden when they start hidden (`Object::start_state`)
 /// or outside their timing window / after exit.
 #[allow(clippy::too_many_arguments)]
 fn push_master_items(
@@ -3789,7 +3789,7 @@ fn compose_inner(
     };
 
     // 1. Master objects, under everything. They animate on the slide's base
-    // timeline, are hidden when `initial_state` is `hidden` or after exit,
+    // timeline, are hidden when they start hidden (`start_state`) or after exit,
     // and never take a press.
     let theme = Some(&player.course().theme);
     push_master_items(

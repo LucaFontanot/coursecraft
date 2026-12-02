@@ -22300,3 +22300,32 @@ fn theme_dialog_player_presets_set_the_mode_and_bar_colours() {
         coursecraft_course::PlayerTheme::default()
     );
 }
+
+#[test]
+fn timeline_playback_skips_media_hidden_with_the_eye() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "eye-tracks",
+        "title": "Eye tracks",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [
+                    { "id": "shown", "kind": { "type": "audio", "src": "a.mp3" }, "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 } },
+                    { "id": "eye", "editor_hidden": true, "kind": { "type": "audio", "src": "b.mp3" }, "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 } }
+                ]
+            }]
+        }]
+    })
+    .to_string();
+    let course = coursecraft_course::Course::from_json(&json).expect("valid course");
+    let ids: Vec<String> = crate::timeline_track_specs(&course, "s1")
+        .into_iter()
+        .map(|t| t.object_id)
+        .collect();
+    assert_eq!(ids, vec!["shown".to_owned()]);
+}

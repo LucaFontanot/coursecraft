@@ -17384,3 +17384,36 @@ fn view_set_last_publish_keeps_unsent_settings_and_refuses_output() {
     }
     assert_eq!(s.course.editor.last_publish, Some(saved));
 }
+
+#[test]
+fn view_set_last_publish_keeps_legacy_quality_and_starts_new_courses_at_scorm12() {
+    let mut s = Session::blank("Test");
+    s.course.editor.last_publish = None;
+    ok(
+        &mut s,
+        "view.set",
+        json!({ "last_publish": { "lms_status": "passed_failed" } }),
+    );
+    let saved = s.course.editor.last_publish.clone().expect("settings");
+    assert_eq!(saved.standard, "scorm12");
+    assert!(
+        s.execute("view.set", &json!({ "last_publish": {} }))
+            .is_err()
+    );
+
+    s.course.editor.last_publish = Some(coursecraft_course::PublishSettings {
+        standard: "scorm12".to_owned(),
+        image_quality: Some(70),
+        ..Default::default()
+    });
+    ok(
+        &mut s,
+        "view.set",
+        json!({ "last_publish": { "standard": "web" } }),
+    );
+    let saved = s.course.editor.last_publish.clone().expect("settings");
+    assert_eq!(
+        (saved.standard.as_str(), saved.image_quality),
+        ("web", Some(70))
+    );
+}

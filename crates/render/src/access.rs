@@ -1958,7 +1958,7 @@ fn target_node(
                 let checked = has_selected.then(|| {
                     player
                         .object_state(&group.id)
-                        .unwrap_or(&group.initial_state)
+                        .unwrap_or_else(|| slide.group_start_state(group))
                         == "selected"
                 });
                 return Some(AccessNode {
@@ -3162,7 +3162,7 @@ fn interactive_group_label(player: &Player<'_>, slide: &Slide, group: &Group) ->
     }
     let state_name = player
         .object_state(&group.id)
-        .unwrap_or(&group.initial_state);
+        .unwrap_or_else(|| slide.group_start_state(group));
     let mut parts = Vec::new();
     for member in slide.group_members(&group.id) {
         if member.decorative {
