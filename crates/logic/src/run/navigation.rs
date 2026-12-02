@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use coursecraft_course::{Event, RevisitMode, SlideTarget};
+use coursecraft_course::{RevisitMode, SlideTarget};
 
 use super::layers_states::seed_slide_states;
 use super::questions::choice_feedback;
@@ -236,22 +236,13 @@ impl<'c> Player<'c> {
         // Starting at a restored clock already past 0 must not replay the
         // start cue or autoplay cues that are behind the learner.
         if self.st.base.ms == 0 {
-            self.autoplay(&slide.objects, 0, slide.duration_ms, out);
-            self.push(q, Event::TimelineStarts { layer: None });
+            self.push_timeline_starts(q, None);
         }
         for id in restored_layers {
             out.push(Effect::LayerShown { layer: id.clone() });
             let clock = self.st.layer_clocks.get(&id).copied().unwrap_or_default();
-            if clock.ms == 0
-                && let Some(layer) = slide.layer(&id)
-            {
-                self.autoplay(&layer.objects, 0, layer.duration_ms, out);
-                self.push(
-                    q,
-                    Event::TimelineStarts {
-                        layer: Some(id.clone()),
-                    },
-                );
+            if clock.ms == 0 && slide.layer(&id).is_some() {
+                self.push_timeline_starts(q, Some(id));
             }
         }
         // Safe resume: re-entering an already answered and locked question slide
@@ -456,8 +447,7 @@ impl<'c> Player<'c> {
         out.push(Effect::LightboxOpened {
             slide: slide.id.clone(),
         });
-        self.autoplay(&slide.objects, 0, slide.duration_ms, out);
-        self.push(q, Event::TimelineStarts { layer: None });
+        self.push_timeline_starts(q, None);
         self.check_intersections(q);
     }
 

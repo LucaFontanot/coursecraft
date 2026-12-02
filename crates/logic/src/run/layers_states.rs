@@ -135,13 +135,7 @@ impl<'c> Player<'c> {
         // A resumed clock past 0 must not replay start cues or autoplay that
         // are behind the learner. Ticking on crosses later cues normally.
         if clock.ms == 0 {
-            self.autoplay(&layer.objects, 0, layer.duration_ms, out);
-            self.push(
-                q,
-                Event::TimelineStarts {
-                    layer: Some(id.to_owned()),
-                },
-            );
+            self.push_timeline_starts(q, Some(id.to_owned()));
         }
     }
 

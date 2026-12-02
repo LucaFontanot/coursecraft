@@ -33,6 +33,9 @@ pub(crate) struct Fired {
     /// When this is a pausing cue's event, the video it paused. The layers open
     /// after its triggers are recorded so they keep control of playback.
     cue_pause: Option<String>,
+    /// Run 0 ms autoplay for this timeline after `TimelineStarts` and its
+    /// chained events finish.
+    autoplay_at_start: bool,
 }
 
 pub(crate) type Queue = VecDeque<Fired>;
@@ -915,6 +918,7 @@ impl<'c> Player<'c> {
             event,
             hide_after: None,
             cue_pause: None,
+            autoplay_at_start: false,
         });
     }
 
@@ -925,6 +929,7 @@ impl<'c> Player<'c> {
             event,
             hide_after: None,
             cue_pause: Some(object.to_owned()),
+            autoplay_at_start: false,
         });
     }
 
@@ -984,6 +989,17 @@ impl<'c> Player<'c> {
             event,
             hide_after,
             cue_pause: None,
+            autoplay_at_start: false,
+        });
+    }
+
+    pub(super) fn push_timeline_starts(&self, q: &mut Queue, layer: Option<String>) {
+        q.push_back(Fired {
+            epoch: self.st.epoch,
+            event: Event::TimelineStarts { layer },
+            hide_after: None,
+            cue_pause: None,
+            autoplay_at_start: true,
         });
     }
 
@@ -1004,6 +1020,7 @@ impl<'c> Player<'c> {
         mut trace: Option<&mut TraceSink<'_>>,
     ) {
         let mut budget = MAX_EVENTS_PER_INPUT;
+        let mut pending_autoplay: Vec<(u64, Option<String>)> = Vec::new();
         while let Some(fired) = q.pop_front() {
             if fired.epoch != self.st.epoch {
                 continue; // belongs to a slide we already left
@@ -1019,6 +1036,11 @@ impl<'c> Player<'c> {
                 return;
             }
             budget -= 1;
+            if fired.autoplay_at_start
+                && let Event::TimelineStarts { layer } = &fired.event
+            {
+                pending_autoplay.push((fired.epoch, layer.clone()));
+            }
             let layers_before = fired
                 .cue_pause
                 .as_ref()
@@ -1052,6 +1074,35 @@ impl<'c> Player<'c> {
             {
                 self.hide_layer(&layer, out);
                 self.check_intersections(q);
+            }
+        }
+        if !self.st.exited {
+            for (ep, layer) in pending_autoplay {
+                if ep != self.st.epoch {
+                    continue;
+                }
+                self.run_start_autoplay(layer.as_deref(), out);
+            }
+        }
+    }
+
+    fn run_start_autoplay(&mut self, layer: Option<&str>, out: &mut Vec<Effect>) {
+        let Some(slide) = self.slides.get(self.st.slide).copied() else {
+            return;
+        };
+        match layer {
+            None => {
+                if self.st.base.ms == 0 {
+                    self.autoplay(&slide.objects, 0, slide.duration_ms, out);
+                }
+            }
+            Some(lid) => {
+                if self.st.visible_layers.iter().any(|l| l == lid)
+                    && self.st.layer_clocks.get(lid).is_some_and(|c| c.ms == 0)
+                    && let Some(layer_def) = slide.layer(lid)
+                {
+                    self.autoplay(&layer_def.objects, 0, layer_def.duration_ms, out);
+                }
             }
         }
     }
@@ -3314,6 +3365,9 @@ impl<'c> Player<'c> {
         if self.object_state(object) == Some("hidden") {
             return;
         }
+        if self.st.media_playback.contains_key(object) {
+            return;
+        }
         if self.object_is_lottie(object) {
             self.st.media_clocks.insert(object.to_owned(), elapsed_ms);
         }
@@ -3321,6 +3375,16 @@ impl<'c> Player<'c> {
             self.st
                 .media_playback
                 .insert(object.to_owned(), MediaPlaybackState::PausedByPlayer);
+            return;
+        }
+        let is_base = self
+            .slide()
+            .and_then(|s| s.object(object))
+            .is_some_and(|(_, layer)| layer.is_none());
+        if is_base && self.base_timeline_is_paused() {
+            self.st
+                .media_playback
+                .insert(object.to_owned(), MediaPlaybackState::PausedByTimeline);
             return;
         }
         self.st

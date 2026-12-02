@@ -17081,3 +17081,355 @@ fn eye_hidden_media_on_a_layer_stay_silent_and_reset_hidden() {
     assert!(!p.is_media_playing("aud"));
     assert_eq!(p.object_state("aud"), Some("hidden"));
 }
+
+#[test]
+fn m68_s1_timeline_starts_showing_hidden_0ms_video_starts_it() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s1-show",
+        "title": "Show 0ms",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "vid",
+                    "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 90.0 },
+                    "initial_state": "hidden"
+                }],
+                "triggers": [{
+                    "when": { "event": "timeline_starts" },
+                    "action": { "action": "change_state", "object": "vid", "state": "normal" }
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert!(has(&fx, &media_effect("vid", MediaOp::Play)));
+    assert!(p.is_media_playing("vid"));
+}
+
+#[test]
+fn m68_s1_timeline_starts_hiding_visible_0ms_audio_prevents_autoplay() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s1-hide",
+        "title": "Hide 0ms",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "aud",
+                    "kind": { "type": "audio", "src": "a.mp3", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 }
+                }],
+                "triggers": [{
+                    "when": { "event": "timeline_starts" },
+                    "action": { "action": "change_state", "object": "aud", "state": "hidden" }
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert!(!has(&fx, &media_effect("aud", MediaOp::Play)));
+    assert!(!p.is_media_playing("aud"));
+}
+
+#[test]
+fn m68_s1_layer_timeline_starts_controls_0ms_autoplay() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s1-layer",
+        "title": "Layer 0ms",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [],
+                "layers": [{
+                    "id": "l1",
+                    "name": "Layer 1",
+                    "duration_ms": 5000,
+                    "objects": [
+                        {
+                            "id": "vid_l",
+                            "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                            "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 90.0 },
+                            "initial_state": "hidden"
+                        },
+                        {
+                            "id": "aud_l",
+                            "kind": { "type": "audio", "src": "a.mp3", "autoplay": true },
+                            "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "when": { "event": "timeline_starts", "layer": "l1" },
+                            "action": { "action": "change_state", "object": "vid_l", "state": "normal" }
+                        },
+                        {
+                            "when": { "event": "timeline_starts", "layer": "l1" },
+                            "action": { "action": "change_state", "object": "aud_l", "state": "hidden" }
+                        }
+                    ]
+                }],
+                "triggers": [{
+                    "when": { "event": "timeline_starts" },
+                    "action": { "action": "show_layer", "layer": "l1" }
+                }]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert!(has(&fx, &media_effect("vid_l", MediaOp::Play)));
+    assert!(p.is_media_playing("vid_l"));
+    assert!(!has(&fx, &media_effect("aud_l", MediaOp::Play)));
+    assert!(!p.is_media_playing("aud_l"));
+}
+
+#[test]
+fn m68_s1_lightbox_timeline_starts_controls_0ms_autoplay() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s1-lightbox",
+        "title": "Lightbox 0ms",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "btn",
+                        "kind": { "type": "button", "label": "Open" },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 40.0 }
+                    }],
+                    "triggers": [{
+                        "when": { "event": "click", "object": "btn" },
+                        "action": { "action": "lightbox_slide", "slide": "s_lb" }
+                    }]
+                },
+                {
+                    "id": "s_lb",
+                    "title": "Lightbox",
+                    "duration_ms": 5000,
+                    "objects": [
+                        {
+                            "id": "vid_lb",
+                            "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                            "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 90.0 },
+                            "initial_state": "hidden"
+                        },
+                        {
+                            "id": "aud_lb",
+                            "kind": { "type": "audio", "src": "a.mp3", "autoplay": true },
+                            "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "when": { "event": "timeline_starts" },
+                            "action": { "action": "change_state", "object": "vid_lb", "state": "normal" }
+                        },
+                        {
+                            "when": { "event": "timeline_starts" },
+                            "action": { "action": "change_state", "object": "aud_lb", "state": "hidden" }
+                        }
+                    ]
+                }
+            ]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    let fx = p.handle(&Input::Click {
+        object: "btn".into(),
+    });
+    assert!(has(&fx, &media_effect("vid_lb", MediaOp::Play)));
+    assert!(p.is_media_playing("vid_lb"));
+    assert!(!has(&fx, &media_effect("aud_lb", MediaOp::Play)));
+    assert!(!p.is_media_playing("aud_lb"));
+}
+
+#[test]
+fn m68_s1_chained_trigger_at_timeline_starts_controls_0ms_autoplay() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s1-chain",
+        "title": "Chained 0ms",
+        "variables": [{ "name": "go", "value": false }],
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "vid",
+                    "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 160.0, "h": 90.0 },
+                    "initial_state": "hidden"
+                }],
+                "triggers": [
+                    {
+                        "when": { "event": "timeline_starts" },
+                        "action": { "action": "set_variable", "variable": "go", "op": "assign", "value": true }
+                    },
+                    {
+                        "when": { "event": "variable_changes", "variable": "go" },
+                        "action": { "action": "change_state", "object": "vid", "state": "normal" }
+                    }
+                ]
+            }]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert!(has(&fx, &media_effect("vid", MediaOp::Play)));
+    assert!(p.is_media_playing("vid"));
+}
+
+#[test]
+fn m68_s1_timeline_starts_jump_skips_old_slide_0ms_autoplay() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s1-jump",
+        "title": "Jump 0ms",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "aud_old",
+                        "kind": { "type": "audio", "src": "a.mp3", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 }
+                    }],
+                    "triggers": [{
+                        "when": { "event": "timeline_starts" },
+                        "action": { "action": "jump_to_slide", "target": { "id": "s2" } }
+                    }]
+                },
+                {
+                    "id": "s2",
+                    "title": "Slide 2",
+                    "duration_ms": 5000,
+                    "objects": []
+                }
+            ]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert!(has(&fx, &slide_entered("s2")));
+    assert!(!has(&fx, &media_effect("aud_old", MediaOp::Play)));
+    assert!(!p.is_media_playing("aud_old"));
+}
+
+#[test]
+fn m68_s1_resumed_slide_past_zero_does_not_replay_0ms_autoplay() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m68-s1-resume",
+        "title": "Resume 0ms",
+        "variables": [{ "name": "starts", "value": 0.0 }],
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "revisit": "resume",
+                    "objects": [
+                        {
+                            "id": "aud",
+                            "kind": { "type": "audio", "src": "a.mp3", "autoplay": true },
+                            "frame": { "x": 0.0, "y": 0.0, "w": 48.0, "h": 48.0 }
+                        },
+                        {
+                            "id": "btn_next",
+                            "kind": { "type": "button", "label": "Next" },
+                            "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 30.0 }
+                        }
+                    ],
+                    "triggers": [
+                        {
+                            "when": { "event": "timeline_starts" },
+                            "action": { "action": "set_variable", "variable": "starts", "op": "add", "value": 1 }
+                        },
+                        {
+                            "when": { "event": "click", "object": "btn_next" },
+                            "action": { "action": "jump_to_slide", "target": { "id": "s2" } }
+                        }
+                    ]
+                },
+                {
+                    "id": "s2",
+                    "title": "Slide 2",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "btn_back",
+                        "kind": { "type": "button", "label": "Back" },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 30.0 }
+                    }],
+                    "triggers": [{
+                        "when": { "event": "click", "object": "btn_back" },
+                        "action": { "action": "jump_to_slide", "target": { "id": "s1" } }
+                    }]
+                }
+            ]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&c).expect("player");
+    let fx = p.handle(&Input::Start);
+    assert!(has(&fx, &media_effect("aud", MediaOp::Play)));
+    assert_eq!(p.variable("starts"), Some(&Value::Number(1.0)));
+
+    p.handle(&Input::Tick { ms: 1000 });
+    p.handle(&Input::Click {
+        object: "btn_next".into(),
+    });
+    let fx = p.handle(&Input::Click {
+        object: "btn_back".into(),
+    });
+    assert!(has(&fx, &slide_entered("s1")));
+    assert!(!has(&fx, &media_effect("aud", MediaOp::Play)));
+    assert_eq!(p.variable("starts"), Some(&Value::Number(1.0)));
+}
