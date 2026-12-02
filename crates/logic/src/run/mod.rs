@@ -3761,7 +3761,7 @@ impl<'c> Player<'c> {
         if self.st.epoch != epoch || self.st.exited {
             return;
         }
-        self.seek_media(target, &slide.objects, duration, out);
+        self.seek_media(target, old, &slide.objects, duration, out);
     }
 
     fn seek_layer(
@@ -3841,13 +3841,14 @@ impl<'c> Player<'c> {
         {
             return;
         }
-        self.seek_media(target, &layer.objects, duration, out);
+        self.seek_media(target, old, &layer.objects, duration, out);
     }
 
     /// Reposition the timeline-driven media after a clock seek.
     fn seek_media(
         &mut self,
         position: u32,
+        old: u32,
         objects: &[coursecraft_course::Object],
         duration: u32,
         out: &mut Vec<Effect>,
@@ -3885,6 +3886,9 @@ impl<'c> Player<'c> {
             }
             let state = self.st.media_playback.get(&obj.id).copied();
             if state.is_none() && self.object_state(&obj.id) == Some("hidden") {
+                continue;
+            }
+            if position >= old && state.is_none() {
                 continue;
             }
             let is_lottie = matches!(obj.kind, ObjectKind::Lottie { .. });
