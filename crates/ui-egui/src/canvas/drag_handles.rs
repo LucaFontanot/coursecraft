@@ -2,9 +2,10 @@
 
 use super::hit_test::{
     HANDLE_HIT_PX, frames_bbox, frames_rotated_bbox, get_handle_centers, handle_cursor,
-    handle_on_line, is_locked, pick_object, pick_state_extra, rotate_handle_center,
-    rotated_handle_centers, selected_state_extra_geometry, selection_frames, slide_space_rect,
-    snap_targets, table_border_hit, world_to_extra_frame, world_to_extra_rotation,
+    handle_on_line, is_linked_spotlight, is_locked, pick_object, pick_state_extra,
+    rotate_handle_center, rotated_handle_centers, selected_state_extra_geometry, selection_frames,
+    slide_space_rect, snap_targets, table_border_hit, world_to_extra_frame,
+    world_to_extra_rotation,
 };
 use super::inline_edit::{measure_point_text_box_size, start_inline_edit};
 use super::path_edit::{connector_snap, snap_45};
@@ -1350,9 +1351,16 @@ pub(super) fn start_drag_if_pressed(
         }
     }
 
+    // A linked spotlight's frame follows its targets: no resize handles while one is selected.
+    let linked_spotlight = editor
+        .selection
+        .ids()
+        .iter()
+        .any(|id| is_linked_spotlight(editor, id));
     if path_handle_hit.is_none()
         && adjust_handle_hit.is_none()
         && rotate_hit.is_none()
+        && !linked_spotlight
         && let Some(bbox) = bbox
     {
         let (centers, orig) = match primary_item {
@@ -1539,7 +1547,8 @@ pub(super) fn start_drag_if_pressed(
                         if path.connector.is_some()
                             && (path.start_glue.is_some() || path.end_glue.is_some()))
                 });
-            if glued_connector {
+            // A linked spotlight follows its targets, so the press only selects it too.
+            if glued_connector || is_linked_spotlight(editor, &id) {
                 return;
             }
             let frames = selection_frames(editor);

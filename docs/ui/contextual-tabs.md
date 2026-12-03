@@ -177,8 +177,10 @@ Color, Padding and Background Border. Every edit there is one `icon.set`.
 Shown when the selection holds a spotlight (course-model.md › Spotlight). It edits the one
 spotlight in the selection, so Ctrl-click the objects to light up while the spotlight stays
 selected, then press **Link Selected**. Two spotlights selected are not one to edit: the controls
-are disabled with "Select one spotlight". The Insert › Spotlight button and the canvas outlines
-come with their own steps of the spotlight plan.
+are disabled with "Select one spotlight". Insert › Spotlight adds one (ribbon.md › Insert), and the
+canvas outlines a selected spotlight's holes. A linked spotlight has no move or resize handles on
+the canvas (its frame follows its targets; move the targets instead); a standalone spotlight keeps
+them.
 
 | Group | Control | Kind | Action | Status | Notes |
 |---|---|---|---|---|---|

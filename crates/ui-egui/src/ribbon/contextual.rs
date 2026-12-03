@@ -230,6 +230,23 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
                     .is_some_and(|s| s.question.is_some()),
             "This slide has no question",
         ),
+        ContextOp::SpotlightLink
+        | ContextOp::SpotlightUnlink
+        | ContextOp::SpotlightTargets
+        | ContextOp::SpotlightHole(_)
+        | ContextOp::SpotlightShape
+        | ContextOp::SpotlightPreview(_)
+        | ContextOp::SpotlightVeil
+        | ContextOp::SpotlightOpacity
+        | ContextOp::SpotlightPadding
+        | ContextOp::SpotlightDuration(_)
+        | ContextOp::SpotlightEasing(_) => spotlight_op_available(editor, op),
+    }
+}
+
+/// [`available`] for the Spotlight tab's controls.
+fn spotlight_op_available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
+    match op {
         ContextOp::SpotlightLink => {
             let spot = spotlight(editor).ok_or(SPOT)?;
             if spot.others_in_panel {
@@ -267,6 +284,7 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
         | ContextOp::SpotlightPadding
         | ContextOp::SpotlightDuration(_)
         | ContextOp::SpotlightEasing(_) => spotlight(editor).map(|_| ()).ok_or(SPOT),
+        _ => Ok(()),
     }
 }
 

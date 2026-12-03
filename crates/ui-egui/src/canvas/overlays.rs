@@ -5,9 +5,9 @@ use super::drag_handles::{
     crop_local_screen, crop_screen_rect, crop_xform, finite_rect,
 };
 use super::hit_test::{
-    HANDLE_HIT_PX, cursor_for_angle, get_handle_centers, handle_cursor, handle_on_line, is_locked,
-    rotate_handle_center, rotate_point_2d, rotated_handle_centers, selected_state_extra_geometry,
-    selection_handle_avoid_zones, spotlight_outlines,
+    HANDLE_HIT_PX, cursor_for_angle, get_handle_centers, handle_cursor, handle_on_line,
+    is_linked_spotlight, is_locked, rotate_handle_center, rotate_point_2d, rotated_handle_centers,
+    selected_state_extra_geometry, selection_handle_avoid_zones, spotlight_outlines,
 };
 use super::path_edit::{connector_site_target, connector_sites, connector_snap};
 use crate::{DrawTool, Editor, PlacementTool, tl};
@@ -647,6 +647,10 @@ pub(super) fn draw_handles_and_outline(
             FontId::new(11.0, egui::FontFamily::Name("phosphor".into())),
             Color32::WHITE,
         );
+        return;
+    }
+    if ids.iter().any(|id| is_linked_spotlight(editor, id)) {
+        // A linked spotlight's frame follows its targets: outlines only, no handles.
         return;
     }
 

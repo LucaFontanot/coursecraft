@@ -527,6 +527,17 @@ pub(super) fn is_locked(editor: &Editor, id: &str) -> bool {
         .is_some_and(|(o, _)| o.locked)
 }
 
+/// Whether `id` is a spotlight linked to targets: its frame follows them, so the canvas gives it
+/// no move or resize handles (a standalone spotlight keeps them).
+pub(super) fn is_linked_spotlight(editor: &Editor, id: &str) -> bool {
+    editor
+        .session
+        .course
+        .slide(&editor.selection.slide)
+        .and_then(|s| s.object(id))
+        .is_some_and(|(o, _)| matches!(&o.kind, ObjectKind::Spotlight { targets, .. } if !targets.is_empty()))
+}
+
 /// How near a spotlight's hole outline a click picks the spotlight, in screen pixels.
 pub(crate) const SPOTLIGHT_OUTLINE_HIT_PX: f32 = 6.0;
 

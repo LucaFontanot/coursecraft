@@ -238,7 +238,7 @@ fn canvas_draws_veil_for_spotlight() {
         .expect("the authoring canvas draws the veil");
     assert_eq!(veil.hit, Hit::None, "the veil is never hit");
     let Visual::Spotlight { sample, .. } = &veil.visual else {
-        unreachable!()
+        panic!("the veil item draws a spotlight");
     };
     assert_eq!(sample.holes.len(), 1, "one hole for sh1");
     let hole = &sample.holes[0];
@@ -418,4 +418,78 @@ fn timeline_icon_for_spotlight() {
         coursecraft_render::Icon::Square,
         "a spotlight row has its own icon"
     );
+}
+
+/// Press at `at`, move by `by` (without releasing) and return the canvas drag that started.
+fn drag_started(h: &mut TestHarness, at: Pos2, by: egui::Vec2) -> Option<crate::canvas::DragOp> {
+    h.frame(vec![egui::Event::PointerMoved(at)]);
+    h.frame(vec![egui::Event::PointerButton {
+        pos: at,
+        button: egui::PointerButton::Primary,
+        pressed: true,
+        modifiers: Modifiers::NONE,
+    }]);
+    for i in 1..=3 {
+        h.frame(vec![egui::Event::PointerMoved(at + by * (i as f32 / 3.0))]);
+    }
+    let op = h.editor.ui.canvas_drag.as_ref().map(|d| d.op.clone());
+    h.frame(vec![egui::Event::PointerButton {
+        pos: at + by,
+        button: egui::PointerButton::Primary,
+        pressed: false,
+        modifiers: Modifiers::NONE,
+    }]);
+    frames(h, 1);
+    op
+}
+
+/// A spotlight `sp1` over g1 (600,350 to 800,410), linked or standalone.
+fn group_spotlight(linked: bool) -> TestHarness {
+    let kind = if linked {
+        serde_json::json!({ "type": "spotlight", "targets": ["g1"], "padding": 10.0 })
+    } else {
+        serde_json::json!({ "type": "spotlight", "shape": "ellipse", "padding": 10.0 })
+    };
+    let extra = serde_json::json!([{
+        "id": "sp1",
+        "kind": kind,
+        "frame": { "x": 600, "y": 350, "w": 200, "h": 60 }
+    }]);
+    let mut h = harness_with(extra, None);
+    h.editor.selection.set_many(["sp1"]);
+    frames(&mut h, 1);
+    h
+}
+
+#[test]
+fn linked_spotlight_has_no_resize_handles() {
+    // The top-middle handle of sp1's frame sits between ga and gb, over nothing.
+    let mut h = group_spotlight(true);
+    let at = screen(&h, 700.0, 350.0);
+    let op = drag_started(&mut h, at, vec2(0.0, -60.0));
+    assert!(
+        !matches!(op, Some(crate::canvas::DragOp::Resize { .. })),
+        "{op:?}"
+    );
+    let mut h = group_spotlight(false);
+    let at = screen(&h, 700.0, 350.0);
+    let op = drag_started(&mut h, at, vec2(0.0, -60.0));
+    assert!(
+        matches!(op, Some(crate::canvas::DragOp::Resize { .. })),
+        "a standalone spotlight keeps its handles: {op:?}"
+    );
+}
+
+#[test]
+fn linked_spotlight_outline_does_not_start_a_move() {
+    let mut h = harness(true);
+    h.editor.selection.set_many(["sp1"]);
+    frames(&mut h, 1);
+    let before = h.editor.session.course.clone();
+    // On the hole outline (x = 90), away from the handles.
+    let at = screen(&h, 90.0, 125.0);
+    let op = drag_started(&mut h, at, vec2(80.0, 60.0));
+    assert!(!matches!(op, Some(crate::canvas::DragOp::Move)), "{op:?}");
+    assert_eq!(h.editor.session.course, before);
+    assert_eq!(h.editor.selection.object.as_deref(), Some("sp1"));
 }
