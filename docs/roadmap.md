@@ -557,6 +557,20 @@ rebuilt Animations panel; live preview on the canvas.
 - Next: the follow-ups listed in the plan (emphasis trigger action, by word, PowerPoint emphasis
   and build import, 3-D transitions).
 
+## M69 Spotlight ✅
+
+Design: `docs/superpowers/specs/2026-12-03-spotlight-design.md`. A veil over the slide with holes
+cut where chosen objects or groups are, to draw the learner's eye. Example: `examples/spotlight/`.
+
+- **Built (2026-12-04)**: the `spotlight` object kind (`targets`, `hole`, `shape`, `adjust`, `veil`,
+  `opacity`, `padding`; `docs/spec/course-model.md`) with its validation; the entrance and exit
+  effects Appear, Fade, Grow and Shrink (`SPOTLIGHT_EFFECTS`); one rest sampler in
+  `coursecraft-logic`; veil rendering in `coursecraft-render`; the engine commands; the Insert
+  button and canvas handling; the Spotlight Tools contextual tab.
+- Follow-ups, open: loop preview on the canvas when hovering a gallery tile; a None tile in the
+  gallery; a flipped shape hole inside a rotating group turns the wrong way; soft edges; click
+  blocking under the veil; PowerPoint and `.story` import.
+
 ## `.story` import parity (M56–M65, planned)
 
 Renumbered from M52–M61 at the 0.8.0 merge, since M52–M54 (code review fixes) and M55 (refactor, on hold) were taken. The importer ships as experimental from 0.8.0 (owner decision); `.story` export still waits for the legal check (`docs/contributing.md`).
