@@ -246,93 +246,93 @@ element! {
     ///
     /// Holds: `animEffect`, `bG`, `bounds`, `childLst`, `dialData`, `hLink`, `hLinkLst`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `ph`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `text`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     IntrTitleTextBox = "intrTitleTextBox" {
-        /// `@acc`: ❓ Not studied yet.
+        /// `@acc`: Object is visible to accessibility tools (screen readers, tab order)
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: ❓ Not studied yet.
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         auto_fit: String = "autoFit",
-        /// `@defHorzAlign`: ❓ Not studied yet.
+        /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         def_horz_align: String = "defHorzAlign",
-        /// `@editCtx`: ❓ Not studied yet.
+        /// `@editCtx`: The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         edit_ctx: String = "editCtx",
-        /// `@g`: ❓ Not studied yet.
+        /// `@g`: Object id (GUID); triggers and conditions point at it.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// 🟡 Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@handCur`: ❓ Not studied yet.
+        /// `@handCur`: Show the hand cursor when the pointer is over the object.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         hand_cur: Flag = "handCur",
-        /// `@horzAlign`: ❓ Not studied yet.
+        /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         horz_align: String = "horzAlign",
-        /// `@id`: ❓ Not studied yet.
+        /// `@id`: Number the editor uses to number default names; `-1` when unset.
         ///
-        /// ❓ Import: ignored. Seen as: int [-1.0 … -1.0].
+        /// 🟡 Import: ignored. Seen as: int [-1.0 … -1.0].
         id: Num = "id",
-        /// `@initState`: ❓ Not studied yet.
+        /// `@initState`: State shown when the slide starts.
         ///
-        /// ❓ Import: ignored. Seen as: empty.
+        /// 🟡 Import: ignored. Seen as: empty.
         init_state: String = "initState",
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Object name shown in the timeline.
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         name: String = "name",
-        /// `@rot`: ❓ Not studied yet.
+        /// `@rot`: Rotation in degrees, clockwise; `-1` in stored state copies.
         ///
-        /// ❓ Import: ignored. Seen as: int [-1.0 … -1.0].
+        /// 🟡 Import: ignored. Seen as: int [-1.0 … -1.0].
         rot: Num = "rot",
-        /// `@rtl`: ❓ Not studied yet.
+        /// `@rtl`: Right-to-left text in the object; always `false` in the samples.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         rtl: Flag = "rtl",
-        /// `@scrollOverflow`: ❓ Not studied yet.
+        /// `@scrollOverflow`: Show a scroll bar when the text overflows the shape: `true`, `false`, or `none` unset.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         scroll_overflow: String = "scrollOverflow",
-        /// `@shdw`: ❓ Not studied yet.
+        /// `@shdw`: Text shadow switch of the object's text: `true` on, `false` off, `none` unset (the style's default)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         shdw: String = "shdw",
-        /// `@state`: ❓ Not studied yet.
+        /// `@state`: Bit field of editor flags.
         ///
-        /// ❓ Import: ignored. Seen as: int [107271.0 … 107271.0].
+        /// 🟡 Import: ignored. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: ❓ Not studied yet.
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         text_dir: String = "textDir",
-        /// `@timeManagerVisibilityLocked`: ❓ Not studied yet.
+        /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
-        /// `@typeName`: ❓ Not studied yet.
+        /// `@typeName`: Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name`.
         ///
-        /// ❓ Import: ignored. Seen as: empty.
+        /// 🟡 Import: ignored. Seen as: empty.
         type_name: String = "typeName",
-        /// `@verG`: ❓ Not studied yet.
+        /// `@verG`: Version GUID, changes on every save.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// 🟡 Import: ignored. Seen as: guid.
         ver_g: Guid = "verG",
-        /// `@vertAlign`: ❓ Not studied yet.
+        /// `@vertAlign`: Vertical text alignment.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         vert_align: String = "vertAlign",
-        /// `@wrap`: ❓ Not studied yet.
+        /// `@wrap`: Whether lines wrap: `true` wraps, `false` does not, `none` unset (the style's default)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         wrap: String = "wrap",
-        /// `@zOrder`: ❓ Not studied yet.
+        /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
-        /// ❓ Import: ignored. Seen as: int [6.0 … 6.0].
+        /// 🟡 Import: ignored. Seen as: int [6.0 … 6.0].
         z_order: Num = "zOrder",
     }
 }
@@ -410,9 +410,9 @@ element! {
     ///
     /// Holds: `animEffect`, `autoScrollMrgn`, `autoScrollPos`, `bG`, `bounds`, `childLst`, `dialData`, `hLink`, `intrProps`, `issues`, `langAltText`, `langText`, `loc`, `localizedPlainText`, `margins`, `parLst`, `ph`, `plain`, `propBag`, `resize`, `sldSz`, `stateLst`, `textMargin`, `tmCtxLst`, `tmProps`, `trigLst`.
     TrueFalseIntr = "trueFalseIntr" {
-        /// `@acc`: ❓ Not studied yet.
+        /// `@acc`: Object is visible to accessibility tools (screen readers, tab order)
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
         /// `@allowDrop`: ❓ Not studied yet.
         ///
@@ -422,9 +422,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: guid.
         ans_g: Guid = "ansG",
-        /// `@autoFit`: ❓ Not studied yet.
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@canCopy`: ❓ Not studied yet.
         ///
@@ -434,89 +434,89 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         can_del: Flag = "canDel",
-        /// `@defHorzAlign`: ❓ Not studied yet.
+        /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         def_horz_align: String = "defHorzAlign",
-        /// `@editCtx`: ❓ Not studied yet.
+        /// `@editCtx`: The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         edit_ctx: String = "editCtx",
-        /// `@g`: ❓ Not studied yet.
+        /// `@g`: Object id (GUID); triggers and conditions point at it.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// 🟡 Import: ignored. Seen as: guid.
         g: Guid = "g",
         /// `@hScroll`: ❓ Not studied yet.
         ///
         /// ❓ Import: ignored. Seen as: bool.
         h_scroll: Flag = "hScroll",
-        /// `@handCur`: ❓ Not studied yet.
+        /// `@handCur`: Show the hand cursor when the pointer is over the object.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         hand_cur: Flag = "handCur",
-        /// `@horzAlign`: ❓ Not studied yet.
+        /// `@horzAlign`: Text alignment used when the paragraphs set none.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         horz_align: String = "horzAlign",
-        /// `@id`: ❓ Not studied yet.
+        /// `@id`: Number the editor uses to number default names; `-1` when unset.
         ///
-        /// ❓ Import: ignored. Seen as: int [1.0 … 1.0].
+        /// 🟡 Import: ignored. Seen as: int [1.0 … 1.0].
         id: Num = "id",
-        /// `@initState`: ❓ Not studied yet.
+        /// `@initState`: State shown when the slide starts.
         ///
-        /// ❓ Import: ignored. Seen as: empty.
+        /// 🟡 Import: ignored. Seen as: empty.
         init_state: String = "initState",
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Object name shown in the timeline.
         ///
-        /// ❓ Import: ignored. Seen as: empty.
+        /// 🟡 Import: ignored. Seen as: empty.
         name: String = "name",
-        /// `@rot`: ❓ Not studied yet.
+        /// `@rot`: Rotation in degrees, clockwise; `-1` in stored state copies.
         ///
-        /// ❓ Import: ignored. Seen as: int [-1.0 … -1.0].
+        /// 🟡 Import: ignored. Seen as: int [-1.0 … -1.0].
         rot: Num = "rot",
-        /// `@rtl`: ❓ Not studied yet.
+        /// `@rtl`: Right-to-left text in the object; always `false` in the samples.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         rtl: Flag = "rtl",
-        /// `@scrollOverflow`: ❓ Not studied yet.
+        /// `@scrollOverflow`: Show a scroll bar when the text overflows the shape: `true`, `false`, or `none` unset.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         scroll_overflow: String = "scrollOverflow",
-        /// `@shdw`: ❓ Not studied yet.
+        /// `@shdw`: Text shadow switch of the object's text: `true` on, `false` off, `none` unset (the style's default)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         shdw: String = "shdw",
-        /// `@state`: ❓ Not studied yet.
+        /// `@state`: Bit field of editor flags.
         ///
-        /// ❓ Import: ignored. Seen as: int [107399.0 … 107399.0].
+        /// 🟡 Import: ignored. Seen as: int [107399.0 … 107399.0].
         state: Num = "state",
-        /// `@textDir`: ❓ Not studied yet.
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         text_dir: String = "textDir",
-        /// `@timeManagerVisibilityLocked`: ❓ Not studied yet.
+        /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
-        /// `@typeName`: ❓ Not studied yet.
+        /// `@typeName`: Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name`.
         ///
-        /// ❓ Import: ignored. Seen as: empty.
+        /// 🟡 Import: ignored. Seen as: empty.
         type_name: String = "typeName",
-        /// `@verG`: ❓ Not studied yet.
+        /// `@verG`: Version GUID, changes on every save.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// 🟡 Import: ignored. Seen as: guid.
         ver_g: Guid = "verG",
-        /// `@vertAlign`: ❓ Not studied yet.
+        /// `@vertAlign`: Vertical text alignment.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         vert_align: String = "vertAlign",
-        /// `@wrap`: ❓ Not studied yet.
+        /// `@wrap`: Whether lines wrap: `true` wraps, `false` does not, `none` unset (the style's default)
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         wrap: Flag = "wrap",
-        /// `@zOrder`: ❓ Not studied yet.
+        /// `@zOrder`: Drawing order inside the parent (slide, layer or group)
         ///
-        /// ❓ Import: ignored. Seen as: int [2.0 … 2.0].
+        /// 🟡 Import: ignored. Seen as: int [2.0 … 2.0].
         z_order: Num = "zOrder",
     }
 }
