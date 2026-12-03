@@ -334,7 +334,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 14536 (29) |  |  | ❓ | ignored |
 | `@alpha` | 7637 (29) | int [0.0 … 100.0] |  | ❓ | ignored |
-| `@name` | 6899 (29) | token |  | ❓ | ignored |
+| `@name` | 6899 (29) | token | Name of the player colour slot | 🟡 | ignored |
 | `@rgb` | 7637 (29) | token |  | ❓ | ignored |
 | `@stop` | 7637 (29) | int [0.0 … 255.0] |  | ❓ | ignored |
 
@@ -345,7 +345,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 1193 (29) |  |  | ❓ | ignored |
-| `@name` | 1193 (29) | token |  | ❓ | ignored |
+| `@name` | 1193 (29) | token | Name of the group of player colour slots | 🟡 | ignored |
 
 ### `colors`
 
@@ -362,7 +362,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 29 (29) |  |  | ❓ | ignored |
-| `@name` | 29 (29) | token |  | ❓ | ignored |
+| `@name` | 29 (29) | token | Name of the player colour scheme | 🟡 | ignored |
 | `@theme` | 28 (28) | empty |  | ❓ | ignored |
 
 ### `conditions`
@@ -532,7 +532,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@group` = `sidebar` | 86 (29) |  |  | ❓ | ignored |
 | `@group` = `linkright` | 30 (29) |  |  | ❓ | ignored |
 | `@index` | 116 (29) | int [-1.0 … 2.0] |  | ❓ | ignored |
-| `@name` | 116 (29) | token |  | ❓ | ignored |
+| `@name` | 116 (29) | token | Name of the list item | 🟡 | ignored |
 | `@value` | 116 (29) | bool |  | ❓ | ignored |
 
 ### `listitems`
@@ -596,7 +596,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@default` | 116 (29) | bool, empty |  | ❓ | ignored |
 | `@description` | 87 (29) | text, token |  | ❓ | ignored |
 | `@jpeg` | 21 (21) | int [80.0 … 100.0] |  | ❓ | ignored |
-| `@name` | 867 (29) | token |  | ❓ | ignored |
+| `@name` | 867 (29) | token | Name of the player option | 🟡 | ignored |
 | `@normalizeAudio` | 21 (21) | int [0.0 … 1.0] |  | ❓ | ignored |
 | `@type` | 119 (29) | token |  | ❓ | ignored |
 | `@type` = `boolean` | 58 (29) | with `@default`, `@description` |  | ❓ | ignored |
@@ -613,7 +613,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 145 (29) |  |  | ❓ | ignored |
-| `@name` | 145 (29) | token |  | ❓ | ignored |
+| `@name` | 145 (29) | token | Name of the group of player options | 🟡 | ignored |
 
 ### `optiongroups`
 
@@ -630,7 +630,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 29 (29) |  |  | ❓ | ignored |
-| `@name` | 29 (29) | token |  | ❓ | ignored |
+| `@name` | 29 (29) | token | Name of the list of player options | 🟡 | ignored |
 
 ### `options`
 
@@ -666,7 +666,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@guid` | 29 (29) | guid |  | ❓ | ignored |
 | `@inheritedfrom` | 29 (29) | text |  | ❓ | ignored |
 | `@modified` | 29 (29) | bool |  | ❓ | ignored |
-| `@name` | 29 (29) | text |  | ❓ | ignored |
+| `@name` | 29 (29) | text | Name of the player preset | 🟡 | ignored |
 | `@product` | 29 (29) | token |  | ❓ | ignored |
 | `@restrictbuttons` | 28 (28) | bool |  | ❓ | ignored |
 | `@soundeffects` | 1 (1) | bool |  | ❓ | ignored |

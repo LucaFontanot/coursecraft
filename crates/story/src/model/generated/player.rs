@@ -494,9 +494,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: int [0.0 … 100.0].
         alpha: Num = "alpha",
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Name of the player colour slot.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         name: String = "name",
         /// `@rgb`: ❓ Not studied yet.
         ///
@@ -518,9 +518,9 @@ element! {
     ///
     /// Holds: `group_colors`.
     ColorGroup = "color_group" {
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Name of the group of player colour slots.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         name: String = "name",
     }
 }
@@ -546,9 +546,9 @@ element! {
     ///
     /// Holds: `frame_colors`.
     Colorscheme = "colorscheme" {
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Name of the player colour scheme.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         name: String = "name",
         /// `@theme`: ❓ Not studied yet.
         ///
@@ -834,9 +834,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: int [-1.0 … 2.0].
         index: Num = "index",
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Name of the list item.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         name: String = "name",
         /// `@value`: ❓ Not studied yet.
         ///
@@ -988,9 +988,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: int [80.0 … 100.0].
         jpeg: Num = "jpeg",
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Name of the player option.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         name: String = "name",
         /// `@normalizeAudio`: ❓ Not studied yet.
         ///
@@ -1020,9 +1020,9 @@ element! {
     ///
     /// Holds: `options`.
     Optiongroup = "optiongroup" {
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Name of the group of player options.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         name: String = "name",
     }
 }
@@ -1048,9 +1048,9 @@ element! {
     ///
     /// Holds: `listitems`.
     Optionlist = "optionlist" {
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Name of the list of player options.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: ignored. Seen as: token.
         name: String = "name",
     }
 }
@@ -1130,9 +1130,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         modified: Flag = "modified",
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Name of the player preset.
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         name: String = "name",
         /// `@product`: ❓ Not studied yet.
         ///
