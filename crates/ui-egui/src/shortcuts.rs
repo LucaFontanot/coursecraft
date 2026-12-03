@@ -1110,7 +1110,7 @@ impl Editor {
                     self.delete_selection();
                 }
             }
-            if self.ui.bottom_tab == BottomTab::Timeline
+            if self.timeline_visible()
                 && self.ui.timeline.focused
                 && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::C))
             {
