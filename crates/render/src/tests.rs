@@ -5997,6 +5997,66 @@ mod offscreen_tests {
         );
     }
 
+    fn rect_with_shadow_blur(blur: f32) -> RgbaImage {
+        let course = make_course(serde_json::json!({
+            "id": "slide1",
+            "title": "Shadow",
+            "background": "#FFFFFF",
+            "objects": [{
+                "id": "rect1",
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" },
+                "frame": { "x": 200, "y": 200, "w": 100, "h": 100 },
+                "shadow": { "color": "#000000", "offset_x": 0, "offset_y": 0, "blur": blur }
+            }]
+        }));
+        render_slide_rgba(&course, "slide1", &RenderOptions::default(), &DummyMedia)
+            .expect("render shadow")
+    }
+
+    #[test]
+    fn rect_shadow_is_feathered() {
+        // Darkness of the white background at a given distance right of the edge (x = 300).
+        let dark = |img: &RgbaImage, d: u32| 255 - u32::from(pixel_at(img, 300 + d, 250)[0]);
+        let soft = rect_with_shadow_blur(20.0);
+        let near = dark(&soft, 2);
+        let far = dark(&soft, 15);
+        assert!(far > 0, "the soft edge reaches 15 px out");
+        assert!(far < near, "a ramp, not a band: near {near}, far {far}");
+        let hard = rect_with_shadow_blur(0.0);
+        assert_eq!(dark(&hard, 2), 0, "a hard shadow stays under the object");
+    }
+
+    #[test]
+    fn text_shadow_honours_blur() {
+        let covered = |blur: f32| {
+            let course = flipped_text_course(serde_json::json!({
+                "shadow": { "color": "#FF0000", "offset_x": 0.0, "offset_y": 0.0, "blur": blur }
+            }));
+            let opts = RenderOptions {
+                width: 1280,
+                mode: RenderMode::Authoring,
+                layers: Vec::new(),
+                at_ms: None,
+            };
+            let img = render_slide_rgba(&course, "slide_flip", &opts, &DummyMedia).expect("render");
+            let mut sum = 0u64;
+            for y in 300..420 {
+                for x in 380..920 {
+                    let p = pixel_at(&img, x, y);
+                    if p[1] < 250 {
+                        sum += 1;
+                    }
+                }
+            }
+            sum
+        };
+        let (sharp, soft) = (covered(0.0), covered(12.0));
+        assert!(
+            soft * 100 > sharp * 115,
+            "a blurred text shadow covers a wider ring: sharp {sharp}, soft {soft}"
+        );
+    }
+
     #[test]
     fn rotated_gradient_shape_still_draws_its_gradient() {
         let course = gradient_slide(
