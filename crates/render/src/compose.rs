@@ -513,6 +513,12 @@ pub enum Visual {
     Icon(ResolvedIcon),
     /// A grid of rich-text cells with fills and borders.
     Table(ResolvedTable),
+    /// A spotlight's veil over the whole slide (`slide`, in slide coordinates)
+    /// with its holes. Never hit: clicks pass through to what is below.
+    Spotlight {
+        sample: coursecraft_logic::SpotlightSample,
+        slide: egui::Rect,
+    },
 }
 
 /// A single item ready for drawing, positioned in slide coordinates.
@@ -2291,7 +2297,8 @@ fn compose_object_opts(
             loop_playback: *loop_playback,
             speed: coursecraft_course::clamp_lottie_speed(*speed),
         },
-        // Drawn by the spotlight pass, not as an ordinary object.
+        // A spotlight's veil follows the player's clock: `spotlight_item`
+        // draws it at play time.
         ObjectKind::Spotlight { .. } => return None,
     };
 
@@ -3435,6 +3442,10 @@ fn push_base_items(
     let theme = Some(&player.course().theme);
     let base_clock_ms = player.state().base.ms;
     for obj in &slide.objects {
+        if matches!(obj.kind, ObjectKind::Spotlight { .. }) {
+            items.extend(spotlight_item(player, obj));
+            continue;
+        }
         let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
         if current_state == "hidden" {
             continue;
@@ -3550,6 +3561,10 @@ fn push_layer_items(
             |c| c.ms,
         );
         for obj in &layer.objects {
+            if matches!(obj.kind, ObjectKind::Spotlight { .. }) {
+                items.extend(spotlight_item(player, obj));
+                continue;
+            }
             let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
             if current_state == "hidden" || !is_visible_at(&obj.timing, layer_clock_ms) {
                 continue;
@@ -3766,6 +3781,35 @@ pub fn compose_with_pointer(
     pressed: Option<&str>,
 ) -> Vec<DrawItem> {
     compose_inner(player, hovered, pressed, None)
+}
+
+/// The veil of spotlight `obj` at the player's clock, over the whole slide,
+/// or `None` when it is not on screen. It never takes a press, so clicks
+/// reach whatever is below (triggers.md › Spotlight).
+fn spotlight_item(player: &Player<'_>, obj: &Object) -> Option<DrawItem> {
+    let sample = player.sample_spotlight(&obj.id)?;
+    let slide = crate::spotlight::slide_rect(player.course().slide_size);
+    Some(DrawItem {
+        hit: Hit::None,
+        rect: slide,
+        visual: Visual::Spotlight { sample, slide },
+        dimmed: false,
+        opacity: 1.0,
+        clip: None,
+        rotation: 0.0,
+        flip_h: false,
+        flip_v: false,
+        shadow: None,
+        glow: None,
+        media_time_ms: None,
+        links: Vec::new(),
+        show_table_overflow: false,
+        clip_rect: None,
+        mark: None,
+        is_state_extra: false,
+        anim: AnimLook::IDENTITY,
+        group_anim: None,
+    })
 }
 
 fn compose_inner(
