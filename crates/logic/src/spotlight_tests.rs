@@ -609,3 +609,83 @@ fn spotlight_shape_outline_carries_flips() {
         }
     );
 }
+
+#[test]
+fn spotlight_rest_sample_matches_player_at_rest() {
+    // A turned and mirrored shape, a group, a target hidden at start and a missing id; no
+    // animations, so at 2 s every target is at rest.
+    let c = course(
+        json!([
+            rect(
+                "a",
+                [100.0, 100.0, 200.0, 120.0],
+                json!({ "rotation": 30.0, "flip_h": true })
+            ),
+            rect("b", [400.0, 100.0, 80.0, 60.0], json!({ "group": "g1" })),
+            rect(
+                "c",
+                [520.0, 140.0, 80.0, 60.0],
+                json!({ "group": "g1", "rotation": 15.0 })
+            ),
+            rect(
+                "hid",
+                [700.0, 400.0, 50.0, 50.0],
+                json!({ "initial_state": "hidden" })
+            ),
+            rect(
+                "faint",
+                [900.0, 400.0, 50.0, 50.0],
+                json!({ "opacity": 0.5 })
+            ),
+            spot(
+                json!({
+                    "targets": ["a", "g1", "hid", "missing", "faint"],
+                    "padding": 12.0,
+                    "hole": "match",
+                    "opacity": 0.7
+                }),
+                json!({ "opacity": 0.8 })
+            ),
+        ]),
+        json!([{ "id": "g1" }]),
+        json!([]),
+    );
+    let played = sample(&c, 2000);
+    let slide = &c.scenes[0].slides[0];
+    let (obj, layer) = slide.object("spot").expect("spot");
+    let rest = crate::spotlight_rest_sample(slide, layer, obj, SLIDE).expect("rest sample");
+    assert_eq!(rest, played);
+    assert_eq!(rest.holes.len(), 3, "a, g1 and faint give holes");
+    let targets: Vec<Option<String>> = crate::spotlight_rest_holes(slide, layer, obj, SLIDE)
+        .expect("holes")
+        .into_iter()
+        .map(|(t, _)| t)
+        .collect();
+    assert_eq!(
+        targets,
+        vec![Some("a".into()), Some("g1".into()), Some("faint".into())]
+    );
+}
+
+#[test]
+fn spotlight_rest_sample_standalone_and_non_spotlight() {
+    let c = course(
+        json!([
+            rect("a", [100.0, 100.0, 200.0, 120.0], json!({})),
+            spot(json!({ "shape": "ellipse" }), json!({})),
+        ]),
+        json!([]),
+        json!([]),
+    );
+    let slide = &c.scenes[0].slides[0];
+    let (obj, layer) = slide.object("spot").expect("spot");
+    assert_eq!(
+        crate::spotlight_rest_sample(slide, layer, obj, SLIDE),
+        Some(sample(&c, 2000))
+    );
+    let holes = crate::spotlight_rest_holes(slide, layer, obj, SLIDE).expect("holes");
+    assert_eq!(holes.len(), 1);
+    assert_eq!(holes[0].0, None, "a standalone hole has no target");
+    let (a, layer) = slide.object("a").expect("a");
+    assert_eq!(crate::spotlight_rest_sample(slide, layer, a, SLIDE), None);
+}

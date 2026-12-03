@@ -35,7 +35,8 @@ pub use animation::{
 pub use builtins::TimeSpent;
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
-    SpotlightPhase, SpotlightSample, hole_scale_to_cover, sample_spotlight_effect,
+    SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
+    spotlight_rest_holes, spotlight_rest_sample,
 };
 pub use suspend::{
     SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SuspendError, SuspendImport, decode_suspend,

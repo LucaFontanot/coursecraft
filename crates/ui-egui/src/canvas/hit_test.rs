@@ -5,7 +5,7 @@ use super::inline_edit::{start_extra_inline_edit, start_inline_edit, start_table
 use super::path_edit::{path_edit_double_click, start_path_edit};
 use crate::Editor;
 use coursecraft_course::{Course, Object, ObjectKind, QuestionKind};
-use coursecraft_render::{DrawItem, Hit, SlideTransform};
+use coursecraft_render::{DrawItem, Hit, SlideTransform, Visual};
 use egui::{CursorIcon, Pos2, Rect, Ui, pos2, vec2};
 
 /// Hit area of a resize handle in screen pixels. The drawn square stays 8 px.
@@ -532,7 +532,6 @@ pub(crate) const SPOTLIGHT_OUTLINE_HIT_PX: f32 = 6.0;
 
 /// One hole outline of a spotlight on the canvas, in slide coordinates.
 pub(super) struct SpotlightOutline {
-    pub spotlight: String,
     /// The hole's outer contour (closed).
     pub contour: Vec<Pos2>,
     /// The frame of the target the hole follows; `None` for a standalone spotlight.
@@ -562,7 +561,12 @@ pub(super) fn spotlight_outlines(
         {
             continue;
         }
-        let Some(holes) = coursecraft_render::spotlight_rest_holes(slide, obj) else {
+        let Some(holes) = coursecraft_logic::spotlight_rest_holes(
+            slide,
+            selection.layer.as_deref(),
+            obj,
+            course.slide_size,
+        ) else {
             continue;
         };
         for (target, hole) in holes {
@@ -582,11 +586,7 @@ pub(super) fn spotlight_outlines(
                 let r = Rect::from_min_size(pos2(frame.x, frame.y), vec2(frame.w, frame.h));
                 (r.min.is_finite() && r.max.is_finite()).then_some(r)
             });
-            out.push(SpotlightOutline {
-                spotlight: obj.id.clone(),
-                contour,
-                target,
-            });
+            out.push(SpotlightOutline { contour, target });
         }
     }
     out
@@ -612,34 +612,42 @@ fn distance_to_contour(p: Pos2, contour: &[Pos2]) -> f32 {
     best
 }
 
-/// The topmost unlocked spotlight whose hole outline passes within
-/// [`SPOTLIGHT_OUTLINE_HIT_PX`] of `slide_pos`. The veil itself never takes a hit.
-pub(super) fn pick_spotlight_outline(
+/// Spotlight `id` when it is selected, not locked, and its hole outline passes within
+/// [`SPOTLIGHT_OUTLINE_HIT_PX`] of `slide_pos` outside the target the hole follows (a press
+/// on the target's own border stays the target's). The veil itself never takes a hit.
+fn spotlight_outline_hit(
     course: &Course,
     selection: &crate::Selection,
+    id: &str,
     slide_pos: Pos2,
     scale: f32,
 ) -> Option<(String, Rect)> {
-    let slide = course.slide(&selection.slide)?;
+    if !selection.contains(id) {
+        return None;
+    }
+    let (obj, _) = course.slide(&selection.slide)?.object(id)?;
+    if obj.locked {
+        return None;
+    }
     let tolerance = if scale.is_finite() && scale > 0.0 {
         SPOTLIGHT_OUTLINE_HIT_PX / scale
     } else {
         SPOTLIGHT_OUTLINE_HIT_PX
     };
-    let outlines = spotlight_outlines(course, selection, None);
-    let hit = outlines
+    let only = [id.to_owned()];
+    let hit = spotlight_outlines(course, selection, Some(&only))
         .iter()
-        .rev()
-        .find(|o| distance_to_contour(slide_pos, &o.contour) <= tolerance)?;
-    let (obj, _) = slide.object(&hit.spotlight)?;
-    if obj.locked {
-        return None;
-    }
+        .any(|o| {
+            distance_to_contour(slide_pos, &o.contour) <= tolerance
+                && !o.target.is_some_and(|t| t.contains(slide_pos))
+        });
     let f = obj.frame;
-    Some((
-        hit.spotlight.clone(),
-        Rect::from_min_size(pos2(f.x, f.y), vec2(f.w, f.h)),
-    ))
+    hit.then(|| {
+        (
+            id.to_owned(),
+            Rect::from_min_size(pos2(f.x, f.y), vec2(f.w, f.h)),
+        )
+    })
 }
 
 pub(super) fn pick_object(
@@ -650,11 +658,15 @@ pub(super) fn pick_object(
     scale: f32,
 ) -> Option<(String, Rect)> {
     let slide = course.slide(&selection.slide)?;
-    // A hole's outline picks its spotlight; the veil passes clicks to what is below.
-    if let Some(hit) = pick_spotlight_outline(course, selection, slide_pos, scale) {
-        return Some(hit);
-    }
     for item in items.iter().rev() {
+        // The veil passes clicks to what is below; only a selected spotlight's hole
+        // outline, in its place in the drawing order, picks it.
+        if let Visual::Spotlight { object, .. } = &item.visual {
+            if let Some(hit) = spotlight_outline_hit(course, selection, object, slide_pos, scale) {
+                return Some(hit);
+            }
+            continue;
+        }
         if let Some(layer_id) = selection.layer.as_deref() {
             let in_layer = matches!(&item.hit, Hit::Object(id)
                 if slide

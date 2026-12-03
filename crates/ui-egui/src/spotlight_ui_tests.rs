@@ -15,6 +15,21 @@ fn frames(h: &mut TestHarness, n: usize) {
 
 /// Two shapes, a group of two shapes, and (when `spot`) a spotlight linked to `sh1`.
 fn harness(spot: bool) -> TestHarness {
+    let extra = if spot {
+        serde_json::json!([{
+            "id": "sp1",
+            "name": "Spotlight 1",
+            "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 10.0 },
+            "frame": { "x": 100, "y": 100, "w": 200, "h": 120 }
+        }])
+    } else {
+        serde_json::json!([])
+    };
+    harness_with(extra, None)
+}
+
+/// The shapes of [`harness`] followed by `extra` objects, in a window of `size`.
+fn harness_with(extra: serde_json::Value, size: Option<(f32, f32)>) -> TestHarness {
     let mut objects = serde_json::json!([
         {
             "id": "sh1",
@@ -39,13 +54,8 @@ fn harness(spot: bool) -> TestHarness {
             "frame": { "x": 720, "y": 350, "w": 80, "h": 60 }
         }
     ]);
-    if spot && let Some(list) = objects.as_array_mut() {
-        list.push(serde_json::json!({
-            "id": "sp1",
-            "name": "Spotlight 1",
-            "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 10.0 },
-            "frame": { "x": 100, "y": 100, "w": 200, "h": 120 }
-        }));
+    if let (Some(list), Some(more)) = (objects.as_array_mut(), extra.as_array()) {
+        list.extend(more.iter().cloned());
     }
     let json = serde_json::json!({
         "schema_version": 1,
@@ -61,7 +71,10 @@ fn harness(spot: bool) -> TestHarness {
         }]}]
     });
     let course = Course::from_json(&json.to_string()).expect("valid course");
-    let mut h = TestHarness::new(course);
+    let mut h = match size {
+        Some(size) => TestHarness::new_with_size(course, size),
+        None => TestHarness::new(course),
+    };
     h.editor.ui.snap_to_guides = false;
     h.editor.selection = crate::Selection::new("sl1");
     frames(&mut h, 2);
@@ -263,16 +276,106 @@ fn click_on_veil_selects_object_below() {
 #[test]
 fn click_on_hole_outline_selects_spotlight() {
     let mut h = harness(true);
-    h.editor.selection.clear_objects();
+    // A selected spotlight's outline keeps it: the hole is sh1's frame grown by 10, so its
+    // left edge is at x = 90, outside sh1.
+    h.editor.selection.set_many(["sp1"]);
     frames(&mut h, 1);
-    // The hole is sh1's frame grown by 10: its left edge is at x = 90.
-    h.click_at(screen(&h, 90.0, 160.0));
+    // Away from the selection's resize handles (corners and edge midpoints).
+    h.click_at(screen(&h, 90.0, 125.0));
     frames(&mut h, 1);
     assert_eq!(h.editor.selection.object.as_deref(), Some("sp1"));
     // Inside the hole the target itself is picked.
     h.click_at(screen(&h, 200.0, 160.0));
     frames(&mut h, 1);
     assert_eq!(h.editor.selection.object.as_deref(), Some("sh1"));
+    // The outline of a spotlight that is not selected takes no click.
+    h.editor.selection.clear_objects();
+    frames(&mut h, 1);
+    h.click_at(screen(&h, 90.0, 160.0));
+    frames(&mut h, 1);
+    assert_eq!(h.editor.selection.object, None);
+}
+
+#[test]
+fn click_on_target_edge_at_low_zoom_selects_target() {
+    // A narrow window: the slide fits at about half size, so the outline's hit band
+    // reaches past the 10 px padding onto sh1's own border.
+    let extra = serde_json::json!([{
+        "id": "sp1",
+        "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 10.0 },
+        "frame": { "x": 100, "y": 100, "w": 200, "h": 120 }
+    }]);
+    let mut h = harness_with(extra, Some((1100.0, 800.0)));
+    let scale = transform(&h).scale();
+    assert!(scale <= 0.6, "the slide fits small ({scale})");
+    h.editor.selection.set_many(["sp1"]);
+    frames(&mut h, 1);
+    h.click_at(screen(&h, 101.0, 160.0));
+    frames(&mut h, 1);
+    assert_eq!(h.editor.selection.object.as_deref(), Some("sh1"));
+}
+
+#[test]
+fn click_on_target_edge_with_zero_padding_selects_target() {
+    let extra = serde_json::json!([{
+        "id": "sp1",
+        "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 0.0 },
+        "frame": { "x": 100, "y": 100, "w": 200, "h": 120 }
+    }]);
+    let mut h = harness_with(extra, None);
+    h.editor.selection.set_many(["sp1"]);
+    frames(&mut h, 1);
+    h.click_at(screen(&h, 101.0, 160.0));
+    frames(&mut h, 1);
+    assert_eq!(h.editor.selection.object.as_deref(), Some("sh1"));
+}
+
+#[test]
+fn object_above_spotlight_takes_click_on_outline() {
+    let extra = serde_json::json!([
+        {
+            "id": "sp1",
+            "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 10.0 },
+            "frame": { "x": 100, "y": 100, "w": 200, "h": 120 }
+        },
+        {
+            "id": "top",
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#ABCDEF" },
+            "frame": { "x": 70, "y": 140, "w": 40, "h": 40 }
+        }
+    ]);
+    let mut h = harness_with(extra, None);
+    h.editor.selection.set_many(["sp1"]);
+    frames(&mut h, 1);
+    h.click_at(screen(&h, 90.0, 160.0));
+    frames(&mut h, 1);
+    assert_eq!(h.editor.selection.object.as_deref(), Some("top"));
+}
+
+#[test]
+fn locked_top_spotlight_lets_the_next_one_take_the_outline() {
+    let extra = serde_json::json!([
+        {
+            "id": "sp1",
+            "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 10.0 },
+            "frame": { "x": 100, "y": 100, "w": 200, "h": 120 }
+        },
+        {
+            "id": "sp_locked",
+            "locked": true,
+            "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 10.0 },
+            "frame": { "x": 100, "y": 100, "w": 200, "h": 120 }
+        }
+    ]);
+    let mut h = harness_with(extra, None);
+    // Pressing the canvas drops a selected locked object, so only sp1 is selected; the
+    // locked spotlight drawn above it must not stop the walk.
+    h.editor.selection.set_many(["sp1"]);
+    frames(&mut h, 1);
+    // Away from the selection's resize handles (corners and edge midpoints).
+    h.click_at(screen(&h, 90.0, 125.0));
+    frames(&mut h, 1);
+    assert_eq!(h.editor.selection.object.as_deref(), Some("sp1"));
 }
 
 #[test]

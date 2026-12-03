@@ -374,6 +374,289 @@ fn finish(
     .then_some(hole)
 }
 
+/// Where objects and groups are at one instant: the player's samples, or every one at
+/// rest. The spotlight's holes are laid out from it the same way in both cases.
+trait Pose {
+    /// `obj`'s sample; `None` when it is not on screen.
+    fn object(&self, obj: &Object) -> Option<ObjectSample>;
+    /// Whether `obj` is in its `hidden` state.
+    fn hidden(&self, obj: &Object) -> bool;
+    /// Group `id`'s own sample; `None` when it is off screen.
+    fn group(&self, id: &str) -> Option<ObjectSample>;
+}
+
+impl Pose for Player<'_> {
+    fn object(&self, obj: &Object) -> Option<ObjectSample> {
+        self.sample_object(&obj.id)
+    }
+
+    fn hidden(&self, obj: &Object) -> bool {
+        !self.not_hidden(obj)
+    }
+
+    fn group(&self, id: &str) -> Option<ObjectSample> {
+        self.sample_group(id)
+    }
+}
+
+/// Every object at its resting frame in its start state, every group still.
+struct Rest;
+
+impl Pose for Rest {
+    fn object(&self, _: &Object) -> Option<ObjectSample> {
+        Some(ObjectSample::IDENTITY)
+    }
+
+    fn hidden(&self, obj: &Object) -> bool {
+        obj.start_state() == "hidden"
+    }
+
+    fn group(&self, _: &str) -> Option<ObjectSample> {
+        Some(ObjectSample::IDENTITY)
+    }
+}
+
+/// A hole with the target it follows (an object or group id); `None` for a standalone
+/// spotlight's own shape.
+pub type TargetedHole = (Option<String>, SpotlightHoleSample);
+
+/// The holes of spotlight `obj` on `layer_id` of `slide` posed by `pose`, with the effect
+/// at `effect`. `None` when `obj` is not a spotlight.
+fn holes_of(
+    pose: &impl Pose,
+    slide: &Slide,
+    layer_id: Option<&str>,
+    obj: &Object,
+    effect: SpotlightEffectSample,
+    size: Size,
+) -> Option<Vec<TargetedHole>> {
+    let ObjectKind::Spotlight {
+        targets,
+        hole,
+        shape,
+        adjust,
+        padding,
+        ..
+    } = &obj.kind
+    else {
+        return None;
+    };
+    let mut holes = Vec::new();
+    if targets.is_empty() {
+        let outline = shape.map_or(HoleOutline::Rectangle, |kind| HoleOutline::Shape {
+            kind,
+            adjust: adjust.clone(),
+            flip_h: obj.flip_h,
+            flip_v: obj.flip_v,
+        });
+        let placed = Placed {
+            frame: obj.frame,
+            offset: (0.0, 0.0),
+            scale: (1.0, 1.0),
+            rotation_deg: finite_or_zero(obj.rotation),
+            weight: 1.0,
+        };
+        if let Some(h) = finish(outline, placed, effect, size) {
+            holes.push((None, h));
+        }
+    } else {
+        for target in targets {
+            let found = object_hole(pose, slide, layer_id, target, *hole, *padding)
+                .or_else(|| group_hole(pose, slide, layer_id, target, *hole, *padding));
+            if let Some((outline, placed)) = found
+                && let Some(h) = finish(outline, placed, effect, size)
+            {
+                holes.push((Some(target.clone()), h));
+            }
+        }
+    }
+    Some(holes)
+}
+
+/// The veil of spotlight `obj` with `holes`, at effect alpha `effect_alpha`.
+fn sample_with(
+    obj: &Object,
+    effect_alpha: f32,
+    holes: Vec<TargetedHole>,
+) -> Option<SpotlightSample> {
+    let ObjectKind::Spotlight { veil, opacity, .. } = &obj.kind else {
+        return None;
+    };
+    Some(SpotlightSample {
+        veil: veil.clone(),
+        veil_alpha: opacity01(*opacity) * opacity01(obj.opacity) * effect_alpha,
+        holes: holes.into_iter().map(|(_, h)| h).collect(),
+    })
+}
+
+/// Spotlight `obj` (on `layer_id` of `slide`) at rest, for the authoring canvas where no
+/// player runs: the effect at [`AT_REST`] and every target at its resting frame in its
+/// start state, which is what [`Player::sample_spotlight`] gives once nothing moves. The
+/// spotlight's own start state is not checked. `None` when `obj` is not a spotlight.
+#[must_use]
+pub fn spotlight_rest_sample(
+    slide: &Slide,
+    layer_id: Option<&str>,
+    obj: &Object,
+    size: Size,
+) -> Option<SpotlightSample> {
+    let holes = spotlight_rest_holes(slide, layer_id, obj, size)?;
+    sample_with(obj, AT_REST.veil_alpha, holes)
+}
+
+/// The holes of [`spotlight_rest_sample`], each with the target it follows.
+#[must_use]
+pub fn spotlight_rest_holes(
+    slide: &Slide,
+    layer_id: Option<&str>,
+    obj: &Object,
+    size: Size,
+) -> Option<Vec<TargetedHole>> {
+    holes_of(&Rest, slide, layer_id, obj, AT_REST, size)
+}
+
+/// An object that can give a hole: on `layer_id`, not a spotlight, not in a
+/// scrolling panel, not hidden, on screen, with a usable frame.
+fn placed_object<'s>(
+    pose: &impl Pose,
+    slide: &'s Slide,
+    layer_id: Option<&str>,
+    id: &str,
+) -> Option<(&'s Object, Placed)> {
+    let (obj, owner) = slide.object(id)?;
+    if owner != layer_id
+        || obj.panel.is_some()
+        || matches!(obj.kind, ObjectKind::Spotlight { .. })
+        || !usable(obj.frame)
+        || pose.hidden(obj)
+    {
+        return None;
+    }
+    let s = pose.object(obj)?;
+    Some((
+        obj,
+        Placed {
+            frame: obj.frame,
+            offset: s.offset,
+            scale: s.scale,
+            rotation_deg: finite_or_zero(obj.rotation) + s.rotation_deg,
+            weight: opacity01(obj.opacity) * opacity01(s.opacity),
+        },
+    ))
+}
+
+fn object_hole(
+    pose: &impl Pose,
+    slide: &Slide,
+    layer_id: Option<&str>,
+    id: &str,
+    hole: SpotlightHole,
+    padding: f32,
+) -> Option<(HoleOutline, Placed)> {
+    let (obj, mut placed) = placed_object(pose, slide, layer_id, id)?;
+    let outline = match (hole, &obj.kind) {
+        (SpotlightHole::Match, ObjectKind::Shape { shape, adjust, .. }) => HoleOutline::Shape {
+            kind: *shape,
+            adjust: adjust.clone(),
+            flip_h: obj.flip_h,
+            flip_v: obj.flip_v,
+        },
+        (SpotlightHole::Match | SpotlightHole::Rectangle, _) => HoleOutline::Rectangle,
+        (SpotlightHole::Rounded, _) => HoleOutline::Rounded,
+        (SpotlightHole::Ellipse, _) => HoleOutline::Ellipse,
+    };
+    // The painter turns an object, then mirrors it, so one flip shows it
+    // turned the other way. A shape outline carries the flips and is
+    // mirrored the same way; a symmetric outline is not, so it takes the
+    // opposite angle (before any group turn, which comes after the mirror).
+    if obj.flip_h != obj.flip_v && !matches!(outline, HoleOutline::Shape { .. }) {
+        placed.rotation_deg = -placed.rotation_deg;
+    }
+    let placed = in_group(pose, slide, obj, placed)?;
+    Some((
+        outline,
+        Placed {
+            frame: grown(placed.frame, padding),
+            ..placed
+        },
+    ))
+}
+
+/// `placed` for `obj` moved by its group's own animation, as the renderer
+/// draws it (only a group with an animation moves its members). `None`
+/// when that group is off screen or fully transparent.
+fn in_group(pose: &impl Pose, slide: &Slide, obj: &Object, placed: Placed) -> Option<Placed> {
+    let Some((group, owner)) = slide.group_of_object(&obj.id) else {
+        return Some(placed);
+    };
+    if !group.has_animation() {
+        return Some(placed);
+    }
+    let g = pose.group(&group.id)?;
+    if g.opacity.is_nan() || g.opacity <= 0.0 {
+        return None;
+    }
+    let Some(f) = slide.group_frame(&group.id, owner) else {
+        return Some(placed);
+    };
+    Some(through_group(
+        placed,
+        &g,
+        (f.x + f.w / 2.0, f.y + f.h / 2.0),
+    ))
+}
+
+/// One hole around a whole group: the union of its shown members' sampled
+/// bounds, moved by the group's own sample about the group's resting
+/// centre (`Slide::group_frame`), as the renderer moves the group.
+fn group_hole(
+    pose: &impl Pose,
+    slide: &Slide,
+    layer_id: Option<&str>,
+    id: &str,
+    hole: SpotlightHole,
+    padding: f32,
+) -> Option<(HoleOutline, Placed)> {
+    let (_, owner) = slide.group(id)?;
+    if owner != layer_id {
+        return None;
+    }
+    let mut bounds: Option<Rect> = None;
+    let mut weight = 0.0_f32;
+    for member in slide.group_members(id) {
+        let Some((_, p)) = placed_object(pose, slide, layer_id, &member.id) else {
+            continue;
+        };
+        if p.weight.is_nan() || p.weight <= 0.0 {
+            continue;
+        }
+        let Some(b) = moved_bounds(p.frame, p.offset, p.scale, p.rotation_deg) else {
+            continue;
+        };
+        weight = weight.max(p.weight);
+        bounds = Some(bounds.map_or(b, |u| union(u, b)));
+    }
+    let bounds = bounds.filter(|b| usable(*b))?;
+    let g = pose.group(id)?;
+    let pivot = slide.group_frame(id, owner).map_or(
+        (bounds.x + bounds.w / 2.0, bounds.y + bounds.h / 2.0),
+        |f| (f.x + f.w / 2.0, f.y + f.h / 2.0),
+    );
+    let outline = match hole {
+        SpotlightHole::Match | SpotlightHole::Rectangle => HoleOutline::Rectangle,
+        SpotlightHole::Rounded => HoleOutline::Rounded,
+        SpotlightHole::Ellipse => HoleOutline::Ellipse,
+    };
+    let union = Placed {
+        frame: grown(bounds, padding),
+        offset: (0.0, 0.0),
+        scale: (1.0, 1.0),
+        rotation_deg: 0.0,
+        weight,
+    };
+    Some((outline, through_group(union, &g, pivot)))
+}
+
 impl<'c> Player<'c> {
     /// Clock and duration of the timeline that owns `layer_id` (`None` =
     /// base), or `None` when that layer's objects are not on screen.
@@ -398,19 +681,7 @@ impl<'c> Player<'c> {
     pub(crate) fn spotlight_sample(&self, object_id: &str) -> Option<SpotlightSample> {
         let slide = self.current_slide()?;
         let (obj, layer_id) = slide.object(object_id)?;
-        let ObjectKind::Spotlight {
-            targets,
-            hole,
-            shape,
-            adjust,
-            veil,
-            opacity,
-            padding,
-        } = &obj.kind
-        else {
-            return None;
-        };
-        if !self.not_hidden(obj) {
+        if !matches!(obj.kind, ObjectKind::Spotlight { .. }) || !self.not_hidden(obj) {
             return None;
         }
         let (clock_ms, duration_ms) = self.spotlight_clock(slide, layer_id)?;
@@ -430,180 +701,8 @@ impl<'c> Player<'c> {
             duration_ms,
             self.reduced_motion(),
         )?;
-        let size = self.course.slide_size;
-        let mut holes = Vec::new();
-        if targets.is_empty() {
-            let outline = shape.map_or(HoleOutline::Rectangle, |kind| HoleOutline::Shape {
-                kind,
-                adjust: adjust.clone(),
-                flip_h: obj.flip_h,
-                flip_v: obj.flip_v,
-            });
-            let placed = Placed {
-                frame: obj.frame,
-                offset: (0.0, 0.0),
-                scale: (1.0, 1.0),
-                rotation_deg: finite_or_zero(obj.rotation),
-                weight: 1.0,
-            };
-            holes.extend(finish(outline, placed, effect, size));
-        } else {
-            for target in targets {
-                let found = self
-                    .object_hole(slide, layer_id, target, *hole, *padding)
-                    .or_else(|| self.group_hole(slide, layer_id, target, *hole, *padding));
-                if let Some((outline, placed)) = found {
-                    holes.extend(finish(outline, placed, effect, size));
-                }
-            }
-        }
-        Some(SpotlightSample {
-            veil: veil.clone(),
-            veil_alpha: opacity01(*opacity) * opacity01(obj.opacity) * effect.veil_alpha,
-            holes,
-        })
-    }
-
-    /// An object that can give a hole: on `layer_id`, not a spotlight, not in a
-    /// scrolling panel, not hidden, on screen, with a usable frame.
-    fn placed_object<'s>(
-        &self,
-        slide: &'s Slide,
-        layer_id: Option<&str>,
-        id: &str,
-    ) -> Option<(&'s Object, Placed)> {
-        let (obj, owner) = slide.object(id)?;
-        if owner != layer_id
-            || obj.panel.is_some()
-            || matches!(obj.kind, ObjectKind::Spotlight { .. })
-            || !usable(obj.frame)
-            || !self.not_hidden(obj)
-        {
-            return None;
-        }
-        let s = self.sample_object(id)?;
-        Some((
-            obj,
-            Placed {
-                frame: obj.frame,
-                offset: s.offset,
-                scale: s.scale,
-                rotation_deg: finite_or_zero(obj.rotation) + s.rotation_deg,
-                weight: opacity01(obj.opacity) * opacity01(s.opacity),
-            },
-        ))
-    }
-
-    fn object_hole(
-        &self,
-        slide: &Slide,
-        layer_id: Option<&str>,
-        id: &str,
-        hole: SpotlightHole,
-        padding: f32,
-    ) -> Option<(HoleOutline, Placed)> {
-        let (obj, mut placed) = self.placed_object(slide, layer_id, id)?;
-        let outline = match (hole, &obj.kind) {
-            (SpotlightHole::Match, ObjectKind::Shape { shape, adjust, .. }) => HoleOutline::Shape {
-                kind: *shape,
-                adjust: adjust.clone(),
-                flip_h: obj.flip_h,
-                flip_v: obj.flip_v,
-            },
-            (SpotlightHole::Match | SpotlightHole::Rectangle, _) => HoleOutline::Rectangle,
-            (SpotlightHole::Rounded, _) => HoleOutline::Rounded,
-            (SpotlightHole::Ellipse, _) => HoleOutline::Ellipse,
-        };
-        // The painter turns an object, then mirrors it, so one flip shows it
-        // turned the other way. A shape outline carries the flips and is
-        // mirrored the same way; a symmetric outline is not, so it takes the
-        // opposite angle (before any group turn, which comes after the mirror).
-        if obj.flip_h != obj.flip_v && !matches!(outline, HoleOutline::Shape { .. }) {
-            placed.rotation_deg = -placed.rotation_deg;
-        }
-        let placed = self.in_group(slide, obj, placed)?;
-        Some((
-            outline,
-            Placed {
-                frame: grown(placed.frame, padding),
-                ..placed
-            },
-        ))
-    }
-
-    /// `placed` for `obj` moved by its group's own animation, as the renderer
-    /// draws it (only a group with an animation moves its members). `None`
-    /// when that group is off screen or fully transparent.
-    fn in_group(&self, slide: &Slide, obj: &Object, placed: Placed) -> Option<Placed> {
-        let Some((group, owner)) = slide.group_of_object(&obj.id) else {
-            return Some(placed);
-        };
-        if !group.has_animation() {
-            return Some(placed);
-        }
-        let g = self.sample_group(&group.id)?;
-        if g.opacity.is_nan() || g.opacity <= 0.0 {
-            return None;
-        }
-        let Some(f) = slide.group_frame(&group.id, owner) else {
-            return Some(placed);
-        };
-        Some(through_group(
-            placed,
-            &g,
-            (f.x + f.w / 2.0, f.y + f.h / 2.0),
-        ))
-    }
-
-    /// One hole around a whole group: the union of its shown members' sampled
-    /// bounds, moved by the group's own sample about the group's resting
-    /// centre (`Slide::group_frame`), as the renderer moves the group.
-    fn group_hole(
-        &self,
-        slide: &Slide,
-        layer_id: Option<&str>,
-        id: &str,
-        hole: SpotlightHole,
-        padding: f32,
-    ) -> Option<(HoleOutline, Placed)> {
-        let (_, owner) = slide.group(id)?;
-        if owner != layer_id {
-            return None;
-        }
-        let mut bounds: Option<Rect> = None;
-        let mut weight = 0.0_f32;
-        for member in slide.group_members(id) {
-            let Some((_, p)) = self.placed_object(slide, layer_id, &member.id) else {
-                continue;
-            };
-            if p.weight.is_nan() || p.weight <= 0.0 {
-                continue;
-            }
-            let Some(b) = moved_bounds(p.frame, p.offset, p.scale, p.rotation_deg) else {
-                continue;
-            };
-            weight = weight.max(p.weight);
-            bounds = Some(bounds.map_or(b, |u| union(u, b)));
-        }
-        let bounds = bounds.filter(|b| usable(*b))?;
-        let g = self.sample_group(id)?;
-        let pivot = slide.group_frame(id, owner).map_or(
-            (bounds.x + bounds.w / 2.0, bounds.y + bounds.h / 2.0),
-            |f| (f.x + f.w / 2.0, f.y + f.h / 2.0),
-        );
-        let outline = match hole {
-            SpotlightHole::Match | SpotlightHole::Rectangle => HoleOutline::Rectangle,
-            SpotlightHole::Rounded => HoleOutline::Rounded,
-            SpotlightHole::Ellipse => HoleOutline::Ellipse,
-        };
-        let union = Placed {
-            frame: grown(bounds, padding),
-            offset: (0.0, 0.0),
-            scale: (1.0, 1.0),
-            rotation_deg: 0.0,
-            weight,
-        };
-        Some((outline, through_group(union, &g, pivot)))
+        let holes = holes_of(self, slide, layer_id, obj, effect, self.course.slide_size)?;
+        sample_with(obj, effect.veil_alpha, holes)
     }
 }
 

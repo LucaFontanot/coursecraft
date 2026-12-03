@@ -2274,7 +2274,7 @@ fn paint_single_item(
                 theme_text_color,
             );
         }
-        Visual::Spotlight { sample, slide } => {
+        Visual::Spotlight { sample, slide, .. } => {
             // Built in slide units, so the anti-aliasing fringe is one physical pixel.
             let ppp = item_painter.ctx().pixels_per_point() * scale;
             let mut mesh = crate::spotlight::veil_mesh(sample, *slide, ppp);
