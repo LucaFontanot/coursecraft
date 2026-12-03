@@ -1166,6 +1166,16 @@ fn check_spotlight_effect(cmd: &str, animation: &Animation) -> Result<()> {
             ),
         ));
     }
+    let bare = coursecraft_course::AnimEffect {
+        id: animation.effect.id.clone(),
+        ..coursecraft_course::AnimEffect::default()
+    };
+    if animation.effect != bare {
+        return Err(bad(
+            cmd,
+            "a spotlight effect takes no options (no direction, shape, spokes, orientation, distance or turn)",
+        ));
+    }
     if !animation.sequence.is_as_one() {
         return Err(bad(
             cmd,

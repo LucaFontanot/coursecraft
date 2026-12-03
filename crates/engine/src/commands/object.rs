@@ -24,6 +24,7 @@ pub(super) fn object_add(s: &mut Session, p: &Json) -> Result<Json> {
     let layer: Option<String> = opt(C, p, "layer")?;
     let mut kind: ObjectKind = req(C, p, "kind")?;
     clamp_shape_adjust(&mut kind);
+    refuse_spotlight_on_master(C, s, &sid, &kind)?;
     let linked_spotlight =
         matches!(&kind, ObjectKind::Spotlight { targets, .. } if !targets.is_empty());
     let mut frame: Rect = if linked_spotlight {
@@ -155,6 +156,17 @@ pub(super) fn object_add(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "id": id }))
 }
 
+/// A master draws in the editor only, never in the player's veil pass, so it holds no
+/// spotlight.
+fn refuse_spotlight_on_master(cmd: &str, s: &Session, sid: &str, kind: &ObjectKind) -> Result<()> {
+    if matches!(kind, ObjectKind::Spotlight { .. }) && s.course.master(sid).is_some() {
+        return Err(bad(cmd, MASTER_SPOTLIGHT));
+    }
+    Ok(())
+}
+
+const MASTER_SPOTLIGHT: &str = "a master cannot hold a spotlight; add it to a slide instead";
+
 /// Clamp shape adjustment values to the kind's limits before storing them.
 fn clamp_shape_adjust(kind: &mut ObjectKind) {
     if let ObjectKind::Shape { shape, adjust, .. } = kind {
@@ -237,8 +249,16 @@ pub(super) fn object_update(s: &mut Session, p: &Json) -> Result<Json> {
     let initial_state: Option<String> = opt(C, p, "initial_state")?;
     let decorative: Option<bool> = opt(C, p, "decorative")?;
     let map = obj(C, p)?;
+    if let Some(k) = &kind {
+        refuse_spotlight_on_master(C, s, &sid, k)?;
+    }
 
     let slide = slide_mut(s, &sid)?;
+    let kind = match kind {
+        Some(k) => Some(checked_spotlight_kind(C, slide, &oid, k)?),
+        None => None,
+    };
+    let spotlight_kind = matches!(kind, Some(ObjectKind::Spotlight { .. }));
     let group_old_start = if timing.is_some() {
         slide
             .group_of_object(&oid)
@@ -368,8 +388,49 @@ pub(super) fn object_update(s: &mut Session, p: &Json) -> Result<Json> {
             shift_emphasis_slice(&mut g.emphasis, old_min, new_min);
         }
     }
+    if spotlight_kind {
+        super::spotlight::sync_frames(slide);
+    }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
+}
+
+/// A spotlight kind given to `object.update` gets the checks `object.add` makes: opacity and
+/// padding clamp, targets must be usable on the object's layer, and a standalone spotlight
+/// needs a shape. Any other kind passes unchanged.
+fn checked_spotlight_kind(
+    cmd: &str,
+    slide: &Slide,
+    oid: &str,
+    mut kind: ObjectKind,
+) -> Result<ObjectKind> {
+    let ObjectKind::Spotlight {
+        targets,
+        shape,
+        opacity,
+        padding,
+        ..
+    } = &mut kind
+    else {
+        return Ok(kind);
+    };
+    *opacity = super::spotlight::clamp_opacity(*opacity);
+    *padding = super::spotlight::clamp_padding(*padding);
+    if targets.is_empty() {
+        if shape.is_none() {
+            return Err(bad(cmd, "a spotlight without targets needs a `shape`"));
+        }
+    } else {
+        let layer = slide
+            .object(oid)
+            .ok_or_else(|| {
+                EngineError::NotFound(format!("object {oid:?} is not on slide {:?}", slide.id))
+            })?
+            .1
+            .map(str::to_owned);
+        *targets = super::spotlight::check_targets(cmd, slide, layer.as_deref(), targets)?;
+    }
+    Ok(kind)
 }
 
 pub(super) fn object_reorder(s: &mut Session, p: &Json) -> Result<Json> {
@@ -1620,6 +1681,12 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
             )
         }) {
             return Err(bad(C, "a master cannot hold audio or video"));
+        }
+        if objects
+            .iter()
+            .any(|object| matches!(object.kind, ObjectKind::Spotlight { .. }))
+        {
+            return Err(bad(C, MASTER_SPOTLIGHT));
         }
     }
     let same_slide = source_slide.as_deref().is_none_or(|source| source == sid);

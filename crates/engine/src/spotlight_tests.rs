@@ -582,3 +582,280 @@ fn set_targets_refuses_group_inside_scroll_panel() {
     );
     assert!(err.contains(&gid), "{err}");
 }
+
+// ------------------------------------------------- copies of whole slides and layers
+
+/// Session with `a`, `b`, a group `g` of `c` and `d`, and two spotlights: one on `a`, one on
+/// `g`. Returns the group id.
+fn linked_slide(s: &mut Session) -> String {
+    add_box(s, "c", 10.0, 400.0, 50.0, 50.0);
+    add_box(s, "d", 100.0, 400.0, 50.0, 50.0);
+    let gid = ok(
+        s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["c", "d"] }),
+    )["group"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    // A group record, so the copy gives the group a fresh id.
+    let record: coursecraft_course::Group =
+        serde_json::from_value(json!({ "id": gid, "name": "G" })).unwrap();
+    s.course.slide_mut("slide1").unwrap().groups.push(record);
+    add_spotlight(s, &["a"]);
+    add_spotlight(s, &[&gid]);
+    gid
+}
+
+/// Every spotlight on `copy` targets the copies of what the matching spotlight on `src`
+/// targets: objects and groups map by position.
+fn assert_copy_linked(src: &coursecraft_course::Slide, copy: &coursecraft_course::Slide) {
+    let mut map: std::collections::BTreeMap<&str, &str> = src
+        .objects
+        .iter()
+        .zip(&copy.objects)
+        .map(|(a, b)| (a.id.as_str(), b.id.as_str()))
+        .collect();
+    // Groups: a member's group in the source maps to the same member's group in the copy.
+    map.extend(
+        src.objects
+            .iter()
+            .zip(&copy.objects)
+            .filter_map(|(a, b)| Some((a.group.as_deref()?, b.group.as_deref()?))),
+    );
+    let mut checked = 0;
+    for (a, b) in src.objects.iter().zip(&copy.objects) {
+        let (
+            ObjectKind::Spotlight { targets: ta, .. },
+            ObjectKind::Spotlight { targets: tb, .. },
+        ) = (&a.kind, &b.kind)
+        else {
+            continue;
+        };
+        let want: Vec<String> = ta.iter().map(|t| map[t.as_str()].to_owned()).collect();
+        assert_eq!(tb, &want, "spotlight {} -> {}", a.id, b.id);
+        assert!(want.iter().all(|t| !ta.contains(t)), "fresh ids: {want:?}");
+        checked += 1;
+    }
+    assert_eq!(checked, 2);
+}
+
+#[test]
+fn slide_duplicate_links_spotlights_to_copies() {
+    let mut s = session();
+    linked_slide(&mut s);
+    let new_id = ok(&mut s, "slide.duplicate", json!({ "slide": "slide1" }))["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let src = s.course.slide("slide1").unwrap();
+    let copy = s.course.slide(&new_id).unwrap();
+    assert_copy_linked(src, copy);
+    assert!(s.course.first_error().is_none());
+}
+
+#[test]
+fn slide_paste_links_spotlights_to_copies() {
+    let mut s = session();
+    linked_slide(&mut s);
+    let src = s.course.slide("slide1").unwrap().clone();
+    let new_id = ok(&mut s, "slide.paste", json!({ "slide": src }))["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_copy_linked(&src, s.course.slide(&new_id).unwrap());
+}
+
+#[test]
+fn template_add_slide_links_spotlights_to_copies() {
+    let mut s = session();
+    linked_slide(&mut s);
+    let tid = ok(&mut s, "template.save", json!({ "slide": "slide1" }))["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let new_id = ok(&mut s, "template.add_slide", json!({ "template": tid }))["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let template = s.course.template(&tid).unwrap();
+    assert_copy_linked(template, s.course.slide(&new_id).unwrap());
+}
+
+#[test]
+fn layer_duplicate_links_spotlights_to_copies() {
+    let mut s = session();
+    let lid = ok(
+        &mut s,
+        "layer.add",
+        json!({ "slide": "slide1", "name": "L" }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    for (id, x) in [("la", 10.0), ("lc", 100.0), ("ld", 200.0)] {
+        ok(
+            &mut s,
+            "object.add",
+            json!({
+                "slide": "slide1", "layer": lid, "id": id,
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#336699" },
+                "frame": { "x": x, "y": 10.0, "w": 50.0, "h": 50.0 }
+            }),
+        );
+    }
+    let gid = ok(
+        &mut s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["lc", "ld"] }),
+    )["group"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    for targets in [json!(["la"]), json!([gid])] {
+        ok(
+            &mut s,
+            "object.add",
+            json!({ "slide": "slide1", "layer": lid, "kind": { "type": "spotlight", "targets": targets } }),
+        );
+    }
+    let new_lid = ok(
+        &mut s,
+        "layer.duplicate",
+        json!({ "slide": "slide1", "layer": lid }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let slide = s.course.slide("slide1").unwrap();
+    let src = slide.layer(&lid).unwrap();
+    let copy = slide.layer(&new_lid).unwrap();
+    let as_slide = |layer: &coursecraft_course::Layer| {
+        let mut sl = slide.clone();
+        sl.objects = layer.objects.clone();
+        sl.groups = layer.groups.clone();
+        sl
+    };
+    assert_copy_linked(&as_slide(src), &as_slide(copy));
+    assert!(s.course.first_error().is_none());
+}
+
+// ------------------------------------------------- masters
+
+fn add_master(s: &mut Session) -> String {
+    ok(s, "master.add", json!({ "title": "Look" }))["id"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[test]
+fn master_refuses_spotlight_on_add() {
+    let mut s = session();
+    let master = add_master(&mut s);
+    let err = err_text(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": master, "kind": { "type": "spotlight", "shape": "ellipse" },
+            "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 100.0 }
+        }),
+    );
+    assert!(err.contains("master"), "{err}");
+}
+
+#[test]
+fn master_refuses_spotlight_on_update_and_paste() {
+    let mut s = session();
+    let master = add_master(&mut s);
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": master, "id": "m1",
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#336699" },
+            "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 100.0 }
+        }),
+    );
+    let err = err_text(
+        &mut s,
+        "object.update",
+        json!({
+            "slide": master, "object": "m1",
+            "kind": { "type": "spotlight", "shape": "ellipse" }
+        }),
+    );
+    assert!(err.contains("master"), "{err}");
+    let id = add_spotlight(&mut s, &["a"]);
+    let objects = vec![spot(&s, &id)];
+    let err = err_text(
+        &mut s,
+        "object.paste",
+        json!({ "slide": master, "objects": objects }),
+    );
+    assert!(err.contains("master"), "{err}");
+}
+
+// ------------------------------------------------- object.update
+
+#[test]
+fn update_to_spotlight_clamps_checks_targets_and_syncs_frame() {
+    let mut s = session();
+    let id = add_spotlight(&mut s, &["a"]);
+    ok(
+        &mut s,
+        "object.update",
+        json!({
+            "slide": "slide1", "object": id,
+            "kind": { "type": "spotlight", "targets": ["b"], "opacity": 3.0, "padding": 900.0 }
+        }),
+    );
+    let o = spot(&s, &id);
+    assert_eq!(o.frame, B, "frame follows the new target");
+    let ObjectKind::Spotlight {
+        opacity, padding, ..
+    } = o.kind
+    else {
+        panic!("not a spotlight");
+    };
+    assert!((opacity - 1.0).abs() < 1e-6, "{opacity}");
+    assert!((padding - 200.0).abs() < 1e-6, "{padding}");
+    // A target that is another spotlight is refused.
+    let other = add_spotlight(&mut s, &["a"]);
+    let err = err_text(
+        &mut s,
+        "object.update",
+        json!({
+            "slide": "slide1", "object": id,
+            "kind": { "type": "spotlight", "targets": [other] }
+        }),
+    );
+    assert!(err.contains("spotlight"), "{err}");
+    // An unknown target is refused.
+    let err = err_text(
+        &mut s,
+        "object.update",
+        json!({
+            "slide": "slide1", "object": id,
+            "kind": { "type": "spotlight", "targets": ["nope"] }
+        }),
+    );
+    assert!(err.contains("nope"), "{err}");
+}
+
+// ------------------------------------------------- effect options
+
+#[test]
+fn spotlight_effect_refuses_options() {
+    let mut s = session();
+    let id = add_spotlight(&mut s, &["a"]);
+    let err = err_text(
+        &mut s,
+        "object.set_animation",
+        json!({
+            "slide": "slide1", "object": id, "which": "entrance",
+            "animation": { "effect": { "type": "fade", "from": "left" }, "duration_ms": 400 }
+        }),
+    );
+    assert!(err.contains("option"), "{err}");
+}
