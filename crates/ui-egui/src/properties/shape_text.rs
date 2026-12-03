@@ -1958,7 +1958,7 @@ pub(super) fn show_text_controls(
         if (r_size.drag_stopped() || r_size.lost_focus() || enter_size)
             && props.text_size.is_finite()
             && props.text_size > 0.0
-            && (props.text_size - eff_size).abs() > 0.01
+            && !unit.same(props.text_size, eff_size)
         {
             action_to_run = Some((
                 "text.style_range",
@@ -1993,7 +1993,7 @@ pub(super) fn show_text_controls(
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if (r.drag_stopped() || r.lost_focus() || enter)
             && props.text_letter_spacing.is_finite()
-            && (props.text_letter_spacing - eff_spacing).abs() > 0.001
+            && !unit.same(props.text_letter_spacing, eff_spacing)
         {
             action_to_run = Some((
                 "text.style_range",

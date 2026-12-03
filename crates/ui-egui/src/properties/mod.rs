@@ -3989,18 +3989,19 @@ fn show_multi_properties(
                     })
                     .custom_parser(move |s| unit.parse(s)),
             );
+            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            let ended = r.drag_stopped() || r.lost_focus() || enter;
             if r.changed() {
                 props.multi_text_size = format!("{size_val}");
                 props.multi_text_size_mixed = false;
             }
-            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if (r.drag_stopped() || r.lost_focus() || enter) && !props.multi_text_size_mixed {
+            if ended && !props.multi_text_size_mixed {
                 for object in &objects {
                     let needs = matches!(
                         &object.kind,
                         ObjectKind::Text { style, runs, .. }
-                            if (style.size - size_val).abs() >= 0.001
-                                || runs.iter().any(|run| run.size.is_some_and(|s| (s - size_val).abs() >= 0.001))
+                            if !unit.same(style.size, size_val)
+                                || runs.iter().any(|run| run.size.is_some_and(|s| !unit.same(s, size_val)))
                     );
                     if needs {
                         actions_to_run.push((

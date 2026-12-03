@@ -137,7 +137,7 @@ pub const SIZES: [f32; 22] = [
 /// Line spacing multiples offered.
 pub const LINE_SPACINGS: [f32; 6] = [1.0, 1.15, 1.5, 2.0, 2.5, 3.0];
 
-/// Character spacing presets (label, points).
+/// Character spacing presets (label, slide px).
 pub const SPACINGS: [(&str, f32); 5] = [
     ("Very Tight", -3.0),
     ("Tight", -1.5),

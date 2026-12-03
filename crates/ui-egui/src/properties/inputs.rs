@@ -649,6 +649,14 @@ pub(super) fn show_timer_controls(
         }
         ui.label("Size");
         let unit = props.text_unit;
+        let size_before = match course
+            .slide(slide_id)
+            .and_then(|s| s.object(object_id))
+            .map(|(o, _)| &o.kind)
+        {
+            Some(ObjectKind::Timer { style, .. }) => style.size,
+            _ => props.text_size,
+        };
         let r = ui.add(
             DragValue::new(&mut props.text_size)
                 .speed(unit.drag_speed())
@@ -657,7 +665,8 @@ pub(super) fn show_timer_controls(
                 .custom_parser(move |s| unit.parse(s)),
         );
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if r.drag_stopped() || r.lost_focus() || enter {
+        if (r.drag_stopped() || r.lost_focus() || enter) && !unit.same(props.text_size, size_before)
+        {
             action_to_run = Some(commit(props));
         }
     });

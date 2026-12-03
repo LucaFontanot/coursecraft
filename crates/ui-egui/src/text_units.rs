@@ -74,6 +74,14 @@ impl TextUnit {
         f64::from(self.from_display(1.0))
     }
 
+    /// Whether `a` and `b` show the same in this unit. A field left unchanged
+    /// parses its rounded text back, which would drift the stored px (17 px
+    /// shows 12.8 pt and parses to 17.0667 px); equal displays are no edit.
+    #[must_use]
+    pub fn same(self, a: f32, b: f32) -> bool {
+        (a - b).abs() < 0.001 || self.to_display(a) == self.to_display(b)
+    }
+
     /// A typed size (suffix allowed) as slide px.
     #[must_use]
     pub fn parse(self, text: &str) -> Option<f64> {
@@ -120,6 +128,10 @@ mod tests {
     }
 
     fn harness(unit: TextUnit) -> crate::test_harness::TestHarness {
+        harness_with(unit, 26.6667)
+    }
+
+    fn harness_with(unit: TextUnit, size: f32) -> crate::test_harness::TestHarness {
         use coursecraft_course::{Course, ObjectKind, TextStyle};
         let json = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -133,7 +145,7 @@ mod tests {
         text.kind = ObjectKind::Text {
             text: "Hello".into(),
             style: TextStyle {
-                size: 26.6667,
+                size,
                 ..Default::default()
             },
             runs: Vec::new(),
@@ -203,5 +215,80 @@ mod tests {
         assert_eq!(TextUnit::Points.to_display(down), 11.0);
         // Pixels keep the list as px.
         assert_eq!(step_size(16.0, true, TextUnit::Pixels), 18.0);
+    }
+
+    fn blur(h: &mut crate::test_harness::TestHarness, field: egui::Pos2) {
+        h.click_at(field);
+        h.idle_frame();
+        let panel = h.right_panel_rect();
+        h.click_at(egui::pos2(panel.min.x + 10.0, panel.min.y + 10.0));
+        h.idle_frame();
+    }
+
+    #[test]
+    fn focus_and_blur_does_not_drift_font_size_in_points() {
+        for px in [17.0, 15.0] {
+            let mut h = harness_with(TextUnit::Points, px);
+            let panel = h.right_panel_rect();
+            let label = h.find_text_in("Font size", panel).expect("label");
+            let field = egui::pos2(panel.min.x + 150.0, label.y);
+            let rev = h.editor.session.revision;
+            blur(&mut h, field);
+            assert_eq!(size_of(&h), px, "size drifted");
+            assert_eq!(h.editor.session.revision, rev, "spurious undo step");
+        }
+    }
+
+    #[test]
+    fn typing_a_new_point_size_still_commits() {
+        let mut h = harness_with(TextUnit::Points, 17.0);
+        let panel = h.right_panel_rect();
+        let label = h.find_text_in("Font size", panel).expect("label");
+        h.set_field(egui::pos2(panel.min.x + 150.0, label.y), "14");
+        assert!((size_of(&h) - 18.6667).abs() < 0.001, "{}", size_of(&h));
+    }
+
+    #[test]
+    fn focus_and_blur_does_not_drift_timer_size_in_points() {
+        use coursecraft_course::{ObjectKind, TextStyle, TimerFormat};
+        let h = harness(TextUnit::Points);
+        let slide = h.editor.session.course.scenes[0].slides[0].clone();
+        let mut timer = slide.objects[0].clone();
+        timer.id = "tm".into();
+        timer.states.clear();
+        timer.kind = ObjectKind::Timer {
+            duration_ms: 30_000,
+            format: TimerFormat::MmSs,
+            autostart: true,
+            style: TextStyle {
+                size: 17.0,
+                ..Default::default()
+            },
+        };
+        let mut course = h.editor.session.course.clone();
+        course.scenes[0].slides[0].objects.push(timer);
+        let mut h = crate::test_harness::TestHarness::new_with_size(course, (1280.0, 1200.0));
+        h.editor.set_text_unit(TextUnit::Points);
+        h.editor.selection.slide = "s-intro".into();
+        h.editor.selection.object = Some("tm".into());
+        h.editor.ui.inspector_tab = crate::properties::InspectorTab::Format;
+        h.idle_frame();
+        h.idle_frame();
+        let panel = h.right_panel_rect();
+        let field = h.find_text_in("12.8 pt", panel).expect("timer size field");
+        let rev = h.editor.session.revision;
+        blur(&mut h, field);
+        let (obj, _) = h
+            .editor
+            .session
+            .course
+            .slide("s-intro")
+            .and_then(|s| s.object("tm"))
+            .expect("tm");
+        match &obj.kind {
+            ObjectKind::Timer { style, .. } => assert_eq!(style.size, 17.0),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(h.editor.session.revision, rev);
     }
 }
