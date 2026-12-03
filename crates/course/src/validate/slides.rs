@@ -88,6 +88,7 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
                 check_group_members(cx, &slide.objects);
             }
             check_panel_members(cx, &slide.objects);
+            check_spotlight_targets(cx, &slide.objects, slide);
         });
     }
     if cx.should_stop() {
@@ -191,6 +192,7 @@ fn check_slide_layers<'a>(
                             check_group_members(cx, &layer.objects);
                         }
                         check_panel_members(cx, &layer.objects);
+                        check_spotlight_targets(cx, &layer.objects, slide);
                     });
                 }
                 if !cx.should_stop() && !layer.groups.is_empty() {
@@ -480,7 +482,8 @@ pub(super) fn slide_has_unsupported_script(slide: &Slide) -> bool {
             | ObjectKind::Timer { .. }
             | ObjectKind::ProgressMeter { .. }
             | ObjectKind::Path { .. }
-            | ObjectKind::Icon { .. } => false,
+            | ObjectKind::Icon { .. }
+            | ObjectKind::Spotlight { .. } => false,
         }) || o.states.iter().any(|state| {
             state.text.as_deref().is_some_and(bad)
                 || state
@@ -661,6 +664,62 @@ fn check_group_members(cx: &mut Ctx<'_>, objects: &[Object]) {
 
 /// Check that every `panel` link names a scrolling panel on the same layer,
 /// and that no panel sits inside another panel.
+/// A spotlight's targets must be objects or groups on its own layer. A target that cannot be
+/// used is skipped at play time, so every case but "the target is itself a spotlight" is a
+/// warning.
+fn check_spotlight_targets(cx: &mut Ctx<'_>, objects: &[Object], slide: &Slide) {
+    for (index, object) in objects.iter().enumerate() {
+        let ObjectKind::Spotlight { targets, .. } = &object.kind else {
+            continue;
+        };
+        for (t, target) in targets.iter().enumerate() {
+            let suffix = format!("kind/targets/{t}");
+            cx.with_index(index, |cx| {
+                if let Some(found) = objects.iter().find(|o| o.id == *target) {
+                    if matches!(found.kind, ObjectKind::Spotlight { .. }) {
+                        cx.err_at(&suffix, "a spotlight cannot target another spotlight");
+                    } else if found.panel.is_some() {
+                        cx.warn_at(
+                            &suffix,
+                            format!(
+                                "target {target:?} is inside a scrolling panel; its hole is skipped"
+                            ),
+                        );
+                    }
+                    return;
+                }
+                if objects.iter().any(|o| o.group.as_deref() == Some(target)) {
+                    return;
+                }
+                let on_other_layer = slide.objects.iter().any(|o| o.id == *target)
+                    || slide
+                        .layers
+                        .iter()
+                        .any(|l| l.objects.iter().any(|o| o.id == *target))
+                    || slide.groups.iter().any(|g| g.id == *target)
+                    || slide
+                        .layers
+                        .iter()
+                        .any(|l| l.groups.iter().any(|g| g.id == *target));
+                if on_other_layer {
+                    cx.warn_at(
+                        &suffix,
+                        format!("target {target:?} is on another layer; its hole is skipped"),
+                    );
+                } else {
+                    cx.warn_at(
+                        &suffix,
+                        format!("target {target:?} does not exist; its hole is skipped"),
+                    );
+                }
+            });
+        }
+        if cx.should_stop() {
+            return;
+        }
+    }
+}
+
 fn check_panel_members(cx: &mut Ctx<'_>, objects: &[Object]) {
     for (index, object) in objects.iter().enumerate() {
         let Some(panel_id) = object.panel.as_deref() else {

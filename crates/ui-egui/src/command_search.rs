@@ -172,6 +172,7 @@ fn object_kind_label(kind: &ObjectKind) -> &'static str {
         ObjectKind::Table { .. } => "Table",
         ObjectKind::Path { .. } => "Path",
         ObjectKind::Icon { .. } => "Icon",
+        ObjectKind::Spotlight { .. } => "Spotlight",
     }
 }
 

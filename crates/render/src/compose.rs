@@ -2291,6 +2291,8 @@ fn compose_object_opts(
             loop_playback: *loop_playback,
             speed: coursecraft_course::clamp_lottie_speed(*speed),
         },
+        // Drawn by the spotlight pass, not as an ordinary object.
+        ObjectKind::Spotlight { .. } => return None,
     };
 
     let visible = !matches!(visual, Visual::Audio { .. });

@@ -1009,6 +1009,8 @@ impl PropertiesState {
                 }
                 // The icon section reads the object directly (`crate::icon_ui`).
                 ObjectKind::Icon { .. } => {}
+                // The spotlight inspector section arrives with its editor UI.
+                ObjectKind::Spotlight { .. } => {}
                 ObjectKind::Image { src, alt, .. } => {
                     self.image_src = edit_state
                         .and_then(|s| s.src.clone())
@@ -5903,6 +5905,8 @@ fn show_object_properties(
                 }
             });
         }
+        // The spotlight inspector section arrives with its editor UI.
+        ObjectKind::Spotlight { .. } => {}
         ObjectKind::Icon { .. } => {
             if let Some(action) = crate::icon_ui::inspector_section(ui, &slide.id, obj) {
                 action_to_run = Some(action);

@@ -44,8 +44,9 @@ pub use connector_route::{
 };
 pub use effects::{
     DISTANCE_RANGE, EFFECTS, EMPHASIS, EffectCategory, EffectDef, EffectOptionDef, EmphasisDef,
-    FALLBACK_EFFECT, FALLBACK_EMPHASIS, OPTION_FIELDS, TRANSITIONS, TURN_RANGE, TransitionDef,
-    effect_def, emphasis_def, transition_def,
+    FALLBACK_EFFECT, FALLBACK_EMPHASIS, OPTION_FIELDS, SPOTLIGHT_EFFECTS, SpotlightEffectDef,
+    TRANSITIONS, TURN_RANGE, TransitionDef, effect_def, emphasis_def, spotlight_effect_def,
+    transition_def,
 };
 pub use variable_refs::{
     rename_variable, variable_use_counts, visit_variable_fields, visit_variable_fields_mut,
@@ -94,13 +95,14 @@ pub use model::{
     PaletteColor, Paragraph, Path, PathPoint, PathStyle, PathSubpath, PictureFillMode,
     PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishSettings, Question, QuestionBank,
     QuestionKind, QuizSettings, QuizTracking, RadioOption, Rect, Resource, ResourceTarget,
-    RevealShape, RevisitMode, SCHEMA_VERSION, Scene, Scoring, ScrollBar, SeekMode,
-    SeekbarBehaviour, Sequence, Shadow, ShapeKind, ShapeText, Size, Slide, SlideCue,
-    SlidePlayerOverrides, SlideTarget, SlidesViewedTracking, StateDef, StateExtra, StateExtraKind,
-    TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TableBorders,
-    TableCell, TablePreset, TableRow, TableStyle, TextDirection, TextInsets, TextRun, TextStyle,
-    Theme, TimelineTarget, TimerFormat, Timing, TrackingSettings, Transition, TransitionEffect,
-    Trigger, Trim, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef,
+    RevealShape, RevisitMode, SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING,
+    SPOTLIGHT_MAX_PADDING, Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow,
+    ShapeKind, ShapeText, Size, Slide, SlideCue, SlidePlayerOverrides, SlideTarget,
+    SlidesViewedTracking, SpotlightHole, StateDef, StateExtra, StateExtraKind, TABLE_CELL_MARGIN,
+    TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TableBorders, TableCell, TablePreset,
+    TableRow, TableStyle, TextDirection, TextInsets, TextRun, TextStyle, Theme, TimelineTarget,
+    TimerFormat, Timing, TrackingSettings, Transition, TransitionEffect, Trigger, Trim,
+    VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef,
     WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, clamp_letter_spacing,
     clamp_lottie_speed, clamp_opacity, clamp_panel_offset, d500, d1000, default_accent_color,
     default_background_color, default_bar_color, default_bar_text_color, default_theme_font,
@@ -825,6 +827,8 @@ mod m39_t_tests;
 mod m51_logic_guard_tests;
 #[cfg(test)]
 mod outline_tests;
+#[cfg(test)]
+mod spotlight_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
