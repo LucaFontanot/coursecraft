@@ -85,11 +85,13 @@ pub(super) fn paint_shape_effect(
     opacity: f32,
 ) {
     let base = apply_dim(color, dimmed, 1.0);
-    if !glow && radius.is_finite() && radius > 0.1 {
-        if let Some(corner) = rect_corner_radius(rect, kind, adjust) {
-            paint_feathered_rect(painter, rect, corner, base, offset, radius, opacity);
-            return;
-        }
+    if !glow
+        && radius.is_finite()
+        && radius > 0.1
+        && let Some(corner) = rect_corner_radius(rect, kind, adjust)
+    {
+        paint_feathered_rect(painter, rect, corner, base, offset, radius, opacity);
+        return;
     }
     let max_layers = active_max_effect_layers(painter.ctx());
     for (dx, dy, expansion, alpha) in effect_copies(offset, radius, glow, max_layers, opacity) {
@@ -302,7 +304,13 @@ pub(super) fn paint_text_effect(
         for paragraph in &laid.paragraphs {
             painter.galley(paragraph.pos + shift, paragraph.galley.clone(), tint);
             if let Some(marker) = &paragraph.marker {
-                painter.galley(marker.pos + shift, marker.galley.clone(), tint);
+                let mut shifted = marker.clone();
+                shifted.pos += shift;
+                if let Some(vb) = &mut shifted.vector {
+                    vb.baseline_y += shift.y;
+                    vb.color = tint;
+                }
+                crate::text_layout::paint_marker(painter, &shifted, tint);
             }
         }
     }

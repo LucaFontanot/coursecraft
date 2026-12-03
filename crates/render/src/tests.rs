@@ -9356,6 +9356,58 @@ fn u03_base_definitions_covers_player_chrome_glyphs_without_default_fonts() {
     assert_eq!(vb.ch, '▶');
 }
 
+/// A bullet is centred on the text's x-height: 0.27 of the size above the baseline.
+#[test]
+fn vector_bullet_centres_on_x_height() {
+    use crate::text_layout::{first_baseline, vector_bullet_centre};
+    let ctx = egui::Context::default();
+    let raw = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 200.0))),
+        ..Default::default()
+    };
+    ctx.run_ui(raw, |_ui| {}).drop_without_applying_deltas();
+    let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
+        highlight: None,
+        shadow: false,
+        text: "Arrow bullet item".to_owned(),
+        size: 20.0,
+        color: Color32::BLACK,
+        bold: false,
+        italic: false,
+        underline: false,
+        link: None,
+        font: None,
+        strikethrough: false,
+        baseline: coursecraft_course::Baseline::Normal,
+        letter_spacing: 0.0,
+    }];
+    let paragraphs = vec![coursecraft_course::Paragraph {
+        list: coursecraft_course::ListKind::Bullet,
+        bullet: Some("\u{25B6}".to_owned()),
+        ..coursecraft_course::Paragraph::default()
+    }];
+    let laid = crate::text_layout::layout_text(
+        &ctx,
+        Rect::from_min_size(pos2(0.0, 0.0), vec2(300.0, 100.0)),
+        1.0,
+        &runs,
+        &paragraphs,
+        coursecraft_course::Align::Left,
+        coursecraft_course::VAlign::Middle,
+        coursecraft_course::Autofit::None,
+    );
+    let paragraph = laid.paragraphs.first().expect("paragraph");
+    let marker = paragraph.marker.as_ref().expect("marker");
+    let baseline = paragraph.pos.y + first_baseline(&paragraph.galley).expect("baseline");
+    let centre = vector_bullet_centre(marker).expect("vector bullet");
+    assert!(
+        (centre.y - (baseline - 0.27 * 20.0)).abs() < 0.6,
+        "centre {} vs baseline {baseline}",
+        centre.y
+    );
+}
+
 /// U-08 (`M34-10`, `RISK-08`, `RISK-10`): `TextLayoutCache`, `ShapeMeshCache`,
 /// and the strict convex fan fast-path produce byte-identical RGBA pixels
 /// compared to uncached rendering across cold/warm frames, two zooms, and
