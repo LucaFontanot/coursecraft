@@ -23,6 +23,7 @@ mod builtins;
 mod draw;
 pub mod effects;
 mod run;
+pub mod spotlight;
 pub mod suspend;
 pub mod trace;
 
@@ -32,6 +33,10 @@ pub use animation::{
     sample_transition,
 };
 pub use builtins::TimeSpent;
+pub use spotlight::{
+    AT_REST as SPOTLIGHT_AT_REST, SpotlightEffectSample, SpotlightPhase, hole_scale_to_cover,
+    sample_spotlight_effect,
+};
 pub use suspend::{
     SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SuspendError, SuspendImport, decode_suspend,
     decode_suspend_report, encode_suspend,
