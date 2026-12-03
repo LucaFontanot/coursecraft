@@ -18,10 +18,23 @@ use egui::{Color32, Pos2, pos2};
 
 use crate::shape_geometry::{Pt, shape_contours_adjusted};
 
-/// Holes beyond this many are left out, so a hostile file stays bounded.
+/// Holes beyond this many (counting only holes with a weight) are left out,
+/// so a hostile file stays bounded.
 pub const MAX_HOLES: usize = 64;
-/// Edges beyond this many are left out (whole holes at a time).
+/// Past this many hole edges the veil is cut around the holes' bounding boxes.
 const MAX_EDGES: usize = 4096;
+/// Past this many slabs the veil is cut around the holes' bounding boxes.
+pub const MAX_SLABS: usize = 4096;
+/// Past this many edge-pair crossing tests the veil is cut around the holes'
+/// bounding boxes.
+const MAX_CROSSING_TESTS: usize = 1 << 20;
+/// Past this many active edges summed over all slabs the veil is cut around
+/// the holes' bounding boxes.
+const MAX_SLAB_WORK: usize = 1 << 16;
+/// The most vertices a veil mesh has; past it the veil is cut around the
+/// holes' bounding boxes. At most 8 vertices per unit of slab work, so the
+/// bounding-box veil always fits.
+pub const MAX_VEIL_VERTICES: usize = 8 * MAX_SLAB_WORK;
 /// Corner radius of a `rounded` hole, as a fraction of its shorter side.
 const ROUNDED_RADIUS: f32 = 0.15;
 /// Slack on the cover test, for the float error in `hole_scale_to_cover`.
@@ -129,8 +142,10 @@ fn covers_slide(hole: &SpotlightHoleSample, slide: egui::Rect) -> bool {
         f.x + f.w / 2.0 + hole.offset.0,
         f.y + f.h / 2.0 + hole.offset.1,
     );
-    let hx = f.w / 2.0 * hole.scale.0.abs();
-    let hy = f.h / 2.0 * hole.scale.1.abs();
+    // As `hole_scale_to_cover`, a frame under 2 px counts as 1 px from its
+    // centre, so a tiny hole at its cover scale still clears the slide.
+    let hx = (f.w / 2.0).max(1.0) * hole.scale.0.abs();
+    let hy = (f.h / 2.0).max(1.0) * hole.scale.1.abs();
     let half = if (hole.rotation_deg % 180.0).abs() < 1e-3 {
         (hx, hy)
     } else {
@@ -230,9 +245,45 @@ struct Span {
 /// one-physical-pixel anti-aliasing fringe along the hole edges when
 /// `pixels_per_unit` (physical pixels per slide unit) is positive and finite.
 /// Never contains a non-finite vertex; empty when there is nothing to draw.
+///
+/// Work is bounded: past [`MAX_EDGES`], [`MAX_SLABS`], the crossing-test
+/// budget, the slab-work budget or [`MAX_VEIL_VERTICES`], the veil is cut
+/// around each hole's bounding box instead (always within the budgets), and
+/// if even that failed the whole slide is veiled. A hostile file can only
+/// show too much veil or too large a hole, never a cleared slide.
 #[must_use]
 pub fn veil_mesh(sample: &SpotlightSample, slide: egui::Rect, pixels_per_unit: f32) -> Mesh {
-    let mut mesh = Mesh::default();
+    veil_build(sample, slide, pixels_per_unit).0
+}
+
+/// How a veil was built.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct VeilStats {
+    /// Slabs swept by the pass that produced the mesh.
+    pub slabs: usize,
+    /// The exact outlines were over budget: bounding boxes (or a plain veil)
+    /// were used.
+    pub fallback: bool,
+}
+
+/// How the veil is coloured and anti-aliased.
+#[derive(Clone, Copy)]
+struct Style {
+    base: Color32,
+    alpha: f32,
+    feather: f32,
+}
+
+/// A hole's contours with its weight.
+type Poly = (Vec<Vec<Pt>>, f32);
+
+/// [`veil_mesh`] with how it was built.
+#[must_use]
+pub fn veil_build(
+    sample: &SpotlightSample,
+    slide: egui::Rect,
+    pixels_per_unit: f32,
+) -> (Mesh, VeilStats) {
     let alpha = if sample.veil_alpha.is_finite() {
         sample.veil_alpha.clamp(0.0, 1.0)
     } else {
@@ -244,19 +295,106 @@ pub fn veil_mesh(sample: &SpotlightSample, slide: egui::Rect, pixels_per_unit: f
         && slide.width() > 0.0
         && slide.height() > 0.0;
     if alpha <= 0.0 || !slide_ok {
-        return mesh;
+        return (Mesh::default(), VeilStats::default());
     }
-    let base = crate::color::parse_color(&sample.veil).unwrap_or(Color32::BLACK);
-    let feather = if pixels_per_unit.is_finite() && pixels_per_unit > 0.0 {
-        1.0 / pixels_per_unit
-    } else {
-        0.0
+    let style = Style {
+        base: crate::color::parse_color(&sample.veil).unwrap_or(Color32::BLACK),
+        alpha,
+        feather: if pixels_per_unit.is_finite() && pixels_per_unit > 0.0 {
+            1.0 / pixels_per_unit
+        } else {
+            0.0
+        },
     };
+    let polys = hole_polys(sample, slide);
+    if let Some((mesh, slabs)) = sweep(&polys, slide, style) {
+        return (
+            mesh,
+            VeilStats {
+                slabs,
+                fallback: false,
+            },
+        );
+    }
+    let bounds = slide.expand(1.0);
+    let boxes: Vec<Poly> = polys
+        .iter()
+        .filter_map(|(contours, weight)| {
+            let points = contours.iter().flatten().map(|&(x, y)| pos2(x, y));
+            let r = egui::Rect::from_points(&points.collect::<Vec<_>>()).intersect(bounds);
+            r.is_positive().then(|| (vec![rect_contour(r)], *weight))
+        })
+        .collect();
+    if let Some((mesh, slabs)) = sweep(&boxes, slide, style) {
+        return (
+            mesh,
+            VeilStats {
+                slabs,
+                fallback: true,
+            },
+        );
+    }
+    let mut mesh = Mesh::default();
+    let c = style.base.gamma_multiply(style.alpha);
+    push_quad(
+        &mut mesh,
+        [
+            slide.left_top(),
+            slide.right_top(),
+            slide.right_bottom(),
+            slide.left_bottom(),
+        ],
+        [c; 4],
+    );
+    (
+        mesh,
+        VeilStats {
+            slabs: 1,
+            fallback: true,
+        },
+    )
+}
 
-    let (mut edges, weights) = collect_edges(sample, slide);
-    let ys = slab_breaks(&mut edges, slide);
+/// The contours of the first [`MAX_HOLES`] holes that have a weight and an
+/// outline. A hole at its cover scale is the slide grown by 1 px, so no edge
+/// ties with the slide's own.
+fn hole_polys(sample: &SpotlightSample, slide: egui::Rect) -> Vec<Poly> {
+    let mut polys = Vec::new();
+    for hole in &sample.holes {
+        if polys.len() >= MAX_HOLES {
+            break;
+        }
+        let weight = if hole.weight.is_finite() {
+            hole.weight.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        if weight <= 0.0 {
+            continue;
+        }
+        let contours = if covers_slide(hole, slide) {
+            vec![rect_contour(slide.expand(1.0))]
+        } else {
+            hole_contours(hole)
+        };
+        if contours.iter().any(|c| c.len() >= 3) {
+            polys.push((contours, weight));
+        }
+    }
+    polys
+}
+
+/// The veil over `slide` with `polys` cut out, and the number of slabs swept;
+/// `None` when any budget is exceeded.
+fn sweep(polys: &[Poly], slide: egui::Rect, style: Style) -> Option<(Mesh, usize)> {
+    let (mut edges, weights) = collect_edges(polys, slide)?;
+    let ys = slab_breaks(&mut edges, slide)?;
+    let mut mesh = Mesh::default();
     let mut parity = vec![false; weights.len()];
     let mut active: Vec<(f32, Edge)> = Vec::new();
+    let mut next = 0usize;
+    let mut work = 0usize;
+    let mut slabs = 0usize;
     for pair in ys.windows(2) {
         let (Some(&y0), Some(&y1)) = (pair.first(), pair.get(1)) else {
             continue;
@@ -264,22 +402,31 @@ pub fn veil_mesh(sample: &SpotlightSample, slide: egui::Rect, pixels_per_unit: f
         if y1 - y0 < 1e-4 {
             continue;
         }
+        slabs += 1;
         let ym = (y0 + y1) / 2.0;
-        active.clear();
-        // Sorted by top, so the edges that start below the slab come last.
-        active.extend(
-            edges
-                .iter()
-                .take_while(|e| e.top.1 < ym)
-                .filter(|e| e.bottom.1 > ym)
-                .map(|e| (e.x_at(ym), *e)),
-        );
+        // Edges are sorted by top: add the ones that have started, drop the
+        // ones that have ended.
+        while let Some(e) = edges.get(next).filter(|e| e.top.1 < ym) {
+            active.push((0.0, *e));
+            next += 1;
+        }
+        active.retain(|(_, e)| e.bottom.1 > ym);
+        work = work.saturating_add(active.len());
+        if work > MAX_SLAB_WORK {
+            return None;
+        }
+        for (x, e) in &mut active {
+            *x = e.x_at(ym);
+        }
         active.sort_by(|a, b| a.0.total_cmp(&b.0));
         parity.iter_mut().for_each(|p| *p = false);
         let spans = slab_spans(&active, &mut parity, &weights, (y0, y1));
-        emit_slab(&mut mesh, &spans, (y0, y1), base, alpha, feather);
+        emit_slab(&mut mesh, &spans, (y0, y1), style);
+        if mesh.vertices.len() > MAX_VEIL_VERTICES {
+            return None;
+        }
     }
-    mesh
+    Some((mesh, slabs))
 }
 
 fn rect_contour(r: egui::Rect) -> Vec<Pt> {
@@ -291,44 +438,29 @@ fn rect_contour(r: egui::Rect) -> Vec<Pt> {
     ]
 }
 
-/// The edges of the slide (polygon 0) and of every usable hole (polygon
-/// `i`, of weight `weights[i]`), within [`MAX_HOLES`] and [`MAX_EDGES`].
-fn collect_edges(sample: &SpotlightSample, slide: egui::Rect) -> (Vec<Edge>, Vec<f32>) {
+/// The edges of the slide (polygon 0) and of each hole (polygon `i + 1`, of
+/// weight `weights[i + 1]`); `None` past [`MAX_EDGES`].
+fn collect_edges(polys: &[Poly], slide: egui::Rect) -> Option<(Vec<Edge>, Vec<f32>)> {
     let mut edges = Vec::new();
     push_edges(&rect_contour(slide), 0, &mut edges);
     let mut weights = vec![0.0_f32];
-    for hole in sample.holes.iter().take(MAX_HOLES) {
-        let weight = if hole.weight.is_finite() {
-            hole.weight.clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        if weight <= 0.0 {
-            continue;
-        }
-        let contours = if covers_slide(hole, slide) {
-            // A little past the slide, so no edge ties with the slide's own.
-            vec![rect_contour(slide.expand(1.0))]
-        } else {
-            hole_contours(hole)
-        };
+    for (contours, weight) in polys {
         let poly = weights.len();
-        let mut hole_edges = Vec::new();
-        for contour in &contours {
-            push_edges(contour, poly, &mut hole_edges);
+        for contour in contours {
+            push_edges(contour, poly, &mut edges);
         }
-        if hole_edges.is_empty() || edges.len().saturating_add(hole_edges.len()) > MAX_EDGES {
-            continue;
+        if edges.len() > MAX_EDGES {
+            return None;
         }
-        edges.extend(hole_edges);
-        weights.push(weight);
+        weights.push(*weight);
     }
-    (edges, weights)
+    Some((edges, weights))
 }
 
 /// Sorts `edges` by their top and returns the slab boundaries inside the
 /// slide: its top and bottom, every vertex and every crossing of two edges.
-fn slab_breaks(edges: &mut [Edge], slide: egui::Rect) -> Vec<f32> {
+/// `None` past [`MAX_CROSSING_TESTS`] or [`MAX_SLABS`].
+fn slab_breaks(edges: &mut [Edge], slide: egui::Rect) -> Option<Vec<f32>> {
     let (y_min, y_max) = (slide.min.y, slide.max.y);
     let mut ys = vec![y_min, y_max];
     for e in edges.iter() {
@@ -336,6 +468,7 @@ fn slab_breaks(edges: &mut [Edge], slide: egui::Rect) -> Vec<f32> {
         ys.push(e.bottom.1);
     }
     edges.sort_by(|a, b| a.top.1.total_cmp(&b.top.1));
+    let mut tests = 0usize;
     for (i, a) in edges.iter().enumerate() {
         let (a_lo, a_hi) = (a.top.0.min(a.bottom.0), a.top.0.max(a.bottom.0));
         let below = edges
@@ -343,17 +476,28 @@ fn slab_breaks(edges: &mut [Edge], slide: egui::Rect) -> Vec<f32> {
             .skip(i + 1)
             .take_while(|b| b.top.1 < a.bottom.1);
         for b in below {
+            tests += 1;
+            if tests > MAX_CROSSING_TESTS {
+                return None;
+            }
             let (b_lo, b_hi) = (b.top.0.min(b.bottom.0), b.top.0.max(b.bottom.0));
             if a_hi < b_lo || b_hi < a_lo {
                 continue;
             }
-            ys.extend(crossing_y(a, b));
+            if let Some(y) = crossing_y(a, b) {
+                ys.push(y);
+                // Far more boundaries than slabs allowed, even before
+                // duplicates go: stop early.
+                if ys.len() > MAX_SLABS.saturating_mul(4) {
+                    return None;
+                }
+            }
         }
     }
     ys.retain(|y| y.is_finite() && *y >= y_min && *y <= y_max);
     ys.sort_by(f32::total_cmp);
     ys.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
-    ys
+    (ys.len() <= MAX_SLABS.saturating_add(1)).then_some(ys)
 }
 
 /// Veil strength between two edges given which polygons cover it: `None`
@@ -421,14 +565,12 @@ fn half_width(feather: f32, slope: f32, left_room: f32, right_room: f32) -> f32 
         .min(right_room.max(0.0) / 2.0)
 }
 
-fn emit_slab(
-    mesh: &mut Mesh,
-    spans: &[Span],
-    (y0, y1): (f32, f32),
-    base: Color32,
-    alpha: f32,
-    feather: f32,
-) {
+fn emit_slab(mesh: &mut Mesh, spans: &[Span], (y0, y1): (f32, f32), style: Style) {
+    let Style {
+        base,
+        alpha,
+        feather,
+    } = style;
     let colour = |s: f32| base.gamma_multiply(alpha * s.clamp(0.0, 1.0));
     // Fringe half-widths at each span's left and right boundary, top and bottom.
     let n = spans.len();

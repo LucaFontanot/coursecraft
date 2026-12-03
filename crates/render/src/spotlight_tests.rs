@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::compose::{Hit, Visual, compose};
 use crate::media::{MediaFetch, MediaSource};
 use crate::offscreen::{RenderMode, RenderOptions, RgbaImage, render_slide_rgba};
-use crate::spotlight::{hole_contour, veil_mesh};
+use crate::spotlight::{MAX_SLABS, MAX_VEIL_VERTICES, hole_contour, veil_build, veil_mesh};
 
 struct NoMedia;
 impl MediaSource for NoMedia {
@@ -416,4 +416,93 @@ fn spotlight_item_is_never_hit() {
         .position(|i| matches!(i.visual, Visual::Spotlight { .. }));
     let at_target = items.iter().position(|i| i.hit == Hit::Object("a".into()));
     assert!(at_target < at_veil);
+}
+
+fn star(kind: ShapeKind) -> HoleOutline {
+    HoleOutline::Shape {
+        kind,
+        adjust: vec![],
+        flip_h: false,
+        flip_v: false,
+    }
+}
+
+#[test]
+fn hostile_overlapping_stars_stay_bounded() {
+    // 64 overlapping, differently turned stars cross each other thousands of times.
+    for kind in [ShapeKind::Star5, ShapeKind::Star32] {
+        let holes: Vec<_> = (0..64)
+            .map(|i| SpotlightHoleSample {
+                rotation_deg: i as f32 * 7.0,
+                offset: (i as f32 * 3.0, -(i as f32) * 2.0),
+                ..hole(
+                    star(kind),
+                    Rect {
+                        x: 340.0,
+                        y: 60.0,
+                        w: 600.0,
+                        h: 600.0,
+                    },
+                    1.0,
+                )
+            })
+            .collect();
+        let (mesh, stats) = veil_build(&sample(holes), slide_rect(), 1.0);
+        assert!(stats.slabs <= MAX_SLABS, "{kind:?}: {stats:?}");
+        // 64 turned star_32 outlines are far over budget.
+        if kind == ShapeKind::Star32 {
+            assert!(stats.fallback, "{stats:?}");
+        }
+        assert!(
+            mesh.vertices.len() <= MAX_VEIL_VERTICES,
+            "{kind:?}: {} vertices",
+            mesh.vertices.len()
+        );
+        // Past the caps the veil still draws: never a cleared slide.
+        assert!(mesh.vertices.iter().any(|v| v.color.a() > 0), "{kind:?}");
+        assert!(
+            mesh.vertices
+                .iter()
+                .all(|v| v.pos.x.is_finite() && v.pos.y.is_finite())
+        );
+    }
+}
+
+#[test]
+fn zero_weight_holes_do_not_use_up_the_cap() {
+    let frame = Rect {
+        x: 540.0,
+        y: 260.0,
+        w: 200.0,
+        h: 200.0,
+    };
+    let real = hole(HoleOutline::Rectangle, frame, 1.0);
+    let ghost = SpotlightHoleSample {
+        weight: 0.0,
+        ..hole(HoleOutline::Ellipse, frame, 1.0)
+    };
+    let mut holes = vec![ghost; 70];
+    holes.push(real.clone());
+    let with_ghosts = veil_mesh(&sample(holes), slide_rect(), 1.0);
+    let alone = veil_mesh(&sample(vec![real]), slide_rect(), 1.0);
+    assert_eq!(with_ghosts.vertices.len(), alone.vertices.len());
+    assert!(with_ghosts.vertices.len() > 16, "the hole is cut out");
+}
+
+#[test]
+fn tiny_hole_at_cover_scale_clears_the_slide() {
+    // Under 2 px the runtime measures the hole as 1 px from its centre.
+    let frame = Rect {
+        x: 640.0,
+        y: 360.0,
+        w: 1.0,
+        h: 1.0,
+    };
+    let cover = hole_scale_to_cover((640.5, 360.5), (0.5, 0.5), Size { w: 1280, h: 720 });
+    let mesh = veil_mesh(
+        &sample(vec![hole(HoleOutline::Ellipse, frame, cover)]),
+        slide_rect(),
+        1.0,
+    );
+    assert!(mesh.vertices.iter().all(|v| v.color.a() == 0));
 }
