@@ -1318,7 +1318,9 @@ impl EditorApp {
                         self.editor.set_status("Saving works in the desktop app.");
                     }
                     EditorRequest::ExportMedia { src } => self.web_export_media(&src),
-                    EditorRequest::SetRecentCommands(_) | EditorRequest::SetPreviewOnHover(_) => {}
+                    EditorRequest::SetRecentCommands(_)
+                    | EditorRequest::SetPreviewOnHover(_)
+                    | EditorRequest::SetTextUnit(_) => {}
                     _ => {}
                 }
             }

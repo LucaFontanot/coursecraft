@@ -39,6 +39,8 @@ pub struct PrefsState {
     pub auto_check_updates: bool,
     /// Preview gallery and picker choices live on the slide when hovering.
     pub preview_choices_on_hover: bool,
+    /// The unit font sizes are shown in.
+    pub text_unit: crate::text_units::TextUnit,
 }
 
 impl Default for PrefsState {
@@ -52,6 +54,7 @@ impl Default for PrefsState {
             performance_mode: PerformanceMode::Auto,
             auto_check_updates: true,
             preview_choices_on_hover: true,
+            text_unit: crate::text_units::TextUnit::default(),
         }
     }
 }
@@ -105,6 +108,7 @@ pub fn show_preferences_window(
     let updates_available = editor.updates_available;
     let mut auto_check = editor.ui.prefs.auto_check_updates;
     let mut preview_on_hover = editor.ui.prefs.preview_choices_on_hover;
+    let mut text_unit = editor.ui.prefs.text_unit;
     let mut language = editor.language.clone();
     let autosave = tl!("Autosave every");
     let versions = tl!("Versions to keep");
@@ -184,6 +188,17 @@ pub fn show_preferences_window(
                     ));
             });
             ui.checkbox(&mut preview_on_hover, tl!("Preview choices on hover"));
+            ui.horizontal_wrapped(|ui| {
+                ui.label(tl!("Text size unit"));
+                for (unit, label) in [
+                    (crate::text_units::TextUnit::Points, "Points"),
+                    (crate::text_units::TextUnit::Pixels, "Pixels"),
+                ] {
+                    if ui.radio(text_unit == unit, tl!(label)).clicked() {
+                        text_unit = unit;
+                    }
+                }
+            });
             ui.separator();
             language_picker(ui, &mut language);
             ui.separator();
@@ -278,6 +293,10 @@ pub fn show_preferences_window(
     if preview_on_hover != editor.ui.prefs.preview_choices_on_hover {
         editor.set_preview_choices_on_hover(preview_on_hover);
         requests.push(EditorRequest::SetPreviewOnHover(preview_on_hover));
+    }
+    if text_unit != editor.ui.prefs.text_unit {
+        editor.set_text_unit(text_unit);
+        requests.push(EditorRequest::SetTextUnit(text_unit));
     }
     if !open {
         editor.ui.prefs.open = false;

@@ -113,6 +113,7 @@ pub mod states;
 pub mod status;
 pub mod text_format;
 pub mod text_styles_ui;
+pub mod text_units;
 pub mod theme_dialog;
 pub mod timeline;
 pub mod timeline_bars;
@@ -840,6 +841,11 @@ impl Editor {
         self.ui.prefs.preview_choices_on_hover = enabled;
         self.ui.hover_preview.set_enabled(enabled);
         self.ui.anim_preview.set_hover_enabled(enabled);
+    }
+
+    /// Set the unit font sizes are shown in.
+    pub fn set_text_unit(&mut self, unit: text_units::TextUnit) {
+        self.ui.prefs.text_unit = unit;
     }
 
     /// Resolve the active editor [`coursecraft_render::PerfProfile`] for the current course and device.
