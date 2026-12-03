@@ -625,10 +625,8 @@ fn assert_copy_linked(src: &coursecraft_course::Slide, copy: &coursecraft_course
     );
     let mut checked = 0;
     for (a, b) in src.objects.iter().zip(&copy.objects) {
-        let (
-            ObjectKind::Spotlight { targets: ta, .. },
-            ObjectKind::Spotlight { targets: tb, .. },
-        ) = (&a.kind, &b.kind)
+        let (ObjectKind::Spotlight { targets: ta, .. }, ObjectKind::Spotlight { targets: tb, .. }) =
+            (&a.kind, &b.kind)
         else {
             continue;
         };

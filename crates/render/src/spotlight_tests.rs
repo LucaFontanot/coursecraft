@@ -510,6 +510,6 @@ fn tiny_hole_at_cover_scale_clears_the_slide() {
 #[test]
 fn veil_vertex_cap_stays_near_64k() {
     // A veil is one mesh a frame: keep it light. 8 vertices per unit of slab work at most.
-    assert!(MAX_VEIL_VERTICES <= 1 << 16, "{MAX_VEIL_VERTICES}");
+    const { assert!(MAX_VEIL_VERTICES <= 1 << 16) };
     assert_eq!(MAX_VEIL_VERTICES, 8 * crate::spotlight::MAX_SLAB_WORK);
 }

@@ -710,7 +710,12 @@ fn spotlight_huge_padding_on_tiny_target_stays_finite_and_clamped() {
         );
         assert_eq!(
             (f.x, f.y, f.w, f.h),
-            (600.0 - want, 300.0 - want, 1.0 + 2.0 * want, 1.0 + 2.0 * want),
+            (
+                600.0 - want,
+                300.0 - want,
+                1.0 + 2.0 * want,
+                1.0 + 2.0 * want
+            ),
             "padding {padding}"
         );
     }
