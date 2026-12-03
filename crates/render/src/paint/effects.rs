@@ -265,18 +265,46 @@ fn paint_feathered_convex(
     true
 }
 
-/// `count` offsets evenly spaced on a ring of `radius`, starting to the right.
-pub(super) fn blur_offsets(radius: f32, count: usize) -> Vec<(f32, f32)> {
-    if !radius.is_finite() || radius <= 0.0 {
-        return vec![(0.0, 0.0); count];
+/// The (dx, dy, alpha) copies of a text shadow or glow.
+///
+/// A blur spreads the text over a disc: one copy stays at the centre and the rest sit
+/// at `reach * sqrt(i / n)` on a golden-angle spiral, so the stack reads as one soft
+/// shadow and not as offset ghost letters. When the performance profile leaves fewer
+/// than [`MIN_TEXT_SPREAD_COPIES`] spread copies (Lite), spreading would show a few
+/// separate ghosts, so a single sharp copy is kept instead, as for a blur of 0.
+pub(super) fn text_effect_copies(
+    offset: (f32, f32),
+    radius: f32,
+    glow: bool,
+    max_effect_layers: usize,
+    opacity: f32,
+) -> Vec<(f32, f32, f32)> {
+    let copies = effect_copies(offset, radius, glow, max_effect_layers, opacity);
+    let spread = copies.len().saturating_sub(1);
+    if spread < MIN_TEXT_SPREAD_COPIES {
+        let strength = effect_copies(offset, 0.0, false, 1, opacity)
+            .first()
+            .map_or(0.0, |c| c.3);
+        return vec![(offset.0, offset.1, strength)];
     }
-    (0..count)
-        .map(|i| {
-            let angle = std::f32::consts::TAU * i as f32 / count as f32;
-            (radius * angle.cos(), radius * angle.sin())
+    let reach = copies.iter().map(|c| c.2).fold(0.0_f32, f32::max) * 0.5;
+    let golden = std::f32::consts::PI * (3.0 - 5.0_f32.sqrt());
+    copies
+        .into_iter()
+        .enumerate()
+        .map(|(i, (dx, dy, _expansion, alpha))| {
+            if i == 0 {
+                return (dx, dy, alpha);
+            }
+            let r = reach * (i as f32 / spread as f32).sqrt();
+            let angle = golden * i as f32;
+            (dx + r * angle.cos(), dy + r * angle.sin(), alpha)
         })
         .collect()
 }
+
+/// Fewest spread copies for which a text blur still reads as one soft shadow.
+const MIN_TEXT_SPREAD_COPIES: usize = 4;
 
 /// Paint an outline-only shadow or glow behind a shape when its fill is off.
 #[allow(clippy::too_many_arguments)]
@@ -392,21 +420,10 @@ pub(super) fn paint_text_effect(
     );
     let dir_marker = (rot_deg != 0.0).then(|| painter.add(egui::Shape::Noop));
     let max_layers = active_max_effect_layers(painter.ctx());
-    let copies = effect_copies(offset, radius, glow, max_layers, opacity);
-    // A blur spreads the text instead of growing it: one copy stays put and the rest
-    // sit on a ring, half as wide as the widest expansion, so a blur of 0 is one sharp copy.
-    let reach = copies.iter().map(|c| c.2).fold(0.0_f32, f32::max) * 0.5;
-    let ring = blur_offsets(reach, copies.len().saturating_sub(1));
-    for (index, (dx, dy, _expansion, alpha)) in copies.into_iter().enumerate() {
+    for (dx, dy, alpha) in text_effect_copies(offset, radius, glow, max_layers, opacity) {
         if alpha <= 0.0 {
             continue;
         }
-        let (rx, ry) = index
-            .checked_sub(1)
-            .and_then(|i| ring.get(i))
-            .copied()
-            .unwrap_or((0.0, 0.0));
-        let (dx, dy) = (dx + rx, dy + ry);
         // The offset is on screen; the text is laid out before its quarter turn, so
         // turn the offset back into the layout's axes.
         let shift = crate::compose::rotate_point(pos2(dx, dy), pos2(0.0, 0.0), -rot_deg).to_vec2();
@@ -435,7 +452,35 @@ pub(super) fn paint_text_effect(
 
 #[cfg(test)]
 mod tests {
-    use super::effect_copies;
+    use super::{effect_copies, text_effect_copies};
+
+    #[test]
+    fn text_blur_spreads_over_a_disc_with_enough_layers() {
+        let copies = text_effect_copies((3.0, 4.0), 10.0, false, 6, 1.0);
+        assert!(copies.len() >= 5);
+        let dists: Vec<f32> = copies
+            .iter()
+            .map(|c| ((c.0 - 3.0).powi(2) + (c.1 - 4.0).powi(2)).sqrt())
+            .collect();
+        assert!(dists[0] < 1e-4, "first copy stays put");
+        // Radii differ: a disc, not one ring.
+        let min = dists[1..].iter().cloned().fold(f32::MAX, f32::min);
+        let max = dists.iter().cloned().fold(0.0_f32, f32::max);
+        assert!(max > min * 1.5, "radii {dists:?}");
+        assert!(max <= 10.0 * 0.75 + 0.01, "reach {max}");
+    }
+
+    #[test]
+    fn text_blur_in_lite_keeps_one_sharp_copy() {
+        for glow in [false, true] {
+            let blurred = text_effect_copies((3.0, 4.0), 12.0, glow, 2, 1.0);
+            assert_eq!(blurred.len(), 1, "no ghost copies in Lite");
+            assert_eq!((blurred[0].0, blurred[0].1), (3.0, 4.0));
+        }
+        let sharp = text_effect_copies((3.0, 4.0), 0.0, false, 2, 1.0);
+        let blurred = text_effect_copies((3.0, 4.0), 12.0, false, 2, 1.0);
+        assert_eq!(sharp, blurred);
+    }
 
     #[test]
     fn shadow_copies_reach_full_blur_outside() {
