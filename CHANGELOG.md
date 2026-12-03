@@ -6,7 +6,10 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 **Player**
 - A sound that finished on one slide no longer plays again on the next slides of a published course. This happened with imported Storyline courses whose slides reuse the same object names.
-- Shadow blur now softens the shadow's edge instead of making the shadow bigger, on rectangles, pictures, ellipses and other shapes, and on text too. Text glow spreads softly as well.
+- Shadow blur now softens the shadow's edge instead of making the shadow bigger: rectangles, pictures, ellipses and other convex shapes get a soft edge, and other shapes and text get a softer, wider edge. Text glow spreads the same way.
+- Text shadows with blur no longer show offset ghost letters; in the Lite performance profile they stay one sharp shadow.
+- Dragging a font size field in points moves in whole points.
+- Playing the timeline keeps video and audio in step with the playhead when you scrub while the Course Map is open.
 - Bullets line up with the middle of the text instead of sitting too high.
 
 **Editor**

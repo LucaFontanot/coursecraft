@@ -75,7 +75,7 @@ Counted from the tables below; recount when a row changes.
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
 | Text boxes, point text, placeholders, autofit | `object.add`, `object.set_autofit`, `text.set_paragraph` `{wrap}` (click places point text; Wrap Text in Home › Paragraph and Text panel › Text Box converts to area text) | ✅ | — |
-| Font family and size, grow/shrink | `text.style_range`; Home › Font through `text_format.rs` | ✅ | — |
+| Font family and size, grow/shrink | `text.style_range`; Home › Font through `text_format.rs`; sizes shown in points (default) or px per Preferences › Interface › Text size unit | ✅ | — |
 | Bold, italic, underline, strikethrough | `text.style_range` | ✅ | — |
 | Font weight (Thin 100 … Black 900) | `TextStyle.weight`, `TextRun.weight`, `text.style_range {weight}`; Weight ▾ in the Format inspector and the Text panel lists the weights the font has (course faces, installed faces, Inter's four) drawn in each weight; Bold clears a chosen weight; course fonts and auto-embedding keep each face's weight | ✅ | — |
 | Superscript, subscript | `text.style_range` | ✅ | — |

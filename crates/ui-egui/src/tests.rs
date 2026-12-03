@@ -15837,6 +15837,37 @@ fn timeline_button_plays_and_pauses_through_the_harness() {
 }
 
 #[test]
+fn timeline_seek_while_playing_reaches_the_backend_without_the_canvas() {
+    let mut harness = timeline_harness_with_fake();
+    harness.idle_frame();
+    harness.editor.ui.timeline.playhead_ms = 2500;
+    let button = harness
+        .editor
+        .ui
+        .timeline
+        .play_button_rect
+        .expect("play button laid out");
+    harness.click_at(button.center());
+    harness.idle_frame();
+    assert!(harness.editor.timeline_playback.is_playing());
+    // The Course Map replaces the canvas, so nothing draws the canvas's flush.
+    harness.editor.ui.story_view = true;
+    harness.idle_frame();
+    harness.editor.ui.timeline.playhead_ms = 4000;
+    harness.editor.timeline_playback.seek_to(4000, 10000, 0);
+    harness.idle_frame();
+    assert!(
+        !harness.editor.timeline_playback.seek_pending(),
+        "the seek was sent"
+    );
+    let calls = harness.editor.timeline_playback.backend_calls_for_test();
+    assert!(
+        calls.iter().any(|c| c == "seek:vid:3000"),
+        "seek reached the backend: {calls:?}"
+    );
+}
+
+#[test]
 fn timeline_play_and_scrub_write_no_undo_entries() {
     let mut harness = timeline_harness_with_fake();
     harness.idle_frame();

@@ -1110,6 +1110,9 @@ impl Editor {
 
         if self.timeline_playback.is_playing() {
             let playhead_ms = self.ui.timeline.playhead_ms;
+            // Send a waiting seek first: the canvas flushes too, but only while it is
+            // drawn, and a seek that never reaches the backend lets the clock run alone.
+            self.timeline_playback.flush_seeks(playhead_ms);
             let next = self
                 .timeline_playback
                 .tick(playhead_ms, now_mono, duration_ms);
