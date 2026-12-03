@@ -303,6 +303,56 @@ fn deep_conditions_are_rejected_not_overflowed() {
 }
 
 #[test]
+fn random_values_need_a_number_variable_finite_bounds_and_no_condition() {
+    use crate::{RandomRange, ValueSource};
+    let random = |min: f64, max: f64| ValueSource::Random {
+        random: RandomRange { min, max },
+    };
+    let set = |variable: &str, value: ValueSource| crate::Action::SetVariable {
+        variable: variable.into(),
+        op: crate::VarOp::Assign,
+        value: Some(value),
+    };
+    let e = mutate(|c| {
+        c.slide_mut("s-tabs").unwrap().triggers[0].action = set("tabs_seen", random(1.0, 6.0));
+    });
+    assert!(e.is_empty(), "{e:?}");
+    // The JSON form.
+    let v: ValueSource = serde_json::from_str(r#"{"random":{"min":1,"max":6}}"#).unwrap();
+    assert_eq!(v, random(1.0, 6.0));
+
+    let e = mutate(|c| {
+        c.variables.push(crate::VariableDef {
+            name: "Word".into(),
+            value: crate::Value::Text(String::new()),
+        });
+        c.slide_mut("s-tabs").unwrap().triggers[0].action = set("Word", random(1.0, 6.0));
+    });
+    assert!(
+        e.iter().any(|m| m.contains("needs a number variable")),
+        "{e:?}"
+    );
+
+    let e = mutate(|c| {
+        c.slide_mut("s-tabs").unwrap().triggers[0].action =
+            set("tabs_seen", random(f64::INFINITY, 6.0));
+    });
+    assert!(e.iter().any(|m| m.contains("random range bounds")), "{e:?}");
+
+    let e = mutate(|c| {
+        c.slide_mut("s-tabs").unwrap().triggers[6].condition = Some(crate::Condition::Compare {
+            variable: "tabs_seen".into(),
+            op: crate::CmpOp::Eq,
+            value: random(1.0, 6.0),
+        });
+    });
+    assert!(
+        e.iter().any(|m| m.contains("cannot compare with a random")),
+        "{e:?}"
+    );
+}
+
+#[test]
 fn builtin_variables_validation() {
     // compare on a built-in variable with a number is valid
     let e = mutate(|c| {

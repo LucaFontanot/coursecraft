@@ -1294,6 +1294,7 @@ impl<'c> Player<'c> {
                 || format!("{variable} (unset)"),
                 |v| format!("{variable} ({})", crate::format_display_value(&v)),
             ),
+            ValueSource::Random { random } => random.describe(),
         }
     }
 
@@ -1316,6 +1317,7 @@ impl<'c> Player<'c> {
                 let rhs = match value {
                     ValueSource::Constant(v) => Some(v.clone()),
                     ValueSource::Variable { variable: rhs_var } => self.value(rhs_var),
+                    ValueSource::Random { .. } => None,
                 };
                 rhs.is_some_and(|r| compare(&cur, *op, &r))
             }
@@ -2133,6 +2135,23 @@ impl<'c> Player<'c> {
         }
     }
 
+    /// A whole number in `[lo, hi]` from the player's random stream: SplitMix64
+    /// seeded with `draw_seed` and the pick count, reduced by modulo.
+    fn pick_random(&mut self, lo: i64, hi: i64) -> f64 {
+        let seed = (u64::from(self.st.draw_seed) << 32) ^ self.st.random_picks;
+        self.st.random_picks = self.st.random_picks.wrapping_add(1);
+        let mut rng = questions::SplitMix64(seed.wrapping_mul(0x2545_F491_4F6C_DD1D));
+        let span = hi.abs_diff(lo).saturating_add(1);
+        let offset = if span == u64::MAX {
+            rng.next_u64()
+        } else {
+            rng.next_u64() % span
+        };
+        #[allow(clippy::cast_precision_loss)]
+        let n = (lo as f64) + (offset as f64);
+        n.clamp(lo as f64, hi as f64)
+    }
+
     fn set_variable(
         &mut self,
         name: &str,
@@ -2154,6 +2173,13 @@ impl<'c> Player<'c> {
                     return;
                 };
                 Some(v)
+            }
+            Some(ValueSource::Random { random }) => {
+                let Some((lo, hi)) = random.whole_bounds() else {
+                    warn(out, format!("random range for {name:?} is not valid"));
+                    return;
+                };
+                Some(Value::Number(self.pick_random(lo, hi)))
             }
         };
         let Some(cur) = self.st.variables.get(name) else {

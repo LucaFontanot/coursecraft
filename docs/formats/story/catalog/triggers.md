@@ -20,7 +20,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Action: jump to scene, restart course | `jumpToScene`, `restartProject` | 🟡 | Scene jump → `jump_to_slide` to the scene's first slide; restart is reported |
 | Action: show / hide layer | `showSubSlide` + `sldLayer@showG`, `hideSubSlide` + `@hideG` | ✅ | Hide with no target hides the owner's layer |
 | Action: change state | `changeShapeState` + `shape@setStateG`, `@setStateName` | ✅ | Only to states that were imported |
-| Action: set variable | `adjustVar` + `other@varG`, `@op`, literal or `@useVar` + `@var1G` | ✅ | Assign, add, subtract, multiply, divide, toggle; random values are not read |
+| Action: set variable | `adjustVar` + `other@varG`, `@op`, literal, `@useVar` + `@var1G` or `@useRandom` | ✅ | Assign, add, subtract, multiply, divide, toggle; a random whole number between `@randomMin` and `@randomMax` when `@useRandom` is set (number variables) |
 | Action: move on path | `Move` + `other@motionPathG` | ✅ | Straight paths only (see timeline.md) |
 | Action: play / pause media | `playMedia`, `pauseMedia` + `audio`/`video@playG`/`@pauseG` | ✅ | |
 | Action: pause / resume / seek timeline | `PauseTimeline`, `ResumeTimeline`, `SeekTimeline` | 🟡 | Seek is reported |
@@ -311,11 +311,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@open` | 9539 (29) | empty, path | URL or file opened by `jumpToFileUrl` | ✅ | mapped |
 | `@pauseG` | 133 (3) | guid | Target of `PauseTimeline`: the slide's own GUID → `timeline: "slide"`, a layer's → `timeline: {"layer": id}`, anything else → the owner's timeline | ✅ | mapped |
 | `@positiveCompletion` | 9349 (27) | bool | Completion kind for `CompleteCourse` | ❓ | ignored |
-| `@randomMax` | 9349 (27) | int [0.0 … 20.0] | Highest random number | 🟡 | ignored |
-| `@randomMin` | 9349 (27) | int [0.0 … 9.0] | Lowest random number | 🟡 | ignored |
+| `@randomMax` | 9349 (27) | int [0.0 … 20.0] | Highest random number | 🟡 | mapped |
+| `@randomMin` | 9349 (27) | int [0.0 … 9.0] | Lowest random number | 🟡 | mapped |
 | `@resumeG` | 492 (4) | guid | Target of `ResumeTimeline`, read as `@pauseG` | ✅ | mapped |
 | `@time` | 9539 (29) | duration | Time of `OnTimelineEvent`; also tells an immediate `OnStart` move | ✅ | mapped |
-| `@useRandom` | 9349 (27) | bool | Assign a random number between `@randomMin` and `@randomMax` | 🟡 | ignored |
+| `@useRandom` | 9349 (27) | bool | Assign a random number between `@randomMin` and `@randomMax` | 🟡 | mapped |
 | `@useVar` | 9539 (29) | bool | Take the value from a variable instead of a literal | ✅ | mapped |
 | `@var1G` | 251 (4) | guid | Source variable when `@useVar` is true | ✅ | parsed |
 | `@varChangeG` | 298 (7) | guid | Variable watched by `OnVariableValueChange` | ✅ | parsed |

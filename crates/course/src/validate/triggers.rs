@@ -445,6 +445,14 @@ fn check_set_variable(
                     Some(_) => {}
                 }
             }
+            Some(ValueSource::Random { random }) => {
+                if kind != ValueKind::Number {
+                    cx.err(format!(
+                        "a random value needs a number variable; {variable:?} is {kind:?}"
+                    ));
+                }
+                check_random(cx, random);
+            }
         },
         VarOp::Add | VarOp::Subtract | VarOp::Multiply | VarOp::Divide => {
             if kind != ValueKind::Number {
@@ -467,9 +475,28 @@ fn check_set_variable(
                         Some(_) => {}
                     }
                 }
+                Some(ValueSource::Random { random }) => {
+                    check_random(cx, random);
+                    if op == VarOp::Divide
+                        && random
+                            .whole_bounds()
+                            .is_some_and(|(lo, hi)| lo <= 0 && hi >= 0)
+                    {
+                        cx.warn("the random range includes 0; dividing by 0 leaves the variable unchanged");
+                    }
+                }
                 _ => cx.err(format!("{op:?} needs a finite number value")),
             }
         }
+    }
+}
+
+fn check_random(cx: &mut Ctx<'_>, random: &crate::RandomRange) {
+    if random.whole_bounds().is_none() {
+        cx.err(format!(
+            "random range bounds must be finite numbers within ±{}",
+            crate::RANDOM_BOUND_LIMIT
+        ));
     }
 }
 
@@ -533,6 +560,9 @@ pub(super) fn check_condition(
                                 }
                                 Some(_) => {}
                             }
+                        }
+                        ValueSource::Random { .. } => {
+                            cx.err("a condition cannot compare with a random value");
                         }
                     }
                     let ordered = matches!(

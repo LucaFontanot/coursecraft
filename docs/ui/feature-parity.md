@@ -18,14 +18,14 @@
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 18 | 4 | 8 | 0 |
 | Media | 11 | 3 | 4 | 1 |
-| Interactivity | 13 | 3 | 2 | 0 |
+| Interactivity | 14 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 22 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
 | Player, preview, publish | 19 | 4 | 5 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **151** | **35** | **42** | **12** |
+| **Total** | **152** | **35** | **42** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -167,6 +167,7 @@ Counted from the tables below; recount when a row changes.
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
 | Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%`; slide masters get the built-ins only | `variable.*`, `variables.rs` | ✅ | — |
 | Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (41, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |
+| Set variable to a random whole number between two values | `ValueSource::Random`; trigger editor › Set variable › Source › A random number (number variables); imported from `.story` (`useRandom`) | ✅ | M57 |
 | Buttons, hotspots, markers | `object.add`, `object.set_marker`; no hotspot object yet (hotspot questions and the Hotspot reveal interaction only) | 🟡 | M38 |
 | Sliders, dials | `Slider`, `Dial` | ✅ | — |
 | Text entry, checkbox, radio buttons | `object.set_input` | ✅ | — |

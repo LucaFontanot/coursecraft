@@ -629,8 +629,9 @@ the trigger language so it covers what other tools do and more.
   (same window, new tab, popup with a size; browser controls on or off); **set focus** to an
   object (accessibility); **stop all media**; **pause / resume background audio**; **reset
   object states** on the slide; **show layer** with per-action options (hide others, keep).
-- Set variable: **random number** (whole numbers between two values, or between two
-  variables), **append text**, **round** (to n decimals), **modulo**, **min / max**,
+- Set variable: **random number** (whole numbers between two values **built (2026-12-03)**:
+  `{ "random": { "min", "max" } }`, editor and `.story` import; between two variables still
+  to do), **append text**, **round** (to n decimals), **modulo**, **min / max**,
   **absolute value**, **clamp**; and **format** for `%var%` references (decimals, thousands
   separator, leading zeros, time `mm:ss` from milliseconds).
 - Variables: **random initial value** (`@isRandom`), **empty text when zero**
