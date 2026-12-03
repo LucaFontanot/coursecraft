@@ -620,7 +620,10 @@ fn translate_laid_text(base: &LaidText, offset: egui::Vec2) -> LaidText {
             marker: p.marker.as_ref().map(|m| LaidMarker {
                 galley: Arc::clone(&m.galley),
                 pos: m.pos + offset,
-                vector: m.vector,
+                vector: m.vector.map(|vb| VectorBullet {
+                    baseline_y: vb.baseline_y + offset.y,
+                    ..vb
+                }),
             }),
             indent: p.indent,
             height: p.height,
@@ -661,6 +664,10 @@ pub struct VectorBullet {
     pub ch: char,
     pub size: f32,
     pub color: Color32,
+    /// Screen y of the first text line's baseline.
+    pub baseline_y: f32,
+    /// Screen size of the first text run, which sets where the text's middle sits.
+    pub text_size: f32,
 }
 
 /// One laid-out marker (bullet or number).
@@ -1308,13 +1315,27 @@ fn marker_needs_vector(galley: &egui::Galley, ch: char) -> bool {
         .is_some_and(|glyph| glyph.chr == '\u{FFFD}' || glyph.uv_rect.size.x <= 0.0)
 }
 
+/// Where a vector bullet's centre sits: left of the marker's right edge and 0.27
+/// of the text size above the baseline, which is the middle of the lower-case letters.
+#[must_use]
+pub fn vector_bullet_centre(marker: &LaidMarker) -> Option<Pos2> {
+    let vb = marker.vector?;
+    let r = (vb.size * 0.28).max(1.8);
+    Some(pos2(
+        marker.pos.x - r * 1.1,
+        vb.baseline_y - 0.27 * vb.text_size,
+    ))
+}
+
 /// Draw one bullet or number marker (vector symbol when the font lacks it,
 /// otherwise the laid-out galley). Shared across text boxes, shapes and tables.
 pub fn paint_marker(painter: &egui::Painter, marker: &LaidMarker, fallback_color: Color32) {
     if let Some(vb) = marker.vector {
         let r = (vb.size * 0.28).max(1.8);
-        let cx = marker.pos.x - r * 1.1;
-        let cy = marker.pos.y + vb.size * 0.48;
+        let Some(centre) = vector_bullet_centre(marker) else {
+            return;
+        };
+        let (cx, cy) = (centre.x, centre.y);
         let color = vb.color;
         let stroke = Stroke::new((r * 0.35).max(1.0), color);
         match vb.ch {
@@ -1405,7 +1426,7 @@ pub fn paint_marker(painter: &egui::Painter, marker: &LaidMarker, fallback_color
 }
 
 /// Distance from a galley's top to the baseline of its first glyph.
-fn first_baseline(galley: &egui::Galley) -> Option<f32> {
+pub(crate) fn first_baseline(galley: &egui::Galley) -> Option<f32> {
     let row = galley.rows.first()?;
     let glyph = row.glyphs.first()?;
     let y = row.pos.y + glyph.pos.y;
@@ -1679,6 +1700,8 @@ fn layout_at(
                 (Some(text), Some(mark)) => text - mark,
                 _ => 0.0,
             };
+            let baseline_y = first_baseline(&paragraph_galley)
+                .map_or(rect.top() + top, |base| rect.top() + top + base);
             let mut chars = text.chars();
             let vector = match (chars.next(), chars.next()) {
                 (Some(ch), None)
@@ -1688,6 +1711,8 @@ fn layout_at(
                         ch,
                         size: (marker_size.clamp(1.0, 400.0) * scale * shrink).max(1.0),
                         color: marker_color,
+                        baseline_y,
+                        text_size: (marker_run.size.clamp(1.0, 400.0) * scale * shrink).max(1.0),
                     })
                 }
                 _ => None,
@@ -1724,6 +1749,9 @@ fn layout_at(
             paragraph.pos.y += y_offset;
             if let Some(marker) = &mut paragraph.marker {
                 marker.pos.y += y_offset;
+                if let Some(vb) = &mut marker.vector {
+                    vb.baseline_y += y_offset;
+                }
             }
         }
         for link in &mut links {

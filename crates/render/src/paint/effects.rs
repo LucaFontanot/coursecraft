@@ -1,7 +1,7 @@
 //! Shadows, glows, reflections, and effect overlays.
 
 use coursecraft_course::{Align, ShapeKind, VAlign};
-use egui::{Color32, Painter, Rect, pos2, vec2};
+use egui::{Color32, CornerRadius, Painter, Rect, pos2, vec2};
 
 use crate::compose::{ResolvedOutline, ResolvedTextRun};
 
@@ -14,7 +14,7 @@ pub(super) fn active_max_effect_layers(ctx: &egui::Context) -> usize {
 
 /// The offset/expansion/alpha copies used to fake a blur.
 ///
-/// A shadow's copies run from `radius / 2` inside the silhouette to `radius / 2`
+/// A shadow's copies run from `radius / 2` inside the silhouette to `radius`
 /// outside it, and a glow's from the edge to `radius` outside. Each copy has the
 /// same alpha, chosen so the copies stacked over the middle reach about 90 % of
 /// the colour. Where fewer copies overlap the colour fades, so the edge is a soft
@@ -53,7 +53,7 @@ pub(super) fn effect_copies(
     let (from, to) = if glow {
         (0.0, radius)
     } else {
-        (-radius * 0.5, radius * 0.5)
+        (-radius * 0.5, radius)
     };
     (0..layers)
         .map(|i| {
@@ -85,6 +85,21 @@ pub(super) fn paint_shape_effect(
     opacity: f32,
 ) {
     let base = apply_dim(color, dimmed, 1.0);
+    if !glow
+        && radius.is_finite()
+        && radius > 0.1
+        && let Some(corner) = rect_corner_radius(rect, kind, adjust)
+    {
+        paint_feathered_rect(painter, rect, corner, base, offset, radius, opacity);
+        return;
+    }
+    if !glow
+        && radius.is_finite()
+        && radius > 0.1
+        && paint_feathered_convex(painter, rect, kind, adjust, base, offset, radius, opacity)
+    {
+        return;
+    }
     let max_layers = active_max_effect_layers(painter.ctx());
     for (dx, dy, expansion, alpha) in effect_copies(offset, radius, glow, max_layers, opacity) {
         if alpha <= 0.0 {
@@ -94,6 +109,173 @@ pub(super) fn paint_shape_effect(
         let layer_rect = expand_clamped(rect.translate(vec2(dx, dy)), expansion);
         paint_shape(painter, layer_rect, kind, adjust, layer_color);
     }
+}
+
+/// The corner radius of a rectangle-like silhouette, or `None` for any other kind.
+fn rect_corner_radius(rect: Rect, kind: ShapeKind, adjust: &[f32]) -> Option<f32> {
+    match kind {
+        ShapeKind::Rectangle => Some(0.0),
+        ShapeKind::RoundedRectangle => {
+            let fraction = adjust
+                .first()
+                .copied()
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.1)
+                .clamp(0.0, 0.5);
+            Some(rect.width().min(rect.height()).max(0.0) * fraction)
+        }
+        _ => None,
+    }
+}
+
+/// Paint a rectangle shadow as one rectangle with a soft edge.
+///
+/// The edge fades over `1.5 * radius`: from `radius / 2` inside the silhouette to
+/// `radius` outside it, the same span the stacked copies of other shapes cover.
+fn paint_feathered_rect(
+    painter: &Painter,
+    rect: Rect,
+    corner: f32,
+    color: Color32,
+    offset: (f32, f32),
+    radius: f32,
+    opacity: f32,
+) {
+    let strength = effect_copies(offset, 0.0, false, 1, opacity)
+        .first()
+        .map_or(0.0, |c| c.3);
+    let tint = color.gamma_multiply(strength.clamp(0.0, 1.0));
+    if tint.a() == 0 {
+        return;
+    }
+    // The feathering is centred on the shape's edge, so the shape is grown by a
+    // quarter of the radius to put the fade between -radius/2 and +radius.
+    let grow = radius * 0.25;
+    let shape_rect = expand_clamped(rect.translate(vec2(offset.0, offset.1)), grow);
+    if !shape_rect.is_positive() || !shape_rect.min.is_finite() || !shape_rect.max.is_finite() {
+        return;
+    }
+    let round = (corner + grow).clamp(0.0, 255.0).round() as u8;
+    painter.add(
+        egui::epaint::RectShape::filled(shape_rect, CornerRadius::same(round), tint)
+            .with_blur_width(radius * 1.5),
+    );
+}
+
+/// True when `points` form a convex loop (all turns the same way).
+fn is_convex_loop(points: &[egui::Pos2]) -> bool {
+    let n = points.len();
+    if n < 3 {
+        return false;
+    }
+    let mut sign = 0.0_f32;
+    for i in 0..n {
+        let a = points[i];
+        let b = points[(i + 1) % n];
+        let c = points[(i + 2) % n];
+        let cross = (b - a).x * (c - b).y - (b - a).y * (c - b).x;
+        if cross.abs() < 1e-4 {
+            continue;
+        }
+        if sign == 0.0 {
+            sign = cross.signum();
+        } else if cross.signum() != sign {
+            return false;
+        }
+    }
+    sign != 0.0
+}
+
+/// Paint a convex silhouette's shadow as one feathered fill. Returns false (nothing
+/// painted) when the silhouette is not one convex outline, so the caller falls back
+/// to stacked copies.
+#[allow(clippy::too_many_arguments)]
+fn paint_feathered_convex(
+    painter: &Painter,
+    rect: Rect,
+    kind: ShapeKind,
+    adjust: &[f32],
+    color: Color32,
+    offset: (f32, f32),
+    radius: f32,
+    opacity: f32,
+) -> bool {
+    if !rect.is_positive() {
+        return false;
+    }
+    let contours =
+        crate::shape_geometry::shape_contours_adjusted(kind, rect.width(), rect.height(), adjust);
+    let [contour] = contours.as_slice() else {
+        return false;
+    };
+    let origin = rect.min + vec2(offset.0, offset.1);
+    let points: Vec<egui::Pos2> = contour
+        .iter()
+        .map(|&(x, y)| pos2(origin.x + x, origin.y + y))
+        .filter(|p| p.x.is_finite() && p.y.is_finite())
+        .collect();
+    if points.len() != contour.len() || !is_convex_loop(&points) {
+        return false;
+    }
+    let strength = effect_copies(offset, 0.0, false, 1, opacity)
+        .first()
+        .map_or(0.0, |c| c.3);
+    let tint = color.gamma_multiply(strength.clamp(0.0, 1.0));
+    if tint.a() == 0 {
+        return true;
+    }
+    // Grow the outline by a quarter of the radius along its miter normals, so the
+    // fade (centred on the edge, 1.5 * radius wide) spans -radius/2 .. +radius.
+    let grow = radius * 0.25;
+    let n = points.len();
+    let mut area2 = 0.0_f32;
+    for i in 0..n {
+        let (a, b) = (points[i], points[(i + 1) % n]);
+        area2 += a.x * b.y - b.x * a.y;
+    }
+    let outward = if area2 >= 0.0 { 1.0 } else { -1.0 };
+    let grown: Vec<egui::Pos2> = (0..n)
+        .map(|i| {
+            let prev = points[(i + n - 1) % n];
+            let cur = points[i];
+            let next = points[(i + 1) % n];
+            let normal = |from: egui::Pos2, to: egui::Pos2| {
+                let d = (to - from).normalized();
+                vec2(d.y, -d.x) * outward
+            };
+            let (n0, n1) = (normal(prev, cur), normal(cur, next));
+            let sum = n0 + n1;
+            let denom = 1.0 + n0.dot(n1);
+            let miter = if denom > 0.25 { sum / denom } else { n1 };
+            let miter = if miter.x.is_finite() && miter.y.is_finite() {
+                miter
+            } else {
+                vec2(0.0, 0.0)
+            };
+            cur + miter * grow
+        })
+        .collect();
+    let mut mesh = egui::Mesh::default();
+    let mut path = egui::epaint::tessellator::Path::default();
+    path.add_line_loop(&grown);
+    path.fill(radius * 1.5, tint, &mut mesh);
+    if !mesh.is_empty() {
+        painter.add(egui::Shape::mesh(mesh));
+    }
+    true
+}
+
+/// `count` offsets evenly spaced on a ring of `radius`, starting to the right.
+pub(super) fn blur_offsets(radius: f32, count: usize) -> Vec<(f32, f32)> {
+    if !radius.is_finite() || radius <= 0.0 {
+        return vec![(0.0, 0.0); count];
+    }
+    (0..count)
+        .map(|i| {
+            let angle = std::f32::consts::TAU * i as f32 / count as f32;
+            (radius * angle.cos(), radius * angle.sin())
+        })
+        .collect()
 }
 
 /// Paint an outline-only shadow or glow behind a shape when its fill is off.
@@ -210,10 +392,21 @@ pub(super) fn paint_text_effect(
     );
     let dir_marker = (rot_deg != 0.0).then(|| painter.add(egui::Shape::Noop));
     let max_layers = active_max_effect_layers(painter.ctx());
-    for (dx, dy, _expansion, alpha) in effect_copies(offset, radius, glow, max_layers, opacity) {
+    let copies = effect_copies(offset, radius, glow, max_layers, opacity);
+    // A blur spreads the text instead of growing it: one copy stays put and the rest
+    // sit on a ring, half as wide as the widest expansion, so a blur of 0 is one sharp copy.
+    let reach = copies.iter().map(|c| c.2).fold(0.0_f32, f32::max) * 0.5;
+    let ring = blur_offsets(reach, copies.len().saturating_sub(1));
+    for (index, (dx, dy, _expansion, alpha)) in copies.into_iter().enumerate() {
         if alpha <= 0.0 {
             continue;
         }
+        let (rx, ry) = index
+            .checked_sub(1)
+            .and_then(|i| ring.get(i))
+            .copied()
+            .unwrap_or((0.0, 0.0));
+        let (dx, dy) = (dx + rx, dy + ry);
         // The offset is on screen; the text is laid out before its quarter turn, so
         // turn the offset back into the layout's axes.
         let shift = crate::compose::rotate_point(pos2(dx, dy), pos2(0.0, 0.0), -rot_deg).to_vec2();
@@ -221,7 +414,13 @@ pub(super) fn paint_text_effect(
         for paragraph in &laid.paragraphs {
             painter.galley(paragraph.pos + shift, paragraph.galley.clone(), tint);
             if let Some(marker) = &paragraph.marker {
-                painter.galley(marker.pos + shift, marker.galley.clone(), tint);
+                let mut shifted = marker.clone();
+                shifted.pos += shift;
+                if let Some(vb) = &mut shifted.vector {
+                    vb.baseline_y += shift.y;
+                    vb.color = tint;
+                }
+                crate::text_layout::paint_marker(painter, &shifted, tint);
             }
         }
     }
@@ -230,6 +429,30 @@ pub(super) fn paint_text_effect(
             painter,
             marker,
             &crate::mesh_post::MeshPost::turn(text_rect.center(), rot_deg, false, false),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::effect_copies;
+
+    #[test]
+    fn shadow_copies_reach_full_blur_outside() {
+        let copies = effect_copies((3.0, 4.0), 10.0, false, 6, 1.0);
+        assert!(copies.len() <= 7, "{} copies", copies.len());
+        let max = copies.iter().map(|c| c.2).fold(f32::MIN, f32::max);
+        let min = copies.iter().map(|c| c.2).fold(f32::MAX, f32::min);
+        assert!(max >= 9.9, "outermost copy at {max}");
+        assert!(min <= -4.9, "innermost copy at {min}");
+        assert!(copies.iter().all(|c| c.3 > 0.0));
+    }
+
+    #[test]
+    fn shadow_copies_zero_blur_unchanged() {
+        assert_eq!(
+            effect_copies((3.0, 4.0), 0.0, false, 6, 1.0),
+            vec![(3.0, 4.0, 0.0, 1.0)]
         );
     }
 }
