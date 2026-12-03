@@ -557,6 +557,22 @@ rebuilt Animations panel; live preview on the canvas.
 - Next: the follow-ups listed in the plan (emphasis trigger action, by word, PowerPoint emphasis
   and build import, 3-D transitions).
 
+## M69 Owner feedback, 2026-12-03 (fixes built; bullets and numbering designed)
+
+Design: `docs/superpowers/specs/2026-12-03-m69-feedback-fixes-design.md`; plan:
+`docs/superpowers/plans/2026-12-03-m69-feedback-fixes.md`.
+
+- Built: the web player never replays a finished sound under another slide's object with the
+  same id; shadow blur feathers the edge (rectangles and convex shapes as one feathered fill,
+  concave shapes and text as spread copies); vector bullets centre on the text's x-height; motion
+  path point X/Y fields commit; clicking the timeline during playback seeks; shortcuts work from
+  the floating timeline window; Preferences ▸ Interface ▸ Text size unit (points by default,
+  display only, the model stays in slide px).
+- Next: bullets and numbering (`docs/superpowers/specs/2026-12-03-bullets-and-numbering-design.md`),
+  waiting for the owner's approval.
+- Hand check still due: the floating timeline window's shortcuts on a second screen (not
+  reachable from the test harness).
+
 ## `.story` import parity (M56–M65, planned)
 
 Renumbered from M52–M61 at the 0.8.0 merge, since M52–M54 (code review fixes) and M55 (refactor, on hold) were taken. The importer ships as experimental from 0.8.0 (owner decision); `.story` export still waits for the legal check (`docs/contributing.md`).
