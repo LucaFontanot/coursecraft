@@ -2085,7 +2085,7 @@ pub(crate) fn show_paired_committed_row(
                     |ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
                         ui.label(
-                            RichText::new(l.trim_end_matches(':'))
+                            RichText::new(tl!(l.trim_end_matches(':')))
                                 .size(coursecraft_render::SIZE_SMALL)
                                 .color(p.text_secondary),
                         );
@@ -2095,7 +2095,7 @@ pub(crate) fn show_paired_committed_row(
                             egui::Layout::left_to_right(egui::Align::Center),
                             |ui| {
                                 crate::grid_panel::committed_drag(ui, id, current, |d| {
-                                    d.speed(1.0).suffix(" px")
+                                    d.speed(1.0).suffix(tl!(" px"))
                                 })
                                 .1
                             },
@@ -4022,19 +4022,7 @@ fn show_multi_properties(
                 parse_finite(&props.multi_text_size).unwrap_or(16.0)
             };
             let unit = props.text_unit;
-            let r = ui.add(
-                DragValue::new(&mut size_val)
-                    .speed(unit.drag_speed() * 0.5)
-                    .range(1.0..=400.0)
-                    .custom_formatter(move |v, _| {
-                        if mixed {
-                            "Mixed".to_owned()
-                        } else {
-                            format!("{}{}", unit.format(v as f32), unit.suffix())
-                        }
-                    })
-                    .custom_parser(move |s| unit.parse(s)),
-            );
+            let r = unit.drag_px(ui, &mut size_val, 0.5, 1.0..=400.0, mixed);
             let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             let ended = r.drag_stopped() || r.lost_focus() || enter;
             if r.changed() {

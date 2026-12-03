@@ -42,6 +42,14 @@ impl TextUnit {
         }
     }
 
+    /// Slide px per one unit.
+    fn px_per_unit(self) -> f32 {
+        match self {
+            Self::Points => PX_PER_POINT,
+            Self::Pixels => 1.0,
+        }
+    }
+
     /// The suffix after a size, such as `" pt"`.
     #[must_use]
     pub fn suffix(self) -> String {
@@ -54,7 +62,12 @@ impl TextUnit {
     /// `px` as shown: the number without a trailing `.0`.
     #[must_use]
     pub fn format(self, px: f32) -> String {
-        let v = self.to_display(px);
+        Self::format_display(self.to_display(px))
+    }
+
+    /// A value already in this unit: the number without a trailing `.0`.
+    #[must_use]
+    pub fn format_display(v: f32) -> String {
         if (v - v.round()).abs() < 0.05 {
             format!("{}", v.round() as i32)
         } else {
@@ -68,12 +81,6 @@ impl TextUnit {
         SIZES.iter().map(|v| self.from_display(*v)).collect()
     }
 
-    /// Drag speed of a size field, in slide px per dragged screen px.
-    #[must_use]
-    pub fn drag_speed(self) -> f64 {
-        f64::from(self.from_display(1.0))
-    }
-
     /// Whether `a` and `b` show the same in this unit. A field left unchanged
     /// parses its rounded text back, which would drift the stored px (17 px
     /// shows 12.8 pt and parses to 17.0667 px); equal displays are no edit.
@@ -85,13 +92,62 @@ impl TextUnit {
     /// A typed size (suffix allowed) as slide px.
     #[must_use]
     pub fn parse(self, text: &str) -> Option<f64> {
+        self.parse_display(text)
+            .map(|v| f64::from(self.from_display(v as f32)))
+    }
+
+    /// A typed size (suffix allowed) as a number in this unit.
+    #[must_use]
+    pub fn parse_display(self, text: &str) -> Option<f64> {
         let t = text
             .trim()
             .trim_end_matches(self.suffix().trim())
             .trim()
             .replace(',', ".");
         let v: f32 = t.parse().ok()?;
-        v.is_finite().then(|| f64::from(self.from_display(v)))
+        v.is_finite().then(|| f64::from(v))
+    }
+
+    /// A size field over a value in slide px, dragged and typed in this unit.
+    ///
+    /// The drag runs in display units (`speed` of them per dragged screen px), so a
+    /// drag in points lands on whole points. The px value is only written when the
+    /// shown number changed, so focusing and leaving a field never drifts it.
+    /// `range` is in slide px; `mixed` shows "Mixed" in place of the number.
+    pub fn drag_px(
+        self,
+        ui: &mut egui::Ui,
+        value_px: &mut f32,
+        speed: f64,
+        range: std::ops::RangeInclusive<f32>,
+        mixed: bool,
+    ) -> egui::Response {
+        let shown = self.to_display(*value_px);
+        let mut display = f64::from(shown);
+        let per = self.px_per_unit();
+        let (lo, hi) = (
+            f64::from(*range.start() / per),
+            f64::from(*range.end() / per),
+        );
+        let this = self;
+        let r = ui.add(
+            egui::DragValue::new(&mut display)
+                .speed(speed)
+                .range(lo..=hi)
+                .custom_formatter(move |v, _| {
+                    if mixed {
+                        tl!("Mixed").to_owned()
+                    } else {
+                        format!("{}{}", Self::format_display(v as f32), this.suffix())
+                    }
+                })
+                .custom_parser(move |s| this.parse_display(s)),
+        );
+        let new = display as f32;
+        if new.is_finite() && new != shown {
+            *value_px = self.from_display(new).clamp(*range.start(), *range.end());
+        }
+        r
     }
 }
 
@@ -236,6 +292,24 @@ mod tests {
             blur(&mut h, field);
             assert_eq!(size_of(&h), px, "size drifted");
             assert_eq!(h.editor.session.revision, rev, "spurious undo step");
+        }
+    }
+
+    #[test]
+    fn dragging_a_size_in_points_lands_on_whole_points() {
+        for dx in [7.0_f32, 13.0, -9.0] {
+            let mut h = harness_with(TextUnit::Points, 26.6667);
+            let panel = h.right_panel_rect();
+            let label = h.find_text_in("Font size", panel).expect("label");
+            let field = egui::pos2(panel.min.x + 150.0, label.y);
+            h.drag_value_by(field, dx, 6);
+            let pt = size_of(&h) * 3.0 / 4.0;
+            assert!(
+                (pt - pt.round()).abs() < 0.01,
+                "drag by {dx} gave {pt} pt ({} px)",
+                size_of(&h)
+            );
+            assert!((pt - 20.0).abs() > 0.5, "the drag moved the size: {pt}");
         }
     }
 

@@ -6053,7 +6053,10 @@ mod offscreen_tests {
                 darkest = darkest.min(u32::from(pixel_at(&img, x, y)[0]));
             }
         }
-        assert!(darkest > 60, "no near-black pixels around the frame: {darkest}");
+        assert!(
+            darkest > 60,
+            "no near-black pixels around the frame: {darkest}"
+        );
     }
 
     #[test]

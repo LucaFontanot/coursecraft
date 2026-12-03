@@ -1945,15 +1945,13 @@ pub(super) fn show_text_controls(
         }
         let rem_w = ui.available_width();
         let unit = props.text_unit;
-        let r_size = add_drag_left(
-            ui,
-            [rem_w, coursecraft_render::CONTROL_COMPACT],
-            DragValue::new(&mut props.text_size)
-                .speed(unit.drag_speed())
-                .range(1.0..=200.0)
-                .custom_formatter(move |v, _| format!("{}{}", unit.format(v as f32), unit.suffix()))
-                .custom_parser(move |s| unit.parse(s)),
-        );
+        let r_size = ui
+            .allocate_ui_with_layout(
+                vec2(rem_w, coursecraft_render::CONTROL_COMPACT),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| unit.drag_px(ui, &mut props.text_size, 1.0, 1.0..=200.0, false),
+            )
+            .inner;
         let enter_size = r_size.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if (r_size.drag_stopped() || r_size.lost_focus() || enter_size)
             && props.text_size.is_finite()
@@ -1981,14 +1979,12 @@ pub(super) fn show_text_controls(
             props.text_letter_spacing = eff_spacing;
             props.text_letter_spacing_seen = eff_spacing;
         }
-        let r = ui.add(
-            DragValue::new(&mut props.text_letter_spacing)
-                .speed(0.1 * unit.drag_speed())
-                .range(
-                    coursecraft_course::MIN_LETTER_SPACING..=coursecraft_course::MAX_LETTER_SPACING,
-                )
-                .custom_formatter(move |v, _| format!("{}{}", unit.format(v as f32), unit.suffix()))
-                .custom_parser(move |s| unit.parse(s)),
+        let r = unit.drag_px(
+            ui,
+            &mut props.text_letter_spacing,
+            0.1,
+            coursecraft_course::MIN_LETTER_SPACING..=coursecraft_course::MAX_LETTER_SPACING,
+            false,
         );
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if (r.drag_stopped() || r.lost_focus() || enter)

@@ -657,13 +657,7 @@ pub(super) fn show_timer_controls(
             Some(ObjectKind::Timer { style, .. }) => style.size,
             _ => props.text_size,
         };
-        let r = ui.add(
-            DragValue::new(&mut props.text_size)
-                .speed(unit.drag_speed())
-                .range(1.0..=400.0)
-                .custom_formatter(move |v, _| format!("{}{}", unit.format(v as f32), unit.suffix()))
-                .custom_parser(move |s| unit.parse(s)),
-        );
+        let r = unit.drag_px(ui, &mut props.text_size, 1.0, 1.0..=400.0, false);
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if (r.drag_stopped() || r.lost_focus() || enter) && !unit.same(props.text_size, size_before)
         {
