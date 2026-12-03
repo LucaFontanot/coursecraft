@@ -502,8 +502,7 @@ impl<'c> Player<'c> {
         hole: SpotlightHole,
         padding: f32,
     ) -> Option<(HoleOutline, Placed)> {
-        let (obj, placed) = self.placed_object(slide, layer_id, id)?;
-        let placed = self.in_group(slide, obj, placed)?;
+        let (obj, mut placed) = self.placed_object(slide, layer_id, id)?;
         let outline = match (hole, &obj.kind) {
             (SpotlightHole::Match, ObjectKind::Shape { shape, adjust, .. }) => HoleOutline::Shape {
                 kind: *shape,
@@ -515,6 +514,14 @@ impl<'c> Player<'c> {
             (SpotlightHole::Rounded, _) => HoleOutline::Rounded,
             (SpotlightHole::Ellipse, _) => HoleOutline::Ellipse,
         };
+        // The painter turns an object, then mirrors it, so one flip shows it
+        // turned the other way. A shape outline carries the flips and is
+        // mirrored the same way; a symmetric outline is not, so it takes the
+        // opposite angle (before any group turn, which comes after the mirror).
+        if obj.flip_h != obj.flip_v && !matches!(outline, HoleOutline::Shape { .. }) {
+            placed.rotation_deg = -placed.rotation_deg;
+        }
+        let placed = self.in_group(slide, obj, placed)?;
         Some((
             outline,
             Placed {

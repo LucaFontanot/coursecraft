@@ -334,6 +334,38 @@ fn spotlight_entrance_shrink_starts_covering_slide() {
     assert!((rest.scale.0 - 1.0).abs() < 1e-5);
 }
 
+/// A flipped object turns the other way on screen (the painter turns, then
+/// mirrors), so a symmetric hole around it is turned by −θ.
+#[test]
+fn spotlight_flipped_target_turns_symmetric_hole_back() {
+    for (hole, flip_v, want) in [
+        ("rectangle", false, -30.0),
+        ("rounded", false, -30.0),
+        ("ellipse", false, -30.0),
+        ("rectangle", true, 30.0),
+        ("match", false, 30.0),
+    ] {
+        let c = course(
+            json!([
+                rect(
+                    "a",
+                    [100.0, 100.0, 40.0, 30.0],
+                    json!({ "rotation": 30.0, "flip_h": true, "flip_v": flip_v })
+                ),
+                spot(json!({ "targets": ["a"], "hole": hole }), json!({})),
+            ]),
+            json!([]),
+            json!([]),
+        );
+        let h = &sample(&c, 100).holes[0];
+        assert!(
+            (h.rotation_deg - want).abs() < 1e-4,
+            "{hole} flip_v={flip_v}: {} want {want}",
+            h.rotation_deg
+        );
+    }
+}
+
 #[test]
 fn spotlight_veil_alpha_multiplies() {
     let c = course(

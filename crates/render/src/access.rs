@@ -2870,6 +2870,7 @@ fn item_text(item: &DrawItem) -> Option<String> {
         | Visual::SequenceButton { .. }
         | Visual::ScrollPanel { .. }
         | Visual::HotspotMarker
+        | Visual::Spotlight { .. }
         | Visual::RegionOutline { .. }
         | Visual::Path(_)
         | Visual::Icon(_) => None,
