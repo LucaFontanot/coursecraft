@@ -230,3 +230,27 @@ fn spotlight_registry_lists_four_effects() {
     );
     assert!(crate::spotlight_effect_def("wipe").is_none());
 }
+
+fn spot_with_anim(which: &str, effect: &str) -> Course {
+    let mut o = object("spot", json!({ "type": "spotlight", "shape": "ellipse" }));
+    o[which] = json!({ "effect": { "type": effect } });
+    course_with(vec![o], |_| {})
+}
+
+#[test]
+fn spotlight_effects_give_no_diagnostics() {
+    for which in ["entrance", "exit"] {
+        for effect in ["appear", "fade", "grow", "shrink"] {
+            let course = spot_with_anim(which, effect);
+            let found = issues_at(&course, which);
+            assert!(found.is_empty(), "{which} {effect}: {found:?}");
+        }
+    }
+}
+
+#[test]
+fn spotlight_unknown_effect_gives_one_diagnostic() {
+    let course = spot_with_anim("entrance", "nope");
+    let found = issues_at(&course, "entrance");
+    assert_eq!(found.len(), 1, "{found:?}");
+}

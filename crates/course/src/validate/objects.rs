@@ -2041,13 +2041,16 @@ pub(super) fn check_animations(
 }
 
 fn check_object_animations(cx: &mut Ctx<'_>, o: &Object) {
-    if matches!(o.kind, ObjectKind::Spotlight { .. }) {
+    // A spotlight's entrance and exit are checked against its own registry; only the emphasis
+    // checks of the generic path apply to it.
+    let spotlight = matches!(o.kind, ObjectKind::Spotlight { .. });
+    if spotlight {
         check_spotlight_animations(cx, o);
     }
     check_animations(
         cx,
-        o.entrance.as_ref(),
-        o.exit.as_ref(),
+        o.entrance.as_ref().filter(|_| !spotlight),
+        o.exit.as_ref().filter(|_| !spotlight),
         &o.emphasis,
         "an object",
     );
@@ -2064,6 +2067,12 @@ fn check_spotlight_animations(cx: &mut Ctx<'_>, o: &Object) {
                     "a spotlight cannot use the effect `{}`; use appear, fade, grow or shrink",
                     anim.effect.id
                 ),
+            );
+        }
+        if anim.duration_ms == 0 || anim.duration_ms > 60000 {
+            cx.err_at(
+                &format!("{which}/duration_ms"),
+                "animation duration_ms must be 1..=60000",
             );
         }
         if !anim.sequence.is_as_one() {

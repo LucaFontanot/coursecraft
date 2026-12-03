@@ -662,8 +662,6 @@ fn check_group_members(cx: &mut Ctx<'_>, objects: &[Object]) {
     }
 }
 
-/// Check that every `panel` link names a scrolling panel on the same layer,
-/// and that no panel sits inside another panel.
 /// A spotlight's targets must be objects or groups on its own layer. A target that cannot be
 /// used is skipped at play time, so every case but "the target is itself a spotlight" is a
 /// warning.
@@ -720,6 +718,8 @@ fn check_spotlight_targets(cx: &mut Ctx<'_>, objects: &[Object], slide: &Slide) 
     }
 }
 
+/// Check that every `panel` link names a scrolling panel on the same layer,
+/// and that no panel sits inside another panel.
 fn check_panel_members(cx: &mut Ctx<'_>, objects: &[Object]) {
     for (index, object) in objects.iter().enumerate() {
         let Some(panel_id) = object.panel.as_deref() else {
