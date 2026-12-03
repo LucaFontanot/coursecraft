@@ -1096,7 +1096,7 @@ impl Editor {
             || self.is_cropping();
         if !text_focus
             && self.preview.is_none()
-            && self.ui.bottom_tab == BottomTab::Timeline
+            && self.timeline_visible()
             && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Space))
         {
             self.toggle_timeline_playback(duration_ms);
@@ -3909,6 +3909,17 @@ impl Editor {
         }
     }
 
+    /// Whether the timeline is on screen: the active bottom tab, or a panel of its own
+    /// (docked or floating) that was drawn last frame.
+    #[must_use]
+    pub(crate) fn timeline_visible(&self) -> bool {
+        if self.ui.dock.enabled {
+            self.ui.dock.rect(dock::Panel::Timeline).is_some()
+        } else {
+            self.ui.bottom_tab == BottomTab::Timeline
+        }
+    }
+
     /// The timeline's contents; its edits run as commands.
     pub(crate) fn timeline_body(&mut self, ui: &mut Ui) {
         let mut actions = Vec::new();
@@ -3918,6 +3929,14 @@ impl Editor {
             timeline::show_timeline_content(self, ui, &mut actions);
         } else {
             timeline::show_timeline_panel(self, ui, &mut actions);
+        }
+        // Focus follows presses in this window: inside the body takes it, elsewhere in the
+        // same window drops it. Read from this ui's own input, so a floating window's
+        // coordinates are its own.
+        if ui.input(|i| i.pointer.primary_pressed())
+            && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
+        {
+            self.ui.timeline.focused = ui.max_rect().contains(pos);
         }
         for (cmd, params) in actions {
             self.run(cmd, params);
@@ -3954,6 +3973,9 @@ impl Editor {
         #[cfg(test)]
         crate::guard_counters::begin_frame();
         self.ui.current_time = ui.input(|i| i.time);
+        // Keys a detached panel's window passed on count as this frame's input, for
+        // everything below (playback Space, shortcuts).
+        dock::replay_forwarded(self, ui.ctx());
         // Strings are looked up on the drawing thread in the saved language.
         i18n::set_current(i18n::resolve(&self.language));
         self.media_cache.begin_frame();
@@ -3977,7 +3999,6 @@ impl Editor {
             &MemoryMediaSource::from_store(&self.media),
         );
         self.update_timeline_playback(ui);
-        dock::replay_forwarded(self, ui.ctx());
 
         let mut requests = Vec::new();
         self.handle_shortcuts(ui, &mut requests);

@@ -1,6 +1,6 @@
 use super::{
     PropertiesState, add_drag_left, finish, inspector_row, inspector_section_header,
-    inspector_separator, is_committed, prepare, show_color_field, show_paired_numeric_row,
+    inspector_separator, is_committed, prepare, show_color_field, show_paired_committed_row,
 };
 use crate::Editor;
 use coursecraft_course::{AnimEffect, Easing, RevisitMode};
@@ -1188,30 +1188,29 @@ pub fn show_animations_section(
                     });
 
                     // One row per point, with paired X/Y halves.
-                    let mut points_changed = false;
+                    // Each field buffers typed or dragged text and commits once.
                     let mut updated_points = path.points.clone();
-                    for (pt_idx, pt) in updated_points.iter_mut().enumerate() {
-                        let ((rx, enter_x), (ry, enter_y)) = show_paired_numeric_row(
+                    let mut points_changed = false;
+                    for (pt_idx, pt) in path.points.iter().enumerate() {
+                        let id_x = ui.make_persistent_id(("mp_pt", path.id.as_str(), pt_idx, 'x'));
+                        let id_y = ui.make_persistent_id(("mp_pt", path.id.as_str(), pt_idx, 'y'));
+                        let [cx, cy] = show_paired_committed_row(
                             ui,
                             &format!("Point {}", pt_idx + 1),
-                            "X",
-                            &mut pt.x,
-                            1.0,
-                            "Y",
-                            &mut pt.y,
-                            1.0,
+                            [("X", pt.x, id_x), ("Y", pt.y, id_y)],
                         );
-                        if rx.drag_stopped()
-                            || rx.lost_focus()
-                            || ry.drag_stopped()
-                            || ry.lost_focus()
-                            || enter_x
-                            || enter_y
-                        {
-                            points_changed = true;
+                        if let Some(target) = updated_points.get_mut(pt_idx) {
+                            if let Some(x) = cx {
+                                target.x = x;
+                                points_changed = true;
+                            }
+                            if let Some(y) = cy {
+                                target.y = y;
+                                points_changed = true;
+                            }
                         }
                     }
-                    if points_changed && updated_points != path.points {
+                    if points_changed {
                         action_to_run = Some((
                             "object.update_motion_path",
                             serde_json::json!({

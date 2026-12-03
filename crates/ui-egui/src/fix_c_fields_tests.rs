@@ -433,6 +433,65 @@ fn motion_path_duration_keeps_typed_text_until_enter() {
     assert_eq!(stored, Some(2500));
 }
 
+fn motion_path_harness(points: Vec<(f32, f32)>) -> TestHarness {
+    let mut h = TestHarness::new_with_size(hello(), (1280.0, 1400.0));
+    h.editor
+        .session
+        .course
+        .slide_mut("s-intro")
+        .and_then(|s| s.objects.iter_mut().find(|o| o.id == "title"))
+        .expect("title")
+        .motion_paths
+        .push(coursecraft_course::MotionPath {
+            id: "mp-1".into(),
+            relative: true,
+            points: points
+                .into_iter()
+                .map(|(x, y)| coursecraft_course::Point { x, y })
+                .collect(),
+            duration_ms: 1000,
+            easing: Default::default(),
+        });
+    selected(&mut h, "title");
+    h.editor.ui.inspector_tab = crate::InspectorTab::Animate;
+    h.idle_frame();
+    h.idle_frame();
+    h
+}
+
+fn path_points(h: &TestHarness) -> Vec<(f32, f32)> {
+    h.editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|s| s.object("title"))
+        .and_then(|(o, _)| o.motion_paths.first().map(|p| p.points.clone()))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| (p.x, p.y))
+        .collect()
+}
+
+#[test]
+fn motion_path_point_x_commits_on_enter() {
+    let mut h = motion_path_harness(vec![(0.0, 0.0), (200.0, 0.0)]);
+    let panel = h.right_panel_rect();
+    let label = h.find_text_in("Point 2", panel).expect("Point 2 row");
+    // X is the left half of the row, right of the 120 pt label column.
+    h.type_field_then_enter(pos2(panel.min.x + 175.0, label.y), "50");
+    assert_eq!(path_points(&h), vec![(0.0, 0.0), (50.0, 0.0)]);
+}
+
+#[test]
+fn motion_path_start_point_offsets_path() {
+    let mut h = motion_path_harness(vec![(0.0, 0.0), (200.0, 0.0)]);
+    let panel = h.right_panel_rect();
+    let label = h.find_text_in("Point 1", panel).expect("Point 1 row");
+    // Y is the right half of the row.
+    h.type_field_then_enter(pos2(panel.min.x + 230.0, label.y), "30");
+    assert_eq!(path_points(&h), vec![(0.0, 30.0), (200.0, 0.0)]);
+}
+
 #[test]
 fn m67_s3_hotspot_region_label_field_commits_update_region() {
     let mut h = TestHarness::new_with_size(hello(), (1600.0, 1000.0));

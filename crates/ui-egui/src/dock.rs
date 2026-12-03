@@ -740,10 +740,31 @@ fn record_timeline(editor: &mut Editor, ui: &Ui) {
     editor.ui.timeline.panel_rect = rect;
     if let Some(rect) = rect {
         editor.ui.timeline.panel_height = rect.height();
-        if ui.input(|i| i.pointer.primary_pressed())
-            && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
-        {
-            editor.ui.timeline.focused = rect.contains(pos);
+        // A floating timeline sets its own focus from its body (its pointer is in
+        // that window's coordinates, not the main window's). A press in the main
+        // window can only mean the timeline in its own OS window lost focus.
+        let floating = editor
+            .ui
+            .dock
+            .workspace
+            .layout
+            .floating
+            .iter()
+            .find(|w| w.contains(&Panel::Timeline));
+        match floating {
+            None => {
+                if ui.input(|i| i.pointer.primary_pressed())
+                    && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
+                {
+                    editor.ui.timeline.focused = rect.contains(pos);
+                }
+            }
+            Some(window) if window.native.is_some() => {
+                if ui.input(|i| i.pointer.primary_pressed()) {
+                    editor.ui.timeline.focused = false;
+                }
+            }
+            Some(_) => {}
         }
     }
 }

@@ -2060,6 +2060,52 @@ pub(crate) fn show_paired_numeric_row(
     })
 }
 
+/// Like [`show_paired_numeric_row`], for values that come from the document every frame:
+/// each half keeps what the author types or drags in a buffer (`committed_drag`) and
+/// returns the new value once, when the edit ends. `ids` are the two buffer ids.
+pub(crate) fn show_paired_committed_row(
+    ui: &mut Ui,
+    label: &str,
+    halves: [(&str, f32, egui::Id); 2],
+) -> [Option<f32>; 2] {
+    inspector_row(ui, label, |ui| {
+        let p = coursecraft_render::palette(ui.ctx());
+        let gap = 6.0;
+        let half_w = ((ui.available_width() - gap) * 0.5).max(30.0);
+        ui.spacing_mut().item_spacing.x = gap;
+        let mut out = [None, None];
+        for (slot, (l, current, id)) in out.iter_mut().zip(halves) {
+            *slot = ui
+                .allocate_ui_with_layout(
+                    vec2(half_w, coursecraft_render::CONTROL_COMPACT),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        ui.label(
+                            RichText::new(l.trim_end_matches(':'))
+                                .size(coursecraft_render::SIZE_SMALL)
+                                .color(p.text_secondary),
+                        );
+                        let rem = ui.available_width().max(20.0);
+                        ui.allocate_ui_with_layout(
+                            vec2(rem, coursecraft_render::CONTROL_COMPACT),
+                            egui::Layout::left_to_right(egui::Align::Center),
+                            |ui| {
+                                crate::grid_panel::committed_drag(ui, id, current, |d| {
+                                    d.speed(1.0).suffix(" px")
+                                })
+                                .1
+                            },
+                        )
+                        .inner
+                    },
+                )
+                .inner;
+        }
+        out
+    })
+}
+
 fn dispatch_flush_actions(editor: &mut Editor, mut actions: Vec<(&'static str, Json)>) {
     if actions.len() > 1 {
         let steps: Vec<(String, Json)> = actions
