@@ -27,6 +27,8 @@ pub struct Tile {
     pub transition: Option<TransitionEffect>,
     /// A table style, drawn as a small styled grid.
     pub table: Option<coursecraft_course::TableStyle>,
+    /// A spotlight effect id, drawn by `sample_spotlight_effect`; `true` for an exit.
+    pub spotlight: Option<(&'static str, bool)>,
     pub selected: bool,
 }
 
@@ -194,6 +196,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                     emphasis: None,
                     transition: None,
                     table: None,
+                    spotlight: None,
                     selected: same_color(&theme.accent.0, t.accent)
                         && same_color(&theme.background.0, t.background)
                         && same_color(&theme.text.0, t.text),
@@ -213,6 +216,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                 emphasis: None,
                 transition: None,
                 table: None,
+                spotlight: None,
                 selected: current == Some(0),
             };
             std::iter::once(none)
@@ -228,6 +232,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                             emphasis: None,
                             transition: transition_like(d, old.as_ref()),
                             table: None,
+                            spotlight: None,
                             selected: current == Some(i + 1),
                         }),
                 )
@@ -246,6 +251,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                 emphasis: None,
                 transition: None,
                 table: None,
+                spotlight: None,
                 selected: current == Some(0),
             };
             std::iter::once(none)
@@ -263,12 +269,31 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                         emphasis: None,
                         transition: None,
                         table: None,
+                        spotlight: None,
                         selected: current == Some(i + 1),
                     }
                 }))
                 .collect()
         }
         Gallery::TableStyles => table_tiles(editor),
+        Gallery::SpotlightReveal | Gallery::SpotlightHide => {
+            let exit = gallery == Gallery::SpotlightHide;
+            let current = super::contextual::spotlight_animation(editor, motion_of(gallery));
+            coursecraft_course::SPOTLIGHT_EFFECTS
+                .iter()
+                .map(|d| Tile {
+                    label: if exit { d.exit_label } else { d.entrance_label },
+                    icon: Icon::Sparkle,
+                    swatch: None,
+                    effect: None,
+                    emphasis: None,
+                    transition: None,
+                    table: None,
+                    spotlight: Some((d.id, exit)),
+                    selected: current.as_ref().is_some_and(|a| a.effect.id == d.id),
+                })
+                .collect()
+        }
         Gallery::Emphasis => coursecraft_course::EMPHASIS
             .iter()
             .map(|d| Tile {
@@ -279,6 +304,7 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
                 emphasis: Some(coursecraft_course::EmphasisEffect::new(d.id)),
                 transition: None,
                 table: None,
+                spotlight: None,
                 selected: false,
             })
             .collect(),
@@ -288,8 +314,8 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
 fn motion_of(gallery: Gallery) -> Motion {
     match gallery {
         Gallery::Emphasis => Motion::Entrance,
-        Gallery::Exit => Motion::Exit,
-        Gallery::Entrance => Motion::Entrance,
+        Gallery::Exit | Gallery::SpotlightHide => Motion::Exit,
+        Gallery::Entrance | Gallery::SpotlightReveal => Motion::Entrance,
         Gallery::Themes | Gallery::Transitions | Gallery::TableStyles => Motion::Transition,
     }
 }
@@ -299,6 +325,9 @@ pub fn available(editor: &Editor, gallery: Gallery) -> Result<(), &'static str> 
     match gallery {
         Gallery::Themes => Ok(()),
         Gallery::TableStyles => super::contextual::table_available(editor),
+        Gallery::SpotlightReveal | Gallery::SpotlightHide => {
+            super::contextual::spotlight_available(editor)
+        }
         Gallery::Transitions => transition_available(editor),
         Gallery::Entrance | Gallery::Exit | Gallery::Emphasis => animation_available(editor),
     }
@@ -331,6 +360,11 @@ pub fn apply(editor: &mut Editor, gallery: Gallery, index: usize) {
     }
     match gallery {
         Gallery::Emphasis => add_emphasis(editor, index),
+        Gallery::SpotlightReveal | Gallery::SpotlightHide => {
+            if let Some(def) = coursecraft_course::SPOTLIGHT_EFFECTS.get(index) {
+                super::contextual::set_spotlight_effect(editor, motion_of(gallery), def);
+            }
+        }
         Gallery::TableStyles => {
             let style = table_styles(editor).get(index).cloned().flatten();
             super::contextual::set_table_style(editor, style);
@@ -910,6 +944,23 @@ fn tile(ui: &mut Ui, t: &Tile, enabled: bool) -> Response {
                 super::effect_art::paint_transition(ui.painter(), art, effect, old, new, at);
             }
         }
+        None if t.spotlight.is_some() => {
+            if let Some((id, exit)) = t.spotlight {
+                let at = (enabled && resp.hovered()).then(|| {
+                    ui.ctx().request_repaint();
+                    super::effect_art::hover_shown(ui.input(|i| i.time))
+                });
+                let veil = if enabled { p.text } else { p.text_disabled };
+                let hole = if !enabled {
+                    p.text_disabled
+                } else if exit {
+                    p.danger
+                } else {
+                    p.success
+                };
+                super::effect_art::paint_spotlight(ui.painter(), art, id, exit, veil, hole, at);
+            }
+        }
         None if t.emphasis.is_some() => {
             if let Some(effect) = &t.emphasis {
                 let at = (enabled && resp.hovered()).then(|| {
@@ -989,6 +1040,7 @@ pub fn effect_tile(
         emphasis: None,
         transition: None,
         table: None,
+        spotlight: None,
         selected,
     };
     tile(ui, &t, true)
@@ -1008,6 +1060,7 @@ pub fn emphasis_tile(
         emphasis: Some(effect),
         transition: None,
         table: None,
+        spotlight: None,
         selected: false,
     };
     tile(ui, &t, true)
@@ -1463,6 +1516,7 @@ fn table_tiles(editor: &Editor) -> Vec<Tile> {
             effect: None,
             emphasis: None,
             transition: None,
+            spotlight: None,
             selected: current.as_ref().is_some_and(|c| {
                 style
                     .as_ref()

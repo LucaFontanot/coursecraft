@@ -1377,7 +1377,11 @@ fn show_group(
     blocked: Option<&'static str>,
     requests: &mut Vec<EditorRequest>,
 ) -> f32 {
-    let visible_items: Vec<&'static Item> = group.items.iter().filter(|i| !i.is_hidden()).collect();
+    let visible_items: Vec<&'static Item> = group
+        .items
+        .iter()
+        .filter(|i| !i.is_hidden() && shown_for_selection(editor, i.action))
+        .collect();
     let launcher = group.launcher.filter(|a| !a.is_hidden());
     let p = coursecraft_render::palette(ui.ctx());
     let caption = tl!(group.label);
@@ -1472,6 +1476,15 @@ fn show_group(
     let r = inner.response.rect;
     separator(ui, r);
     r.width() + 8.0 + ui.spacing().item_spacing.x
+}
+
+/// Whether the selection draws this control (contextual controls that only fit some objects,
+/// such as the spotlight's hole choices).
+fn shown_for_selection(editor: &Editor, action: Action) -> bool {
+    match action {
+        Action::Ui(UiAction::Context(op)) => contextual::shown(editor, op),
+        _ => true,
+    }
 }
 
 /// The keyboard shortcut of a control, from the command registry or the shell
@@ -1595,6 +1608,14 @@ fn control(
                 contextual::table_size_field(editor, ui, item, op, width, enabled),
                 None,
             ),
+            Action::Ui(UiAction::Context(
+                op @ (spec::ContextOp::SpotlightOpacity
+                | spec::ContextOp::SpotlightPadding
+                | spec::ContextOp::SpotlightDuration(_)),
+            )) => (
+                contextual::spotlight_field(editor, ui, item, op, width, enabled),
+                None,
+            ),
             _ => (
                 contextual::number_field(editor, ui, item, spec::FrameField::X, width, enabled),
                 None,
@@ -1622,7 +1643,13 @@ fn control(
                 | UiAction::Caption
                 | UiAction::Question
                 | UiAction::Effect(spec::EffectOp::Options(_))
-                | UiAction::Context(spec::ContextOp::TableMargins)
+                | UiAction::Context(
+                    spec::ContextOp::TableMargins
+                        | spec::ContextOp::SpotlightTargets
+                        | spec::ContextOp::SpotlightVeil
+                        | spec::ContextOp::SpotlightShape
+                        | spec::ContextOp::SpotlightEasing(_)
+                )
         )
     );
     if enabled && !menu_only && (main.clicked() || main.double_clicked()) {
@@ -2187,6 +2214,12 @@ fn menu(
         Menu::Ui(UiMenu::TableShading) => contextual::shading_menu(editor, ui),
         Menu::Ui(UiMenu::TableBorders) => contextual::borders_menu(editor, ui),
         Menu::Ui(UiMenu::TableMargins) => contextual::margins_menu(editor, ui),
+        Menu::Ui(UiMenu::SpotlightTargets) => contextual::spotlight_targets_menu(editor, ui),
+        Menu::Ui(UiMenu::SpotlightVeil) => contextual::spotlight_veil_menu(editor, ui),
+        Menu::Ui(UiMenu::SpotlightShapes) => contextual::spotlight_shapes_menu(editor, ui),
+        Menu::Ui(UiMenu::SpotlightEasing(motion)) => {
+            contextual::spotlight_easing_menu(editor, ui, motion);
+        }
         Menu::Ui(UiMenu::ThemeFonts) => crate::theme_dialog::theme_fonts_menu(editor, ui),
         Menu::Ui(UiMenu::Arrange) => {
             let mut action = None;

@@ -18,14 +18,14 @@
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 18 | 4 | 8 | 0 |
 | Media | 11 | 3 | 4 | 1 |
-| Interactivity | 13 | 3 | 2 | 0 |
+| Interactivity | 13 | 4 | 2 | 0 |
 | Animation, transitions, timeline | 22 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
 | Player, preview, publish | 19 | 4 | 5 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **151** | **35** | **42** | **12** |
+| **Total** | **151** | **36** | **42** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -172,6 +172,7 @@ Counted from the tables below; recount when a row changes.
 | Text entry, checkbox, radio buttons | `object.set_input` | ✅ | — |
 | Drag and drop | `object.set_drag` | ✅ | — |
 | Scrolling panel | `object.set_scroll_panel` | ✅ | — |
+| Spotlight (veil with holes around linked objects) | `spotlight.set_targets`, `spotlight.set_style`; Spotlight Tools › Format: Link Selected, Unlink, Linked Objects, veil colour, opacity and padding, hole outline or Change Shape, Reveal and Hide galleries drawn by `sample_spotlight_effect` with Duration, Easing and Preview. No Insert › Spotlight button or canvas outlines yet | 🟡 | spotlight plan |
 | Tables | `table.*`; Table Tools › Design: Header Row, Banded Rows, Table Styles gallery (9 presets in the theme colours), Shading, Borders with pen weight and colour; › Layout: rows and columns, Split, Height and Width, Distribute Rows and Columns, vertical alignment, Cell Margins; per-cell fills, edges and margins | ✅ | — |
 | Interactions gallery (tabs, process, flip cards…) | `interaction.insert` | ✅ (CourseCraft extra) | — |
 | Timer, meter, motion path | `object.set_timer`, `object.set_meter`, `object.add_motion_path` | ✅ | — |
