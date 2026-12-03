@@ -200,7 +200,10 @@ fn paint_feathered_convex(
     radius: f32,
     opacity: f32,
 ) -> bool {
-    if !rect.is_positive() {
+    // The feather reaches 0.75 * radius inside the grown outline; past the shape's
+    // inradius (about half its short side) the inner polygon would flip, so a small
+    // shape takes the stacked copies instead.
+    if !rect.is_positive() || 0.75 * radius > rect.width().min(rect.height()) * 0.5 {
         return false;
     }
     let contours =

@@ -6027,6 +6027,36 @@ mod offscreen_tests {
     }
 
     #[test]
+    fn small_convex_shadow_with_large_blur_stays_soft() {
+        // A 20 px triangle with a 15 px blur: the feather is wider than the shape, so
+        // an inward-feathered polygon would flip and paint full colour.
+        let course = make_course(serde_json::json!({
+            "id": "slide1",
+            "title": "Shadow",
+            "background": "#FFFFFF",
+            "objects": [{
+                "id": "tri",
+                "kind": { "type": "shape", "shape": "triangle", "fill": "#FFFFFF" },
+                "frame": { "x": 300, "y": 300, "w": 20, "h": 20 },
+                "shadow": { "color": "#000000", "offset_x": 0, "offset_y": 0, "blur": 15 }
+            }]
+        }));
+        let img = render_slide_rgba(&course, "slide1", &RenderOptions::default(), &DummyMedia)
+            .expect("render shadow");
+        let mut darkest = 255u32;
+        for y in 270..350 {
+            for x in 270..350 {
+                // Outside the object's own frame only; the white fill covers the rest.
+                if (300..320).contains(&x) && (300..320).contains(&y) {
+                    continue;
+                }
+                darkest = darkest.min(u32::from(pixel_at(&img, x, y)[0]));
+            }
+        }
+        assert!(darkest > 60, "no near-black pixels around the frame: {darkest}");
+    }
+
+    #[test]
     fn ellipse_shadow_is_feathered() {
         let course = make_course(serde_json::json!({
             "id": "slide1",
