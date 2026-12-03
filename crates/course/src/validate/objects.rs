@@ -2075,6 +2075,16 @@ fn check_spotlight_animations(cx: &mut Ctx<'_>, o: &Object) {
                 "animation duration_ms must be 1..=60000",
             );
         }
+        let bare = crate::AnimEffect {
+            id: anim.effect.id.clone(),
+            ..crate::AnimEffect::default()
+        };
+        if anim.effect != bare {
+            cx.err_at(
+                &format!("{which}/effect"),
+                "a spotlight effect takes no options (no direction, shape, spokes, orientation, distance or turn)",
+            );
+        }
         if !anim.sequence.is_as_one() {
             cx.err_at(
                 &format!("{which}/sequence"),

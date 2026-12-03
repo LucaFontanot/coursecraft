@@ -336,6 +336,21 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
                         return;
                     }
                 }
+                if matches!(object.kind, ObjectKind::Spotlight { .. }) {
+                    let label = master_label(master);
+                    cx.with_index(i, |cx| {
+                        cx.err_at(
+                            "kind",
+                            format!(
+                                "{label} must not hold spotlight {:?}; a spotlight plays only on a slide",
+                                object.id
+                            ),
+                        );
+                    });
+                    if cx.should_stop() {
+                        return;
+                    }
+                }
                 if !cx.skip_warnings && !object.states.is_empty() {
                     let label = master_label(master);
                     cx.with_index(i, |cx| {
@@ -664,16 +679,22 @@ fn check_group_members(cx: &mut Ctx<'_>, objects: &[Object]) {
 
 /// A spotlight's targets must be objects or groups on its own layer. A target that cannot be
 /// used is skipped at play time, so every case but "the target is itself a spotlight" is a
-/// warning.
+/// warning. With warnings skipped only that error is looked for.
 fn check_spotlight_targets(cx: &mut Ctx<'_>, objects: &[Object], slide: &Slide) {
     for (index, object) in objects.iter().enumerate() {
         let ObjectKind::Spotlight { targets, .. } = &object.kind else {
             continue;
         };
         for (t, target) in targets.iter().enumerate() {
+            let found = objects.iter().find(|o| o.id == *target);
+            if cx.skip_warnings
+                && !found.is_some_and(|o| matches!(o.kind, ObjectKind::Spotlight { .. }))
+            {
+                continue;
+            }
             let suffix = format!("kind/targets/{t}");
             cx.with_index(index, |cx| {
-                if let Some(found) = objects.iter().find(|o| o.id == *target) {
+                if let Some(found) = found {
                     if matches!(found.kind, ObjectKind::Spotlight { .. }) {
                         cx.err_at(&suffix, "a spotlight cannot target another spotlight");
                     } else if found.panel.is_some() {
@@ -687,6 +708,17 @@ fn check_spotlight_targets(cx: &mut Ctx<'_>, objects: &[Object], slide: &Slide) 
                     return;
                 }
                 if objects.iter().any(|o| o.group.as_deref() == Some(target)) {
+                    if objects
+                        .iter()
+                        .any(|o| o.group.as_deref() == Some(target) && o.panel.is_some())
+                    {
+                        cx.warn_at(
+                            &suffix,
+                            format!(
+                                "target {target:?} has a member inside a scrolling panel; that member is left out of its hole"
+                            ),
+                        );
+                    }
                     return;
                 }
                 let on_other_layer = slide.objects.iter().any(|o| o.id == *target)

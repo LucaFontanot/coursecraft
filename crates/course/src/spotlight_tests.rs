@@ -254,3 +254,65 @@ fn spotlight_unknown_effect_gives_one_diagnostic() {
     let found = issues_at(&course, "entrance");
     assert_eq!(found.len(), 1, "{found:?}");
 }
+
+#[test]
+fn spotlight_on_master_is_error() {
+    let mut value: Value = serde_json::from_str(HELLO).unwrap();
+    value["masters"] = json!([{
+        "id": "m1", "title": "Look",
+        "objects": [object("spot", json!({ "type": "spotlight", "shape": "ellipse" }))]
+    }]);
+    let course: Course = serde_json::from_value(value).unwrap();
+    let found: Vec<Issue> = course
+        .validate()
+        .into_iter()
+        .filter(|i| i.path.starts_with("/masters/0/objects/0") && i.severity == Severity::Error)
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].message.contains("spotlight"), "{found:?}");
+    assert!(course.first_error().is_some());
+}
+
+#[test]
+fn spotlight_effect_options_are_error() {
+    let mut o = object("spot", json!({ "type": "spotlight", "shape": "ellipse" }));
+    o["entrance"] = json!({ "effect": { "type": "fade", "from": "left" } });
+    let course = course_with(vec![o], |_| {});
+    let errors: Vec<Issue> = issues_at(&course, "entrance")
+        .into_iter()
+        .filter(|i| i.severity == Severity::Error)
+        .collect();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(errors[0].message.contains("option"), "{errors:?}");
+}
+
+#[test]
+fn spotlight_target_error_found_when_warnings_are_skipped() {
+    let other = object("other", json!({ "type": "spotlight", "shape": "ellipse" }));
+    let mut second = spot(&["other"]);
+    second["id"] = json!("spot2");
+    let course = course_with(vec![spot(&["missing"]), other, second], |_| {});
+    let first = course.first_error().expect("the spotlight-target error");
+    assert!(first.path.ends_with("kind/targets/0"), "{first:?}");
+    assert!(first.message.contains("another spotlight"), "{first:?}");
+}
+
+#[test]
+fn spotlight_group_target_with_scroll_panel_member_warns() {
+    let panel = object(
+        "panel",
+        json!({ "type": "scroll_panel", "content_height": 600.0 }),
+    );
+    let mut a = rect("a");
+    a["group"] = json!("g1");
+    a["panel"] = json!("panel");
+    let mut b = rect("b");
+    b["group"] = json!("g1");
+    let course = course_with(vec![panel, a, b, spot(&["g1"])], |slide| {
+        slide["groups"] = json!([{ "id": "g1", "name": "Group" }]);
+    });
+    let found = issues_at(&course, "kind/targets");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].severity, Severity::Warning);
+    assert!(found[0].message.contains("scrolling panel"), "{found:?}");
+}
