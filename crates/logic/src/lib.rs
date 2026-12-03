@@ -879,6 +879,11 @@ pub struct PlayerState {
     /// resuming shows the same drawn questions.
     #[serde(default)]
     pub draw_seed: u32,
+    /// How many random values (`set_variable` with a `random` range) were picked
+    /// since the player started: with `draw_seed` it fixes the next pick.
+    /// Runtime-only; not part of `suspend_data`.
+    #[serde(default)]
+    pub random_picks: u64,
     /// How many times `submit_results` has run this session. Saved with
     /// progress when the course has a quiz or question banks.
     #[serde(default)]

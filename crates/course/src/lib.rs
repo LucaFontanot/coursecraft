@@ -94,7 +94,7 @@ pub use model::{
     NumberScheme, Object, ObjectKind, Orientation, Outline, PATH_MAX_POINTS, PATH_MIN_POINTS,
     PaletteColor, Paragraph, Path, PathPoint, PathStyle, PathSubpath, PictureFillMode,
     PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishSettings, Question, QuestionBank,
-    QuestionKind, QuizSettings, QuizTracking, RadioOption, Rect, Resource, ResourceTarget,
+    QuestionKind, QuizSettings, QuizTracking, RANDOM_BOUND_LIMIT, RadioOption, RandomRange, Rect, Resource, ResourceTarget,
     RevealShape, RevisitMode, SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING,
     SPOTLIGHT_MAX_PADDING, Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow,
     ShapeKind, ShapeText, Size, Slide, SlideCue, SlidePlayerOverrides, SlideTarget,

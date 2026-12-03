@@ -43,8 +43,8 @@ pub use theme::{
     normalize_weight, run_weight,
 };
 pub use triggers::{
-    Action, CmpOp, CompletionStatus, Condition, Event, MAX_JAVASCRIPT_BYTES, SlideTarget,
-    TimelineTarget, Trigger, ValueSource, VarOp,
+    Action, CmpOp, CompletionStatus, Condition, Event, MAX_JAVASCRIPT_BYTES, RANDOM_BOUND_LIMIT,
+    RandomRange, SlideTarget, TimelineTarget, Trigger, ValueSource, VarOp,
 };
 pub use types::{
     BACKGROUND_AUDIO_ID, BUILTIN_STATES, BackgroundAudio, BankDraw, BaseSlideView, CHROME_STRINGS,

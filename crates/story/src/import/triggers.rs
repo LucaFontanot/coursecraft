@@ -612,7 +612,17 @@ fn set_variable(cx: &mut Ctx<'_>, other: Option<&Other>) -> Res<Value> {
     m.insert("variable".into(), json!(name));
     m.insert("op".into(), json!(op));
     if op != "toggle" {
-        let value = if f(&other.use_var) == Some(true) {
+        let value = if f(&other.use_random) == Some(true) && kind == "num" {
+            // A whole number between the two bounds, both included.
+            let (Some(min), Some(max)) = (n(&other.random_min), n(&other.random_max)) else {
+                return skip("set a random value with no range");
+            };
+            let range = coursecraft_course::RandomRange { min, max };
+            if range.whole_bounds().is_none() {
+                return skip("set a random value with an invalid range");
+            }
+            json!({ "random": { "min": min, "max": max } })
+        } else if f(&other.use_var) == Some(true) {
             // The source variable is named by GUID in `var1G`, or in `varVal1`.
             let source = g(&other.var1_g)
                 .and_then(|g| cx.variable_name(g))

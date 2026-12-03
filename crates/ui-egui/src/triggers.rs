@@ -313,6 +313,10 @@ pub fn describe_value_source(source: &ValueSource) -> String {
     match source {
         ValueSource::Constant(v) => describe_value(v),
         ValueSource::Variable { variable } => variable.clone(),
+        ValueSource::Random { random } => random.whole_bounds().map_or_else(
+            || "a random number".to_owned(),
+            |(lo, hi)| format!("a random number from {lo} to {hi}"),
+        ),
     }
 }
 
@@ -1114,6 +1118,11 @@ pub struct TriggerFormState {
     pub set_var_val_bool: bool,
     pub set_var_val_num: f64,
     pub set_var_val_text: String,
+    /// The value is a random whole number between `set_var_rand_min` and
+    /// `set_var_rand_max` (number variables only; wins over `set_var_use_var`).
+    pub set_var_random: bool,
+    pub set_var_rand_min: f64,
+    pub set_var_rand_max: f64,
     pub media_object: String,
     /// The timeline a pause or resume names; kept as loaded (no control yet).
     pub timeline_target: Option<coursecraft_course::TimelineTarget>,
@@ -1227,6 +1236,9 @@ impl TriggerFormState {
             set_var_val_bool: false,
             set_var_val_num: 0.0,
             set_var_val_text: String::new(),
+            set_var_random: false,
+            set_var_rand_min: 1.0,
+            set_var_rand_max: 10.0,
             media_object: first_media_object_id(slide, course).unwrap_or_default(),
             timeline_target: None,
             complete_status: CompletionStatus::Completed,
@@ -1344,6 +1356,11 @@ impl TriggerFormState {
                         ValueSource::Variable { variable: src } => {
                             s.set_var_use_var = true;
                             s.set_var_src_var = src.clone();
+                        }
+                        ValueSource::Random { random } => {
+                            s.set_var_random = true;
+                            s.set_var_rand_min = random.min;
+                            s.set_var_rand_max = random.max;
                         }
                     }
                 }
@@ -1566,6 +1583,15 @@ impl TriggerFormState {
                     .unwrap_or(ValueKind::Number);
                 let value = if self.set_var_op == VarOp::Toggle {
                     None
+                } else if self.set_var_random && var_kind == ValueKind::Number {
+                    let random = coursecraft_course::RandomRange {
+                        min: self.set_var_rand_min,
+                        max: self.set_var_rand_max,
+                    };
+                    if random.whole_bounds().is_none() {
+                        return Err("Random range must be two finite numbers".to_owned());
+                    }
+                    Some(ValueSource::Random { random })
                 } else if self.set_var_use_var {
                     if self.set_var_src_var.trim().is_empty() {
                         return Err("Source variable cannot be empty".to_owned());
@@ -3108,11 +3134,57 @@ pub(crate) fn render_action_fields(
             });
 
             if form.set_var_op != VarOp::Toggle {
+                // A random number only fits a number variable.
+                if var_kind != ValueKind::Number {
+                    form.set_var_random = false;
+                }
                 trigger_row(ui, "Source", |ui| {
-                    ui.selectable_value(&mut form.set_var_use_var, false, "A value");
-                    ui.selectable_value(&mut form.set_var_use_var, true, "Another variable");
+                    if ui
+                        .selectable_label(
+                            !form.set_var_use_var && !form.set_var_random,
+                            tl!("A value"),
+                        )
+                        .clicked()
+                    {
+                        form.set_var_use_var = false;
+                        form.set_var_random = false;
+                    }
+                    if ui
+                        .selectable_label(
+                            form.set_var_use_var && !form.set_var_random,
+                            tl!("Another variable"),
+                        )
+                        .clicked()
+                    {
+                        form.set_var_use_var = true;
+                        form.set_var_random = false;
+                    }
+                    if var_kind == ValueKind::Number
+                        && ui
+                            .selectable_label(form.set_var_random, tl!("A random number"))
+                            .clicked()
+                    {
+                        form.set_var_random = true;
+                    }
                 });
-                if form.set_var_use_var {
+                if form.set_var_random {
+                    trigger_row(ui, "Between", |ui| {
+                        ui.add(
+                            DragValue::new(&mut form.set_var_rand_min)
+                                .speed(1.0)
+                                .fixed_decimals(0),
+                        );
+                        ui.label(tl!("and"));
+                        ui.add(
+                            DragValue::new(&mut form.set_var_rand_max)
+                                .speed(1.0)
+                                .fixed_decimals(0),
+                        )
+                        .on_hover_text(tl!(
+                            "A whole number, both ends included, picked each time the trigger runs"
+                        ));
+                    });
+                } else if form.set_var_use_var {
                     if form.set_var_src_var.is_empty() {
                         form.set_var_src_var = crate::variables::default_variable(course);
                     }
@@ -4030,6 +4102,10 @@ pub(crate) fn render_condition_editor(
                             }
                         }
                     },
+                    // Only `set_variable` takes a random value; the validator rejects it here.
+                    ValueSource::Random { .. } => {
+                        ui.label(tl!("a random number (not allowed in a condition)"));
+                    }
                 }
             });
         }
