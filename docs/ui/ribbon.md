@@ -156,13 +156,13 @@ Shown when the Course Map view tab is active.
 | | Duplicate | S | `slide.duplicate` | ✅ | |
 | Font ↘ | Text Styles | LS | `text_style.apply`, `text_style.create` | ✅ | ▾ the built-in styles (Normal Text, Heading 1–4) then the course styles (hovering previews on selected text objects), New Style from Selection, Manage Styles… (built-ins can be reset, not renamed or deleted) |
 | | Font family | C | `text.style_range` `{font}` | ✅ | ▾ the inspector's font picker (`font_picker::show_font_list`): search, the course's fonts, recent and installed fonts, Add font… |
-| | Font size | C | `text.style_range` `{size}` | ✅ | ▾ 8–96 |
-| | Grow Font / Shrink Font | S | `text.style_range` `{size}` | ✅ | next size in the list |
+| | Font size | C | `text.style_range` `{size}` | ✅ | ▾ 8–96 in the Preferences › Interface text size unit (points by default, or px; the course stores px, 1 pt = 4/3 px) |
+| | Grow Font / Shrink Font | S | `text.style_range` `{size}` | ✅ | next size in the list (points or px, as the unit) |
 | | Clear Formatting | S | `text.clear_formatting` | ✅ | keeps links; nothing at a bare caret |
 | | Bold / Italic / Underline | T | `text.style_range` | ✅ | |
 | | Shadow (text) | T | `text.style_range` `{shadow}` | ✅ | on, mixed or off for the selection |
 | | Strikethrough | T | `text.style_range` | ✅ | |
-| | Character Spacing | SS | `text.style_range` `{letter_spacing}` | ✅ | ▾ Very Tight … Very Loose; exact value in the Text panel |
+| | Character Spacing | SS | `text.style_range` `{letter_spacing}` | ✅ | ▾ Very Tight … Very Loose; exact value in the Text panel (shown in the text size unit) |
 | | Change Case | SS | `text.change_case` | ✅ | ▾ Sentence case, lowercase, UPPERCASE, Capitalize Each Word, tOGGLE cASE |
 | | Highlight | SS | `text.style_range` `{highlight}` | ✅ | a bar under the icon shows the last colour picked (yellow at first); the main part applies it, ▾ lists theme colours, 8 standard colours, No Color |
 | | Font Color | SS | `text.style_range` `{color}` | ✅ | a bar under the icon shows the last colour picked (the theme accent at first); the main part applies it, ▾ opens the inspector's colour picker (`properties::color_picker_body`): eyedropper, palette, theme and recent swatches, colour wheel (one change per drag) |

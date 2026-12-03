@@ -280,6 +280,9 @@ pub struct Prefs {
     /// Preview gallery and picker choices live on the slide when hovering.
     #[serde(default = "default_true")]
     pub preview_choices_on_hover: bool,
+    /// The unit font sizes are shown in: points (default) or pixels.
+    #[serde(default)]
+    pub text_unit: coursecraft_ui_egui::text_units::TextUnit,
     /// Interface language: `"auto"` follows the system, else a language code.
     #[serde(default = "default_language")]
     pub language: String,
@@ -477,6 +480,7 @@ impl Default for Prefs {
             performance_mode: PerformanceModePref::default(),
             auto_check_updates: true,
             preview_choices_on_hover: true,
+            text_unit: coursecraft_ui_egui::text_units::TextUnit::default(),
         }
     }
 }
@@ -751,6 +755,32 @@ mod tests {
         save_prefs(&dir, &populated).expect("save prefs");
         let reloaded = load_prefs(&dir);
         assert!(!reloaded.preview_choices_on_hover);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn prefs_text_unit_defaults_to_points() {
+        use coursecraft_ui_egui::text_units::TextUnit;
+        let dir =
+            std::env::temp_dir().join(format!("coursecraft-prefs-m69t7-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+
+        std::fs::write(dir.join("prefs.json"), r#"{"recent": []}"#).expect("write legacy prefs");
+        assert_eq!(load_prefs(&dir).text_unit, TextUnit::Points);
+
+        let populated = Prefs {
+            text_unit: TextUnit::Pixels,
+            ..Prefs::default()
+        };
+        save_prefs(&dir, &populated).expect("save prefs");
+        assert_eq!(load_prefs(&dir).text_unit, TextUnit::Pixels);
+        assert!(
+            std::fs::read_to_string(dir.join("prefs.json"))
+                .expect("read prefs")
+                .contains("\"pixels\"")
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

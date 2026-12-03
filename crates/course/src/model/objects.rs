@@ -2060,7 +2060,7 @@ pub struct TextRun {
     /// Superscript or subscript. `None` inherits the style.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub baseline: Option<Baseline>,
-    /// Extra space after each letter in points. `None` inherits the style.
+    /// Extra space after each letter in slide px. `None` inherits the style.
     #[serde(
         default,
         deserialize_with = "deserialize_run_letter_spacing",

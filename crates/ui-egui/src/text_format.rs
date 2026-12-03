@@ -28,6 +28,7 @@ use crate::Editor;
 use crate::properties::{
     PendingCaretStyle, default_shape_text_style, effects_tri_for_range, style_tri_for_range,
 };
+use crate::text_units::TextUnit;
 
 /// Which characters of one object a change applies to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -607,23 +608,28 @@ pub fn state(editor: &Editor) -> Option<TextState> {
     })
 }
 
-/// The next size up (`up`) or down from `size` in [`SIZES`]; past either end,
-/// one point (down) or ten percent (up).
+/// The next size up (`up`) or down from `size` in the presets of `unit`
+/// ([`SIZES`], read in that unit); past either end, one unit (down) or ten
+/// percent (up).
 #[must_use]
-pub fn step_size(size: f32, up: bool) -> f32 {
+pub fn step_size(size: f32, up: bool, unit: TextUnit) -> f32 {
+    let presets = unit.presets();
     if up {
-        SIZES
+        presets
             .iter()
             .copied()
             .find(|s| *s > size + 0.01)
-            .unwrap_or((size * 1.1).round().min(400.0))
+            .unwrap_or_else(|| {
+                unit.from_display((unit.to_display(size) * 1.1).round())
+                    .min(400.0)
+            })
     } else {
-        SIZES
+        presets
             .iter()
             .rev()
             .copied()
             .find(|s| *s < size - 0.01)
-            .unwrap_or((size - 1.0).max(1.0))
+            .unwrap_or_else(|| (size - unit.from_display(1.0)).max(1.0))
     }
 }
 
@@ -684,7 +690,7 @@ fn list_name(list: ListKind) -> &'static str {
 }
 
 /// The character fields `change` sets, as `text.style_range` parameters.
-fn character_fields(change: &Change, now: &TextState, size: f32) -> Option<Json> {
+fn character_fields(change: &Change, now: &TextState, size: f32, unit: TextUnit) -> Option<Json> {
     Some(match change {
         // Bold drops a chosen weight, so the text draws plain Bold or Regular.
         Change::Bold => json!({ "bold": now.bold != Some(true), "weight": null }),
@@ -694,8 +700,8 @@ fn character_fields(change: &Change, now: &TextState, size: f32) -> Option<Json>
         Change::Strikethrough => json!({ "strikethrough": now.strikethrough != Some(true) }),
         Change::Font(name) => json!({ "font": name }),
         Change::Size(size) => json!({ "size": size }),
-        Change::Grow => json!({ "size": step_size(size, true) }),
-        Change::Shrink => json!({ "size": step_size(size, false) }),
+        Change::Grow => json!({ "size": step_size(size, true, unit) }),
+        Change::Shrink => json!({ "size": step_size(size, false, unit) }),
         Change::Color(color) => json!({ "color": color }),
         Change::Spacing(points) => json!({ "letter_spacing": points }),
         Change::Shadow => json!({ "shadow": now.shadow != Some(true) }),
@@ -854,7 +860,7 @@ pub fn apply(editor: &mut Editor, change: &Change) -> bool {
         }
         let own = one_state(editor, target).unwrap_or_default();
         let size = own.size.or(now.size).unwrap_or(parts.style.size);
-        if let Some(fields) = character_fields(change, &now, size) {
+        if let Some(fields) = character_fields(change, &now, size, editor.ui.prefs.text_unit) {
             match target.scope {
                 Scope::Caret(caret) => {
                     let pending =

@@ -207,6 +207,8 @@ pub struct PropertiesState {
     pub spell_menu_pos: Option<egui::Pos2>,
     pub text_size: f32,
     pub text_size_seen: f32,
+    /// The unit font sizes are shown in (copied from the preferences each frame).
+    pub text_unit: crate::text_units::TextUnit,
     pub text_letter_spacing: f32,
     pub text_letter_spacing_seen: f32,
     pub text_color: String,
@@ -510,6 +512,7 @@ impl Default for PropertiesState {
             spell_menu_pos: None,
             text_size: 20.0,
             text_size_seen: f32::NAN,
+            text_unit: crate::text_units::TextUnit::default(),
             text_letter_spacing: 0.0,
             text_letter_spacing_seen: f32::NAN,
             text_color: "#1F1F1F".into(),
@@ -2982,6 +2985,7 @@ pub(crate) fn apply_pending_edits(editor: &mut Editor, pending: PendingEdits) {
 /// Bring the shared inspector state up to date for this frame: the selection,
 /// the canvas text selection, spelling. Returns whether the selection changed.
 pub(super) fn prepare(editor: &mut Editor, ui: &Ui) -> bool {
+    editor.ui.properties.text_unit = editor.ui.prefs.text_unit;
     let active_state_name = editor
         .ui
         .editing_state
@@ -3971,17 +3975,19 @@ fn show_multi_properties(
             } else {
                 parse_finite(&props.multi_text_size).unwrap_or(16.0)
             };
+            let unit = props.text_unit;
             let r = ui.add(
                 DragValue::new(&mut size_val)
-                    .speed(0.5)
+                    .speed(unit.drag_speed() * 0.5)
                     .range(1.0..=400.0)
                     .custom_formatter(move |v, _| {
                         if mixed {
                             "Mixed".to_owned()
                         } else {
-                            format!("{v:.0} pt")
+                            format!("{}{}", unit.format(v as f32), unit.suffix())
                         }
-                    }),
+                    })
+                    .custom_parser(move |s| unit.parse(s)),
             );
             if r.changed() {
                 props.multi_text_size = format!("{size_val}");

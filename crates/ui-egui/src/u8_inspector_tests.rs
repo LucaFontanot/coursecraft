@@ -343,6 +343,7 @@ fn numeric_drag_values_display_units_and_undo_in_one_step() {
     }
 
     // Text tab: pt and × (line spacing)
+    h.editor.set_text_unit(crate::text_units::TextUnit::Points);
     h.editor.selection.set_many(["obj_text"]);
     h.idle_frame();
     let text_labels = visible_texts(&mut h);
