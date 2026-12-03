@@ -115,7 +115,18 @@ pub(super) fn check_targets(
                 ));
             }
         } else if objects.iter().any(|o| o.group.as_deref() == Some(target)) {
-            // A group on this layer.
+            // A group on this layer; a member inside a scrolling panel cannot be followed.
+            if objects
+                .iter()
+                .any(|o| o.group.as_deref() == Some(target) && o.panel.is_some())
+            {
+                return Err(bad(
+                    cmd,
+                    format!(
+                        "target {target:?} has a member inside a scrolling panel; it cannot be a target"
+                    ),
+                ));
+            }
         } else if slide.object(target).is_some() || all_group_ids(slide).contains(target) {
             return Err(bad(
                 cmd,

@@ -486,3 +486,99 @@ fn regrouping_a_target_group_keeps_the_link() {
     assert_eq!(targets_of(&s, &id), vec![merged]);
     assert!(s.course.first_error().is_none());
 }
+
+#[test]
+fn delete_member_of_target_group() {
+    let mut s = session();
+    let gid = ok(
+        &mut s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["a", "b"] }),
+    )["group"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let id = add_spotlight(&mut s, &[&gid]);
+    let before = s.course.clone();
+    let depth = s.undo_len();
+    ok(
+        &mut s,
+        "object.delete",
+        json!({ "slide": "slide1", "object": "a" }),
+    );
+    assert_eq!(s.undo_len(), depth + 1);
+    assert_eq!(targets_of(&s, &id), vec!["b".to_owned()]);
+    assert_eq!(spot(&s, &id).frame, B);
+    assert!(s.course.first_error().is_none());
+    s.undo().unwrap();
+    assert_eq!(s.course, before);
+    assert_eq!(targets_of(&s, &id), vec![gid]);
+}
+
+#[test]
+fn group_pulls_member_from_target_group() {
+    let mut s = session();
+    add_box(&mut s, "c", 10.0, 10.0, 20.0, 20.0);
+    let gid = ok(
+        &mut s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["a", "b"] }),
+    )["group"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let id = add_spotlight(&mut s, &[&gid]);
+    let merged = ok(
+        &mut s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["a", "c"] }),
+    )["group"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    // Grouping takes the whole of a's old group, so the spotlight follows the merged group.
+    assert_eq!(targets_of(&s, &id), vec![merged]);
+    assert_eq!(
+        spot(&s, &id).frame,
+        Rect {
+            x: 10.0,
+            y: 10.0,
+            w: 490.0,
+            h: 340.0
+        }
+    );
+}
+
+#[test]
+fn set_targets_refuses_group_inside_scroll_panel() {
+    let mut s = session();
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1", "id": "panel1",
+            "kind": { "type": "scroll_panel", "content_height": 600.0 },
+            "frame": { "x": 0.0, "y": 0.0, "w": 300.0, "h": 200.0 }
+        }),
+    );
+    let gid = ok(
+        &mut s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["a", "b"] }),
+    )["group"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    ok(
+        &mut s,
+        "object.set_panel",
+        json!({ "slide": "slide1", "object": "a", "panel": "panel1" }),
+    );
+    let id = add_spotlight(&mut s, &["b"]);
+    let err = err_text(
+        &mut s,
+        "spotlight.set_targets",
+        json!({ "slide": "slide1", "object": id, "targets": [gid.clone()] }),
+    );
+    assert!(err.contains(&gid), "{err}");
+}

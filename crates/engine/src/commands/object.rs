@@ -763,28 +763,47 @@ pub(super) fn all_group_ids(slide: &Slide) -> Vec<String> {
 }
 
 /// A plain group of one is no group: clear the id from a lone remaining member. A group with
-/// a record (an interactive group, which triggers may target) keeps its member.
-fn dissolve_single_member_groups(objects: &mut [Object], records: &[Group]) {
+/// a record (an interactive group, which triggers may target) keeps its member. Returns each
+/// dissolved group id with its surviving member, so spotlights can follow the survivor.
+fn dissolve_single_member_groups(
+    objects: &mut [Object],
+    records: &[Group],
+) -> Vec<(String, String)> {
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for g in objects.iter().filter_map(|o| o.group.as_ref()) {
         let n = counts.entry(g.clone()).or_insert(0);
         *n = n.saturating_add(1);
     }
+    let mut dissolved = Vec::new();
     for o in objects.iter_mut() {
         let lone = |g: &String| counts.get(g) == Some(&1) && !records.iter().any(|r| &r.id == g);
-        if o.group.as_ref().is_some_and(lone) {
-            o.group = None;
+        if let Some(group) = o.group.take_if(|g| lone(g)) {
+            dissolved.push((group, o.id.clone()));
         }
     }
+    dissolved
 }
 
 /// Remove any [`Group`] records on `slide` (base or layers) that have zero
 /// member objects remaining on their owning layer. Returns the removed group
 /// IDs so callers can clean up dangling triggers in the same undo step.
 pub(super) fn remove_empty_group_records(slide: &mut Slide) -> Vec<String> {
-    dissolve_single_member_groups(&mut slide.objects, &slide.groups);
+    let mut dissolved = dissolve_single_member_groups(&mut slide.objects, &slide.groups);
     for layer in &mut slide.layers {
-        dissolve_single_member_groups(&mut layer.objects, &layer.groups);
+        dissolved.extend(dissolve_single_member_groups(
+            &mut layer.objects,
+            &layer.groups,
+        ));
+    }
+    if !dissolved.is_empty() {
+        // A spotlight that followed a dissolved group follows its last member.
+        super::spotlight::rewrite_targets(slide, None, &|target| {
+            dissolved
+                .iter()
+                .find(|(group, _)| group == target)
+                .map(|(_, survivor)| vec![survivor.clone()])
+        });
+        super::spotlight::sync_frames(slide);
     }
     let mut removed = Vec::new();
     let base_objects = &slide.objects;
@@ -1027,6 +1046,7 @@ pub(super) fn object_group(s: &mut Session, p: &Json) -> Result<Json> {
     super::spotlight::rewrite_targets(slide_mut(s, &sid)?, None, &|target| {
         old_groups.contains(target).then(|| vec![new_group.clone()])
     });
+    super::spotlight::sync_frames(slide_mut(s, &sid)?);
     let _ = cleanup_empty_groups_and_triggers(s, &sid)?;
 
     keep_valid(s, was_valid)?;
