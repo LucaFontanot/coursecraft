@@ -30,10 +30,11 @@ pub const MAX_SLABS: usize = 4096;
 const MAX_CROSSING_TESTS: usize = 1 << 20;
 /// Past this many active edges summed over all slabs the veil is cut around
 /// the holes' bounding boxes.
-const MAX_SLAB_WORK: usize = 1 << 16;
-/// The most vertices a veil mesh has; past it the veil is cut around the
-/// holes' bounding boxes. At most 8 vertices per unit of slab work, so the
-/// bounding-box veil always fits.
+pub(crate) const MAX_SLAB_WORK: usize = 1 << 13;
+/// The most vertices a veil mesh has (about 64k, one mesh a frame); past it
+/// the veil is cut around the holes' bounding boxes. A slab emits at most 8
+/// vertices per active edge, so a sweep within [`MAX_SLAB_WORK`] stays within
+/// this cap.
 pub const MAX_VEIL_VERTICES: usize = 8 * MAX_SLAB_WORK;
 /// Corner radius of a `rounded` hole, as a fraction of its shorter side.
 const ROUNDED_RADIUS: f32 = 0.15;
@@ -248,9 +249,10 @@ struct Span {
 ///
 /// Work is bounded: past [`MAX_EDGES`], [`MAX_SLABS`], the crossing-test
 /// budget, the slab-work budget or [`MAX_VEIL_VERTICES`], the veil is cut
-/// around each hole's bounding box instead (always within the budgets), and
-/// if even that failed the whole slide is veiled. A hostile file can only
-/// show too much veil or too large a hole, never a cleared slide.
+/// around each hole's bounding box instead, and if even that is over budget
+/// (dozens of staggered, overlapping boxes) the whole slide is veiled. A
+/// hostile file can only show too much veil or too large a hole, never a
+/// cleared slide.
 #[must_use]
 pub fn veil_mesh(sample: &SpotlightSample, slide: egui::Rect, pixels_per_unit: f32) -> Mesh {
     veil_build(sample, slide, pixels_per_unit).0

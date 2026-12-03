@@ -689,3 +689,29 @@ fn spotlight_rest_sample_standalone_and_non_spotlight() {
     let (a, layer) = slide.object("a").expect("a");
     assert_eq!(crate::spotlight_rest_sample(slide, layer, a, SLIDE), None);
 }
+
+#[test]
+fn spotlight_huge_padding_on_tiny_target_stays_finite_and_clamped() {
+    for (padding, want) in [(200.0_f32, 200.0_f32), (1.0e30, 200.0)] {
+        let c = course(
+            json!([
+                rect("a", [600.0, 300.0, 1.0, 1.0], json!({})),
+                spot(json!({ "targets": ["a"], "padding": padding }), json!({})),
+            ]),
+            json!([]),
+            json!([]),
+        );
+        let s = sample_hostile(&c, 100);
+        assert_eq!(s.holes.len(), 1, "padding {padding}");
+        let f = s.holes[0].frame;
+        assert!(
+            [f.x, f.y, f.w, f.h].iter().all(|v| v.is_finite()),
+            "padding {padding}: {f:?}"
+        );
+        assert_eq!(
+            (f.x, f.y, f.w, f.h),
+            (600.0 - want, 300.0 - want, 1.0 + 2.0 * want, 1.0 + 2.0 * want),
+            "padding {padding}"
+        );
+    }
+}
