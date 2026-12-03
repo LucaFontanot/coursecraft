@@ -228,7 +228,9 @@ fn spotlight_standalone_uses_own_shape() {
         h.outline,
         HoleOutline::Shape {
             kind: ShapeKind::Ellipse,
-            adjust: vec![0.3]
+            adjust: vec![0.3],
+            flip_h: false,
+            flip_v: false,
         }
     );
     assert_eq!(
@@ -257,7 +259,9 @@ fn spotlight_padding_grows_frame() {
         h.outline,
         HoleOutline::Shape {
             kind: ShapeKind::Ellipse,
-            adjust: vec![]
+            adjust: vec![],
+            flip_h: false,
+            flip_v: false,
         }
     );
 }
@@ -366,4 +370,210 @@ fn spotlight_sample_of_non_spotlight_is_none() {
         json!([]),
     );
     assert!(at(&c, 0).sample_spotlight("a").is_none());
+}
+
+/// Centre of a hole after its offset.
+fn hole_centre(h: &crate::SpotlightHoleSample) -> (f32, f32) {
+    (
+        h.frame.x + h.frame.w / 2.0 + h.offset.0,
+        h.frame.y + h.frame.h / 2.0 + h.offset.1,
+    )
+}
+
+/// `p` moved by group sample `g` about `pivot`, as the renderer moves a group's members:
+/// scale, then turn clockwise, about the pivot, then offset.
+fn through_group(p: (f32, f32), g: &crate::ObjectSample, pivot: (f32, f32)) -> (f32, f32) {
+    let (dx, dy) = ((p.0 - pivot.0) * g.scale.0, (p.1 - pivot.1) * g.scale.1);
+    let (sin, cos) = g.rotation_deg.to_radians().sin_cos();
+    (
+        pivot.0 + dx * cos - dy * sin + g.offset.0,
+        pivot.1 + dx * sin + dy * cos + g.offset.1,
+    )
+}
+
+fn spinning_group() -> Value {
+    json!([{
+        "id": "g",
+        "emphasis": [{ "effect": { "type": "spin" }, "start_ms": 0, "duration_ms": 1000,
+                       "easing": "linear" }]
+    }])
+}
+
+fn group_pivot(c: &Course) -> (f32, f32) {
+    let f = c.scenes[0].slides[0]
+        .group_frame("g", None)
+        .expect("group frame");
+    (f.x + f.w / 2.0, f.y + f.h / 2.0)
+}
+
+#[test]
+fn spotlight_member_of_spinning_group_follows_group() {
+    let c = course(
+        json!([
+            rect("m1", [100.0, 100.0, 40.0, 40.0], json!({ "group": "g" })),
+            rect("m2", [300.0, 200.0, 40.0, 40.0], json!({ "group": "g" })),
+            spot(json!({ "targets": ["m1"] }), json!({})),
+        ]),
+        spinning_group(),
+        json!([]),
+    );
+    let p = at(&c, 250);
+    let g = p.sample_group("g").expect("group visible");
+    assert!(g.rotation_deg.abs() > 1.0);
+    let h = &p.sample_spotlight("spot").expect("visible").holes[0];
+    let want = through_group((120.0, 120.0), &g, group_pivot(&c));
+    let got = hole_centre(h);
+    assert!(
+        (got.0 - want.0).abs() < 0.01 && (got.1 - want.1).abs() < 0.01,
+        "{got:?} vs {want:?}"
+    );
+    assert!((h.rotation_deg - g.rotation_deg).abs() < 1e-3);
+}
+
+#[test]
+fn spotlight_member_of_fading_group_weights_hole() {
+    let c = course(
+        json!([
+            rect("m1", [100.0, 100.0, 40.0, 40.0], json!({ "group": "g" })),
+            rect("m2", [300.0, 200.0, 40.0, 40.0], json!({ "group": "g" })),
+            spot(json!({ "targets": ["m1"] }), json!({})),
+        ]),
+        json!([{ "id": "g", "entrance": linear("fade", 1000) }]),
+        json!([]),
+    );
+    let s = sample(&c, 500);
+    assert_eq!(s.holes.len(), 1);
+    assert!(
+        (s.holes[0].weight - 0.5).abs() < 0.02,
+        "{}",
+        s.holes[0].weight
+    );
+}
+
+#[test]
+fn spotlight_group_hole_pivots_about_resting_group_centre() {
+    let c = course(
+        json!([
+            rect("m1", [100.0, 100.0, 40.0, 40.0], json!({ "group": "g" })),
+            rect(
+                "m2",
+                [200.0, 100.0, 40.0, 40.0],
+                json!({
+                    "group": "g",
+                    "motion_paths": [{ "id": "p", "points": [{ "x": 0.0, "y": 0.0 }, { "x": 400.0, "y": 0.0 }],
+                                       "duration_ms": 1000, "easing": "linear", "relative": true }]
+                })
+            ),
+            spot(json!({ "targets": ["g"] }), json!({})),
+        ]),
+        spinning_group(),
+        json!([{ "action": { "action": "move_on_path", "object": "m2", "path": "p" },
+                 "when": { "event": "timeline_starts" } }]),
+    );
+    let p = at(&c, 250);
+    let g = p.sample_group("g").expect("group visible");
+    let h = &p.sample_spotlight("spot").expect("visible").holes[0];
+    let union_centre = (h.frame.x + h.frame.w / 2.0, h.frame.y + h.frame.h / 2.0);
+    let pivot = group_pivot(&c);
+    assert!(
+        (union_centre.0 - pivot.0).abs() > 10.0,
+        "member moved the union"
+    );
+    let want = through_group(union_centre, &g, pivot);
+    let got = hole_centre(h);
+    assert!(
+        (got.0 - want.0).abs() < 0.01 && (got.1 - want.1).abs() < 0.01,
+        "{got:?} vs {want:?}"
+    );
+}
+
+#[test]
+fn spotlight_transparent_member_left_out_of_group_union() {
+    let c = course(
+        json!([
+            rect("m1", [100.0, 100.0, 40.0, 40.0], json!({ "group": "g" })),
+            rect(
+                "m2",
+                [300.0, 300.0, 40.0, 40.0],
+                json!({ "group": "g", "opacity": 0.0 })
+            ),
+            spot(json!({ "targets": ["g"] }), json!({})),
+        ]),
+        json!([{ "id": "g" }]),
+        json!([]),
+    );
+    let h = &sample(&c, 100).holes[0];
+    assert_eq!(
+        (h.frame.x, h.frame.y, h.frame.w, h.frame.h),
+        (100.0, 100.0, 40.0, 40.0)
+    );
+}
+
+#[test]
+fn spotlight_cross_layer_target_gives_no_hole() {
+    let mut c = course(
+        json!([spot(json!({ "targets": ["a"] }), json!({}))]),
+        json!([]),
+        json!([]),
+    );
+    let layer = serde_json::from_value(json!({
+        "id": "l1",
+        "name": "Layer",
+        "duration_ms": 5000,
+        "objects": [rect("a", [100.0, 100.0, 40.0, 40.0], json!({}))]
+    }))
+    .expect("layer");
+    c.scenes[0].slides[0].layers.push(layer);
+    assert!(sample_hostile(&c, 100).holes.is_empty());
+}
+
+#[test]
+fn spotlight_scroll_panel_target_gives_no_hole() {
+    let c = course(
+        json!([
+            rect("a", [100.0, 100.0, 40.0, 40.0], json!({ "panel": "pnl" })),
+            spot(json!({ "targets": ["a"] }), json!({})),
+        ]),
+        json!([]),
+        json!([]),
+    );
+    assert!(sample_hostile(&c, 100).holes.is_empty());
+}
+
+#[test]
+fn spotlight_shape_outline_carries_flips() {
+    let c = course(
+        json!([
+            rect("a", [100.0, 100.0, 40.0, 40.0], json!({ "flip_h": true })),
+            spot(json!({ "targets": ["a"] }), json!({})),
+        ]),
+        json!([]),
+        json!([]),
+    );
+    assert_eq!(
+        sample(&c, 100).holes[0].outline,
+        HoleOutline::Shape {
+            kind: ShapeKind::Ellipse,
+            adjust: vec![],
+            flip_h: true,
+            flip_v: false,
+        }
+    );
+    let c = course(
+        json!([spot(
+            json!({ "shape": "right_triangle" }),
+            json!({ "flip_v": true })
+        )]),
+        json!([]),
+        json!([]),
+    );
+    assert_eq!(
+        sample(&c, 100).holes[0].outline,
+        HoleOutline::Shape {
+            kind: ShapeKind::RightTriangle,
+            adjust: vec![],
+            flip_h: false,
+            flip_v: true,
+        }
+    );
 }

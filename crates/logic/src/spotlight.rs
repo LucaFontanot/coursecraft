@@ -9,7 +9,7 @@ use coursecraft_course::{
     Animation, Color, Object, ObjectKind, Rect, ShapeKind, Size, Slide, SpotlightHole, Timing,
 };
 
-use crate::{Player, ease};
+use crate::{ObjectSample, Player, ease};
 
 /// What an effect does to the veil and hole at one instant.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -116,10 +116,13 @@ pub fn hole_scale_to_cover(centre: (f32, f32), half: (f32, f32), slide: Size) ->
 /// The outline of one hole.
 #[derive(Clone, Debug, PartialEq)]
 pub enum HoleOutline {
-    /// A shape's own geometry, laid out in the hole's frame.
+    /// A shape's own geometry, laid out in the hole's frame and mirrored about
+    /// its centre like the object it comes from (`flip_h`, `flip_v`).
     Shape {
         kind: ShapeKind,
         adjust: Vec<f32>,
+        flip_h: bool,
+        flip_v: bool,
     },
     Rectangle,
     Rounded,
@@ -290,6 +293,35 @@ struct Placed {
     weight: f32,
 }
 
+/// `placed` moved by group sample `g` about `pivot` (the group's resting
+/// `Slide::group_frame` centre), as the renderer moves a group's members:
+/// scale, then turn clockwise, about the pivot, then offset. The group's
+/// opacity multiplies the weight.
+fn through_group(placed: Placed, g: &ObjectSample, pivot: (f32, f32)) -> Placed {
+    let fin = |v: f32, d: f32| if v.is_finite() { v } else { d };
+    let sx = fin(g.scale.0, 1.0).max(0.0);
+    let sy = fin(g.scale.1, 1.0).max(0.0);
+    let rot = fin(g.rotation_deg, 0.0);
+    let rest = (
+        placed.frame.x + placed.frame.w / 2.0,
+        placed.frame.y + placed.frame.h / 2.0,
+    );
+    let dx = (rest.0 + placed.offset.0 - pivot.0) * sx;
+    let dy = (rest.1 + placed.offset.1 - pivot.1) * sy;
+    let (sin, cos) = rot.to_radians().sin_cos();
+    let moved = (
+        pivot.0 + dx * cos - dy * sin + fin(g.offset.0, 0.0),
+        pivot.1 + dx * sin + dy * cos + fin(g.offset.1, 0.0),
+    );
+    Placed {
+        frame: placed.frame,
+        offset: (moved.0 - rest.0, moved.1 - rest.1),
+        scale: (placed.scale.0 * sx, placed.scale.1 * sy),
+        rotation_deg: placed.rotation_deg + rot,
+        weight: placed.weight * opacity01(g.opacity),
+    }
+}
+
 /// The finished hole: the effect's hole scale, grown toward covering the
 /// slide, times the target's own scale. `None` when the target is fully
 /// transparent, its frame is unusable, or a number is not finite.
@@ -404,6 +436,8 @@ impl<'c> Player<'c> {
             let outline = shape.map_or(HoleOutline::Rectangle, |kind| HoleOutline::Shape {
                 kind,
                 adjust: adjust.clone(),
+                flip_h: obj.flip_h,
+                flip_v: obj.flip_v,
             });
             let placed = Placed {
                 frame: obj.frame,
@@ -469,10 +503,13 @@ impl<'c> Player<'c> {
         padding: f32,
     ) -> Option<(HoleOutline, Placed)> {
         let (obj, placed) = self.placed_object(slide, layer_id, id)?;
+        let placed = self.in_group(slide, obj, placed)?;
         let outline = match (hole, &obj.kind) {
             (SpotlightHole::Match, ObjectKind::Shape { shape, adjust, .. }) => HoleOutline::Shape {
                 kind: *shape,
                 adjust: adjust.clone(),
+                flip_h: obj.flip_h,
+                flip_v: obj.flip_v,
             },
             (SpotlightHole::Match | SpotlightHole::Rectangle, _) => HoleOutline::Rectangle,
             (SpotlightHole::Rounded, _) => HoleOutline::Rounded,
@@ -487,8 +524,33 @@ impl<'c> Player<'c> {
         ))
     }
 
+    /// `placed` for `obj` moved by its group's own animation, as the renderer
+    /// draws it (only a group with an animation moves its members). `None`
+    /// when that group is off screen or fully transparent.
+    fn in_group(&self, slide: &Slide, obj: &Object, placed: Placed) -> Option<Placed> {
+        let Some((group, owner)) = slide.group_of_object(&obj.id) else {
+            return Some(placed);
+        };
+        if !group.has_animation() {
+            return Some(placed);
+        }
+        let g = self.sample_group(&group.id)?;
+        if g.opacity.is_nan() || g.opacity <= 0.0 {
+            return None;
+        }
+        let Some(f) = slide.group_frame(&group.id, owner) else {
+            return Some(placed);
+        };
+        Some(through_group(
+            placed,
+            &g,
+            (f.x + f.w / 2.0, f.y + f.h / 2.0),
+        ))
+    }
+
     /// One hole around a whole group: the union of its shown members' sampled
-    /// bounds, moved by the group's own sample about that union's centre.
+    /// bounds, moved by the group's own sample about the group's resting
+    /// centre (`Slide::group_frame`), as the renderer moves the group.
     fn group_hole(
         &self,
         slide: &Slide,
@@ -507,6 +569,9 @@ impl<'c> Player<'c> {
             let Some((_, p)) = self.placed_object(slide, layer_id, &member.id) else {
                 continue;
             };
+            if p.weight.is_nan() || p.weight <= 0.0 {
+                continue;
+            }
             let Some(b) = moved_bounds(p.frame, p.offset, p.scale, p.rotation_deg) else {
                 continue;
             };
@@ -515,21 +580,23 @@ impl<'c> Player<'c> {
         }
         let bounds = bounds.filter(|b| usable(*b))?;
         let g = self.sample_group(id)?;
+        let pivot = slide.group_frame(id, owner).map_or(
+            (bounds.x + bounds.w / 2.0, bounds.y + bounds.h / 2.0),
+            |f| (f.x + f.w / 2.0, f.y + f.h / 2.0),
+        );
         let outline = match hole {
             SpotlightHole::Match | SpotlightHole::Rectangle => HoleOutline::Rectangle,
             SpotlightHole::Rounded => HoleOutline::Rounded,
             SpotlightHole::Ellipse => HoleOutline::Ellipse,
         };
-        Some((
-            outline,
-            Placed {
-                frame: grown(bounds, padding),
-                offset: g.offset,
-                scale: g.scale,
-                rotation_deg: g.rotation_deg,
-                weight: weight * opacity01(g.opacity),
-            },
-        ))
+        let union = Placed {
+            frame: grown(bounds, padding),
+            offset: (0.0, 0.0),
+            scale: (1.0, 1.0),
+            rotation_deg: 0.0,
+            weight,
+        };
+        Some((outline, through_group(union, &g, pivot)))
     }
 }
 
