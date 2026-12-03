@@ -2,6 +2,19 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## Unreleased
+
+**Player**
+- A sound that finished on one slide no longer plays again on the next slides of a published course. This happened with imported Storyline courses whose slides reuse the same object names.
+- Shadow blur now softens the shadow's edge instead of making the shadow bigger, on rectangles, pictures, ellipses and other shapes, and on text too. Text glow spreads softly as well.
+- Bullets line up with the middle of the text instead of sitting too high.
+
+**Editor**
+- Font sizes are shown in points, like Storyline and PowerPoint, so a 20 pt Storyline text now reads 20 in CourseCraft. Switch to pixels in Preferences ▸ Interface ▸ Text size unit. Your courses are not changed.
+- The X and Y fields of motion path points now keep what you type or drag, so you can move a path's start away from its object.
+- Clicking the timeline while it plays moves the playhead there and keeps playing from the new point.
+- Keyboard shortcuts (Space to play, C to add a cue point, Ctrl+Z and the others) work while the timeline is in its own window, for example on another screen.
+
 ## 0.8.5
 
 Copy slides and objects between projects with their media, save media back to disk, and more control over hidden objects. Thanks to Luca for most of this release.
