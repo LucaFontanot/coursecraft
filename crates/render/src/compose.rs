@@ -3812,6 +3812,273 @@ fn spotlight_item(player: &Player<'_>, obj: &Object) -> Option<DrawItem> {
     })
 }
 
+/// Whether `r` has a finite position and a positive finite size.
+fn spot_usable(r: coursecraft_course::Rect) -> bool {
+    [r.x, r.y, r.w, r.h, r.x + r.w, r.y + r.h]
+        .iter()
+        .all(|v| v.is_finite())
+        && r.w > 0.0
+        && r.h > 0.0
+}
+
+/// `v` clamped to `0..=1`; not finite gives 0.
+fn spot_unit(v: f32) -> f32 {
+    if v.is_finite() {
+        v.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+/// `r` grown by `pad` (clamped to `0..=200`) on each side.
+fn spot_grown(r: coursecraft_course::Rect, pad: f32) -> coursecraft_course::Rect {
+    let pad = if pad.is_finite() {
+        pad.clamp(0.0, 200.0)
+    } else {
+        0.0
+    };
+    coursecraft_course::Rect {
+        x: r.x - pad,
+        y: r.y - pad,
+        w: r.w + 2.0 * pad,
+        h: r.h + 2.0 * pad,
+    }
+}
+
+/// Axis-aligned bounds of `r` turned by `deg` about its centre.
+fn spot_turned_bounds(r: coursecraft_course::Rect, deg: f32) -> Option<coursecraft_course::Rect> {
+    let (sin, cos) = deg.to_radians().sin_cos();
+    let (hw, hh) = (r.w / 2.0, r.h / 2.0);
+    let ex = (hw * cos).abs() + (hh * sin).abs();
+    let ey = (hw * sin).abs() + (hh * cos).abs();
+    let (cx, cy) = (r.x + hw, r.y + hh);
+    let b = coursecraft_course::Rect {
+        x: cx - ex,
+        y: cy - ey,
+        w: 2.0 * ex,
+        h: 2.0 * ey,
+    };
+    spot_usable(b).then_some(b)
+}
+
+/// A target object that can give a hole at rest: on `layer`, not a spotlight, not in a
+/// scrolling panel, not hidden at start, with a usable frame.
+fn spot_rest_object<'s>(slide: &'s Slide, layer: Option<&str>, id: &str) -> Option<&'s Object> {
+    let (obj, owner) = slide.object(id)?;
+    (owner == layer
+        && obj.panel.is_none()
+        && !matches!(obj.kind, ObjectKind::Spotlight { .. })
+        && spot_usable(obj.frame)
+        && obj.start_state() != "hidden"
+        && spot_unit(obj.opacity) > 0.0)
+        .then_some(obj)
+}
+
+fn spot_rest_hole(
+    slide: &Slide,
+    layer: Option<&str>,
+    id: &str,
+    hole: coursecraft_course::SpotlightHole,
+    padding: f32,
+) -> Option<coursecraft_logic::SpotlightHoleSample> {
+    use coursecraft_course::SpotlightHole as H;
+    use coursecraft_logic::HoleOutline;
+    let symmetric = |hole: H| match hole {
+        H::Match | H::Rectangle => HoleOutline::Rectangle,
+        H::Rounded => HoleOutline::Rounded,
+        H::Ellipse => HoleOutline::Ellipse,
+    };
+    let (outline, frame, rotation_deg, weight) =
+        if let Some(obj) = spot_rest_object(slide, layer, id) {
+            let outline = match (hole, &obj.kind) {
+                (H::Match, ObjectKind::Shape { shape, adjust, .. }) => HoleOutline::Shape {
+                    kind: *shape,
+                    adjust: adjust.clone(),
+                    flip_h: obj.flip_h,
+                    flip_v: obj.flip_v,
+                },
+                (other, _) => symmetric(other),
+            };
+            let mut rotation = if obj.rotation.is_finite() {
+                obj.rotation
+            } else {
+                0.0
+            };
+            // As at play time: a symmetric outline of a once-mirrored object turns the other way.
+            if obj.flip_h != obj.flip_v && !matches!(outline, HoleOutline::Shape { .. }) {
+                rotation = -rotation;
+            }
+            (
+                outline,
+                spot_grown(obj.frame, padding),
+                rotation,
+                spot_unit(obj.opacity),
+            )
+        } else {
+            let (_, owner) = slide.group(id)?;
+            if owner != layer {
+                return None;
+            }
+            let mut bounds: Option<coursecraft_course::Rect> = None;
+            let mut weight = 0.0_f32;
+            for member in slide.group_members(id) {
+                let Some(obj) = spot_rest_object(slide, layer, &member.id) else {
+                    continue;
+                };
+                let rotation = if obj.rotation.is_finite() {
+                    obj.rotation
+                } else {
+                    0.0
+                };
+                let Some(b) = spot_turned_bounds(obj.frame, rotation) else {
+                    continue;
+                };
+                weight = weight.max(spot_unit(obj.opacity));
+                bounds = Some(bounds.map_or(b, |u| {
+                    let x = u.x.min(b.x);
+                    let y = u.y.min(b.y);
+                    coursecraft_course::Rect {
+                        x,
+                        y,
+                        w: (u.x + u.w).max(b.x + b.w) - x,
+                        h: (u.y + u.h).max(b.y + b.h) - y,
+                    }
+                }));
+            }
+            let bounds = bounds.filter(|b| spot_usable(*b))?;
+            (symmetric(hole), spot_grown(bounds, padding), 0.0, weight)
+        };
+    (spot_usable(frame) && weight > 0.0).then_some(coursecraft_logic::SpotlightHoleSample {
+        outline,
+        frame,
+        offset: (0.0, 0.0),
+        scale: (1.0, 1.0),
+        rotation_deg,
+        weight: weight.min(1.0),
+    })
+}
+
+/// A spotlight at rest, for the authoring canvas where no player runs: the effect at rest
+/// (`SPOTLIGHT_AT_REST`) and every target at its resting frame, as
+/// [`Player::sample_spotlight`] gives it once the entrance has finished and nothing moves.
+/// Targets that would give no hole at play time (missing, on another layer, a spotlight,
+/// in a scrolling panel, hidden, unusable frame) give none here. `None` when `obj` is not a
+/// spotlight on `slide`. Semantics: `docs/spec/triggers.md` › Spotlight.
+#[must_use]
+pub fn spotlight_rest_sample(
+    slide: &Slide,
+    obj: &Object,
+) -> Option<coursecraft_logic::SpotlightSample> {
+    let ObjectKind::Spotlight { veil, opacity, .. } = &obj.kind else {
+        return None;
+    };
+    let holes = spotlight_rest_holes(slide, obj)?
+        .into_iter()
+        .map(|(_, hole)| hole)
+        .collect();
+    Some(coursecraft_logic::SpotlightSample {
+        veil: veil.clone(),
+        veil_alpha: spot_unit(*opacity) * spot_unit(obj.opacity),
+        holes,
+    })
+}
+
+/// The holes of [`spotlight_rest_sample`], each with the target (object or group id) it
+/// follows; a standalone spotlight's one hole has none. `None` when `obj` is not a
+/// spotlight on `slide`.
+#[must_use]
+pub fn spotlight_rest_holes(
+    slide: &Slide,
+    obj: &Object,
+) -> Option<Vec<(Option<String>, coursecraft_logic::SpotlightHoleSample)>> {
+    let ObjectKind::Spotlight {
+        targets,
+        hole,
+        shape,
+        adjust,
+        padding,
+        ..
+    } = &obj.kind
+    else {
+        return None;
+    };
+    let (_, layer) = slide.object(&obj.id)?;
+    let mut holes = Vec::new();
+    if targets.is_empty() {
+        let outline = shape.map_or(coursecraft_logic::HoleOutline::Rectangle, |kind| {
+            coursecraft_logic::HoleOutline::Shape {
+                kind,
+                adjust: adjust.clone(),
+                flip_h: obj.flip_h,
+                flip_v: obj.flip_v,
+            }
+        });
+        if spot_usable(obj.frame) {
+            holes.push((
+                None,
+                coursecraft_logic::SpotlightHoleSample {
+                    outline,
+                    frame: obj.frame,
+                    offset: (0.0, 0.0),
+                    scale: (1.0, 1.0),
+                    rotation_deg: if obj.rotation.is_finite() {
+                        obj.rotation
+                    } else {
+                        0.0
+                    },
+                    weight: 1.0,
+                },
+            ));
+        }
+    } else {
+        // Bounded like the veil, which never draws more than `MAX_HOLES` holes.
+        for target in targets
+            .iter()
+            .take(crate::spotlight::MAX_HOLES.saturating_mul(4))
+        {
+            if let Some(h) = spot_rest_hole(slide, layer, target, *hole, *padding) {
+                holes.push((Some(target.clone()), h));
+            }
+        }
+    }
+    Some(holes)
+}
+
+/// The veil item [`spotlight_rest_sample`] gives, for the authoring canvas. Never hit.
+fn authoring_spotlight_item(course: &Course, slide: &Slide, obj: &Object) -> Option<DrawItem> {
+    let sample = spotlight_rest_sample(slide, obj)?;
+    let rect = crate::spotlight::slide_rect(course.slide_size);
+    let mut item = DrawItem {
+        hit: Hit::None,
+        rect,
+        visual: Visual::Spotlight {
+            sample,
+            slide: rect,
+        },
+        dimmed: false,
+        opacity: 1.0,
+        clip: None,
+        rotation: 0.0,
+        flip_h: false,
+        flip_v: false,
+        shadow: None,
+        glow: None,
+        media_time_ms: None,
+        links: Vec::new(),
+        show_table_overflow: false,
+        clip_rect: None,
+        mark: None,
+        is_state_extra: false,
+        anim: AnimLook::IDENTITY,
+        group_anim: None,
+    };
+    // A spotlight hidden at start draws faintly, as other hidden objects draw dimmed.
+    if obj.start_state() == "hidden" {
+        item.opacity = 0.5;
+    }
+    Some(item)
+}
+
 fn compose_inner(
     player: &Player<'_>,
     hovered: Option<&str>,
@@ -4373,10 +4640,20 @@ pub fn slide_background_with_override<'a>(
 
 fn compose_authoring_object(
     course: &Course,
+    slide: &Slide,
     obj: &Object,
     theme: Option<&coursecraft_course::Theme>,
     text_style: Option<(&coursecraft_course::NamedTextStyle, &[String])>,
 ) -> Vec<DrawItem> {
+    // The veil draws at rest, as at play time, and never takes a hit.
+    if matches!(obj.kind, ObjectKind::Spotlight { .. }) {
+        if obj.editor_hidden {
+            return Vec::new();
+        }
+        return authoring_spotlight_item(course, slide, obj)
+            .into_iter()
+            .collect();
+    }
     if let Some((style, target_ids)) = text_style
         && matches!(obj.kind, ObjectKind::Text { .. })
         && target_ids.iter().any(|id| id == &obj.id)
@@ -4450,7 +4727,7 @@ pub fn compose_authoring_layers_with_override(
     // 2. Base objects
     if !hide_base {
         for obj in &slide.objects {
-            let mut obj_items = compose_authoring_object(course, obj, theme, ov.text_style);
+            let mut obj_items = compose_authoring_object(course, slide, obj, theme, ov.text_style);
             for item in &mut obj_items {
                 item.dimmed = item.dimmed || dim_base || obj.initial_state == "hidden";
             }
@@ -4527,7 +4804,7 @@ pub fn compose_authoring_layers_with_override(
             continue;
         }
         for obj in &layer.objects {
-            let mut obj_items = compose_authoring_object(course, obj, theme, ov.text_style);
+            let mut obj_items = compose_authoring_object(course, slide, obj, theme, ov.text_style);
             for item in &mut obj_items {
                 if is_extra {
                     item.hit = Hit::None;

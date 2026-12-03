@@ -266,6 +266,8 @@ pub enum UiAction {
     InputCheckbox,
     InputRadio,
     Marker,
+    /// Insert › Spotlight: link the selected objects, or pick a shape to draw.
+    Spotlight,
     ScrollPanel,
     Trigger,
     Interaction,
@@ -1553,6 +1555,16 @@ const INSERT: &[Group] = &[
                 Icon::Flag,
                 Large,
                 Ui(UiAction::Marker),
+            ),
+            helped(
+                item(
+                    "insert.spotlight",
+                    "Spotlight",
+                    Icon::Sun,
+                    Large,
+                    Ui(UiAction::Spotlight),
+                ),
+                "Dim the slide around the selected objects, or draw a spotlight shape.",
             ),
             helped(
                 item(

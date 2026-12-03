@@ -413,6 +413,13 @@ fn placement_kind_and_size(editor: &Editor, tool: &PlacementTool) -> (Json, (f32
             }),
             shape_size(*kind),
         ),
+        PlacementTool::Spotlight(kind) => (
+            serde_json::json!({
+                "type": "spotlight",
+                "shape": kind,
+            }),
+            shape_size(*kind),
+        ),
         PlacementTool::Draw(_) => (
             serde_json::json!({
                 "type": "path",
@@ -493,7 +500,7 @@ fn placement_aspect(tool: &PlacementTool, shift: bool) -> Option<f32> {
             ratio(natural_size.0, natural_size.1)
         }
         PlacementTool::Video { .. } if shift => ratio(16.0, 9.0),
-        PlacementTool::Shape(kind) if shift => {
+        PlacementTool::Shape(kind) | PlacementTool::Spotlight(kind) if shift => {
             let (w, h) = shape_size(*kind);
             ratio(w, h)
         }
@@ -638,22 +645,7 @@ fn default_placement_frame(editor: &Editor, slide_pos: Pos2, w: f32, h: f32) -> 
 
 /// A fresh default name for a new shape, `Right arrow 1` style.
 fn next_shape_name(editor: &Editor, kind: ShapeKind) -> String {
-    let base = shape_label(kind);
-    let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
-        return base.to_owned();
-    };
-    for n in 1..=10_000u32 {
-        let candidate = format!("{base} {n}");
-        let taken = slide
-            .objects
-            .iter()
-            .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
-            .any(|object| object.name == candidate);
-        if !taken {
-            return candidate;
-        }
-    }
-    base.to_owned()
+    crate::toolbar::next_object_name(editor, shape_label(kind))
 }
 
 /// Fitted initial frame for clicking with the Text box tool, anchored at the
@@ -823,8 +815,15 @@ fn place_object(editor: &mut Editor, tool: &PlacementTool, frame: Rect, is_click
             "h": frame.height(),
         });
     }
-    if let PlacementTool::Shape(kind) = tool {
-        params["name"] = serde_json::json!(next_shape_name(editor, *kind));
+    match tool {
+        PlacementTool::Shape(kind) => {
+            params["name"] = serde_json::json!(next_shape_name(editor, *kind));
+        }
+        PlacementTool::Spotlight(_) => {
+            params["name"] =
+                serde_json::json!(crate::toolbar::next_object_name(editor, "Spotlight"));
+        }
+        _ => {}
     }
     if let Some(ref lid) = editor.selection.layer {
         params["layer"] = serde_json::json!(lid);

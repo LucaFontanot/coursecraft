@@ -219,6 +219,7 @@ Shown when the Course Map view tab is active.
 | | Hotspot | LS | `object.add` `{hotspot}` | ⛔ | no hotspot object yet: hotspot questions have their own regions and the Hotspot reveal interaction covers clickable areas; ▾ rectangle, oval, freeform to come |
 | | Input | LS | `object.add` `{text_entry}` / `object.set_input` | ✅ | ▾ Text Entry, Checkbox, Radio Buttons |
 | | Marker | LS | `object.set_marker` | ✅ | |
+| | Spotlight | L | `object.add` `{spotlight}` | ✅ | With objects selected it inserts a spotlight linked to them at once (a wholly selected group by its group id); with none it opens the shape gallery without the draw tools and the pick draws a standalone spotlight (`toolbar::insert_spotlight`, `PlacementTool::Spotlight`). On the canvas the veil draws at rest and never takes a click; a selected spotlight's holes show a dashed outline with a thin connector to each target, and a click on an outline selects the spotlight |
 | | Trigger | S | `trigger.add` | ✅ | |
 | | Scrolling Panel | S | `object.set_scroll_panel` | ✅ | |
 | | Mouse | SS | `slide.update` `{cursor}` | ⛔ | custom cursor per slide |

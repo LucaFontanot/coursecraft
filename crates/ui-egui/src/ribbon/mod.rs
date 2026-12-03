@@ -362,6 +362,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::Slider
         | UiAction::Dial
         | UiAction::Marker
+        | UiAction::Spotlight
         | UiAction::ScrollPanel => {
             if state {
                 Err(STATE)
@@ -577,12 +578,15 @@ fn run_ui(
         UiAction::MediaLibrary => editor.ui.show_media_library = true,
         UiAction::Shape => {
             editor.ui.shape_gallery_category = None;
+            editor.ui.shape_gallery_spotlight = false;
             editor.ui.show_shape_gallery_window = true;
         }
         UiAction::Caption => {
             editor.ui.shape_gallery_category = Some(coursecraft_course::ShapeCategory::Callouts);
+            editor.ui.shape_gallery_spotlight = false;
             editor.ui.show_shape_gallery_window = true;
         }
+        UiAction::Spotlight => crate::toolbar::insert_spotlight(editor, requests),
         UiAction::Video => crate::toolbar::insert_video(editor, requests),
         UiAction::Audio => crate::toolbar::insert_audio(editor, requests),
         UiAction::RecordNarration => editor.open_record_narration(),
@@ -745,6 +749,10 @@ fn ui_selected(editor: &Editor, action: UiAction) -> bool {
         UiAction::AnimationPainter => editor.animation_painter_armed(),
         UiAction::TextBox => editor.ui.placement_tool == Some(crate::PlacementTool::TextBox),
         UiAction::Button => editor.ui.placement_tool == Some(crate::PlacementTool::Button),
+        UiAction::Spotlight => matches!(
+            editor.ui.placement_tool,
+            Some(crate::PlacementTool::Spotlight(_))
+        ),
         UiAction::Shape => matches!(
             editor.ui.placement_tool,
             Some(crate::PlacementTool::Shape(_) | crate::PlacementTool::Draw(_))

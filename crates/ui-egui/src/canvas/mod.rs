@@ -44,7 +44,7 @@ use self::inline_edit::{
 use self::overlays::{
     draw_connector_sites, draw_crop_overlay, draw_draw_preview, draw_empty_slide_hint,
     draw_handles_and_outline, draw_hotspot_regions, draw_marquee, draw_placement_preview,
-    draw_snap_guides, show_edit_state_banner, show_layer_bar,
+    draw_snap_guides, draw_spotlight_outlines, show_edit_state_banner, show_layer_bar,
 };
 use self::path_edit::process_draw_tool;
 use crate::{Editor, PlacementTool};
@@ -1134,6 +1134,7 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
         if editor.ui.crop_edit.is_some() {
             draw_crop_overlay(editor, &painter, &t, ui);
         } else {
+            draw_spotlight_outlines(editor, &painter, &t, ui);
             draw_handles_and_outline(editor, &painter, &t, view_items, current_pointer, ui);
             draw_connector_sites(editor, &painter, &t, ui);
             draw_snap_guides(editor, &painter, &t, view_items, ui);
