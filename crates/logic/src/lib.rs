@@ -34,8 +34,8 @@ pub use animation::{
 };
 pub use builtins::TimeSpent;
 pub use spotlight::{
-    AT_REST as SPOTLIGHT_AT_REST, SpotlightEffectSample, SpotlightPhase, hole_scale_to_cover,
-    sample_spotlight_effect,
+    AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
+    SpotlightPhase, SpotlightSample, hole_scale_to_cover, sample_spotlight_effect,
 };
 pub use suspend::{
     SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SuspendError, SuspendImport, decode_suspend,
@@ -2300,6 +2300,17 @@ impl<'c> Player<'c> {
         })
     }
 
+    /// Sample spotlight `object_id` at the current clock: its veil and one hole per shown
+    /// target (or its own shape when standalone), following each target's sample.
+    ///
+    /// `None` when `object_id` is not a spotlight or the spotlight is not on screen (the
+    /// rules of [`Self::sample_object`], plus the `hidden` state). Semantics:
+    /// `docs/spec/triggers.md` › Spotlight.
+    #[must_use]
+    pub fn sample_spotlight(&self, object_id: &str) -> Option<SpotlightSample> {
+        self.spotlight_sample(object_id)
+    }
+
     /// Sample a group's own entrance, exit, and emphasis animations at the
     /// current slide or layer clock.
     ///
@@ -2887,5 +2898,7 @@ mod f23_media_timeline_tests;
 mod m51_trace_tests;
 #[cfg(test)]
 mod preview_subset_tests;
+#[cfg(test)]
+mod spotlight_tests;
 #[cfg(test)]
 mod tests;
