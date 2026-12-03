@@ -1341,3 +1341,10 @@ fn m53_b53_write_video_bytes_is_atomic_and_reuses_cached_file() {
 
     let _ = std::fs::remove_file(first);
 }
+
+#[test]
+fn reuse_only_same_src_not_ended() {
+    assert!(crate::reuse_track("a.mp3", "a.mp3", false));
+    assert!(!crate::reuse_track("a.mp3", "b.mp3", false));
+    assert!(!crate::reuse_track("a.mp3", "a.mp3", true));
+}
