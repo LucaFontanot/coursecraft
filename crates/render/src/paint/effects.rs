@@ -93,6 +93,13 @@ pub(super) fn paint_shape_effect(
         paint_feathered_rect(painter, rect, corner, base, offset, radius, opacity);
         return;
     }
+    if !glow
+        && radius.is_finite()
+        && radius > 0.1
+        && paint_feathered_convex(painter, rect, kind, adjust, base, offset, radius, opacity)
+    {
+        return;
+    }
     let max_layers = active_max_effect_layers(painter.ctx());
     for (dx, dy, expansion, alpha) in effect_copies(offset, radius, glow, max_layers, opacity) {
         if alpha <= 0.0 {
@@ -153,6 +160,109 @@ fn paint_feathered_rect(
         egui::epaint::RectShape::filled(shape_rect, CornerRadius::same(round), tint)
             .with_blur_width(radius * 1.5),
     );
+}
+
+/// True when `points` form a convex loop (all turns the same way).
+fn is_convex_loop(points: &[egui::Pos2]) -> bool {
+    let n = points.len();
+    if n < 3 {
+        return false;
+    }
+    let mut sign = 0.0_f32;
+    for i in 0..n {
+        let a = points[i];
+        let b = points[(i + 1) % n];
+        let c = points[(i + 2) % n];
+        let cross = (b - a).x * (c - b).y - (b - a).y * (c - b).x;
+        if cross.abs() < 1e-4 {
+            continue;
+        }
+        if sign == 0.0 {
+            sign = cross.signum();
+        } else if cross.signum() != sign {
+            return false;
+        }
+    }
+    sign != 0.0
+}
+
+/// Paint a convex silhouette's shadow as one feathered fill. Returns false (nothing
+/// painted) when the silhouette is not one convex outline, so the caller falls back
+/// to stacked copies.
+#[allow(clippy::too_many_arguments)]
+fn paint_feathered_convex(
+    painter: &Painter,
+    rect: Rect,
+    kind: ShapeKind,
+    adjust: &[f32],
+    color: Color32,
+    offset: (f32, f32),
+    radius: f32,
+    opacity: f32,
+) -> bool {
+    if !rect.is_positive() {
+        return false;
+    }
+    let contours =
+        crate::shape_geometry::shape_contours_adjusted(kind, rect.width(), rect.height(), adjust);
+    let [contour] = contours.as_slice() else {
+        return false;
+    };
+    let origin = rect.min + vec2(offset.0, offset.1);
+    let points: Vec<egui::Pos2> = contour
+        .iter()
+        .map(|&(x, y)| pos2(origin.x + x, origin.y + y))
+        .filter(|p| p.x.is_finite() && p.y.is_finite())
+        .collect();
+    if points.len() != contour.len() || !is_convex_loop(&points) {
+        return false;
+    }
+    let strength = effect_copies(offset, 0.0, false, 1, opacity)
+        .first()
+        .map_or(0.0, |c| c.3);
+    let tint = color.gamma_multiply(strength.clamp(0.0, 1.0));
+    if tint.a() == 0 {
+        return true;
+    }
+    // Grow the outline by a quarter of the radius along its miter normals, so the
+    // fade (centred on the edge, 1.5 * radius wide) spans -radius/2 .. +radius.
+    let grow = radius * 0.25;
+    let n = points.len();
+    let mut area2 = 0.0_f32;
+    for i in 0..n {
+        let (a, b) = (points[i], points[(i + 1) % n]);
+        area2 += a.x * b.y - b.x * a.y;
+    }
+    let outward = if area2 >= 0.0 { 1.0 } else { -1.0 };
+    let grown: Vec<egui::Pos2> = (0..n)
+        .map(|i| {
+            let prev = points[(i + n - 1) % n];
+            let cur = points[i];
+            let next = points[(i + 1) % n];
+            let normal = |from: egui::Pos2, to: egui::Pos2| {
+                let d = (to - from).normalized();
+                vec2(d.y, -d.x) * outward
+            };
+            let (n0, n1) = (normal(prev, cur), normal(cur, next));
+            let sum = n0 + n1;
+            let denom = 1.0 + n0.dot(n1);
+            let miter = if denom > 0.25 { sum / denom } else { n1 };
+            let miter = if miter.x.is_finite() && miter.y.is_finite() {
+                miter
+            } else {
+                vec2(0.0, 0.0)
+            };
+            cur + miter * grow
+        })
+        .collect();
+    let mut mesh = egui::Mesh::default();
+    let mut path = egui::epaint::tessellator::Path::default();
+    path.add_line_loop(&grown);
+    path.fill(radius * 1.5, tint, &mut mesh);
+    if !mesh.is_empty() {
+        painter.add(egui::Shape::mesh(mesh));
+    }
+    true
 }
 
 /// `count` offsets evenly spaced on a ring of `radius`, starting to the right.

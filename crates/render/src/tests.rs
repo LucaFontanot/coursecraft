@@ -6027,6 +6027,38 @@ mod offscreen_tests {
     }
 
     #[test]
+    fn ellipse_shadow_is_feathered() {
+        let course = make_course(serde_json::json!({
+            "id": "slide1",
+            "title": "Shadow",
+            "background": "#FFFFFF",
+            "objects": [{
+                "id": "ellipse1",
+                "kind": { "type": "shape", "shape": "ellipse", "fill": "#FF0000" },
+                "frame": { "x": 200, "y": 200, "w": 200, "h": 200 },
+                "shadow": { "color": "#00000099", "offset_x": 8, "offset_y": 8, "blur": 30 }
+            }]
+        }));
+        let img = render_slide_rgba(&course, "slide1", &RenderOptions::default(), &DummyMedia)
+            .expect("render shadow");
+        // Walk the offset diagonal from the circle's centre (300, 300). The shadow's
+        // edge is at about 100 + 8 * sqrt(2) = 111 px from it, i.e. k = 79.
+        let dark = |k: u32| 255 - u32::from(pixel_at(&img, 300 + k, 300 + k)[0]);
+        let near = dark(81);
+        let far = dark(90);
+        assert!(far > 0 && far < near, "a ramp: near {near}, far {far}");
+        let ramp: Vec<u32> = (76..=96).map(dark).collect();
+        assert!(
+            ramp.windows(2).all(|w| w[1] <= w[0]),
+            "monotonic fade: {ramp:?}"
+        );
+        assert!(
+            !ramp.windows(4).any(|w| w.iter().all(|v| *v == w[0])),
+            "no plateau (stepped band): {ramp:?}"
+        );
+    }
+
+    #[test]
     fn text_shadow_honours_blur() {
         let covered = |blur: f32| {
             let course = flipped_text_course(serde_json::json!({
