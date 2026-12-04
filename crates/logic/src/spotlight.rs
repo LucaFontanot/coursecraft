@@ -416,6 +416,49 @@ impl Pose for Rest {
     }
 }
 
+/// Every object and group at the editor's playhead on its own timeline: entrance, exit,
+/// emphasis and motion as the timeline preview shows them, with no player running (no
+/// triggers, states or layers toggled). Objects in their `hidden` start state stay hidden.
+struct Timed<'s> {
+    slide: &'s Slide,
+    clock_ms: u32,
+    size: Size,
+}
+
+impl Timed<'_> {
+    /// Duration of the timeline that owns layer `layer` (`None` = base).
+    fn duration(&self, layer: Option<&str>) -> u32 {
+        layer
+            .and_then(|l| self.slide.layer(l))
+            .map_or(self.slide.duration_ms, |l| l.duration_ms)
+    }
+}
+
+impl Pose for Timed<'_> {
+    fn object(&self, obj: &Object) -> Option<ObjectSample> {
+        let (_, layer) = self.slide.object(&obj.id)?;
+        crate::sample_timed_animation(obj, self.clock_ms, self.duration(layer), self.size)
+    }
+
+    fn hidden(&self, obj: &Object) -> bool {
+        obj.start_state() == "hidden"
+    }
+
+    fn group(&self, id: &str) -> Option<ObjectSample> {
+        let (group, layer) = self.slide.group(id)?;
+        let timing = self.slide.group_timing(id, layer)?;
+        let frame = self.slide.group_frame(id, layer)?;
+        crate::sample_group_animation(
+            group,
+            timing,
+            frame,
+            self.clock_ms,
+            self.duration(layer),
+            self.size,
+        )
+    }
+}
+
 /// A hole with the target it follows (an object or group id); `None` for a standalone
 /// spotlight's own shape.
 pub type TargetedHole = (Option<String>, SpotlightHoleSample);
@@ -513,6 +556,47 @@ pub fn spotlight_rest_holes(
     size: Size,
 ) -> Option<Vec<TargetedHole>> {
     holes_of(&Rest, slide, layer_id, obj, AT_REST, size)
+}
+
+/// Spotlight `obj` (on `layer_id` of `slide`) at `clock_ms` on its own timeline, for the
+/// editor's timeline preview where no player runs: its entrance and exit play as at play
+/// time and its holes follow their targets' timed animation. `None` when `obj` is not a
+/// spotlight or is not on screen at `clock_ms` (before its start, after its end).
+#[must_use]
+pub fn spotlight_timed_sample(
+    slide: &Slide,
+    layer_id: Option<&str>,
+    obj: &Object,
+    size: Size,
+    clock_ms: u32,
+) -> Option<SpotlightSample> {
+    if !matches!(obj.kind, ObjectKind::Spotlight { .. }) {
+        return None;
+    }
+    let pose = Timed {
+        slide,
+        clock_ms,
+        size,
+    };
+    let duration_ms = pose.duration(layer_id);
+    if slide
+        .group_of_object(&obj.id)
+        .is_some_and(|(group, group_layer)| {
+            crate::run::group_finished_exit(slide, group, group_layer, clock_ms, duration_ms)
+        })
+    {
+        return None;
+    }
+    let effect = effect_at(
+        obj.timing,
+        obj.entrance.as_ref(),
+        obj.exit.as_ref(),
+        clock_ms,
+        duration_ms,
+        false,
+    )?;
+    let holes = holes_of(&pose, slide, layer_id, obj, effect, size)?;
+    sample_with(obj, effect.veil_alpha, holes)
 }
 
 /// An object that can give a hole: on `layer_id`, not a spotlight, not in a

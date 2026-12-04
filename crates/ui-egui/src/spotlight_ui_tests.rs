@@ -227,7 +227,7 @@ fn placing_spotlight_shape_creates_standalone() {
 }
 
 #[test]
-fn canvas_draws_veil_for_spotlight() {
+fn canvas_keeps_veil_placeholder_for_spotlight() {
     let h = harness(true);
     let course = &h.editor.session.course;
     let slide = course.slide("sl1").expect("slide");
@@ -235,8 +235,12 @@ fn canvas_draws_veil_for_spotlight() {
     let veil = items
         .iter()
         .find(|i| matches!(i.visual, Visual::Spotlight { .. }))
-        .expect("the authoring canvas draws the veil");
+        .expect("the authoring canvas keeps the veil's place in the drawing order");
     assert_eq!(veil.hit, Hit::None, "the veil is never hit");
+    assert!(
+        veil.opacity <= 0.0,
+        "at rest the veil is not drawn: it shows only on the timeline"
+    );
     let Visual::Spotlight { sample, .. } = &veil.visual else {
         panic!("the veil item draws a spotlight");
     };
@@ -492,4 +496,33 @@ fn linked_spotlight_outline_does_not_start_a_move() {
     assert!(!matches!(op, Some(crate::canvas::DragOp::Move)), "{op:?}");
     assert_eq!(h.editor.session.course, before);
     assert_eq!(h.editor.selection.object.as_deref(), Some("sp1"));
+}
+
+/// The timeline preview draws the veil only inside the spotlight's timing.
+#[test]
+fn timeline_preview_shows_veil_only_inside_its_timing() {
+    let h = harness_with(
+        serde_json::json!([{
+            "id": "sp1",
+            "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 10.0 },
+            "frame": { "x": 100, "y": 100, "w": 200, "h": 120 },
+            "timing": { "start_ms": 2000 }
+        }]),
+        None,
+    );
+    let course = &h.editor.session.course;
+    let slide = course.slide("sl1").expect("slide");
+    let items = coursecraft_render::compose_authoring(course, slide, None);
+    let veil_at = |ms| {
+        crate::canvas::timeline_animated_items(&items, slide, None, course.slide_size, ms)
+            .into_iter()
+            .find(|i| matches!(i.visual, Visual::Spotlight { .. }))
+    };
+    assert!(veil_at(1000).is_none(), "no veil before the spotlight starts");
+    let veil = veil_at(3000).expect("veil once the spotlight has started");
+    assert!((veil.opacity - 1.0).abs() < 1e-6, "{}", veil.opacity);
+    let Visual::Spotlight { sample, .. } = &veil.visual else {
+        return;
+    };
+    assert_eq!(sample.holes.len(), 1);
 }

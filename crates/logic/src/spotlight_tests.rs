@@ -720,3 +720,34 @@ fn spotlight_huge_padding_on_tiny_target_stays_finite_and_clamped() {
         );
     }
 }
+
+/// The editor's timeline preview (no player): the spotlight is off screen before its start,
+/// plays its entrance, and matches the player's sample at the same clock.
+#[test]
+fn spotlight_timed_sample_follows_timing_and_matches_player() {
+    let c = course(
+        json!([
+            rect(
+                "a",
+                [100.0, 100.0, 40.0, 40.0],
+                json!({ "entrance": linear("fade", 1000) })
+            ),
+            spot(
+                json!({ "targets": ["a"] }),
+                json!({ "timing": { "start_ms": 2000 }, "entrance": linear("fade", 1000) })
+            ),
+        ]),
+        json!([]),
+        json!([]),
+    );
+    let slide = c.slide("s1").expect("slide");
+    let (obj, layer) = slide.object("spot").expect("spotlight");
+    let timed = |ms| crate::spotlight_timed_sample(slide, layer, obj, SLIDE, ms);
+    assert!(timed(0).is_none(), "not on screen before its start");
+    assert!(timed(1999).is_none(), "not on screen before its start");
+    let mid = timed(2500).expect("entrance playing");
+    assert!((mid.veil_alpha - 0.3).abs() < 1e-3, "{}", mid.veil_alpha);
+    for ms in [500, 2500, 5000] {
+        assert_eq!(timed(ms), at(&c, ms).sample_spotlight("spot"), "at {ms} ms");
+    }
+}

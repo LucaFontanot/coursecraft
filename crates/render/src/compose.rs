@@ -3820,12 +3820,15 @@ fn spotlight_item(player: &Player<'_>, obj: &Object) -> Option<DrawItem> {
 }
 
 /// The spotlight's veil at rest ([`coursecraft_logic::spotlight_rest_sample`]), for the
-/// authoring canvas where no player runs. Never hit.
+/// authoring canvas where no player runs. Never hit, and never drawn (opacity 0): it only
+/// keeps the spotlight's place in the drawing order, for the hole-outline hit test and for
+/// the editor's timeline preview, which swaps it for the veil at the playhead
+/// ([`coursecraft_logic::spotlight_timed_sample`]). A static slide shows no veil.
 fn authoring_spotlight_item(course: &Course, slide: &Slide, obj: &Object) -> Option<DrawItem> {
     let (_, layer) = slide.object(&obj.id)?;
     let sample = coursecraft_logic::spotlight_rest_sample(slide, layer, obj, course.slide_size)?;
     let rect = crate::spotlight::slide_rect(course.slide_size);
-    let mut item = DrawItem {
+    Some(DrawItem {
         hit: Hit::None,
         rect,
         visual: Visual::Spotlight {
@@ -3834,7 +3837,7 @@ fn authoring_spotlight_item(course: &Course, slide: &Slide, obj: &Object) -> Opt
             object: obj.id.clone(),
         },
         dimmed: false,
-        opacity: 1.0,
+        opacity: 0.0,
         clip: None,
         rotation: 0.0,
         flip_h: false,
@@ -3849,12 +3852,7 @@ fn authoring_spotlight_item(course: &Course, slide: &Slide, obj: &Object) -> Opt
         is_state_extra: false,
         anim: AnimLook::IDENTITY,
         group_anim: None,
-    };
-    // A spotlight hidden at start draws faintly, as other hidden objects draw dimmed.
-    if obj.start_state() == "hidden" {
-        item.opacity = 0.5;
-    }
-    Some(item)
+    })
 }
 
 fn compose_inner(
@@ -4423,7 +4421,7 @@ fn compose_authoring_object(
     theme: Option<&coursecraft_course::Theme>,
     text_style: Option<(&coursecraft_course::NamedTextStyle, &[String])>,
 ) -> Vec<DrawItem> {
-    // The veil draws at rest, as at play time, and never takes a hit.
+    // The veil keeps its place but draws only on the timeline, and never takes a hit.
     if matches!(obj.kind, ObjectKind::Spotlight { .. }) {
         if obj.editor_hidden {
             return Vec::new();

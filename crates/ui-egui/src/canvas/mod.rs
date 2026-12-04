@@ -1386,6 +1386,31 @@ fn item_matches_master_object(item: &DrawItem, obj: &coursecraft_course::Object)
         && (item.rect.height() - obj.frame.h).abs() < 0.5
 }
 
+/// Spotlight `object`'s veil at `playhead_ms`, from its authoring placeholder `item`;
+/// `None` outside its timing. A spotlight hidden at start draws faintly, as other hidden
+/// objects draw dimmed.
+fn timeline_spotlight_item(
+    item: &DrawItem,
+    object: &str,
+    slide: &coursecraft_course::Slide,
+    slide_size: coursecraft_course::Size,
+    playhead_ms: u32,
+) -> Option<DrawItem> {
+    let (obj, layer) = slide.object(object)?;
+    let sample =
+        coursecraft_logic::spotlight_timed_sample(slide, layer, obj, slide_size, playhead_ms)?;
+    let mut item = item.clone();
+    if let Visual::Spotlight { sample: s, .. } = &mut item.visual {
+        *s = sample;
+    }
+    item.opacity = if obj.start_state() == "hidden" {
+        0.5
+    } else {
+        1.0
+    };
+    Some(item)
+}
+
 pub(crate) fn timeline_animated_items(
     items: &[DrawItem],
     slide: &coursecraft_course::Slide,
@@ -1402,6 +1427,13 @@ pub(crate) fn timeline_animated_items(
     items
         .iter()
         .flat_map(|item| {
+            // The veil shows only inside the spotlight's timing, sampled at the playhead.
+            if let Visual::Spotlight { object, .. } = &item.visual {
+                in_master_prefix = false;
+                return timeline_spotlight_item(item, object, slide, slide_size, playhead_ms)
+                    .into_iter()
+                    .collect();
+            }
             if let Hit::Object(id) = &item.hit {
                 in_master_prefix = false;
                 let Some((obj, layer_id)) = slide.object(id) else {
