@@ -1898,8 +1898,8 @@ pub(crate) fn color_swatch_picker(
         StrokeKind::Outside,
     );
 
-    let field_key = crate::eyedropper::field_key(&id_salt);
     let popup_id = ui.make_persistent_id((id_salt, "color_picker"));
+    let field_key = crate::eyedropper::field_key(&popup_id);
     let pending_id = popup_id.with("pending");
     let mut pending = ui.data(|d| d.get_temp::<bool>(pending_id)).unwrap_or(false);
     let mut swatch_picked = false;
