@@ -15,7 +15,8 @@ fn scratch_dir(sub: &str) -> PathBuf {
         .join(sub);
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::create_dir_all(&dir);
-    dir
+    // No `..` in the path: the control channel refuses it for writes.
+    std::fs::canonicalize(&dir).unwrap_or(dir)
 }
 
 #[test]
@@ -437,7 +438,8 @@ fn m55a_r04_control_base64_matches_standard() {
 #[test]
 fn test_render_slide_dispatch_and_file_output() {
     let scratch = scratch_dir("render-slide-test");
-    let mut host = HeadlessHost::new(Session::blank("Render Test Course"), None);
+    let mut host = HeadlessHost::new(Session::blank("Render Test Course"), None)
+        .with_allowed_roots(vec![scratch.clone()]);
     let token = "tok123";
 
     // 1. Missing slide returns error
@@ -572,6 +574,7 @@ fn headless_save_ccraft_preserves_opened_media() {
     let ccraft_path = scratch.join("course.ccraft");
     let mut initial = Session::blank("With Media").course;
     initial.title = "With Media".to_owned();
+    initial.player.logo = Some("logo.png".to_owned());
     let media = vec![("logo.png".to_owned(), b"fake-png-payload".to_vec())];
     let bytes = coursecraft_format::save_project(&initial, &media).expect("save initial ccraft");
     std::fs::write(&ccraft_path, bytes).expect("write initial ccraft");
@@ -947,6 +950,7 @@ fn m54_i15_validate_includes_undrawable_char_warnings() {
 fn m55a_m02_headless_json_save_io_error_has_no_zip_prefix() {
     let scratch = scratch_dir("m55a-m02-json-io-err");
     let mut host = HeadlessHost::new(Session::blank("Json Save Error"), None);
+    host.session.course.player.logo = Some("pic.png".to_owned());
     host.media_source
         .set_in_memory(&[("pic.png".to_owned(), b"PNG".to_vec())]);
     // Block the sibling media/ directory with a regular file to trigger an I/O error.

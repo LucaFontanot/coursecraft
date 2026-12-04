@@ -71,44 +71,30 @@ fn play_order_with_origin(course: &Course, seed: u32) -> Vec<(&Slide, Option<&Sl
     out
 }
 
-/// Position of `id` in the expanded order: in `slides` if present, else the
-/// first drawn question of the draw slide `id`, else `None`.
-pub(crate) fn position_in_expanded(course: &Course, slides: &[&Slide], id: &str) -> Option<usize> {
+/// Position of `id` in `slides` (the play order, which a partial preview may
+/// narrow to a subset): the slide itself if present, else the first slide that
+/// the draw slide `id` drew and that is also in `slides`, else `None`.
+pub(crate) fn position_in_expanded(
+    course: &Course,
+    slides: &[&Slide],
+    draw_seed: u32,
+    id: &str,
+) -> Option<usize> {
     if let Some(pos) = slides.iter().position(|s| s.id == id) {
         return Some(pos);
     }
-    // Not in the expanded order. Only a draw slide has an indirect position.
-    let mut cursor: usize = 0;
-    let mut per_bank_taken: BTreeMap<String, usize> = BTreeMap::new();
-    for slide in course.slides() {
-        let Some(draw) = &slide.draw else {
-            if slide.id == id {
-                return None;
-            }
-            cursor = cursor.saturating_add(1);
-            continue;
-        };
-        let bank_size = course.bank(&draw.bank).map_or(0, |b| b.slides.len());
-        let already = per_bank_taken.get(&draw.bank).copied().unwrap_or(0);
-        let remaining = bank_size.saturating_sub(already);
-        let taken_now = (draw.count as usize).min(remaining);
-        if slide.id == id {
-            if taken_now == 0 {
-                return None;
-            }
-            return Some(cursor);
-        }
-        cursor = cursor.saturating_add(taken_now);
-        per_bank_taken.insert(draw.bank.clone(), already.saturating_add(taken_now));
-    }
-    None
+    // Not in the play order. Only a draw slide has an indirect position.
+    play_order_with_origin(course, draw_seed)
+        .into_iter()
+        .filter(|(_, origin)| origin.is_some_and(|o| o.id == id))
+        .find_map(|(drawn, _)| slides.iter().position(|s| s.id == drawn.id))
 }
 
 /// Expanded start position: `start_slide` mapped through the expansion,
 /// otherwise the first slide (0).
-pub(crate) fn expanded_start(course: &Course, slides: &[&Slide]) -> usize {
+pub(crate) fn expanded_start(course: &Course, slides: &[&Slide], draw_seed: u32) -> usize {
     match &course.start_slide {
-        Some(id) => position_in_expanded(course, slides, id).unwrap_or(0),
+        Some(id) => position_in_expanded(course, slides, draw_seed, id).unwrap_or(0),
         None => 0,
     }
 }

@@ -98,6 +98,8 @@ mod requests;
 pub use requests::{AiPurpose, EditorRequest, PendingImagePick, PlayerImage};
 pub mod resources_ui;
 pub mod rulers;
+mod saving_modal;
+pub use saving_modal::{drop_editing_input, show_saving_modal};
 pub mod selection;
 pub mod shape_gallery;
 pub mod shortcuts;
@@ -311,6 +313,16 @@ mod m52_b01_tests;
 mod m52_b03_panels_tests;
 #[cfg(test)]
 mod m52_b03_properties_tests;
+#[cfg(test)]
+mod m69_ribbon_cache_tests;
+#[cfg(test)]
+mod m69_s10_tests;
+#[cfg(test)]
+mod m69_s11_tests;
+#[cfg(test)]
+mod m69_s12_tests;
+#[cfg(test)]
+mod m69_s9_tests;
 #[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
@@ -698,24 +710,13 @@ pub fn quiet_button_enabled(
 
 /// A quiet button with `accent_text` color used for primary list actions.
 pub fn quiet_primary_button(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui::Response {
-    let p = coursecraft_render::palette(ui.ctx());
-    let btn = egui::Button::new(text.into().color(p.accent_text)).fill(egui::Color32::TRANSPARENT);
-    ui.add(btn)
+    let wt = text.into();
+    quiet_button_enabled(ui, wt.text(), QuietTone::Accent, true, "")
 }
 
 /// A quiet button for destructive actions with text colored `danger` on hover only.
 pub fn destructive_action_button(ui: &mut Ui, text: &str) -> egui::Response {
-    let p = coursecraft_render::palette(ui.ctx());
-    let id = ui.auto_id_with(text);
-    let hovered = ui
-        .data(|d| d.get_temp::<egui::Rect>(id))
-        .is_some_and(|r| ui.input(|i| i.pointer.hover_pos().is_some_and(|pos| r.contains(pos))));
-    let text_color = if hovered { p.danger } else { p.text_secondary };
-    let btn = egui::Button::new(egui::RichText::new(text).color(text_color))
-        .fill(egui::Color32::TRANSPARENT);
-    let resp = ui.add(btn);
-    ui.data_mut(|d| d.insert_temp(id, resp.rect));
-    resp
+    quiet_button_enabled(ui, text, QuietTone::Danger, true, "")
 }
 
 /// Shared tooltip for object-level controls locked during Edit-State Mode.
@@ -3962,7 +3963,7 @@ impl Editor {
         self.check_memory_pressure();
         widgets::begin_press_guard(ui.ctx());
         // Pick mode owns the pointer and Escape before anything else sees them.
-        eyedropper::process_frame(ui.ctx());
+        eyedropper::process_frame_with_revision(ui.ctx(), self.session.revision);
         self.check_revision();
         self.maybe_run_deferred_audit(ui.ctx());
         font_picker::publish_theme_fonts(ui.ctx(), &self.session.course.theme);

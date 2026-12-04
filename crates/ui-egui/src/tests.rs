@@ -9609,12 +9609,30 @@ fn double_click_edits_shape_text_and_escape_cancels_with_one_undo() {
         harness.editor.ui.inline_edit.is_some(),
         "Enter edits the selected shape"
     );
-    harness.type_text("Never committed");
+    harness.type_text("Committed on escape");
     harness.press(Key::Escape, Modifiers::NONE);
     harness.idle_frame();
     assert!(harness.editor.ui.inline_edit.is_none());
+    assert_eq!(
+        harness.editor.selection.object.as_deref(),
+        Some(id.as_str())
+    );
+    assert_eq!(harness.editor.session.revision, after_undo_revision + 1);
+    let committed_on_escape = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object(&id))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Shape { text, .. } => text.as_ref().map(|text| text.text.clone()),
+            _ => None,
+        })
+        .unwrap_or_default();
+    assert_eq!(committed_on_escape, "Committed on escape");
+
+    harness.editor.run("edit.undo", serde_json::json!({}));
     assert_eq!(harness.editor.session.course, after_undo);
-    assert_eq!(harness.editor.session.revision, after_undo_revision);
 }
 
 #[test]
@@ -9713,12 +9731,15 @@ fn inline_edit_cancels_with_escape() {
     harness.click_at(center);
     harness.idle_frame();
     assert!(harness.editor.ui.inline_edit.is_some());
+    let rev_before = harness.editor.session.revision;
     harness.press(Key::A, Modifiers::COMMAND);
-    harness.type_text("Discarded");
+    harness.type_text("Committed by Escape");
     harness.press(Key::Escape, Modifiers::NONE);
     harness.idle_frame();
     assert!(harness.editor.ui.inline_edit.is_none());
-    let after_cancel = harness
+    assert_eq!(harness.editor.selection.object.as_deref(), Some("title"));
+    assert_eq!(harness.editor.session.revision, rev_before + 1);
+    let after_escape = harness
         .editor
         .session
         .course
@@ -9730,7 +9751,22 @@ fn inline_edit_cancels_with_escape() {
         })
         .unwrap_or("")
         .to_owned();
-    assert_eq!(after_cancel, original);
+    assert_eq!(after_escape, "Committed by Escape");
+
+    harness.editor.session.undo().expect("undo");
+    let after_undo = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object("title"))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .unwrap_or("")
+        .to_owned();
+    assert_eq!(after_undo, original);
 }
 
 #[test]
@@ -9931,12 +9967,15 @@ fn m52_b02_escape_during_inline_edit_still_cancels() {
     harness.click_at(center);
     harness.idle_frame();
     assert!(harness.editor.ui.inline_edit.is_some());
+    let rev_before = harness.editor.session.revision;
     harness.press(Key::A, Modifiers::COMMAND);
-    harness.type_text("Discarded by Escape");
+    harness.type_text("Committed by Escape");
     harness.press(Key::Escape, Modifiers::NONE);
     harness.idle_frame();
     assert!(harness.editor.ui.inline_edit.is_none());
-    let after_cancel = harness
+    assert_eq!(harness.editor.selection.object.as_deref(), Some("title"));
+    assert_eq!(harness.editor.session.revision, rev_before + 1);
+    let after_escape = harness
         .editor
         .session
         .course
@@ -9948,7 +9987,22 @@ fn m52_b02_escape_during_inline_edit_still_cancels() {
         })
         .unwrap_or("")
         .to_owned();
-    assert_eq!(after_cancel, original);
+    assert_eq!(after_escape, "Committed by Escape");
+
+    harness.editor.session.undo().expect("undo");
+    let after_undo = harness
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|slide| slide.object("title"))
+        .and_then(|(object, _)| match &object.kind {
+            ObjectKind::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .unwrap_or("")
+        .to_owned();
+    assert_eq!(after_undo, original);
 }
 
 #[test]
@@ -15379,7 +15433,7 @@ fn timer_and_meter_insert_and_inspectors_are_wired() {
         .expect("duration field");
     harness.click_at(field.center());
     harness.press(Key::A, Modifiers::COMMAND);
-    harness.type_text("45000");
+    harness.type_text("45");
     harness.press(Key::Tab, Modifiers::NONE);
     harness.idle_frame();
     let kind = harness
@@ -15635,7 +15689,18 @@ fn inspector_lists_cues_and_adds_one_at_the_playhead() {
     assert_eq!(cues.len(), 3);
     assert!(cues.iter().any(|c| (c.at_ms - 2000.0).abs() < 0.1));
 
-    let delete = harness.find_text("Delete cue").expect("delete cue button");
+    let panel = harness.right_panel_rect();
+    for _ in 0..8 {
+        if let Some(pos) = harness.find_text_in("Delete cue", panel)
+            && pos.y + 12.0 < panel.max.y
+        {
+            break;
+        }
+        harness.scroll_over(panel.center(), -120.0);
+    }
+    let delete = harness
+        .find_text_in("Delete cue", panel)
+        .expect("delete cue button");
     harness.click_at(delete);
     harness.idle_frame();
     let slide = harness.editor.session.course.slide("s1").expect("slide");
@@ -16814,7 +16879,8 @@ fn media_inspector_trim_text_commits_and_reset_clears_it() {
         .properties
         .media_trim_end_rect
         .expect("trim end field");
-    assert!(harness.find_text("Trim").is_some());
+    assert!(harness.find_text("Trim start").is_some());
+    assert!(harness.find_text("Trim end").is_some());
     assert!(
         harness
             .find_text("End empty = to the end of the file")

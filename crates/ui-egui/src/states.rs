@@ -130,7 +130,7 @@ fn show_state_color_field(
         let is_valid = color_hex.trim().is_empty()
             || parse_color(&Color(color_hex.trim().to_owned())).is_some();
         if !is_valid {
-            ui.colored_label(p.danger, "Invalid");
+            ui.colored_label(p.danger, crate::tl!("Invalid"));
         }
         (r, is_valid)
     })
@@ -170,21 +170,27 @@ fn push_add_state(
 
 fn validate_new_state_name(trimmed: &str, existing: &[StateDef]) -> Result<(), String> {
     if trimmed.is_empty() {
-        return Err("State name cannot be empty".to_owned());
+        return Err(crate::tl!("State name cannot be empty").to_owned());
     }
     if trimmed.eq_ignore_ascii_case("normal") {
-        return Err("'normal' is a built-in state name".to_owned());
+        return Err(crate::tl!("'normal' is a built-in state name").to_owned());
     }
     if trimmed.eq_ignore_ascii_case("hidden") {
-        return Err("Hidden is built in — choose it in Initial or a trigger".to_owned());
+        return Err(
+            crate::tl!("Hidden is built in — choose it in Initial or a trigger").to_owned(),
+        );
     }
     if trimmed.chars().count() > MAX_STATE_NAME_LEN {
-        return Err(format!(
-            "State name cannot exceed {MAX_STATE_NAME_LEN} characters"
+        return Err(craft_i18n::fmt(
+            crate::tl!("State name cannot exceed {n} characters"),
+            &[("n", &MAX_STATE_NAME_LEN.to_string())],
         ));
     }
     if existing.iter().any(|s| s.name == trimmed) {
-        return Err(format!("State '{trimmed}' already exists"));
+        return Err(craft_i18n::fmt(
+            crate::tl!("State '{name}' already exists"),
+            &[("name", trimmed)],
+        ));
     }
     Ok(())
 }
@@ -223,8 +229,9 @@ pub(crate) fn state_delete_blocker(
     initial_state: &str,
 ) -> Option<String> {
     if initial_state == state_name {
-        return Some(format!(
-            "Cannot delete '{state_name}': it is the object's initial state"
+        return Some(craft_i18n::fmt(
+            crate::tl!("Cannot delete '{name}': it is the object's initial state"),
+            &[("name", state_name)],
         ));
     }
     let used_by_trigger = slide
@@ -233,8 +240,9 @@ pub(crate) fn state_delete_blocker(
         .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
         .any(|t| trigger_references_state(t, obj_id, state_name));
     if used_by_trigger {
-        return Some(format!(
-            "Cannot delete '{state_name}': referenced by a trigger"
+        return Some(craft_i18n::fmt(
+            crate::tl!("Cannot delete '{name}': referenced by a trigger"),
+            &[("name", state_name)],
         ));
     }
     let used_by_question = slide
@@ -243,8 +251,9 @@ pub(crate) fn state_delete_blocker(
         .and_then(|q| q.correct_when.as_ref())
         .is_some_and(|c| condition_references_state(c, obj_id, state_name));
     if used_by_question {
-        return Some(format!(
-            "Cannot delete '{state_name}': referenced by the slide question"
+        return Some(craft_i18n::fmt(
+            crate::tl!("Cannot delete '{name}': referenced by the slide question"),
+            &[("name", state_name)],
         ));
     }
     if let Some((group, _)) = slide.interactive_group_of_object(obj_id)
@@ -257,8 +266,9 @@ pub(crate) fn state_delete_blocker(
             .any(|m| m.states.iter().any(|s| s.name == state_name));
         if !other_member_has_state {
             if group.initial_state == state_name {
-                return Some(format!(
-                    "Cannot delete '{state_name}': it is the button group's initial state"
+                return Some(craft_i18n::fmt(
+                    crate::tl!("Cannot delete '{name}': it is the button group's initial state"),
+                    &[("name", state_name)],
                 ));
             }
             let used_by_group_trigger = slide
@@ -267,8 +277,9 @@ pub(crate) fn state_delete_blocker(
                 .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
                 .any(|t| trigger_references_state(t, &group.id, state_name));
             if used_by_group_trigger {
-                return Some(format!(
-                    "Cannot delete '{state_name}': referenced by a trigger"
+                return Some(craft_i18n::fmt(
+                    crate::tl!("Cannot delete '{name}': referenced by a trigger"),
+                    &[("name", state_name)],
                 ));
             }
             let used_by_group_question = slide
@@ -277,8 +288,9 @@ pub(crate) fn state_delete_blocker(
                 .and_then(|q| q.correct_when.as_ref())
                 .is_some_and(|c| condition_references_state(c, &group.id, state_name));
             if used_by_group_question {
-                return Some(format!(
-                    "Cannot delete '{state_name}': referenced by the slide question"
+                return Some(craft_i18n::fmt(
+                    crate::tl!("Cannot delete '{name}': referenced by the slide question"),
+                    &[("name", state_name)],
                 ));
             }
         }
@@ -520,9 +532,12 @@ pub fn show_compact_states_section(
 
     let custom_count = obj.states.len();
     let open_label = if custom_count == 0 {
-        "Open States tab".to_owned()
+        crate::tl!("Open States tab").to_owned()
     } else {
-        format!("Open States tab ({custom_count})")
+        craft_i18n::fmt(
+            crate::tl!("Open States tab ({n})"),
+            &[("n", &custom_count.to_string())],
+        )
     };
     crate::properties::inspector_row(ui, "States", |ui| {
         if ui
@@ -821,7 +836,8 @@ fn show_state_card(
     let (card_rect, card_resp) =
         ui.allocate_exact_size(vec2(CARD_WIDTH, CARD_HEIGHT), Sense::click());
     card_resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{display_name} state"))
+        let label = craft_i18n::fmt(crate::tl!("{name} state"), &[("name", display_name)]);
+        egui::WidgetInfo::labeled(egui::Role::Button, true, label)
     });
     let card_hot = card_resp.hovered();
 
@@ -947,11 +963,16 @@ fn show_state_card(
 
         if is_initial && !is_renaming {
             egui::Frame::new()
-                .fill(p.hover)
+                .fill(p.accent_subtle)
+                .stroke(Stroke::new(1.0, p.accent))
                 .corner_radius(CornerRadius::same(4))
                 .inner_margin(egui::Margin::symmetric(4, 1))
                 .show(ui, |ui| {
-                    ui.label(RichText::new("Initial").size(10.0).color(p.text_secondary));
+                    ui.label(
+                        RichText::new(crate::tl!("Initial"))
+                            .size(10.0)
+                            .color(p.accent_text),
+                    );
                 });
         }
 
@@ -963,11 +984,11 @@ fn show_state_card(
                         RichText::new("⋯").size(coursecraft_render::SIZE_BODY),
                         |ui| {
                             menu_clicked = true;
-                            if is_custom && ui.button("Edit state").clicked() {
+                            if is_custom && ui.button(crate::tl!("Edit state")).clicked() {
                                 editor.enter_edit_state(&slide.id, &obj.id, state_name);
                                 ui.close();
                             }
-                            if is_custom && ui.button("Duplicate").clicked() {
+                            if is_custom && ui.button(crate::tl!("Duplicate")).clicked() {
                                 actions.push((
                                     "object.duplicate_state",
                                     serde_json::json!({
@@ -978,13 +999,16 @@ fn show_state_card(
                                 ));
                                 ui.close();
                             }
-                            if is_custom && ui.button("Rename…").clicked() {
+                            if is_custom && ui.button(crate::tl!("Rename…")).clicked() {
                                 start_inline_rename(editor, state_name);
                                 ui.close();
                             }
                             if ui
-                                .add_enabled(!is_initial, egui::Button::new("Set as initial"))
-                                .on_disabled_hover_text("Already the initial state")
+                                .add_enabled(
+                                    !is_initial,
+                                    egui::Button::new(crate::tl!("Set as initial")),
+                                )
+                                .on_disabled_hover_text(crate::tl!("Already the initial state"))
                                 .clicked()
                             {
                                 actions.push((
@@ -999,8 +1023,13 @@ fn show_state_card(
                             }
                             if let Some(idx) = custom_index {
                                 if ui
-                                    .add_enabled(idx > 0, egui::Button::new("Move left"))
-                                    .on_disabled_hover_text("Already first custom state")
+                                    .add_enabled(
+                                        idx > 0,
+                                        egui::Button::new(crate::tl!("Move left")),
+                                    )
+                                    .on_disabled_hover_text(crate::tl!(
+                                        "Already first custom state"
+                                    ))
                                     .clicked()
                                 {
                                     actions.push((
@@ -1017,9 +1046,9 @@ fn show_state_card(
                                 if ui
                                     .add_enabled(
                                         idx + 1 < total_custom,
-                                        egui::Button::new("Move right"),
+                                        egui::Button::new(crate::tl!("Move right")),
                                     )
-                                    .on_disabled_hover_text("Already last custom state")
+                                    .on_disabled_hover_text(crate::tl!("Already last custom state"))
                                     .clicked()
                                 {
                                     actions.push((
@@ -1040,11 +1069,15 @@ fn show_state_card(
                                     state_name,
                                     &obj.initial_state,
                                 );
-                                let del_btn = ui
-                                    .add_enabled(blocker.is_none(), egui::Button::new("Delete"))
-                                    .on_disabled_hover_text(
-                                        blocker.as_deref().unwrap_or("Cannot delete state"),
-                                    );
+                                let del_btn = crate::quiet_button_enabled(
+                                    ui,
+                                    crate::tl!("Delete"),
+                                    crate::QuietTone::Danger,
+                                    blocker.is_none(),
+                                    blocker
+                                        .as_deref()
+                                        .unwrap_or(crate::tl!("Cannot delete state")),
+                                );
                                 if del_btn.clicked() {
                                     actions.push((
                                         "object.delete_state",
@@ -1062,9 +1095,9 @@ fn show_state_card(
                 })
                 .inner;
             menu_btn.response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Button, true, "State actions")
+                egui::WidgetInfo::labeled(egui::Role::Button, true, crate::tl!("State actions"))
             });
-            menu_btn.response.on_hover_text("State actions");
+            menu_btn.response.on_hover_text(crate::tl!("State actions"));
         });
     });
 
@@ -1105,17 +1138,17 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
 
     if editor.selection.is_multi() {
         let count = 1 + editor.selection.also.len();
+        let msg = craft_i18n::fmt(
+            crate::tl!("Select a single object to edit its states ({n} selected)."),
+            &[("n", &count.to_string())],
+        );
         ui.centered_and_justified(|ui| {
-            ui.label(
-                RichText::new(format!(
-                    "Select a single object to edit its states ({count} selected)."
-                ))
-                .color(p.text_secondary),
-            );
+            ui.label(RichText::new(msg).color(p.text_secondary));
         });
         return;
     }
 
+    let empty_states_msg = crate::tl!("Select an object on the slide to view and edit its states.");
     let Some(slide) = editor
         .session
         .course
@@ -1123,28 +1156,19 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
         .cloned()
     else {
         ui.centered_and_justified(|ui| {
-            ui.label(
-                RichText::new("Select an object on the slide to view and edit its states.")
-                    .color(p.text_secondary),
-            );
+            ui.label(RichText::new(empty_states_msg).color(p.text_secondary));
         });
         return;
     };
     let Some(ref obj_id) = editor.selection.object else {
         ui.centered_and_justified(|ui| {
-            ui.label(
-                RichText::new("Select an object on the slide to view and edit its states.")
-                    .color(p.text_secondary),
-            );
+            ui.label(RichText::new(empty_states_msg).color(p.text_secondary));
         });
         return;
     };
     let Some((obj_ref, _)) = slide.object(obj_id) else {
         ui.centered_and_justified(|ui| {
-            ui.label(
-                RichText::new("Select an object on the slide to view and edit its states.")
-                    .color(p.text_secondary),
-            );
+            ui.label(RichText::new(empty_states_msg).color(p.text_secondary));
         });
         return;
     };
@@ -1162,11 +1186,9 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
         obj.name.as_str()
     };
     let total_states = 1 + obj.states.len();
-    let count_label = if total_states == 1 {
-        "1 state".to_owned()
-    } else {
-        format!("{total_states} states")
-    };
+    let total_u64 = u64::try_from(total_states).unwrap_or(u64::MAX);
+    let count_label =
+        crate::i18n::I18N.trn(crate::i18n::current(), total_u64, "1 state", "{n} states");
 
     // Header strip (32 pt height, PANEL_MARGIN horizontal padding)
     egui::Frame::new()
@@ -1186,9 +1208,11 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                 if ui
                     .add_enabled(
                         custom_active,
-                        egui::Button::new("Edit state").min_size(vec2(0.0, 32.0)),
+                        egui::Button::new(crate::tl!("Edit state")).min_size(vec2(0.0, 32.0)),
                     )
-                    .on_disabled_hover_text("Select a custom state to edit its overrides")
+                    .on_disabled_hover_text(crate::tl!(
+                        "Select a custom state to edit its overrides"
+                    ))
                     .clicked()
                     && let Some(state_name) =
                         editor.ui.preview_state.clone().filter(|s| s != "normal")
@@ -1205,7 +1229,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                 ui.label(RichText::new(&count_label).color(p.text_secondary));
 
                 ui.separator();
-                ui.label("Initial");
+                ui.label(crate::tl!("Initial"));
                 let mut initial = obj.initial_state.clone();
                 let mut initial_choices = vec!["normal".to_owned(), "hidden".to_owned()];
                 for s in &obj.states {
@@ -1240,7 +1264,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                         .inner_margin(egui::Margin::symmetric(6, 2))
                         .show(ui, |ui| {
                             ui.label(
-                                RichText::new("Starts hidden")
+                                RichText::new(crate::tl!("Starts hidden"))
                                     .size(coursecraft_render::SIZE_BODY)
                                     .color(p.text_secondary),
                             );
@@ -1250,11 +1274,11 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
             let show_chips =
                 |ui: &mut Ui, editor: &mut Editor, actions: &mut Vec<(&'static str, Json)>| {
                     for (state_name, button_label) in [
-                        ("hover", "+ Hover"),
-                        ("down", "+ Down"),
-                        ("selected", "+ Selected"),
-                        ("visited", "+ Visited"),
-                        ("disabled", "+ Disabled"),
+                        ("hover", crate::tl!("+ Hover")),
+                        ("down", crate::tl!("+ Down")),
+                        ("selected", crate::tl!("+ Selected")),
+                        ("visited", crate::tl!("+ Visited")),
+                        ("disabled", crate::tl!("+ Disabled")),
                     ] {
                         let already_added = obj.states.iter().any(|s| s.name == state_name);
                         if ui
@@ -1262,7 +1286,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                                 !already_added,
                                 egui::Button::new(button_label).min_size(vec2(0.0, 24.0)),
                             )
-                            .on_disabled_hover_text("Already added")
+                            .on_disabled_hover_text(crate::tl!("Already added"))
                             .clicked()
                         {
                             push_add_state(actions, &slide.id, &obj.id, &obj.kind, state_name);
@@ -1270,7 +1294,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                         }
                     }
                     if ui
-                        .add(egui::Button::new("+ New state").min_size(vec2(0.0, 24.0)))
+                        .add(egui::Button::new(crate::tl!("+ New state")).min_size(vec2(0.0, 24.0)))
                         .clicked()
                     {
                         editor.ui.states.show_new_state_input =
@@ -1304,24 +1328,30 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                         TextEdit::singleline(&mut editor.ui.states.new_state_name)
                             .id_salt("states_tab_new_name_edit")
                             .desired_width(140.0)
-                            .hint_text("state name"),
+                            .hint_text(crate::tl!("state name")),
                     );
                     editor.ui.states.new_state_name_rect = Some(r_name.rect);
                     let trimmed = editor.ui.states.new_state_name.trim().to_owned();
                     let is_hidden = trimmed.eq_ignore_ascii_case("hidden");
                     let validation = if is_hidden {
-                        Err("Hidden is built in — choose it in Initial or a trigger".to_owned())
+                        Err(
+                            crate::tl!("Hidden is built in — choose it in Initial or a trigger")
+                                .to_owned(),
+                        )
                     } else {
                         validate_new_state_name(&trimmed, &obj.states)
                     };
                     let is_valid = validation.is_ok();
                     let add_btn = ui
-                        .add_enabled(is_valid, egui::Button::new("Add").min_size(vec2(0.0, 24.0)))
+                        .add_enabled(
+                            is_valid,
+                            egui::Button::new(crate::tl!("Add")).min_size(vec2(0.0, 24.0)),
+                        )
                         .on_disabled_hover_text(
                             validation
                                 .as_ref()
                                 .err()
-                                .map_or("Enter a state name", String::as_str),
+                                .map_or_else(|| crate::tl!("Enter a state name"), String::as_str),
                         );
                     editor.ui.states.add_button_rect = Some(add_btn.rect);
                     let enter = ui.input(|i| i.key_pressed(egui::Key::Enter))
@@ -1338,8 +1368,10 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                         editor.ui.last_error = Some((err, editor.ui.current_time));
                     } else if is_hidden {
                         ui.label(
-                            RichText::new("Hidden is built in — choose it in Initial or a trigger")
-                                .color(p.text_secondary),
+                            RichText::new(crate::tl!(
+                                "Hidden is built in — choose it in Initial or a trigger"
+                            ))
+                            .color(p.text_secondary),
                         );
                     }
                 });
@@ -1395,7 +1427,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                                 &slide,
                                 &obj,
                                 "normal",
-                                "Normal",
+                                crate::tl!("Normal"),
                                 obj.initial_state == "normal",
                                 normal_active,
                                 None,
@@ -1466,7 +1498,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                                 ui.painter().text(
                                     add_rect.center(),
                                     Align2::CENTER_CENTER,
-                                    "+ Add state",
+                                    crate::tl!("+ Add state"),
                                     FontId::proportional(coursecraft_render::SIZE_BODY),
                                     if add_hot { p.text } else { p.text_secondary },
                                 );
@@ -1505,7 +1537,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                 if state_fill_allowed {
                     let id_salt = format!("state_tab_fill_{active_name}");
                     let (r_color, is_valid_hex) =
-                        show_state_color_field(ui, "Fill", &mut buf.fill_hex, &id_salt);
+                        show_state_color_field(ui, crate::tl!("Fill"), &mut buf.fill_hex, &id_salt);
                     buf.fill_rect = Some(r_color.rect);
                     if states_ui.focus_override_bar {
                         r_color.request_focus();
@@ -1543,7 +1575,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                 };
                 if allows_state_text {
                     ui.horizontal(|ui| {
-                        ui.label("Text");
+                        ui.label(crate::tl!("Text"));
                         let text_w = (ui.available_width() - 56.0).clamp(80.0, 140.0);
                         let r_text = ui.add(
                             TextEdit::singleline(&mut buf.text_override)
@@ -1591,7 +1623,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                             ui.add(egui::Label::new(RichText::new(src).color(p.danger)).truncate())
                                 .on_hover_text(src);
                             ui.label(
-                                RichText::new("File not in the course. Choose image…")
+                                RichText::new(crate::tl!("File not in the course. Choose image…"))
                                     .color(p.danger)
                                     .size(coursecraft_render::SIZE_BODY),
                             );
@@ -1602,16 +1634,16 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                         }
                     } else {
                         ui.label(
-                            RichText::new("Same as normal")
+                            RichText::new(crate::tl!("Same as normal"))
                                 .color(p.text_secondary)
                                 .size(coursecraft_render::SIZE_BODY),
                         );
                     }
                     ui.horizontal_wrapped(|ui| {
                         let choose_label = if current_src.is_some() && !is_unsafe {
-                            "Replace…"
+                            crate::tl!("Replace…")
                         } else {
-                            "Choose image…"
+                            crate::tl!("Choose image…")
                         };
                         if ui
                             .add(egui::Button::new(choose_label).min_size(vec2(0.0, 24.0)))
@@ -1619,7 +1651,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                         {
                             pick_state_image = true;
                         }
-                        ui.menu_button("From project…", |ui| {
+                        ui.menu_button(crate::tl!("From project…"), |ui| {
                             let images: Vec<String> = editor
                                 .media
                                 .iter()
@@ -1629,7 +1661,7 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                                 .collect();
                             if images.is_empty() {
                                 ui.label(
-                                    RichText::new("No images in project")
+                                    RichText::new(crate::tl!("No images in project"))
                                         .color(p.text_secondary)
                                         .size(coursecraft_render::SIZE_BODY),
                                 );
@@ -1655,8 +1687,13 @@ pub fn show_states_tab(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'st
                             }
                         });
                         if state.src.is_some()
-                            && crate::quiet_button(ui, "Clear", crate::QuietTone::Secondary, true)
-                                .clicked()
+                            && crate::quiet_button(
+                                ui,
+                                crate::tl!("Clear"),
+                                crate::QuietTone::Secondary,
+                                true,
+                            )
+                            .clicked()
                         {
                             let mut updated = state.clone();
                             updated.src = None;

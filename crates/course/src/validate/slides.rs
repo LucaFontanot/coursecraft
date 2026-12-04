@@ -154,6 +154,46 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
             "text uses characters the bundled Inter font has no glyphs for; right-to-left and complex shaping are not supported",
         );
     }
+    check_decorative_triggers(cx, slide);
+}
+
+/// Warns when an enabled trigger targets a `decorative` object. The player
+/// leaves decorative objects out of the focus order and the accessibility
+/// tree, so keyboard and screen-reader learners cannot reach the trigger.
+fn check_decorative_triggers(cx: &mut Ctx<'_>, slide: &Slide) {
+    let decorative: BTreeSet<&str> = slide
+        .objects
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.objects.iter()))
+        .filter(|o| o.decorative)
+        .map(|o| o.id.as_str())
+        .collect();
+    if decorative.is_empty() {
+        return;
+    }
+    let mut reported = BTreeSet::new();
+    for trigger in slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .filter(|t| !t.disabled)
+    {
+        let target = match &trigger.when {
+            Event::Click { object }
+            | Event::HoverStart { object }
+            | Event::HoverEnd { object }
+            | Event::KeyPressed {
+                object: Some(object),
+                ..
+            } => object.as_str(),
+            _ => continue,
+        };
+        if decorative.contains(target) && reported.insert(target) {
+            cx.warn(format!(
+                "Object {target:?} is marked decorative but a trigger responds to it. Keyboard and screen-reader users cannot reach a decorative object. Remove decorative, or use a button."
+            ));
+        }
+    }
 }
 
 fn check_slide_layers<'a>(

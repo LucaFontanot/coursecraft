@@ -96,11 +96,12 @@ fn folder_save_deletes_media_the_session_dropped_and_skips_unchanged_files() {
         ("pic.png".to_owned(), b"png".to_vec()),
         ("extra.bin".to_owned(), b"extra".to_vec()),
     ]);
+    host.session.course.player.logo = Some("extra.bin".to_owned());
     host.save(None).expect("first save");
     assert!(folder.join("media/extra.bin").is_file());
 
-    host.media_source
-        .set_in_memory(&[("pic.png".to_owned(), b"png".to_vec())]);
+    // The course stops referencing it, so the save prunes it and deletes the file.
+    host.session.course.player.logo = None;
     host.save(None).expect("second save");
     assert!(
         !folder.join("media/extra.bin").exists(),

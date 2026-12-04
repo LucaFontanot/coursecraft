@@ -275,6 +275,10 @@ impl<'a> coursecraft_control::ControlHost for EditorHostAdapter<'a> {
         }
     }
 
+    fn allowed_write_roots(&self) -> Vec<PathBuf> {
+        coursecraft_control::default_write_roots(self.project.path.as_deref())
+    }
+
     fn info(&self) -> coursecraft_control::SessionInfo {
         coursecraft_control::SessionInfo {
             title: self.editor.session.course.title.clone(),

@@ -1444,6 +1444,18 @@ fn all_same_align(values: impl Iterator<Item = Align>) -> Option<Align> {
     }
 }
 
+/// Width kept beside a slider's rail for its value box ("100%").
+const SLIDER_VALUE_WIDTH: f32 = 52.0;
+
+/// A slider that fills the rest of an inspector row: the rail shrinks so the
+/// value box beside it stays inside the row at the 260 px minimum width.
+pub(crate) fn add_inspector_slider(ui: &mut Ui, slider: egui::Slider<'_>) -> Response {
+    let rem_w = ui.available_width().max(30.0);
+    let gap = ui.spacing().item_spacing.x;
+    ui.spacing_mut().slider_width = (rem_w - SLIDER_VALUE_WIDTH - gap).max(20.0);
+    ui.add_sized([rem_w, coursecraft_render::CONTROL_COMPACT], slider)
+}
+
 /// A drag value laid out from the left of `size`, like the combos and text fields beside it
 /// (`add_sized` would centre its text).
 pub(crate) fn add_drag_left(ui: &mut Ui, size: [f32; 2], drag: DragValue<'_>) -> Response {
@@ -1569,7 +1581,10 @@ pub(super) fn inspector_row_state<R>(
         .filter(|_| overridden)
         .map(|ctx| OverrideIndicator {
             state_name: ctx.state_name,
-            reset_tooltip: format!("Reset {reset_label} to Normal"),
+            reset_tooltip: craft_i18n::fmt(
+                tl!("Reset {label} to Normal"),
+                &[("label", tl!(reset_label))],
+            ),
             reset_clicked: &mut reset_clicked,
         });
     let res = inspector_row_inner(ui, label, indicator, add_contents);
@@ -1624,9 +1639,10 @@ fn inspector_row_inner<R>(
                 if let Some(ref ind) = indicator {
                     let dot_center = egui::pos2(label_rect.right() - 4.0, label_rect.center().y);
                     ui.painter().circle_filled(dot_center, 3.0, p.accent);
-                    label_resp
-                        .clone()
-                        .on_hover_text(format!("Overridden in \u{201C}{}\u{201D}", ind.state_name));
+                    label_resp.clone().on_hover_text(craft_i18n::fmt(
+                        tl!("Overridden in \u{201C}{state}\u{201D}"),
+                        &[("state", ind.state_name)],
+                    ));
                 } else if elided {
                     label_resp.on_hover_text(label);
                 }
@@ -1667,6 +1683,110 @@ fn inspector_row_inner<R>(
     .inner
 }
 
+/// Indented validation/error message aligned to the inspector control column.
+fn inspector_error_row(ui: &mut Ui, color: Color32, text: &str) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        ui.add_space(LABEL_COL_WIDTH + 6.0);
+        ui.add(egui::Label::new(RichText::new(text).color(color)).wrap());
+    });
+}
+
+/// Format a duration in seconds with 1 to 2 decimals (`5.0 s`, `0.5 s`, `0.25 s`).
+pub(crate) fn format_duration_secs(secs: f64) -> String {
+    let safe = if secs.is_finite() { secs } else { 0.0 };
+    let rounded = (safe * 100.0).round() / 100.0;
+    let normalized = if rounded == 0.0 { 0.0 } else { rounded };
+    let mut s = format!("{normalized:.2}");
+    if s.ends_with('0') {
+        s.pop();
+    }
+    s.push_str(" s");
+    s
+}
+
+/// Parse a user-entered duration in seconds (with optional `"s"` suffix),
+/// rejecting non-finite values.
+pub(crate) fn parse_duration_secs(text: &str) -> Option<f64> {
+    let trimmed = text.trim().trim_end_matches(['s', 'S']).trim();
+    let v = trimmed.parse::<f64>().ok()?;
+    v.is_finite().then_some(v)
+}
+
+/// Convert seconds to clamped integer milliseconds, safely handling NaN and infinity.
+pub(crate) fn secs_to_clamped_ms(secs: f64, range_ms: std::ops::RangeInclusive<u32>) -> u32 {
+    if secs.is_nan() || secs == f64::NEG_INFINITY {
+        return *range_ms.start();
+    }
+    if secs == f64::INFINITY {
+        return *range_ms.end();
+    }
+    let min_ms = f64::from(*range_ms.start());
+    let max_ms = f64::from(*range_ms.end());
+    let ms = (secs * 1000.0).round();
+    if ms == f64::INFINITY {
+        return *range_ms.end();
+    }
+    if !ms.is_finite() {
+        return *range_ms.start();
+    }
+    ms.clamp(min_ms, max_ms) as u32
+}
+
+/// Configure a `DragValue` editing seconds for a `range_ms` millisecond range.
+pub(crate) fn configure_duration_drag<'a>(
+    drag: DragValue<'a>,
+    range_ms: &std::ops::RangeInclusive<u32>,
+    speed_secs: f64,
+) -> DragValue<'a> {
+    let min_s = f64::from(*range_ms.start()) / 1000.0;
+    let max_s = f64::from(*range_ms.end()) / 1000.0;
+    drag.speed(speed_secs)
+        .range(min_s..=max_s)
+        .custom_formatter(|v, _| format_duration_secs(v))
+        .custom_parser(parse_duration_secs)
+}
+
+/// Edit a millisecond duration in seconds (`5.0 s`, `0.5 s`, `0.25 s`),
+/// clamping and rounding back to `u32` ms on change.
+pub(crate) fn duration_ms_drag(
+    ui: &mut Ui,
+    ms: &mut u32,
+    range_ms: std::ops::RangeInclusive<u32>,
+    speed_secs: f64,
+) -> Response {
+    let mut secs = f64::from(*ms) / 1000.0;
+    let r = ui.add(configure_duration_drag(
+        DragValue::new(&mut secs),
+        &range_ms,
+        speed_secs,
+    ));
+    if r.changed() {
+        *ms = secs_to_clamped_ms(secs, range_ms);
+    }
+    r
+}
+
+/// Like [`duration_ms_drag`], sized to `size` and left-aligned via [`add_drag_left`].
+pub(crate) fn duration_ms_drag_sized(
+    ui: &mut Ui,
+    size: [f32; 2],
+    ms: &mut u32,
+    range_ms: std::ops::RangeInclusive<u32>,
+    speed_secs: f64,
+) -> Response {
+    let mut secs = f64::from(*ms) / 1000.0;
+    let r = add_drag_left(
+        ui,
+        size,
+        configure_duration_drag(DragValue::new(&mut secs), &range_ms, speed_secs),
+    );
+    if r.changed() {
+        *ms = secs_to_clamped_ms(secs, range_ms);
+    }
+    r
+}
+
 /// 1 px hairline separator with 16 px spacing above and below.
 pub fn inspector_separator(ui: &mut Ui) {
     let p = coursecraft_render::palette(ui.ctx());
@@ -1681,7 +1801,7 @@ pub fn inspector_separator(ui: &mut Ui) {
 
 /// Section header using the `caption` style.
 pub fn inspector_section_header(ui: &mut Ui, title: &str) {
-    ui.label(coursecraft_render::caption(title));
+    ui.label(coursecraft_render::caption(tl!(title)));
     ui.add_space(8.0);
 }
 
@@ -1699,7 +1819,9 @@ pub(crate) fn show_color_field(
             let rem_w = ui.available_width().max(30.0);
             let mut response = ui.add_sized(
                 [rem_w, coursecraft_render::CONTROL_COMPACT],
-                TextEdit::singleline(color_hex).id_salt(id_salt),
+                TextEdit::singleline(color_hex)
+                    .id_salt(id_salt)
+                    .desired_width(rem_w),
             );
             let valid = parse_color(&Color(color_hex.trim().to_owned())).is_some();
             if !valid && !color_hex.trim().is_empty() {
@@ -1757,8 +1879,10 @@ pub(crate) fn color_swatch_picker(
     let (rect, response) = ui.allocate_exact_size(vec2(side, side), Sense::click());
     let response = response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text("Pick a color");
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ColorWell, true, "Pick a color"));
+        .on_hover_text(tl!("Pick a colour"));
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::ColorWell, true, tl!("Pick a colour"))
+    });
     ui.painter().rect_filled(
         rect,
         CornerRadius::same(radius),
@@ -1825,11 +1949,13 @@ pub(crate) fn color_picker_body(
                 .add(
                     egui::Button::new(coursecraft_render::icon_text(
                         coursecraft_render::Icon::Target,
-                        "Eyedropper",
+                        tl!("Eyedropper"),
                     ))
                     .min_size(egui::vec2(120.0, 0.0)),
                 )
-                .on_hover_text("Pick a colour from anywhere in the window (Esc cancels)");
+                .on_hover_text(tl!(
+                    "Pick a colour from anywhere in the window (Esc cancels)"
+                ));
             if eyedropper.clicked() {
                 ui.close();
                 crate::eyedropper::start_pick(ui.ctx(), field_key.to_owned());
@@ -1898,12 +2024,12 @@ fn recent_colors_id() -> egui::Id {
 /// Store the course theme colours (label, hex) for the picker to read.
 pub(crate) fn publish_theme_colors(ctx: &egui::Context, theme: &coursecraft_course::Theme) {
     let colors: Vec<(String, String)> = vec![
-        ("Accent".to_owned(), theme.accent.0.clone()),
-        ("Background".to_owned(), theme.background.0.clone()),
-        ("Text".to_owned(), theme.text.0.clone()),
-        ("Player bar".to_owned(), theme.player.bar.0.clone()),
+        (tl!("Accent").to_owned(), theme.accent.0.clone()),
+        (tl!("Background").to_owned(), theme.background.0.clone()),
+        (tl!("Text").to_owned(), theme.text.0.clone()),
+        (tl!("Player bar").to_owned(), theme.player.bar.0.clone()),
         (
-            "Player bar text".to_owned(),
+            tl!("Player bar text").to_owned(),
             theme.player.bar_text.0.clone(),
         ),
     ];
@@ -1943,7 +2069,7 @@ pub(crate) fn swatch_row(ui: &mut Ui, title: &str, colors: &[(String, String)]) 
     let p = coursecraft_render::palette(ui.ctx());
     let mut clicked = None;
     ui.label(
-        RichText::new(title)
+        RichText::new(tl!(title))
             .size(coursecraft_render::SIZE_SMALL)
             .color(p.text_secondary),
     );
@@ -3216,12 +3342,12 @@ fn show_arrange_icons(
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
         for (icon, label, edge) in [
-            (Icon::TextAlignLeft, "Align left", "left"),
-            (Icon::TextAlignCenter, "Align center", "center"),
-            (Icon::TextAlignRight, "Align right", "right"),
-            (Icon::ArrowUp, "Align top", "top"),
-            (Icon::ArrowsDownUp, "Align middle", "middle"),
-            (Icon::ArrowDown, "Align bottom", "bottom"),
+            (Icon::TextAlignLeft, tl!("Align left"), "left"),
+            (Icon::TextAlignCenter, tl!("Align center"), "center"),
+            (Icon::TextAlignRight, tl!("Align right"), "right"),
+            (Icon::ArrowUp, tl!("Align top"), "top"),
+            (Icon::ArrowsDownUp, tl!("Align middle"), "middle"),
+            (Icon::ArrowDown, tl!("Align bottom"), "bottom"),
         ] {
             let params = crate::menu::align_params(editor, edge);
             let enabled = !state_edit_locked && params.is_some();
@@ -3230,7 +3356,7 @@ fn show_arrange_icons(
             } else if params.is_some() {
                 label
             } else {
-                "Select an object first"
+                tl!("Select an object first")
             };
             let response = crate::widgets::icon_button_enabled(ui, icon, enabled, tooltip);
             if response.clicked()
@@ -3246,19 +3372,19 @@ fn show_arrange_icons(
             if state_edit_locked {
                 crate::STATE_LOCK_TOOLTIP
             } else {
-                "More arrange options"
+                tl!("More arrange options")
             },
         );
         egui::Popup::menu(&more).show(|ui| {
             for (label, axis) in [
-                ("Distribute horizontally", "horizontal"),
-                ("Distribute vertically", "vertical"),
+                (tl!("Distribute horizontally"), "horizontal"),
+                (tl!("Distribute vertically"), "vertical"),
             ] {
                 let params = crate::menu::distribute_params(editor, axis);
                 let enabled = params.is_some();
                 if ui
                     .add_enabled(enabled, egui::Button::new(label))
-                    .on_disabled_hover_text("Select at least three objects")
+                    .on_disabled_hover_text(tl!("Select at least three objects"))
                     .clicked()
                     && let Some(params) = params
                 {
@@ -3267,12 +3393,15 @@ fn show_arrange_icons(
                 }
             }
             ui.separator();
-            for (label, dimension) in [("Match width", "width"), ("Match height", "height")] {
+            for (label, dimension) in [
+                (tl!("Match width"), "width"),
+                (tl!("Match height"), "height"),
+            ] {
                 let params = crate::menu::match_size_params(editor, dimension);
                 let enabled = params.is_some();
                 if ui
                     .add_enabled(enabled, egui::Button::new(label))
-                    .on_disabled_hover_text("Select at least two objects")
+                    .on_disabled_hover_text(tl!("Select at least two objects"))
                     .clicked()
                     && let Some(params) = params
                 {
@@ -3297,13 +3426,13 @@ fn show_format_tab(
         ui.vertical_centered(|ui| {
             ui.add_space(60.0);
             ui.label(
-                RichText::new("Select an object on the slide to edit it")
+                RichText::new(tl!("Select an object on the slide to edit it"))
                     .color(p.text_secondary)
                     .size(coursecraft_render::SIZE_BODY),
             );
             ui.add_space(8.0);
             let edit_link = egui::Button::new(
-                RichText::new("Edit slide")
+                RichText::new(tl!("Edit slide"))
                     .color(p.accent_text)
                     .size(coursecraft_render::SIZE_BODY),
             )
@@ -3415,9 +3544,9 @@ pub(crate) fn default_shape_text_style(fill: &Color) -> TextStyle {
 
 fn format_group_state_label(state: &str) -> String {
     match state {
-        "normal" => "Normal".to_owned(),
-        "hidden" => "Hidden".to_owned(),
-        "disabled" => "Disabled".to_owned(),
+        "normal" => tl!("Normal").to_owned(),
+        "hidden" => tl!("Hidden").to_owned(),
+        "disabled" => tl!("Disabled").to_owned(),
         other => other.to_owned(),
     }
 }
@@ -3476,10 +3605,21 @@ fn show_multi_properties(
     let mut font_requests: Vec<crate::EditorRequest> = Vec::new();
     let mut open_trigger_for_group: Option<String> = None;
     let props = &mut editor.ui.properties;
+    let count_u64 = u64::try_from(objects.len()).unwrap_or(u64::MAX);
     let header = if is_one_group {
-        format!("Group of {} objects", objects.len())
+        crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            count_u64,
+            "Group of 1 object",
+            "Group of {n} objects",
+        )
     } else {
-        format!("{} objects selected", objects.len())
+        crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            count_u64,
+            "1 object selected",
+            "{n} objects selected",
+        )
     };
     ui.label(
         RichText::new(header)
@@ -3489,7 +3629,11 @@ fn show_multi_properties(
     );
 
     ui.horizontal(|ui| {
-        let label = if is_one_group { "Ungroup" } else { "Group" };
+        let label = if is_one_group {
+            tl!("Ungroup")
+        } else {
+            tl!("Group")
+        };
         let command = if is_one_group {
             "object.ungroup"
         } else {
@@ -3500,7 +3644,7 @@ fn show_multi_properties(
         let response = if enabled {
             response
         } else {
-            response.on_disabled_hover_text("Select at least two objects")
+            response.on_disabled_hover_text(tl!("Select at least two objects"))
         };
         if response.clicked() {
             actions_to_run.push((
@@ -3537,7 +3681,7 @@ fn show_multi_properties(
         if let Some(ref group) = interactive_group {
             ui.add_space(coursecraft_render::SPACE_SM);
 
-            inspector_row(ui, tl!("Name"), |ui| {
+            inspector_row(ui, "Name", |ui| {
                 let rem_w = ui.available_width().max(30.0);
                 let r = ui.add_sized(
                     [rem_w, coursecraft_render::CONTROL_COMPACT],
@@ -3556,7 +3700,7 @@ fn show_multi_properties(
                 }
             });
 
-            inspector_row(ui, tl!("Initial state"), |ui| {
+            inspector_row(ui, "Initial state", |ui| {
                 let rem_w = ui.available_width().max(30.0);
                 let mut current_state = group.initial_state.clone();
                 crate::widgets::styled_combo(ui, "prop_group_initial_state", rem_w)
@@ -3582,7 +3726,7 @@ fn show_multi_properties(
                     });
             });
 
-            inspector_row(ui, tl!("Accessible description"), |ui| {
+            inspector_row(ui, "Accessible description", |ui| {
                 let rem_w = ui.available_width().max(30.0);
                 let r = ui.add_sized(
                     [rem_w, coursecraft_render::CONTROL_COMPACT],
@@ -3608,7 +3752,7 @@ fn show_multi_properties(
                 }
             });
 
-            inspector_row(ui, tl!("Focus order"), |ui| {
+            inspector_row(ui, "Focus order", |ui| {
                 let mut order = props.group_focus_order.unwrap_or(0);
                 let r = ui.add(DragValue::new(&mut order).speed(1.0));
                 if r.changed() {
@@ -3680,7 +3824,7 @@ fn show_multi_properties(
                 .hint_text(if props.multi_x_mixed { "–" } else { "" }),
         );
         if props.multi_x_mixed {
-            r = r.on_hover_text("Mixed values");
+            r = r.on_hover_text(tl!("Mixed values"));
         }
         props.multi_x_rect = Some(r.rect);
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -3695,7 +3839,7 @@ fn show_multi_properties(
                 .hint_text(if props.multi_y_mixed { "–" } else { "" }),
         );
         if props.multi_y_mixed {
-            r = r.on_hover_text("Mixed values");
+            r = r.on_hover_text(tl!("Mixed values"));
         }
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if r.lost_focus() || enter {
@@ -3712,7 +3856,7 @@ fn show_multi_properties(
                 .hint_text(if props.multi_w_mixed { "–" } else { "" }),
         );
         if props.multi_w_mixed {
-            r = r.on_hover_text("Mixed values");
+            r = r.on_hover_text(tl!("Mixed values"));
         }
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if r.lost_focus() || enter {
@@ -3726,7 +3870,7 @@ fn show_multi_properties(
                 .hint_text(if props.multi_h_mixed { "–" } else { "" }),
         );
         if props.multi_h_mixed {
-            r = r.on_hover_text("Mixed values");
+            r = r.on_hover_text(tl!("Mixed values"));
         }
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if r.lost_focus() || enter {
@@ -3765,7 +3909,7 @@ fn show_multi_properties(
 
         inspector_row(ui, "Font", |ui| {
             let label = if props.multi_font_mixed {
-                "Mixed"
+                tl!("Mixed")
             } else if props.multi_font.is_empty() {
                 "Inter"
             } else {
@@ -3865,7 +4009,7 @@ fn show_multi_properties(
         inspector_row(ui, "Style", |ui| {
             let bold_tip = crate::menu::tooltip_with_shortcut(
                 ui.ctx(),
-                "Bold",
+                tl!("Bold"),
                 Some(crate::shortcuts::shortcut_for_action(
                     crate::shortcuts::ShortcutAction::Bold,
                 )),
@@ -3897,7 +4041,7 @@ fn show_multi_properties(
             }
             let italic_tip = crate::menu::tooltip_with_shortcut(
                 ui.ctx(),
-                "Italic",
+                tl!("Italic"),
                 Some(crate::shortcuts::shortcut_for_action(
                     crate::shortcuts::ShortcutAction::Italic,
                 )),
@@ -3928,7 +4072,7 @@ fn show_multi_properties(
             }
             let underline_tip = crate::menu::tooltip_with_shortcut(
                 ui.ctx(),
-                "Underline",
+                tl!("Underline"),
                 Some(crate::shortcuts::shortcut_for_action(
                     crate::shortcuts::ShortcutAction::Underline,
                 )),
@@ -3977,7 +4121,7 @@ fn show_multi_properties(
                     .range(1.0..=400.0)
                     .custom_formatter(move |v, _| {
                         if mixed {
-                            "Mixed".to_owned()
+                            tl!("Mixed").to_owned()
                         } else {
                             format!("{v:.0} pt")
                         }
@@ -4014,7 +4158,7 @@ fn show_multi_properties(
 
         let (color_response, valid_color) = show_color_field(
             ui,
-            "Color",
+            "Colour",
             &mut props.multi_text_color,
             "prop_multi_text_color",
         );
@@ -4046,10 +4190,10 @@ fn show_multi_properties(
         inspector_row(ui, "Align", |ui| {
             let current = props.multi_align;
             for (align, label) in [
-                (Align::Left, "Left"),
-                (Align::Center, "Center"),
-                (Align::Right, "Right"),
-                (Align::Justify, "Justify"),
+                (Align::Left, tl!("Left")),
+                (Align::Center, tl!("Center")),
+                (Align::Right, tl!("Right")),
+                (Align::Justify, tl!("Justify")),
             ] {
                 if ui.selectable_label(current == Some(align), label).clicked() {
                     let name = match align {
@@ -4271,9 +4415,8 @@ fn show_multi_properties(
 
     inspector_separator(ui);
     inspector_row(ui, "Opacity", |ui| {
-        let rem_w = ui.available_width().max(30.0);
-        let response = ui.add_sized(
-            [rem_w, coursecraft_render::CONTROL_COMPACT],
+        let response = add_inspector_slider(
+            ui,
             egui::Slider::new(&mut props.opacity, 0.0..=1.0)
                 .custom_formatter(|value, _| format!("{:.0}%", value * 100.0)),
         );
@@ -4303,7 +4446,7 @@ fn show_multi_properties(
         let response = ui.checkbox(&mut checked, "");
         if props.multi_decorative.is_none() {
             ui.label(
-                RichText::new("Mixed")
+                RichText::new(tl!("Mixed"))
                     .size(coursecraft_render::SIZE_SMALL)
                     .color(p.text_tertiary),
             );
@@ -4353,19 +4496,23 @@ fn show_multi_properties(
     });
 
     inspector_row(ui, "Flip", |ui| {
-        for (icon, label, axis) in [
+        let all_flip_h = !objects.is_empty() && objects.iter().all(|o| o.flip_h);
+        let all_flip_v = !objects.is_empty() && objects.iter().all(|o| o.flip_v);
+        for (icon, label, axis, active) in [
             (
                 coursecraft_render::Icon::ArrowsOut,
-                "Flip horizontal",
+                tl!("Flip horizontal"),
                 "horizontal",
+                all_flip_h,
             ),
             (
                 coursecraft_render::Icon::ArrowsDownUp,
-                "Flip vertical",
+                tl!("Flip vertical"),
                 "vertical",
+                all_flip_v,
             ),
         ] {
-            if crate::widgets::icon_button(ui, icon, label).clicked() {
+            if crate::widgets::icon_toggle(ui, icon, active, label).clicked() {
                 let ids: Vec<String> = objects.iter().map(|object| object.id.clone()).collect();
                 actions_to_run.push((
                     "object.flip",
@@ -4411,7 +4558,7 @@ fn show_accessibility_section(
     let props = &mut editor.ui.properties;
     let mut action_to_run: Option<(&'static str, Json)> = None;
 
-    egui::CollapsingHeader::new("Accessibility")
+    egui::CollapsingHeader::new(tl!("Accessibility"))
         .default_open(true)
         .id_salt("prop_accessibility")
         .show(ui, |ui| {
@@ -4469,8 +4616,8 @@ fn show_accessibility_section(
                     ));
                 }
                 if ui
-                    .add_enabled(props.focus_order.is_some(), egui::Button::new("Clear"))
-                    .on_disabled_hover_text("No focus order set")
+                    .add_enabled(props.focus_order.is_some(), egui::Button::new(tl!("Clear")))
+                    .on_disabled_hover_text(tl!("No focus order set"))
                     .clicked()
                 {
                     props.focus_order = None;
@@ -4509,7 +4656,7 @@ fn show_object_properties(
     let mut crop_action = CropAction::None;
     let mut edit_points_requested = false;
     let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
-        ui.label("No slide selected");
+        ui.label(tl!("No slide selected"));
         return;
     };
 
@@ -4517,7 +4664,7 @@ fn show_object_properties(
         return;
     };
     let Some((obj, _)) = slide.object(obj_id) else {
-        ui.label("Object not found");
+        ui.label(tl!("Object not found"));
         return;
     };
     let cue_duration_ms = match slide.object(obj_id) {
@@ -4639,9 +4786,8 @@ fn show_object_properties(
         serde_json::json!({ "opacity": null }),
         actions_to_run,
         |ui| {
-            let rem_w = ui.available_width().max(30.0);
-            let response = ui.add_sized(
-                [rem_w, coursecraft_render::CONTROL_COMPACT],
+            let response = add_inspector_slider(
+                ui,
                 egui::Slider::new(&mut props.opacity, 0.0..=1.0)
                     .custom_formatter(|value, _| format!("{:.0}%", value * 100.0)),
             );
@@ -5131,7 +5277,7 @@ fn show_object_properties(
             if !adjust.is_empty() {
                 ui.add_enabled_ui(!state_edit_locked, |ui| {
                     inspector_row(ui, "Adjust", |ui| {
-                        if ui.button("Reset shape").clicked() {
+                        if ui.button(tl!("Reset shape")).clicked() {
                             let mut kind = kind_with(*shape, &fill.0);
                             kind["adjust"] = serde_json::json!([]);
                             action_to_run = Some((
@@ -5229,7 +5375,7 @@ fn show_object_properties(
                 if ui
                     .add_enabled(
                         crate::canvas::path_points_editable(path),
-                        egui::Button::new("Edit points"),
+                        egui::Button::new(tl!("Edit points")),
                     )
                     .on_disabled_hover_text(tl!(
                         "A vector graphic is moved and resized by its frame"
@@ -5394,9 +5540,9 @@ fn show_object_properties(
 
             if let Some(connector) = path.connector {
                 let label = match connector {
-                    coursecraft_course::ConnectorStyle::Straight => "Straight",
-                    coursecraft_course::ConnectorStyle::Elbow => "Elbow",
-                    coursecraft_course::ConnectorStyle::Curved => "Curved",
+                    coursecraft_course::ConnectorStyle::Straight => tl!("Straight"),
+                    coursecraft_course::ConnectorStyle::Elbow => tl!("Elbow"),
+                    coursecraft_course::ConnectorStyle::Curved => tl!("Curved"),
                 };
                 inspector_row(ui, "Connector", |ui| {
                     let rem_w = ui.available_width().max(30.0);
@@ -5405,9 +5551,12 @@ fn show_object_properties(
                         .selected_text(label)
                         .show_ui(ui, |ui| {
                             for (style, label) in [
-                                (coursecraft_course::ConnectorStyle::Straight, "Straight"),
-                                (coursecraft_course::ConnectorStyle::Elbow, "Elbow"),
-                                (coursecraft_course::ConnectorStyle::Curved, "Curved"),
+                                (
+                                    coursecraft_course::ConnectorStyle::Straight,
+                                    tl!("Straight"),
+                                ),
+                                (coursecraft_course::ConnectorStyle::Elbow, tl!("Elbow")),
+                                (coursecraft_course::ConnectorStyle::Curved, tl!("Curved")),
                             ] {
                                 if ui
                                     .selectable_value(&mut props.path_connector, Some(style), label)
@@ -5436,14 +5585,14 @@ fn show_object_properties(
                     let mut changed = false;
                     crate::widgets::styled_combo(ui, "prop_path_style", rem_w)
                         .selected_text(match props.path_style {
-                            coursecraft_course::PathStyle::Straight => "Straight",
-                            coursecraft_course::PathStyle::Curved => "Curved",
+                            coursecraft_course::PathStyle::Straight => tl!("Straight"),
+                            coursecraft_course::PathStyle::Curved => tl!("Curved"),
                             coursecraft_course::PathStyle::Bezier => tl!("Bézier"),
                         })
                         .show_ui(ui, |ui| {
                             for (style, label) in [
-                                (coursecraft_course::PathStyle::Straight, "Straight"),
-                                (coursecraft_course::PathStyle::Curved, "Curved"),
+                                (coursecraft_course::PathStyle::Straight, tl!("Straight")),
+                                (coursecraft_course::PathStyle::Curved, tl!("Curved")),
                             ] {
                                 if ui
                                     .selectable_value(&mut props.path_style, style, label)
@@ -5589,9 +5738,6 @@ fn show_object_properties(
                     [rem_w, coursecraft_render::CONTROL_COMPACT],
                     TextEdit::singleline(&mut props.media_src).id_salt("prop_audio_src"),
                 );
-                if props.media_src.trim().is_empty() {
-                    ui.colored_label(p.danger, "Required");
-                }
                 if is_committed(&r, ui)
                     && !props.media_src.trim().is_empty()
                     && props.media_src.trim() != src
@@ -5609,6 +5755,9 @@ fn show_object_properties(
                     ));
                 }
             });
+            if props.media_src.trim().is_empty() {
+                inspector_error_row(ui, p.danger, tl!("Required"));
+            }
 
             inspector_row(ui, "Autoplay", |ui| {
                 if ui.checkbox(&mut props.media_autoplay, "").changed() {
@@ -5644,7 +5793,7 @@ fn show_object_properties(
             });
 
             inspector_row(ui, "", |ui| {
-                if ui.button("Replace audio…").clicked() {
+                if ui.button(tl!("Replace audio…")).clicked() {
                     replace_audio_requested = true;
                 }
             });
@@ -5665,9 +5814,6 @@ fn show_object_properties(
                     [rem_w, coursecraft_render::CONTROL_COMPACT],
                     TextEdit::singleline(&mut props.media_src).id_salt("prop_video_src"),
                 );
-                if props.media_src.trim().is_empty() {
-                    ui.colored_label(p.danger, "Required");
-                }
                 if is_committed(&r, ui)
                     && !props.media_src.trim().is_empty()
                     && props.media_src.trim() != src
@@ -5685,6 +5831,9 @@ fn show_object_properties(
                     ));
                 }
             });
+            if props.media_src.trim().is_empty() {
+                inspector_error_row(ui, p.danger, tl!("Required"));
+            }
 
             inspector_row(ui, "Autoplay", |ui| {
                 if ui.checkbox(&mut props.media_autoplay, "").changed() {
@@ -5720,9 +5869,9 @@ fn show_object_properties(
             });
 
             ui.add_space(6.0);
-            ui.label(RichText::new("Cues").color(p.text_secondary));
+            ui.label(RichText::new(tl!("Cues")).color(p.text_secondary));
             let max_ms = f64::from(cue_duration_ms.max(1));
-            if ui.button("Add cue at playhead").clicked() {
+            if ui.button(tl!("Add cue at playhead")).clicked() {
                 action_to_run = Some((
                     "video.add_cue",
                     serde_json::json!({
@@ -5732,7 +5881,7 @@ fn show_object_properties(
                     }),
                 ));
             }
-            if ui.button("Add question here").clicked() {
+            if ui.button(tl!("Add question here")).clicked() {
                 action_to_run = Some((
                     "video.add_question_cue",
                     serde_json::json!({
@@ -5775,8 +5924,8 @@ fn show_object_properties(
                     let mut pause_changed = false;
                     let mut delete = false;
                     ui.horizontal(|ui| {
-                        pause_changed = ui.checkbox(&mut edit.pause, "Pause").changed();
-                        delete = ui.button("Delete cue").clicked();
+                        pause_changed = ui.checkbox(&mut edit.pause, tl!("Pause")).changed();
+                        delete = ui.button(tl!("Delete cue")).clicked();
                     });
                     if delete {
                         cue_action = Some((
@@ -5813,7 +5962,7 @@ fn show_object_properties(
             ui.add_space(6.0);
 
             inspector_row(ui, "", |ui| {
-                if ui.button("Replace video…").clicked() {
+                if ui.button(tl!("Replace video…")).clicked() {
                     replace_video_requested = true;
                 }
             });
@@ -5829,9 +5978,6 @@ fn show_object_properties(
                     [rem_w, coursecraft_render::CONTROL_COMPACT],
                     TextEdit::singleline(&mut props.media_src).id_salt("prop_lottie_src"),
                 );
-                if props.media_src.trim().is_empty() {
-                    ui.colored_label(p.danger, "Required");
-                }
                 if is_committed(&r, ui)
                     && !props.media_src.trim().is_empty()
                     && props.media_src.trim() != src
@@ -5852,6 +5998,9 @@ fn show_object_properties(
                     ));
                 }
             });
+            if props.media_src.trim().is_empty() {
+                inspector_error_row(ui, p.danger, tl!("Required"));
+            }
 
             inspector_row(ui, "Loop", |ui| {
                 if ui.checkbox(&mut props.lottie_loop, "").changed() {
@@ -5927,9 +6076,10 @@ fn show_object_properties(
         ObjectKind::Web { source, trusted } => {
             let p = coursecraft_render::palette(ui.ctx());
             inspector_row(ui, "Source", |ui| {
-                ui.horizontal(|ui| {
-                    ui.selectable_value(&mut props.web_is_url, true, "Web address");
-                    ui.selectable_value(&mut props.web_is_url, false, "Folder");
+                // Wraps so "Folder" moves under "Web address" in a narrow inspector.
+                ui.horizontal_wrapped(|ui| {
+                    ui.selectable_value(&mut props.web_is_url, true, tl!("Web address"));
+                    ui.selectable_value(&mut props.web_is_url, false, tl!("Folder"));
                 });
             });
             if props.web_is_url {
@@ -5940,9 +6090,6 @@ fn show_object_properties(
                         TextEdit::singleline(&mut props.web_url).id_salt("prop_web_url"),
                     );
                     let url = props.web_url.trim();
-                    if !url.is_empty() && !coursecraft_course::is_valid_web_url(url) {
-                        ui.colored_label(p.danger, "Must start with https://");
-                    }
                     if is_committed(&r, ui)
                         && !url.is_empty()
                         && !matches!(source, coursecraft_course::WebSource::Url { url: old } if old == url)
@@ -5957,6 +6104,10 @@ fn show_object_properties(
                         ));
                     }
                 });
+                let url = props.web_url.trim();
+                if !url.is_empty() && !coursecraft_course::is_valid_web_url(url) {
+                    inspector_error_row(ui, p.danger, tl!("Must start with https://"));
+                }
             } else {
                 inspector_row(ui, "Folder", |ui| {
                     let rem_w = ui.available_width().max(30.0);
@@ -6214,7 +6365,7 @@ fn show_object_properties(
 
         inspector_row(ui, "End", |ui| {
             if ui
-                .checkbox(&mut props.until_end, "Until slide end")
+                .checkbox(&mut props.until_end, tl!("Until slide end"))
                 .changed()
             {
                 timing_committed = true;
@@ -6332,21 +6483,23 @@ fn show_object_properties(
             let eff_flip_v = state_ctx_ref
                 .and_then(|ctx| ctx.state.flip_v)
                 .unwrap_or(obj.flip_v);
-            for (icon, label, axis, next_val) in [
+            for (icon, label, axis, active, next_val) in [
                 (
                     coursecraft_render::Icon::ArrowsOut,
-                    "Flip horizontal",
+                    tl!("Flip horizontal"),
                     "horizontal",
+                    eff_flip_h,
                     !eff_flip_h,
                 ),
                 (
                     coursecraft_render::Icon::ArrowsDownUp,
-                    "Flip vertical",
+                    tl!("Flip vertical"),
                     "vertical",
+                    eff_flip_v,
                     !eff_flip_v,
                 ),
             ] {
-                if crate::widgets::icon_button(ui, icon, label).clicked() {
+                if crate::widgets::icon_toggle(ui, icon, active, label).clicked() {
                     if let Some(ctx) = state_ctx_ref {
                         let key = if axis == "horizontal" {
                             "flip_h"

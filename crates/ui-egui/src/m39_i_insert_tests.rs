@@ -495,7 +495,7 @@ fn escape_closes_the_window_but_not_the_edit_behind_it() {
     h.idle_frame();
     assert!(!h.editor.ui.insert_text.symbol_open);
     assert!(h.editor.ui.inline_edit.is_some(), "the edit goes on");
-    // With no window open, Escape cancels the edit as before.
+    // With no window open, Escape commits and exits the edit.
     h.press(Key::Escape, Modifiers::NONE);
     h.idle_frame();
     assert!(h.editor.ui.inline_edit.is_none());

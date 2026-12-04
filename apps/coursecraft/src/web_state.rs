@@ -60,6 +60,10 @@ pub struct WebUnsavedState {
     pub pending: Option<WebPendingAction>,
     /// Dropped `(name, bytes)` payload waiting for confirmation in the `"Save changes?"` modal.
     pub pending_drop: Option<(String, Vec<u8>)>,
+    /// Whether the one-time browser download save notice has been seen/dismissed.
+    pub download_notice_shown: bool,
+    /// Whether the one-time browser download save notice modal is currently open.
+    pub show_download_notice: bool,
 }
 
 impl WebUnsavedState {
@@ -71,6 +75,8 @@ impl WebUnsavedState {
             file_name: None,
             pending: None,
             pending_drop: None,
+            download_notice_shown: false,
+            show_download_notice: false,
         }
     }
 
@@ -158,6 +164,20 @@ impl WebUnsavedState {
         self.pending = None;
         self.pending_drop = None;
     }
+
+    /// Record that a browser download save just succeeded, opening the one-time
+    /// notice if it has not been shown/dismissed yet.
+    pub fn record_download_save(&mut self) {
+        if !self.download_notice_shown {
+            self.show_download_notice = true;
+        }
+    }
+
+    /// Dismiss the one-time download save notice and mark it as seen.
+    pub fn dismiss_download_notice(&mut self) {
+        self.show_download_notice = false;
+        self.download_notice_shown = true;
+    }
 }
 
 #[cfg(test)]
@@ -219,5 +239,42 @@ mod tests {
         let cancelled = resolve_web_import_msg(&mut editor, WebImportMsg::Cancelled);
         assert!(cancelled.is_none());
         assert!(editor.pending_image_pick.is_none());
+    }
+
+    #[test]
+    fn m69_s10_web_download_notice_shows_once_until_dismissed() {
+        let mut unsaved = WebUnsavedState::new(1);
+        assert!(!unsaved.download_notice_shown);
+        assert!(!unsaved.show_download_notice);
+
+        // First save triggers the one-time notice.
+        unsaved.record_download_save();
+        assert!(unsaved.show_download_notice);
+        assert!(!unsaved.download_notice_shown);
+
+        // Dismissing marks it seen and hides the modal.
+        unsaved.dismiss_download_notice();
+        assert!(!unsaved.show_download_notice);
+        assert!(unsaved.download_notice_shown);
+
+        // Subsequent saves do not re-open the notice.
+        unsaved.record_download_save();
+        assert!(!unsaved.show_download_notice);
+    }
+
+    #[test]
+    fn m69_s10_web_shortcut_guard_allows_ctrl_alt_n() {
+        assert!(crate::wasm_app::should_prevent_browser_file_shortcut(
+            true, true, false, "n"
+        ));
+        assert!(crate::wasm_app::should_prevent_browser_file_shortcut(
+            true, true, false, "N"
+        ));
+        assert!(!crate::wasm_app::should_prevent_browser_file_shortcut(
+            true, true, true, "n"
+        ));
+        assert!(!crate::wasm_app::should_prevent_browser_file_shortcut(
+            true, true, false, "s"
+        ));
     }
 }

@@ -173,8 +173,8 @@ fn cc_7_escape_and_keyboard_focus_precedence_chain() {
     assert!(h.editor.ui.inline_edit.is_none());
     assert_eq!(h.editor.selection.object.as_deref(), Some("title"));
 
-    // 3. Format painter armed -> Esc disarms Paint, keeps selection
-    let paint = h.find_text("Paint").expect("Paint");
+    // 3. Format painter armed -> Esc disarms Format Painter, keeps selection
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.idle_frame();
     assert!(h.editor.ui.format_painter.is_some());

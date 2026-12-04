@@ -185,7 +185,12 @@ pub fn show_icon_window(editor: &mut crate::Editor, ctx: &egui::Context) {
     let mut close = false;
     let mut pick: Option<&'static str> = None;
     let replacing = matches!(editor.ui.insert_text.icon.mode, PickerMode::Replace(..));
-    let can_insert = replacing || available(editor).is_ok();
+    let avail_err = if replacing {
+        None
+    } else {
+        available(editor).err()
+    };
+    let can_insert = avail_err.is_none();
     let title = if replacing {
         tl!("Change Icon")
     } else {
@@ -301,12 +306,15 @@ pub fn show_icon_window(editor: &mut crate::Editor, ctx: &egui::Context) {
                     } else {
                         tl!("Insert")
                     };
-                    let button = ui
-                        .add_enabled(
-                            state.selected.is_some() && can_insert,
-                            egui::Button::new(label),
-                        )
-                        .on_disabled_hover_text(tl!("Select an icon first"));
+                    let disabled_reason = avail_err
+                        .map(|r| tl!(r))
+                        .unwrap_or_else(|| tl!("Select an icon first"));
+                    let button = crate::primary_button_enabled(
+                        ui,
+                        label,
+                        state.selected.is_some() && can_insert,
+                        disabled_reason,
+                    );
                     if button.clicked() {
                         pick = pick.or(state.selected);
                     }
@@ -439,7 +447,7 @@ pub fn inspector_section(
     if let Some(current) = outline {
         if let Some(value) = color_row(
             ui,
-            "Outline Color",
+            "Outline Colour",
             &current.color.0,
             "icon_outline_color",
             &object.id,
@@ -490,7 +498,7 @@ pub fn inspector_section(
     if let Some(current) = background {
         if let Some(value) = color_row(
             ui,
-            "Background Color",
+            "Background Colour",
             &current.fill.0,
             "icon_background_fill",
             &object.id,

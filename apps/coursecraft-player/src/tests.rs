@@ -106,6 +106,7 @@ fn hello_course_start_emits_slide_entered() {
     let raw = include_str!("../../../examples/hello-course/course.json");
     let course: Course = serde_json::from_str(raw).expect("valid hello-course json");
     let mut playing = Playing::from_course(course, false).expect("valid course");
+    playing.show_log = true;
 
     playing.handle_input(&Input::Start, None);
 
@@ -113,6 +114,15 @@ fn hello_course_start_emits_slide_entered() {
         playing.log.first().map(String::as_str),
         Some(r#"{"effect":"slide_entered","slide":"s-intro"}"#)
     );
+}
+
+#[test]
+fn effects_are_not_logged_when_logging_is_off() {
+    let raw = include_str!("../../../examples/hello-course/course.json");
+    let course: Course = serde_json::from_str(raw).expect("valid hello-course json");
+    let mut playing = Playing::from_course(course, false).expect("valid course");
+    playing.handle_input(&Input::Start, None);
+    assert!(playing.log.is_empty());
 }
 
 #[test]
@@ -2391,6 +2401,7 @@ fn tr_17_assert_player_matches_simulate(
 
     // 2. Published player path (`Playing::handle_input`), step-by-step.
     let mut playing = Playing::from_course(course, false).expect("valid playing");
+    playing.show_log = true;
     let parse_log = |lines: &[String]| -> Vec<Effect> {
         let parsed: Vec<Effect> = lines
             .iter()

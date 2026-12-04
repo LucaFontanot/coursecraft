@@ -2227,7 +2227,7 @@ impl<'c> Player<'c> {
             return;
         }
         // A base input under a `prevent_base_clicks` layer ignores it too.
-        if layer.is_none() && self.base_clicks_prevented(slide) {
+        if layer.is_none() && self.base_clicks_prevented_on(slide) {
             return;
         }
         let (variable, commit) = match &obj.kind {
@@ -2321,12 +2321,16 @@ impl<'c> Player<'c> {
             warn(out, "no slide is showing");
             return;
         };
-        let Some((obj, _)) = slide.object(object) else {
+        let Some((obj, owner)) = slide.object(object) else {
             warn(out, format!("object {object:?} is not on this slide"));
             return;
         };
         if !matches!(obj.kind, ObjectKind::Marker { .. }) {
             warn(out, format!("object {object:?} is not a marker"));
+            return;
+        }
+        // A base marker under a `prevent_base_clicks` layer ignores the toggle silently.
+        if owner.is_none() && self.base_clicks_prevented_on(slide) {
             return;
         }
         if !self.object_is_live(object) {
@@ -2519,7 +2523,7 @@ impl<'c> Player<'c> {
     }
 
     /// Whether a visible layer with `prevent_base_clicks` blocks the base layer.
-    pub(super) fn base_clicks_prevented(&self, slide: &Slide) -> bool {
+    pub(super) fn base_clicks_prevented_on(&self, slide: &Slide) -> bool {
         self.st
             .visible_layers
             .iter()

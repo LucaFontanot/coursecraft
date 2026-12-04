@@ -42,6 +42,10 @@ struct Target {
     one: Option<(Rect, f32, bool, bool, bool)>,
     /// Every selected object is locked.
     all_locked: bool,
+    /// Every selected object is flipped horizontally.
+    all_flip_h: bool,
+    /// Every selected object is flipped vertically.
+    all_flip_v: bool,
     /// The single selected object's picture source and crop, when it is a picture.
     picture: Option<(String, Option<coursecraft_course::CropRect>)>,
     /// The rotation of the first selected object (`N104`).
@@ -89,6 +93,12 @@ fn target(editor: &Editor) -> Option<Target> {
     let all_locked = ids
         .iter()
         .all(|id| slide.object(id).is_some_and(|(o, _)| o.locked));
+    let all_flip_h = ids
+        .iter()
+        .all(|id| slide.object(id).is_some_and(|(o, _)| o.flip_h));
+    let all_flip_v = ids
+        .iter()
+        .all(|id| slide.object(id).is_some_and(|(o, _)| o.flip_v));
     let picture = (ids.len() == 1)
         .then(|| slide.object(&ids[0]))
         .flatten()
@@ -122,6 +132,8 @@ fn target(editor: &Editor) -> Option<Target> {
         ids,
         one,
         all_locked,
+        all_flip_h,
+        all_flip_v,
         picture,
         rotation,
         mixed_rotation,
@@ -399,11 +411,32 @@ fn sections(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'static str, J
         );
     }
     ui.horizontal_wrapped(|ui| {
-        for (label, axis) in [
-            (tl!("Flip horizontal"), "horizontal"),
-            (tl!("Flip vertical"), "vertical"),
+        let flip_h_active = t
+            .state
+            .as_ref()
+            .and_then(|s| s.flip_h)
+            .unwrap_or(t.all_flip_h);
+        let flip_v_active = t
+            .state
+            .as_ref()
+            .and_then(|s| s.flip_v)
+            .unwrap_or(t.all_flip_v);
+        for (label, axis, active) in [
+            (tl!("Flip horizontal"), "horizontal", flip_h_active),
+            (tl!("Flip vertical"), "vertical", flip_v_active),
         ] {
-            if ui.button(label).clicked() {
+            let resp = ui.add(egui::Button::selectable(active, label));
+            resp.widget_info(|| {
+                egui::WidgetInfo::selected(egui::Role::Button, true, active, label.to_owned())
+            });
+            ui.ctx().accesskit_node_builder(resp.id, |builder| {
+                builder.set_toggled(if active {
+                    egui::accesskit::Toggled::True
+                } else {
+                    egui::accesskit::Toggled::False
+                });
+            });
+            if resp.clicked() {
                 actions.push(match &t.state {
                     Some(state) => {
                         let (field, now) = if axis == "horizontal" {

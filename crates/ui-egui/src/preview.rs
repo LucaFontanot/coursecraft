@@ -1658,8 +1658,18 @@ impl Preview {
                                                                         .auto_shrink([false, false])
                                                                         .stick_to_bottom(true)
                                                                         .show(ui, |ui| {
-                                                                            for line in &*log {
-                                                                                ui.monospace(line);
+                                                                            if log.is_empty() {
+                                                                                let muted = coursecraft_render::palette(ui.ctx()).text_secondary;
+                                                                                ui.label(
+                                                                                    egui::RichText::new(
+                                                                                        crate::tl!("No effects recorded yet."),
+                                                                                    )
+                                                                                    .color(muted),
+                                                                                );
+                                                                            } else {
+                                                                                for line in &*log {
+                                                                                    ui.monospace(line);
+                                                                                }
                                                                             }
                                                                         });
                                                                 }

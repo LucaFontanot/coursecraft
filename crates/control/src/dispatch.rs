@@ -1,6 +1,6 @@
 //! JSON-RPC 2.0 protocol dispatch for CourseCraft control channel.
 
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 use base64::Engine as _;
 use coursecraft_course::{Course, Severity, Theme};
@@ -15,7 +15,69 @@ pub const CODE_INVALID_PARAMS: i32 = -32602;
 pub const CODE_ENGINE_ERROR: i32 = -32000;
 pub const CODE_UNAUTHORIZED: i32 = -32001;
 pub const CODE_UNSAVED_CHANGES: i32 = -32002;
+pub const CODE_FORBIDDEN: i32 = -32003;
 pub const CODE_NOT_FOUND: i32 = -32004;
+
+/// Check that a path the control channel is asked to write stays inside one
+/// of `allowed_roots`.
+///
+/// The path must not be empty, hold a null byte or use `..`. The nearest
+/// existing ancestor is resolved through links, the rest is added back, and the
+/// result must lie under a resolved root. Returns the resolved path.
+pub fn check_write_path(target: &Path, allowed_roots: &[PathBuf]) -> Result<PathBuf, String> {
+    let shown = target.display();
+    if target.as_os_str().is_empty() {
+        return Err("empty path".to_owned());
+    }
+    if target.to_string_lossy().contains('\0') {
+        return Err(format!("path '{shown}' has a null byte"));
+    }
+    if target
+        .components()
+        .any(|c| matches!(c, Component::ParentDir))
+    {
+        return Err(format!("path '{shown}' must not use '..'"));
+    }
+    let absolute = if target.is_absolute() {
+        target.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map_err(|e| format!("cannot read the current folder: {e}"))?
+            .join(target)
+    };
+
+    let mut existing = absolute.as_path();
+    let mut tail: Vec<&std::ffi::OsStr> = Vec::new();
+    let mut resolved = loop {
+        match std::fs::canonicalize(existing) {
+            Ok(real) => break real,
+            Err(e) => {
+                // A link that cannot be resolved could still lead out of the roots.
+                if std::fs::symlink_metadata(existing).is_ok() {
+                    return Err(format!("cannot resolve '{}': {e}", existing.display()));
+                }
+                let (Some(name), Some(parent)) = (existing.file_name(), existing.parent()) else {
+                    return Err(format!("cannot resolve path '{shown}'"));
+                };
+                tail.push(name);
+                existing = parent;
+            }
+        }
+    };
+    resolved.extend(tail.into_iter().rev());
+
+    let inside = allowed_roots
+        .iter()
+        .filter_map(|root| std::fs::canonicalize(root).ok())
+        .any(|root| resolved.starts_with(root));
+    if inside {
+        Ok(resolved)
+    } else {
+        Err(format!(
+            "path '{shown}' is outside the folders the control channel may write to"
+        ))
+    }
+}
 
 fn success(id: Json, result: Json) -> Json {
     serde_json::json!({
@@ -263,6 +325,11 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
                 Err(e) => return e,
             };
             let path_opt = path_str.map(Path::new);
+            if let Some(target) = path_opt
+                && let Err(msg) = check_write_path(target, &host.allowed_write_roots())
+            {
+                return error(id, CODE_FORBIDDEN, &msg);
+            }
             match host.save(path_opt) {
                 Ok(saved_path) => success(
                     id,
@@ -475,6 +542,9 @@ fn handle_render_slide(
     };
 
     if let Some(target_path) = path_opt {
+        if let Err(msg) = check_write_path(Path::new(target_path), &host.allowed_write_roots()) {
+            return error(id.clone(), CODE_FORBIDDEN, &msg);
+        }
         if let Err(e) = std::fs::write(target_path, &png_bytes) {
             return error(
                 id.clone(),

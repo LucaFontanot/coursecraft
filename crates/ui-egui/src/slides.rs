@@ -1001,7 +1001,7 @@ fn show_masters_panel(editor: &mut Editor, ui: &mut Ui, _panel_rect: Rect) {
                             rename = Some(master_id.clone());
                             ui.close();
                         }
-                        if ui.button("Delete").clicked() {
+                        if crate::destructive_action_button(ui, crate::tl!("Delete")).clicked() {
                             delete = Some(master_id.clone());
                             ui.close();
                         }
@@ -1245,10 +1245,10 @@ pub fn show_master_delete_dialog(editor: &mut Editor, ctx: &egui::Context) {
         ));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Delete master").clicked() {
+                if crate::destructive_action_button(ui, crate::tl!("Delete master")).clicked() {
                     delete = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(crate::tl!("Cancel")).clicked() {
                     close = true;
                 }
             });
@@ -1634,10 +1634,14 @@ fn show_slide_menu_items(
     } else {
         total_slides > 1
     };
-    if ui
-        .add_enabled(can_delete, egui::Button::new("Delete"))
-        .on_disabled_hover_text("A course needs at least one slide")
-        .clicked()
+    if crate::quiet_button_enabled(
+        ui,
+        crate::tl!("Delete"),
+        crate::QuietTone::Danger,
+        can_delete,
+        crate::tl!("A course needs at least one slide"),
+    )
+    .clicked()
     {
         if multi_selected {
             *slide_action = Some(SlideMenuAction::DeleteSelected);
@@ -1776,10 +1780,14 @@ fn show_scene_header_menu(
         ));
         ui.close();
     }
-    if ui
-        .add_enabled(can_delete, egui::Button::new("Delete scene"))
-        .on_disabled_hover_text("A course needs at least one scene")
-        .clicked()
+    if crate::quiet_button_enabled(
+        ui,
+        crate::tl!("Delete scene"),
+        crate::QuietTone::Danger,
+        can_delete,
+        crate::tl!("A course needs at least one scene"),
+    )
+    .clicked()
     {
         *scene_to_delete = Some(scene_id.to_owned());
         ui.close();
@@ -1916,6 +1924,19 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                 show_scene_rename_editor(editor, ui, header_rect);
             } else {
                 let painter = ui.painter_at(header_rect);
+                let header_hovered = header_resp.hovered();
+                let header_pressed = header_resp.is_pointer_button_down_on();
+                let header_radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+                if header_pressed {
+                    painter.rect_filled(header_rect, header_radius, p.pressed);
+                } else if header_hovered {
+                    painter.rect_filled(header_rect, header_radius, p.hover);
+                }
+                let title_color = if header_hovered || header_pressed {
+                    p.text
+                } else {
+                    p.text_secondary
+                };
                 // One line, ending in "…" before the + so a long title never
                 // runs under it.
                 let mut job = egui::text::LayoutJob::simple_singleline(
@@ -1924,7 +1945,7 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                         coursecraft_render::SIZE_CAPTION,
                         egui::FontFamily::Name("inter-bold".into()),
                     ),
-                    p.text_secondary,
+                    title_color,
                 );
                 job.wrap = egui::text::TextWrapping::truncate_at_width(
                     (header_rect.width() - 28.0).max(16.0),
@@ -1935,7 +1956,8 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     header_rect.min.x,
                     header_rect.center().y - galley.size().y * 0.5,
                 );
-                painter.galley(title_pos, galley, p.text_secondary);
+                painter.galley(title_pos, galley, title_color);
+                crate::widgets::paint_focus_ring(ui, header_rect, header_radius, &header_resp);
                 if elided {
                     header_resp.on_hover_text(&scene.title);
                 }
@@ -2169,11 +2191,16 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
             // selected: the 1 px border plus a 2 px accent ring outside it. The ring is painted
             // with the unclipped panel painter (the thumbnail painter clips to the thumbnail).
             let thumb_radius = CornerRadius::same(coursecraft_render::RADIUS_MD as u8);
-            if is_hovered && !is_selected && editor.ui.slide_drag.is_none() {
-                // A light veil of the hover tone, so hover reads on bright slides too.
-                ui.painter()
-                    .rect_filled(thumb_rect, thumb_radius, p.hover.gamma_multiply(0.18));
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            if is_hovered && editor.ui.slide_drag.is_none() {
+                if !is_selected {
+                    // A light veil of the hover tone, so hover reads on bright slides too.
+                    ui.painter().rect_filled(
+                        thumb_rect,
+                        thumb_radius,
+                        p.hover.gamma_multiply(0.18),
+                    );
+                }
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
             }
             let border = if is_hovered && !is_selected {
                 p.border_strong
@@ -2449,6 +2476,20 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
             if renaming {
                 show_bank_rename_editor(editor, ui, header_rect);
             } else {
+                let header_hovered = header_resp.hovered();
+                let header_pressed = header_resp.is_pointer_button_down_on();
+                let header_radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+                let title_painter = ui.painter_at(header_rect);
+                if header_pressed {
+                    title_painter.rect_filled(header_rect, header_radius, p.pressed);
+                } else if header_hovered {
+                    title_painter.rect_filled(header_rect, header_radius, p.hover);
+                }
+                let header_color = if header_hovered || header_pressed {
+                    p.text
+                } else {
+                    p.text_secondary
+                };
                 // Disclosure triangle (drawn, so no icon-font glyph is needed).
                 let tri_cx = thumb_x + 6.0;
                 let tri_cy = header_rect.center().y;
@@ -2466,10 +2507,9 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     ]
                 };
                 let tri_painter = ui.painter();
-                tri_painter.line_segment([tri[0], tri[1]], Stroke::new(1.5, p.text_secondary));
-                tri_painter.line_segment([tri[1], tri[2]], Stroke::new(1.5, p.text_secondary));
-                tri_painter.line_segment([tri[2], tri[0]], Stroke::new(1.5, p.text_secondary));
-                let title_painter = ui.painter_at(header_rect);
+                tri_painter.line_segment([tri[0], tri[1]], Stroke::new(1.5, header_color));
+                tri_painter.line_segment([tri[1], tri[2]], Stroke::new(1.5, header_color));
+                tri_painter.line_segment([tri[2], tri[0]], Stroke::new(1.5, header_color));
                 title_painter.text(
                     pos2(thumb_x + 16.0, header_rect.center().y),
                     Align2::LEFT_CENTER,
@@ -2478,7 +2518,7 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                         coursecraft_render::SIZE_CAPTION,
                         egui::FontFamily::Name("inter-bold".into()),
                     ),
-                    p.text_secondary,
+                    header_color,
                 );
                 title_painter.text(
                     header_rect.right_center(),
@@ -2490,6 +2530,7 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     ),
                     p.text_tertiary,
                 );
+                crate::widgets::paint_focus_ring(ui, header_rect, header_radius, &header_resp);
             }
         }
         current_y += SCENE_HEADER_HEIGHT + SCENE_BOTTOM_GAP;
@@ -2574,7 +2615,7 @@ fn show_slides_content(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
                     slide_to_pin = Some(slide.id.clone());
                 }
                 row_resp.context_menu(|ui| {
-                    if ui.button("Delete").clicked() {
+                    if crate::destructive_action_button(ui, crate::tl!("Delete")).clicked() {
                         action_to_run = Some((
                             "bank.remove_slide",
                             serde_json::json!({ "slide": slide.id }),
@@ -2780,7 +2821,7 @@ fn show_bank_header_menu(
         *action_to_run = Some(("draw.insert", draw_params));
         ui.close();
     }
-    if ui.button("Delete").clicked() {
+    if crate::destructive_action_button(ui, crate::tl!("Delete")).clicked() {
         *action_to_run = Some(("bank.delete", serde_json::json!({ "bank": bank_id })));
         ui.close();
     }
@@ -2980,10 +3021,10 @@ pub fn show_scene_delete_dialog(editor: &mut Editor, ctx: &egui::Context) {
         }
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            if ui.button("Delete scene").clicked() {
+            if crate::destructive_action_button(ui, crate::tl!("Delete scene")).clicked() {
                 delete = true;
             }
-            if ui.button("Cancel").clicked() {
+            if ui.button(crate::tl!("Cancel")).clicked() {
                 close = true;
             }
         });

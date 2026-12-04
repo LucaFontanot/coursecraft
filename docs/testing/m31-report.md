@@ -29,13 +29,6 @@
 | `M31-20` | S9 | `coursecraft-publish` (`tests.rs`) | `PackageZipper` chunked at `1 KiB`, `64 KiB`, `256 KiB` is byte-identical to `zip_package`; empty package handled |
 | `M31-21` | S9 | `coursecraft-ui-egui` (`u21_publish_status_tests.rs`) | `PublishPhase::Busy` renders `"Publishing… {pct}%"` when `progress` is `Some` and `"Publishing…"` when `None` |
 
-## Release Gate & Performance (Driver)
-
-- `cargo xtask build-player`: _pending driver run_
-- `cargo xtask ci`: _pending driver run_
-- `cargo xtask perf`: _pending driver run_
-
-
 ## Driver gates and perf
 
 - `cargo xtask build-player`: passed after S4, S7 and S9.

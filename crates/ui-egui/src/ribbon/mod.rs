@@ -64,6 +64,45 @@ pub struct RibbonState {
     pub last_font_color: Option<String>,
     /// The colour Highlight applies when its main part is clicked. Unset: yellow.
     pub last_highlight: Option<String>,
+    /// What `text` was computed from; `None` forces a recompute.
+    pub(crate) text_key: Option<TextStateKey>,
+}
+
+/// Every input of the cached text state while no inline edit is open.
+///
+/// While an inline edit is open the buffer, runs and caret change per keystroke,
+/// so that case is never cached.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct TextStateKey {
+    course_epoch: u64,
+    revision: u64,
+    story_view: bool,
+    editing_state: Option<crate::ui_state::StateEditSession>,
+    selection: crate::selection::Selection,
+    pending_caret_style: Option<crate::properties::PendingCaretStyle>,
+}
+
+impl TextStateKey {
+    fn of(editor: &Editor) -> Self {
+        Self {
+            course_epoch: editor.course_epoch,
+            revision: editor.session.revision,
+            story_view: editor.ui.story_view,
+            editing_state: editor.ui.editing_state.clone(),
+            selection: editor.selection.clone(),
+            pending_caret_style: editor.ui.properties.pending_caret_style.clone(),
+        }
+    }
+
+    /// Same as `*self == Self::of(editor)` without cloning.
+    fn matches(&self, editor: &Editor) -> bool {
+        self.course_epoch == editor.course_epoch
+            && self.revision == editor.session.revision
+            && self.story_view == editor.ui.story_view
+            && self.editing_state == editor.ui.editing_state
+            && self.selection == editor.selection
+            && self.pending_caret_style == editor.ui.properties.pending_caret_style
+    }
 }
 
 /// Longest gap between the two clicks of a double-click on a tab.
@@ -84,6 +123,7 @@ impl Default for RibbonState {
             in_master: false,
             last_font_color: None,
             last_highlight: None,
+            text_key: None,
         }
     }
 }
@@ -124,7 +164,23 @@ pub(crate) fn action_availability(
 }
 
 /// Recompute the cached text-format target state used by `Action::Text(_)` availability.
+///
+/// Skipped when none of its inputs changed since the last call. An open inline
+/// edit is never cached.
 pub(crate) fn refresh_text_state(editor: &mut Editor) {
+    if editor.ui.inline_edit.is_some() {
+        editor.ui.ribbon.text_key = None;
+    } else if editor
+        .ui
+        .ribbon
+        .text_key
+        .as_ref()
+        .is_some_and(|key| key.matches(editor))
+    {
+        return;
+    } else {
+        editor.ui.ribbon.text_key = Some(TextStateKey::of(editor));
+    }
     let found = crate::text_format::targets(editor);
     editor.ui.ribbon.text_all_buttons = matches!(
         &found,
@@ -398,9 +454,15 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::ThemeDark
         | UiAction::ThemeSystem
         | UiAction::ImportPptx
-        | UiAction::ImportQuestions
         | UiAction::ImportDocument
         | UiAction::ImportOutline => Ok(()),
+        UiAction::ImportQuestions => {
+            if editor.file_ops_available && !cfg!(target_arch = "wasm32") {
+                Ok(())
+            } else {
+                Err(crate::menu::FILE_OPS_DISABLED_MSG)
+            }
+        }
         UiAction::AddMotionPath => {
             if master {
                 Err(MASTER)
@@ -431,8 +493,14 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::ReportProblem
         | UiAction::SuggestFeature
         | UiAction::CheckUpdates
-        | UiAction::ConnectAgent
         | UiAction::AiSettings => Ok(()),
+        UiAction::ConnectAgent => {
+            if editor.automation_available {
+                Ok(())
+            } else {
+                Err("AI agent connection is desktop-only")
+            }
+        }
         UiAction::PanelAt(..) => Ok(()),
         UiAction::Context(op) => contextual::available(editor, op),
         UiAction::Gallery(g) => gallery::available(editor, g),
@@ -569,7 +637,11 @@ fn run_ui(
         }
         // Its menu opens on click.
         UiAction::Arrange => {}
-        UiAction::Player => editor.ui.show_course_settings_window = true,
+        UiAction::Player => {
+            editor.ui.course_settings.open_resources = false;
+            editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::Player;
+            editor.ui.show_course_settings_window = true;
+        }
         UiAction::Preview => crate::toolbar::preview_slide(editor, requests),
         UiAction::Publish => editor.open_publish_dialog(),
         UiAction::SlideLayer => crate::toolbar::add_new_layer(editor),
@@ -2001,17 +2073,17 @@ fn highlight_menu(editor: &Editor, ui: &mut Ui, picked: &mut Option<crate::text_
             .iter()
             .map(|c| (c.name.clone(), c.color.0.clone())),
     );
-    if let Some(hex) = crate::properties::swatch_row(ui, tl!("Theme colours"), &theme) {
+    if let Some(hex) = crate::properties::swatch_row(ui, "Theme colours", &theme) {
         *picked = Some(crate::text_format::Change::Highlight(Some(hex)));
     }
     let standard: Vec<(String, String)> = HIGHLIGHT_COLORS
         .iter()
         .map(|(name, hex)| (tl!(*name).to_owned(), (*hex).to_owned()))
         .collect();
-    if let Some(hex) = crate::properties::swatch_row(ui, tl!("Highlight colours"), &standard) {
+    if let Some(hex) = crate::properties::swatch_row(ui, "Highlight colours", &standard) {
         *picked = Some(crate::text_format::Change::Highlight(Some(hex)));
     }
-    if ui.button(tl!("No Color")).clicked() {
+    if ui.button(tl!("No Colour")).clicked() {
         *picked = Some(crate::text_format::Change::Highlight(None));
     }
 }

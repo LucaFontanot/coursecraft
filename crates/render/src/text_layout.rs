@@ -2009,6 +2009,11 @@ fn box_links(
         .collect()
 }
 
+/// Whether any run carries a link. Only linked runs make link regions.
+fn has_link(runs: &[ResolvedTextRun]) -> bool {
+    runs.iter().any(|run| run.link.is_some())
+}
+
 /// Fill each text item's link regions from the same layout the painter uses.
 ///
 /// Runs in slide coordinates with `scale = 1`, then converts the screen-space
@@ -2033,6 +2038,17 @@ pub fn fill_item_links(ctx: &Context, items: &mut [DrawItem]) {
             continue;
         }
         match &item.visual {
+            // Text with no link anywhere cannot have a link region, so skip the layout.
+            Visual::Text { runs, .. } if !has_link(runs) => {}
+            Visual::Path(path) if path.text.as_ref().is_none_or(|t| !has_link(&t.runs)) => {}
+            Visual::Shape {
+                text: Some(text), ..
+            } if !has_link(&text.runs) => {}
+            Visual::Table(table)
+                if !table
+                    .rows
+                    .iter()
+                    .any(|row| row.cells.iter().any(|cell| has_link(&cell.text.runs))) => {}
             Visual::Text {
                 runs,
                 align,
@@ -2122,6 +2138,9 @@ pub fn fill_item_links(ctx: &Context, items: &mut [DrawItem]) {
                         ) else {
                             continue;
                         };
+                        if !has_link(&cell.text.runs) {
+                            continue;
+                        }
                         let inner = crate::paint::cell_text_rect(rect, cell.margins, 1.0);
                         if !inner.is_positive() {
                             continue;

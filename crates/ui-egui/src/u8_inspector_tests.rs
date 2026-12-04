@@ -351,12 +351,12 @@ fn numeric_drag_values_display_units_and_undo_in_one_step() {
         "Expected 'pt' unit on Text Format tab; got: {text_labels:?}"
     );
 
-    // Timer / Lottie / ScrollPanel: ms, ×, px
+    // Timer / Lottie / ScrollPanel: s (duration), ×, px
     h.editor.selection.set_many(["obj_timer"]);
     h.idle_frame();
     assert!(
-        visible_texts(&mut h).iter().any(|t| t.contains("ms")),
-        "Expected 'ms' unit on Timer duration"
+        visible_texts(&mut h).iter().any(|t| t.ends_with(" s")),
+        "Expected 's' unit on Timer duration"
     );
     h.editor.selection.set_many(["obj_lottie"]);
     h.idle_frame();

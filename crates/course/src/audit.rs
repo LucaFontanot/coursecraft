@@ -391,7 +391,7 @@ impl Audit<'_> {
 
     fn check_object(&mut self, slide: &Slide, object: &Object, below: &[&Object]) {
         if object.decorative {
-            if is_interactive(slide, object) {
+            if needs_keyboard_access(slide, object) {
                 self.push(
                     AuditSeverity::Error,
                     "decorative-interactive",
@@ -1326,12 +1326,43 @@ fn is_interactive(slide: &Slide, object: &Object) -> bool {
         || is_question_target(slide, &object.id)
 }
 
+/// Whether the player gives `object` a keyboard or screen-reader stop that a
+/// `decorative` mark would remove: anything [`is_interactive`], plus a video
+/// (it has controls) and text that carries a link.
+fn needs_keyboard_access(slide: &Slide, object: &Object) -> bool {
+    is_interactive(slide, object)
+        || matches!(object.kind, ObjectKind::Video { .. })
+        || has_object_key_trigger(slide, &object.id)
+        || has_link_run(object)
+}
+
+/// Whether any text run owned by `object` carries a link. A link is a Tab stop
+/// in the player, so the object is not decorative.
+fn has_link_run(object: &Object) -> bool {
+    let mut found = false;
+    crate::course_map::visit_object_runs(object, |runs| {
+        if !found && runs.iter().any(|run| run.link.is_some()) {
+            found = true;
+        }
+    });
+    found
+}
+
 fn has_pointer_trigger(slide: &Slide, id: &str) -> bool {
     all_triggers(slide).any(|trigger| match &trigger.when {
         Event::Click { object } | Event::HoverStart { object } | Event::HoverEnd { object } => {
             object.as_str() == id
         }
         _ => false,
+    })
+}
+
+fn has_object_key_trigger(slide: &Slide, id: &str) -> bool {
+    all_triggers(slide).any(|trigger| {
+        matches!(
+            &trigger.when,
+            Event::KeyPressed { object: Some(object), .. } if object.as_str() == id
+        )
     })
 }
 

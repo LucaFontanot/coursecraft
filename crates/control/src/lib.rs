@@ -21,13 +21,16 @@ mod server;
 #[cfg(test)]
 mod bughunt_m25_host;
 #[cfg(test)]
+mod m69_s2_tests;
+#[cfg(test)]
 mod tests;
 
 pub use client::{ClientError, ControlClient};
 pub use coursecraft_render::MediaSource;
-pub use dispatch::{dispatch, encode_base64};
+pub use dispatch::{check_write_path, dispatch, encode_base64};
 pub use host::{
-    CommandInfo, ControlHost, HeadlessHost, HostError, Selection, SessionInfo, resolve_selection,
+    CommandInfo, ControlHost, HeadlessHost, HostError, Selection, SessionInfo, default_write_roots,
+    resolve_selection,
 };
 pub use server::{
     ConfigLocation, ControlServer, PORTABLE_DATA_DIR, PORTABLE_MARKER, ServerError, Waker,

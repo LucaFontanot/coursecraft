@@ -1144,14 +1144,14 @@ impl<'c> Player<'c> {
                 .filter(|s| ids.iter().any(|id| id == &s.id))
                 .collect();
             if filtered.is_empty() {
-                let start = draw::expanded_start(course, &full_slides);
+                let start = draw::expanded_start(course, &full_slides, seed);
                 (full_slides, None, start)
             } else {
                 let normalized: Vec<String> = filtered.iter().map(|s| s.id.clone()).collect();
                 (filtered, Some(normalized), 0)
             }
         } else {
-            let start = draw::expanded_start(course, &full_slides);
+            let start = draw::expanded_start(course, &full_slides, seed);
             (full_slides, None, start)
         };
         let st = PlayerState {
@@ -1185,7 +1185,7 @@ impl<'c> Player<'c> {
     pub fn new_unvalidated(course: &'c Course) -> Self {
         let slides = draw::play_order(course, 0);
         let st = PlayerState {
-            slide: draw::expanded_start(course, &slides),
+            slide: draw::expanded_start(course, &slides, 0),
             variables: course
                 .variables
                 .iter()
@@ -1765,7 +1765,7 @@ impl<'c> Player<'c> {
     /// drawn, or any unknown id, has no position.
     #[must_use]
     pub fn slide_position(&self, id: &str) -> Option<usize> {
-        draw::position_in_expanded(self.course, &self.slides, id)
+        draw::position_in_expanded(self.course, &self.slides, self.st.draw_seed, id)
     }
 
     /// Current slide. Valid after construction even before [`Input::Start`].
@@ -2223,6 +2223,14 @@ impl<'c> Player<'c> {
             .visible_layers
             .iter()
             .any(|id| slide.layer(id).is_some_and(|layer| layer.hide_base_objects))
+    }
+
+    /// Whether a visible layer with `prevent_base_clicks` blocks the base layer's
+    /// clicks, inputs, question controls and drags.
+    #[must_use]
+    pub fn base_clicks_prevented(&self) -> bool {
+        self.current_slide()
+            .is_some_and(|slide| self.base_clicks_prevented_on(slide))
     }
 
     /// Sample the visual transform, opacity and clip for `object_id` at the current clock.
@@ -2882,5 +2890,7 @@ mod f23_media_timeline_tests;
 mod m51_trace_tests;
 #[cfg(test)]
 mod preview_subset_tests;
+#[cfg(test)]
+mod s6_tests;
 #[cfg(test)]
 mod tests;

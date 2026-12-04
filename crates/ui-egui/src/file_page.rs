@@ -216,15 +216,33 @@ fn entry(
     let (rect, resp) =
         ui.allocate_exact_size(vec2(ui.available_width(), 32.0), egui::Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
-    let ink = if ui.is_enabled() {
+    let enabled = ui.is_enabled();
+    let ink = if enabled {
         ink
     } else {
-        ink.gamma_multiply(0.45)
+        ink.gamma_multiply(0.58)
     };
-    if selected || (resp.hovered() && ui.is_enabled()) {
-        let alpha = if selected { 0.22 } else { 0.12 };
+    let hovered = enabled && resp.hovered();
+    let pressed = enabled && resp.is_pointer_button_down_on();
+    if pressed || selected || hovered {
+        let alpha = if pressed {
+            0.32
+        } else if selected && hovered {
+            0.28
+        } else if selected {
+            0.22
+        } else {
+            0.12
+        };
         ui.painter()
             .rect_filled(rect, 4.0, egui::Color32::WHITE.gamma_multiply(alpha));
+    }
+    if selected {
+        ui.painter().rect_filled(
+            egui::Rect::from_min_size(rect.min, vec2(2.0, rect.height())),
+            0.0,
+            ON_ACCENT,
+        );
     }
     let painter = ui.painter();
     painter.text(
@@ -403,7 +421,11 @@ fn column_entries(editor: &mut Editor, ui: &mut Ui, ink: egui::Color32, pick: &m
         "Course Info…",
         !no_course,
         needs,
-        Pick::Run(|e| e.ui.show_course_settings_window = true),
+        Pick::Run(|e| {
+            e.ui.course_settings.open_resources = false;
+            e.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::General;
+            e.ui.show_course_settings_window = true;
+        }),
     );
     act(
         ui,

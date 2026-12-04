@@ -959,9 +959,14 @@ fn paste_one_slide(editor: &mut Editor, clipboard: &Clipboard) -> bool {
         .and_then(serde_json::Value::as_u64)
         .unwrap_or(0);
     if skipped == 0 {
-        editor.set_status("Pasted slide");
+        editor.set_status(crate::tl!("Pasted 1 slide"));
     } else {
-        editor.set_status(format!("Pasted slide; skipped {skipped} trigger(s)"));
+        editor.set_status(crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            skipped,
+            "Pasted 1 slide; skipped {n} trigger",
+            "Pasted 1 slide; skipped {n} triggers",
+        ));
     }
     true
 }
@@ -1007,13 +1012,34 @@ fn paste_slides(editor: &mut Editor, clipboard: &Clipboard) -> bool {
         editor.selection.layer = None;
         editor.selection.clear_objects();
     }
+    let pasted = clipboard.slides.len();
+    let pasted_u64 = u64::try_from(pasted).unwrap_or(u64::MAX);
     if skipped == 0 {
-        editor.set_status(format!("Pasted {} slides", clipboard.slides.len()));
-    } else {
-        editor.set_status(format!(
-            "Pasted {} slides; skipped {skipped} trigger(s)",
-            clipboard.slides.len()
+        editor.set_status(crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            pasted_u64,
+            "Pasted 1 slide",
+            "Pasted {n} slides",
         ));
+    } else if pasted == 1 {
+        editor.set_status(crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            skipped,
+            "Pasted 1 slide; skipped {n} trigger",
+            "Pasted 1 slide; skipped {n} triggers",
+        ));
+    } else {
+        let pasted_str = pasted.to_string();
+        let msg = craft_i18n::fmt(
+            &crate::i18n::I18N.trn(
+                crate::i18n::current(),
+                skipped,
+                "Pasted {slides} slides; skipped {n} trigger",
+                "Pasted {slides} slides; skipped {n} triggers",
+            ),
+            &[("slides", &pasted_str)],
+        );
+        editor.set_status(msg);
     }
     true
 }

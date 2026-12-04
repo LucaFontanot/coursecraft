@@ -93,10 +93,13 @@ fn sections(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'static str, J
             ) {
                 actions.push(("view.guides.move", json!({ "index": index, "at": at })));
             }
-            if ui
-                .small_button("×")
-                .on_hover_text(tl!("Remove this guide"))
-                .clicked()
+            if crate::widgets::icon_button_danger(
+                ui,
+                coursecraft_render::Icon::X,
+                true,
+                tl!("Remove this guide"),
+            )
+            .clicked()
             {
                 actions.push(("view.guides.remove", json!({ "index": index })));
             }

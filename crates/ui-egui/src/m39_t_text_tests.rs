@@ -397,8 +397,8 @@ fn the_highlight_menu_offers_colours_and_no_color() {
         "the ▾ opens the Highlight menu"
     );
     assert!(h.find_text("Theme colours").is_some());
-    assert!(h.find_text("No Color").is_some());
-    let none = h.find_text("No Color").expect("No Color");
+    assert!(h.find_text("No Colour").is_some());
+    let none = h.find_text("No Colour").expect("No Colour");
     h.click_at(none);
     assert_eq!(state(&h).highlight, None);
 }
@@ -415,7 +415,7 @@ fn the_text_panel_has_shadow_and_highlight_rows_and_no_disabled_highlight() {
     h.idle_frame();
     assert!(h.find_text_containing("Highlight").is_some());
     assert!(h.find_text("Sh").is_some(), "the shadow toggle");
-    assert!(h.find_text("No Color").is_some(), "the highlight reset");
+    assert!(h.find_text("No Colour").is_some(), "the highlight reset");
     assert!(
         h.find_text_containing("text highlight colour").is_none(),
         "the Not available yet row is gone"

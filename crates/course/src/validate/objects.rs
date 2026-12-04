@@ -137,7 +137,7 @@ pub(super) fn check_paragraphs(cx: &mut Ctx<'_>, paragraphs: &[crate::Paragraph]
                     ("space_before", paragraph.space_before),
                     ("space_after", paragraph.space_after),
                 ] {
-                    if !value.is_finite() || !(0.0..=200.0).contains(&value) {
+                    if !value.is_finite() || !(0.0..=crate::MAX_PARAGRAPH_SPACING).contains(&value) {
                         cx.err_at(name, format!("{name} must be finite and within 0..=200"));
                     }
                 }
@@ -147,7 +147,7 @@ pub(super) fn check_paragraphs(cx: &mut Ctx<'_>, paragraphs: &[crate::Paragraph]
                     cx.err_at("bullet_color", "bullet_color must be a valid hex colour");
                 }
                 if let Some(size) = paragraph.bullet_size
-                    && (!size.is_finite() || !(1.0..=400.0).contains(&size))
+                    && (!size.is_finite() || !(1.0..=crate::MAX_TEXT_SIZE).contains(&size))
                 {
                     cx.err_at(
                         "bullet_size",
@@ -353,7 +353,7 @@ fn check_outline(cx: &mut Ctx<'_>, outline: &crate::Outline) {
             format!("color {:?} is not #RRGGBB or #RRGGBBAA", outline.color.0),
         );
     }
-    if !outline.width.is_finite() || !(0.0..=50.0).contains(&outline.width) {
+    if !outline.width.is_finite() || !(0.0..=crate::MAX_OUTLINE_WIDTH).contains(&outline.width) {
         cx.err_at("width", "outline width must be finite and within 0..=50");
     }
     check_dash_pattern(cx, outline.dash_pattern.as_deref());
@@ -619,11 +619,14 @@ fn check_table_cell(
     if let Some(m) = &cell.margins
         && ![m.left, m.top, m.right, m.bottom]
             .iter()
-            .all(|v| v.is_finite() && (0.0..=MAX_CELL_MARGIN).contains(v))
+            .all(|v| v.is_finite() && (0.0..=crate::MAX_CELL_MARGIN).contains(v))
     {
         cx.err_at(
             "margins",
-            format!("cell margins must be finite and within 0..={MAX_CELL_MARGIN}"),
+            format!(
+                "cell margins must be finite and within 0..={}",
+                crate::MAX_CELL_MARGIN
+            ),
         );
     }
     if !cx.should_stop() {
@@ -634,9 +637,6 @@ fn check_table_cell(
     }
 }
 
-/// Largest cell margin, in slide pixels.
-const MAX_CELL_MARGIN: f32 = 500.0;
-
 /// One table line: a valid colour and a width within `0..=50`.
 fn check_table_line(cx: &mut Ctx<'_>, outline: &crate::Outline) {
     if !outline.color.is_valid() {
@@ -645,7 +645,7 @@ fn check_table_line(cx: &mut Ctx<'_>, outline: &crate::Outline) {
             format!("color {:?} is not #RRGGBB or #RRGGBBAA", outline.color.0),
         );
     }
-    if !outline.width.is_finite() || !(0.0..=50.0).contains(&outline.width) {
+    if !outline.width.is_finite() || !(0.0..=crate::MAX_OUTLINE_WIDTH).contains(&outline.width) {
         cx.err_at("width", "border width must be finite and within 0..=50");
     }
     check_dash_pattern(cx, outline.dash_pattern.as_deref());
@@ -766,7 +766,9 @@ fn check_table(
                                 format!("color {:?} is not #RRGGBB or #RRGGBBAA", outline.color.0),
                             );
                         }
-                        if !outline.width.is_finite() || !(0.0..=50.0).contains(&outline.width) {
+                        if !outline.width.is_finite()
+                            || !(0.0..=crate::MAX_OUTLINE_WIDTH).contains(&outline.width)
+                        {
                             cx.err_at("width", "border width must be finite and within 0..=50");
                         }
                         check_dash_pattern(cx, outline.dash_pattern.as_deref());
@@ -834,12 +836,12 @@ fn check_shadow(cx: &mut Ctx<'_>, shadow: &crate::Shadow) {
     if ![shadow.offset_x, shadow.offset_y]
         .iter()
         .all(|v| v.is_finite())
-        || !(-200.0..=200.0).contains(&shadow.offset_x)
-        || !(-200.0..=200.0).contains(&shadow.offset_y)
+        || !(-crate::MAX_SHADOW_OFFSET..=crate::MAX_SHADOW_OFFSET).contains(&shadow.offset_x)
+        || !(-crate::MAX_SHADOW_OFFSET..=crate::MAX_SHADOW_OFFSET).contains(&shadow.offset_y)
     {
         cx.err("shadow offsets must be finite and within -200..=200");
     }
-    if !shadow.blur.is_finite() || !(0.0..=100.0).contains(&shadow.blur) {
+    if !shadow.blur.is_finite() || !(0.0..=crate::MAX_SHADOW_BLUR).contains(&shadow.blur) {
         cx.err_at("blur", "shadow blur must be finite and within 0..=100");
     }
 }
@@ -851,7 +853,7 @@ fn check_glow(cx: &mut Ctx<'_>, glow: &crate::Glow) {
             format!("color {:?} is not #RRGGBB or #RRGGBBAA", glow.color.0),
         );
     }
-    if !glow.size.is_finite() || !(0.0..=100.0).contains(&glow.size) {
+    if !glow.size.is_finite() || !(0.0..=crate::MAX_GLOW_SIZE).contains(&glow.size) {
         cx.err_at("size", "glow size must be finite and within 0..=100");
     }
 }
@@ -1044,7 +1046,7 @@ fn check_timer_object(
             format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
         );
     }
-    if !style.size.is_finite() || style.size <= 0.0 || style.size > 400.0 {
+    if !style.size.is_finite() || style.size <= 0.0 || style.size > crate::MAX_TEXT_SIZE {
         cx.err_at(
             "kind/style/size",
             "timer text size must be finite and within 0..=400",
@@ -1574,7 +1576,7 @@ fn check_button_kind(
                 format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
             );
         }
-        if !style.size.is_finite() || style.size <= 0.0 || style.size > 400.0 {
+        if !style.size.is_finite() || style.size <= 0.0 || style.size > crate::MAX_TEXT_SIZE {
             cx.err_at(
                 "kind/style/size",
                 "button text size must be finite and within 0..=400",

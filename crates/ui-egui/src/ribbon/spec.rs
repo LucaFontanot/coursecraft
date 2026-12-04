@@ -823,7 +823,7 @@ const HOME_SLIDE: &[Group] = &[
             ),
             item(
                 "font.color",
-                "Font Color",
+                "Font Colour",
                 Icon::Palette,
                 ToggleSplit,
                 Text(TextOp::Color),
@@ -1951,7 +1951,7 @@ const DESIGN: &[Group] = &[
                 Kind::Gallery { tiles: 5 },
                 Ui(UiAction::Gallery(Gallery::Themes)),
             ),
-            "Pick a theme: colors for the whole course.",
+            "Pick a theme: colours for the whole course.",
         )],
     },
     Group {
@@ -1961,7 +1961,7 @@ const DESIGN: &[Group] = &[
         items: &[
             item(
                 "design.colors",
-                "Colors",
+                "Colours",
                 Icon::Drop,
                 Small,
                 Ui(UiAction::Themes),
@@ -2641,7 +2641,7 @@ const BUTTON_FORMAT: &[Group] = &[
             ),
             item(
                 "button_fmt.icon_color",
-                "Icon Color",
+                "Icon Colour",
                 Icon::Palette,
                 SmallSplit,
                 NotYet("icons inside buttons"),
@@ -2753,7 +2753,7 @@ const ICON_FORMAT: &[Group] = &[
             helped(
                 item(
                     "icon_fmt.colors",
-                    "Icon Colors",
+                    "Icon Colours",
                     Icon::Palette,
                     Large,
                     Ui(UiAction::PanelAt(crate::dock::Panel::Format, None)),
@@ -2836,7 +2836,7 @@ const PICTURE_FORMAT: &[Group] = &[
             ),
             item(
                 "picture_fmt.recolor",
-                "Recolor",
+                "Recolour",
                 Icon::Palette,
                 SmallSplit,
                 NotYet("recolouring photos"),
@@ -3517,7 +3517,7 @@ const SLIDE_MASTER: &[Group] = &[
             ),
             item(
                 "master.colors",
-                "Colors",
+                "Colours",
                 Icon::Drop,
                 Small,
                 Ui(UiAction::Themes),

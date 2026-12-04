@@ -166,6 +166,44 @@ fn prevent_base_clicks_removes_base_objects() {
 }
 
 #[test]
+fn prevent_base_clicks_removes_base_question_controls() {
+    let course = course(json!([{
+        "id": "s1",
+        "title": "Question",
+        "objects": [button("btn-open")],
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick one",
+            "choices": [
+                { "id": "a", "text": "A" },
+                { "id": "b", "text": "B", "correct": true }
+            ],
+            "attempts": 2
+        },
+        "layers": [{
+            "id": "l1",
+            "name": "Layer",
+            "prevent_base_clicks": true,
+            "objects": [button("btn-layer")]
+        }],
+        "triggers": [{
+            "action": { "action": "show_layer", "layer": "l1" },
+            "when": { "event": "click", "object": "btn-open" }
+        }]
+    }]));
+    let mut player = player(&course);
+    assert!(build_list(&player, false, false, false).contains(&FocusTarget::Choice("a".into())));
+    player.handle(&Input::Click {
+        object: "btn-open".into(),
+    });
+    assert!(player.base_clicks_prevented());
+    assert_eq!(
+        build_list(&player, false, false, false),
+        with_transport(objects(&["btn-layer"]))
+    );
+}
+
+#[test]
 fn slide_change_resets_focus_to_the_first_item() {
     let course = course(json!([
         { "id": "s1", "title": "One", "objects": [button("btn-one")] },
@@ -2052,4 +2090,61 @@ fn m67_s5_hotspot_choice_point_avoids_overlap_and_image_edge() {
     let edge_pt = super::hotspot_choice_point(&p, q, r3).expect("point for r3");
     assert!(r3.contains_point(edge_pt.0, edge_pt.1));
     assert!(edge_pt.0 <= 500.0);
+}
+
+#[test]
+fn m69_s8_radio_select_picks_the_exact_option() {
+    let course = input_course(
+        json!({ "type": "radio_group", "variable": "choice", "options": [
+            { "label": "A", "value": "a" },
+            { "label": "B", "value": "b" },
+            { "label": "C", "value": "c" }
+        ] }),
+        json!({ "name": "choice", "value": "a" }),
+    );
+    let player = player(&course);
+    let ctx = egui::Context::default();
+    let mut focus = FocusManager::new();
+    let mut drawer = false;
+    let _ = update(&ctx, &mut focus, &player, Vec::new());
+    focus.external(ExternalFocus::RadioSelect {
+        object: "input".into(),
+        value: "c".into(),
+    });
+    let mut emitted = Vec::new();
+    focus.process_external(&player, &mut drawer, &mut emitted);
+    assert_eq!(
+        emitted,
+        vec![Input::SetInputValue {
+            object: "input".into(),
+            value: coursecraft_course::Value::Text("c".into()),
+        }]
+    );
+    assert_eq!(focus.focused(), Some(&FocusTarget::Object("input".into())));
+    assert!(focus.keyboard_mode());
+}
+
+#[test]
+fn m69_s8_radio_select_ignores_unknown_options_and_objects() {
+    let course = input_course(
+        json!({ "type": "radio_group", "variable": "choice", "options": [
+            { "label": "A", "value": "a" },
+            { "label": "B", "value": "b" }
+        ] }),
+        json!({ "name": "choice", "value": "a" }),
+    );
+    let player = player(&course);
+    let ctx = egui::Context::default();
+    let mut focus = FocusManager::new();
+    let mut drawer = false;
+    let _ = update(&ctx, &mut focus, &player, Vec::new());
+    for (object, value) in [("input", "zzz"), ("missing", "a")] {
+        focus.external(ExternalFocus::RadioSelect {
+            object: object.into(),
+            value: value.into(),
+        });
+    }
+    let mut emitted = Vec::new();
+    focus.process_external(&player, &mut drawer, &mut emitted);
+    assert!(emitted.is_empty(), "{emitted:?}");
 }

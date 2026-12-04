@@ -155,6 +155,8 @@ pub struct PointerState {
     pub(crate) last_pointer: Option<Pos2>,
     /// Whether a marker label is open, so a background click closes it.
     pub(crate) markers_open: bool,
+    /// Whether a visible layer with `prevent_base_clicks` blocks base question input.
+    pub(crate) base_clicks_prevented: bool,
 }
 
 impl PointerState {
@@ -375,6 +377,7 @@ impl PointerState {
                     self.value_drag = None;
                     self.panel_drag = None;
                     if let Some(Hit::DragItem(id)) = &hit
+                        && !self.base_clicks_prevented
                         && slide_pos.x.is_finite()
                         && slide_pos.y.is_finite()
                         && let Some(item) = items.iter().rev().find(|it| {
@@ -842,6 +845,9 @@ fn open_drop_targets(player: &Player<'_>) -> Vec<String> {
     let Some(slide) = player.current_slide() else {
         return Vec::new();
     };
+    if player.base_clicks_prevented() {
+        return Vec::new();
+    }
     let Some(question) = slide.question.as_ref() else {
         return Vec::new();
     };
@@ -1168,6 +1174,7 @@ impl SlideView {
                 || ctx.layer_id_at(pos) != Some(layer)
         };
         self.pointer.drop_targets = open_drop_targets(player);
+        self.pointer.base_clicks_prevented = player.base_clicks_prevented();
         self.pointer.draggable_specs = open_draggable_specs(player);
         self.pointer.slide_bounds = Some(egui::Rect::from_min_size(
             Pos2::ZERO,
@@ -1514,6 +1521,11 @@ fn hover_cursor_icon(
 ) -> Option<egui::CursorIcon> {
     match hit_test(items, slide_pos)? {
         Hit::None | Hit::QuestionChrome(_) => None,
+        Hit::Choice(_) | Hit::SequenceMove { .. } | Hit::HotspotImage | Hit::DragItem(_)
+            if player.base_clicks_prevented() =>
+        {
+            None
+        }
         Hit::Choice(_) | Hit::SequenceMove { .. } | Hit::HotspotImage => {
             Some(egui::CursorIcon::PointingHand)
         }
@@ -3084,5 +3096,131 @@ mod neon_player_tests {
         click(opt_pos, &mut step, &mut player);
         step(vec![], &mut player);
         assert_eq!(player.match_for("p1"), Some("p1"));
+    }
+}
+
+#[cfg(test)]
+mod s6_prevent_base_tests {
+    use super::*;
+    use coursecraft_course::Course;
+    use serde_json::json;
+
+    fn quiz() -> &'static Course {
+        let button = |id: &str, x: f32| {
+            json!({ "id": id, "kind": { "type": "button", "label": id },
+                "frame": { "x": x, "y": 600.0, "w": 100.0, "h": 40.0 } })
+        };
+        let course = Course::from_json(
+            &json!({
+                "schema_version": 1, "id": "s6-view", "title": "S6",
+                "scenes": [{ "id": "sc", "title": "Scene", "slides": [{
+                    "id": "s1", "title": "Quiz",
+                    "objects": [
+                        button("open", 0.0),
+                        { "id": "card", "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                          "frame": { "x": 0.0, "y": 100.0, "w": 40.0, "h": 40.0 } },
+                        { "id": "box", "kind": { "type": "shape", "shape": "rectangle", "fill": "#334455" },
+                          "frame": { "x": 400.0, "y": 100.0, "w": 80.0, "h": 80.0 } }
+                    ],
+                    "question": { "kind": "drag_drop", "prompt": "P", "points": 10, "attempts": 2,
+                        "choices": [], "drag_items": [{ "item": "card", "target": "box" }],
+                        "drop_targets": ["box"] },
+                    "layers": [{ "id": "modal", "name": "Modal", "prevent_base_clicks": true,
+                        "objects": [button("close", 200.0)],
+                        "triggers": [{ "action": { "action": "hide_layer", "layer": "modal" },
+                            "when": { "event": "click", "object": "close" } }] }],
+                    "triggers": [{ "action": { "action": "show_layer", "layer": "modal" },
+                        "when": { "event": "click", "object": "open" } }]
+                }] }]
+            })
+            .to_string(),
+        )
+        .expect("valid course");
+        Box::leak(Box::new(course))
+    }
+
+    #[test]
+    fn drop_targets_and_hover_cursor_follow_prevent_base_clicks() {
+        let mut player = Player::new(quiz()).expect("player");
+        player.handle(&Input::Start);
+        let items = crate::compose::compose(&player);
+        let drag = items
+            .iter()
+            .find(|it| matches!(&it.hit, Hit::DragItem(_)))
+            .expect("a drag item is composed");
+        let at = drag.rect.center();
+        assert_eq!(open_drop_targets(&player), vec!["box".to_owned()]);
+        assert_eq!(
+            hover_cursor_icon(&player, &items, &[], at),
+            Some(egui::CursorIcon::Grab)
+        );
+
+        player.handle(&Input::Click {
+            object: "open".into(),
+        });
+        assert!(player.base_clicks_prevented());
+        let items = crate::compose::compose(&player);
+        assert!(open_drop_targets(&player).is_empty());
+        assert_eq!(hover_cursor_icon(&player, &items, &[], at), None);
+
+        player.handle(&Input::Click {
+            object: "close".into(),
+        });
+        assert!(!player.base_clicks_prevented());
+        let items = crate::compose::compose(&player);
+        assert_eq!(open_drop_targets(&player), vec!["box".to_owned()]);
+        assert_eq!(
+            hover_cursor_icon(&player, &items, &[], at),
+            Some(egui::CursorIcon::Grab)
+        );
+    }
+
+    #[test]
+    fn a_drag_does_not_start_while_base_clicks_are_prevented() {
+        let mut player = Player::new(quiz()).expect("player");
+        player.handle(&Input::Start);
+        let items = crate::compose::compose(&player);
+        let t = SlideTransform::fit(
+            Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 720.0)),
+            player.course().slide_size,
+        )
+        .expect("transform");
+        let rect_of = |hit: Hit| items.iter().find(|it| it.hit == hit).expect("item").rect;
+        let from = t
+            .to_screen_rect(rect_of(Hit::DragItem("card".into())))
+            .center();
+        let to = t
+            .to_screen_rect(rect_of(Hit::Object("box".into())))
+            .center();
+        let events = |from: Pos2, to: Pos2| {
+            let press = |pos, pressed| Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::default(),
+            };
+            vec![press(from, true), Event::PointerMoved(to), press(to, false)]
+        };
+        let mut allowed = PointerState {
+            drop_targets: vec!["box".into()],
+            ..PointerState::default()
+        };
+        let out = allowed.handle_events(&events(from, to), &t, &items, &|_| false);
+        assert!(
+            matches!(out.as_slice(), [Input::DragDropped { .. }]),
+            "{out:?}"
+        );
+
+        let mut blocked = PointerState {
+            drop_targets: vec!["box".into()],
+            base_clicks_prevented: true,
+            ..PointerState::default()
+        };
+        let out = blocked.handle_events(&events(from, to), &t, &items, &|_| false);
+        assert!(blocked.drag.is_none());
+        assert!(
+            !out.iter().any(|i| matches!(i, Input::DragDropped { .. })),
+            "{out:?}"
+        );
     }
 }

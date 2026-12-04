@@ -218,7 +218,7 @@ fn master_view_disables_unavailable_toolbar_buttons_with_tooltip() {
         "New slide",
         "Preview",
         "Map",
-        "Paint",
+        "Format Painter",
         "Media",
         "Question",
         "Trigger",
@@ -254,7 +254,9 @@ fn format_painter_shows_disabled_tooltip_when_nothing_selected() {
     h.editor.selection.clear_objects();
     h.layout_report(2);
 
-    let paint_pos = h.find_text("Paint").expect("Paint toolbar button");
+    let paint_pos = h
+        .find_text("Format Painter")
+        .expect("Format Painter toolbar button");
     let tip = h.probe_tooltip(paint_pos);
     assert_eq!(
         tip.as_deref(),
@@ -836,12 +838,19 @@ fn web_mode_disables_desktop_only_import_and_export_items_with_tooltips() {
     let csv_pos = h
         .find_text_last("Questions from spreadsheet (CSV)…")
         .expect("Questions from spreadsheet (CSV)…");
+    h.hover_at(csv_pos);
+    let tip = h.probe_tooltip(csv_pos);
+    assert!(
+        tip.as_deref().is_some_and(|t| t.contains("desktop-only")),
+        "expected desktop-only tooltip for CSV import, got {tip:?}"
+    );
     let reqs = h.click_at_requests(csv_pos);
     assert!(
-        reqs.iter()
-            .any(|r| matches!(r, crate::EditorRequest::ImportQuestionsCsv)),
-        "Questions from spreadsheet (CSV)… must remain enabled in web mode"
+        reqs.is_empty(),
+        "clicking disabled CSV import must not emit requests: {reqs:?}"
     );
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
 
     open_file_submenu(&mut h, "Import");
     let font_pos = h.find_text_last("Font…").expect("Font…");
@@ -976,8 +985,18 @@ fn preview_menu_and_toolbar_caret_share_items_shortcuts_and_disabled_reasons() {
                 .expect("Preview menu in masters");
             h.click_at(pos);
         } else {
+            // In masters the caret itself is disabled with the reason (M69
+            // item 40) instead of opening a menu of disabled items.
             let caret = widget_with_label(&h, "More preview options");
-            h.click_at(caret.bounds.center());
+            assert!(caret.disabled, "{source}: caret must be disabled");
+            h.hover_at(caret.bounds.center());
+            let tip = h.probe_tooltip(caret.bounds.center());
+            assert_eq!(
+                tip.as_deref(),
+                Some("Not available in slide masters"),
+                "{source}: expected masters disabled reason on the caret, got {tip:?}"
+            );
+            continue;
         }
         h.idle_frame();
         h.idle_frame();

@@ -10,6 +10,10 @@ impl<'c> Player<'c> {
 
     pub(super) fn select_choice(&mut self, choice: &str, q: &mut Queue, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
+        // A base question under a `prevent_base_clicks` layer ignores input silently.
+        if self.base_clicks_prevented_on(slide) {
+            return;
+        }
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;
@@ -81,6 +85,10 @@ impl<'c> Player<'c> {
 
     pub(super) fn text_entered(&mut self, text: &str, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
+        // A base question under a `prevent_base_clicks` layer ignores input silently.
+        if self.base_clicks_prevented_on(slide) {
+            return;
+        }
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;
@@ -108,6 +116,10 @@ impl<'c> Player<'c> {
 
     pub(super) fn sequence_moved(&mut self, choice: &str, to: usize, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
+        // A base question under a `prevent_base_clicks` layer ignores input silently.
+        if self.base_clicks_prevented_on(slide) {
+            return;
+        }
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;
@@ -137,6 +149,10 @@ impl<'c> Player<'c> {
         out: &mut Vec<Effect>,
     ) {
         let Some(slide) = self.slide() else { return };
+        // A base question under a `prevent_base_clicks` layer ignores input silently.
+        if self.base_clicks_prevented_on(slide) {
+            return;
+        }
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;
@@ -175,6 +191,10 @@ impl<'c> Player<'c> {
 
     pub(super) fn hotspot_clicked(&mut self, x: f32, y: f32, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
+        // A base question under a `prevent_base_clicks` layer ignores input silently.
+        if self.base_clicks_prevented_on(slide) {
+            return;
+        }
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;
@@ -229,6 +249,10 @@ impl<'c> Player<'c> {
 
     pub(super) fn hotspot_marker_removed(&mut self, index: usize, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
+        // A base question under a `prevent_base_clicks` layer ignores input silently.
+        if self.base_clicks_prevented_on(slide) {
+            return;
+        }
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;

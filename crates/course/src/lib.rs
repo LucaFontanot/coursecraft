@@ -58,7 +58,8 @@ pub use course_map::{
 pub use diff::{Change, ChangeKind, MediaHashes, diff, diff_with_media};
 pub use media::{
     MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, media_url,
-    percent_encode_url_path, visit_course_media, visit_object_media, visit_slide_media,
+    percent_encode_url_path, referenced_media_keys, visit_course_media, visit_object_media,
+    visit_slide_media,
 };
 pub use named_styles::{
     BUILTIN_TEXT_STYLES, StyleLink, all_text_styles, apply_named_style, builtin_text_style,
@@ -78,16 +79,18 @@ pub use model::{
     Action, Align, AnimEffect, Animation, Autofit, BACKGROUND_AUDIO_ID, BUILTIN_STATES,
     BackgroundAudio, BankDraw, BaseSlideView, Baseline, CHROME_STRINGS, CellBorders, Choice,
     ChromeMode, CmpOp, Color, CompletionStatus, Condition, ConnectorStyle, Course, CropRect, Cue,
-    DEFAULT_TIMER_DURATION_MS, DashStyle, Direction, DragItem, DragSpec, Easing, EditorSettings,
-    Emphasis, EmphasisEffect, Event, FillStyle, FontFace, FontStyle, GlossaryEntry, Glow, Glue,
-    GradientStop, Group, Guide, HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING,
-    ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
-    LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LineEnd,
-    LineHeight, LineJoin, Link, ListKind, LmsStatus, MAX_CUES, MAX_EMPHASIS_PER_OBJECT,
-    MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_GRADIENT_STOPS,
-    MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_OBJECT_FRAME_SIZE,
-    MAX_PALETTE_COLORS, MAX_RADIO_OPTIONS, MAX_SCROLL_CONTENT_HEIGHT, MAX_STATE_EXTRAS,
-    MAX_STATE_NAME_CHARS, MAX_STATES_PER_OBJECT, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
+    DEFAULT_MARKER_DOT_SIZE, DEFAULT_TIMER_DURATION_MS, DashStyle, Direction, DragItem, DragSpec,
+    Easing, EditorSettings, Emphasis, EmphasisEffect, Event, FillStyle, FontFace, FontStyle,
+    GlossaryEntry, Glow, Glue, GradientStop, Group, Guide, HotspotRegion, HotspotShape,
+    ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground,
+    IconBackgroundShape, IconStyle, InOut, InputKind, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR,
+    LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LineEnd, LineHeight, LineJoin, Link, ListKind,
+    LmsStatus, MAX_CELL_MARGIN, MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT,
+    MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_GLOW_SIZE, MAX_GRADIENT_STOPS, MAX_INPUT_CHARS,
+    MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH,
+    MAX_PALETTE_COLORS, MAX_PARAGRAPH_SPACING, MAX_RADIO_OPTIONS, MAX_SCROLL_CONTENT_HEIGHT,
+    MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS,
+    MAX_STATES_PER_OBJECT, MAX_TEXT_SIZE, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
     MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY, MIN_LETTER_SPACING, MIN_RADIO_OPTIONS,
     MarkerIcon, MatchPair, MeterStyle, MotionPath, NamedTextStyle, NavMode, NextRequirement,
     NumberScheme, Object, ObjectKind, Orientation, Outline, PATH_MAX_POINTS, PATH_MIN_POINTS,
@@ -823,6 +826,10 @@ mod m29_state_validation_tests;
 mod m39_t_tests;
 #[cfg(test)]
 mod m51_logic_guard_tests;
+#[cfg(test)]
+mod m69_media_keys_tests;
+#[cfg(test)]
+mod m69_s8_decorative_tests;
 #[cfg(test)]
 mod outline_tests;
 #[cfg(test)]

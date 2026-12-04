@@ -1101,3 +1101,197 @@ fn b03_down_fill_style_wins_over_hover_solid_and_no_down_fill_keeps_hover_solid(
         );
     }
 }
+
+/// M69 S2: a state picture that is only spaces keeps the base picture, and
+/// spaces around a real name are ignored.
+#[test]
+fn state_src_is_trimmed_so_blank_falls_back_to_the_base_image() {
+    let course = single_object_course(serde_json::json!({
+        "id": "img",
+        "name": "Picture",
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 100 },
+        "kind": { "type": "image", "src": "base.png" },
+        "states": [
+            { "name": "blank", "src": "   " },
+            { "name": "padded", "src": "  other.png " }
+        ]
+    }));
+    let obj = &course.scenes[0].slides[0].objects[0];
+    let src_of = |state: &str| match compose_object_with_theme(obj, state, Some(&course.theme))
+        .expect("composes")
+        .visual
+    {
+        Visual::Image { src, .. } => src,
+        other => panic!("expected an image, got {other:?}"),
+    };
+    assert_eq!(src_of("blank"), "base.png");
+    assert_eq!(src_of("padded"), "other.png");
+}
+
+// ---------------------------------------------------------------------------
+// M69 S5: a button label honours state runs and text_style
+// ---------------------------------------------------------------------------
+
+fn button_with_states(states: serde_json::Value, extra_kind: serde_json::Value) -> Course {
+    let mut kind = serde_json::json!({ "type": "button", "label": "Go", "fill": "#2F6FEB" });
+    if let (Some(k), Some(e)) = (kind.as_object_mut(), extra_kind.as_object()) {
+        for (key, value) in e {
+            k.insert(key.clone(), value.clone());
+        }
+    }
+    let mut course = single_object_course(serde_json::json!({
+        "id": "btn-1",
+        "frame": { "x": 100, "y": 100, "w": 200, "h": 60 },
+        "kind": kind,
+        "initial_state": "alert",
+        "states": states
+    }));
+    course.variables = serde_json::from_value(serde_json::json!([
+        { "name": "user", "value": "Alice" }
+    ]))
+    .expect("variables");
+    course
+}
+
+fn composed_button(course: &Course) -> Visual {
+    let mut player = Player::new(course).expect("player");
+    player.handle(&Input::Start);
+    crate::compose::compose(&player)
+        .into_iter()
+        .find(|i| matches!(&i.hit, crate::compose::Hit::Object(id) if id == "btn-1"))
+        .expect("button item")
+        .visual
+}
+
+#[test]
+fn m69_button_state_runs_compose_substitute_variables_and_set_the_label() {
+    let course = button_with_states(
+        serde_json::json!([{
+            "name": "alert",
+            "runs": [
+                { "text": "Hi ", "bold": true },
+                { "text": "%user%", "italic": true }
+            ]
+        }]),
+        serde_json::json!({}),
+    );
+    match composed_button(&course) {
+        Visual::Button { label, runs, .. } => {
+            assert_eq!(runs.len(), 2);
+            assert_eq!(runs[0].text, "Hi ");
+            assert!(runs[0].bold);
+            assert_eq!(runs[1].text, "Alice");
+            assert!(runs[1].italic);
+            // The label feeds screen readers; it must read like the drawn text.
+            assert_eq!(label, "Hi Alice");
+        }
+        other => panic!("expected Visual::Button, got {other:?}"),
+    }
+}
+
+#[test]
+fn m69_button_state_runs_use_the_button_style_not_the_state_text_style() {
+    let course = button_with_states(
+        serde_json::json!([{
+            "name": "alert",
+            "text_style": { "size": 40.0, "color": "#FF0000" },
+            "runs": [{ "text": "Plain" }]
+        }]),
+        serde_json::json!({
+            "style": { "size": 24.0, "color": "#00FF00", "align": "left" }
+        }),
+    );
+    match composed_button(&course) {
+        Visual::Button {
+            runs, text_style, ..
+        } => {
+            assert_eq!(runs.len(), 1);
+            assert_eq!(runs[0].color, Color32::from_rgb(0x00, 0xFF, 0x00));
+            assert!((runs[0].size - 24.0).abs() < 0.01);
+            let st = text_style.expect("text style");
+            assert_eq!(st.align, coursecraft_course::Align::Left);
+        }
+        other => panic!("expected Visual::Button, got {other:?}"),
+    }
+}
+
+#[test]
+fn m69_unstyled_button_state_runs_use_automatic_contrast_ink() {
+    let course = button_with_states(
+        serde_json::json!([{ "name": "alert", "runs": [{ "text": "Ink" }] }]),
+        serde_json::json!({ "fill": "#FFFFFF" }),
+    );
+    match composed_button(&course) {
+        Visual::Button { runs, .. } => {
+            assert_eq!(runs.len(), 1);
+            // Dark ink on a white fill.
+            assert!(runs[0].color.r() < 0x80, "{:?}", runs[0].color);
+        }
+        other => panic!("expected Visual::Button, got {other:?}"),
+    }
+}
+
+#[test]
+fn m69_button_state_text_without_runs_draws_the_plain_text() {
+    let course = button_with_states(
+        serde_json::json!([{ "name": "alert", "text": "Alert %user%" }]),
+        serde_json::json!({}),
+    );
+    match composed_button(&course) {
+        Visual::Button { label, runs, .. } => {
+            assert!(runs.is_empty());
+            assert_eq!(label, "Alert Alice");
+        }
+        other => panic!("expected Visual::Button, got {other:?}"),
+    }
+}
+
+#[test]
+fn m69_button_state_text_without_runs_overrides_lower_layer_runs() {
+    // `visited` (the runtime state, lower layer) has runs; `hover` (upper layer) has only text.
+    let mut course = button_with_states(
+        serde_json::json!([
+            { "name": "visited", "runs": [{ "text": "Rich", "bold": true }] },
+            { "name": "hover", "text": "Plain %user%" }
+        ]),
+        serde_json::json!({}),
+    );
+    course.scenes[0].slides[0].objects[0].initial_state = "visited".to_owned();
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let item_visual = |pointer: Option<&str>| {
+        crate::compose_with_pointer(&player, pointer, None)
+            .into_iter()
+            .find(|i| matches!(&i.hit, crate::compose::Hit::Object(id) if id == "btn-1"))
+            .expect("button item")
+            .visual
+    };
+    match item_visual(None) {
+        Visual::Button { label, runs, .. } => {
+            assert_eq!(runs.len(), 1);
+            assert_eq!(label, "Rich");
+        }
+        other => panic!("expected Visual::Button, got {other:?}"),
+    }
+    match item_visual(Some("btn-1")) {
+        Visual::Button { label, runs, .. } => {
+            assert!(runs.is_empty(), "text without runs must clear lower runs");
+            assert_eq!(label, "Plain Alice");
+        }
+        other => panic!("expected Visual::Button, got {other:?}"),
+    }
+}
+
+#[test]
+fn m69_unstyled_button_runs_are_flagged_for_paint_time_ink() {
+    let course = button_with_states(
+        serde_json::json!([{ "name": "alert", "runs": [
+            { "text": "Auto" }, { "text": "Red", "color": "#FF0000" }
+        ] }]),
+        serde_json::json!({ "fill": "#00000000" }),
+    );
+    match composed_button(&course) {
+        Visual::Button { auto_ink, .. } => assert_eq!(auto_ink, vec![true, false]),
+        other => panic!("expected Visual::Button, got {other:?}"),
+    }
+}

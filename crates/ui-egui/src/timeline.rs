@@ -4,8 +4,8 @@ use crate::Editor;
 use crate::dialog::Dialog;
 use coursecraft_course::{Course, Cue, ObjectKind, Timing};
 use egui::{
-    Align2, Color32, CornerRadius, CursorIcon, DragValue, FontId, Id, Key, Rect, RichText, Sense,
-    Stroke, StrokeKind, TextEdit, Ui, pos2, vec2,
+    Align2, Color32, CornerRadius, CursorIcon, FontId, Id, Key, Rect, RichText, Sense, Stroke,
+    StrokeKind, TextEdit, Ui, pos2, vec2,
 };
 use serde_json::Value as Json;
 use std::collections::{BTreeSet, HashMap};
@@ -582,99 +582,101 @@ fn render_timeline_header(
     let seg_selected_fill = if is_dark { p.pressed } else { p.raised };
 
     ui.horizontal(|ui| {
-        egui::Frame::NONE
-            // In light, the white thumb needs a tinted track to show against.
-            .fill(if is_dark { p.input } else { p.hover })
-            .corner_radius(coursecraft_render::RADIUS_MD as u8)
-            .inner_margin(egui::Margin::same(2))
-            .show(ui, |ui| {
-                ui.spacing_mut().item_spacing.x = 2.0;
-                editor.ui.timeline.tab_rects.clear();
-                // The selected tab's fill glides to it; painted behind the tabs once they are laid out.
-                let thumb_slot = ui.painter().add(egui::Shape::Noop);
-                let mut selected_rect = None;
-                let mut tabs = vec![BottomTab::Timeline];
-                // Docked, each bottom tab is a dock panel with its own dock tab.
-                if editor.ui.dock.enabled {
-                    tabs.clear();
-                } else if !editor.ui.master_view {
-                    tabs.extend([BottomTab::States, BottomTab::Triggers, BottomTab::Variables]);
-                    // A draw slide has no question panel.
-                    let slide_is_draw = editor
-                        .session
-                        .course
-                        .slide(&editor.selection.slide)
-                        .is_some_and(|slide| slide.draw.is_some());
-                    if !slide_is_draw {
-                        tabs.push(BottomTab::Question);
-                    }
-                } else {
-                    // A master has built-in variables only, and no states,
-                    // triggers or question.
-                    tabs.push(BottomTab::Variables);
-                    if !matches!(
-                        editor.ui.bottom_tab,
-                        BottomTab::Timeline | BottomTab::Variables
-                    ) {
-                        editor.ui.bottom_tab = BottomTab::Timeline;
-                    }
-                }
-                for tab in tabs {
-                    let is_sel = editor.ui.bottom_tab == tab;
-                    // Hover uses last frame's rect, so the text and fill change before layout.
-                    let hot = !is_sel
-                        && ui.is_enabled()
-                        && editor
+        let mut tabs = vec![BottomTab::Timeline];
+        // Docked, each bottom tab is a dock panel with its own dock tab.
+        if editor.ui.dock.enabled {
+            tabs.clear();
+        } else if !editor.ui.master_view {
+            tabs.extend([BottomTab::States, BottomTab::Triggers, BottomTab::Variables]);
+            // A draw slide has no question panel.
+            let slide_is_draw = editor
+                .session
+                .course
+                .slide(&editor.selection.slide)
+                .is_some_and(|slide| slide.draw.is_some());
+            if !slide_is_draw {
+                tabs.push(BottomTab::Question);
+            }
+        } else {
+            // A master has built-in variables only, and no states,
+            // triggers or question.
+            tabs.push(BottomTab::Variables);
+            if !matches!(
+                editor.ui.bottom_tab,
+                BottomTab::Timeline | BottomTab::Variables
+            ) {
+                editor.ui.bottom_tab = BottomTab::Timeline;
+            }
+        }
+        editor.ui.timeline.tab_rects.clear();
+        if !tabs.is_empty() {
+            egui::Frame::NONE
+                // In light, the white thumb needs a tinted track to show against.
+                .fill(if is_dark { p.input } else { p.hover })
+                .corner_radius(coursecraft_render::RADIUS_MD as u8)
+                .inner_margin(egui::Margin::same(2))
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.x = 2.0;
+                    // The selected tab's fill glides to it; painted behind the tabs once they are laid out.
+                    let thumb_slot = ui.painter().add(egui::Shape::Noop);
+                    let mut selected_rect = None;
+                    for tab in tabs {
+                        let is_sel = editor.ui.bottom_tab == tab;
+                        // Hover uses last frame's rect, so the text and fill change before layout.
+                        let hot = !is_sel
+                            && ui.is_enabled()
+                            && editor
+                                .ui
+                                .timeline
+                                .tab_rects
+                                .get(tab.name())
+                                .is_some_and(|r| ui.rect_contains_pointer(*r));
+                        let text = if is_sel || hot {
+                            RichText::new(tab.name()).color(p.text)
+                        } else {
+                            RichText::new(tab.name()).color(p.text_secondary)
+                        };
+                        // One step above the track: `hover` on the dark `input` track, `pressed` on
+                        // the light `hover` track.
+                        let hover_tab_fill = if is_dark { p.hover } else { p.pressed };
+                        let btn = egui::Button::new(text)
+                            .fill(if hot {
+                                hover_tab_fill
+                            } else {
+                                Color32::TRANSPARENT
+                            })
+                            .corner_radius(coursecraft_render::RADIUS_SM as u8)
+                            .min_size(vec2(0.0, 22.0));
+                        let tab_btn = ui.add(btn);
+                        if is_sel {
+                            selected_rect = Some(tab_btn.rect);
+                        }
+                        editor
                             .ui
                             .timeline
                             .tab_rects
-                            .get(tab.name())
-                            .is_some_and(|r| ui.rect_contains_pointer(*r));
-                    let text = if is_sel || hot {
-                        RichText::new(tab.name()).color(p.text)
-                    } else {
-                        RichText::new(tab.name()).color(p.text_secondary)
-                    };
-                    // One step above the track: `hover` on the dark `input` track, `pressed` on
-                    // the light `hover` track.
-                    let hover_tab_fill = if is_dark { p.hover } else { p.pressed };
-                    let btn = egui::Button::new(text)
-                        .fill(if hot {
-                            hover_tab_fill
-                        } else {
-                            Color32::TRANSPARENT
-                        })
-                        .corner_radius(coursecraft_render::RADIUS_SM as u8)
-                        .min_size(vec2(0.0, 22.0));
-                    let tab_btn = ui.add(btn);
-                    if is_sel {
-                        selected_rect = Some(tab_btn.rect);
+                            .insert(tab.name().to_string(), tab_btn.rect);
+                        if tab_btn.clicked() {
+                            editor.ui.bottom_tab = tab;
+                        }
                     }
-                    editor
-                        .ui
-                        .timeline
-                        .tab_rects
-                        .insert(tab.name().to_string(), tab_btn.rect);
-                    if tab_btn.clicked() {
-                        editor.ui.bottom_tab = tab;
+                    if let Some(target) = selected_rect {
+                        let ctx = ui.ctx().clone();
+                        let id = ui.scope_id().with("bottom_tab_thumb");
+                        let left = ctx.animate_value_with_time(id.with("l"), target.left(), 0.14);
+                        let right = ctx.animate_value_with_time(id.with("r"), target.right(), 0.14);
+                        let thumb = Rect::from_x_y_ranges(left..=right, target.y_range());
+                        ui.painter().set(
+                            thumb_slot,
+                            egui::Shape::rect_filled(
+                                thumb,
+                                CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
+                                seg_selected_fill,
+                            ),
+                        );
                     }
-                }
-                if let Some(target) = selected_rect {
-                    let ctx = ui.ctx().clone();
-                    let id = ui.scope_id().with("bottom_tab_thumb");
-                    let left = ctx.animate_value_with_time(id.with("l"), target.left(), 0.14);
-                    let right = ctx.animate_value_with_time(id.with("r"), target.right(), 0.14);
-                    let thumb = Rect::from_x_y_ranges(left..=right, target.y_range());
-                    ui.painter().set(
-                        thumb_slot,
-                        egui::Shape::rect_filled(
-                            thumb,
-                            CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-                            seg_selected_fill,
-                        ),
-                    );
-                }
-            });
+                });
+        }
 
         // Timeline Play/Pause plus the playhead readout. Play is
         // authoring-only (M12 step 2): it never runs triggers, cues,
@@ -752,18 +754,12 @@ fn render_timeline_header(
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let mut duration_s = editor.ui.timeline.duration_ms as f64 / 1000.0;
-            let dur_val = ui.add(
-                DragValue::new(&mut duration_s)
-                    .speed(0.1)
-                    .range(0.1..=86_400.0)
-                    .custom_formatter(|v, _| format!("{v:.1} s"))
-                    .custom_parser(|s| s.trim().trim_end_matches('s').trim().parse::<f64>().ok()),
+            let dur_val = crate::properties::duration_ms_drag(
+                ui,
+                &mut editor.ui.timeline.duration_ms,
+                100..=86_400_000,
+                0.1,
             );
-            if dur_val.changed() {
-                editor.ui.timeline.duration_ms =
-                    (duration_s * 1000.0).round().clamp(100.0, 86_400_000.0) as u32;
-            }
             editor.ui.timeline.duration_edit_rect = Some(dur_val.rect);
             let enter = dur_val.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if (dur_val.drag_stopped() || dur_val.lost_focus() || enter)
@@ -792,7 +788,7 @@ fn render_timeline_header(
             }
 
             if ui.available_width() >= 60.0 {
-                ui.label(coursecraft_render::caption("Duration").color(p.text_secondary));
+                ui.label(coursecraft_render::caption(tl!("Duration")).color(p.text_secondary));
             }
         });
     });

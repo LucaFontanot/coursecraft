@@ -121,6 +121,46 @@ pub fn link_group_rect(item: &DrawItem, index: usize) -> Option<egui::Rect> {
     union
 }
 
+/// The four screen corners of the `index`th link in `item`, in the order top
+/// left, top right, bottom right, bottom left, after the item's rotation and
+/// flips.
+///
+/// Text, shape and path text is never mirrored: it turns with the object, by
+/// the opposite angle under one flip, so the link follows that turn. A table is
+/// drawn through the full transform, so its link rotates and then mirrors like
+/// [`item_corners`]. `None` when the item has no such link.
+#[must_use]
+pub fn link_group_corners(item: &DrawItem, index: usize) -> Option<[egui::Pos2; 4]> {
+    let rect = link_group_rect(item, index)?;
+    let centre = item.rect.center();
+    let corners = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.right_bottom(),
+        rect.left_bottom(),
+    ];
+    if matches!(item.visual, Visual::Table(_)) {
+        return Some(corners.map(|corner| {
+            let corner = rotate_point(corner, centre, item.rotation);
+            flip_point(corner, centre, item.flip_h, item.flip_v)
+        }));
+    }
+    let turn = if item.flip_h == item.flip_v {
+        item.rotation
+    } else {
+        -item.rotation
+    };
+    Some(corners.map(|corner| rotate_point(corner, centre, turn)))
+}
+
+/// The axis-aligned screen bounds of the `index`th link in `item`, after the
+/// item's rotation and flips (see [`link_group_corners`]).
+#[must_use]
+pub fn link_group_bounds(item: &DrawItem, index: usize) -> Option<egui::Rect> {
+    let corners = link_group_corners(item, index)?;
+    Some(egui::Rect::from_points(&corners))
+}
+
 /// A library icon ready to draw (course-model.md › Icons).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedIcon {
@@ -327,6 +367,11 @@ pub enum Visual {
     },
     Button {
         label: String,
+        /// Rich text runs from the active state. Empty means draw `label` plain.
+        runs: Vec<ResolvedTextRun>,
+        /// Parallel to `runs`: true where the ink is automatic (no run color,
+        /// no button style) and the painter picks it from the drawn fill.
+        auto_ink: Vec<bool>,
         fill: egui::Color32,
         fill_style: Option<ResolvedFill>,
         text_style: Option<ResolvedButtonTextStyle>,
@@ -420,6 +465,8 @@ pub enum Visual {
         open: bool,
         /// Draw the closed dot's pulse ring (player only, not reduced motion).
         pulse: bool,
+        /// Card text and width scale, from the static dot frame (not the animated rect).
+        dot_scale: f32,
     },
     /// A scrolling panel frame; its children carry their own draw items.
     ScrollPanel {
@@ -1324,7 +1371,8 @@ pub fn item_link_at(item: &DrawItem, point: egui::Pos2) -> Option<&ResolvedLinkR
     }
     // Text is never mirrored (the painter only turns it, by the opposite angle
     // under one flip), so undo exactly that transform, not the object's own.
-    let point = if item.flip_h || item.flip_v {
+    // A table is transformed whole (rotate, then mirror), like any other item.
+    let point = if (item.flip_h || item.flip_v) && !matches!(item.visual, Visual::Table(_)) {
         let centre = item.rect.center();
         let turn = if item.flip_h == item.flip_v {
             -item.rotation
@@ -1553,6 +1601,96 @@ fn resolve_state_text_runs(
     )
 }
 
+fn resolve_button_text_style(
+    st: &TextStyle,
+    theme: Option<&coursecraft_course::Theme>,
+    default_txt_color: egui::Color32,
+) -> ResolvedButtonTextStyle {
+    let font = if st.font.trim().eq_ignore_ascii_case("Open Sans") {
+        theme
+            .map(|t| t.font.as_str())
+            .unwrap_or(&st.font)
+            .to_owned()
+    } else {
+        st.font.clone()
+    };
+    let size = if st.size.is_finite() && st.size > 0.0 {
+        st.size
+    } else {
+        20.0
+    };
+    let color = parse_color(&st.color).unwrap_or(default_txt_color);
+    ResolvedButtonTextStyle {
+        font,
+        size,
+        color,
+        bold: st.bold,
+        weight: st.weight,
+        italic: st.italic,
+        underline: st.underline,
+        strikethrough: st.strikethrough,
+        baseline: st.baseline,
+        letter_spacing: st.letter_spacing,
+        align: st.align,
+        valign: st.valign,
+        wrap: st.wrap,
+        insets: st.insets,
+        direction: st.direction,
+    }
+}
+
+/// The button label text and the rich runs a state gives it. Runs are empty
+/// unless the state sets non-empty `runs`; then the label is the runs joined.
+fn resolve_button_label_runs(
+    base_label: &str,
+    plain_label: String,
+    effective_style: Option<&TextStyle>,
+    state_overrides: &ResolvedStateOverrides<'_>,
+    fill: egui::Color32,
+    (default_txt_color, link_color, theme): (
+        egui::Color32,
+        egui::Color32,
+        Option<&coursecraft_course::Theme>,
+    ),
+) -> (String, Vec<ResolvedTextRun>, Vec<bool>) {
+    let Some(state_runs) = state_overrides.runs.filter(|r| !r.is_empty()) else {
+        return (plain_label, Vec::new(), Vec::new());
+    };
+    let style = effective_style
+        .cloned()
+        .unwrap_or_else(|| default_button_style(fill));
+    let color = parse_color(&style.color).unwrap_or(default_txt_color);
+    let runs = resolve_text_runs(
+        base_label,
+        &style,
+        state_runs,
+        None,
+        color,
+        link_color,
+        theme.map(|t| t.font.as_str()),
+    );
+    let auto = effective_style.is_none();
+    let auto_ink = state_runs
+        .iter()
+        .take(runs.len())
+        .map(|r| auto && r.color.is_none() && r.link.is_none())
+        .collect();
+    (
+        runs.iter().map(|r| r.text.as_str()).collect(),
+        runs,
+        auto_ink,
+    )
+}
+
+/// The label style an unstyled button uses, with auto-contrast ink for `fill`.
+fn default_button_style(fill: egui::Color32) -> TextStyle {
+    let [r, g, b, a] = fill.to_srgba_unmultiplied();
+    coursecraft_course::button_default_style(
+        &coursecraft_course::Color(format!("#{r:02X}{g:02X}{b:02X}{a:02X}")),
+        None,
+    )
+}
+
 fn resolve_shape_text(
     shape: coursecraft_course::ShapeKind,
     text: Option<&coursecraft_course::ShapeText>,
@@ -1640,7 +1778,12 @@ fn resolve_state_overrides<'a>(
         if let Some(text) = state.text.as_deref() {
             out.text = Some(text);
         }
-        if let Some(src) = state.src.as_deref().filter(|s| !s.is_empty()) {
+        if let Some(src) = state
+            .src
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             out.src = Some(src);
         }
         if let Some(fs) = state.fill_style.as_ref() {
@@ -1872,6 +2015,60 @@ fn resolve_icon(kind: &ObjectKind, state_overrides: &ResolvedStateOverrides<'_>)
     })
 }
 
+/// How much bigger or smaller than the default 36 px dot a marker's dot is,
+/// limited to `0.5..=8`. Its card text and width follow this factor, so a
+/// resized marker keeps its proportions. A default dot gives exactly 1.
+#[must_use]
+pub(crate) fn marker_dot_scale(dot_px: f32) -> f32 {
+    if dot_px.is_finite() {
+        (dot_px / coursecraft_course::DEFAULT_MARKER_DOT_SIZE).clamp(0.5, 8.0)
+    } else {
+        1.0
+    }
+}
+
+/// The marker card's body text size for a dot scale: 14 px at the default dot.
+#[must_use]
+pub(crate) fn marker_body_size(dot_scale: f32) -> f32 {
+    (14.0 * dot_scale).clamp(1.0, coursecraft_course::MAX_TEXT_SIZE)
+}
+
+/// The `hover` and `down` fills a button or shape paints, in one scan of the states.
+///
+/// A fill counts only from the first state of that name with no `fill_style`.
+/// The third value is true when any `down` state sets a `fill_style`. Other
+/// object kinds never use them, so they skip the scan.
+pub(crate) fn pointer_state_fills(
+    object: &Object,
+) -> (Option<egui::Color32>, Option<egui::Color32>, bool) {
+    if !matches!(
+        object.kind,
+        ObjectKind::Button { .. } | ObjectKind::Shape { .. }
+    ) {
+        return (None, None, false);
+    }
+    let (mut hover, mut down) = (None, None);
+    let (mut hover_seen, mut down_seen, mut down_has_fill_style) = (false, false, false);
+    for state in &object.states {
+        match state.name.as_str() {
+            "hover" if !hover_seen && state.fill_style.is_none() => {
+                hover_seen = true;
+                hover = state.fill.as_ref().and_then(parse_color);
+            }
+            "down" => {
+                if state.fill_style.is_some() {
+                    down_has_fill_style = true;
+                } else if !down_seen {
+                    down_seen = true;
+                    down = state.fill.as_ref().and_then(parse_color);
+                }
+            }
+            _ => {}
+        }
+    }
+    (hover, down, down_has_fill_style)
+}
+
 fn compose_object_opts(
     object: &Object,
     current_state: &str,
@@ -1890,24 +2087,7 @@ fn compose_object_opts(
         .and_then(|t| parse_color(&t.text))
         .unwrap_or(DEFAULT_TEXT_COLOR);
 
-    let hover_fill = object
-        .states
-        .iter()
-        .find(|s| s.name == "hover" && s.fill_style.is_none())
-        .and_then(|s| s.fill.as_ref())
-        .and_then(parse_color);
-
-    let down_fill = object
-        .states
-        .iter()
-        .find(|s| s.name == "down" && s.fill_style.is_none())
-        .and_then(|s| s.fill.as_ref())
-        .and_then(parse_color);
-
-    let down_has_fill_style = object
-        .states
-        .iter()
-        .any(|s| s.name == "down" && s.fill_style.is_some());
+    let (hover_fill, down_fill, down_has_fill_style) = pointer_state_fills(object);
 
     let visual = match &object.kind {
         ObjectKind::Text {
@@ -1965,41 +2145,23 @@ fn compose_object_opts(
                 .unwrap_or_else(|| label.clone());
             let resolved_fill =
                 state_fill.unwrap_or_else(|| parse_color(fill).unwrap_or(default_btn_color));
-            let text_style = style.as_ref().map(|st| {
-                let font = if st.font.trim().eq_ignore_ascii_case("Open Sans") {
-                    theme
-                        .map(|t| t.font.as_str())
-                        .unwrap_or(&st.font)
-                        .to_owned()
-                } else {
-                    st.font.clone()
-                };
-                let size = if st.size.is_finite() && st.size > 0.0 {
-                    st.size
-                } else {
-                    20.0
-                };
-                let color = parse_color(&st.color).unwrap_or(default_txt_color);
-                ResolvedButtonTextStyle {
-                    font,
-                    size,
-                    color,
-                    bold: st.bold,
-                    weight: st.weight,
-                    italic: st.italic,
-                    underline: st.underline,
-                    strikethrough: st.strikethrough,
-                    baseline: st.baseline,
-                    letter_spacing: st.letter_spacing,
-                    align: st.align,
-                    valign: st.valign,
-                    wrap: st.wrap,
-                    insets: st.insets,
-                    direction: st.direction,
-                }
-            });
+            // A button keeps its own label style in every state (M66): a state's
+            // `text_style` does not apply, but its `runs` do.
+            let effective_style = style.as_ref();
+            let text_style =
+                effective_style.map(|st| resolve_button_text_style(st, theme, default_txt_color));
+            let (resolved_label, runs, auto_ink) = resolve_button_label_runs(
+                label,
+                resolved_label,
+                effective_style,
+                &state_overrides,
+                resolved_fill,
+                (default_txt_color, default_btn_color, theme),
+            );
             Visual::Button {
                 label: resolved_label,
+                runs,
+                auto_ink,
                 fill: resolved_fill,
                 fill_style: match state_overrides.fill_style {
                     NullableOverride::Set(fs) => resolve_fill_style(fs),
@@ -2197,8 +2359,9 @@ fn compose_object_opts(
             let marker_text = theme
                 .map(|t| t.text.clone())
                 .unwrap_or_else(|| coursecraft_course::Color("#1F1F1F".to_owned()));
+            let dot_scale = marker_dot_scale(rect.width().min(rect.height()));
             let style = TextStyle {
-                size: 14.0,
+                size: marker_body_size(dot_scale),
                 color: marker_text,
                 ..TextStyle::default()
             };
@@ -2219,6 +2382,7 @@ fn compose_object_opts(
                 color: marker_color,
                 open: opts.marker_open,
                 pulse: opts.marker_pulse && !opts.marker_open,
+                dot_scale,
             }
         }
         ObjectKind::ScrollPanel {
@@ -3957,7 +4121,16 @@ fn fill_item_variables(player: &Player<'_>, item: &mut DrawItem) {
                 run.text = player.display_text(&run.text);
             }
         }
-        Visual::Button { label, .. } => *label = player.display_text(label),
+        Visual::Button { label, runs, .. } => {
+            if runs.is_empty() {
+                *label = player.display_text(label);
+            } else {
+                for run in runs.iter_mut() {
+                    run.text = player.display_text(&run.text);
+                }
+                *label = runs.iter().map(|r| r.text.as_str()).collect();
+            }
+        }
         Visual::Shape {
             text: Some(text), ..
         } => {

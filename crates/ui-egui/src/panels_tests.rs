@@ -474,7 +474,8 @@ fn view_show_launcher_opens_grid_and_guides_and_its_settings_undo() {
     h.click_at(add);
     frames(&mut h, 2);
     assert_eq!(h.editor.session.course.editor.guides.len(), 1);
-    let remove = h.find_text_in("×", rect).expect("the guide's ×");
+    let remove_icon = coursecraft_render::Icon::X.codepoint().to_string();
+    let remove = h.find_text_in(&remove_icon, rect).expect("the guide's ×");
     h.click_at(remove);
     frames(&mut h, 2);
     assert!(h.editor.session.course.editor.guides.is_empty());
@@ -941,8 +942,8 @@ fn m66_text_panel_formats_button_and_disables_unsupported_controls() {
 
     h.advance_time(0.2);
     let no_color_pos = h
-        .find_text_in("No Color", text_rect)
-        .expect("Highlight No Color button");
+        .find_text_in("No Colour", text_rect)
+        .expect("Highlight No Colour button");
     let no_color_tip = h.probe_tooltip(no_color_pos);
     h.click_at(no_color_pos);
     frames(&mut h, 2);
@@ -1028,7 +1029,7 @@ fn m66_format_inspector_shows_button_text_section_and_edits_insets() {
     for label in [
         "Font",
         "Font size",
-        "Color",
+        "Colour",
         "Align",
         "VAlign",
         "Wrap",

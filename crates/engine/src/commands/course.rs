@@ -682,9 +682,11 @@ pub(super) fn course_import_xliff(s: &mut Session, p: &Json) -> Result<Json> {
         .into_iter()
         .find(|i| i.severity == coursecraft_course::Severity::Error)
     {
+        let place = coursecraft_format::xliff::unit_id_for_issue_path(&course, &issue.path)
+            .map_or_else(|| issue.path.clone(), |unit| format!("unit {unit}"));
         return Err(EngineError::Invalid(format!(
-            "translated course is invalid: {} ({})",
-            issue.message, issue.path
+            "translated course is invalid: {} ({place})",
+            issue.message
         )));
     }
     s.course = course;
@@ -724,6 +726,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
 
     let mut replaced = 0usize;
     let mut skipped = 0usize;
+    let mut skipped_empty = 0usize;
     // Looking up a string can fill in a state's `text` from its runs, so keep
     // the course as it was to restore it when nothing matches.
     let before = s.course.clone();
@@ -751,20 +754,67 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
                     format!("the replacement would make a text longer than {MAX_TEXT} bytes"),
                 ));
             }
+            skipped = skipped.saturating_add(outcome.skipped);
+            if outcome.replaced > 0 && !keeps_required_text(&mut s.course, location, &old_plain) {
+                // The replacement would blank a text that validation needs.
+                skipped_empty = skipped_empty.saturating_add(1);
+                continue;
+            }
             if outcome.replaced > 0 {
                 post_replace_update(&mut s.course, location, &old_plain);
             }
             replaced = replaced.saturating_add(outcome.replaced);
-            skipped = skipped.saturating_add(outcome.skipped);
         }
     }
     if replaced == 0 {
         s.course = before;
         s.skip_undo = true;
-        return Ok(json!({ "replaced": 0, "skipped_variable_refs": skipped }));
+        return Ok(json!({
+            "replaced": 0,
+            "skipped_variable_refs": skipped,
+            "skipped_empty": skipped_empty,
+        }));
     }
     keep_valid(s, was_valid)?;
-    Ok(json!({ "replaced": replaced, "skipped_variable_refs": skipped }))
+    Ok(json!({
+        "replaced": replaced,
+        "skipped_variable_refs": skipped,
+        "skipped_empty": skipped_empty,
+    }))
+}
+
+/// True for a string that validation rejects when it is blank: the course
+/// title, a glossary term, a resource title, a fill-in accepted answer and a
+/// matching pair side.
+fn is_required_non_empty(location: &Location) -> bool {
+    if location.object.is_some() || location.layer.is_some() {
+        return false;
+    }
+    let field = location.field.as_str();
+    if location.slide.is_none() {
+        return field == "course/title"
+            || (field.starts_with("glossary/") && field.ends_with("/term"))
+            || (field.starts_with("resource/") && field.ends_with("/title"));
+    }
+    field.starts_with("question/accepted/")
+        || (field.starts_with("question/pair/")
+            && (field.ends_with("/left") || field.ends_with("/right")))
+}
+
+/// After a replacement, check that a required text is not blank. When it is,
+/// put the old text back and return false.
+fn keeps_required_text(course: &mut Course, location: &Location, old_plain: &str) -> bool {
+    if !is_required_non_empty(location) {
+        return true;
+    }
+    let Some(StringTarget::Plain(text)) = string_mut(course, location) else {
+        return true;
+    };
+    if text.trim().is_empty() {
+        old_plain.clone_into(text);
+        return false;
+    }
+    true
 }
 
 fn target_plain(target: &StringTarget<'_>) -> String {

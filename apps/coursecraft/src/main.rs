@@ -41,6 +41,8 @@ pub mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod recent_previews;
 #[cfg(not(target_arch = "wasm32"))]
+mod save_job;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod template_library;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod updates;
@@ -66,7 +68,7 @@ pub(crate) use desktop_app::{
 };
 #[cfg(target_arch = "wasm32")]
 pub(crate) use wasm_app::WebPublishJob;
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(test)]
 pub(crate) use wasm_app::resolve_web_theme;
 #[cfg(test)]
 pub(crate) use wasm_app::should_prevent_browser_file_shortcut;
@@ -79,6 +81,8 @@ mod bughunt_m25_versions;
 mod files_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod m27_files_ui_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod save_job_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -145,6 +149,9 @@ pub(crate) struct EditorApp {
     /// A background autosave receiver while one is running.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) autosave_rx: Option<std::sync::mpsc::Receiver<AutosaveOutcome>>,
+    /// A manual save running on its worker thread, behind the "Saving…" dialog.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) active_save: Option<save_job::ActiveSave>,
     /// Monotonically incremented on manual Save, Save As, Save Folder, Open, New,
     /// and autosaver resets so an in-flight background autosave never commits
     /// after a newer explicit user action.
@@ -676,21 +683,32 @@ impl EditorApp {
         {
             // 1. Intercept window close requested
             let close_requested = ui.ctx().input(|i| i.viewport().close_requested());
-            if close_requested {
+            // A running manual save finishes first; its end resumes any close.
+            if let Some(action) = self.poll_save() {
+                // An edit made during the save is asked about, never dropped.
+                self.guard_unsaved(action, ui.ctx());
+            }
+            if close_requested && !self.is_saving() {
                 self.editor.flush_pending_edits();
             }
             if should_intercept_close(
                 close_requested,
-                self.project.is_dirty(&self.editor.session),
+                self.project.is_dirty(&self.editor.session) || self.is_saving(),
                 self.allow_close,
             ) {
                 ui.ctx()
                     .send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                self.pending_action = Some(PendingAction::CloseRequested);
+                if self.is_saving() {
+                    self.close_after_save();
+                } else {
+                    self.pending_action = Some(PendingAction::CloseRequested);
+                }
             }
 
-            // 2. Periodic autosave
-            self.update_autosave(ui.ctx());
+            // 2. Periodic autosave (paused while a manual save runs)
+            if !self.is_saving() {
+                self.update_autosave(ui.ctx());
+            }
 
             // 2a. Thumbnails of the recent courses on the start page
             self.recent_previews.update(&mut self.editor, ui.ctx());
@@ -730,7 +748,9 @@ impl EditorApp {
             }
 
             // 6. Poll control server
-            if let Some(ref server) = self.control_server {
+            if let Some(ref server) = self.control_server
+                && !self.is_saving()
+            {
                 let mut host = EditorHostAdapter {
                     editor: &mut self.editor,
                     project: &mut self.project,
@@ -742,6 +762,13 @@ impl EditorApp {
                     ui.ctx().request_repaint();
                 }
             }
+        }
+
+        // The editor cannot be changed while a manual save runs.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.is_saving() {
+            coursecraft_ui_egui::drop_editing_input(ui.ctx());
+            ui.ctx().request_repaint();
         }
 
         // Insert a clipboard image before the editor UI consumes the frame's
@@ -761,7 +788,7 @@ impl EditorApp {
             let is_dirty = self.web_unsaved.is_dirty(self.editor.session.revision);
             let name = self.web_unsaved.file_name_display().to_owned();
             self.editor.set_title_info(name, is_dirty);
-            self.web_unsaved.pending.is_some()
+            (self.web_unsaved.pending.is_some() || self.web_unsaved.show_download_notice)
                 && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
         };
 
@@ -829,11 +856,12 @@ impl EditorApp {
                         );
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
-                            if coursecraft_ui_egui::primary_button(ui, "Save").clicked()
-                                && self.perform_save()
-                                && let Some(action) = self.pending_action.take()
-                            {
-                                self.execute_pending_action(action, ui.ctx());
+                            if coursecraft_ui_egui::primary_button(ui, "Save").clicked() {
+                                // The action resumes when the save has finished.
+                                let then = self.pending_action.clone();
+                                if self.begin_save(then) {
+                                    self.pending_action = None;
+                                }
                             }
                             if ui.button("Don't Save").clicked()
                                 && let Some(action) = self.pending_action.take()
@@ -855,7 +883,6 @@ impl EditorApp {
                 let modal_id = egui::Id::unique("changed_on_disk_modal");
                 let mode = self.prefs.theme.resolve(ui.ctx());
                 let mut done = false;
-                let mut saved = false;
                 let modal = egui::Modal::new(modal_id)
                     .backdrop_color(coursecraft_ui_egui::modal_backdrop_color(mode))
                     .show(ui.ctx(), |ui| {
@@ -881,15 +908,15 @@ impl EditorApp {
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
                             if coursecraft_ui_egui::primary_button(ui, "Overwrite").clicked() {
-                                saved = self.save_project_file(true);
+                                self.start_save(true, prompt.then.clone(), None);
                                 done = true;
                             }
                             if ui.button("Save a copy").clicked() {
-                                saved = if self.project.is_folder() {
-                                    self.perform_save_as_folder()
+                                if self.project.is_folder() {
+                                    self.begin_save_as_folder(prompt.then.clone());
                                 } else {
-                                    self.perform_save_as()
-                                };
+                                    self.begin_save_as(prompt.then.clone(), None);
+                                }
                                 done = true;
                             }
                             if ui.button("Cancel").clicked() {
@@ -899,9 +926,6 @@ impl EditorApp {
                     });
                 if done || modal.should_close() || shell_modal_esc {
                     self.conflict_prompt = None;
-                    if saved && let Some(action) = prompt.then.clone() {
-                        self.execute_pending_action(action, ui.ctx());
-                    }
                 }
             }
 
@@ -989,6 +1013,12 @@ impl EditorApp {
                     self.error_modal = None;
                     self.open_latest_offer = None;
                 }
+            }
+
+            // A manual save is running: nothing can be edited until it ends.
+            if self.is_saving() {
+                let mode = self.prefs.theme.resolve(ui.ctx());
+                coursecraft_ui_egui::show_saving_modal(ui.ctx(), mode);
             }
         }
 
@@ -1326,7 +1356,7 @@ impl EditorApp {
             // Unsaved changes confirmation modal
             if self.web_unsaved.pending.is_some() {
                 let modal_id = egui::Id::unique("web_unsaved_changes_modal");
-                let mode = resolve_web_theme(ui.ctx());
+                let mode = self.editor.theme_pref.resolve(ui.ctx());
                 let modal = egui::Modal::new(modal_id)
                     .backdrop_color(coursecraft_ui_egui::modal_backdrop_color(mode))
                     .show(ui.ctx(), |ui| {
@@ -1358,6 +1388,41 @@ impl EditorApp {
                     });
                 if modal.should_close() || web_modal_esc {
                     self.web_unsaved.cancel();
+                }
+            }
+
+            // One-time browser download save notice
+            if self.web_unsaved.show_download_notice {
+                let modal_id = egui::Id::unique("web_download_save_notice_modal");
+                let mode = self.editor.theme_pref.resolve(ui.ctx());
+                let modal = egui::Modal::new(modal_id)
+                    .backdrop_color(coursecraft_ui_egui::modal_backdrop_color(mode))
+                    .show(ui.ctx(), |ui| {
+                        ui.set_max_width(480.0);
+                        ui.heading(coursecraft_ui_egui::tl!("Saved as a download"));
+                        ui.add_space(8.0);
+                        ui.add(
+                            egui::Label::new(coursecraft_ui_egui::tl!(
+                                "Saved as a download. In the browser, this downloaded .ccraft file is your only copy — keep it safe."
+                            ))
+                            .wrap(),
+                        );
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            if coursecraft_ui_egui::primary_button(
+                                ui,
+                                coursecraft_ui_egui::tl!("Got it"),
+                            )
+                            .clicked()
+                            {
+                                self.web_unsaved.dismiss_download_notice();
+                                wasm_app::persist_web_save_notice_seen();
+                            }
+                        });
+                    });
+                if modal.should_close() || web_modal_esc {
+                    self.web_unsaved.dismiss_download_notice();
+                    wasm_app::persist_web_save_notice_seen();
                 }
             }
 

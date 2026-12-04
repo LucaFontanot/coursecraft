@@ -431,8 +431,18 @@ fn column_node(groups: Vec<Group<Panel>>) -> Option<Node<Panel>> {
 /// The docking profile: plain splits, with drop zones on each group's sides
 /// and a band along every outer edge of the window, where a drop adds a
 /// full-width row (top, bottom) or a full-height column (left, right).
+#[cfg(test)]
+pub(crate) fn dock_style(ui: &Ui) -> DockStyle {
+    style(ui)
+}
+
 fn style(ui: &Ui) -> DockStyle {
     let mut style = DockStyle::from_ui(ui);
+    if coursecraft_render::theme_mode(ui.ctx()) == coursecraft_render::ThemeMode::Light {
+        let p = coursecraft_render::palette(ui.ctx());
+        style.tab_background = p.app;
+        style.active_background = p.raised;
+    }
     style.side_edge_zones = true;
     style.new_dock_zones = false;
     // craft-ui shrinks tabs that do not fit to a common width and cuts their names ("Ani…").

@@ -80,6 +80,7 @@ fn choosing_a_language_saves_it_and_applies_without_restart() {
     let mut h = harness();
     h.editor.open_preferences();
     h.idle_frame();
+    h.idle_frame();
     let combo = h
         .find_text_last("Automatic (system)")
         .expect("language picker");

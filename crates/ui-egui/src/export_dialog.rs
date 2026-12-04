@@ -274,8 +274,13 @@ pub fn show_export_status(editor: &mut Editor, ui: &mut egui::Ui) {
     } else if let Some(message) = editor.ui.export_status.clone() {
         ui.separator();
         ui.label(small(message).color(p.text_secondary));
-        if ui.button("Show in folder").clicked() {
+        if ui.button(crate::tl!("Show in folder")).clicked() {
             editor.request(EditorRequest::ShowExported);
+        }
+        if crate::widgets::icon_button(ui, coursecraft_render::Icon::X, crate::tl!("Dismiss"))
+            .clicked()
+        {
+            editor.ui.export_status = None;
         }
     }
 }

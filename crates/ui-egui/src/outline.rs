@@ -138,6 +138,7 @@ pub fn show_outline_dialog(editor: &mut Editor, ctx: &egui::Context) {
         .show_with_footer(ctx, |dialog| {
             let p = palette(ctx);
             let mut can = false;
+            let mut disabled_reason = "";
             dialog.body_unscrolled(|ui| {
                 ui.label(
                     RichText::new(
@@ -183,7 +184,18 @@ pub fn show_outline_dialog(editor: &mut Editor, ctx: &egui::Context) {
 
                 ui.add_space(6.0);
                 let parsed = parse(editor);
-                can = matches!(&parsed, Ok(outline) if outline.slides().next().is_some());
+                disabled_reason = if editor.ui.outline_text.trim().is_empty() {
+                    crate::tl!("Add at least one slide to the outline")
+                } else {
+                    match &parsed {
+                        Err(_) => crate::tl!("Fix the problems above first"),
+                        Ok(outline) if outline.slides().next().is_none() => {
+                            crate::tl!("Add at least one slide to the outline")
+                        }
+                        Ok(_) => "",
+                    }
+                };
+                can = disabled_reason.is_empty();
                 match &parsed {
                     Ok(outline) => {
                         ui.label(
@@ -207,9 +219,9 @@ pub fn show_outline_dialog(editor: &mut Editor, ctx: &egui::Context) {
                 ui.horizontal(|ui| {
                     if crate::primary_button_enabled(
                         ui,
-                        "Add slides",
+                        crate::tl!("Add slides"),
                         can,
-                        "Fix the problems above first",
+                        disabled_reason,
                     )
                     .clicked()
                     {

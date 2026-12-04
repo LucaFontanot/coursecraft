@@ -422,6 +422,8 @@ fn compose_state_fill_overrides_on_tabs() {
     assert_eq!(
         tab1_initial.visual,
         Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Slips".to_owned(),
             fill: Color32::from_rgb(0x2F, 0x6F, 0xEB),
             fill_style: None,
@@ -447,6 +449,8 @@ fn compose_state_fill_overrides_on_tabs() {
     assert_eq!(
         tab1_visited.visual,
         Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Slips".to_owned(),
             fill: Color32::from_rgb(0x2E, 0x8B, 0x57),
             fill_style: None,
@@ -994,6 +998,8 @@ fn compose_with_hover_down_states_and_disabled() {
     assert_eq!(
         btn_item.visual,
         Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Click me".to_owned(),
             fill: Color32::from_rgb(0x2F, 0x6F, 0xEB),
             fill_style: None,
@@ -1210,6 +1216,8 @@ fn paint_button_hover_down_and_disabled_fills() {
         hit: Hit::Object("btn-1".to_owned()),
         rect: Rect::from_min_size(pos2(100.0, 100.0), vec2(200.0, 60.0)),
         visual: Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Test".to_owned(),
             fill: base_fill,
             fill_style: None,
@@ -1240,6 +1248,8 @@ fn paint_button_hover_down_and_disabled_fills() {
         hit: Hit::Object("btn-dis".to_owned()),
         rect: Rect::from_min_size(pos2(100.0, 200.0), vec2(200.0, 60.0)),
         visual: Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Disabled".to_owned(),
             fill: base_fill,
             fill_style: None,
@@ -1730,6 +1740,8 @@ fn paint_smoke_dimmed_item_does_not_panic() {
         hit: Hit::Object("btn-dimmed".to_owned()),
         rect: Rect::from_min_size(pos2(100.0, 100.0), vec2(200.0, 60.0)),
         visual: Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Dimmed Button".to_owned(),
             fill: base_fill,
             fill_style: None,
@@ -2922,6 +2934,8 @@ fn paint_without_install_fonts_falls_back_without_panic() {
             hit: Hit::None,
             rect: egui::Rect::from_min_size(egui::pos2(10.0, 70.0), egui::vec2(200.0, 50.0)),
             visual: Visual::Button {
+                runs: Vec::new(),
+                auto_ink: Vec::new(),
                 label: "Btn".to_owned(),
                 fill: egui::Color32::BLUE,
                 fill_style: None,
@@ -5428,6 +5442,41 @@ mod offscreen_tests {
         let top = egui::pos2(centre.x, centre.y - 190.0);
         assert!(item_link_at(&item, bottom).is_some());
         assert!(item_link_at(&item, top).is_none());
+    }
+
+    #[test]
+    fn m69_s8_link_corners_match_link_hit_testing_under_rotation_and_flips() {
+        use crate::compose::{
+            ResolvedLinkRect, compose_object, item_link_at, link_group_bounds, link_group_corners,
+        };
+        for rotation in [0, 45, 90] {
+            for (flip_h, flip_v) in [(false, false), (true, false), (false, true), (true, true)] {
+                let course = flipped_text_course(serde_json::json!({
+                    "rotation": rotation, "flip_h": flip_h, "flip_v": flip_v
+                }));
+                let object = &course.scenes[0].slides[0].objects[0];
+                let mut item = compose_object(object, "normal").expect("item");
+                item.links = vec![ResolvedLinkRect {
+                    link: coursecraft_course::Link::Url {
+                        url: "https://example.com".into(),
+                    },
+                    rect: egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(0.1, 1.0)),
+                    text: "H".into(),
+                }];
+                let corners = link_group_corners(&item, 0).expect("corners");
+                let centre = egui::pos2(
+                    corners.iter().map(|c| c.x).sum::<f32>() / 4.0,
+                    corners.iter().map(|c| c.y).sum::<f32>() / 4.0,
+                );
+                assert!(
+                    item_link_at(&item, centre).is_some(),
+                    "rotation {rotation} flips {flip_h}/{flip_v}"
+                );
+                let bounds = link_group_bounds(&item, 0).expect("bounds");
+                assert!(corners.iter().all(|c| bounds.expand(0.01).contains(*c)));
+                assert!(link_group_corners(&item, 1).is_none());
+            }
+        }
     }
 
     #[test]
@@ -10740,6 +10789,8 @@ fn m47_s2_paint_button_label_contrasts_with_fill_and_states() {
         hit: Hit::Object(id.to_owned()),
         rect: Rect::from_min_size(pos2(100.0, 100.0), vec2(200.0, 60.0)),
         visual: Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Click".to_owned(),
             fill,
             fill_style: None,
@@ -11602,4 +11653,202 @@ fn m66_button_ignores_state_text_style_override() {
     let st = text_style.as_ref().expect("text_style");
     assert_eq!(st.size, 20.0);
     assert_eq!(st.color, Color32::WHITE);
+}
+
+#[test]
+fn pointer_state_fills_match_first_state_semantics() {
+    let object: coursecraft_course::Object = serde_json::from_value(serde_json::json!({
+        "id": "b",
+        "kind": { "type": "button", "label": "Go" },
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 40 },
+        "states": [
+            { "name": "hover" },
+            { "name": "hover", "fill": "#112233" },
+            { "name": "down", "fill": "#445566" },
+            { "name": "down", "fill_style": { "type": "linear", "angle": 0, "stops": [{ "color": "#FF0000", "position": 0.0 }, { "color": "#0000FF", "position": 1.0 }] } }
+        ]
+    }))
+    .expect("object");
+    let (hover, down, down_has_fill_style) = crate::compose::pointer_state_fills(&object);
+    // The first `hover` has no fill, and `find` stops there.
+    assert_eq!(hover, None);
+    assert_eq!(down, Some(Color32::from_rgb(0x44, 0x55, 0x66)));
+    assert!(down_has_fill_style);
+}
+
+#[test]
+fn fill_item_links_leaves_linkless_text_without_links() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1, "id": "c", "title": "C", "slide_size": { "w": 800, "h": 600 },
+            "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                "id": "s1", "title": "Slide",
+                "objects": [{
+                    "id": "t",
+                    "kind": { "type": "text", "text": "No links here" },
+                    "frame": { "x": 10, "y": 10, "w": 300, "h": 60 }
+                }]
+            }]}]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let mut items = compose(&player);
+    crate::text_layout::fill_item_links(&text_layout_context(), &mut items);
+    assert!(items.iter().all(|item| item.links.is_empty()));
+}
+
+#[test]
+fn m69_s8_flipped_table_link_ring_centre_hits_the_same_link() {
+    use crate::compose::{item_link_at, link_group_corners};
+    for rotation in [0, 30, 90] {
+        for (flip_h, flip_v) in [(false, false), (true, false), (false, true), (true, true)] {
+            let json = serde_json::json!({
+                "schema_version": 1, "id": "s8-flip-table", "title": "T",
+                "slide_size": { "w": 1280, "h": 720 },
+                "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                    "id": "s1", "title": "Slide",
+                    "objects": [{
+                        "id": "tbl",
+                        "rotation": rotation, "flip_h": flip_h, "flip_v": flip_v,
+                        "kind": {
+                            "type": "table",
+                            "columns": [0.5, 0.5],
+                            "rows": [{ "height": 1.0, "cells": [
+                                { "text": "Plain" },
+                                { "text": "Go", "runs": [{
+                                    "text": "Go",
+                                    "link": { "type": "url", "url": "https://example.com/cell" }
+                                }] }
+                            ] }]
+                        },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 400.0, "h": 200.0 }
+                    }]
+                }]}]
+            });
+            let course = Course::from_json(&json.to_string()).expect("valid course");
+            let mut player = Player::new(&course).expect("player");
+            player.handle(&Input::Start);
+            let mut items = compose(&player);
+            crate::text_layout::fill_item_links(&text_layout_context(), &mut items);
+            let item = items
+                .iter()
+                .find(|item| item.hit == Hit::Object("tbl".into()))
+                .expect("table item");
+            let corners = link_group_corners(item, 0).expect("corners");
+            let centre = egui::pos2(
+                corners.iter().map(|c| c.x).sum::<f32>() / 4.0,
+                corners.iter().map(|c| c.y).sum::<f32>() / 4.0,
+            );
+            let hit = item_link_at(item, centre)
+                .unwrap_or_else(|| panic!("rotation {rotation} flips {flip_h}/{flip_v}"));
+            assert_eq!(
+                hit.link,
+                coursecraft_course::Link::Url {
+                    url: "https://example.com/cell".into()
+                }
+            );
+        }
+    }
+}
+
+fn m69_s14_links_for(object: serde_json::Value) -> Vec<crate::compose::DrawItem> {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1, "id": "c", "title": "C", "slide_size": { "w": 800, "h": 600 },
+            "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                "id": "s1", "title": "Slide", "objects": [object]
+            }]}]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let mut items = compose(&player);
+    // Links left over from an earlier frame.
+    for item in &mut items {
+        item.links = vec![crate::compose::ResolvedLinkRect {
+            link: coursecraft_course::Link::Url {
+                url: "https://example.com/stale".into(),
+            },
+            rect: egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            text: "stale".into(),
+        }];
+    }
+    crate::text_layout::fill_item_links(&text_layout_context(), &mut items);
+    items
+}
+
+#[test]
+fn m69_s14_stale_links_are_cleared_when_text_or_table_becomes_linkless() {
+    let text = m69_s14_links_for(serde_json::json!({
+        "id": "t", "kind": { "type": "text", "text": "No links" },
+        "frame": { "x": 10, "y": 10, "w": 300, "h": 60 }
+    }));
+    assert!(text.iter().all(|item| item.links.is_empty()));
+    let table = m69_s14_links_for(serde_json::json!({
+        "id": "tbl",
+        "kind": { "type": "table", "columns": [0.5, 0.5],
+            "rows": [{ "height": 1.0, "cells": [{ "text": "A" }, { "text": "B" }] }] },
+        "frame": { "x": 10, "y": 10, "w": 300, "h": 60 }
+    }));
+    assert!(!table.is_empty());
+    assert!(table.iter().all(|item| item.links.is_empty()));
+}
+
+#[test]
+fn m69_s14_shape_with_linked_text_still_finds_its_link() {
+    let shape = |linked: bool| {
+        let mut run = serde_json::json!({ "text": "Go" });
+        if linked {
+            run["link"] = serde_json::json!({ "type": "url", "url": "https://example.com/s" });
+        }
+        m69_s14_links_for(serde_json::json!({
+            "id": "sh",
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#2F6FEB",
+                "text": { "text": "Go", "runs": [run] } },
+            "frame": { "x": 10, "y": 10, "w": 300, "h": 100 }
+        }))
+    };
+    let linked = shape(true);
+    let item = linked
+        .iter()
+        .find(|item| item.hit == Hit::Object("sh".into()))
+        .expect("shape item");
+    assert_eq!(item.links.len(), 1);
+    assert_eq!(
+        item.links[0].link,
+        coursecraft_course::Link::Url {
+            url: "https://example.com/s".into()
+        }
+    );
+    assert!(shape(false).iter().all(|item| item.links.is_empty()));
+}
+
+#[test]
+fn m69_s14_table_with_one_linked_cell_gives_exactly_one_link() {
+    let items = m69_s14_links_for(serde_json::json!({
+        "id": "tbl",
+        "kind": { "type": "table", "columns": [0.5, 0.5],
+            "rows": [{ "height": 1.0, "cells": [
+                { "text": "Plain" },
+                { "text": "Go", "runs": [{ "text": "Go",
+                    "link": { "type": "url", "url": "https://example.com/c" } }] }
+            ] }] },
+        "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 100.0 }
+    }));
+    let item = items
+        .iter()
+        .find(|item| item.hit == Hit::Object("tbl".into()))
+        .expect("table item");
+    assert_eq!(item.links.len(), 1);
+    // Inside the second column (table-local fractions).
+    assert!(
+        item.links[0].rect.min.x >= 0.5 - 1e-3,
+        "{:?}",
+        item.links[0]
+    );
 }

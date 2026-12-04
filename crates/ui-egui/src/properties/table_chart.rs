@@ -56,18 +56,29 @@ pub(super) fn show_table_controls(
         }
     });
 
+    let has_cell = selected_cell.is_some();
+    let select_cell_tip = crate::tl!("Select a table cell first");
+
     inspector_separator(ui);
     inspector_section_header(ui, "Rows");
-    let row = selected_cell.map(|(row, _)| row).unwrap_or(rows.len());
     inspector_row(ui, "Row", |ui| {
-        ui.label(format!(
-            "{} of {}",
-            row.saturating_add(1).min(rows.len().max(1)),
-            rows.len()
-        ));
+        if let Some((row, _)) = selected_cell {
+            ui.label(format!(
+                "{} of {}",
+                row.saturating_add(1).min(rows.len().max(1)),
+                rows.len()
+            ));
+        } else {
+            ui.label("—").on_hover_text(crate::tl!("No cell selected"));
+        }
     });
     ui.horizontal_wrapped(|ui| {
-        if ui.button("Insert above").clicked() {
+        if ui
+            .add_enabled(has_cell, egui::Button::new(crate::tl!("Insert above")))
+            .on_disabled_hover_text(select_cell_tip)
+            .clicked()
+            && let Some((row, _)) = selected_cell
+        {
             actions.push((
                 "table.insert_row",
                 serde_json::json!({
@@ -77,7 +88,12 @@ pub(super) fn show_table_controls(
                 }),
             ));
         }
-        if ui.button("Insert below").clicked() {
+        if ui
+            .add_enabled(has_cell, egui::Button::new(crate::tl!("Insert below")))
+            .on_disabled_hover_text(select_cell_tip)
+            .clicked()
+            && let Some((row, _)) = selected_cell
+        {
             actions.push((
                 "table.insert_row",
                 serde_json::json!({
@@ -87,10 +103,17 @@ pub(super) fn show_table_controls(
                 }),
             ));
         }
+        let can_delete_row = has_cell && rows.len() > 1;
+        let delete_row_tip = if !has_cell {
+            select_cell_tip
+        } else {
+            crate::tl!("A table must have at least one row")
+        };
         if ui
-            .add_enabled(rows.len() > 1, egui::Button::new("Delete row"))
-            .on_disabled_hover_text("A table must have at least one row")
+            .add_enabled(can_delete_row, egui::Button::new(crate::tl!("Delete row")))
+            .on_disabled_hover_text(delete_row_tip)
             .clicked()
+            && let Some((row, _)) = selected_cell
         {
             actions.push((
                 "table.delete_row",
@@ -105,18 +128,24 @@ pub(super) fn show_table_controls(
 
     inspector_separator(ui);
     inspector_section_header(ui, "Columns");
-    let column = selected_cell
-        .map(|(_, column)| column)
-        .unwrap_or(columns.len());
     inspector_row(ui, "Column", |ui| {
-        ui.label(format!(
-            "{} of {}",
-            column.saturating_add(1).min(columns.len().max(1)),
-            columns.len()
-        ));
+        if let Some((_, column)) = selected_cell {
+            ui.label(format!(
+                "{} of {}",
+                column.saturating_add(1).min(columns.len().max(1)),
+                columns.len()
+            ));
+        } else {
+            ui.label("—").on_hover_text(crate::tl!("No cell selected"));
+        }
     });
     ui.horizontal_wrapped(|ui| {
-        if ui.button("Insert left").clicked() {
+        if ui
+            .add_enabled(has_cell, egui::Button::new(crate::tl!("Insert left")))
+            .on_disabled_hover_text(select_cell_tip)
+            .clicked()
+            && let Some((_, column)) = selected_cell
+        {
             actions.push((
                 "table.insert_column",
                 serde_json::json!({
@@ -126,7 +155,12 @@ pub(super) fn show_table_controls(
                 }),
             ));
         }
-        if ui.button("Insert right").clicked() {
+        if ui
+            .add_enabled(has_cell, egui::Button::new(crate::tl!("Insert right")))
+            .on_disabled_hover_text(select_cell_tip)
+            .clicked()
+            && let Some((_, column)) = selected_cell
+        {
             actions.push((
                 "table.insert_column",
                 serde_json::json!({
@@ -136,10 +170,20 @@ pub(super) fn show_table_controls(
                 }),
             ));
         }
+        let can_delete_col = has_cell && columns.len() > 1;
+        let delete_col_tip = if !has_cell {
+            select_cell_tip
+        } else {
+            crate::tl!("A table must have at least one column")
+        };
         if ui
-            .add_enabled(columns.len() > 1, egui::Button::new("Delete column"))
-            .on_disabled_hover_text("A table must have at least one column")
+            .add_enabled(
+                can_delete_col,
+                egui::Button::new(crate::tl!("Delete column")),
+            )
+            .on_disabled_hover_text(delete_col_tip)
             .clicked()
+            && let Some((_, column)) = selected_cell
         {
             actions.push((
                 "table.delete_column",

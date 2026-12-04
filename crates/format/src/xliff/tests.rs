@@ -1376,3 +1376,104 @@ fn m66_button_xliff_round_trip_preserves_style() {
     assert_eq!(st.color.0, "#FFEE00");
     assert!(st.bold);
 }
+
+fn glossary_course() -> Course {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "blank-target",
+        "title": "Blank target",
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{ "id": "s1", "title": "Slide", "objects": [] }]
+        }],
+        "glossary": [{ "id": "g1", "term": "Latency", "definition": "Delay." }],
+        "resources": [{ "id": "r1", "title": "Guide", "target": { "kind": "url", "url": "https://example.com" } }]
+    });
+    Course::from_json(&json.to_string()).expect("valid course")
+}
+
+#[test]
+fn whitespace_only_targets_count_as_missing_and_keep_the_source() {
+    let course = glossary_course();
+    let mut doc = export_doc(&course, "fr");
+    for unit in &mut doc.units {
+        let blank = ParsedText {
+            segments: vec![TextSegment {
+                text: "   
+	 "
+                .to_owned(),
+                run: None,
+            }],
+        };
+        if unit.id == "glossary/g1/term" || unit.id == "slide/s1/title" {
+            unit.target = Some(blank);
+        }
+    }
+    let (translated, report) = apply_xliff(&course, &doc);
+    assert!(
+        report
+            .missing_target
+            .contains(&"glossary/g1/term".to_owned())
+    );
+    assert!(report.missing_target.contains(&"slide/s1/title".to_owned()));
+    assert_eq!(translated.glossary[0].term, "Latency");
+    assert_eq!(translated.scenes[0].slides[0].title, "Slide");
+    assert!(
+        translated
+            .validate()
+            .iter()
+            .all(|i| i.severity != coursecraft_course::Severity::Error)
+    );
+}
+
+#[test]
+fn target_with_surrounding_spaces_still_applies_verbatim() {
+    let course = glossary_course();
+    let mut doc = export_doc(&course, "fr");
+    for unit in &mut doc.units {
+        if unit.id == "glossary/g1/term" {
+            unit.target = Some(ParsedText {
+                segments: vec![TextSegment {
+                    text: "  Latence  ".to_owned(),
+                    run: None,
+                }],
+            });
+        }
+    }
+    let (translated, _) = apply_xliff(&course, &doc);
+    assert_eq!(translated.glossary[0].term, "  Latence  ");
+}
+
+#[test]
+fn unit_id_for_issue_path_maps_validation_paths_to_units() {
+    let course = glossary_course();
+    assert_eq!(
+        unit_id_for_issue_path(&course, "/title").as_deref(),
+        Some("course/title")
+    );
+    assert_eq!(
+        unit_id_for_issue_path(&course, "/glossary/0").as_deref(),
+        Some("glossary/g1/term")
+    );
+    assert_eq!(
+        unit_id_for_issue_path(&course, "/resources/0").as_deref(),
+        Some("resource/r1/title")
+    );
+    assert_eq!(unit_id_for_issue_path(&course, "/glossary/5"), None);
+    assert_eq!(unit_id_for_issue_path(&course, "/language"), None);
+    assert_eq!(unit_id_for_issue_path(&course, "glossary/0"), None);
+    assert_eq!(unit_id_for_issue_path(&course, "/glossary/x"), None);
+    assert_eq!(
+        unit_id_for_issue_path(&course, "/scenes/0/slides/0/question/accepted/2").as_deref(),
+        Some("slide/s1/question/accepted/2")
+    );
+    assert_eq!(
+        unit_id_for_issue_path(&course, "/scenes/0/slides/9/question/accepted/2"),
+        None
+    );
+    assert_eq!(
+        unit_id_for_issue_path(&course, "/banks/0/slides/0/question/accepted/1"),
+        None
+    );
+}

@@ -826,9 +826,16 @@ fn window_body(
 
     ui.add_space(6.0);
     ui.label(RichText::new("Suggestions").color(p.text_secondary).small());
-    for suggestion in suggestions {
-        if ui.selectable_label(false, suggestion).clicked() {
-            *change_to = suggestion.clone();
+    if suggestions.is_empty() {
+        ui.label(RichText::new(crate::tl!("No suggestions")).color(p.text_secondary));
+    } else {
+        for suggestion in suggestions {
+            if ui
+                .selectable_label(*change_to == *suggestion, suggestion)
+                .clicked()
+            {
+                *change_to = suggestion.clone();
+            }
         }
     }
 
