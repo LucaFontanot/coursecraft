@@ -186,6 +186,31 @@ fn is_convex_loop(points: &[egui::Pos2]) -> bool {
     sign != 0.0
 }
 
+/// A safe inner radius of a convex loop: the shortest distance from its vertex
+/// centroid to an edge. The real inradius can be far below half the short side
+/// (a 100 x 100 right triangle has about 29), and the centroid lies inside a
+/// convex loop, so this never exceeds the inradius. Infinite for a loop with no
+/// edge longer than 1e-4.
+fn convex_inradius(points: &[egui::Pos2]) -> f32 {
+    let n = points.len();
+    if n == 0 {
+        return f32::INFINITY;
+    }
+    let centroid = points
+        .iter()
+        .fold(vec2(0.0, 0.0), |acc, p| acc + p.to_vec2())
+        / n as f32;
+    (0..n)
+        .filter_map(|i| {
+            let (a, b) = (points[i], points[(i + 1) % n]);
+            let edge = b - a;
+            let to_centre = centroid - a.to_vec2();
+            let len = edge.length();
+            (len > 1e-4).then(|| (to_centre.x * edge.y - to_centre.y * edge.x).abs() / len)
+        })
+        .fold(f32::INFINITY, f32::min)
+}
+
 /// Paint a convex silhouette's shadow as one feathered fill. Returns false (nothing
 /// painted) when the silhouette is not one convex outline, so the caller falls back
 /// to stacked copies.
@@ -218,6 +243,10 @@ fn paint_feathered_convex(
         .filter(|p| p.x.is_finite() && p.y.is_finite())
         .collect();
     if points.len() != contour.len() || !is_convex_loop(&points) {
+        return false;
+    }
+    let inradius = convex_inradius(&points);
+    if !inradius.is_finite() || 0.75 * radius > inradius {
         return false;
     }
     let strength = effect_copies(offset, 0.0, false, 1, opacity)
@@ -455,7 +484,8 @@ pub(super) fn paint_text_effect(
 
 #[cfg(test)]
 mod tests {
-    use super::{effect_copies, text_effect_copies};
+    use super::{convex_inradius, effect_copies, text_effect_copies};
+    use egui::pos2;
 
     #[test]
     fn text_blur_spreads_over_a_disc_with_enough_layers() {
@@ -502,5 +532,23 @@ mod tests {
             effect_copies((3.0, 4.0), 0.0, false, 6, 1.0),
             vec![(3.0, 4.0, 0.0, 1.0)]
         );
+    }
+
+    #[test]
+    fn convex_inradius_is_small_for_a_right_triangle() {
+        let tri = [pos2(0.0, 0.0), pos2(100.0, 0.0), pos2(0.0, 100.0)];
+        let r = convex_inradius(&tri);
+        // The true inradius is about 29.3; the centroid gives a safe 23.6.
+        assert!(r > 20.0 && r < 29.4, "{r}");
+        // So a blur of 60 (0.75 * 60 = 45) must take the stacked copies.
+        assert!(0.75 * 60.0 > r);
+        let square = [
+            pos2(0.0, 0.0),
+            pos2(100.0, 0.0),
+            pos2(100.0, 100.0),
+            pos2(0.0, 100.0),
+        ];
+        assert!((convex_inradius(&square) - 50.0).abs() < 0.01);
+        assert!(convex_inradius(&[]).is_infinite());
     }
 }

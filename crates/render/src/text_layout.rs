@@ -1700,8 +1700,15 @@ fn layout_at(
                 (Some(text), Some(mark)) => text - mark,
                 _ => 0.0,
             };
+            // A row with no glyphs has no text baseline: fall back to the marker's
+            // own baseline (the marker sits at the same top), then to 0.8 of the
+            // marker size, so the bullet never jumps above the line.
             let baseline_y = first_baseline(&paragraph_galley)
-                .map_or(rect.top() + top, |base| rect.top() + top + base);
+                .or_else(|| first_baseline(&galley))
+                .map_or_else(
+                    || rect.top() + top + 0.8 * marker_size.clamp(1.0, 400.0) * scale * shrink,
+                    |base| rect.top() + top + base,
+                );
             let mut chars = text.chars();
             let vector = match (chars.next(), chars.next()) {
                 (Some(ch), None)

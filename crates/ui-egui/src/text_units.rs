@@ -24,13 +24,17 @@ pub enum TextUnit {
 }
 
 impl TextUnit {
-    /// The model value `px` (slide px) in this unit, rounded to 0.1.
+    /// The model value `px` (slide px) in this unit, rounded to 0.1 in both
+    /// units, the same as the field shows it. Without the rounding in pixels, a
+    /// field that shows `26.7 px` for 26.6667 px would parse its text back on
+    /// blur and write 26.7 (an edit and an undo step the author never made).
     #[must_use]
     pub fn to_display(self, px: f32) -> f32 {
-        match self {
-            Self::Points => ((px / PX_PER_POINT) * 10.0).round() / 10.0,
+        let v = match self {
+            Self::Points => px / PX_PER_POINT,
             Self::Pixels => px,
-        }
+        };
+        (v * 10.0).round() / 10.0
     }
 
     /// The model value (slide px) of `v` shown in this unit.
@@ -293,6 +297,22 @@ mod tests {
             assert_eq!(size_of(&h), px, "size drifted");
             assert_eq!(h.editor.session.revision, rev, "spurious undo step");
         }
+    }
+
+    #[test]
+    fn focus_and_blur_does_not_drift_font_size_in_pixels() {
+        // 26.6667 px (an imported 20 pt) shows as 26.7 px; leaving the field
+        // must not write 26.7.
+        assert_eq!(TextUnit::Pixels.to_display(26.6667), 26.7);
+        assert!(TextUnit::Pixels.same(26.6667, 26.7));
+        let mut h = harness_with(TextUnit::Pixels, 26.6667);
+        let panel = h.right_panel_rect();
+        let label = h.find_text_in("Font size", panel).expect("label");
+        let field = egui::pos2(panel.min.x + 150.0, label.y);
+        let rev = h.editor.session.revision;
+        blur(&mut h, field);
+        assert_eq!(size_of(&h), 26.6667, "size drifted");
+        assert_eq!(h.editor.session.revision, rev, "spurious undo step");
     }
 
     #[test]

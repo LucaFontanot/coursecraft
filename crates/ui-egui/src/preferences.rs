@@ -368,7 +368,9 @@ mod tests {
     /// without spuriously emitting `SetPreferences`.
     #[test]
     fn ui05_preferences_auto_check_toggle() {
-        let mut h = TestHarness::new(sample_course());
+        // Tall enough that the scrolled dialog body shows the updates checkbox
+        // below the Text size unit row.
+        let mut h = TestHarness::new_with_size(sample_course(), (1280.0, 1200.0));
         h.editor.set_updates_available(true);
         assert!(h.editor.ui.prefs.auto_check_updates);
 
