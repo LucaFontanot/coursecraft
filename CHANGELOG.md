@@ -2,10 +2,23 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
-## Unreleased
+## 0.8.7
+
+A quick fix release: the update prompt no longer names ArtCraft, the gradient eyedropper picks the right colour, and the seek bar starts at 0 on every new slide.
 
 **Editor**
 - The update prompt shows just "CourseCraft". It wrongly said "by ArtCraft", the default of the shared update library.
+- The eyedropper in a gradient fill now changes the colour you opened (Colour 2, Colour 3 …), not always Colour 1. The same fix covers every list of colour fields (issue #26).
+- Switching slides while the timeline plays puts the playhead back at the start of the new slide.
+
+**Player**
+- Going to the next slide while a slide plays now starts the seek bar at 0:00, in the desktop player, Preview and the web player.
+
+**Downloads**
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
 
 ## 0.8.6
 
