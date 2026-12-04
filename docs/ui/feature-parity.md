@@ -18,14 +18,14 @@
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 18 | 4 | 8 | 0 |
 | Media | 11 | 3 | 4 | 1 |
-| Interactivity | 14 | 3 | 2 | 0 |
-| Animation, transitions, timeline | 22 | 1 | 5 | 0 |
+| Interactivity | 15 | 3 | 2 | 0 |
+| Animation, transitions, timeline | 23 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
 | Player, preview, publish | 19 | 4 | 5 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **152** | **35** | **42** | **12** |
+| **Total** | **154** | **35** | **42** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -167,6 +167,7 @@ Counted from the tables below; recount when a row changes.
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
 | Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%`; slide masters get the built-ins only | `variable.*`, `variables.rs` | ✅ | — |
 | Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (41, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |
+| Set variable to a random whole number between two values | `ValueSource::Random`; trigger editor › Set variable › Source › A random number (number variables); imported from `.story` (`useRandom`) | ✅ | M57 |
 | Buttons, hotspots, markers | `object.add`, `object.set_marker`; no hotspot object yet (hotspot questions and the Hotspot reveal interaction only) | 🟡 | M38 |
 | Sliders, dials | `Slider`, `Dial` | ✅ | — |
 | Text entry, checkbox, radio buttons | `object.set_input` | ✅ | — |
@@ -207,6 +208,7 @@ Counted from the tables below; recount when a row changes.
 | Transitions pack (15 transitions) | `TransitionEffect`: Fade, Fade through black, Push, Cover, Uncover, Reveal, Wipe, Split, Zoom, Shape, Clock, Dissolve, Random bars, Blinds, Checkerboard, with drawn gallery icons | ✅ | M46 |
 | Path options | | 🟡 | M42 |
 | Emphasis animations | 12 effects (`object.add_emphasis`, `set_emphasis`, `remove_emphasis`); Animations › Emphasis gallery, the Animate inspector's Emphasis card, amber strips on object and group timeline bars | ✅ | M46 |
+| Emphasize from a trigger | `emphasize {object, emphasis}` plays any of the 12 emphasis effects on an object when the trigger runs (a spotlight's hole follows it); trigger editor › Emphasize (object, effect, duration, repeat); imported from `.story` (Emphasize with pulse and flash emphasis) | ✅ | M46 |
 | Animation painter | Animations › Animation Painter (`object.copy_animation`) between objects or groups | ✅ | M46 |
 | Sequence by paragraph (build steps) | `Animation.sequence`: as one, by paragraph, by letter (Effect Options ▾ and the Animate inspector's cards) | ✅ | M46 |
 | Transition: apply to all | `slide.set_transition_all`, Transitions › Apply To All | ✅ | — |

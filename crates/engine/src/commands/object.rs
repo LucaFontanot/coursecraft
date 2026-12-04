@@ -943,7 +943,8 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::PlayMedia { object }
         | Action::PauseMedia { object }
         | Action::StopMedia { object }
-        | Action::MoveOnPath { object, .. } => object == target_id,
+        | Action::MoveOnPath { object, .. }
+        | Action::Emphasize { object, .. } => object == target_id,
         Action::StartTimer { timer }
         | Action::PauseTimer { timer }
         | Action::ResetTimer { timer } => timer == target_id,

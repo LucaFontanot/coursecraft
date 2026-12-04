@@ -741,6 +741,13 @@ pub struct RunningPath {
     pub from: (f32, f32),
 }
 
+/// An emphasis started by an `emphasize` action, playing on its object's clock.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RunningEmphasis {
+    pub emphasis: coursecraft_course::Emphasis,
+    pub elapsed_ms: u32,
+}
+
 /// Runtime state of one timer object. Runtime-only; never encoded in
 /// `suspend_data`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -879,6 +886,11 @@ pub struct PlayerState {
     /// resuming shows the same drawn questions.
     #[serde(default)]
     pub draw_seed: u32,
+    /// How many random values (`set_variable` with a `random` range) were picked
+    /// since the player started: with `draw_seed` it fixes the next pick.
+    /// Runtime-only; not part of `suspend_data`.
+    #[serde(default)]
+    pub random_picks: u64,
     /// How many times `submit_results` has run this session. Saved with
     /// progress when the course has a quiz or question banks.
     #[serde(default)]
@@ -942,6 +954,10 @@ pub struct PlayerState {
     /// Runtime-only: active motion paths.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub running_paths: BTreeMap<String, RunningPath>,
+    /// Runtime-only: emphasis effects started by `emphasize` actions, by object.
+    /// Cleared on slide entry and when a lightbox opens or closes.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub running_emphasis: BTreeMap<String, RunningEmphasis>,
     /// Runtime-only: resting offsets of moved objects.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub object_offsets: BTreeMap<String, (f32, f32)>,
@@ -1433,8 +1449,14 @@ impl<'c> Player<'c> {
         let base_held = self.base_held_by_layer();
         let base_paused = self.st.base.paused || base_held;
 
-        // a. Active motion paths on an unpaused, visible timeline need immediate frames.
-        for obj_id in self.st.running_paths.keys() {
+        // a. Active motion paths and triggered emphasis on an unpaused, visible timeline
+        //    need immediate frames.
+        for obj_id in self
+            .st
+            .running_paths
+            .keys()
+            .chain(self.st.running_emphasis.keys())
+        {
             let Some((_, layer_id)) = slide.object(obj_id) else {
                 continue;
             };
@@ -2300,13 +2322,48 @@ impl<'c> Player<'c> {
             .copied()
             .unwrap_or((0.0, 0.0));
 
-        Some(ObjectSample {
+        let moved = ObjectSample {
             offset: (
                 anim_sample.offset.0 + motion_offset.0 + drag_pos.0,
                 anim_sample.offset.1 + motion_offset.1 + drag_pos.1,
             ),
             ..anim_sample
+        };
+        Some(match self.running_emphasis_sample(obj) {
+            Some(over) => moved.then(&over),
+            None => moved,
         })
+    }
+
+    /// The sample of the emphasis an `emphasize` action is playing on `obj`, if any,
+    /// under the learner's motion preference (see Animations in the trigger spec).
+    #[must_use]
+    pub fn running_emphasis_sample(
+        &self,
+        obj: &coursecraft_course::Object,
+    ) -> Option<ObjectSample> {
+        let running = self.st.running_emphasis.get(&obj.id)?;
+        let e = &running.emphasis;
+        let dur = e.duration_ms.max(1);
+        let end = if self.reduced_motion() {
+            if !effects::emphasis_is_motion_free(&e.effect.id) {
+                return None;
+            }
+            dur
+        } else {
+            dur.saturating_mul(u32::from(e.repeat.max(1)))
+        };
+        if running.elapsed_ms >= end {
+            return None;
+        }
+        let into_pass = running.elapsed_ms % dur;
+        let raw = into_pass as f32 / dur as f32;
+        Some(effects::sample_emphasis_eased(
+            &e.effect,
+            raw,
+            ease(e.easing, raw),
+            obj.frame,
+        ))
     }
 
     /// Sample spotlight `object_id` at the current clock: its veil and one hole per shown
@@ -2504,8 +2561,13 @@ impl<'c> Player<'c> {
             self.course.slide_size,
             reduced,
         )?;
-        // Motion paths and drags move every part alike.
-        let extra = (whole.offset.0 - own.offset.0, whole.offset.1 - own.offset.1);
+        // Motion paths, drags and triggered emphasis move every part alike.
+        let emph = self.running_emphasis_sample(obj);
+        let emph_offset = emph.as_ref().map_or((0.0, 0.0), |e| e.offset);
+        let extra = (
+            whole.offset.0 - own.offset.0 - emph_offset.0,
+            whole.offset.1 - own.offset.1 - emph_offset.1,
+        );
         let parts = sample_timed_parts_reduced(
             obj,
             clock_ms,
@@ -2517,9 +2579,15 @@ impl<'c> Player<'c> {
         Some(
             parts
                 .into_iter()
-                .map(|p| ObjectSample {
-                    offset: (p.offset.0 + extra.0, p.offset.1 + extra.1),
-                    ..p
+                .map(|p| {
+                    let p = ObjectSample {
+                        offset: (p.offset.0 + extra.0, p.offset.1 + extra.1),
+                        ..p
+                    };
+                    match emph.as_ref() {
+                        Some(e) => p.then(e),
+                        None => p,
+                    }
                 })
                 .collect(),
         )

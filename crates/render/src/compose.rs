@@ -3543,12 +3543,16 @@ fn sample_base_object(
         .get(&obj.id)
         .copied()
         .unwrap_or((0.0, 0.0));
-    Some(coursecraft_logic::ObjectSample {
+    let moved = coursecraft_logic::ObjectSample {
         offset: (
             anim_sample.offset.0 + motion_offset.0 + drag_pos.0,
             anim_sample.offset.1 + motion_offset.1 + drag_pos.1,
         ),
         ..anim_sample
+    };
+    Some(match player.running_emphasis_sample(obj) {
+        Some(over) => moved.then(&over),
+        None => moved,
     })
 }
 
@@ -3571,7 +3575,12 @@ fn sample_base_object_parts(
         player.course().slide_size,
         reduced,
     )?;
-    let extra = (whole.offset.0 - own.offset.0, whole.offset.1 - own.offset.1);
+    let emph = player.running_emphasis_sample(obj);
+    let emph_offset = emph.as_ref().map_or((0.0, 0.0), |e| e.offset);
+    let extra = (
+        whole.offset.0 - own.offset.0 - emph_offset.0,
+        whole.offset.1 - own.offset.1 - emph_offset.1,
+    );
     let sampled = coursecraft_logic::sample_timed_parts_reduced(
         obj,
         player.state().base.ms,
@@ -3583,9 +3592,15 @@ fn sample_base_object_parts(
     Some(
         sampled
             .into_iter()
-            .map(|s| coursecraft_logic::ObjectSample {
-                offset: (s.offset.0 + extra.0, s.offset.1 + extra.1),
-                ..s
+            .map(|s| {
+                let s = coursecraft_logic::ObjectSample {
+                    offset: (s.offset.0 + extra.0, s.offset.1 + extra.1),
+                    ..s
+                };
+                match emph.as_ref() {
+                    Some(e) => s.then(e),
+                    None => s,
+                }
             })
             .collect(),
     )
