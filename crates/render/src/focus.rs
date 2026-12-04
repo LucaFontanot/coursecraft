@@ -198,6 +198,10 @@ pub enum ExternalFocus {
     Focused(FocusTarget),
     /// A button, radio or checkbox was clicked.
     Activated(FocusTarget),
+    /// A radio option was chosen in a radio group object. Unlike
+    /// [`ExternalFocus::Activated`], which steps to the next option, this picks
+    /// the exact option the learner chose.
+    RadioSelect { object: String, value: String },
     /// A key pressed on one of our elements.
     Key { key: Key, shift: bool },
     /// Typed text for the fill-in field.
@@ -569,7 +573,7 @@ pub(crate) fn build_list_with_visibility(
     ordered.sort_by_key(|(order, _)| *order);
 
     let mut list: Vec<FocusTarget> = ordered.into_iter().map(|(_, target)| target).collect();
-    if !player.base_objects_hidden() {
+    if !player.base_objects_hidden() && !player.base_clicks_prevented() {
         list.extend(question_controls(player, slide));
     }
     list.extend(default);
@@ -991,6 +995,9 @@ impl FocusManager {
                         self.activate(player, drawer_open, inputs, captions_on, notice_dismissed);
                     }
                 }
+                ExternalFocus::RadioSelect { object, value } => {
+                    self.radio_select(player, object, value, inputs);
+                }
                 // Keys were turned into ordinary egui events by `flush_external_keys`.
                 ExternalFocus::Key { .. } => {}
                 ExternalFocus::Text(text) => {
@@ -1017,6 +1024,40 @@ impl FocusManager {
                     self.keyboard_mode = false;
                 }
             }
+        }
+    }
+
+    /// Focus a radio group object and pick the option the learner chose. An
+    /// unknown option or a group that is not in the focus list does nothing.
+    fn radio_select(
+        &mut self,
+        player: &Player<'_>,
+        object: String,
+        value: String,
+        inputs: &mut Vec<Input>,
+    ) {
+        let target = FocusTarget::Object(object.clone());
+        let is_option = player
+            .current_slide()
+            .and_then(|slide| slide.object(&object))
+            .is_some_and(|(obj, _)| {
+                matches!(
+                    &obj.kind,
+                    ObjectKind::RadioGroup { options, .. }
+                        if options.iter().any(|option| option.value == value)
+                )
+            });
+        if !is_option {
+            return;
+        }
+        if self.focused.as_ref() != Some(&target) {
+            self.commit_text_buffer(inputs);
+        }
+        if self.focus_external(target, player) {
+            inputs.push(Input::SetInputValue {
+                object,
+                value: Value::Text(value),
+            });
         }
     }
 
@@ -2492,6 +2533,18 @@ impl FocusManager {
             self.last_ring = Some(transform.to_screen_rect(crate::compose::item_bounds(item)));
             return;
         }
+        if let FocusTarget::Link { object, index, .. } = target
+            && let Some(item) = items.iter().rev().find(|item| {
+                !item.is_state_extra && matches!(&item.hit, Hit::Object(hit) if hit == object)
+            })
+            && let Some(corners) = crate::compose::link_group_corners(item, *index)
+        {
+            let corners = corners.map(|point| transform.to_screen_pos(point));
+            draw_ring_corners(&painter, corners, accent, contrast, transform.scale());
+            self.last_ring = crate::compose::link_group_bounds(item, *index)
+                .map(|bounds| transform.to_screen_rect(bounds));
+            return;
+        }
         let Some(rect) = target_rect(player, target, items) else {
             return;
         };
@@ -2680,7 +2733,7 @@ fn target_rect(player: &Player<'_>, target: &FocusTarget, items: &[DrawItem]) ->
             if item.is_state_extra || !matches!(&item.hit, Hit::Object(hit) if hit == object) {
                 return None;
             }
-            crate::compose::link_group_rect(item, *index)
+            crate::compose::link_group_bounds(item, *index)
         }),
         FocusTarget::Choice(id) => items.iter().rev().find_map(|item| match &item.hit {
             Hit::Choice(hit) if hit == id => Some(item.rect),

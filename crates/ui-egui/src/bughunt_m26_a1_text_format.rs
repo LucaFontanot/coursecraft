@@ -86,7 +86,9 @@ fn a1_1_timer_size_field_accepts_enter_blur_and_drag() {
 
     // 1. Typing + Enter
     let panel = h.right_panel_rect();
-    let field = h.find_text_in("24", panel).expect("Timer Size DragValue");
+    let field = h
+        .find_text_in("24 px", panel)
+        .expect("Timer Size DragValue");
     let rev_before = h.editor.session.revision;
     h.set_field(field, "40");
     assert!(

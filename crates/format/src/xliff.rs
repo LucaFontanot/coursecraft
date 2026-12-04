@@ -98,6 +98,13 @@ impl ParsedText {
         self.segments.iter().all(|s| s.text.is_empty())
     }
 
+    /// True when the text is empty or only white space. A translator who
+    /// leaves a blank target has not translated the unit.
+    #[must_use]
+    pub fn is_blank(&self) -> bool {
+        self.segments.iter().all(|s| s.text.trim().is_empty())
+    }
+
     /// Drop the indentation a pretty-printer puts between `<g>` elements.
     ///
     /// Only whitespace that holds a line break counts as indentation. A plain
@@ -137,7 +144,7 @@ pub struct XliffUnit {
     pub id: String,
     /// The source text as exported.
     pub source: ParsedText,
-    /// The translation, when the file has a non-empty `<target>`.
+    /// The translation, when the file has a non-blank `<target>`.
     pub target: Option<ParsedText>,
 }
 
@@ -157,7 +164,7 @@ pub struct XliffDocument {
 pub struct ImportReport {
     /// Units applied to the course.
     pub applied: usize,
-    /// Units skipped because their target was absent or empty.
+    /// Units skipped because their target was absent or blank.
     pub missing_target: Vec<String>,
     /// Units skipped because their source no longer matches the course.
     pub source_changed: Vec<String>,
@@ -254,7 +261,7 @@ pub fn translation_units(course: &Course, _target_language: &str) -> Vec<Transla
 /// Build an XLIFF 1.2 file from a course and finished targets.
 ///
 /// `targets` maps unit id to target text, in the same marker form as
-/// [`TranslationUnit::source`]. An empty or missing target writes no
+/// [`TranslationUnit::source`]. A blank or missing target writes no
 /// `<target>` element; the importer treats that unit as untranslated and
 /// leaves the course text alone. Target text whose markers are malformed
 /// returns [`XliffError::Xml`].
@@ -273,7 +280,7 @@ pub fn fill_xliff(
     for unit in &units {
         let target = targets
             .get(&unit.id)
-            .filter(|text| !text.is_empty())
+            .filter(|text| !text.trim().is_empty())
             .map(|text| parse_marked_text(text))
             .transpose()?;
         parsed.push(target);
@@ -1329,6 +1336,41 @@ pub fn apply_xliff(course: &Course, doc: &XliffDocument) -> (Course, ImportRepor
     (out, report)
 }
 
+/// The XLIFF unit id for a validation issue path such as `/glossary/2`, so an
+/// import error can name the unit the translator must fix. `None` when no
+/// single unit matches the path.
+#[must_use]
+pub fn unit_id_for_issue_path(course: &Course, issue_path: &str) -> Option<String> {
+    let parts: Vec<&str> = issue_path.strip_prefix('/')?.split('/').collect();
+    match parts.as_slice() {
+        ["title"] => Some("course/title".to_owned()),
+        ["glossary", i] => {
+            let entry = course.glossary.get(i.parse::<usize>().ok()?)?;
+            Some(format!("glossary/{}/term", entry.id))
+        }
+        ["resources", i] => {
+            let resource = course.resources.get(i.parse::<usize>().ok()?)?;
+            Some(format!("resource/{}/title", resource.id))
+        }
+        ["scenes", si, "slides", li, "question", "accepted", ai] => {
+            let scene = course.scenes.get(si.parse::<usize>().ok()?)?;
+            let slide = scene.slides.get(li.parse::<usize>().ok()?)?;
+            accepted_unit(&slide.id, ai)
+        }
+        ["banks", bi, "slides", li, "question", "accepted", ai] => {
+            let bank = course.banks.get(bi.parse::<usize>().ok()?)?;
+            let slide = bank.slides.get(li.parse::<usize>().ok()?)?;
+            accepted_unit(&slide.id, ai)
+        }
+        _ => None,
+    }
+}
+
+fn accepted_unit(slide_id: &str, index: &str) -> Option<String> {
+    let index: usize = index.parse().ok()?;
+    Some(format!("slide/{slide_id}/question/accepted/{index}"))
+}
+
 fn apply_unit(course: &mut Course, unit: &XliffUnit, report: &mut ImportReport) {
     let Some(current) = current_text(course, &unit.id) else {
         report.unknown_ids.push(unit.id.clone());
@@ -1343,7 +1385,7 @@ fn apply_unit(course: &mut Course, unit: &XliffUnit, report: &mut ImportReport) 
         report.missing_target.push(unit.id.clone());
         return;
     };
-    if target.is_empty() {
+    if target.is_blank() {
         report.missing_target.push(unit.id.clone());
         return;
     }

@@ -620,7 +620,10 @@ fn translate_laid_text(base: &LaidText, offset: egui::Vec2) -> LaidText {
             marker: p.marker.as_ref().map(|m| LaidMarker {
                 galley: Arc::clone(&m.galley),
                 pos: m.pos + offset,
-                vector: m.vector,
+                vector: m.vector.map(|vb| VectorBullet {
+                    baseline_y: vb.baseline_y + offset.y,
+                    ..vb
+                }),
             }),
             indent: p.indent,
             height: p.height,
@@ -661,6 +664,10 @@ pub struct VectorBullet {
     pub ch: char,
     pub size: f32,
     pub color: Color32,
+    /// Screen y of the first text line's baseline.
+    pub baseline_y: f32,
+    /// Screen size of the first text run, which sets where the text's middle sits.
+    pub text_size: f32,
 }
 
 /// One laid-out marker (bullet or number).
@@ -1308,13 +1315,27 @@ fn marker_needs_vector(galley: &egui::Galley, ch: char) -> bool {
         .is_some_and(|glyph| glyph.chr == '\u{FFFD}' || glyph.uv_rect.size.x <= 0.0)
 }
 
+/// Where a vector bullet's centre sits: left of the marker's right edge and 0.27
+/// of the text size above the baseline, which is the middle of the lower-case letters.
+#[must_use]
+pub fn vector_bullet_centre(marker: &LaidMarker) -> Option<Pos2> {
+    let vb = marker.vector?;
+    let r = (vb.size * 0.28).max(1.8);
+    Some(pos2(
+        marker.pos.x - r * 1.1,
+        vb.baseline_y - 0.27 * vb.text_size,
+    ))
+}
+
 /// Draw one bullet or number marker (vector symbol when the font lacks it,
 /// otherwise the laid-out galley). Shared across text boxes, shapes and tables.
 pub fn paint_marker(painter: &egui::Painter, marker: &LaidMarker, fallback_color: Color32) {
     if let Some(vb) = marker.vector {
         let r = (vb.size * 0.28).max(1.8);
-        let cx = marker.pos.x - r * 1.1;
-        let cy = marker.pos.y + vb.size * 0.48;
+        let Some(centre) = vector_bullet_centre(marker) else {
+            return;
+        };
+        let (cx, cy) = (centre.x, centre.y);
         let color = vb.color;
         let stroke = Stroke::new((r * 0.35).max(1.0), color);
         match vb.ch {
@@ -1405,7 +1426,7 @@ pub fn paint_marker(painter: &egui::Painter, marker: &LaidMarker, fallback_color
 }
 
 /// Distance from a galley's top to the baseline of its first glyph.
-fn first_baseline(galley: &egui::Galley) -> Option<f32> {
+pub(crate) fn first_baseline(galley: &egui::Galley) -> Option<f32> {
     let row = galley.rows.first()?;
     let glyph = row.glyphs.first()?;
     let y = row.pos.y + glyph.pos.y;
@@ -1679,6 +1700,15 @@ fn layout_at(
                 (Some(text), Some(mark)) => text - mark,
                 _ => 0.0,
             };
+            // A row with no glyphs has no text baseline: fall back to the marker's
+            // own baseline (the marker sits at the same top), then to 0.8 of the
+            // marker size, so the bullet never jumps above the line.
+            let baseline_y = first_baseline(&paragraph_galley)
+                .or_else(|| first_baseline(&galley))
+                .map_or_else(
+                    || rect.top() + top + 0.8 * marker_size.clamp(1.0, 400.0) * scale * shrink,
+                    |base| rect.top() + top + base,
+                );
             let mut chars = text.chars();
             let vector = match (chars.next(), chars.next()) {
                 (Some(ch), None)
@@ -1688,6 +1718,8 @@ fn layout_at(
                         ch,
                         size: (marker_size.clamp(1.0, 400.0) * scale * shrink).max(1.0),
                         color: marker_color,
+                        baseline_y,
+                        text_size: (marker_run.size.clamp(1.0, 400.0) * scale * shrink).max(1.0),
                     })
                 }
                 _ => None,
@@ -1724,6 +1756,9 @@ fn layout_at(
             paragraph.pos.y += y_offset;
             if let Some(marker) = &mut paragraph.marker {
                 marker.pos.y += y_offset;
+                if let Some(vb) = &mut marker.vector {
+                    vb.baseline_y += y_offset;
+                }
             }
         }
         for link in &mut links {
@@ -2009,6 +2044,11 @@ fn box_links(
         .collect()
 }
 
+/// Whether any run carries a link. Only linked runs make link regions.
+fn has_link(runs: &[ResolvedTextRun]) -> bool {
+    runs.iter().any(|run| run.link.is_some())
+}
+
 /// Fill each text item's link regions from the same layout the painter uses.
 ///
 /// Runs in slide coordinates with `scale = 1`, then converts the screen-space
@@ -2033,6 +2073,17 @@ pub fn fill_item_links(ctx: &Context, items: &mut [DrawItem]) {
             continue;
         }
         match &item.visual {
+            // Text with no link anywhere cannot have a link region, so skip the layout.
+            Visual::Text { runs, .. } if !has_link(runs) => {}
+            Visual::Path(path) if path.text.as_ref().is_none_or(|t| !has_link(&t.runs)) => {}
+            Visual::Shape {
+                text: Some(text), ..
+            } if !has_link(&text.runs) => {}
+            Visual::Table(table)
+                if !table
+                    .rows
+                    .iter()
+                    .any(|row| row.cells.iter().any(|cell| has_link(&cell.text.runs))) => {}
             Visual::Text {
                 runs,
                 align,
@@ -2122,6 +2173,9 @@ pub fn fill_item_links(ctx: &Context, items: &mut [DrawItem]) {
                         ) else {
                             continue;
                         };
+                        if !has_link(&cell.text.runs) {
+                            continue;
+                        }
                         let inner = crate::paint::cell_text_rect(rect, cell.margins, 1.0);
                         if !inner.is_positive() {
                             continue;

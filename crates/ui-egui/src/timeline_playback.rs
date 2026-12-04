@@ -21,6 +21,12 @@ use coursecraft_course::{Course, ObjectKind, Timing};
 use coursecraft_playback::{MediaBackend, MediaKind, VideoFrame};
 use std::sync::Arc;
 
+/// How far the media clock may sit from `target + elapsed` and still count as
+/// having caught up with a seek made during playback.
+const SEEK_GUARD_TOLERANCE_MS: i64 = 300;
+/// The media clock is trusted again this long after a seek, caught up or not.
+const SEEK_GUARD_TIMEOUT_MS: u64 = 1500;
+
 /// Backend the timeline drives, without the runtime's trigger rules.
 ///
 /// Implemented by the desktop (`RodioBackend`) and web backends through
@@ -47,6 +53,13 @@ pub trait TimelineMedia {
     /// Simulate real time passing (fakes only; the real backend's
     /// positions advance on their own). Default is a no-op.
     fn advance_clock(&mut self, _delta_ms: u64) {}
+    /// Fakes only: seeks stop moving the reported position, like a decoder that
+    /// has not caught up yet.
+    #[cfg(test)]
+    fn set_seek_lag_for_test(&mut self, _lag: bool) {}
+    /// Fakes only: force the reported position of one track.
+    #[cfg(test)]
+    fn set_position_for_test(&mut self, _object: &str, _ms: u64) {}
     /// Whether the backend has reported no audio output device. Default
     /// is `false`.
     fn no_device(&self) -> bool {
@@ -248,6 +261,10 @@ pub struct TimelinePlayback {
     /// The playhead was scrubbed or sought and no seek has been flushed yet.
     /// Rapid scrubs coalesce: only the newest position is ever sent.
     seek_pending: bool,
+    /// A seek made while playing: `(target playhead, mono at seek)`. Until the
+    /// backend's media clock agrees with the target the playhead ignores it, since
+    /// a decoder reports its old position for a moment after a seek.
+    seek_guard: Option<(u32, u64)>,
     /// Timeout before a hung video preview decode gives up.
     decode_timeout_ms: u64,
     /// Last synced `(revision, slide_id, media.len())` to skip rebuilding track specs on idle frames.
@@ -285,6 +302,7 @@ impl TimelinePlayback {
             anchor_mono: 0,
             last_mono: 0,
             seek_pending: false,
+            seek_guard: None,
             decode_timeout_ms: DEFAULT_VIDEO_DECODE_TIMEOUT_MS,
             synced_key: None,
         }
@@ -426,6 +444,7 @@ impl TimelinePlayback {
             self.backend.stop_all();
             self.playing = false;
             self.seek_pending = false;
+            self.seek_guard = None;
             self.slide_id = slide_id.to_owned();
             self.tracks = next;
             self.duration_ms = duration_ms;
@@ -643,6 +662,7 @@ impl TimelinePlayback {
         self.anchor_playhead = effective;
         self.anchor_mono = now_mono;
         self.seek_pending = false;
+        self.seek_guard = None;
         self.start_tracks_in_window(effective);
         effective
     }
@@ -653,6 +673,7 @@ impl TimelinePlayback {
             return;
         }
         self.playing = false;
+        self.seek_guard = None;
         for track in &self.tracks {
             if track.started {
                 self.backend.pause(&track.object_id);
@@ -667,6 +688,7 @@ impl TimelinePlayback {
         self.slide_id.clear();
         self.playing = false;
         self.seek_pending = false;
+        self.seek_guard = None;
         self.anchor_playhead = 0;
         self.anchor_mono = 0;
         self.last_mono = 0;
@@ -687,6 +709,7 @@ impl TimelinePlayback {
         if self.playing {
             self.anchor_playhead = playhead_ms;
             self.anchor_mono = now_mono;
+            self.seek_guard = Some((playhead_ms, now_mono));
         }
     }
 
@@ -805,6 +828,26 @@ impl TimelinePlayback {
         }
     }
 
+    /// Right after a seek the media clock still reports the old position: drop
+    /// `master` (so the real-time clock drives) until it agrees with the target.
+    fn guard_against_stale_clock(&mut self, master: Option<u32>, now_mono: u64) -> Option<u32> {
+        if self.seek_pending {
+            return None;
+        }
+        let Some((target, seek_mono)) = self.seek_guard else {
+            return master;
+        };
+        let since = now_mono.saturating_sub(seek_mono);
+        let expected = i64::from(target).saturating_add(i64::try_from(since).unwrap_or(i64::MAX));
+        let agrees =
+            master.is_some_and(|m| (i64::from(m) - expected).abs() <= SEEK_GUARD_TOLERANCE_MS);
+        if agrees || since > SEEK_GUARD_TIMEOUT_MS {
+            self.seek_guard = None;
+            return master;
+        }
+        None
+    }
+
     /// Advance Play to `now_mono` and return the new playhead.
     ///
     /// The playhead follows the audio clock when a sound track reports
@@ -865,6 +908,7 @@ impl TimelinePlayback {
                 }
             }
         }
+        let master = self.guard_against_stale_clock(master, now_mono);
         let mut new_playhead = if let Some(master) = master {
             master
         } else {
@@ -1040,6 +1084,18 @@ impl TimelinePlayback {
     pub fn advance_clock_for_test(&mut self, delta_ms: u64) {
         self.backend.advance_clock(delta_ms);
     }
+
+    /// Make the fake backend's seeks lag behind (tests).
+    #[cfg(test)]
+    pub fn set_seek_lag_for_test(&mut self, lag: bool) {
+        self.backend.set_seek_lag_for_test(lag);
+    }
+
+    /// Force a fake track's reported position (tests).
+    #[cfg(test)]
+    pub fn set_position_for_test(&mut self, object: &str, ms: u64) {
+        self.backend.set_position_for_test(object, ms);
+    }
 }
 
 #[cfg(test)]
@@ -1057,6 +1113,7 @@ pub(crate) mod tests {
         positions: HashMap<String, u64>,
         frames: HashMap<String, u64>,
         ended: Vec<String>,
+        lag: bool,
     }
 
     impl FakeTimelineMedia {
@@ -1082,7 +1139,9 @@ pub(crate) mod tests {
 
         fn seek(&mut self, object: &str, ms: u64) {
             self.calls.push(format!("seek:{object}:{ms}"));
-            self.positions.insert(object.to_owned(), ms);
+            if !self.lag {
+                self.positions.insert(object.to_owned(), ms);
+            }
             self.frames.insert(object.to_owned(), ms);
         }
 
@@ -1117,6 +1176,14 @@ pub(crate) mod tests {
 
         fn calls_for_test(&self) -> Vec<String> {
             self.calls.clone()
+        }
+
+        fn set_seek_lag_for_test(&mut self, lag: bool) {
+            self.lag = lag;
+        }
+
+        fn set_position_for_test(&mut self, object: &str, ms: u64) {
+            self.positions.insert(object.to_owned(), ms);
         }
 
         fn advance_clock(&mut self, delta_ms: u64) {
@@ -1342,6 +1409,29 @@ pub(crate) mod tests {
         playback.advance_clock_for_test(1000);
         let next = playback.tick(5000, 3000, 10000);
         assert_eq!(next, 6000, "playhead continues from the seek");
+    }
+
+    #[test]
+    fn seek_during_play_survives_tick_before_flush() {
+        let course = two_slide_course();
+        let mut playback = fake_playback();
+        playback.sync_slide(&course, "s1", 10000, &media(), 0);
+        // Audio starts at 2000 on the timeline: playhead 5000 is file position 3000.
+        let _ = playback.start_play(5000, 0, 10000);
+        assert_eq!(playback.tick(5000, 0, 10000), 5000, "audio clock drives");
+        // The author clicks the ruler at 3000; the tick runs before the flush.
+        playback.seek_to(3000, 10000, 100);
+        let at = playback.tick(3000, 100, 10000);
+        assert!((3000..=3100).contains(&at), "tick before flush: {at}");
+        // The backend lags: it still reports the old position after the flush.
+        playback.set_seek_lag_for_test(true);
+        playback.flush_seeks(3000);
+        let at = playback.tick(at, 200, 10000);
+        assert!((3000..=3200).contains(&at), "lagging backend ignored: {at}");
+        // Once the audio clock reports about the new position it drives again.
+        playback.set_position_for_test("aud", 1250);
+        let at = playback.tick(at, 250, 10000);
+        assert_eq!(at, 3250, "follows the caught up clock");
     }
 
     #[test]

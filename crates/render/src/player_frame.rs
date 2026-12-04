@@ -2662,11 +2662,12 @@ fn draw_seek_bar(
     dim: Color32,
     background: Color32,
 ) {
+    let slide_id = player.current_slide().map_or("", |slide| slide.id.as_str());
     let enabled = layout.can_seek;
     let response = ui
         .interact(
             rect,
-            strip_id("seek"),
+            strip_id("seek").with(slide_id),
             if enabled {
                 Sense::click_and_drag()
             } else {
@@ -2680,15 +2681,19 @@ fn draw_seek_bar(
         response
     };
     let info = player.seek_info();
+    let was_dragging = seek_drag.is_some();
     if enabled {
-        let interacting = response.is_pointer_button_down_on()
-            || response.dragged()
-            || response.drag_stopped()
-            || response.clicked();
+        let started_here = was_dragging || response.drag_started();
+        let drag_only_stopped = response.drag_stopped() && !response.clicked() && !started_here;
+        let interacting = !drag_only_stopped
+            && (response.is_pointer_button_down_on()
+                || response.dragged()
+                || response.drag_stopped()
+                || response.clicked());
         if interacting && let Some(pos) = response.interact_pointer_pos() {
             *seek_drag = Some(slider_ms(rect, pos.x, info.duration_ms, SEEK_HANDLE_HOVER));
         }
-        if response.clicked() || response.drag_stopped() {
+        if response.clicked() || (response.drag_stopped() && started_here) {
             let value = seek_drag
                 .take()
                 .or_else(|| {

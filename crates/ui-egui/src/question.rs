@@ -6,7 +6,7 @@ use coursecraft_course::{
     Question, QuestionKind, Scoring, Slide, Trigger,
 };
 use coursecraft_render::Icon;
-use egui::{Color32, DragValue, RichText, ScrollArea, TextEdit, Ui};
+use egui::{DragValue, RichText, ScrollArea, TextEdit, Ui};
 use serde_json::Value as Json;
 
 /// Human-readable name for a QuestionKind.
@@ -1227,12 +1227,14 @@ fn show_fill_in(
     let p = coursecraft_render::palette(ui.ctx());
     ui.horizontal(|ui| {
         ui.label(coursecraft_render::caption("Accepted answers").color(p.text_secondary));
-        let btn = egui::Button::new(coursecraft_render::body("+ Add answer").color(p.accent_text))
-            .fill(Color32::TRANSPARENT);
-        if ui
-            .add_enabled(n < 50, btn)
-            .on_disabled_hover_text("Maximum 50 answers reached")
-            .clicked()
+        if crate::quiet_button_enabled(
+            ui,
+            crate::tl!("+ Add answer"),
+            crate::QuietTone::Accent,
+            n < 50,
+            crate::tl!("Maximum 50 answers reached"),
+        )
+        .clicked()
         {
             structural.push(("question.add_accepted", serde_json::json!({ "slide": sid })));
         }
@@ -1319,12 +1321,14 @@ fn show_sequence(
     let p = coursecraft_render::palette(ui.ctx());
     ui.horizontal(|ui| {
         ui.label(coursecraft_render::caption("Items (correct order)").color(p.text_secondary));
-        let btn = egui::Button::new(coursecraft_render::body("+ Add item").color(p.accent_text))
-            .fill(Color32::TRANSPARENT);
-        if ui
-            .add_enabled(n < 20, btn)
-            .on_disabled_hover_text("Maximum 20 items reached")
-            .clicked()
+        if crate::quiet_button_enabled(
+            ui,
+            crate::tl!("+ Add item"),
+            crate::QuietTone::Accent,
+            n < 20,
+            crate::tl!("Maximum 20 items reached"),
+        )
+        .clicked()
         {
             let next_id = next_choice_id(&editor.ui.question.choices);
             let label = format!("Item {}", n.saturating_add(1));
@@ -1453,12 +1457,14 @@ fn show_pairs(
     let p = coursecraft_render::palette(ui.ctx());
     ui.horizontal(|ui| {
         ui.label(coursecraft_render::caption("Pairs").color(p.text_secondary));
-        let btn = egui::Button::new(coursecraft_render::body("+ Add pair").color(p.accent_text))
-            .fill(Color32::TRANSPARENT);
-        if ui
-            .add_enabled(n < 20, btn)
-            .on_disabled_hover_text("Maximum 20 items reached")
-            .clicked()
+        if crate::quiet_button_enabled(
+            ui,
+            crate::tl!("+ Add pair"),
+            crate::QuietTone::Accent,
+            n < 20,
+            crate::tl!("Maximum 20 items reached"),
+        )
+        .clicked()
         {
             structural.push(("question.add_pair", serde_json::json!({ "slide": sid })));
         }
@@ -1869,12 +1875,14 @@ fn show_hotspot(
     let p = coursecraft_render::palette(ui.ctx());
     ui.horizontal(|ui| {
         ui.label(coursecraft_render::caption("Regions").color(p.text_secondary));
-        let btn = egui::Button::new(coursecraft_render::body("+ Add region").color(p.accent_text))
-            .fill(Color32::TRANSPARENT);
-        if ui
-            .add_enabled(n < 20, btn)
-            .on_disabled_hover_text("Maximum 20 items reached")
-            .clicked()
+        if crate::quiet_button_enabled(
+            ui,
+            crate::tl!("+ Add region"),
+            crate::QuietTone::Accent,
+            n < 20,
+            crate::tl!("Maximum 20 items reached"),
+        )
+        .clicked()
         {
             structural.push(("question.add_region", serde_json::json!({ "slide": sid })));
         }
@@ -2295,14 +2303,14 @@ fn show_drag_drop(
         // A new pair needs an item and a different object for it to land on (`N102`).
         let new_pair = new_drag_pair(&available_new_items, &target_candidates);
         let can_add = n < 20 && new_pair.is_some();
-        let btn = egui::Button::new(coursecraft_render::body("+ Add item").color(p.accent_text))
-            .fill(Color32::TRANSPARENT);
-        if ui
-            .add_enabled(can_add, btn)
-            .on_disabled_hover_text(
-                "Add at least 2 objects on the slide to create drag items (max 20)",
-            )
-            .clicked()
+        if crate::quiet_button_enabled(
+            ui,
+            crate::tl!("+ Add item"),
+            crate::QuietTone::Accent,
+            can_add,
+            crate::tl!("Add at least 2 objects on the slide to create drag items (max 20)"),
+        )
+        .clicked()
         {
             let (new_item, new_target) = new_pair.clone().unwrap_or_default();
             structural.push((

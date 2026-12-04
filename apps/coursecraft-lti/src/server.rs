@@ -43,6 +43,30 @@ struct PendingLogin {
     expires: Instant,
 }
 
+/// What a platform access token is valid for: one platform, endpoint, client and scope set.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct TokenCacheKey {
+    issuer: String,
+    token_url: String,
+    client_id: String,
+    scopes: Vec<String>,
+}
+
+impl TokenCacheKey {
+    /// Build the key from the tool configuration and the (unsorted) scopes asked for.
+    pub(crate) fn new(cfg: &ToolConfig, scopes: &[String]) -> Self {
+        let mut scopes = scopes.to_vec();
+        scopes.sort();
+        scopes.dedup();
+        Self {
+            issuer: cfg.issuer.clone(),
+            token_url: cfg.auth_token_url.clone(),
+            client_id: cfg.client_id.clone(),
+            scopes,
+        }
+    }
+}
+
 struct CachedToken {
     token: String,
     expires: Instant,
@@ -67,7 +91,7 @@ pub struct Shared {
     course_dir: PathBuf,
     logins: Mutex<BTreeMap<String, PendingLogin>>,
     sessions: Mutex<BTreeMap<String, Session>>,
-    tokens: Mutex<BTreeMap<Vec<String>, CachedToken>>,
+    tokens: Mutex<BTreeMap<TokenCacheKey, CachedToken>>,
     jwks: Mutex<Option<JwksCache>>,
 }
 
@@ -344,7 +368,10 @@ fn launch(shared: &Shared, request: &Request) -> Response {
         &shared.cfg.tool_url,
         learner_name.as_deref(),
     ));
-    response.set_session_cookie(&id, &cookie_path(&shared.cfg.tool_url));
+    let path = cookie_path(&shared.cfg.tool_url);
+    response.set_session_cookie(&id, &path);
+    // The login state is single use: drop the binding cookie once the launch succeeded.
+    response.clear_state_cookie(&path);
     response
 }
 
@@ -642,24 +669,22 @@ fn is_json_content_type(request: &Request) -> bool {
     })
 }
 
-fn url_origin(url: &str) -> Option<&str> {
-    if url.contains('\\') {
-        return None;
-    }
-    let (scheme, rest) = url.split_once("://")?;
-    if scheme.is_empty()
-        || !scheme
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.'))
+/// Parse an RFC 6454 `Origin` header value into (scheme, host, port) with default ports
+/// normalized. Rejects `null`, empty values, credentials, backslashes, control characters
+/// and anything with a path, query or fragment.
+pub(crate) fn parse_origin_header(raw: &str) -> Option<(String, String, u16)> {
+    if raw.is_empty()
+        || raw.eq_ignore_ascii_case("null")
+        || raw.contains(['@', '\\'])
+        || raw.chars().any(char::is_control)
     {
         return None;
     }
-    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let authority = rest.get(..authority_end)?;
-    if authority.is_empty() || authority.contains('@') {
+    let (_, rest) = raw.split_once("://")?;
+    if rest.contains(['/', '?', '#']) {
         return None;
     }
-    url.get(..scheme.len() + 3 + authority_end)
+    parse_origin(raw)
 }
 
 fn parse_origin(url: &str) -> Option<(String, String, u16)> {
@@ -679,10 +704,24 @@ fn parse_origin(url: &str) -> Option<(String, String, u16)> {
     if host.is_empty() {
         return None;
     }
-    let port = authority
-        .port_u16()
-        .unwrap_or(if scheme == "https" { 443 } else { 80 });
+    let default_port = if scheme == "https" { 443 } else { 80 };
+    let port = match authority.as_str().get(host.len()..)? {
+        "" => default_port,
+        rest => parse_port_text(rest.strip_prefix(':')?)?,
+    };
     Some((scheme, host, port))
+}
+
+/// A written port: 1 to 5 ASCII digits, no sign, no leading zero, 1..=65535.
+fn parse_port_text(text: &str) -> Option<u16> {
+    if text.is_empty()
+        || text.len() > 5
+        || text.starts_with('0')
+        || !text.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    text.parse().ok()
 }
 
 fn is_loopback_host(host: &str) -> bool {
@@ -725,13 +764,16 @@ fn score(shared: &Shared, request: &Request) -> Response {
     if !is_json_content_type(request) {
         return Response::text(403, "forbidden: content-type must be application/json");
     }
-    let Some(expected_origin) = url_origin(&shared.cfg.tool_url) else {
+    let Some(expected_origin) = parse_origin(&shared.cfg.tool_url) else {
         return Response::text(403, "forbidden: invalid tool origin");
     };
+    // `/lti/score` is a cookie-authenticated (`SameSite=None`) JSON POST made by the
+    // browser player, not the platform-to-tool launch. A matching `Origin` is the CSRF
+    // defense, so a missing or `null` `Origin` is refused.
     let Some(origin) = request.headers.get("origin").map(String::as_str) else {
         return Response::text(403, "forbidden: origin required");
     };
-    if !origin.eq_ignore_ascii_case(expected_origin) {
+    if parse_origin_header(origin).as_ref() != Some(&expected_origin) {
         return Response::text(403, "forbidden: cross-site origin");
     }
     let Some(cookie) = request.cookie(SESSION_COOKIE) else {
@@ -826,12 +868,10 @@ fn score_body(launch: &Launch, percent: Option<u8>, status: &str) -> Result<Stri
 }
 
 fn ags_token(shared: &Shared, scopes: &[String], now: Instant) -> Result<String, Response> {
-    let mut scope_key = scopes.to_vec();
-    scope_key.sort();
-    scope_key.dedup();
+    let cache_key = TokenCacheKey::new(&shared.cfg, scopes);
     {
         let tokens = lock(&shared.tokens);
-        if let Some(entry) = tokens.get(&scope_key)
+        if let Some(entry) = tokens.get(&cache_key)
             && entry.expires > now
         {
             return Ok(entry.token.clone());
@@ -840,7 +880,7 @@ fn ags_token(shared: &Shared, scopes: &[String], now: Instant) -> Result<String,
     let jti = random_token().map_err(|error| Response::text(500, error.to_string()))?;
     let assertion = client_assertion_with_key(&shared.cfg, &shared.signing_key, unix_now(), &jti)
         .map_err(|error| Response::text(500, error.to_string()))?;
-    let body = token_request_body(&shared.cfg, &assertion, &scope_key);
+    let body = token_request_body(&shared.cfg, &assertion, &cache_key.scopes);
     let (status, bytes) = http_post(
         &shared.cfg.auth_token_url,
         "application/x-www-form-urlencoded",
@@ -871,7 +911,7 @@ fn ags_token(shared: &Shared, scopes: &[String], now: Instant) -> Result<String,
     {
         let mut tokens = lock(&shared.tokens);
         tokens.insert(
-            scope_key,
+            cache_key,
             CachedToken {
                 token: token.clone(),
                 expires,

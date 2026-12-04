@@ -98,6 +98,8 @@ mod requests;
 pub use requests::{AiPurpose, EditorRequest, PendingImagePick, PlayerImage};
 pub mod resources_ui;
 pub mod rulers;
+mod saving_modal;
+pub use saving_modal::{drop_editing_input, show_saving_modal};
 pub mod selection;
 pub mod shape_gallery;
 pub mod shortcuts;
@@ -113,6 +115,7 @@ pub mod states;
 pub mod status;
 pub mod text_format;
 pub mod text_styles_ui;
+pub mod text_units;
 pub mod theme_dialog;
 pub mod timeline;
 pub mod timeline_bars;
@@ -311,6 +314,16 @@ mod m52_b01_tests;
 mod m52_b03_panels_tests;
 #[cfg(test)]
 mod m52_b03_properties_tests;
+#[cfg(test)]
+mod m69_ribbon_cache_tests;
+#[cfg(test)]
+mod m69_s10_tests;
+#[cfg(test)]
+mod m69_s11_tests;
+#[cfg(test)]
+mod m69_s12_tests;
+#[cfg(test)]
+mod m69_s9_tests;
 #[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
@@ -700,24 +713,13 @@ pub fn quiet_button_enabled(
 
 /// A quiet button with `accent_text` color used for primary list actions.
 pub fn quiet_primary_button(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui::Response {
-    let p = coursecraft_render::palette(ui.ctx());
-    let btn = egui::Button::new(text.into().color(p.accent_text)).fill(egui::Color32::TRANSPARENT);
-    ui.add(btn)
+    let wt = text.into();
+    quiet_button_enabled(ui, wt.text(), QuietTone::Accent, true, "")
 }
 
 /// A quiet button for destructive actions with text colored `danger` on hover only.
 pub fn destructive_action_button(ui: &mut Ui, text: &str) -> egui::Response {
-    let p = coursecraft_render::palette(ui.ctx());
-    let id = ui.auto_id_with(text);
-    let hovered = ui
-        .data(|d| d.get_temp::<egui::Rect>(id))
-        .is_some_and(|r| ui.input(|i| i.pointer.hover_pos().is_some_and(|pos| r.contains(pos))));
-    let text_color = if hovered { p.danger } else { p.text_secondary };
-    let btn = egui::Button::new(egui::RichText::new(text).color(text_color))
-        .fill(egui::Color32::TRANSPARENT);
-    let resp = ui.add(btn);
-    ui.data_mut(|d| d.insert_temp(id, resp.rect));
-    resp
+    quiet_button_enabled(ui, text, QuietTone::Danger, true, "")
 }
 
 /// Shared tooltip for object-level controls locked during Edit-State Mode.
@@ -842,6 +844,11 @@ impl Editor {
         self.ui.prefs.preview_choices_on_hover = enabled;
         self.ui.hover_preview.set_enabled(enabled);
         self.ui.anim_preview.set_hover_enabled(enabled);
+    }
+
+    /// Set the unit font sizes are shown in.
+    pub fn set_text_unit(&mut self, unit: text_units::TextUnit) {
+        self.ui.prefs.text_unit = unit;
     }
 
     /// Resolve the active editor [`coursecraft_render::PerfProfile`] for the current course and device.
@@ -1073,6 +1080,11 @@ impl Editor {
             .course
             .slide(&slide_id)
             .map_or(100, |slide| slide.duration_ms.max(100));
+        if !self.timeline_playback.slide_id().is_empty()
+            && self.timeline_playback.slide_id() != slide_id
+        {
+            self.ui.timeline.playhead_ms = 0;
+        }
         self.timeline_playback.update_clock(now_mono);
         self.timeline_playback.sync_slide_indexed(
             &self.session.course,
@@ -1098,7 +1110,7 @@ impl Editor {
             || self.is_cropping();
         if !text_focus
             && self.preview.is_none()
-            && self.ui.bottom_tab == BottomTab::Timeline
+            && self.timeline_visible()
             && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Space))
         {
             self.toggle_timeline_playback(duration_ms);
@@ -1106,6 +1118,9 @@ impl Editor {
 
         if self.timeline_playback.is_playing() {
             let playhead_ms = self.ui.timeline.playhead_ms;
+            // Send a waiting seek first: the canvas flushes too, but only while it is
+            // drawn, and a seek that never reaches the backend lets the clock run alone.
+            self.timeline_playback.flush_seeks(playhead_ms);
             let next = self
                 .timeline_playback
                 .tick(playhead_ms, now_mono, duration_ms);
@@ -3911,6 +3926,17 @@ impl Editor {
         }
     }
 
+    /// Whether the timeline is on screen: the active bottom tab, or a panel of its own
+    /// (docked or floating) that was drawn last frame.
+    #[must_use]
+    pub(crate) fn timeline_visible(&self) -> bool {
+        if self.ui.dock.enabled {
+            self.ui.dock.rect(dock::Panel::Timeline).is_some()
+        } else {
+            self.ui.bottom_tab == BottomTab::Timeline
+        }
+    }
+
     /// The timeline's contents; its edits run as commands.
     pub(crate) fn timeline_body(&mut self, ui: &mut Ui) {
         let mut actions = Vec::new();
@@ -3920,6 +3946,14 @@ impl Editor {
             timeline::show_timeline_content(self, ui, &mut actions);
         } else {
             timeline::show_timeline_panel(self, ui, &mut actions);
+        }
+        // Focus follows presses in this window: inside the body takes it, elsewhere in the
+        // same window drops it. Read from this ui's own input, so a floating window's
+        // coordinates are its own.
+        if ui.input(|i| i.pointer.primary_pressed())
+            && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
+        {
+            self.ui.timeline.focused = ui.max_rect().contains(pos);
         }
         for (cmd, params) in actions {
             self.run(cmd, params);
@@ -3956,6 +3990,9 @@ impl Editor {
         #[cfg(test)]
         crate::guard_counters::begin_frame();
         self.ui.current_time = ui.input(|i| i.time);
+        // Keys a detached panel's window passed on count as this frame's input, for
+        // everything below (playback Space, shortcuts).
+        dock::replay_forwarded(self, ui.ctx());
         // Strings are looked up on the drawing thread in the saved language.
         i18n::set_current(i18n::resolve(&self.language));
         self.media_cache.begin_frame();
@@ -3964,7 +4001,7 @@ impl Editor {
         self.check_memory_pressure();
         widgets::begin_press_guard(ui.ctx());
         // Pick mode owns the pointer and Escape before anything else sees them.
-        eyedropper::process_frame(ui.ctx());
+        eyedropper::process_frame_with_revision(ui.ctx(), self.session.revision);
         self.check_revision();
         self.maybe_run_deferred_audit(ui.ctx());
         font_picker::publish_theme_fonts(ui.ctx(), &self.session.course.theme);
@@ -3979,7 +4016,6 @@ impl Editor {
             &MemoryMediaSource::from_store(&self.media),
         );
         self.update_timeline_playback(ui);
-        dock::replay_forwarded(self, ui.ctx());
 
         let mut requests = Vec::new();
         self.handle_shortcuts(ui, &mut requests);
@@ -4409,6 +4445,14 @@ impl Editor {
         }
 
         self.check_revision();
+
+        if !self.timeline_playback.slide_id().is_empty()
+            && self.timeline_playback.slide_id() != self.selection.slide
+        {
+            self.ui.timeline.playhead_ms = 0;
+            self.timeline_playback.pause_play();
+            ui.ctx().request_repaint();
+        }
 
         eyedropper::paint_overlay(ui.ctx());
         let any_popup_open = egui::Popup::is_any_open(ui.ctx());

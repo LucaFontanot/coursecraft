@@ -944,18 +944,18 @@ pub fn duration_field(
         ui.label(egui::RichText::new(tl!(item.label)).size(11.0).color(color));
         ui.add_enabled_ui(enabled, |ui| {
             ui.set_width(width);
-            crate::grid_panel::committed_number(
+            crate::grid_panel::committed_drag(
                 ui,
                 egui::Id::unique(("ribbon_duration", item.id)),
-                current as f32 / 1000.0,
-                0.1..=60.0,
-                " s",
+                f64::from(current) / 1000.0,
+                |d| crate::properties::configure_duration_drag(d, &(100..=60_000), 0.05),
             )
+            .1
         })
         .inner
     });
     if let Some(seconds) = inner.inner {
-        let ms = (seconds * 1000.0).round().clamp(1.0, 60_000.0) as u32;
+        let ms = crate::properties::secs_to_clamped_ms(seconds, 100..=60_000);
         if ms != current {
             set_duration(editor, motion, ms);
         }

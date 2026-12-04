@@ -106,6 +106,7 @@ pub fn show_media_library(editor: &mut Editor, ctx: &Context) {
         return;
     }
     let mut open = true;
+    let mut close = false;
     let mut action = None;
     let has_confirm = editor.ui.media_library.confirm.is_some();
     Dialog::new("Media library")
@@ -118,9 +119,18 @@ pub fn show_media_library(editor: &mut Editor, ctx: &Context) {
             dialog.body_unscrolled(|ui| {
                 action = window_body(editor, ui);
             });
+            dialog.footer(|ui| {
+                ui.horizontal(|ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if crate::primary_button(ui, crate::tl!("Close")).clicked() {
+                            close = true;
+                        }
+                    });
+                });
+            });
         });
-    editor.ui.show_media_library = open;
-    if !open {
+    editor.ui.show_media_library = open && !close;
+    if !open || close {
         editor.ui.media_library.confirm = None;
         return;
     }
@@ -213,14 +223,18 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
         let selected_unused = selected
             .as_deref()
             .is_some_and(|src| editor.media.contains(src) && used_count(&references, src) == 0);
-        let delete = ui.add_enabled(selected_unused, Button::new("Delete"));
-        let delete = if selected.is_none() {
-            delete.on_disabled_hover_text("Select an unused file to delete")
-        } else if !selected_unused {
-            delete.on_disabled_hover_text("Delete is only available for files nothing uses")
+        let delete_reason = if selected.is_none() {
+            tl!("Select an unused file to delete")
         } else {
-            delete
+            tl!("Delete is only available for files nothing uses")
         };
+        let delete = crate::quiet_button_enabled(
+            ui,
+            tl!("Delete"),
+            crate::QuietTone::Danger,
+            selected_unused,
+            delete_reason,
+        );
         if delete.clicked()
             && let Some(src) = selected.clone()
         {
@@ -231,10 +245,14 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
             .media
             .iter()
             .any(|(src, _)| used_count(&references, src) == 0);
-        if ui
-            .add_enabled(has_unused, Button::new("Delete unused"))
-            .on_disabled_hover_text("Every file is used")
-            .clicked()
+        if crate::quiet_button_enabled(
+            ui,
+            tl!("Delete unused"),
+            crate::QuietTone::Danger,
+            has_unused,
+            tl!("Every file is used"),
+        )
+        .clicked()
         {
             action = Some(Action::DeleteUnused);
         }
@@ -308,6 +326,7 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
                     false,
                 );
                 let name_max_w = (ui.available_width() - 260.0).max(160.0);
+                let mut visible_count = 0usize;
                 Grid::new("media_library_rows")
                     .num_columns(5)
                     .striped(true)
@@ -326,18 +345,15 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
                             if !filter.is_empty() && !src.to_ascii_lowercase().contains(&filter) {
                                 continue;
                             }
-                            let thumb_resp = paint_thumbnail(editor, ui, src, *kind);
+                            visible_count += 1;
+                            let is_selected = selected.as_deref() == Some(src.as_str());
+                            let row_bg_idx = ui.painter().add(egui::Shape::Noop);
+                            let thumb_resp = paint_thumbnail(editor, ui, src, *kind, is_selected);
                             let name_resp = ui
                                 .scope(|ui| {
                                     ui.set_max_width(name_max_w);
-                                    ui.add(
-                                        Button::selectable(
-                                            selected.as_deref() == Some(src.as_str()),
-                                            src.as_str(),
-                                        )
-                                        .truncate(),
-                                    )
-                                    .on_hover_text(src.as_str())
+                                    ui.add(Button::selectable(is_selected, src.as_str()).truncate())
+                                        .on_hover_text(src.as_str())
                                 })
                                 .inner;
                             let kind_resp = ui.add(Label::new(kind.label()).sense(Sense::click()));
@@ -347,13 +363,57 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
                                 Label::new(format!("Used by {}", used_count(&references, src)))
                                     .sense(Sense::click()),
                             );
-                            if thumb_resp.hovered()
+                            let row_hovered = thumb_resp.hovered()
                                 || name_resp.hovered()
                                 || kind_resp.hovered()
                                 || size_resp.hovered()
-                                || used_resp.hovered()
-                            {
+                                || used_resp.hovered();
+                            let row_pressed = thumb_resp.is_pointer_button_down_on()
+                                || name_resp.is_pointer_button_down_on()
+                                || kind_resp.is_pointer_button_down_on()
+                                || size_resp.is_pointer_button_down_on()
+                                || used_resp.is_pointer_button_down_on();
+                            if row_hovered {
                                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                            }
+                            let p = palette(ui.ctx());
+                            let row_bg = if row_pressed {
+                                Some(p.pressed)
+                            } else if is_selected {
+                                Some(p.accent_subtle)
+                            } else if row_hovered {
+                                Some(p.hover_raised)
+                            } else {
+                                None
+                            };
+                            if let Some(bg) = row_bg {
+                                let row_rect = thumb_resp
+                                    .rect
+                                    .union(name_resp.rect)
+                                    .union(kind_resp.rect)
+                                    .union(size_resp.rect)
+                                    .union(used_resp.rect);
+                                ui.painter().set(
+                                    row_bg_idx,
+                                    egui::Shape::rect_filled(
+                                        row_rect,
+                                        egui::CornerRadius::same(RADIUS_SM as u8),
+                                        bg,
+                                    ),
+                                );
+                            }
+                            if is_selected || row_hovered {
+                                let thumb_border = if is_selected {
+                                    p.accent
+                                } else {
+                                    p.border_strong
+                                };
+                                ui.painter().rect_stroke(
+                                    thumb_resp.rect,
+                                    egui::CornerRadius::same(RADIUS_SM as u8),
+                                    egui::Stroke::new(1.0, thumb_border),
+                                    egui::StrokeKind::Inside,
+                                );
                             }
                             let row_clicked = thumb_resp.clicked()
                                 || name_resp.clicked()
@@ -377,6 +437,13 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Action> {
                             ui.end_row();
                         }
                     });
+                if visible_count == 0 && !rows.is_empty() {
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(tl!("No media files match the filter."))
+                            .color(p.text_secondary),
+                    );
+                }
             });
     }
 
@@ -492,10 +559,10 @@ fn show_confirm(editor: &mut Editor, ctx: &Context) {
                 plural(count, "file", "files")
             ));
             ui.horizontal(|ui| {
-                if ui.button("Delete").clicked() {
+                if crate::destructive_action_button(ui, tl!("Delete")).clicked() {
                     confirmed = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tl!("Cancel")).clicked() {
                     cancel = true;
                 }
             });
@@ -515,9 +582,12 @@ fn show_confirm(editor: &mut Editor, ctx: &Context) {
             editor.ui.media_library.selected = None;
         }
         editor.mark_media_changed();
-        editor.set_status(format!(
-            "Deleted {}. File operations are not undoable.",
-            plural(count, "file", "files")
+        let count_u64 = u64::try_from(count).unwrap_or(u64::MAX);
+        editor.set_status(crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            count_u64,
+            "Deleted 1 file. File operations are not undoable.",
+            "Deleted {n} files. File operations are not undoable.",
         ));
         editor.ui.media_library.confirm = None;
     } else if cancel || !open {
@@ -655,6 +725,7 @@ fn paint_thumbnail(
     ui: &mut Ui,
     src: &str,
     kind: MediaKindFilter,
+    selected: bool,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::click());
     response.widget_info(|| {
@@ -665,8 +736,15 @@ fn paint_thumbnail(
         )
     });
     let p = palette(ui.ctx());
+    let fill = if selected {
+        p.accent_subtle
+    } else if response.hovered() {
+        p.hover_raised
+    } else {
+        p.hover
+    };
     ui.painter()
-        .rect_filled(rect, egui::CornerRadius::same(RADIUS_SM as u8), p.hover);
+        .rect_filled(rect, egui::CornerRadius::same(RADIUS_SM as u8), fill);
     if kind == MediaKindFilter::Images {
         let source = MemoryMediaSource::from_store(&editor.media);
         if let MediaView::Ready { texture, size } =

@@ -12,6 +12,8 @@
 
 #[cfg(target_arch = "wasm32")]
 mod a11y;
+#[cfg(any(target_arch = "wasm32", test))]
+mod a11y_radio;
 mod app;
 #[cfg(target_arch = "wasm32")]
 mod lms;

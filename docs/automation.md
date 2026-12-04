@@ -285,7 +285,7 @@ Find and replace across a course. The strings searched are the ones the XLIFF ex
 | Command | Params | What it does |
 |---|---|---|
 | `course.find` | `{"query": string, "case"?: bool, "whole_word"?: bool}` | Read-only. Returns `{"hits": Hit[], "truncated": bool}`. A hit is `{slide, object, layer, field, label, snippet, snippet_match, start, end}`, where `slide`, `object` and `layer` are `null` when they do not apply, `label` reads like `Slide 3 ▸ Title`, `snippet` is up to 30 characters either side of the match with `…` where cut, and `snippet_match` is the match's byte range inside `snippet`. Returns at most 1000 hits, with `truncated: true` when there were more. An empty query finds nothing. Makes no undo step. |
-| `course.replace` | `{"query": string, "replacement": string, "case"?: bool, "whole_word"?: bool, "only"?: Location[]}` | Replaces every match in one undo step. `only` takes locations (`{slide?, object?, layer?, field}`, as returned in a hit) and limits the replace to those strings. Returns `{"replaced": number, "skipped_variable_refs": number}`. Text with runs keeps its formatting: a match inside one run changes only that run, and a match across runs puts the replacement in the first run it touches and removes the matched text from the others, dropping runs left empty. A match that overlaps a `%name%` reference is left alone and counted in `skipped_variable_refs`; a replacement that adds a `%…%` is not refused, and the validator's warning covers it. Choice and other ids are never changed. A replace that changes nothing makes no undo step and does not bump the revision. A replacement that would make one string longer than 4096 bytes is refused, and the whole replace is rolled back. |
+| `course.replace` | `{"query": string, "replacement": string, "case"?: bool, "whole_word"?: bool, "only"?: Location[]}` | Replaces every match in one undo step. `only` takes locations (`{slide?, object?, layer?, field}`, as returned in a hit) and limits the replace to those strings. Returns `{"replaced": number, "skipped_variable_refs": number, "skipped_empty": number}`. Text with runs keeps its formatting: a match inside one run changes only that run, and a match across runs puts the replacement in the first run it touches and removes the matched text from the others, dropping runs left empty. A match that overlaps a `%name%` reference is left alone and counted in `skipped_variable_refs`; a replacement that adds a `%…%` is not refused, and the validator's warning covers it. A replace that would leave a required text empty (for example a choice or a button label) is skipped for that text and counted in `skipped_empty`. Choice and other ids are never changed. A replace that changes nothing makes no undo step and does not bump the revision. A replacement that would make one string longer than 4096 bytes is refused, and the whole replace is rolled back. |
 
 Passing a hit's `slide`, `object`, `layer` and `field` as one `only` entry replaces every match in that string, not only the match the hit points at. The editor's Find and Replace window does the same when you press Replace on a row.
 
@@ -557,7 +557,7 @@ Simulates player inputs on a fresh player instance and returns emitted effects:
 Player transport inputs use the same names as the runtime: `{"input": "player_pause"}`, `{"input": "player_resume"}` and `{"input": "player_seek", "ms": 2500}`. They move only the current slide's learner clock, exactly as the strip's controls do.
 
 #### `file.save` & `file.open`
-Saves or loads course documents:
+Saves or loads course documents. A `file.save` path must be inside the open project's folder, the current working folder or the temporary folder; any other path is refused with `-32003`. A save writes only the media the course uses.
 ```json
 {
   "jsonrpc": "2.0",
@@ -641,6 +641,7 @@ When `path` is specified in `params`, the PNG bytes are written to disk directly
 | `-32000` | Engine execution error |
 | `-32001` | Unauthorized (missing or invalid token) |
 | `-32002` | Unsaved changes (attempted `file.open` while dirty without `force: true`) |
+| `-32003` | Forbidden (a `file.save` or `render.slide` path outside the open project's folder, the current working folder and the temporary folder) |
 | `-32004` | Not found (referenced JSON pointer, slide, layer, or object does not exist) |
 
 ---

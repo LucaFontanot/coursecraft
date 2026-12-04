@@ -3134,3 +3134,84 @@ fn labels_drop_accents_and_punctuation_and_fall_back_to_ids() {
     let record = interaction_record(&course, "s-q-mc", &state).expect("record");
     assert_eq!(record.learner, Response::Ids(vec!["mc-b".into()]));
 }
+
+#[test]
+fn scorm2004_location_and_suspend_stay_on_the_base_slide_inside_a_lightbox() {
+    let course = Course::from_json(
+        r#"{ "schema_version": 1, "id": "lb", "title": "LB",
+        "variables": [{ "name": "v", "value": 0 }],
+        "scenes": [{ "id": "sc", "title": "Sc", "slides": [
+          { "id": "base", "title": "Base", "duration_ms": 1000,
+            "objects": [{ "id": "open", "kind": { "type": "button", "label": "Open" },
+                "frame": { "x": 0, "y": 0, "w": 10, "h": 10 } }],
+            "triggers": [{ "action": { "action": "lightbox_slide", "slide": "box" },
+                "when": { "event": "click", "object": "open" } }] },
+          { "id": "box", "title": "Box", "duration_ms": 1000,
+            "objects": [{ "id": "set", "kind": { "type": "button", "label": "Set" },
+                "frame": { "x": 0, "y": 0, "w": 10, "h": 10 } }],
+            "triggers": [{ "action": { "action": "set_variable", "variable": "v", "value": 5 },
+                "when": { "event": "click", "object": "set" } }] } ] }] }"#,
+    )
+    .expect("lightbox course");
+    let mut player = Player::new(&course).expect("player");
+    let mut api = Fake2004Api::new();
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let _ = bridge.start(&mut api, &course);
+    for input in [
+        Input::Start,
+        Input::Click {
+            object: "open".into(),
+        },
+        Input::Click {
+            object: "set".into(),
+        },
+    ] {
+        let effects = player.handle(&input);
+        let warnings = bridge.after_input(&mut api, &course, player.state(), &effects, 0);
+        assert!(warnings.is_empty(), "{warnings:?}");
+    }
+    assert!(player.lightbox_open());
+    assert_eq!(
+        api.store.get("cmi.location").map(String::as_str),
+        Some("base")
+    );
+    let suspend = api.store.get("cmi.suspend_data").expect("suspend data");
+    let state = coursecraft_logic::decode_suspend(&course, suspend).expect("decode");
+    assert_eq!(state.slide, course.slide_index("base").expect("base"));
+    assert!(state.lightbox.is_none());
+    assert_eq!(state.variables.get("v"), Some(&Value::Number(5.0)));
+}
+
+#[test]
+fn m69_s7_with_lms_status_survives_start() {
+    use coursecraft_course::LmsStatus;
+    let state = PlayerState::default();
+    let completion = [Effect::Completion {
+        status: CompletionStatus::Completed,
+    }];
+    // (course's saved mode, explicit override, lesson_status after completion)
+    let cases = [
+        (
+            LmsStatus::CompletedFailed,
+            Some(LmsStatus::PassedIncomplete),
+            "passed",
+        ),
+        (LmsStatus::PassedFailed, Some(LmsStatus::Auto), "completed"),
+        (LmsStatus::PassedFailed, None, "passed"),
+    ];
+    for (saved, over, expected) in cases {
+        let course = course_with_lms_status(saved);
+        let mut api = crate::strict_adapters::StrictScorm12Adapter::new();
+        let mut bridge = LmsBridge::new();
+        if let Some(mode) = over {
+            bridge = bridge.with_lms_status(mode);
+        }
+        let _ = bridge.start(&mut api, &course);
+        let _ = bridge.after_input(&mut api, &course, &state, &completion, 100);
+        assert_eq!(
+            api.get_value("cmi.core.lesson_status"),
+            expected,
+            "{saved:?} / {over:?}"
+        );
+    }
+}

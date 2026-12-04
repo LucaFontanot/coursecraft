@@ -392,12 +392,35 @@ fn run_replace(editor: &mut Editor, params: Json) {
         .get("skipped_variable_refs")
         .and_then(Json::as_u64)
         .unwrap_or(0);
-    editor.ui.find.message = Some(if skipped > 0 {
-        format!("Replaced {replaced}. Skipped {skipped} inside variable references.")
-    } else {
-        format!("Replaced {replaced}.")
-    });
+    let skipped_empty = reply
+        .get("skipped_empty")
+        .and_then(Json::as_u64)
+        .unwrap_or(0);
+    editor.ui.find.message = Some(replace_message(replaced, skipped, skipped_empty));
     editor.ui.find.message_revision = Some(editor.session.revision);
+}
+
+/// The status line after Replace All. Each sentence is one lookup with its count.
+fn replace_message(replaced: u64, skipped: u64, skipped_empty: u64) -> String {
+    use crate::i18n::{I18N, current};
+    let mut parts = vec![I18N.trn(current(), replaced, "Replaced {n}.", "Replaced {n}.")];
+    if skipped > 0 {
+        parts.push(I18N.trn(
+            current(),
+            skipped,
+            "Skipped {n} inside a variable reference.",
+            "Skipped {n} inside variable references.",
+        ));
+    }
+    if skipped_empty > 0 {
+        parts.push(I18N.trn(
+            current(),
+            skipped_empty,
+            "Skipped {n} text that would be left empty, such as a glossary term or a title.",
+            "Skipped {n} texts that would be left empty, such as a glossary term or a title.",
+        ));
+    }
+    parts.join(" ")
 }
 
 /// Select the slide, layer, object or question tab a hit lives in.
@@ -487,4 +510,18 @@ fn snippet_job(ui: &egui::Ui, hit: &Hit) -> LayoutJob {
 fn plural(count: usize, one: &str, many: &str) -> String {
     let noun = if count == 1 { one } else { many };
     format!("{count} {noun}")
+}
+
+#[cfg(test)]
+mod replace_message_tests {
+    use super::replace_message;
+
+    #[test]
+    fn mentions_required_texts_left_alone() {
+        assert_eq!(replace_message(3, 0, 0), "Replaced 3.");
+        assert!(
+            replace_message(2, 0, 1).starts_with("Replaced 2. Skipped 1 text that would be left")
+        );
+        assert!(replace_message(0, 2, 1).contains("Skipped 2 inside variable references."));
+    }
 }

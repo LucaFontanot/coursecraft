@@ -60,7 +60,7 @@ impl Editor {
     /// Open the Record Narration window and refresh the microphone list.
     pub fn open_record_narration(&mut self) {
         if self.ui.master_view {
-            self.set_status("Not available in slide masters");
+            self.set_status(tl!("Not available in slide masters"));
             return;
         }
         close_record_narration(self);
@@ -107,7 +107,7 @@ fn apply_start(editor: &mut Editor, result: Result<Box<dyn RecorderBackend>, Rec
 #[cfg(not(target_arch = "wasm32"))]
 fn start_error_message(error: &RecordError) -> String {
     match error {
-        RecordError::NoDevice => "No microphone found".to_owned(),
+        RecordError::NoDevice => tl!("No microphone found").to_owned(),
         other => other.to_string(),
     }
 }
@@ -147,7 +147,7 @@ pub fn show_record_narration_window(editor: &mut Editor, ctx: &egui::Context) {
 
     let mut open = true;
     let mut close = false;
-    Dialog::new("Record narration")
+    Dialog::new(tl!("Record narration"))
         .id(Id::unique(("record_narration_dialog", 0_u64)))
         .width(420.0)
         .open(&mut open)
@@ -158,9 +158,9 @@ pub fn show_record_narration_window(editor: &mut Editor, ctx: &egui::Context) {
             }
             #[cfg(target_arch = "wasm32")]
             {
-                ui.label("Recording works in the desktop app.");
+                ui.label(tl!("Recording works in the desktop app."));
                 ui.add_space(8.0);
-                if ui.button("Close").clicked() {
+                if ui.button(tl!("Close")).clicked() {
                     close = true;
                 }
             }
@@ -202,27 +202,38 @@ fn desktop_contents(editor: &mut Editor, ui: &mut egui::Ui) -> bool {
             state.playing = false;
         }
 
-        crate::dialog::Form::new(ui, &["Microphone"]).row(ui, "Microphone", |ui, width| {
-            let selected = state.device.as_deref().unwrap_or("Default").to_owned();
-            crate::widgets::styled_combo(ui, "record_narration_device", width)
-                .selected_text(selected)
-                .show_ui(ui, |ui| {
-                    if ui
-                        .selectable_label(state.device.is_none(), "Default")
-                        .clicked()
-                    {
-                        choose_device = Some(None);
-                    }
-                    for name in &state.devices {
+        crate::dialog::Form::new(ui, &[tl!("Microphone")]).row(
+            ui,
+            tl!("Microphone"),
+            |ui, width| {
+                let selected = state
+                    .device
+                    .as_deref()
+                    .unwrap_or_else(|| tl!("Default"))
+                    .to_owned();
+                crate::widgets::styled_combo(ui, "record_narration_device", width)
+                    .selected_text(selected)
+                    .show_ui(ui, |ui| {
                         if ui
-                            .selectable_label(state.device.as_deref() == Some(name.as_str()), name)
+                            .selectable_label(state.device.is_none(), tl!("Default"))
                             .clicked()
                         {
-                            choose_device = Some(Some(name.clone()));
+                            choose_device = Some(None);
                         }
-                    }
-                });
-        });
+                        for name in &state.devices {
+                            if ui
+                                .selectable_label(
+                                    state.device.as_deref() == Some(name.as_str()),
+                                    name,
+                                )
+                                .clicked()
+                            {
+                                choose_device = Some(Some(name.clone()));
+                            }
+                        }
+                    });
+            },
+        );
         ui.add_space(6.0);
 
         if state.recorder.is_some() {
@@ -231,47 +242,55 @@ fn desktop_contents(editor: &mut Editor, ui: &mut egui::Ui) -> bool {
                 ui.label(RichText::new(mmss(recorder.elapsed_ms())).monospace());
             }
             ui.add_space(4.0);
-            if ui.button("Stop").clicked() {
+            if ui.button(tl!("Stop")).clicked() {
                 stop = true;
             }
         } else if let Some(take) = &state.take {
-            ui.label(RichText::new(format!("Take: {}", mmss(recording_ms(take)))).strong());
+            let take_label =
+                craft_i18n::fmt(tl!("Take: {time}"), &[("time", &mmss(recording_ms(take)))]);
+            ui.label(RichText::new(take_label).strong());
             let size = state.wav.as_ref().map_or(0, Vec::len);
+            let kb_label = craft_i18n::fmt(
+                tl!("{kb} KB"),
+                &[("kb", &format!("{:.1}", size as f64 / 1024.0))],
+            );
             ui.label(
-                RichText::new(format!("{:.1} KB", size as f64 / 1024.0))
+                RichText::new(kb_label)
                     .size(coursecraft_render::SIZE_SMALL)
                     .color(p.text_secondary),
             );
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 if state.playing {
-                    if ui.button("Stop playback").clicked() {
+                    if ui.button(tl!("Stop playback")).clicked() {
                         stop_playback = true;
                     }
-                } else if ui.button("Play").clicked() {
+                } else if ui.button(tl!("Play")).clicked() {
                     play = true;
                 }
-                if ui.button("Re-record").clicked() {
+                if ui.button(tl!("Re-record")).clicked() {
                     rerecord = true;
                 }
-                if crate::primary_button(ui, "Use recording").clicked() {
+                if crate::primary_button(ui, tl!("Use recording")).clicked() {
                     use_recording = true;
                 }
             });
         } else {
             if state.devices.is_empty() {
                 ui.label(
-                    RichText::new(
-                        "No microphone detected. Connect a microphone and reopen this window.",
-                    )
+                    RichText::new(tl!(
+                        "No microphone detected. Connect a microphone and reopen this window."
+                    ))
                     .size(coursecraft_render::SIZE_SMALL)
                     .color(p.warning),
                 );
                 ui.add_space(4.0);
             }
             ui.label(
-                RichText::new("Records from the microphone into this slide as narration.")
-                    .color(p.text_secondary),
+                RichText::new(tl!(
+                    "Records from the microphone into this slide as narration."
+                ))
+                .color(p.text_secondary),
             );
             ui.add_space(6.0);
             // The danger token is light in the dark theme, so pick the label
@@ -283,7 +302,7 @@ fn desktop_contents(editor: &mut Editor, ui: &mut egui::Ui) -> bool {
             } else {
                 p.app
             };
-            let record = Button::new(RichText::new("Record").color(record_ink)).fill(p.danger);
+            let record = Button::new(RichText::new(tl!("Record")).color(record_ink)).fill(p.danger);
             if ui.add(record).clicked() {
                 start = true;
             }
@@ -379,12 +398,12 @@ fn stop_take_playback(editor: &mut Editor) {
 #[cfg(not(target_arch = "wasm32"))]
 fn use_take(editor: &mut Editor) -> bool {
     if editor.ui.master_view {
-        editor.set_status("Not available in slide masters");
+        editor.set_status(tl!("Not available in slide masters"));
         return false;
     }
     let slide = editor.selection.slide.clone();
     if slide.is_empty() || editor.session.course.slide(&slide).is_none() {
-        editor.set_status("Select a slide first");
+        editor.set_status(tl!("Select a slide first"));
         return false;
     }
     let wav = if let Some(wav) = editor.ui.record_narration.wav.clone() {
@@ -396,7 +415,7 @@ fn use_take(editor: &mut Editor) -> bool {
         encode_wav(&downmix_to_mono(&take))
     };
     if wav.is_empty() {
-        editor.ui.record_narration.error = Some("Could not encode the recording.".to_owned());
+        editor.ui.record_narration.error = Some(tl!("Could not encode the recording.").to_owned());
         return false;
     }
     if editor
@@ -404,10 +423,10 @@ fn use_take(editor: &mut Editor) -> bool {
         .is_none()
     {
         editor.ui.record_narration.error =
-            Some("Could not add the recording to the slide.".to_owned());
+            Some(tl!("Could not add the recording to the slide.").to_owned());
         return false;
     }
-    editor.set_status("Narration added");
+    editor.set_status(tl!("Narration added"));
     true
 }
 

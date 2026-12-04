@@ -1195,7 +1195,10 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                         let zoom_resp = zoom_value_button(ui, &editor.ui.zoom.label());
                         egui::Popup::menu(&zoom_resp).show(|ui| {
                             for z in ZoomLevel::ALL {
-                                if ui.button(z.label()).clicked() {
+                                if ui
+                                    .add(egui::Button::selectable(editor.ui.zoom == z, z.label()))
+                                    .clicked()
+                                {
                                     editor.ui.zoom = z;
                                     ui.close();
                                 }

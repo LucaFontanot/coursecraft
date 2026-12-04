@@ -66,9 +66,17 @@ pub const SYMBOL_GROUPS: &[SymbolGroup] = &[
             ('¼', "One quarter"),
             ('½', "One half"),
             ('¾', "Three quarters"),
+            ('¹', "Superscript one"),
             ('²', "Superscript two"),
             ('³', "Superscript three"),
             ('‰', "Per mille"),
+            ('¤', "Currency sign"),
+            ('¦', "Broken bar"),
+            ('ª', "Feminine ordinal"),
+            ('º', "Masculine ordinal"),
+            ('‚', "Single low-9 quote"),
+            ('„', "Double low-9 quote"),
+            ('ƒ', "Florin"),
         ],
     },
     SymbolGroup {
@@ -82,11 +90,24 @@ pub const SYMBOL_GROUPS: &[SymbolGroup] = &[
     },
     SymbolGroup {
         label: "Shapes and check marks",
-        symbols: &[('✓', "Check mark"), ('●', "Black circle")],
+        symbols: &[
+            ('✓', "Check mark"),
+            ('✕', "Cross mark"),
+            ('●', "Black circle"),
+            ('★', "Black star"),
+        ],
     },
     SymbolGroup {
         label: "Maths",
-        symbols: &[('−', "Minus"), ('¬', "Not")],
+        symbols: &[
+            ('−', "Minus"),
+            ('¬', "Not"),
+            ('+', "Plus"),
+            ('=', "Equals"),
+            ('<', "Less than"),
+            ('>', "Greater than"),
+            ('%', "Percent"),
+        ],
     },
 ];
 

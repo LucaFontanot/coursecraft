@@ -1313,3 +1313,28 @@ fn m67_s2_xliff_exports_and_applies_hotspot_region_label() {
         .expect("question");
     assert_eq!(q.regions[0].label, "Port");
 }
+
+#[test]
+fn verify_project_reports_missing_media() {
+    let mut course = minimal_course("Refs");
+    course.player.logo = Some("logo.png".into());
+    course.player.cover = Some("https://example.com/cover.png".into());
+    course.background_audio = Some(coursecraft_course::BackgroundAudio {
+        src: "bg.mp3".into(),
+        volume: 0.5,
+        looping: true,
+    });
+    let kept = vec![("logo.png".to_string(), vec![1u8; 8])];
+    let bytes = save_project(&course, &kept).expect("save");
+    let report = verify_project_report(std::io::Cursor::new(&bytes)).expect("verifies");
+    assert_eq!(report.missing_media, vec!["bg.mp3".to_string()]);
+
+    let all = vec![
+        ("logo.png".to_string(), vec![1u8; 8]),
+        ("bg.mp3".to_string(), vec![2u8; 8]),
+    ];
+    let bytes = save_project(&course, &all).expect("save");
+    let report = verify_project_report_with_limits(std::io::Cursor::new(&bytes), Limits::default())
+        .expect("verifies");
+    assert_eq!(report, VerifyReport::default());
+}

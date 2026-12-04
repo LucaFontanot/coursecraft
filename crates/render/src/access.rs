@@ -615,6 +615,18 @@ pub fn build_access_tree(
 
     // 2. Objects and interactive groups with an author focus order, in the order the manager uses.
     for target in &list {
+        if let FocusTarget::Link { object, index, .. } = target {
+            push_ordered_link(
+                player,
+                frame,
+                items,
+                slide,
+                target,
+                (object, *index),
+                &mut nodes,
+            );
+            continue;
+        }
         let FocusTarget::Object(id) = target else {
             continue;
         };
@@ -651,6 +663,17 @@ pub fn build_access_tree(
     // 6. Visible layers, bottom to top, each in composition order.
     push_layer_nodes(player, frame, items, slide, &list, &mut nodes);
 
+    // 6b. Links on text with no focus order of its own, where the focus
+    // manager places them: after the interactive objects.
+    for target in &list {
+        if let FocusTarget::Link { object, index, .. } = target
+            && !link_emitted(&nodes, object, *index)
+            && let Some(node) = target_node(player, frame, items, slide, target)
+        {
+            nodes.push(node);
+        }
+    }
+
     // 7. Chrome, in focus order.
     push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
 
@@ -658,6 +681,44 @@ pub fn build_access_tree(
         title,
         nodes,
         question_answer: question_answer_summary(player, slide),
+    }
+}
+
+/// Whether `nodes` already holds the link node for link `index` on `object`.
+fn link_emitted(nodes: &[AccessNode], object: &str, index: usize) -> bool {
+    nodes.iter().any(|node| {
+        matches!(
+            &node.target,
+            Some(FocusTarget::Link { object: o, index: i, .. }) if o == object && *i == index
+        )
+    })
+}
+
+/// Step 2 for one link target: a link on text with an author focus order is
+/// read where the focus manager places it, not beside its text.
+fn push_ordered_link(
+    player: &Player<'_>,
+    frame: &PlayerFrame,
+    items: &[DrawItem],
+    slide: &Slide,
+    target: &FocusTarget,
+    (object, index): (&str, usize),
+    nodes: &mut Vec<AccessNode>,
+) {
+    let ordered = slide
+        .object(object)
+        .map(|(obj, _)| obj.focus_order.is_some())
+        .or_else(|| {
+            slide
+                .interactive_group(object)
+                .map(|(group, _)| group.focus_order.is_some())
+        })
+        .unwrap_or(false);
+    if ordered
+        && !link_emitted(nodes, object, index)
+        && let Some(node) = target_node(player, frame, items, slide, target)
+    {
+        nodes.push(node);
     }
 }
 
@@ -867,7 +928,6 @@ fn push_layer_nodes(
                 } else if let Some(node) = content_node(player, slide, items, object, key.clone()) {
                     nodes.push(node);
                 }
-                push_link_nodes(player, slide, items, &object.id, &key, nodes);
             }
         }
     }
@@ -903,7 +963,6 @@ fn push_base_nodes(
             } else if let Some(node) = content_node(player, slide, items, object, key.clone()) {
                 nodes.push(node);
             }
-            push_link_nodes(player, slide, items, &object.id, &key, nodes);
         }
     }
 
@@ -1571,6 +1630,18 @@ fn content_node(
                 ],
             )
         }
+        // A disabled radio group still lists its options, so a screen reader
+        // finds them as disabled radios and not as an empty group.
+        ObjectKind::RadioGroup { variable, options } => (
+            match player.variable(variable) {
+                Some(Value::Text(text)) => Some(text.clone()),
+                _ => None,
+            },
+            options
+                .iter()
+                .map(|option| (option.value.clone(), player.display_text(&option.label)))
+                .collect(),
+        ),
         _ => (None, Vec::new()),
     };
     let mut label = label;
@@ -1920,7 +1991,7 @@ fn target_node(
                 .object(object)
                 .and_then(|(obj, _)| object_item(items, obj));
             let rect = if let Some(item) = item {
-                crate::compose::link_group_rect(item, *index).unwrap_or(item.rect)
+                crate::compose::link_group_bounds(item, *index).unwrap_or(item.rect)
             } else {
                 slide
                     .object(object)
@@ -2923,8 +2994,11 @@ fn push_link_nodes(
         })
         .unwrap_or(Rect::NOTHING);
     for (index, link) in links.into_iter().enumerate() {
+        if link_emitted(nodes, object_id, index) {
+            continue;
+        }
         let rect = item
-            .and_then(|item| crate::compose::link_group_rect(item, index))
+            .and_then(|item| crate::compose::link_group_bounds(item, index))
             .unwrap_or(fallback);
         nodes.push(AccessNode {
             key: format!("{key_prefix}:link:{index}"),

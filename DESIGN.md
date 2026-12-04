@@ -7,24 +7,24 @@ colors:
   panel: "#252528"
   raised: "#2F2F33"
   input: "#1E1E21"
-  hover: "#3D3D43"
-  hover-raised: "#45454D"
-  pressed: "#4A4A52"
+  hover: "#3A3A40"
+  hover-raised: "#42424A"
+  pressed: "#46464E"
   border: "#36363A"
   border-strong: "#48484E"
   text: "#F2F2F5"
-  text-secondary: "#A8A8B0"
-  text-tertiary: "#8E8E96"
+  text-secondary: "#B4B4BC"
+  text-tertiary: "#9898A0"
   text-disabled: "#55555B"
-  accent: "#0A6CFF"
-  accent-hover: "#2B80FF"
-  accent-pressed: "#0058D6"
-  accent-text: "#4D9DFF"
-  accent-subtle: "#1C3556"
+  accent: "#0B7F72"
+  accent-hover: "#086A5F"
+  accent-pressed: "#06554C"
+  accent-text: "#3CCFBC"
+  accent-subtle: "#163C38"
   success: "#30D158"
   warning: "#FFD60A"
   adjust-handle: "#FFD60A"
-  danger: "#FF453A"
+  danger: "#FF9892"
   light-app: "#ECECEE"
   light-canvas: "#E3E3E6"
   light-panel: "#F6F6F7"
@@ -36,18 +36,18 @@ colors:
   light-border: "#E1E1E4"
   light-border-strong: "#C9C9CE"
   light-text: "#1D1D1F"
-  light-text-secondary: "#5E5E66"
+  light-text-secondary: "#52525A"
   light-text-tertiary: "#6E6E75"
   light-text-disabled: "#B4B4BA"
-  light-accent: "#0066E0"
-  light-accent-hover: "#1A75E6"
-  light-accent-pressed: "#0055BD"
-  light-accent-text: "#0066E0"
-  light-accent-subtle: "#DCEBFF"
+  light-accent: "#0B7F72"
+  light-accent-hover: "#086A5F"
+  light-accent-pressed: "#06554C"
+  light-accent-text: "#08695F"
+  light-accent-subtle: "#D4F0EC"
   light-success: "#1F9D44"
-  light-warning: "#B36B00"
-  light-adjust-handle: "#B36B00"
-  light-danger: "#D70015"
+  light-warning: "#854F00"
+  light-adjust-handle: "#995B00"
+  light-danger: "#AD0012"
   player-ground: "#0E0E10"
   player-strip: "#1B1B1B"
   player-drawer: "#2F2F33"
@@ -176,7 +176,7 @@ CourseCraft is a working studio for course authors, and the learner player is th
 Everything is immediate-mode egui 0.37, drawn from one set of tokens in `crates/render/src/design.rs` (the Rust source is normative; this file mirrors it). Dark is the default theme. Light is one click away (View ▸ Theme), and so is following the system. The course's own theme colours style course content only, never the editor chrome. The player chrome uses neutral tokens plus the course accent.
 
 **Key characteristics:**
-- Refined neutral greys with a single blue accent.
+- Refined neutral greys with a single teal accent.
 - Hairline separators (1 px) instead of boxes and gaps.
 - Inter everywhere, sentence case, no trailing colons on labels.
 - Labelled icons (Phosphor, MIT) in the toolbar; icon-only buttons always have a tooltip with the shortcut.
@@ -184,13 +184,13 @@ Everything is immediate-mode egui 0.37, drawn from one set of tokens in `crates/
 
 ## Colors
 
-One cool blue accent on layered charcoal (dark) or soft grey (light) surfaces; status colours are reserved for status.
+One cool teal accent on layered charcoal (dark) or soft grey (light) surfaces; status colours are reserved for status.
 
 ### Primary
-- **Signal Blue** (#0A6CFF dark / #0066E0 light): primary buttons, selection handles and rings, the active toolbar button. White text on it meets 4.5:1.
-- **Adjust Yellow** (#FFD60A dark / #B36B00 light): the diamond handles that resize a shape's adjustment, drawn above the blue resize handles.
-- **Link Blue** (#4D9DFF dark / #0066E0 light): the accent used as text or icons on panels, such as quiet buttons ("+ Add layer") and the selected slide number.
-- **Selection Wash** (#1C3556 dark / #DCEBFF light): selected rows, layer pills and toolbar toggles, and text selection.
+- **Teal Accent** (#0B7F72 dark / #0B7F72 light): primary buttons, selection handles and rings, the active toolbar button. White text on it meets 4.5:1.
+- **Adjust Yellow** (#FFD60A dark / #995B00 light): the diamond handles that resize a shape's adjustment, drawn above the teal resize handles.
+- **Teal Link** (#3CCFBC dark / #08695F light): the accent used as text or icons on panels, such as quiet buttons ("+ Add layer") and the selected slide number.
+- **Selection Wash** (#163C38 dark / #D4F0EC light): selected rows, layer pills and toolbar toggles, and text selection.
 
 ### Neutral
 - **App ground** (#1C1C1E / #ECECEE): the window ground, the welcome screen.
@@ -198,20 +198,20 @@ One cool blue accent on layered charcoal (dark) or soft grey (light) surfaces; s
 - **Panel** (#252528 / #F6F6F7): toolbar, navigator, inspector, timeline and status bar.
 - **Raised** (#2F2F33 / #FFFFFF): menus, popovers, dialogs and cards.
 - **Input** (#1E1E21 / #FFFFFF): text fields, drag values and combos.
-- **Hover / Pressed** (#3D3D43, #4A4A52 / #DCDCE3, #CACAD4): interaction fills on panels. Each step is at least 1.2:1 against the surface under it, so hover and press read at a glance. On raised surfaces (popups, menus, dialogs) hover uses **Hover raised** (#45454D dark, #DCDCE3 light). Buttons have a quiet rest fill (#313136 on panels, #38383E raised; #EAEAEF light) so they read as buttons before the pointer arrives. A selected control under the pointer deepens its selection wash toward the accent.
+- **Hover / Pressed** (#3A3A40, #46464E / #DCDCE3, #CACAD4): interaction fills on panels. Each step is clearly visible against the surface under it, so hover and press read at a glance. On raised surfaces (popups, menus, dialogs) hover uses **Hover raised** (#42424A dark, #DCDCE3 light). Buttons have a quiet rest fill (#313136 on panels, #38383E raised; #EAEAEF light) so they read as buttons before the pointer arrives. A selected control under the pointer deepens its selection wash toward the accent.
 - **Border / Border strong** (#36363A, #48484E / #E1E1E4, #C9C9CE): hairlines; input outlines and hover outlines.
-- **Text, secondary, tertiary, disabled** (#F2F2F5, #A8A8B0, #8E8E96, #55555B / #1D1D1F, #5E5E66, #6E6E75, #B4B4BA): primary text; labels and section headers; hints and timecodes; disabled text.
+- **Text, secondary, tertiary, disabled** (#F2F2F5, #B4B4BC, #9898A0, #55555B / #1D1D1F, #52525A, #6E6E75, #B4B4BA): primary text; labels and section headers; hints and timecodes; disabled text.
 - **Player ground** (#0E0E10): behind the letterboxed slide in the learner player.
 
 ### Status
-- **Success / Warning / Danger** (#30D158, #FFD60A, #FF453A dark; #1F9D44, #B36B00, #D70015 light): the validation chip dot, overlap warnings, and destructive actions on hover.
+- **Success / Warning / Danger** (#30D158, #FFD60A, #FF9892 dark; #1F9D44, #854F00, #AD0012 light): the validation chip dot, overlap warnings, and destructive actions on hover.
 
 ### Named Rules
-**The One Accent Rule.** Blue is the only chromatic colour in the chrome. Status colours appear only to report status, and danger appears only on hover over a destructive action.
+**The One Accent Rule.** Teal is the only chromatic colour in the chrome. Status colours appear only to report status, and danger appears only on hover over a destructive action.
 
 **The Content Is Not Chrome Rule.** The course's theme (accent, background, text, font) never tints editor surfaces. In the player, only the strip's Next button, the seek bar and the drawer highlights take the course accent.
 
-**The Contrast Rule.** Text and secondary text meet WCAG AA (4.5:1) on panel, raised and app in both themes, and tertiary text does on panel. This is unit-tested in `design.rs`.
+**The Contrast Rule.** Text and secondary text meet WCAG AA (4.5:1) on panel, raised and app in both themes, secondary text also meets 4.5:1 on hover, hover raised and pressed, tertiary text meets 4.5:1 on panel, and danger meets 4.5:1 on panel, raised, hover, hover raised and pressed. This is unit-tested in `design.rs`.
 
 ## Typography
 

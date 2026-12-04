@@ -450,6 +450,8 @@ pub struct StartPlan {
 pub struct LmsBridge {
     mapping: CmiMapping,
     lms_status: LmsStatus,
+    /// Set by `with_lms_status`; `start` keeps it over the course's last publish setting.
+    lms_status_override: Option<LmsStatus>,
     active: bool,
     last_suspend: Option<String>,
     finished: bool,
@@ -503,6 +505,7 @@ impl LmsBridge {
     #[must_use]
     pub fn with_lms_status(mut self, lms_status: LmsStatus) -> Self {
         self.lms_status = lms_status;
+        self.lms_status_override = Some(lms_status);
         self
     }
 
@@ -547,11 +550,13 @@ impl LmsBridge {
         }
         self.active = true;
         self.seen_interaction_ids.clear();
-        self.lms_status = course
-            .editor
-            .last_publish
-            .as_ref()
-            .map_or(LmsStatus::Auto, |p| p.lms_status);
+        self.lms_status = self.lms_status_override.unwrap_or_else(|| {
+            course
+                .editor
+                .last_publish
+                .as_ref()
+                .map_or(LmsStatus::Auto, |p| p.lms_status)
+        });
 
         let learner_name = {
             let name = api.get_value(self.mapping.learner_name_key);

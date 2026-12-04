@@ -230,6 +230,14 @@ pub fn clear(handle: &WebResumeHandle) {
     }
 }
 
+/// Whether a `visibilitychange` event must save the resume state: only when the page became
+/// hidden. Mobile browsers often skip `pagehide` when they suspend or kill a background tab.
+#[must_use]
+#[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
+fn should_save_on_visibility(hidden: bool) -> bool {
+    hidden
+}
+
 #[cfg(target_arch = "wasm32")]
 fn register_page_hide(handle: &WebResumeHandle, course: &'static Course) {
     let Some(win) = web_sys::window() else {
@@ -245,6 +253,23 @@ fn register_page_hide(handle: &WebResumeHandle, course: &'static Course) {
     let _ = win.add_event_listener_with_callback("pagehide", js_fn);
     // Intentional leak: listener must remain active until the browser tears down the page.
     closure.forget();
+
+    let Some(doc) = win.document() else {
+        return;
+    };
+    let handle_clone = Rc::clone(handle);
+    let doc_clone = doc.clone();
+    let visibility = Closure::<dyn FnMut(JsValue)>::wrap(Box::new(move |_event| {
+        if should_save_on_visibility(doc_clone.hidden())
+            && let Ok(mut guard) = handle_clone.try_borrow_mut()
+        {
+            guard.save_current(course);
+        }
+    }));
+    let js_fn: &js_sys::Function = visibility.as_ref().unchecked_ref();
+    let _ = doc.add_event_listener_with_callback("visibilitychange", js_fn);
+    // Intentional leak: same lifetime as the `pagehide` listener.
+    visibility.forget();
 }
 
 #[cfg(test)]
@@ -324,6 +349,36 @@ mod tests {
             fresh.current_slide().map(|s| s.id.as_str()),
             Some(course.scenes[0].slides[0].id.as_str())
         );
+    }
+
+    #[test]
+    fn web_resume_visibility_change_saves_only_when_hidden() {
+        assert!(should_save_on_visibility(true));
+        assert!(!should_save_on_visibility(false));
+
+        let course = Course::from_json(HELLO).expect("hello course");
+        let key = storage_key(&course);
+        let mut resume = WebResume::new(MemoryStorage::default(), &course);
+        let mut player = resume.load_player(&course, 1).expect("load");
+        let fx = player.handle(&Input::Start);
+        resume.after_input(&course, player.state(), &fx);
+        let fx = player.handle(&Input::Next);
+        resume.after_input(&course, player.state(), &fx);
+        // Simulate a state that was never written (for example, a skipped pagehide).
+        resume.storage.remove(&key);
+        resume.last_saved = None;
+        assert!(resume.storage.raw(&key).is_none());
+
+        // Page became visible: nothing is written.
+        if should_save_on_visibility(false) {
+            resume.save_current(&course);
+        }
+        assert!(resume.storage.raw(&key).is_none());
+        // Page became hidden: the latest state is written.
+        if should_save_on_visibility(true) {
+            resume.save_current(&course);
+        }
+        assert!(resume.storage.raw(&key).is_some());
     }
 
     #[test]

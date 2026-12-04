@@ -289,7 +289,9 @@ mod tests {
         assert_eq!(h.editor.selection.object.as_deref(), Some("a"));
 
         // 2. Click the "Paint" button in the toolbar.
-        let paint = h.find_text("Paint").expect("Paint button in toolbar");
+        let paint = h
+            .find_text("Format Painter")
+            .expect("Format Painter button in toolbar");
         h.click_at(paint);
         assert!(h.editor.ui.format_painter.is_some());
         assert!(
@@ -330,7 +332,9 @@ mod tests {
     fn paint_mode_shows_copy_cursor_on_canvas_and_double_click_is_sticky() {
         let (mut h, t) = setup();
         h.click_at(t.to_screen_pos(pos2(200.0, 160.0)));
-        let paint = h.find_text("Paint").expect("Paint button in toolbar");
+        let paint = h
+            .find_text("Format Painter")
+            .expect("Format Painter button in toolbar");
         // Double-click Paint to keep it armed for multiple objects.
         let click = |h: &mut TestHarness, time: f64| {
             for (t, ev) in [
@@ -443,7 +447,9 @@ mod tests {
 
         // Text box to text box
         h.click_at(t.to_screen_pos(pos2(220.0, 150.0)));
-        let paint = h.find_text("Paint").expect("Paint button");
+        let paint = h
+            .find_text("Format Painter")
+            .expect("Format Painter button");
         h.click_at(paint);
         h.click_at(t.to_screen_pos(pos2(620.0, 150.0)));
         let t2 = &h
@@ -488,7 +494,9 @@ mod tests {
 
         // Shape fill + outline to another shape
         h.click_at(t.to_screen_pos(pos2(200.0, 410.0)));
-        let paint = h.find_text("Paint").expect("Paint button");
+        let paint = h
+            .find_text("Format Painter")
+            .expect("Format Painter button");
         h.click_at(paint);
         h.click_at(t.to_screen_pos(pos2(600.0, 410.0)));
         let s2 = &h

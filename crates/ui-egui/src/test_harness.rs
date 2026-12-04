@@ -89,6 +89,8 @@ impl TestHarness {
             coursecraft_render::ThemeMode::Light => coursecraft_render::ThemePref::Light,
         });
         editor.set_file_ops_available(file_ops);
+        // The tests type sizes in slide px; the text unit tests choose theirs.
+        editor.set_text_unit(crate::text_units::TextUnit::Pixels);
         Self {
             ctx,
             editor,
@@ -98,7 +100,7 @@ impl TestHarness {
         }
     }
 
-    fn next_raw_input(&mut self, events: Vec<Event>) -> RawInput {
+    pub(crate) fn next_raw_input(&mut self, events: Vec<Event>) -> RawInput {
         let ctx_time = self.ctx.input(|i| i.time);
         if ctx_time > self.time {
             self.time = ctx_time + 1.0 / 60.0;

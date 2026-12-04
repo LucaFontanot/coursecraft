@@ -20,9 +20,18 @@ struct PickState {
     field: Option<String>,
     /// Colour sampled by a click, waiting for that field's picker to apply it.
     pending: Option<(String, Color32)>,
-    /// Remaining frames in which a primary press/release must be swallowed so
-    /// the picking click cannot also select or deselect an object on the canvas.
-    swallow_primary: u8,
+    /// Remaining frames in which a primary or secondary press/release must be
+    /// swallowed so the picking click or right-click cancel cannot also select
+    /// or deselect an object on the canvas or open a context menu.
+    swallow_pointer: u8,
+    /// Whether a screenshot has been requested for the current viewport and revision.
+    screenshot_requested: bool,
+    /// Physical-pixel viewport size at the last screenshot request.
+    last_viewport_size: Option<[u32; 2]>,
+    /// Course revision at the last screenshot request.
+    last_revision: Option<u64>,
+    #[cfg(test)]
+    screenshot_request_count: usize,
 }
 
 fn state_id() -> egui::Id {
@@ -52,7 +61,7 @@ pub(crate) fn is_active(ctx: &Context) -> bool {
 /// on, or a picking click is still being swallowed on the following frames.
 pub(crate) fn swallows_canvas_input(ctx: &Context) -> bool {
     let state = read(ctx);
-    state.field.is_some() || state.swallow_primary > 0
+    state.field.is_some() || state.swallow_pointer > 0
 }
 
 /// The field key currently picking, if any. Used by headless tests.
@@ -61,10 +70,23 @@ pub(crate) fn active_field(ctx: &Context) -> Option<String> {
     read(ctx).field
 }
 
+/// Number of screenshots requested during the current pick session. Used by tests.
+#[cfg(test)]
+pub(crate) fn screenshot_request_count(ctx: &Context) -> usize {
+    read(ctx).screenshot_request_count
+}
+
 pub(crate) fn start_pick(ctx: &Context, field: String) {
     let mut state = read(ctx);
     state.field = Some(field);
     state.pending = None;
+    state.screenshot_requested = false;
+    state.last_viewport_size = None;
+    state.last_revision = None;
+    #[cfg(test)]
+    {
+        state.screenshot_request_count = 0;
+    }
     write(ctx, state);
     ctx.data_mut(|d| d.remove_temp::<Arc<ColorImage>>(screenshot_id()));
 }
@@ -131,16 +153,21 @@ pub(crate) fn sample_color(
 
 /// Run once per frame, before the canvas and inspector are laid out.
 ///
-/// Requests a fresh screenshot and consumes Escape and primary pointer events
-/// so they cannot reach the canvas. The picking click itself is detected from
-/// the full-window blocker area's response in [`paint_overlay`], because egui
-/// decides which widget a click lands on before this function runs.
-pub(crate) fn process_frame(ctx: &Context) {
+/// Requests a screenshot once on entry (and again only when viewport size or
+/// `revision` changes), and consumes Escape, right-click, and primary pointer
+/// events so they cannot reach the canvas.
+pub(crate) fn process_frame_with_revision(ctx: &Context, revision: u64) {
+    enum CancelKind {
+        None,
+        Escape,
+        Secondary,
+    }
+
     let state = read(ctx);
     let mut next = state.clone();
     let active = state.field.clone();
-    let swallow = state.swallow_primary;
-    let mut escape = false;
+    let swallow = state.swallow_pointer;
+    let mut cancel = CancelKind::None;
 
     ctx.input_mut(|input| {
         input.events.retain(|event| match event {
@@ -149,7 +176,17 @@ pub(crate) fn process_frame(ctx: &Context) {
                 pressed: true,
                 ..
             } if active.is_some() => {
-                escape = true;
+                cancel = CancelKind::Escape;
+                false
+            }
+            Event::PointerButton {
+                button: PointerButton::Secondary,
+                pressed,
+                ..
+            } if active.is_some() || swallow > 0 => {
+                if *pressed && active.is_some() {
+                    cancel = CancelKind::Secondary;
+                }
                 false
             }
             Event::PointerButton {
@@ -160,21 +197,59 @@ pub(crate) fn process_frame(ctx: &Context) {
         });
     });
 
-    next.swallow_primary = swallow.saturating_sub(1);
+    next.swallow_pointer = swallow.saturating_sub(1);
+
+    match cancel {
+        CancelKind::Escape => {
+            cancel_pick(ctx);
+            return;
+        }
+        CancelKind::Secondary => {
+            write(
+                ctx,
+                PickState {
+                    swallow_pointer: 2,
+                    ..PickState::default()
+                },
+            );
+            ctx.data_mut(|d| d.remove_temp::<Arc<ColorImage>>(screenshot_id()));
+            return;
+        }
+        CancelKind::None => {}
+    }
 
     if active.is_some() {
-        let callback_ctx = ctx.clone();
-        ctx.request_screenshot(move |image| {
-            store_screenshot(&callback_ctx, image);
-            callback_ctx.request_repaint();
-        });
+        let size = ctx.content_rect().size();
+        let viewport_key = [
+            (size.x * ctx.pixels_per_point()).round().max(0.0) as u32,
+            (size.y * ctx.pixels_per_point()).round().max(0.0) as u32,
+        ];
+        let needs_shot = !next.screenshot_requested
+            || next.last_viewport_size != Some(viewport_key)
+            || next.last_revision != Some(revision);
+        if needs_shot {
+            next.screenshot_requested = true;
+            next.last_viewport_size = Some(viewport_key);
+            next.last_revision = Some(revision);
+            #[cfg(test)]
+            {
+                next.screenshot_request_count += 1;
+            }
+            let callback_ctx = ctx.clone();
+            ctx.request_screenshot(move |image| {
+                store_screenshot(&callback_ctx, image);
+                callback_ctx.request_repaint();
+            });
+        }
     }
 
-    if escape {
-        cancel_pick(ctx);
-        return;
-    }
     write(ctx, next);
+}
+
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn process_frame(ctx: &Context) {
+    process_frame_with_revision(ctx, 0);
 }
 
 /// Apply a pick sampled at `pos` (in egui points) to the still-active field.
@@ -198,7 +273,7 @@ fn apply_pick_at(ctx: &Context, pos: Pos2) {
     let mut next = state;
     next.field = None;
     next.pending = Some((field, color));
-    next.swallow_primary = 2;
+    next.swallow_pointer = 2;
     write(ctx, next);
 }
 
@@ -248,8 +323,8 @@ pub(crate) fn paint_overlay(ctx: &Context) {
     };
 
     let screen = ctx.content_rect();
-    let loupe_w = 104.0;
-    let loupe_h = 36.0;
+    let loupe_w = 230.0;
+    let loupe_h = 56.0;
     let mut loupe_pos = pos + vec2(16.0, 16.0);
     if screen.is_finite() && screen.is_positive() {
         if loupe_pos.x + loupe_w > screen.max.x {
@@ -280,19 +355,28 @@ pub(crate) fn paint_overlay(ctx: &Context) {
             .inner_margin(egui::Margin::symmetric(8, 6))
             .stroke(egui::Stroke::new(1.0, p.border_strong))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    let (rect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::hover());
-                    ui.painter()
-                        .rect_filled(rect, egui::CornerRadius::same(4), color);
-                    ui.painter().rect_stroke(
-                        rect,
-                        egui::CornerRadius::same(4),
-                        egui::Stroke::new(1.0, p.border_strong),
-                        egui::StrokeKind::Outside,
-                    );
+                ui.vertical(|ui| {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        let (rect, _) =
+                            ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::hover());
+                        ui.painter()
+                            .rect_filled(rect, egui::CornerRadius::same(4), color);
+                        ui.painter().rect_stroke(
+                            rect,
+                            egui::CornerRadius::same(4),
+                            egui::Stroke::new(1.0, p.border_strong),
+                            egui::StrokeKind::Outside,
+                        );
+                        ui.label(
+                            egui::RichText::new(crate::properties::color_to_hex(color)).monospace(),
+                        );
+                    });
                     ui.label(
-                        egui::RichText::new(crate::properties::color_to_hex(color)).monospace(),
+                        coursecraft_render::caption(crate::tl!(
+                            "Click to pick · Right-click or Esc to cancel"
+                        ))
+                        .color(p.text_secondary),
                     );
                 });
             });

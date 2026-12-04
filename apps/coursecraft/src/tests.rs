@@ -2311,3 +2311,93 @@ fn pick_player_image_adds_the_picture_and_sets_the_logo_or_course_image() {
         Some(cover.as_str())
     );
 }
+
+#[test]
+fn pick_audio_records_read_error_in_last_error_and_error_history() {
+    let dir = scratch_dir("test-pick-audio-read-error");
+    let ctx = egui::Context::default();
+    let mut app = test_app(None);
+
+    let missing_slide_audio = dir.join("missing-slide.mp3");
+    app.test_picked_audio = Some(missing_slide_audio);
+    app.handle_request(EditorRequest::PickAudio, &ctx);
+
+    let last = app
+        .editor
+        .ui
+        .last_error
+        .as_ref()
+        .map(|(msg, _)| msg.as_str())
+        .expect("last_error recorded for slide audio");
+    assert!(
+        last.starts_with("Failed to read missing-slide.mp3: "),
+        "{last}"
+    );
+    assert_eq!(app.editor.ui.error_history, vec![last.to_string()]);
+
+    let missing_bg_audio = dir.join("missing-bg.mp3");
+    app.test_picked_audio = Some(missing_bg_audio);
+    app.handle_request(EditorRequest::PickBackgroundAudio, &ctx);
+
+    let last_bg = app
+        .editor
+        .ui
+        .last_error
+        .as_ref()
+        .map(|(msg, _)| msg.as_str())
+        .expect("last_error recorded for background audio");
+    assert!(
+        last_bg.starts_with("Failed to read missing-bg.mp3: "),
+        "{last_bg}"
+    );
+    assert_eq!(app.editor.ui.error_history.len(), 2);
+    assert_eq!(app.editor.ui.error_history[1], last_bg);
+}
+
+#[test]
+fn pick_player_image_and_resource_file_record_read_errors() {
+    let dir = scratch_dir("test-pick-image-resource-read-error");
+    let ctx = egui::Context::default();
+    let mut app = test_app(None);
+
+    app.test_picked_media_file = Some(dir.join("missing-logo.png"));
+    app.handle_request(
+        EditorRequest::PickPlayerImage {
+            target: coursecraft_ui_egui::PlayerImage::Logo,
+        },
+        &ctx,
+    );
+    let last_img = app
+        .editor
+        .ui
+        .last_error
+        .as_ref()
+        .map(|(msg, _)| msg.as_str())
+        .expect("last_error recorded for player image");
+    assert!(
+        last_img.starts_with("Failed to read missing-logo.png: "),
+        "{last_img}"
+    );
+    assert_eq!(app.editor.ui.error_history, vec![last_img.to_string()]);
+
+    app.test_picked_media_file = Some(dir.join("missing-handout.pdf"));
+    app.handle_request(
+        EditorRequest::PickResourceFile {
+            resource: "res-1".to_string(),
+        },
+        &ctx,
+    );
+    let last_res = app
+        .editor
+        .ui
+        .last_error
+        .as_ref()
+        .map(|(msg, _)| msg.as_str())
+        .expect("last_error recorded for resource file");
+    assert!(
+        last_res.starts_with("Failed to read missing-handout.pdf: "),
+        "{last_res}"
+    );
+    assert_eq!(app.editor.ui.error_history.len(), 2);
+    assert_eq!(app.editor.ui.error_history[1], last_res);
+}

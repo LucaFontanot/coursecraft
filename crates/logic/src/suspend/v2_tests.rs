@@ -380,3 +380,60 @@ fn a_reload_on_an_answered_question_shows_a_feedback_layer_again() {
         );
     }
 }
+
+/// Item 16 (0.4.0 3.7f): a lightbox is never saved; resuming from inside one
+/// returns to the base slide, keeping variables and visited slides.
+fn lightbox_course() -> Course {
+    let json = r#"{ "schema_version": 1, "id": "lb", "title": "LB",
+        "variables": [{ "name": "v", "value": 0 }],
+        "scenes": [{ "id": "sc", "title": "Sc", "slides": [
+          { "id": "base", "title": "Base", "duration_ms": 1000,
+            "objects": [{ "id": "open", "kind": { "type": "button", "label": "Open" },
+                "frame": { "x": 0, "y": 0, "w": 10, "h": 10 } }],
+            "triggers": [{ "action": { "action": "lightbox_slide", "slide": "box" },
+                "when": { "event": "click", "object": "open" } }] },
+          { "id": "box", "title": "Box", "duration_ms": 1000,
+            "objects": [{ "id": "set", "kind": { "type": "button", "label": "Set" },
+                "frame": { "x": 0, "y": 0, "w": 10, "h": 10 } }],
+            "triggers": [{ "action": { "action": "set_variable", "variable": "v", "value": 5 },
+                "when": { "event": "click", "object": "set" } }] } ] }] }"#;
+    Course::from_json(json).expect("lightbox course")
+}
+
+fn in_lightbox(c: &Course) -> Player<'_> {
+    let mut p = Player::new(c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Click {
+        object: "open".into(),
+    });
+    p.handle(&Input::Click {
+        object: "set".into(),
+    });
+    assert!(p.lightbox_open());
+    assert_eq!(p.variable("v"), Some(&Value::Number(5.0)));
+    p
+}
+
+#[test]
+fn resuming_from_inside_a_lightbox_returns_to_the_base_slide() {
+    let c = lightbox_course();
+    let p = in_lightbox(&c);
+    let base = c.slide_index("base").expect("base");
+    for saved in [
+        encode_suspend(&c, p.state()),
+        crate::suspend::encode_suspend_v1(&c, p.state()),
+    ] {
+        let state = decode_suspend(&c, &saved).expect("decode");
+        assert_eq!(state.slide, base, "{saved}");
+        assert!(state.lightbox.is_none());
+        assert!(state.visited.contains("box"), "visited survives");
+        assert_eq!(state.variables.get("v"), Some(&Value::Number(5.0)));
+        let mut resumed = Player::resume(&c, state).expect("resume");
+        resumed.handle(&Input::Start);
+        assert!(!resumed.lightbox_open());
+        assert_eq!(resumed.current_slide().map(|s| s.id.as_str()), Some("base"));
+        assert_eq!(resumed.variable("v"), Some(&Value::Number(5.0)));
+    }
+    assert!(encode_suspend(&c, p.state()).starts_with("cc2:"));
+    assert!(crate::suspend::encode_suspend_v1(&c, p.state()).starts_with("cc1:"));
+}

@@ -2026,9 +2026,11 @@ fn run_import_xliff(course: PathBuf, xliff: PathBuf, out: PathBuf) -> Res<ExitCo
         .into_iter()
         .find(|i| i.severity == Severity::Error)
     {
+        let place = coursecraft_format::xliff::unit_id_for_issue_path(&translated, &issue.path)
+            .map_or_else(|| issue.path.clone(), |unit| format!("unit {unit}"));
         return Err(format!(
-            "translated course is invalid: {} ({})",
-            issue.message, issue.path
+            "translated course is invalid: {} ({place})",
+            issue.message
         ));
     }
     write_course_output(&out, &translated, &loaded.media)?;

@@ -311,7 +311,7 @@ fn build_intro_slide(harness: &mut TestHarness) {
                 .map(|r| r.center())
         })
         .expect("Duration field");
-    harness.set_field(dur_pos, "4000");
+    harness.set_field(dur_pos, "4");
 
     // Text object `title`
     insert_object(harness, "Text box");
@@ -379,7 +379,7 @@ fn build_intro_slide(harness: &mut TestHarness) {
         .layer_settings
         .duration_rect
         .expect("layer duration rect");
-    harness.set_field(layer_dur_rect.center(), "3000");
+    harness.set_field(layer_dur_rect.center(), "3");
 
     let prev_chk = harness
         .find_text("Block clicks on the base layer")
@@ -528,7 +528,7 @@ fn build_tabs_slide(harness: &mut TestHarness) {
                 .map(|r| r.center())
         })
         .expect("Duration field");
-    harness.set_field(dur_pos, "3000");
+    harness.set_field(dur_pos, "3");
 
     // Add variable tabs_seen = 0
     let var_tab = harness.find_text("Variables").expect("Variables tab");
@@ -846,7 +846,7 @@ fn build_quiz_slide(harness: &mut TestHarness) {
                 .map(|r| r.center())
         })
         .expect("Duration field");
-    harness.set_field(dur_pos, "2000");
+    harness.set_field(dur_pos, "2");
 
     // Deselect object so Layers section is open
     deselect_object_via_thumbnail(harness, &slide3_id);
@@ -1123,7 +1123,7 @@ fn build_results_slide(harness: &mut TestHarness) {
                 .map(|r| r.center())
         })
         .expect("Duration field");
-    harness.set_field(dur_pos, "1000");
+    harness.set_field(dur_pos, "1");
 
     // Text object results-text
     insert_object(harness, "Text box");

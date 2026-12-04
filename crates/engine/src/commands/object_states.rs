@@ -139,6 +139,7 @@ pub(super) fn object_update_state(s: &mut Session, p: &Json) -> Result<Json> {
     let oid: String = req(C, p, "object")?;
     let state: StateDef = req(C, p, "state")?;
     refuse_master_states(C, s, &sid)?;
+    super::state_checks::validate_state_def(C, &state)?;
 
     let slide = slide_mut(s, &sid)?;
     let obj = find_object_mut(slide, &oid)?;
@@ -371,6 +372,7 @@ pub(super) fn object_delete_state(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let name: String = req(C, p, "name")?;
+    refuse_master_states(C, s, &sid)?;
 
     let slide = slide_mut(s, &sid)?;
     let obj = find_object_mut(slide, &oid)?;
@@ -561,6 +563,7 @@ pub(super) fn object_state_add_extra(s: &mut Session, p: &Json) -> Result<Json> 
     let state_name: String = req(C, p, "state")?;
     let mut extra: coursecraft_course::StateExtra = req(C, p, "extra")?;
     refuse_master_states(C, s, &sid)?;
+    super::state_checks::validate_state_extra(C, &extra, true)?;
 
     let obj = find_object_mut(slide_mut(s, &sid)?, &oid)?;
     let st = obj
@@ -581,6 +584,8 @@ pub(super) fn object_state_add_extra(s: &mut Session, p: &Json) -> Result<Json> 
     }
     if extra.id.trim().is_empty() {
         extra.id = next_extra_id(&st.extras);
+    } else if st.extras.iter().any(|e| e.id == extra.id) {
+        return Err(bad(C, format!("duplicate extra id {:?}", extra.id)));
     }
     if let coursecraft_course::StateExtraKind::Text {
         text,

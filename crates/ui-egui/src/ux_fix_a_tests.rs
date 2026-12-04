@@ -391,7 +391,7 @@ fn clicking_the_main_part_applies_the_bar_colour_and_the_arrow_opens_the_list() 
         "the main part applies the colour in the bar"
     );
     assert!(
-        h.find_text("No Color").is_none(),
+        h.find_text("No Colour").is_none(),
         "the main part opens no list"
     );
     // The ▾ strip lists the colours.
@@ -399,7 +399,7 @@ fn clicking_the_main_part_applies_the_bar_colour_and_the_arrow_opens_the_list() 
     h.click_at(arrow);
     h.idle_frame();
     assert!(
-        h.find_text("No Color").is_some(),
+        h.find_text("No Colour").is_some(),
         "the arrow opens the list"
     );
 }

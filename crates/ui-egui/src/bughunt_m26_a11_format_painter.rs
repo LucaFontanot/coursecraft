@@ -89,7 +89,9 @@ fn a11_1_cross_slide_format_painting() {
     h.click_at(a_rect.center());
     h.idle_frame();
 
-    let paint = h.find_text("Paint").expect("Paint button");
+    let paint = h
+        .find_text("Format Painter")
+        .expect("Format Painter button");
     h.click_at(paint);
     h.idle_frame();
     assert!(h.editor.ui.format_painter.is_some());
@@ -175,7 +177,7 @@ fn a11_2_cross_object_kind_matrix() {
     h.editor.selection.slide = "s1".into();
     h.editor.selection.object = Some("a".into());
     h.idle_frame();
-    let paint = h.find_text("Paint").expect("Paint");
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.idle_frame();
     let b_rect =
@@ -254,7 +256,7 @@ fn a11_7_painting_across_base_and_slide_layer() {
     h.editor.selection.slide = "s-intro".into();
     h.editor.selection.object = Some("btn-start".into());
     h.idle_frame();
-    let paint = h.find_text("Paint").expect("Paint");
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.idle_frame();
 
@@ -292,7 +294,7 @@ fn a11_9_disabled_state_status_hints_and_single_vs_double_click_toggle() {
     h.editor.selection.slide = "s1".into();
     h.editor.selection.clear_objects();
     h.frame_at_time(1.0);
-    let paint = h.find_text("Paint").expect("Paint");
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.frame_at_time(1.2);
     assert!(h.editor.ui.format_painter.is_none());
@@ -345,7 +347,7 @@ fn a11_3_painting_onto_text_box_preserves_hyperlinks() {
     h.editor.selection.slide = "s1".into();
     h.editor.selection.object = Some("t1".into());
     h.idle_frame();
-    let paint = h.find_text("Paint").expect("Paint");
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.idle_frame();
     let central = h.central_panel_rect();
@@ -385,7 +387,7 @@ fn a11_5_clicking_self_empty_canvas_and_right_click_while_armed() {
     let a_rect =
         crate::canvas::object_screen_rect(&h.editor.session.course, "s1", "a", central).unwrap();
 
-    let paint = h.find_text("Paint").expect("Paint");
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.idle_frame();
     let rev = h.editor.session.revision;
@@ -449,7 +451,7 @@ fn a11_6_arming_paint_while_inline_edit_open_commits_text() {
     assert!(h.editor.ui.inline_edit.is_some());
     h.type_text("!");
 
-    let paint = h.find_text("Paint").expect("Paint");
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.idle_frame();
     assert!(h.editor.ui.inline_edit.is_none());
@@ -465,7 +467,7 @@ fn a11_10_paint_onto_rotated_target_with_jitter_does_not_move() {
     h.editor.selection.slide = "s1".into();
     h.editor.selection.object = Some("a".into());
     h.idle_frame();
-    let paint = h.find_text("Paint").expect("Paint");
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.idle_frame();
 
@@ -499,7 +501,7 @@ fn a11_8_source_deleted_while_paint_armed_no_crash() {
     h.editor.selection.slide = "s1".into();
     h.editor.selection.object = Some("a".into());
     h.idle_frame();
-    let paint = h.find_text("Paint").expect("Paint");
+    let paint = h.find_text("Format Painter").expect("Format Painter");
     h.click_at(paint);
     h.idle_frame();
     h.editor

@@ -2,6 +2,100 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## 0.8.7
+
+A quick fix release: the update prompt no longer names ArtCraft, the gradient eyedropper picks the right colour, and the seek bar starts at 0 on every new slide.
+
+**Editor**
+- The update prompt shows just "CourseCraft". It wrongly said "by ArtCraft", the default of the shared update library.
+- The eyedropper in a gradient fill now changes the colour you opened (Colour 2, Colour 3 …), not always Colour 1. The same fix covers every list of colour fields (issue #26).
+- Switching slides while the timeline plays puts the playhead back at the start of the new slide.
+
+**Player**
+- Going to the next slide while a slide plays now starts the seek bar at 0:00, in the desktop player, Preview and the web player.
+
+**Downloads**
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
+
+## 0.8.6
+
+A big round of fixes from reviews and user feedback: better contrast and clearer controls, saving in the background, durations in seconds, font sizes in points, softer shadows, and many player, accessibility and translation fixes. Thanks to Luca for the feedback fixes.
+
+**Editor**
+- Improved dark and light theme contrast for secondary text and danger actions on hovered and pressed controls so all interactive states meet WCAG AA (4.5:1).
+- Reported file-read errors in the status bar and error history when picking audio, player images, or resource files fails on desktop.
+- Wrapped remaining user-facing strings in the Format/Media/Inputs inspectors, Record Narration window, and States panel in `tl!` / `fmt` / `I18N.trn`, and removed double-`tl!` calls.
+- Fixed singular/plural slide counts when pasting slides and in the Course inspector ("1 slide" vs "{n} slides").
+- Standardized user-facing English spelling to UK "Colour" and "Recolour" across the ribbon, inspectors, and theme/style dialogs.
+- Replaced Unicode glyph buttons (`×`, `✕`, `↑`, `↓`) in Radio options, State extras, Gradient stops, and Grid guides with Phosphor icon buttons.
+- Added right-aligned Close footers to the Media Library, Preferences, and Version History dialogs.
+- Changing the slide size no longer rounds every position and size, so resizing back and forth no longer drifts. Clean resizes such as 1280x720 to 1920x1080 still give whole pixels.
+- An enlarged tall scrolling panel no longer makes the course invalid. Its height stops at 20000 and its content is never shorter than the panel.
+- Changing the slide size now also scales line heights, icon outlines, table cell borders and table cell margins. All scaled values stay inside the limits the file format allows.
+- A marker's open card now follows the marker's dot size. Its text and width grow or shrink with the dot. A default marker looks the same as before.
+- The Slide Size preview uses the same math as the real resize and now draws layer objects too, in a softer colour.
+- With Lock aspect ratio on, typing a size that hits the limit now keeps the ratio. The side you edited is adjusted too, so 6000 wide on a square slide becomes 4320 x 4320.
+- A button state with rich text (`runs`) now shows that text on the button. `%variable%` names inside the runs are replaced, and screen readers read the same text.
+- Deleting a state on a master slide, or adding or updating state extras with a bad or repeated id, a bad color or a bad size, is now refused even when the course already has other errors.
+- Check course: a decorative object that a click, hover or key trigger responds to now gets a warning, because keyboard and screen-reader users cannot reach it. The accessibility check also treats videos, objects with a key trigger and objects with text links as interactive, so marking them decorative is an error.
+- Save: Save, Save As and Save as folder now write the file in the background. A "Saving…" box with a spinner covers the window and says you can't edit while the file saves, so the window no longer freezes on a big course. Closing the window during a save waits for the save and then closes. If the save fails, you see the error and the window stays open. Autosave is unchanged.
+- Course, Player and Quiz settings in the menus, the ribbon and the File page now open the matching tab of Course Settings.
+- Web editor: items that only work on desktop (Open recent, Questions from spreadsheet, Quit, Connect an AI agent) are shown disabled with the reason. Publish is now on the web toolbar too.
+- Web editor: Ctrl+Alt+N starts a new course (not while you type in a field or a dialog is open, and not with AltGr). The web editor now follows your theme choice from the start, and the first browser save explains once where the file went.
+- Insert › Symbol now offers 60 symbols in four groups: Common, Arrows, Shapes and check marks, and Maths.
+- Pressing Escape while you edit text on the slide keeps what you typed as one undo step and keeps the object selected.
+- Buttons, rows and tabs now react more clearly: quiet and delete buttons show their hover colour, draggable rows show a grab cursor, table borders show a resize cursor, and scene, question bank, course map and Media Library rows show hover and pressed colours. In the light theme the active dock tab stands out from the tab strip.
+- Empty lists now say why they are empty (filtered built-in variables, filtered Media Library, no spelling suggestions, an empty effect log, an empty course map), and active Flip, Zoom, spelling suggestion and table margin buttons show as selected.
+- At the narrowest inspector width, URL errors, video Trim start and Trim end, the Opacity and Volume values, the web Source choice and the timer Style and Size rows now stay inside the panel.
+- All durations (slide, layer, transition, motion path, timer, animation and timeline) are now shown and typed in seconds, for example 5.0 s or 0.25 s. Cue and trigger times stay in milliseconds.
+- Smaller fixes: the States "Initial" label is easier to spot, the validation chip shows when its window is open, finished export messages can be dismissed, "Check for updates" says when a check is already running, an invalid variable name now shows an error, Media Library delete messages give the number of files, floating panels cannot be made too small to use, and the table inspector disables row and column buttons until you pick a cell.
+- Colour eyedropper: it no longer takes a new screenshot every frame, a right-click cancels it, and the loupe shows how to pick or cancel. In slide masters the New Slide and Preview arrows are disabled with the reason.
+- Dragging a font size field in points moves in whole points. Thanks to Luca.
+- Playing the timeline keeps video and audio in step with the playhead when you scrub while the Course Map is open. Thanks to Luca.
+- Font sizes are shown in points, like Storyline and PowerPoint, so a 20 pt Storyline text now reads 20 in CourseCraft. Switch to pixels in Preferences ▸ Interface ▸ Text size unit. Your courses are not changed. Thanks to Luca.
+- The X and Y fields of motion path points now keep what you type or drag, so you can move a path's start away from its object. Thanks to Luca.
+- Clicking the timeline while it plays moves the playhead there and keeps playing from the new point. Thanks to Luca.
+- Keyboard shortcuts (Space to play, C to add a cue point, Ctrl+Z and the others) work while the timeline is in its own window, for example on another screen. Thanks to Luca.
+
+**Player**
+- A state picture that is only spaces no longer blocks publishing. It keeps the base picture.
+- In a partial preview, a jump, scene jump or lightbox to a question-bank draw slide now lands on the exact drawn slide. If that draw is not in the preview, the preview shows its "end of preview" notice instead of opening the wrong slide.
+- While a layer that blocks the slide beneath it is showing, the questions on the slide beneath now ignore clicks, typing, sequence moves, matches, hotspot clicks and drops, just like its buttons do. They work again when the layer hides.
+- Under such a layer, the question's choices and drag items also leave Tab order and the screen-reader list, show no hand cursor, and cannot be picked up. Markers on the slide beneath ignore clicks too.
+- A question that was already answered now shows its Correct or Incorrect layer, with its Continue button, when you open it in a lightbox, the same as when you go to it directly.
+- The Course Autopilot no longer sends answers (or an empty submit) to a question while a layer that blocks the slide beneath it is showing.
+- The web player now also saves your place when the browser tab is hidden, so phones that suspend a background tab do not lose progress.
+- Web player: a radio group is now a group of real radio buttons. A screen reader reads every option, Tab gives the group one stop, and the arrow keys pick the exact option. A disabled radio group lists its options as disabled.
+- The keyboard focus ring on a text link now follows the text when the box is rotated or flipped, and the link's screen-reader area moves with it.
+- A link on text with no click trigger is now read by screen readers in the same place the Tab key reaches it, and only once. It follows the text's focus order when the text has one.
+- Player: the F2 effect log now records effects only while it is open, or when effect logging is on (`--log-effects`). It no longer shows effects from before it opened.
+- A sound that finished on one slide no longer plays again on the next slides of a published course. This happened with imported Storyline courses whose slides reuse the same object names. Thanks to Luca.
+- Shadow blur now softens the shadow's edge instead of making the shadow bigger: rectangles, pictures, ellipses and other convex shapes get a soft edge, and other shapes and text get a softer, wider edge. Text glow spreads the same way. Thanks to Luca.
+- Text shadows with blur no longer show offset ghost letters; in the Lite performance profile they stay one sharp shadow. Thanks to Luca.
+- Bullets line up with the middle of the text instead of sitting too high. Thanks to Luca.
+
+**Translation**
+- Replace All no longer fails when it would empty a required text, such as a glossary term or a title. It leaves that text as it is, replaces every other match, and tells you how many it skipped.
+- A translation file with a blank or spaces-only target no longer wipes out the text. The unit counts as untranslated.
+- When a translation import makes the course invalid, the error now names the translation unit to fix.
+
+**Automation, LMS and LTI**
+- Saving through the control channel or `coursecraft-cli` now writes only the pictures, sounds, fonts and web folders the course really uses. Unused files are left out, and undo after a save still brings back a deleted picture.
+- The control channel (`file.save` and `render.slide`) only writes inside the project folder, the current folder and the temp folder. Paths with `..` or links that lead outside are refused.
+- A new check lists media the course points at but a saved `.ccraft` lacks. It never fails a save. The desktop app does not show it yet.
+- A status chosen in code with `with_lms_status` is no longer replaced by the course's saved publish setting when the LMS session starts.
+- LTI: the score endpoint now accepts the tool's own origin written with its default port (for example `:443`) and refuses origins with a path, odd characters or the wrong port.
+- LTI: cached platform access tokens are now kept apart per platform, token address, client and scope set, and the one-time login state cookie is cleared after a successful launch.
+
+**Downloads**
+- macOS: `-macos-arm64.dmg` for Apple silicon Macs, `-macos-x86_64.dmg` for Intel Macs.
+- Windows: `-windows-x64-setup.exe` to install, or `-windows-x64-portable.zip` to run without installing.
+- Linux: `-linux-x86_64.AppImage` to run straight away, or `-linux-x86_64.tar.gz`.
+- `SHA256SUMS.txt` to check your download.
+
 ## 0.8.5
 
 Copy slides and objects between projects with their media, save media back to disk, and more control over hidden objects. Thanks to Luca for most of this release.

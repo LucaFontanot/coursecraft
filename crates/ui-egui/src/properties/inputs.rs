@@ -217,7 +217,7 @@ pub(super) fn show_input_controls(
     inspector_row(ui, "Variable", |ui| {
         let rem_w = ui.available_width().max(30.0);
         let label = if props.input_variable.is_empty() {
-            "Choose…".to_owned()
+            tl!("Choose…").to_owned()
         } else {
             props.input_variable.clone()
         };
@@ -240,7 +240,7 @@ pub(super) fn show_input_controls(
                     }
                 }
                 ui.separator();
-                if ui.button("New variable…").clicked() {
+                if ui.button(tl!("New variable…")).clicked() {
                     create_variable = true;
                 }
             });
@@ -303,7 +303,7 @@ pub(super) fn show_input_controls(
                         .selectable_value(
                             &mut props.input_orientation,
                             coursecraft_course::Orientation::Horizontal,
-                            "Horizontal",
+                            tl!("Horizontal"),
                         )
                         .clicked()
                     {
@@ -313,7 +313,7 @@ pub(super) fn show_input_controls(
                         .selectable_value(
                             &mut props.input_orientation,
                             coursecraft_course::Orientation::Vertical,
-                            "Vertical",
+                            tl!("Vertical"),
                         )
                         .clicked()
                     {
@@ -415,11 +415,11 @@ pub(super) fn show_marker_controls(
         props.marker_icon_rects.clear();
         ui.horizontal_wrapped(|ui| {
             for (icon, label) in [
-                (coursecraft_course::MarkerIcon::Info, "Info"),
-                (coursecraft_course::MarkerIcon::Plus, "Plus"),
-                (coursecraft_course::MarkerIcon::Question, "Question"),
-                (coursecraft_course::MarkerIcon::Star, "Star"),
-                (coursecraft_course::MarkerIcon::Pin, "Pin"),
+                (coursecraft_course::MarkerIcon::Info, tl!("Info")),
+                (coursecraft_course::MarkerIcon::Plus, tl!("Plus")),
+                (coursecraft_course::MarkerIcon::Question, tl!("Question")),
+                (coursecraft_course::MarkerIcon::Star, tl!("Star")),
+                (coursecraft_course::MarkerIcon::Pin, tl!("Pin")),
             ] {
                 let selected = props.marker_icon == icon;
                 let response = ui.selectable_label(selected, label);
@@ -441,7 +441,7 @@ pub(super) fn show_marker_controls(
     });
     inspector_row(ui, "Theme colour", |ui| {
         if ui
-            .checkbox(&mut props.marker_use_theme_color, "Use theme accent")
+            .checkbox(&mut props.marker_use_theme_color, tl!("Use theme accent"))
             .changed()
         {
             let color = if props.marker_use_theme_color {
@@ -518,11 +518,11 @@ pub(super) fn show_timer_controls(
         )
     };
     inspector_row(ui, "Duration", |ui| {
-        let r = ui.add(
-            DragValue::new(&mut props.timer_duration_ms)
-                .speed(100.0)
-                .range(1..=coursecraft_course::MAX_TIMER_DURATION_MS)
-                .suffix(" ms"),
+        let r = super::duration_ms_drag(
+            ui,
+            &mut props.timer_duration_ms,
+            1..=coursecraft_course::MAX_TIMER_DURATION_MS,
+            0.1,
         );
         props.timer_duration_rect = Some(r.rect);
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -533,19 +533,23 @@ pub(super) fn show_timer_controls(
     inspector_row(ui, "Format", |ui| {
         ui.horizontal(|ui| {
             if ui
-                .selectable_value(&mut props.timer_format, TimerFormat::MmSs, "mm:ss")
+                .selectable_value(&mut props.timer_format, TimerFormat::MmSs, tl!("mm:ss"))
                 .clicked()
             {
                 action_to_run = Some(commit(props));
             }
             if ui
-                .selectable_value(&mut props.timer_format, TimerFormat::Seconds, "Seconds")
+                .selectable_value(
+                    &mut props.timer_format,
+                    TimerFormat::Seconds,
+                    tl!("Seconds"),
+                )
                 .clicked()
             {
                 action_to_run = Some(commit(props));
             }
             if ui
-                .selectable_value(&mut props.timer_format, TimerFormat::Hidden, "Hidden")
+                .selectable_value(&mut props.timer_format, TimerFormat::Hidden, tl!("Hidden"))
                 .clicked()
             {
                 action_to_run = Some(commit(props));
@@ -595,7 +599,7 @@ pub(super) fn show_timer_controls(
         ui.spacing_mut().item_spacing.x = 2.0;
         let bold_tip = crate::menu::tooltip_with_shortcut(
             ui.ctx(),
-            "Bold",
+            tl!("Bold"),
             Some(crate::shortcuts::shortcut_for_action(
                 crate::shortcuts::ShortcutAction::Bold,
             )),
@@ -613,7 +617,7 @@ pub(super) fn show_timer_controls(
         }
         let italic_tip = crate::menu::tooltip_with_shortcut(
             ui.ctx(),
-            "Italic",
+            tl!("Italic"),
             Some(crate::shortcuts::shortcut_for_action(
                 crate::shortcuts::ShortcutAction::Italic,
             )),
@@ -631,7 +635,7 @@ pub(super) fn show_timer_controls(
         }
         let underline_tip = crate::menu::tooltip_with_shortcut(
             ui.ctx(),
-            "Underline",
+            tl!("Underline"),
             Some(crate::shortcuts::shortcut_for_action(
                 crate::shortcuts::ShortcutAction::Underline,
             )),
@@ -647,20 +651,26 @@ pub(super) fn show_timer_controls(
             props.text_underline = !props.text_underline;
             action_to_run = Some(commit(props));
         }
-        ui.label("Size");
-        let r = ui.add(
-            DragValue::new(&mut props.text_size)
-                .speed(1.0)
-                .range(1.0..=400.0)
-                .suffix(" pt"),
-        );
+    });
+    inspector_row(ui, "Size", |ui| {
+        let unit = props.text_unit;
+        let size_before = match course
+            .slide(slide_id)
+            .and_then(|s| s.object(object_id))
+            .map(|(o, _)| &o.kind)
+        {
+            Some(ObjectKind::Timer { style, .. }) => style.size,
+            _ => props.text_size,
+        };
+        let r = unit.drag_px(ui, &mut props.text_size, 1.0, 1.0..=400.0, false);
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if r.drag_stopped() || r.lost_focus() || enter {
+        if (r.drag_stopped() || r.lost_focus() || enter) && !unit.same(props.text_size, size_before)
+        {
             action_to_run = Some(commit(props));
         }
     });
     let (cr, valid_color) =
-        show_color_field(ui, "Color", &mut props.text_color, "prop_timer_color");
+        show_color_field(ui, "Colour", &mut props.text_color, "prop_timer_color");
     props.color_rect = Some(cr.rect);
     if is_committed(&cr, ui) && valid_color {
         action_to_run = Some(commit(props));
@@ -668,9 +678,9 @@ pub(super) fn show_timer_controls(
     inspector_row(ui, "Align", |ui| {
         ui.horizontal(|ui| {
             for (align, name) in [
-                (Align::Left, "Left"),
-                (Align::Center, "Center"),
-                (Align::Right, "Right"),
+                (Align::Left, tl!("Left")),
+                (Align::Center, tl!("Center")),
+                (Align::Right, tl!("Right")),
             ] {
                 if ui
                     .selectable_value(&mut props.text_align, align, name)
@@ -681,12 +691,12 @@ pub(super) fn show_timer_controls(
             }
         });
     });
-    inspector_row(ui, tl!("Vertical align"), |ui| {
+    inspector_row(ui, "Vertical align", |ui| {
         ui.horizontal(|ui| {
             for (valign, name) in [
-                (VAlign::Top, "Top"),
-                (VAlign::Middle, "Middle"),
-                (VAlign::Bottom, "Bottom"),
+                (VAlign::Top, tl!("Top")),
+                (VAlign::Middle, tl!("Middle")),
+                (VAlign::Bottom, tl!("Bottom")),
             ] {
                 if ui
                     .selectable_value(&mut props.text_valign, valign, name)
@@ -737,7 +747,7 @@ pub(super) fn show_meter_controls(
     inspector_row(ui, "Variable", |ui| {
         let rem_w = ui.available_width().max(30.0);
         let label = if props.input_variable.is_empty() {
-            "Choose…".to_owned()
+            tl!("Choose…").to_owned()
         } else {
             props.input_variable.clone()
         };
@@ -760,7 +770,7 @@ pub(super) fn show_meter_controls(
                     }
                 }
                 ui.separator();
-                if ui.button("New variable…").clicked() {
+                if ui.button(tl!("New variable…")).clicked() {
                     create_variable = true;
                 }
             });
@@ -814,7 +824,7 @@ pub(super) fn show_meter_controls(
                 .selectable_value(
                     &mut props.meter_style,
                     coursecraft_course::MeterStyle::Bar,
-                    "Bar",
+                    tl!("Bar"),
                 )
                 .clicked()
             {
@@ -824,7 +834,7 @@ pub(super) fn show_meter_controls(
                 .selectable_value(
                     &mut props.meter_style,
                     coursecraft_course::MeterStyle::Ring,
-                    "Ring",
+                    tl!("Ring"),
                 )
                 .clicked()
             {
@@ -877,7 +887,7 @@ pub(super) fn show_scroll_panel_controls(
     });
     inspector_row(ui, "Scrollbar", |ui| {
         if ui
-            .checkbox(&mut props.scroll_bar_visible, "Show scrollbar")
+            .checkbox(&mut props.scroll_bar_visible, tl!("Show scrollbar"))
             .changed()
         {
             actions.push((
@@ -890,7 +900,7 @@ pub(super) fn show_scroll_panel_controls(
             ));
         }
     });
-    if ui.button("Fit to content").clicked() {
+    if ui.button(tl!("Fit to content")).clicked() {
         let height = coursecraft_course::safe_clamp(
             fit_height,
             frame_height.max(0.0),
@@ -926,7 +936,7 @@ pub(super) fn show_panel_picker(
     let before = props.panel_target.clone();
     inspector_row(ui, "Inside panel", |ui| {
         let label = if props.panel_target.is_empty() {
-            "(None)".to_owned()
+            tl!("(None)").to_owned()
         } else {
             panels
                 .iter()
@@ -937,7 +947,7 @@ pub(super) fn show_panel_picker(
         let combo = crate::widgets::styled_combo(ui, "prop_panel_target", rem_w)
             .selected_text(label)
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut props.panel_target, String::new(), "(None)");
+                ui.selectable_value(&mut props.panel_target, String::new(), tl!("(None)"));
                 for (id, name) in panels {
                     ui.selectable_value(&mut props.panel_target, id.clone(), name);
                 }
@@ -1017,30 +1027,36 @@ fn show_radio_options(
             vec2(row_w, coursecraft_render::CONTROL_COMPACT),
             egui::Layout::right_to_left(egui::Align::Center),
             |ui| {
-                if ui
-                    .add_enabled(
-                        count > coursecraft_course::MIN_RADIO_OPTIONS,
-                        egui::Button::new("✕").small(),
-                    )
-                    .on_hover_text("Remove option")
-                    .on_disabled_hover_text("At least two options are required")
-                    .clicked()
+                if crate::widgets::icon_button_danger_reason(
+                    ui,
+                    coursecraft_render::Icon::X,
+                    count > coursecraft_course::MIN_RADIO_OPTIONS,
+                    tl!("Remove option"),
+                    tl!("At least two options are required"),
+                )
+                .clicked()
                 {
                     remove = Some(index);
                 }
-                if ui
-                    .add_enabled(index + 1 < count, egui::Button::new("↓").small())
-                    .on_hover_text("Move down")
-                    .on_disabled_hover_text("Already last option")
-                    .clicked()
+                if crate::widgets::icon_button_enabled_reason(
+                    ui,
+                    coursecraft_render::Icon::ArrowDown,
+                    index + 1 < count,
+                    tl!("Move down"),
+                    tl!("Already last option"),
+                )
+                .clicked()
                 {
                     move_down = Some(index);
                 }
-                if ui
-                    .add_enabled(index > 0, egui::Button::new("↑").small())
-                    .on_hover_text("Move up")
-                    .on_disabled_hover_text("Already first option")
-                    .clicked()
+                if crate::widgets::icon_button_enabled_reason(
+                    ui,
+                    coursecraft_render::Icon::ArrowUp,
+                    index > 0,
+                    tl!("Move up"),
+                    tl!("Already first option"),
+                )
+                .clicked()
                 {
                     move_up = Some(index);
                 }
@@ -1049,14 +1065,14 @@ fn show_radio_options(
                     [value_w, coursecraft_render::CONTROL_COMPACT],
                     TextEdit::singleline(&mut option.value)
                         .id_salt(("prop_input_option_value", index))
-                        .hint_text("Value"),
+                        .hint_text(tl!("Value")),
                 );
                 let label_w = ui.available_width().max(40.0);
                 let label = ui.add_sized(
                     [label_w, coursecraft_render::CONTROL_COMPACT],
                     TextEdit::singleline(&mut option.label)
                         .id_salt(("prop_input_option_label", index))
-                        .hint_text("Label"),
+                        .hint_text(tl!("Label")),
                 );
                 props.input_option_rects.push(label.rect);
                 if label.lost_focus() || value.lost_focus() {
@@ -1085,9 +1101,9 @@ fn show_radio_options(
     if ui
         .add_enabled(
             props.input_options.len() < coursecraft_course::MAX_RADIO_OPTIONS,
-            egui::Button::new("+ Add option"),
+            egui::Button::new(tl!("+ Add option")),
         )
-        .on_disabled_hover_text("Maximum number of options reached")
+        .on_disabled_hover_text(tl!("Maximum number of options reached"))
         .clicked()
     {
         let mut n = props.input_options.len() + 1;

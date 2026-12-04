@@ -43,6 +43,10 @@ pub const PORTABLE_NOTE: &str = "This is the portable version. To update, downlo
 /// CourseCraft as craft-update knows it: its releases live in the upstream repository, and the
 /// prompt shows its icon and teal accent.
 pub const UPDATE_APP: craft_update::App = craft_update::App {
+    // craft-update's default developer is "ArtCraft", the makers of the shared libraries.
+    // CourseCraft is a separate project: the prompt hides its "by …" line (see `translate`), and
+    // this value is set only so the default never reaches anything else.
+    developer: "CourseCraft",
     icon_png: Some(include_bytes!("../icons/window-256.png")),
     accent: Some([0x0B, 0x7F, 0x72]),
     // The macOS bundle's identifier (scripts/package-macos.sh), kept for existing installs.
@@ -397,9 +401,27 @@ impl Drop for Runtime {
     }
 }
 
-/// The prompt's words in the interface language, through the editor's catalogs.
+/// The prompt's line that names the developer ("by …"). CourseCraft shows no such line.
+const DEVELOPER_LINE: &str = "by {developer}";
+
+/// The prompt's words in the interface language, through the editor's catalogs. The developer
+/// line comes out empty, so the prompt shows only the app name.
 fn translate(text: &str, args: &[(&str, &str)]) -> String {
+    if text == DEVELOPER_LINE {
+        return String::new();
+    }
     coursecraft_ui_egui::i18n::translate_with(text, args)
+}
+
+/// Outcome of [`Runtime::request_check`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckRequest {
+    /// A new check was queued.
+    Started,
+    /// A check is already in flight.
+    AlreadyChecking,
+    /// An update prompt is already open.
+    PromptOpen,
 }
 
 impl Runtime {
@@ -486,11 +508,16 @@ impl Runtime {
         self.enabled = enabled;
     }
 
-    /// Help ▸ Check for Updates: runs a check and reports the outcome either way.
-    pub fn request_check(&mut self) {
-        if self.prompt.is_none() && !matches!(self.updater.status(), Status::Checking) {
-            self.check_requested = true;
+    /// Outcome of asking the update runtime to start a check.
+    pub fn request_check(&mut self) -> CheckRequest {
+        if self.prompt.is_some() {
+            return CheckRequest::PromptOpen;
         }
+        if matches!(self.updater.status(), Status::Checking) || self.check_requested {
+            return CheckRequest::AlreadyChecking;
+        }
+        self.check_requested = true;
+        CheckRequest::Started
     }
 
     /// Starts the helper of a ready, uncancelled update once process exit is certain.
@@ -819,6 +846,19 @@ mod tests {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     use super::*;
+
+    /// The update prompt shows no "by …" line, and never the shared libraries' makers.
+    #[test]
+    fn update_prompt_has_no_developer_line() {
+        assert_eq!(
+            translate(DEVELOPER_LINE, &[("developer", UPDATE_APP.developer)]),
+            ""
+        );
+        assert_ne!(UPDATE_APP.developer, craft_update::app::DEVELOPER);
+        assert!(!UPDATE_APP.developer.to_lowercase().contains("artcraft"));
+        // Other prompt text still comes through.
+        assert!(!translate("Later", &[]).is_empty());
+    }
 
     /// A runtime whose updater keeps its records under `root`, reads no launcher choice and asks
     /// no server, with the check at start on.
@@ -1398,6 +1438,16 @@ mod tests {
             !installed_on_exit.load(Ordering::SeqCst),
             "cancelled ready update must not install on exit"
         );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn request_check_reports_already_checking_while_in_flight() {
+        let root = records_dir("m69-already-checking");
+        let mut rt = runtime_with_records(&root);
+        rt.enabled = false;
+        assert_eq!(rt.request_check(), CheckRequest::Started);
+        assert_eq!(rt.request_check(), CheckRequest::AlreadyChecking);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

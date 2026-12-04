@@ -6,7 +6,7 @@ use coursecraft_course::Course;
 use coursecraft_ui_egui::{Editor, EditorRequest};
 
 use crate::autosave::Autosaver;
-use crate::control_adapter::{SaveKind, has_extension_ignore_ascii_case, save_kind};
+use crate::control_adapter::has_extension_ignore_ascii_case;
 use crate::files::Project;
 use crate::{
     EditorApp, agents, ai, autosave, crash, export, files, initial_course_and_media,
@@ -168,6 +168,7 @@ impl EditorApp {
         editor.set_updates_available(true);
         editor.set_auto_check_updates(prefs.auto_check_updates);
         editor.set_preview_choices_on_hover(prefs.preview_choices_on_hover);
+        editor.set_text_unit(prefs.text_unit);
         editor.set_agent_exe_path(
             std::env::current_exe()
                 .ok()
@@ -245,6 +246,7 @@ impl EditorApp {
                 ..Autosaver::new()
             },
             autosave_rx: None,
+            active_save: None,
             save_epoch: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
             pending_action: None,
             restore_prompt: None,
@@ -300,12 +302,15 @@ impl EditorApp {
                 .and_then(|n| n.to_str())
                 .unwrap_or("audio.mp3")
                 .to_string();
-            if let Ok(bytes) = std::fs::read(&path) {
-                if background {
-                    self.editor.import_background_audio(&name, &bytes);
-                } else {
-                    self.editor.import_audio(&name, &bytes);
+            match std::fs::read(&path) {
+                Ok(bytes) => {
+                    if background {
+                        self.editor.import_background_audio(&name, &bytes);
+                    } else {
+                        self.editor.import_audio(&name, &bytes);
+                    }
                 }
+                Err(e) => self.set_error(format!("Failed to read {name}: {e}")),
             }
         }
     }
@@ -330,9 +335,12 @@ impl EditorApp {
             .and_then(|n| n.to_str())
             .unwrap_or("picture.png")
             .to_string();
-        let Ok(bytes) = std::fs::read(&path) else {
-            self.editor.set_status(format!("Couldn't read {name}."));
-            return;
+        let bytes = match std::fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                self.set_error(format!("Failed to read {name}: {e}"));
+                return;
+            }
         };
         if !coursecraft_course::is_image_src(&name) {
             self.editor
@@ -361,10 +369,12 @@ impl EditorApp {
             .and_then(|n| n.to_str())
             .unwrap_or("document")
             .to_string();
-        let Ok(bytes) = std::fs::read(&path) else {
-            self.editor
-                .set_status(format!("Couldn't read {name} for the resource."));
-            return;
+        let bytes = match std::fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                self.set_error(format!("Failed to read {name}: {e}"));
+                return;
+            }
         };
         if let Some(src) = self.editor.add_media_bytes(&name, &bytes) {
             self.editor.run(
@@ -595,113 +605,6 @@ impl EditorApp {
         }
     }
 
-    pub(crate) fn perform_save(&mut self) -> bool {
-        self.editor.flush_pending_edits();
-        self.save_project_file(false)
-    }
-
-    /// Save to the project's path. Unless `overwrite`, a file that changed on
-    /// disk since it was opened or saved is not touched: the person is asked
-    /// first, and the work Save was part of (leaving, opening) waits for the answer.
-    pub(crate) fn save_project_file(&mut self, overwrite: bool) -> bool {
-        let Some(path) = self.project.path.clone() else {
-            return self.perform_save_as();
-        };
-        if !overwrite && self.project.changed_on_disk() {
-            self.conflict_prompt = Some(ConflictPrompt {
-                then: self.pending_action.take(),
-                files: self.project.changed_files(),
-            });
-            return false;
-        }
-
-        let media = self.editor.used_media();
-        let kind = save_kind(&path, self.project.folder.is_some(), !media.is_empty());
-        if kind == SaveKind::JsonNeedsSaveAs {
-            self.editor.set_status(
-                "Plain JSON files cannot store imported media; save as a .ccraft project instead.",
-            );
-            return self.perform_save_as();
-        }
-        self.bump_save_epoch();
-        // A failed version copy leaves its own warning in the status bar.
-        let mut version_kept = true;
-        let saved = match kind {
-            SaveKind::Folder => {
-                // A folder is kept in git, so there is no version history for it.
-                let mut record = self.project.folder.take().unwrap_or_default();
-                let result = files::save_folder_to_arc(
-                    &path,
-                    &self.editor.session.course,
-                    &media,
-                    &mut record,
-                );
-                self.project.folder = Some(record);
-                result.map(|_| ())
-            }
-            SaveKind::JsonNeedsSaveAs => return self.perform_save_as(),
-            SaveKind::Json => {
-                version_kept = self.keep_version(&path);
-                self.editor
-                    .session
-                    .course
-                    .to_json()
-                    .map_err(|e| format!("Save failed: {e}"))
-                    .and_then(|json| {
-                        files::write_atomic(&path, format!("{json}\n").as_bytes())
-                            .map_err(|e| format!("Failed to write file: {e}"))
-                    })
-            }
-            SaveKind::Ccraft => {
-                version_kept = self.keep_version(&path);
-                files::save_to_arc(&path, &self.editor.session.course, &media)
-            }
-        };
-        match saved {
-            Ok(()) => {
-                self.project.saved_revision = self.editor.session.revision;
-                if !self.project.is_folder() {
-                    self.project.record_disk_stamp();
-                }
-                let auto_path = autosave::autosave_path_for_project(Some(&path), Path::new(""));
-                autosave::delete_autosave(&auto_path);
-                if let Some(ref dir) = self.config_dir {
-                    let untitled_path = autosave::autosave_path_for_project(None, dir);
-                    autosave::delete_untitled_autosave(&untitled_path);
-                    self.prefs.add_recent(&path);
-                    let _ = prefs::save_prefs(dir, &self.prefs);
-                }
-                self.editor.set_recent(self.prefs.recent.clone());
-                if version_kept {
-                    self.editor.set_status(coursecraft_ui_egui::tl!("Saved"));
-                }
-                true
-            }
-            Err(err) => {
-                self.error_modal = Some(err);
-                false
-            }
-        }
-    }
-
-    /// Copy the file about to be replaced into the version history. A failure
-    /// is logged and shown in the status bar but never stops the save.
-    /// Returns `false` only when a copy was due and failed.
-    fn keep_version(&mut self, path: &Path) -> bool {
-        let Some(dir) = self.config_dir.clone() else {
-            return true;
-        };
-        let keep = self.prefs.versions_to_keep_clamped();
-        let title = self.editor.session.course.title.clone();
-        if let Err(e) = versions::snapshot_before_save(&dir, path, keep, &title) {
-            eprintln!("Couldn't keep a version of {}: {e}", path.display());
-            self.editor
-                .set_status("Couldn't keep a version of this file");
-            return false;
-        }
-        true
-    }
-
     /// Show an error once, in red in the status bar and in the error history.
     /// It is not also set as a neutral status message.
     pub(crate) fn set_error(&mut self, message: String) {
@@ -764,7 +667,7 @@ impl EditorApp {
         self.autosaver.interval_minutes = Some(self.prefs.autosave_minutes_clamped());
     }
 
-    fn pick_save_file_path(&mut self, title: &str) -> Option<PathBuf> {
+    pub(crate) fn pick_save_file_path(&mut self, title: &str) -> Option<PathBuf> {
         #[cfg(test)]
         if let Some(path) = self.test_save_as_path.take() {
             return Some(path);
@@ -772,7 +675,7 @@ impl EditorApp {
         files::pick_save_file(title)
     }
 
-    fn pick_save_folder_path(&mut self, title: &str) -> Option<PathBuf> {
+    pub(crate) fn pick_save_folder_path(&mut self, title: &str) -> Option<PathBuf> {
         #[cfg(test)]
         if let Some(path) = self.test_save_as_folder_path.take() {
             return Some(path);
@@ -828,66 +731,6 @@ impl EditorApp {
         }
         let rows = self.version_rows();
         self.editor.set_version_rows(rows);
-    }
-
-    /// Save As a project folder (for git): a new folder named by the person.
-    /// It must be new, empty, or an earlier project folder the dialog already
-    /// confirmed replacing, so nothing else is ever written over.
-    pub(crate) fn perform_save_as_folder(&mut self) -> bool {
-        self.editor.flush_pending_edits();
-        let title = self.editor.session.course.title.clone();
-        let Some(path) = self.pick_save_folder_path(&title) else {
-            return false;
-        };
-        let occupied = std::fs::read_dir(&path).is_ok_and(|mut e| e.next().is_some());
-        if (path.exists() && !path.is_dir())
-            || (occupied && !coursecraft_format::is_project_folder(&path))
-        {
-            self.error_modal = Some(format!(
-                "{} already exists and is not an empty folder or a CourseCraft project folder. \
-                 Choose a new name.",
-                path.display()
-            ));
-            return false;
-        }
-        let prev_path = self.project.path.clone();
-        let prev_disk_stamp = self.project.disk_stamp;
-        let prev_folder = self.project.folder.clone();
-        self.project.path = Some(path);
-        self.project.disk_stamp = None;
-        self.project.folder = Some(coursecraft_format::FolderRecord::new());
-        if self.perform_save() {
-            true
-        } else {
-            self.project.path = prev_path;
-            self.project.disk_stamp = prev_disk_stamp;
-            self.project.folder = prev_folder;
-            false
-        }
-    }
-
-    pub(crate) fn perform_save_as(&mut self) -> bool {
-        self.editor.flush_pending_edits();
-        let title = self.editor.session.course.title.clone();
-        let Some(path) = self.pick_save_file_path(&title) else {
-            return false;
-        };
-        let prev_path = self.project.path.clone();
-        let prev_disk_stamp = self.project.disk_stamp;
-        let prev_folder = self.project.folder.clone();
-        self.project.folder = None;
-        self.project.path = Some(path);
-        // A new path has no earlier stamp; the file dialog already confirmed
-        // replacing a file that is there.
-        self.project.disk_stamp = None;
-        if self.perform_save() {
-            true
-        } else {
-            self.project.path = prev_path;
-            self.project.disk_stamp = prev_disk_stamp;
-            self.project.folder = prev_folder;
-            false
-        }
     }
 
     /// Open the autosave of `prompt`. The autosave of another, ended untitled
@@ -1187,8 +1030,17 @@ impl EditorApp {
             )
     }
 
+    /// Starts an update check, or says one is already running.
+    fn check_for_updates(&mut self) {
+        if self.updates.request_check() == updates::CheckRequest::AlreadyChecking {
+            self.editor
+                .set_status(coursecraft_ui_egui::tl!("Checking for updates…"));
+        }
+    }
+
     pub(crate) fn handle_request(&mut self, req: EditorRequest, ctx: &egui::Context) {
-        if self.is_blocked_file_request(&req) {
+        // A manual save has the whole window; nothing else runs until it ends.
+        if self.is_saving() || self.is_blocked_file_request(&req) {
             return;
         }
         match req {
@@ -1196,7 +1048,7 @@ impl EditorApp {
             EditorRequest::Open => self.guard_unsaved(PendingAction::Open, ctx),
             EditorRequest::OpenFolder => self.guard_unsaved(PendingAction::OpenFolder, ctx),
             EditorRequest::SaveAsFolder => {
-                self.perform_save_as_folder();
+                self.begin_save_as_folder(None);
             }
             EditorRequest::OpenRecent(idx) => {
                 self.guard_unsaved(PendingAction::OpenRecent(idx), ctx);
@@ -1208,7 +1060,7 @@ impl EditorApp {
                 self.guard_unsaved(PendingAction::OpenTemplate(id), ctx);
             }
             EditorRequest::Save => {
-                self.perform_save();
+                self.begin_save(None);
             }
             EditorRequest::ShowVersionHistory => {
                 let rows = self.version_rows();
@@ -1286,7 +1138,7 @@ impl EditorApp {
                 }
             }
             EditorRequest::SaveAs => {
-                self.perform_save_as();
+                self.begin_save_as(None, None);
             }
             EditorRequest::Quit => {
                 if self.project.is_dirty(&self.editor.session) {
@@ -1556,9 +1408,10 @@ impl EditorApp {
             EditorRequest::AddSystemFont { family, apply } => {
                 self.add_system_font(&family, apply);
             }
-            EditorRequest::CheckForUpdates => self.updates.request_check(),
+            EditorRequest::CheckForUpdates => self.check_for_updates(),
             EditorRequest::SetAutoCheckUpdates(enabled) => self.set_auto_check_updates(enabled),
             EditorRequest::SetPreviewOnHover(enabled) => self.set_preview_choices_on_hover(enabled),
+            EditorRequest::SetTextUnit(unit) => self.set_text_unit(unit),
         }
     }
 
@@ -2296,6 +2149,13 @@ impl EditorApp {
     fn set_auto_check_updates(&mut self, enabled: bool) {
         self.prefs.auto_check_updates = enabled;
         self.editor.set_auto_check_updates(enabled);
+        self.save_prefs();
+    }
+
+    /// Persist the unit font sizes are shown in.
+    fn set_text_unit(&mut self, unit: coursecraft_ui_egui::text_units::TextUnit) {
+        self.prefs.text_unit = unit;
+        self.editor.set_text_unit(unit);
         self.save_prefs();
     }
 

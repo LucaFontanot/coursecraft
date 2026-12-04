@@ -1069,6 +1069,45 @@ fn cli_import_xliff_exits_one_when_a_source_changed() {
 }
 
 #[test]
+fn cli_import_xliff_error_names_the_unit() {
+    let dir = scratch_dir("cli-import-xliff-bad-unit");
+    let mut session = coursecraft_engine::Session::blank("Fill in");
+    session
+        .execute(
+            "question.set",
+            &serde_json::json!({
+                "slide": "slide1",
+                "question": { "kind": "fill_in", "prompt": "Q?", "choices": [], "accepted": ["a"] }
+            }),
+        )
+        .expect("set question");
+    let course_path = dir.join("course.json");
+    std::fs::write(&course_path, session.course.to_json().expect("json")).expect("write course");
+    let targets = std::collections::BTreeMap::from([(
+        "slide/slide1/question/accepted/0".to_owned(),
+        "a".repeat(600),
+    )]);
+    let xml =
+        coursecraft_format::xliff::fill_xliff(&session.course, "fr", &targets).expect("xliff");
+    let xliff = dir.join("bad.xlf");
+    std::fs::write(&xliff, xml).expect("write xlf");
+    let out = dir.join("translated.json");
+    let err = run(Cli {
+        cmd: Cmd::ImportXliff {
+            course: course_path,
+            xliff,
+            out: out.clone(),
+        },
+    })
+    .expect_err("an invalid translation fails");
+    assert!(
+        err.contains("(unit slide/slide1/question/accepted/0)"),
+        "{err}"
+    );
+    assert!(!out.exists());
+}
+
+#[test]
 fn cli_import_xliff_keeps_media_in_a_ccraft() {
     let dir = scratch_dir("cli-import-xliff-ccraft");
     let course = Course::from_json(HELLO_JSON).expect("valid course");

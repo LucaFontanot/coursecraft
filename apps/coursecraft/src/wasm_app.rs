@@ -38,8 +38,11 @@ pub(crate) fn should_prevent_browser_file_shortcut(
     shift: bool,
     key: &str,
 ) -> bool {
-    if !ctrl_or_meta || alt {
+    if !ctrl_or_meta {
         return false;
+    }
+    if alt {
+        return !shift && key.eq_ignore_ascii_case("n");
     }
     match key.to_ascii_lowercase().as_str() {
         "s" => true,
@@ -49,19 +52,47 @@ pub(crate) fn should_prevent_browser_file_shortcut(
 }
 
 #[cfg(target_arch = "wasm32")]
+const WEB_SAVE_NOTICE_STORAGE_KEY: &str = "coursecraft:web_save_notice_seen";
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn web_save_notice_seen() -> bool {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(WEB_SAVE_NOTICE_STORAGE_KEY).ok().flatten())
+        .is_some_and(|v| v == "1")
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn persist_web_save_notice_seen() {
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = storage.set_item(WEB_SAVE_NOTICE_STORAGE_KEY, "1");
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
 fn install_web_file_shortcut_guard(window: &web_sys::Window) {
     use eframe::wasm_bindgen::{JsCast as _, closure::Closure};
 
     let listener = Closure::<dyn FnMut(web_sys::Event)>::new(|event: web_sys::Event| {
-        if let Ok(kb) = event.dyn_into::<web_sys::KeyboardEvent>()
-            && should_prevent_browser_file_shortcut(
+        if let Ok(kb) = event.dyn_into::<web_sys::KeyboardEvent>() {
+            let alt = kb.alt_key();
+            if alt
+                && let Some(target) = kb.target()
+                && let Ok(el) = target.dyn_into::<web_sys::Element>()
+            {
+                let tag = el.tag_name();
+                if tag.eq_ignore_ascii_case("INPUT") || tag.eq_ignore_ascii_case("TEXTAREA") {
+                    return;
+                }
+            }
+            if should_prevent_browser_file_shortcut(
                 kb.ctrl_key() || kb.meta_key(),
-                kb.alt_key(),
+                alt,
                 kb.shift_key(),
                 &kb.key(),
-            )
-        {
-            kb.prevent_default();
+            ) {
+                kb.prevent_default();
+            }
         }
     });
     let target: &web_sys::EventTarget = window.as_ref();
@@ -118,6 +149,7 @@ pub(crate) fn run_main() {
 
         let (course, media) = initial_course_and_media(blank);
         let mut editor = Editor::new(course);
+        editor.set_theme_pref(coursecraft_ui_egui::coursecraft_render::ThemePref::System);
         let low_memory = web_sys::window().is_some_and(|window| {
             js_sys::Reflect::get(
                 window.as_ref(),
@@ -149,7 +181,10 @@ pub(crate) fn run_main() {
         let (document_tx, document_rx) = std::sync::mpsc::channel();
         let (project_open_tx, project_open_rx) = std::sync::mpsc::channel();
         let (pptx_import_tx, pptx_import_rx) = std::sync::mpsc::channel();
-        let web_unsaved = web_state::WebUnsavedState::new(editor.session.revision);
+        let mut web_unsaved = web_state::WebUnsavedState::new(editor.session.revision);
+        if web_save_notice_seen() {
+            web_unsaved.dismiss_download_notice();
+        }
         if let Err(e) = eframe::WebRunner::new()
             .start(
                 canvas,
@@ -366,6 +401,7 @@ impl EditorApp {
                     Ok(()) => {
                         self.web_unsaved
                             .mark_saved_as(self.editor.session.revision, file_name.clone());
+                        self.web_unsaved.record_download_save();
                         self.editor.set_status(format!("Downloaded {file_name}"));
                         true
                     }

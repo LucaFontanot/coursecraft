@@ -1208,3 +1208,160 @@ fn m50_s2_rename_state_on_interactive_group_member_rewrites_group_refs() {
         }
     );
 }
+
+// ---------------------------------------------------------------------------
+// M69 S5: state commands validate their input themselves
+// ---------------------------------------------------------------------------
+
+fn add_hover_state(s: &mut Session) {
+    ok(
+        s,
+        "object.add_state",
+        json!({ "slide": "slide1", "object": "btn", "state": { "name": "hover" } }),
+    );
+}
+
+/// Break the course on purpose so `keep_valid` stops checking.
+fn make_course_invalid(s: &mut Session) {
+    s.course.scenes[0].slides[0].objects[0].initial_state = "ghost".to_owned();
+    s.revision += 1;
+    assert!(!s.is_playable(), "the course must be invalid for this test");
+}
+
+fn extra_json(id: Option<&str>) -> Json {
+    let mut extra = json!({
+        "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+        "frame": { "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0 }
+    });
+    if let (Some(id), Some(map)) = (id, extra.as_object_mut()) {
+        map.insert("id".into(), json!(id));
+    }
+    extra
+}
+
+#[test]
+fn m69_delete_state_refuses_master_slides() {
+    let mut s = Session::blank("Delete Master State");
+    add_button(&mut s, "btn");
+    add_hover_state(&mut s);
+    let master = ok(&mut s, "master.add", json!({ "title": "M" }));
+    let master_id = master["id"].as_str().unwrap().to_owned();
+    let before = s.course.clone();
+    let err = s
+        .execute(
+            "object.delete_state",
+            &json!({ "slide": master_id, "object": "btn", "name": "hover" }),
+        )
+        .expect_err("master states are refused");
+    assert!(err.to_string().contains("master"), "{err}");
+    assert_eq!(s.course, before);
+}
+
+#[test]
+fn m69_state_add_extra_rejects_bad_and_duplicate_ids_even_on_an_invalid_course() {
+    let mut s = Session::blank("Add Extra Ids");
+    add_button(&mut s, "btn");
+    add_hover_state(&mut s);
+    ok(
+        &mut s,
+        "object.state_add_extra",
+        json!({ "slide": "slide1", "object": "btn", "state": "hover", "extra": extra_json(Some("badge")) }),
+    );
+    make_course_invalid(&mut s);
+    let before = s.course.clone();
+    for id in ["badge", "has space", "bad/id"] {
+        assert!(
+            s.execute(
+                "object.state_add_extra",
+                &json!({ "slide": "slide1", "object": "btn", "state": "hover", "extra": extra_json(Some(id)) }),
+            )
+            .is_err(),
+            "extra id {id:?} must be refused"
+        );
+        assert_eq!(s.course, before);
+    }
+    // Empty id still gets an automatic id.
+    ok(
+        &mut s,
+        "object.state_add_extra",
+        json!({ "slide": "slide1", "object": "btn", "state": "hover", "extra": extra_json(None) }),
+    );
+}
+
+#[test]
+fn m69_update_state_rejects_conflicting_fields_bad_colors_and_duplicate_extras_on_an_invalid_course()
+ {
+    let mut s = Session::blank("Update State Checks");
+    add_button(&mut s, "btn");
+    add_hover_state(&mut s);
+    make_course_invalid(&mut s);
+    let before = s.course.clone();
+    let fill_style = json!({ "type": "linear", "angle": 0.0, "stops": [
+        { "offset": 0.0, "color": "#000000" }, { "offset": 1.0, "color": "#FFFFFF" }
+    ] });
+    let bad_states = [
+        json!({ "name": "hover", "fill_style": fill_style, "clear_fill_style": true }),
+        json!({ "name": "hover", "fill": "not-a-color" }),
+        json!({ "name": "hover", "extras": [
+            { "id": "a", "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+              "frame": { "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0 } },
+            { "id": "a", "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+              "frame": { "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0 } }
+        ] }),
+    ];
+    for state in bad_states {
+        assert!(
+            s.execute(
+                "object.update_state",
+                &json!({ "slide": "slide1", "object": "btn", "state": state }),
+            )
+            .is_err(),
+            "{state} must be refused"
+        );
+        assert_eq!(s.course, before);
+    }
+}
+
+#[test]
+fn m69_update_state_accepts_a_100_char_extra_id_and_a_hidden_named_state() {
+    let mut s = Session::blank("Long Extra Id");
+    add_button(&mut s, "btn");
+    add_hover_state(&mut s);
+    let long_id = "x".repeat(100);
+    let state = json!({ "name": "hover", "extras": [{
+        "id": long_id,
+        "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+        "frame": { "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0 }
+    }] });
+    ok(
+        &mut s,
+        "object.update_state",
+        json!({ "slide": "slide1", "object": "btn", "state": state }),
+    );
+    // 129 characters is over the limit `validate` uses.
+    let too_long = json!({ "name": "hover", "extras": [{
+        "id": "x".repeat(129),
+        "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+        "frame": { "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0 }
+    }] });
+    assert!(
+        s.execute(
+            "object.update_state",
+            &json!({ "slide": "slide1", "object": "btn", "state": too_long }),
+        )
+        .is_err()
+    );
+    // `validate` only warns about `hidden`, so the command check allows it.
+    s.course.scenes[0].slides[0].objects[0]
+        .states
+        .push(coursecraft_course::StateDef {
+            name: "hidden".to_owned(),
+            ..Default::default()
+        });
+    s.revision += 1;
+    ok(
+        &mut s,
+        "object.update_state",
+        json!({ "slide": "slide1", "object": "btn", "state": { "name": "hidden", "fill": "#112233" } }),
+    );
+}

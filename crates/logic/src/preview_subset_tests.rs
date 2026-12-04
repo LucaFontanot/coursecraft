@@ -419,3 +419,165 @@ fn m54_i08_preview_subset_omitting_graded_bank_draw_does_not_submit_course_quiz(
     assert!(!fx.iter().any(|e| matches!(e, Effect::Completion { .. })));
     assert_eq!(player.state().quiz_attempts, 0);
 }
+
+fn bank_question(id: &str) -> String {
+    format!(
+        r#"{{
+            "id": "{id}",
+            "title": "{id}",
+            "duration_ms": 5000,
+            "question": {{
+                "kind": "multiple_choice",
+                "prompt": "Pick A.",
+                "choices": [
+                    {{ "id": "a", "text": "A", "correct": true }},
+                    {{ "id": "b", "text": "B" }}
+                ],
+                "points": 10,
+                "attempts": 1
+            }}
+        }}"#
+    )
+}
+
+fn nav_button(id: &str, y: u32) -> String {
+    format!(
+        r#"{{
+            "id": "{id}",
+            "kind": {{ "type": "button", "label": "{id}" }},
+            "frame": {{ "x": 100, "y": {y}, "w": 120, "h": 40 }}
+        }}"#
+    )
+}
+
+fn nav_trigger(button: &str, action: &str) -> String {
+    format!(r#"{{ "when": {{ "event": "click", "object": "{button}" }}, "action": {action} }}"#)
+}
+
+/// `s1`, `s2`, draw `draw1`, then scene `sc2` holding draw `draw2`; both draw
+/// one question from bank `b1`. `s1` has buttons that go to `draw1`, to scene
+/// `sc2`, and open `draw1` in a lightbox.
+fn course_with_two_draws() -> Course {
+    let buttons = [
+        nav_button("btn_draw", 100),
+        nav_button("btn_scene", 160),
+        nav_button("btn_lb", 220),
+    ]
+    .join(",");
+    let triggers = [
+        nav_trigger(
+            "btn_draw",
+            r#"{ "action": "jump_to_slide", "target": { "id": "draw1" } }"#,
+        ),
+        nav_trigger(
+            "btn_scene",
+            r#"{ "action": "jump_to_slide", "target": { "scene": "sc2" } }"#,
+        ),
+        nav_trigger(
+            "btn_lb",
+            r#"{ "action": "lightbox_slide", "slide": "draw1" }"#,
+        ),
+    ]
+    .join(",");
+    let json = format!(
+        r#"{{
+        "schema_version": 1,
+        "id": "draw-subset",
+        "title": "Draw Subset",
+        "slide_size": {{ "w": 1280, "h": 720 }},
+        "banks": [ {{ "id": "b1", "title": "Bank", "slides": [ {bq1}, {bq2} ] }} ],
+        "scenes": [
+            {{ "id": "sc1", "title": "Scene 1", "slides": [
+                {{ "id": "s1", "title": "S1", "duration_ms": 5000,
+                   "objects": [ {buttons} ], "triggers": [ {triggers} ] }},
+                {{ "id": "s2", "title": "S2", "duration_ms": 5000 }},
+                {{ "id": "draw1", "title": "Draw 1", "duration_ms": 5000,
+                   "draw": {{ "bank": "b1", "count": 1 }} }}
+            ] }},
+            {{ "id": "sc2", "title": "Scene 2", "slides": [
+                {{ "id": "draw2", "title": "Draw 2", "duration_ms": 5000,
+                   "draw": {{ "bank": "b1", "count": 1 }} }}
+            ] }}
+        ]
+    }}"#,
+        bq1 = bank_question("bq1"),
+        bq2 = bank_question("bq2"),
+    );
+    Course::from_json(&json).expect("valid course with two draws")
+}
+
+/// The bank slides that `draw1` and `draw2` drew for seed 0.
+fn drawn_ids(course: &Course) -> (String, String) {
+    let full = Player::with_draw_seed(course, 0).expect("full player");
+    let ids: Vec<&str> = full.play_order().iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids.len(), 4, "{ids:?}");
+    (ids[2].to_owned(), ids[3].to_owned())
+}
+
+#[test]
+fn m69_draw_omitted_from_preview_subset_hits_boundary_for_jump_scene_and_lightbox() {
+    let course = course_with_two_draws();
+    let subset = ["s1".to_owned(), "s2".to_owned()];
+    for button in ["btn_draw", "btn_scene", "btn_lb"] {
+        let mut player = Player::with_preview_subset(&course, 0, &subset).expect("subset");
+        player.handle(&Input::Start);
+        assert_eq!(player.slide_position("draw1"), None);
+        assert_eq!(player.slide_position("draw2"), None);
+        player.handle(&Input::Click {
+            object: button.into(),
+        });
+        assert!(
+            player.take_preview_boundary(),
+            "{button} must hit the boundary"
+        );
+        assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("s1"));
+    }
+}
+
+#[test]
+fn m69_draw_in_preview_subset_lands_on_the_exact_drawn_slide() {
+    let course = course_with_two_draws();
+    let (first, second) = drawn_ids(&course);
+
+    // `draw1` drew `first`; the earlier slide s2 is skipped, so the drawn slide
+    // sits at index 1 of the subset, not index 2 of the full order.
+    let subset = ["s1".to_owned(), first.clone()];
+    let mut player = Player::with_preview_subset(&course, 0, &subset).expect("subset");
+    assert_eq!(player.slide_position("draw1"), Some(1));
+    player.handle(&Input::Start);
+    player.handle(&Input::Click {
+        object: "btn_draw".into(),
+    });
+    assert!(!player.take_preview_boundary());
+    assert_eq!(
+        player.current_slide().map(|s| s.id.clone()),
+        Some(first.clone())
+    );
+
+    // Scene `sc2` starts with `draw2`, which drew `second`.
+    let subset = ["s1".to_owned(), second.clone()];
+    let mut player = Player::with_preview_subset(&course, 0, &subset).expect("subset");
+    assert_eq!(player.slide_position("draw2"), Some(1));
+    player.handle(&Input::Start);
+    player.handle(&Input::Click {
+        object: "btn_scene".into(),
+    });
+    assert!(!player.take_preview_boundary());
+    assert_eq!(player.current_slide().map(|s| s.id.clone()), Some(second));
+    // `draw1` drew a slide that is not in this subset.
+    assert_eq!(player.slide_position("draw1"), None);
+
+    // A lightbox on the draw slide opens the drawn slide.
+    let subset = ["s1".to_owned(), first.clone()];
+    let mut player = Player::with_preview_subset(&course, 0, &subset).expect("subset");
+    player.handle(&Input::Start);
+    player.handle(&Input::Click {
+        object: "btn_lb".into(),
+    });
+    assert!(!player.take_preview_boundary());
+    assert_eq!(player.state().lightbox.as_ref().map(|l| l.slide), Some(1));
+    assert_eq!(
+        player.play_order().get(1).map(|s| s.id.clone()),
+        Some(first)
+    );
+}

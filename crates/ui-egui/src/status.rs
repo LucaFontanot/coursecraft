@@ -520,15 +520,24 @@ pub fn show_status_bar(editor: &mut Editor, ui: &mut Ui) {
         resp.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::Button, true, validation_label.clone())
         });
+        let open = editor.ui.show_validation_window;
         let bg = if resp.is_pointer_button_down_on() {
             p.pressed
+        } else if open {
+            if resp.hovered() {
+                crate::widgets::selected_hover_fill(&p)
+            } else {
+                p.accent_subtle
+            }
         } else if resp.hovered() {
             p.hover
         } else {
             p.input
         };
         // A 1px border marks the pill as a control at rest; it strengthens under the pointer.
-        let pill_border = if resp.hovered() {
+        let pill_border = if open {
+            p.accent
+        } else if resp.hovered() {
             p.border_strong
         } else {
             p.border

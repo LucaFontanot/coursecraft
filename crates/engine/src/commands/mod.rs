@@ -22,6 +22,7 @@ use object::{all_group_ids, find_object_mut, objects_param, remove_empty_group_r
 mod object_states;
 use object_states::remove_dangling_triggers;
 mod question;
+mod state_checks;
 use question::{
     add_feedback_layers, add_finish_button, add_submit_button, apply_question_kind,
     default_multiple_choice_question, ensure_question_support, move_to, question_insert,

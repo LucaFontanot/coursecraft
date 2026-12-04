@@ -240,7 +240,7 @@ pub fn show_manage_styles_window(editor: &mut crate::Editor, ctx: &Context) {
                                 json!({"id": named.id, "name": name.trim()}),
                             ));
                         }
-                        if ui.button("Delete").clicked() {
+                        if crate::destructive_action_button(ui, tl!("Delete")).clicked() {
                             actions.push(("text_style.delete", json!({"id": named.id})));
                         }
                     });
@@ -268,20 +268,22 @@ pub(crate) fn show_palette_section(ui: &mut Ui, course: &Course) -> Vec<Action> 
     inspector_section_header(ui, "Palette");
     let palette = &course.theme.palette;
     if palette.is_empty() {
-        ui.small("No palette colors yet");
+        ui.small(tl!("No palette colours yet"));
     }
     for entry in palette {
         ui.horizontal(|ui| palette_row(ui, course, &entry.id, &mut actions));
     }
     let full = palette.len() >= MAX_PALETTE_COLORS;
     if ui
-        .add_enabled(!full, egui::Button::new("Add color"))
-        .on_disabled_hover_text("A palette holds at most 12 colors")
+        .add_enabled(!full, egui::Button::new(tl!("Add colour")))
+        .on_disabled_hover_text(tl!("A palette holds at most 12 colours"))
         .clicked()
     {
         actions.push(("theme.set_palette", palette_with_new(course)));
     }
-    ui.small("Changing a palette color recolors every use of it in the course.");
+    ui.small(tl!(
+        "Changing a palette colour recolours every use of it in the course."
+    ));
     actions
 }
 
@@ -297,7 +299,7 @@ fn palette_json(course: &Course) -> Vec<Json> {
 fn palette_with_new(course: &Course) -> Json {
     let mut colors = palette_json(course);
     colors.push(json!({
-        "name": format!("Color {}", course.theme.palette.len() + 1),
+        "name": format!("Colour {}", course.theme.palette.len() + 1),
         "color": "#808080",
     }));
     json!({ "colors": colors })
@@ -342,7 +344,7 @@ fn palette_row(ui: &mut Ui, course: &Course, id: &str, actions: &mut Vec<Action>
         actions.push(("theme.set_palette", json!({ "colors": colors })));
     }
     palette_hex_field(ui, entry.color.0.as_str(), id, actions);
-    if ui.button("Delete").clicked() {
+    if crate::destructive_action_button(ui, tl!("Delete")).clicked() {
         let colors: Vec<Json> = palette_json(course)
             .into_iter()
             .filter(|c| c["id"] != id)

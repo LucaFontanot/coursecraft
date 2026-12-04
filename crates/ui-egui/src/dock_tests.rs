@@ -337,3 +337,74 @@ fn inspectors_split_apart_draw_side_by_side() {
         .count();
     assert_eq!(inspectors, 2, "Course and the active one of the others");
 }
+
+fn space_press() -> egui::Event {
+    egui::Event::Key {
+        key: egui::Key::Space,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    }
+}
+
+#[test]
+fn forwarded_space_toggles_playback() {
+    let mut h = docked();
+    h.editor.ui.bottom_tab = crate::BottomTab::Timeline;
+    h.idle_frame();
+    assert!(h.editor.timeline_visible());
+    assert!(!h.editor.timeline_playback.is_playing());
+    h.editor.ui.dock.forwarded.push(space_press());
+    h.idle_frame();
+    assert!(
+        h.editor.timeline_playback.is_playing(),
+        "a Space passed on from a detached window starts playback"
+    );
+}
+
+#[test]
+fn floating_timeline_space_works_with_other_bottom_tab() {
+    let mut h = docked();
+    dock::apply(
+        &mut h.editor,
+        vec![Action::Float {
+            panel: Panel::Timeline,
+            rect: [200.0, 200.0, 700.0, 300.0],
+        }],
+    );
+    h.editor.ui.bottom_tab = crate::BottomTab::Triggers;
+    for _ in 0..3 {
+        h.idle_frame();
+    }
+    assert_eq!(
+        h.editor.ui.dock.workspace.layout.floating.len(),
+        1,
+        "the timeline floats"
+    );
+    assert!(
+        h.editor.timeline_visible(),
+        "a floating timeline is visible"
+    );
+    h.editor.ui.dock.forwarded.push(space_press());
+    h.idle_frame();
+    assert!(h.editor.timeline_playback.is_playing());
+}
+
+#[test]
+fn timeline_focus_from_its_own_body() {
+    let mut h = docked();
+    h.editor.ui.timeline.focused = false;
+    let rect = h
+        .editor
+        .ui
+        .dock
+        .rect(Panel::Timeline)
+        .expect("timeline drawn");
+    h.click_at(rect.center());
+    h.idle_frame();
+    assert!(h.editor.ui.timeline.focused, "a click inside takes focus");
+    h.click_at(egui::pos2(rect.center().x, rect.min.y - 40.0));
+    h.idle_frame();
+    assert!(!h.editor.ui.timeline.focused, "a click elsewhere drops it");
+}

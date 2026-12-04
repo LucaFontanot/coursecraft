@@ -297,11 +297,11 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
         .width(420.0)
         .show_with_footer(ctx, |dialog| {
             dialog.body(|ui| {
-                ui.heading(tl!("Colors"));
+                ui.heading(tl!("Colours"));
 
                 let (cr_acc, valid_acc) = show_color_field(
                     ui,
-                    tl!("Accent"),
+                    "Accent",
                     &mut editor.ui.theme_dialog.accent,
                     "theme_accent",
                 );
@@ -316,7 +316,7 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
 
                 let (cr_bg, valid_bg) = show_color_field(
                     ui,
-                    tl!("Slide background"),
+                    "Slide background",
                     &mut editor.ui.theme_dialog.background,
                     "theme_bg",
                 );
@@ -332,7 +332,7 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
 
                 let (cr_txt, valid_txt) = show_color_field(
                     ui,
-                    tl!("Text color"),
+                    "Text colour",
                     &mut editor.ui.theme_dialog.text,
                     "theme_text",
                 );
@@ -352,7 +352,7 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
                 // Presets set the mode (ground, menu, end card) and a matching
                 // bar; the bar colours stay free to change afterwards.
                 let mode = editor.session.course.theme.player.mode;
-                crate::properties::inspector_row(ui, tl!("Preset"), |ui| {
+                crate::properties::inspector_row(ui, "Preset", |ui| {
                     ui.horizontal(|ui| {
                         for (preset, label, bar, bar_text) in [
                             (
@@ -381,12 +381,8 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
                     });
                 });
 
-                let (cr_bar, valid_bar) = show_color_field(
-                    ui,
-                    tl!("Bar fill"),
-                    &mut editor.ui.theme_dialog.bar,
-                    "theme_bar",
-                );
+                let (cr_bar, valid_bar) =
+                    show_color_field(ui, "Bar fill", &mut editor.ui.theme_dialog.bar, "theme_bar");
                 if is_committed(&cr_bar, ui)
                     && valid_bar
                     && editor.ui.theme_dialog.bar.trim() != editor.session.course.theme.player.bar.0
@@ -398,7 +394,7 @@ pub fn show_theme_dialog_window(editor: &mut crate::Editor, ctx: &egui::Context)
 
                 let (cr_bar_txt, valid_bar_txt) = show_color_field(
                     ui,
-                    tl!("Bar text"),
+                    "Bar text",
                     &mut editor.ui.theme_dialog.bar_text,
                     "theme_bar_text",
                 );

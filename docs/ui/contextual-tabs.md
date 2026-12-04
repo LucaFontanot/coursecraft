@@ -72,7 +72,7 @@ Modes replace the tab strip:
 | Action | On Click | L | `trigger.add` (on click) | ✅ | opens the trigger editor with the click event and this button pre-filled |
 | Button Icons | icon gallery | G | `object.update` `{icon}` | ⛔ | built-in arrow / check / play icons inside the button |
 | | Align Icon | SS | `object.update` `{icon_align}` | ⛔ | left, right, top, bottom, centre |
-| | Icon Color | SS | `object.update` `{icon_color}` | ⛔ | |
+| | Icon Colour | SS | `object.update` `{icon_color}` | ⛔ | |
 | | Remove Icon | S | `object.update` `{icon: null}` | ⛔ | |
 | Button Styles ↘ | Format inspector (label, fill, text) | G | `object.apply_style` | ✅ | Shape Style only styles shapes (N94); button text formatting (font, size, colour, alignment, wrap, direction, insets) is available in the Format inspector, Text panel, and Home ribbon |
 | | Button Fill | SS | Format inspector Fill row | ✅ | |
@@ -91,7 +91,7 @@ already creates them (M29), check the set matches.
 |---|---|---|---|---|---|
 | Adjust | Brightness | SS | — | ⛔ | |
 | | Contrast | SS | — | ⛔ | (`contrast` in code is the accessibility checker) |
-| | Recolor | SS | `course.recolor` | 🟡 | recolours SVG/icons; photos ⛔ |
+| | Recolour | SS | `course.recolor` | 🟡 | recolours SVG/icons; photos ⛔ |
 | | Replace Picture | SS | `object.update` `{src}` | ✅ | from a file (▾ From Media Library ⛔); a picture of another shape opens the Replace picture dialog (`replace_crop.rs`): Crop to fit (drag and size the kept area, `{crop}`) or Keep picture's shape (`object.set_frame`), one undo step |
 | | Reset Picture | SS | `object.set_crop` (clear) + reset size | ✅ | clears the crop, back to the picture's own size |
 | | Save as Picture | S | `ui:media.export` | ✅ | saves the picture file to disk (a download on the web) |
@@ -147,7 +147,7 @@ CourseCraft already has the commands.
 | Design | Table Style Options | Header Row (K), Banded Rows (K) | `table.set_header_row`, `table.set_options` | ✅ wired |
 | | Table Styles | gallery: No Style, then 9 presets (Grid, Light 1–3, Medium 1–3, Dark 1–2) in the theme text, accent and palette colours; a pick clears the cells' own fills and edges | `table.set_style` | ✅ wired |
 | | | Shading ▾: colour picker, No Fill; the button repeats the last colour | `table.format_cells` `{fill}` | ✅ wired, on the selected cell or the whole table |
-| | | Borders ▾: All, Outside, Inside, Top, Bottom, Left, Right, Inside Horizontal, Inside Vertical, No Border; Pen Weight, Pen Color | `table.format_cells` `{border, line}` | ✅ wired, on the selected cell or the whole table |
+| | | Borders ▾: All, Outside, Inside, Top, Bottom, Left, Right, Inside Horizontal, Inside Vertical, No Border; Pen Weight, Pen Colour | `table.format_cells` `{border, line}` | ✅ wired, on the selected cell or the whole table |
 | Layout | Rows & Columns | Insert Above/Below/Left/Right, Delete | `table.insert_row`, `table.insert_column`, `table.delete_row`, `table.delete_column` | ✅ wired, at the selected cell |
 | | Merge | Merge Cells, Split Cells | `table.merge`, `table.split` | 🟡 Split ✅ wired; Merge needs a range of cells selected ⛔ |
 | | Cell Size | Height, Width of the selected cell's row and column (slide px; the others share the rest), Distribute Rows, Distribute Columns | `table.resize` | ✅ wired |
@@ -159,14 +159,14 @@ A new table starts with the Medium 2 style in the theme accent, a header row and
 
 Shown for a library icon (Insert › Icons, course-model.md › Icons). The Format inspector has the
 matching **Icon** section (`icon_ui::inspector_section`): Icon name, Style, Fill, Outline (with
-Outline Color and Outline Width), Background (None, Circle, Square, Rounded Square) with Background
-Color, Padding and Background Border. Every edit there is one `icon.set`.
+Outline Colour and Outline Width), Background (None, Circle, Square, Rounded Square) with Background
+Colour, Padding and Background Border. Every edit there is one `icon.set`.
 
 | Group | Control | Kind | Action | Status | Notes |
 |---|---|---|---|---|---|
 | Icon | Change Icon | L | `ContextOp::IconChange`, then `icon.set` `{name}` | ✅ | opens the Icons window on this icon; size, colours and triggers stay |
 | | Filled, Outlined, Round, Sharp | S | `icon.set` `{style}` | ✅ | on for the selected icons' style; disabled when an icon lacks the style |
-| Icon Styles ↘ | Icon Colors | L | `UiAction::PanelAt(Format, None)` | ✅ | opens the Format inspector's Icon section (fill, outline, background colours) |
+| Icon Styles ↘ | Icon Colours | L | `UiAction::PanelAt(Format, None)` | ✅ | opens the Format inspector's Icon section (fill, outline, background colours) |
 | | No Background, Circle, Square, Rounded Square | S | `icon.set` `{background}` | ✅ | keeps the background colour; a new background is white with 20% padding |
 | Arrange and Align | as Drawing Tools | | | ✅ | Rotate holds the flips (`object.set_rotation`, `object.flip`) |
 | Size ↘ | X, Y, Width, Height | N | `object.set_frame` | ✅ | ↘ opens the Size and Position panel |
@@ -243,7 +243,7 @@ as data.
 | Master Layout | Insert Placeholder | LS | — | ⛔ ▾ Content, Text, Picture, Media… |
 | | Title | K | — | ⛔ |
 | Edit Theme | Themes | G | `course.set_theme` | ✅ the theme gallery |
-| | Colors / Fonts | SS | as Design | as Design |
+| | Colours / Fonts | SS | as Design | as Design |
 | Background ↘ | Background Styles, Hide Background Graphics | | as Design | as Design |
 | Close | Close Master View | L | `ui:view.slide` | ✅ wired |
 

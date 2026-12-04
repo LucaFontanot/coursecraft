@@ -133,21 +133,7 @@ pub(super) fn show_layer_bar(editor: &mut Editor, ui: &mut Ui) {
                 pills_ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
 
                 let is_base = editor.selection.layer.is_none();
-                let base_text = coursecraft_render::small(tl!("Base")).color(if is_base {
-                    p.accent_text
-                } else {
-                    p.text_secondary
-                });
-                let base_btn = egui::Button::new(base_text)
-                    .fill(if is_base {
-                        p.accent_subtle
-                    } else {
-                        Color32::TRANSPARENT
-                    })
-                    .corner_radius(12)
-                    .min_size(vec2(0.0, 24.0));
-
-                if pills_ui.add(base_btn).clicked() {
+                if layer_bar_pill(pills_ui, tl!("Base"), is_base).clicked() {
                     editor.selection.layer = None;
                     editor.selection.repair(&editor.session.course);
                 }
@@ -155,45 +141,14 @@ pub(super) fn show_layer_bar(editor: &mut Editor, ui: &mut Ui) {
                 if let Some(slide) = editor.session.course.slide(&editor.selection.slide) {
                     for layer in &slide.layers {
                         let is_sel = editor.selection.layer.as_deref() == Some(&layer.id);
-                        let layer_text = coursecraft_render::small(&layer.name).color(if is_sel {
-                            p.accent_text
-                        } else {
-                            p.text_secondary
-                        });
-                        let layer_btn = egui::Button::new(layer_text)
-                            .fill(if is_sel {
-                                p.accent_subtle
-                            } else {
-                                Color32::TRANSPARENT
-                            })
-                            .corner_radius(12)
-                            .min_size(vec2(0.0, 24.0));
-
-                        if pills_ui.add(layer_btn).clicked() {
+                        if layer_bar_pill(pills_ui, &layer.name, is_sel).clicked() {
                             editor.selection.layer = Some(layer.id.clone());
                             editor.selection.repair(&editor.session.course);
                         }
                     }
                 }
 
-                let plus_btn = egui::Button::new(
-                    coursecraft_render::icon(
-                        coursecraft_render::Icon::Plus,
-                        coursecraft_render::ICON_SM,
-                    )
-                    .color(p.accent_text),
-                )
-                .fill(Color32::TRANSPARENT)
-                .corner_radius(12)
-                .min_size(vec2(24.0, 24.0));
-
-                let plus_resp = pills_ui.add(plus_btn).on_hover_text(tl!("Add layer"));
-                plus_resp.widget_info(|| {
-                    let mut info = egui::WidgetInfo::new(egui::Role::Button);
-                    info.label = Some(tl!("Add layer").to_owned());
-                    info
-                });
-                if plus_resp.clicked() {
+                if layer_bar_add_pill(pills_ui, tl!("Add layer")).clicked() {
                     editor.run(
                         "layer.add",
                         serde_json::json!({ "slide": editor.selection.slide }),
@@ -215,20 +170,7 @@ pub(super) fn show_layer_bar(editor: &mut Editor, ui: &mut Ui) {
                         (coursecraft_course::BaseSlideView::Hide, tl!("Hide"), "hide"),
                     ] {
                         let active = current == mode;
-                        let text = coursecraft_render::small(label).color(if active {
-                            p.accent_text
-                        } else {
-                            p.text_secondary
-                        });
-                        let btn = egui::Button::new(text)
-                            .fill(if active {
-                                p.accent_subtle
-                            } else {
-                                Color32::TRANSPARENT
-                            })
-                            .corner_radius(12)
-                            .min_size(vec2(0.0, 24.0));
-                        if pills_ui.add(btn).clicked() && !active {
+                        if layer_bar_pill(pills_ui, label, active).clicked() && !active {
                             editor.run(
                                 "view.set",
                                 serde_json::json!({ "base_slide_view": api_val }),
@@ -242,6 +184,88 @@ pub(super) fn show_layer_bar(editor: &mut Editor, ui: &mut Ui) {
     let rect = frame_resp.response.rect;
     ui.painter()
         .hline(rect.x_range(), rect.max.y - 0.5, Stroke::new(1.0, p.border));
+}
+
+fn layer_bar_pill(ui: &mut Ui, label: &str, selected: bool) -> egui::Response {
+    let p = coursecraft_render::palette(ui.ctx());
+    let pad_x = 10.0;
+    let max_pill_w = ui.max_rect().width().clamp(0.0, 220.0);
+    let max_text_w = (max_pill_w - 2.0 * pad_x).max(0.0);
+    let galley = egui::WidgetText::from(coursecraft_render::small(label)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Truncate),
+        max_text_w,
+        egui::TextStyle::Small,
+    );
+    let truncated = galley.elided;
+    let size = vec2(galley.size().x + 2.0 * pad_x, 24.0);
+    let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+    resp.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, true, selected, label.to_owned())
+    });
+    if ui.is_rect_visible(rect) {
+        let radius = egui::CornerRadius::same(12);
+        let fill = if resp.is_pointer_button_down_on() {
+            Some(p.pressed)
+        } else if resp.hovered() {
+            Some(crate::widgets::hover_fill(ui, &p))
+        } else if selected {
+            Some(p.accent_subtle)
+        } else {
+            None
+        };
+        if let Some(fill) = fill {
+            ui.painter().rect_filled(rect, radius, fill);
+        }
+        let color = if selected {
+            p.accent_text
+        } else if resp.hovered() {
+            p.text
+        } else {
+            p.text_secondary
+        };
+        let pos = egui::pos2(rect.left() + pad_x, rect.center().y - galley.size().y * 0.5);
+        ui.painter().galley(pos, galley, color);
+        crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
+    }
+    let resp = crate::widgets::with_pointer(resp, true);
+    if truncated {
+        resp.on_hover_text(label)
+    } else {
+        resp
+    }
+}
+
+fn layer_bar_add_pill(ui: &mut Ui, tooltip: &str) -> egui::Response {
+    let p = coursecraft_render::palette(ui.ctx());
+    let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), egui::Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip.to_owned()));
+    if ui.is_rect_visible(rect) {
+        let radius = egui::CornerRadius::same(12);
+        if resp.is_pointer_button_down_on() {
+            ui.painter().rect_filled(rect, radius, p.pressed);
+        } else if resp.hovered() {
+            ui.painter()
+                .rect_filled(rect, radius, crate::widgets::hover_fill(ui, &p));
+        }
+        let galley = egui::WidgetText::from(
+            coursecraft_render::icon(coursecraft_render::Icon::Plus, coursecraft_render::ICON_SM)
+                .color(p.accent_text),
+        )
+        .into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            egui::TextStyle::Body,
+        );
+        let pos = egui::pos2(
+            rect.center().x - galley.size().x * 0.5,
+            rect.center().y - galley.size().y * 0.5,
+        );
+        ui.painter().galley(pos, galley, p.accent_text);
+        crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
+    }
+    crate::widgets::with_pointer(resp, true).on_hover_text(tooltip)
 }
 
 /// Paint the whole source dimmed under an accent outline, with the eight
@@ -940,6 +964,21 @@ pub(super) fn draw_handles_and_outline(
 
     // Yellow diamonds for shape adjustment handles sit above the white resize
     // handles, so the smaller target wins where they overlap.
+    if !editor.selection.is_multi()
+        && editor.ui.editing_state.is_none()
+        && editor.ui.canvas_drag.is_none()
+        && editor.ui.placement_tool.is_none()
+        && editor.ui.format_painter.is_none()
+        && let Some(pos) = current_pointer
+        && let Some((_, column, _, _)) = crate::canvas::hit_test::table_border_hit(editor, t, pos)
+    {
+        ui.ctx().set_cursor_icon(if column {
+            CursorIcon::ResizeColumn
+        } else {
+            CursorIcon::ResizeRow
+        });
+    }
+
     if !editor.selection.is_multi()
         && editor.ui.preview_state.is_none()
         && let Some(primary) = editor.selection.object.as_ref()

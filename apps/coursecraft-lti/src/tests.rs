@@ -192,10 +192,21 @@ fn read_response(stream: &mut TcpStream) -> (u16, BTreeMap<String, String>, Vec<
         .expect("status code")
         .parse::<u16>()
         .expect("numeric status");
-    let mut headers = BTreeMap::new();
+    let mut headers: BTreeMap<String, String> = BTreeMap::new();
     for line in head.lines().skip(1) {
         if let Some((name, value)) = line.split_once(':') {
-            headers.insert(name.trim().to_ascii_lowercase(), value.trim().to_string());
+            let name = name.trim().to_ascii_lowercase();
+            let value = value.trim().to_string();
+            // Repeated `Set-Cookie` headers are kept, one per line.
+            match headers.get_mut(&name) {
+                Some(old) if name == "set-cookie" => {
+                    old.push('\n');
+                    old.push_str(&value);
+                }
+                _ => {
+                    headers.insert(name, value);
+                }
+            }
         }
     }
     let content_length = headers
@@ -364,8 +375,21 @@ fn launch_with_platform_token_sets_a_cookie() {
         headers.get("location").map(String::as_str),
         Some("/course/index.html?name=Ada%20Lovelace")
     );
-    let cookie = headers.get("set-cookie").expect("session cookie");
+    let cookie = &set_cookie_starting_with(&headers, "cc_lti=").expect("session cookie");
     assert!(cookie.contains("cc_lti="), "{cookie}");
+    let cleared =
+        set_cookie_starting_with(&headers, "cc_lti_state=").expect("state cookie cleared");
+    assert!(cleared.starts_with("cc_lti_state=;"), "{cleared}");
+    assert!(cleared.contains("Max-Age=0"), "{cleared}");
+    for attr in [
+        "HttpOnly",
+        "Secure",
+        "SameSite=None",
+        "Partitioned",
+        "Path=/",
+    ] {
+        assert!(cleared.contains(attr), "{attr}: {cleared}");
+    }
     assert!(cookie.contains("HttpOnly"), "{cookie}");
     assert!(cookie.contains("SameSite=None"), "{cookie}");
     let requests = platform_requests(&platform);
@@ -1210,9 +1234,17 @@ fn do_launch(
     )
 }
 
-fn session_cookie_from_headers(headers: &BTreeMap<String, String>) -> String {
+/// The `Set-Cookie` line that starts with `prefix`, among all `Set-Cookie` headers.
+fn set_cookie_starting_with(headers: &BTreeMap<String, String>, prefix: &str) -> Option<String> {
     headers
-        .get("set-cookie")
+        .get("set-cookie")?
+        .lines()
+        .find(|line| line.starts_with(prefix))
+        .map(str::to_owned)
+}
+
+fn session_cookie_from_headers(headers: &BTreeMap<String, String>) -> String {
+    set_cookie_starting_with(headers, "cc_lti=")
         .expect("cc_lti set-cookie")
         .split(';')
         .next()
@@ -2093,9 +2125,12 @@ fn m53_b47_cookies_include_partitioned_and_prefix_path() {
         &body,
     );
     assert_eq!(status, 302);
-    let session_cookie = headers.get("set-cookie").expect("session cookie");
+    let session_cookie = &set_cookie_starting_with(&headers, "cc_lti=").expect("session cookie");
     assert!(session_cookie.contains("Path=/sub/app"), "{session_cookie}");
     assert!(session_cookie.contains("Partitioned"), "{session_cookie}");
+    let cleared = set_cookie_starting_with(&headers, "cc_lti_state=").expect("state cleared");
+    assert!(cleared.contains("Path=/sub/app"), "{cleared}");
+    assert!(cleared.contains("Max-Age=0"), "{cleared}");
 }
 
 #[test]
@@ -2149,4 +2184,121 @@ fn m53_b47_session_table_evicts_oldest_session() {
         sessions.contains_key("s-00000"),
         "newer session must remain"
     );
+}
+
+#[test]
+fn m69_s7_origin_check_normalizes_default_ports_and_rejects_odd_values() {
+    let platform = crate::strict_platform::StrictLtiPlatform::start(CLIENT_ID).expect("platform");
+    let server = start_server(
+        strict_tool_config(&platform, "https://tool.example/app"),
+        temp_course_dir(),
+    );
+    let cookie = server.shared.insert_session(Launch {
+        subject: "u1".into(),
+        name: None,
+        context_id: None,
+        resource_link_id: "rl-1".into(),
+        roles: vec![],
+        ags: None,
+        deployment_id: DEPLOYMENT_ID.into(),
+    });
+    let session_hdr = format!("cc_lti={cookie}");
+    let post = |origin: Option<&str>| {
+        let mut headers = vec![
+            ("Cookie", session_hdr.as_str()),
+            ("Content-Type", "application/json"),
+        ];
+        if let Some(origin) = origin {
+            headers.push(("Origin", origin));
+        }
+        request(
+            server.addr,
+            "POST",
+            "/lti/score",
+            &headers,
+            r#"{"percent":50,"status":"passed"}"#,
+        )
+        .0
+    };
+    // Past the origin check the launch has no line item: 403 with another message, so
+    // tell the two 403 cases apart by the body.
+    let body_of = |origin: Option<&str>| {
+        let mut headers = vec![
+            ("Cookie", session_hdr.as_str()),
+            ("Content-Type", "application/json"),
+        ];
+        if let Some(origin) = origin {
+            headers.push(("Origin", origin));
+        }
+        let (_, _, body) = request(
+            server.addr,
+            "POST",
+            "/lti/score",
+            &headers,
+            r#"{"percent":50,"status":"passed"}"#,
+        );
+        String::from_utf8_lossy(&body).to_string()
+    };
+    for ok in [
+        "https://tool.example",
+        "https://tool.example:443",
+        "HTTPS://TOOL.example",
+    ] {
+        assert!(body_of(Some(ok)).contains("no line item"), "{ok}");
+    }
+    for bad in [
+        "https://tool.example:65979",
+        "https://tool.example:",
+        "https://tool.example:+443",
+        "https://tool.example:0443",
+        "https://tool.example:8443",
+        "https://tool.example/app",
+        "https://tool.example/",
+        "http://tool.example",
+        "null",
+        "",
+        "https://user@tool.example",
+        r"https://tool.example\@evil.example",
+    ] {
+        assert!(body_of(Some(bad)).contains("origin"), "{bad:?}");
+        assert_eq!(post(Some(bad)), 403, "{bad:?}");
+    }
+    assert_eq!(post(None), 403);
+    assert!(body_of(None).contains("origin required"));
+}
+
+#[test]
+fn m69_s7_token_cache_key_separates_platform_client_and_scopes() {
+    use crate::server::TokenCacheKey;
+    let platform = crate::strict_platform::StrictLtiPlatform::start(CLIENT_ID).expect("platform");
+    let base = strict_tool_config(&platform, "https://tool.example");
+    let scopes = vec!["b".to_string(), "a".to_string(), "a".to_string()];
+    let key = TokenCacheKey::new(&base, &scopes);
+    assert_eq!(
+        key,
+        TokenCacheKey::new(&base, &["a".to_string(), "b".to_string()])
+    );
+    let mut other = base.clone();
+    other.issuer = "https://other.example".into();
+    assert_ne!(key, TokenCacheKey::new(&other, &scopes));
+    let mut other = base.clone();
+    other.auth_token_url = "https://other.example/token".into();
+    assert_ne!(key, TokenCacheKey::new(&other, &scopes));
+    let mut other = base.clone();
+    other.client_id = "another-client".into();
+    assert_ne!(key, TokenCacheKey::new(&other, &scopes));
+    assert_ne!(key, TokenCacheKey::new(&base, &["a".to_string()]));
+}
+
+#[test]
+fn m69_s7_origin_ports_must_be_written_validly() {
+    use crate::server::parse_origin_header;
+    let ok = |raw: &str| parse_origin_header(raw).map(|(_, _, port)| port);
+    assert_eq!(ok("https://tool.example"), Some(443));
+    assert_eq!(ok("https://tool.example:443"), Some(443));
+    assert_eq!(ok("http://tool.example:80"), Some(80));
+    assert_eq!(ok("https://tool.example:8443"), Some(8443));
+    for bad in [":65979", ":", ":+443", ":0443", ":0", ":65536", ":44a"] {
+        assert_eq!(ok(&format!("https://tool.example{bad}")), None, "{bad}");
+    }
 }

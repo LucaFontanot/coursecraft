@@ -57,7 +57,13 @@ pub enum ShortcutAction {
 #[must_use]
 pub const fn shortcut_for_action(action: ShortcutAction) -> &'static str {
     match action {
-        ShortcutAction::NewCourse => "Ctrl+N",
+        ShortcutAction::NewCourse => {
+            if cfg!(target_arch = "wasm32") {
+                "Ctrl+Alt+N"
+            } else {
+                "Ctrl+N"
+            }
+        }
         ShortcutAction::OpenCourse => "Ctrl+O",
         ShortcutAction::Save => "Ctrl+S",
         ShortcutAction::SaveAs => "Ctrl+Shift+S",
@@ -875,7 +881,14 @@ impl Editor {
                 {
                     requests.push(EditorRequest::Open);
                 }
-                if let Some(sc) = menu::parse_shortcut("Ctrl+N")
+                let ctrl_alt_n_cmd = menu::parse_shortcut("Ctrl+Alt+N");
+                let ctrl_alt_n_ctrl =
+                    egui::KeyboardShortcut::new(Modifiers::CTRL | Modifiers::ALT, Key::N);
+                if ctrl_alt_n_cmd.is_some_and(|sc| ui.input_mut(|i| i.consume_shortcut(&sc)))
+                    || ui.input_mut(|i| i.consume_shortcut(&ctrl_alt_n_ctrl))
+                {
+                    requests.push(EditorRequest::New);
+                } else if let Some(sc) = menu::parse_shortcut("Ctrl+N")
                     && ui.input_mut(|i| i.consume_shortcut(&sc))
                 {
                     requests.push(EditorRequest::New);
@@ -1110,7 +1123,7 @@ impl Editor {
                     self.delete_selection();
                 }
             }
-            if self.ui.bottom_tab == BottomTab::Timeline
+            if self.timeline_visible()
                 && self.ui.timeline.focused
                 && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::C))
             {

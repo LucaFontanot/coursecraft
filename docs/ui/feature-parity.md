@@ -75,7 +75,7 @@ Counted from the tables below; recount when a row changes.
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
 | Text boxes, point text, placeholders, autofit | `object.add`, `object.set_autofit`, `text.set_paragraph` `{wrap}` (click places point text; Wrap Text in Home › Paragraph and Text panel › Text Box converts to area text) | ✅ | — |
-| Font family and size, grow/shrink | `text.style_range`; Home › Font through `text_format.rs` | ✅ | — |
+| Font family and size, grow/shrink | `text.style_range`; Home › Font through `text_format.rs`; sizes shown in points (default) or px per Preferences › Interface › Text size unit | ✅ | — |
 | Bold, italic, underline, strikethrough | `text.style_range` | ✅ | — |
 | Font weight (Thin 100 … Black 900) | `TextStyle.weight`, `TextRun.weight`, `text.style_range {weight}`; Weight ▾ in the Format inspector and the Text panel lists the weights the font has (course faces, installed faces, Inter's four) drawn in each weight; Bold clears a chosen weight; course fonts and auto-embedding keep each face's weight | ✅ | — |
 | Superscript, subscript | `text.style_range` | ✅ | — |
@@ -97,7 +97,7 @@ Counted from the tables below; recount when a row changes.
 | Text direction (rotate, stacked) | Home › Paragraph › Text Direction ▾: Horizontal, Rotate 90°, Rotate 270° (`text.set_paragraph {direction}`) | 🟡 stacked text | Later |
 | Font and Paragraph settings | Text settings panel (`panels.rs`, from Font ↘ and Paragraph ↘): every text control, space before and after, shadow and highlight; caps, underline styles, tab stops and columns drawn disabled | 🟡 | Later |
 | Slide number field | Insert › Slide Number ▾ (number, or number of total): `%Course.SlideNumber%` at the text caret or in a new text box (`insert_text.rs`) | ✅ | — |
-| Symbol picker | Insert › Symbol window with search and groups; inserts at the text caret or in a new text box | 🟡 symbols limited to the bundled Inter font's glyphs | Later |
+| Symbol picker | Insert › Symbol window with search and groups (60 symbols across Common, Arrows, Shapes and check marks, Maths); inserts at the text caret or in a new text box | 🟡 symbols limited to the bundled fonts' glyphs | Later |
 | Insert variable reference | Insert › Reference window: built-in and course variables, or a typed name, inserted as `%Name%` | ✅ | — |
 
 ## Shapes, pictures and buttons
@@ -118,7 +118,7 @@ Counted from the tables below; recount when a row changes.
 | EMF and WMF clip art, kept as vectors | `coursecraft_media::metafile` converts to SVG on insert, media library import and PowerPoint import | ✅ | — |
 | Picture border | `object.update` | ✅ | — |
 | States (built-in and custom, items inside states) | M29 | ✅ | — |
-| Recolor | `course.recolor` | 🟡 SVG only | M40 |
+| Recolour | `course.recolor` | 🟡 SVG only | M40 |
 | Reset picture | | 🟡 | M40 |
 | Picture effects | | 🟡 as shape effects | M40 |
 | Button styles, fill, border, effects | Button Tools › Format: Button Fill opens the Format inspector, Effects open Shape Style; button text formatting (font, size, colour, alignment, wrap, direction, insets) in ribbon, Text panel, and Format inspector; no button border yet | 🟡 | M40 |
@@ -172,7 +172,7 @@ Counted from the tables below; recount when a row changes.
 | Text entry, checkbox, radio buttons | `object.set_input` | ✅ | — |
 | Drag and drop | `object.set_drag` | ✅ | — |
 | Scrolling panel | `object.set_scroll_panel` | ✅ | — |
-| Spotlight (veil with holes around linked objects) | `spotlight.set_targets`, `spotlight.set_style`; Spotlight Tools › Format: Link Selected, Unlink, Linked Objects, veil colour, opacity and padding, hole outline or Change Shape, Reveal and Hide galleries drawn by `sample_spotlight_effect` with Duration, Easing and Preview. Insert › Spotlight links the selection or draws a standalone spotlight from the shape gallery; the canvas draws the veil only on the timeline, inside its timing (never hit) and outlines a selected spotlight's holes, a click on an outline outside the target picking it; a linked spotlight has no move or resize handles (its frame follows its targets) | ✅ | M69 |
+| Spotlight (veil with holes around linked objects) | `spotlight.set_targets`, `spotlight.set_style`; Spotlight Tools › Format: Link Selected, Unlink, Linked Objects, veil colour, opacity and padding, hole outline or Change Shape, Reveal and Hide galleries drawn by `sample_spotlight_effect` with Duration, Easing and Preview. Insert › Spotlight links the selection or draws a standalone spotlight from the shape gallery; the canvas draws the veil only on the timeline, inside its timing (never hit) and outlines a selected spotlight's holes, a click on an outline outside the target picking it; a linked spotlight has no move or resize handles (its frame follows its targets) | ✅ | M75 |
 | Tables | `table.*`; Table Tools › Design: Header Row, Banded Rows, Table Styles gallery (9 presets in the theme colours), Shading, Borders with pen weight and colour; › Layout: rows and columns, Split, Height and Width, Distribute Rows and Columns, vertical alignment, Cell Margins; per-cell fills, edges and margins | ✅ | — |
 | Interactions gallery (tabs, process, flip cards…) | `interaction.insert` | ✅ (CourseCraft extra) | — |
 | Timer, meter, motion path | `object.set_timer`, `object.set_meter`, `object.add_motion_path` | ✅ | — |

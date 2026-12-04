@@ -2384,9 +2384,7 @@ pub(super) fn draw_inline_edit(editor: &mut Editor, ui: &mut Ui, t: &SlideTransf
             toggle_underline,
         );
     }
-    if escaped {
-        cancel_inline_edit(editor);
-    } else if cmd_enter || button_enter || clicked_outside {
+    if escaped || cmd_enter || button_enter || clicked_outside {
         commit_inline_edit(editor);
     }
 }

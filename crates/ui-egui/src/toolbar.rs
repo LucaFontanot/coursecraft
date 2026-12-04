@@ -488,11 +488,7 @@ pub(crate) fn painter_clicked(
 pub fn show_toolbar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorRequest>) {
     let max_rect = ui.max_rect();
     let center_x = max_rect.center().x;
-    let label_threshold = if editor.file_ops_available {
-        1220.0
-    } else {
-        1100.0
-    };
+    let label_threshold = 1220.0;
     let show_label = ui.ctx().content_rect().width() >= label_threshold;
     widgets::set_toolbar_show_labels(ui.ctx(), show_label);
 
@@ -546,34 +542,33 @@ pub fn show_toolbar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorR
         add_new_slide(editor);
     }
 
-    let caret_resp = widgets::toolbar_caret_button(&mut left_ui, "More slide options");
-    egui::Popup::menu(&caret_resp)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| {
-            if master_view {
-                let p = coursecraft_render::palette(ui.ctx());
-                ui.label(
-                    coursecraft_render::small("Not available in slide masters")
-                        .color(p.text_disabled),
-                );
-                return;
-            }
-            crate::slides::show_new_slide_popup(ui, editor);
-            ui.separator();
-            if ui.button("New scene").clicked() {
-                add_new_scene(editor);
-                ui.close();
-            }
-            let can_add_layer = !editor.selection.slide.is_empty();
-            if ui
-                .add_enabled(can_add_layer, egui::Button::new("New layer"))
-                .on_disabled_hover_text("Select a slide first")
-                .clicked()
-            {
-                add_new_layer(editor);
-                ui.close();
-            }
-        });
+    let caret_resp = widgets::toolbar_caret_button_enabled(
+        &mut left_ui,
+        crate::tl!("More slide options"),
+        !master_view,
+        crate::tl!("Not available in slide masters"),
+    );
+    if !master_view {
+        egui::Popup::menu(&caret_resp)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .show(|ui| {
+                crate::slides::show_new_slide_popup(ui, editor);
+                ui.separator();
+                if ui.button("New scene").clicked() {
+                    add_new_scene(editor);
+                    ui.close();
+                }
+                let can_add_layer = !editor.selection.slide.is_empty();
+                if ui
+                    .add_enabled(can_add_layer, egui::Button::new("New layer"))
+                    .on_disabled_hover_text("Select a slide first")
+                    .clicked()
+                {
+                    add_new_layer(editor);
+                    ui.close();
+                }
+            });
+    }
 
     left_ui.add_space(coursecraft_render::SPACE_MD);
 
@@ -597,27 +592,40 @@ pub fn show_toolbar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorR
     if preview_resp.clicked() {
         preview_slide(editor, requests);
     }
-    let preview_caret = widgets::toolbar_caret_button(&mut left_ui, "More preview options");
-    egui::Popup::menu(&preview_caret).show(|ui| {
-        crate::menu::show_preview_menu_items(editor, ui, requests);
-    });
+    let preview_caret = widgets::toolbar_caret_button_enabled(
+        &mut left_ui,
+        crate::tl!("More preview options"),
+        !master_view,
+        crate::tl!("Not available in slide masters"),
+    );
+    if !master_view {
+        egui::Popup::menu(&preview_caret).show(|ui| {
+            crate::menu::show_preview_menu_items(editor, ui, requests);
+        });
+    }
 
-    if editor.file_ops_available {
-        left_ui.add_space(coursecraft_render::SPACE_MD);
-        let publish_tooltip = tooltip_with_shortcut(
+    left_ui.add_space(coursecraft_render::SPACE_MD);
+    let publish_enabled = editor.file_ops_available && editor.publish_available;
+    let publish_tooltip = if !editor.file_ops_available {
+        crate::tl!(crate::menu::FILE_OPS_DISABLED_MSG).to_owned()
+    } else if !editor.publish_available {
+        crate::tl!("Publishing is not available in this build").to_owned()
+    } else {
+        tooltip_with_shortcut(
             left_ui.ctx(),
             "Publish course",
             Some(shortcut_for_action(ShortcutAction::Publish)),
-        );
-        let publish_resp = widgets::toolbar_primary_button(
-            &mut left_ui,
-            Icon::UploadSimple,
-            "Publish",
-            &publish_tooltip,
-        );
-        if publish_resp.clicked() {
-            editor.open_publish_dialog();
-        }
+        )
+    };
+    let publish_resp = widgets::toolbar_primary_button_enabled(
+        &mut left_ui,
+        Icon::UploadSimple,
+        "Publish",
+        publish_enabled,
+        &publish_tooltip,
+    );
+    if publish_resp.clicked() {
+        editor.open_publish_dialog();
     }
 
     // Course map toggle: the course map replaces the slide editor.
@@ -671,7 +679,7 @@ pub fn show_toolbar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<EditorR
     let painter_resp = widgets::toolbar_button_enabled(
         &mut left_ui,
         Icon::PaintBrush,
-        "Paint",
+        crate::tl!("Format Painter"),
         painter_armed,
         painter_enabled,
         &painter_tooltip,

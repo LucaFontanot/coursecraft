@@ -39,6 +39,8 @@ pub struct PrefsState {
     pub auto_check_updates: bool,
     /// Preview gallery and picker choices live on the slide when hovering.
     pub preview_choices_on_hover: bool,
+    /// The unit font sizes are shown in.
+    pub text_unit: crate::text_units::TextUnit,
 }
 
 impl Default for PrefsState {
@@ -52,6 +54,7 @@ impl Default for PrefsState {
             performance_mode: PerformanceMode::Auto,
             auto_check_updates: true,
             preview_choices_on_hover: true,
+            text_unit: crate::text_units::TextUnit::default(),
         }
     }
 }
@@ -100,11 +103,13 @@ pub fn show_preferences_window(
         return;
     }
     let mut open = true;
+    let mut close = false;
     let before = editor.ui.prefs.clone();
     let mut theme = editor.theme_pref;
     let updates_available = editor.updates_available;
     let mut auto_check = editor.ui.prefs.auto_check_updates;
     let mut preview_on_hover = editor.ui.prefs.preview_choices_on_hover;
+    let mut text_unit = editor.ui.prefs.text_unit;
     let mut language = editor.language.clone();
     let autosave = tl!("Autosave every");
     let versions = tl!("Versions to keep");
@@ -113,141 +118,163 @@ pub fn show_preferences_window(
         .id(egui::Id::unique(("coursecraft_dialog", "Preferences")))
         .open(&mut open)
         .width(440.0)
-        .show(ctx, |ui| {
-            let ui_state = &mut editor.ui;
-            let prefs = &mut ui_state.prefs;
-            let form = crate::dialog::Form::new(ui, &[autosave, versions]);
-            form.row(ui, autosave, |ui, _| {
-                ui.add(
-                    DragValue::new(&mut prefs.autosave_minutes)
-                        .range(0..=MAX_AUTOSAVE_MINUTES)
-                        .suffix(format!(" {}", tl!("min"))),
+        .show_with_footer(ctx, |dialog| {
+            dialog.body(|ui| {
+                let ui_state = &mut editor.ui;
+                let prefs = &mut ui_state.prefs;
+                let form = crate::dialog::Form::new(ui, &[autosave, versions]);
+                form.row(ui, autosave, |ui, _| {
+                    ui.add(
+                        DragValue::new(&mut prefs.autosave_minutes)
+                            .range(0..=MAX_AUTOSAVE_MINUTES)
+                            .suffix(format!(" {}", tl!("min"))),
+                    );
+                });
+                ui.small(tl!("0 turns autosave off."));
+                ui.separator();
+                ui.label(tl!("Writing"));
+                ui.checkbox(
+                    &mut prefs.spell_check_as_you_type,
+                    tl!("Check spelling as you type"),
                 );
-            });
-            ui.small(tl!("0 turns autosave off."));
-            ui.separator();
-            ui.label(tl!("Writing"));
-            ui.checkbox(
-                &mut prefs.spell_check_as_you_type,
-                tl!("Check spelling as you type"),
-            );
-            ui.separator();
-            form.row(ui, versions, |ui, _| {
-                ui.add(
-                    DragValue::new(&mut prefs.versions_to_keep)
-                        .range(0..=MAX_VERSIONS_TO_KEEP)
-                        .suffix(format!(" {}", tl!("per file"))),
-                );
-            });
-            ui.small(tl!(
-                "Each save keeps the file it replaced. 0 turns versions off."
-            ));
-            ui.separator();
-            ui.label(tl!("Appearance"));
-            ui.horizontal_wrapped(|ui| {
-                for (pref, label) in [
-                    (ThemePref::System, "System"),
-                    (ThemePref::Light, "Light"),
-                    (ThemePref::Dark, "Dark"),
-                ] {
-                    if ui.radio(theme == pref, tl!(label)).clicked() {
-                        theme = pref;
-                    }
-                }
-            });
-            ui.separator();
-            ui.label(tl!("Performance"));
-            ui.horizontal_wrapped(|ui| {
-                for (mode, label) in [
-                    (PerformanceMode::Auto, "Automatic"),
-                    (PerformanceMode::Standard, "Standard"),
-                    (PerformanceMode::Lite, "Lite"),
-                ] {
-                    if ui.radio(prefs.performance_mode == mode, tl!(label)).clicked() {
-                        prefs.performance_mode = mode;
-                    }
-                }
-            });
-            ui.small(tl!(
-                "Lite lowers editor cache sizes and preview detail on older hardware. Published courses are not affected."
-            ));
-            ui.separator();
-            ui.label(tl!("Interface"));
-            ui.horizontal_wrapped(|ui| {
-                ui.checkbox(&mut ui_state.ribbon.visible, tl!("Ribbon"))
-                    .on_hover_text(tl!(
-                        "Commands in tabs above the slide. Off shows the older toolbar."
-                    ));
-                ui.checkbox(&mut ui_state.dock.enabled, tl!("Docked panels"))
-                    .on_hover_text(tl!(
-                        "Move, tab, float and close the panels. Off keeps them fixed."
-                    ));
-            });
-            ui.checkbox(&mut preview_on_hover, tl!("Preview choices on hover"));
-            ui.separator();
-            language_picker(ui, &mut language);
-            ui.separator();
-            ui.label(tl!("Default slide size for new courses"));
-            let custom_mode_id = egui::Id::unique("prefs_custom_slide_size_mode");
-            let mut custom_mode = ui
-                .ctx()
-                .data(|d| d.get_temp::<bool>(custom_mode_id))
-                .unwrap_or(false);
-            let selected_preset = if custom_mode {
-                None
-            } else {
-                PRESETS.iter().find(|p| (p.w, p.h) == prefs.default_slide)
-            };
-            let selected_label = selected_preset.map_or(tl!("Custom"), |p| p.label);
-            crate::widgets::styled_combo(ui, "prefs_default_slide_combo", 240.0)
-                .selected_text(selected_label)
-                .show_ui(ui, |ui| {
-                    for preset in PRESETS {
-                        if ui
-                            .selectable_label(
-                                !custom_mode && prefs.default_slide == (preset.w, preset.h),
-                                preset.label,
-                            )
-                            .clicked()
-                        {
-                            prefs.default_slide = (preset.w, preset.h);
-                            custom_mode = false;
+                ui.separator();
+                form.row(ui, versions, |ui, _| {
+                    ui.add(
+                        DragValue::new(&mut prefs.versions_to_keep)
+                            .range(0..=MAX_VERSIONS_TO_KEEP)
+                            .suffix(format!(" {}", tl!("per file"))),
+                    );
+                });
+                ui.small(tl!(
+                    "Each save keeps the file it replaced. 0 turns versions off."
+                ));
+                ui.separator();
+                ui.label(tl!("Appearance"));
+                ui.horizontal_wrapped(|ui| {
+                    for (pref, label) in [
+                        (ThemePref::System, "System"),
+                        (ThemePref::Light, "Light"),
+                        (ThemePref::Dark, "Dark"),
+                    ] {
+                        if ui.radio(theme == pref, tl!(label)).clicked() {
+                            theme = pref;
                         }
                     }
-                    let is_custom = selected_preset.is_none();
-                    if ui.selectable_label(is_custom, tl!("Custom")).clicked() {
-                        custom_mode = true;
+                });
+                ui.separator();
+                ui.label(tl!("Performance"));
+                ui.horizontal_wrapped(|ui| {
+                    for (mode, label) in [
+                        (PerformanceMode::Auto, "Automatic"),
+                        (PerformanceMode::Standard, "Standard"),
+                        (PerformanceMode::Lite, "Lite"),
+                    ] {
+                        if ui.radio(prefs.performance_mode == mode, tl!(label)).clicked() {
+                            prefs.performance_mode = mode;
+                        }
                     }
                 });
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(custom_mode_id, custom_mode));
-            ui.horizontal(|ui| {
-                ui.label("W");
-                ui.add(
-                    DragValue::new(&mut prefs.default_slide.0)
-                        .range(SLIDE_W_RANGE)
-                        .suffix(" px"),
-                );
-                ui.label("×");
-                ui.label("H");
-                ui.add(
-                    DragValue::new(&mut prefs.default_slide.1)
-                        .range(SLIDE_H_RANGE)
-                        .suffix(" px"),
-                );
-                ui.small(format_aspect_ratio(
-                    prefs.default_slide.0,
-                    prefs.default_slide.1,
-                ));
-            });
-            if updates_available {
-                ui.separator();
-                ui.label(tl!("Updates"));
-                ui.checkbox(&mut auto_check, tl!("Check for updates automatically"));
                 ui.small(tl!(
-                    "Checks GitHub each time CourseCraft starts. No personal data is sent."
+                    "Lite lowers editor cache sizes and preview detail on older hardware. Published courses are not affected."
                 ));
-            }
+                ui.separator();
+                ui.label(tl!("Interface"));
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut ui_state.ribbon.visible, tl!("Ribbon"))
+                        .on_hover_text(tl!(
+                            "Commands in tabs above the slide. Off shows the older toolbar."
+                        ));
+                    ui.checkbox(&mut ui_state.dock.enabled, tl!("Docked panels"))
+                        .on_hover_text(tl!(
+                            "Move, tab, float and close the panels. Off keeps them fixed."
+                        ));
+                });
+                ui.checkbox(&mut preview_on_hover, tl!("Preview choices on hover"));
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(tl!("Text size unit"));
+                    for (unit, label) in [
+                        (crate::text_units::TextUnit::Points, "Points"),
+                        (crate::text_units::TextUnit::Pixels, "Pixels"),
+                    ] {
+                        if ui.radio(text_unit == unit, tl!(label)).clicked() {
+                            text_unit = unit;
+                        }
+                    }
+                });
+                ui.separator();
+                language_picker(ui, &mut language);
+                ui.separator();
+                ui.label(tl!("Default slide size for new courses"));
+                let custom_mode_id = egui::Id::unique("prefs_custom_slide_size_mode");
+                let mut custom_mode = ui
+                    .ctx()
+                    .data(|d| d.get_temp::<bool>(custom_mode_id))
+                    .unwrap_or(false);
+                let selected_preset = if custom_mode {
+                    None
+                } else {
+                    PRESETS.iter().find(|p| (p.w, p.h) == prefs.default_slide)
+                };
+                let selected_label = selected_preset.map_or(tl!("Custom"), |p| p.label);
+                crate::widgets::styled_combo(ui, "prefs_default_slide_combo", 240.0)
+                    .selected_text(selected_label)
+                    .show_ui(ui, |ui| {
+                        for preset in PRESETS {
+                            if ui
+                                .selectable_label(
+                                    !custom_mode && prefs.default_slide == (preset.w, preset.h),
+                                    preset.label,
+                                )
+                                .clicked()
+                            {
+                                prefs.default_slide = (preset.w, preset.h);
+                                custom_mode = false;
+                            }
+                        }
+                        let is_custom = selected_preset.is_none();
+                        if ui.selectable_label(is_custom, tl!("Custom")).clicked() {
+                            custom_mode = true;
+                        }
+                    });
+                ui.ctx()
+                    .data_mut(|d| d.insert_temp(custom_mode_id, custom_mode));
+                ui.horizontal(|ui| {
+                    ui.label("W");
+                    ui.add(
+                        DragValue::new(&mut prefs.default_slide.0)
+                            .range(SLIDE_W_RANGE)
+                            .suffix(" px"),
+                    );
+                    ui.label("×");
+                    ui.label("H");
+                    ui.add(
+                        DragValue::new(&mut prefs.default_slide.1)
+                            .range(SLIDE_H_RANGE)
+                            .suffix(" px"),
+                    );
+                    ui.small(format_aspect_ratio(
+                        prefs.default_slide.0,
+                        prefs.default_slide.1,
+                    ));
+                });
+                if updates_available {
+                    ui.separator();
+                    ui.label(tl!("Updates"));
+                    ui.checkbox(&mut auto_check, tl!("Check for updates automatically"));
+                    ui.small(tl!(
+                        "Checks GitHub each time CourseCraft starts. No personal data is sent."
+                    ));
+                }
+            });
+            dialog.footer(|ui| {
+                ui.horizontal(|ui| {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if crate::primary_button(ui, tl!("Close")).clicked() {
+                            close = true;
+                        }
+                    });
+                });
+            });
         });
     if language != editor.language {
         editor.set_language(&language);
@@ -279,7 +306,11 @@ pub fn show_preferences_window(
         editor.set_preview_choices_on_hover(preview_on_hover);
         requests.push(EditorRequest::SetPreviewOnHover(preview_on_hover));
     }
-    if !open {
+    if text_unit != editor.ui.prefs.text_unit {
+        editor.set_text_unit(text_unit);
+        requests.push(EditorRequest::SetTextUnit(text_unit));
+    }
+    if !open || close {
         editor.ui.prefs.open = false;
     }
 }
@@ -337,7 +368,9 @@ mod tests {
     /// without spuriously emitting `SetPreferences`.
     #[test]
     fn ui05_preferences_auto_check_toggle() {
-        let mut h = TestHarness::new(sample_course());
+        // Tall enough that the scrolled dialog body shows the updates checkbox
+        // below the Text size unit row.
+        let mut h = TestHarness::new_with_size(sample_course(), (1280.0, 1200.0));
         h.editor.set_updates_available(true);
         assert!(h.editor.ui.prefs.auto_check_updates);
 

@@ -1190,6 +1190,46 @@ fn base_objects_and_question_leave_the_tree_when_a_layer_hides_the_base() {
 }
 
 #[test]
+fn prevent_base_clicks_removes_base_question_controls_from_the_tree() {
+    let course = course(json!([{
+        "id": "s1",
+        "title": "Slide",
+        "objects": [button_object("btn-open", "Open")],
+        "question": {
+            "kind": "multiple_choice",
+            "prompt": "Pick one",
+            "choices": [
+                { "id": "a", "text": "A" },
+                { "id": "b", "text": "B", "correct": true }
+            ],
+            "attempts": 2
+        },
+        "layers": [{
+            "id": "modal",
+            "name": "Modal",
+            "prevent_base_clicks": true,
+            "objects": [button_object("btn-layer", "Layer")]
+        }],
+        "triggers": [{
+            "when": { "event": "click", "object": "btn-open" },
+            "action": { "action": "show_layer", "layer": "modal" }
+        }]
+    }]));
+    let mut player = player(&course);
+    let has_choice = |tree: &AccessTree| {
+        targets(tree)
+            .iter()
+            .any(|t| matches!(t, FocusTarget::Choice(_)))
+    };
+    assert!(has_choice(&tree_for(&player, false, false)));
+    player.handle(&Input::Click {
+        object: "btn-open".into(),
+    });
+    assert!(player.base_clicks_prevented());
+    assert!(!has_choice(&tree_for(&player, false, false)));
+}
+
+#[test]
 fn shape_text_is_the_accessible_name_and_description_wins() {
     let with_text = course(json!([{
         "id": "s1",
@@ -3848,4 +3888,123 @@ fn m67_s8_dom_description_id_is_valid_and_unique() {
         );
         assert!(ids.insert(id.clone()), "duplicate id {id} for {key}");
     }
+}
+
+fn m69_s8_link_text(id: &str, focus_order: Option<u32>) -> Value {
+    let mut object = json!({
+        "id": id,
+        "kind": {
+            "type": "text",
+            "text": "Read more",
+            "runs": [{
+                "text": "Read more",
+                "link": { "type": "url", "url": "https://example.com" }
+            }]
+        },
+        "frame": { "x": 0.0, "y": 200.0, "w": 200.0, "h": 40.0 }
+    });
+    if let Some(order) = focus_order {
+        object["focus_order"] = json!(order);
+    }
+    object
+}
+
+fn m69_s8_link_count(tree: &AccessTree) -> usize {
+    tree.nodes
+        .iter()
+        .filter(|node| node.role == AccessRole::Link)
+        .count()
+}
+
+fn m69_s8_tree_and_list(player: &Player<'_>) -> (AccessTree, Vec<FocusTarget>) {
+    let mut frame = PlayerFrame::new();
+    let drawer = frame.drawer_open();
+    frame.focus_mut().rebuild(player, true, true, drawer);
+    let items = compose(player);
+    let tree = build_access_tree(player, &frame, &items, true, true);
+    (tree, frame.focus().list().to_vec())
+}
+
+#[test]
+fn m69_s8_ordered_link_text_is_read_before_an_unordered_button() {
+    let course = course(json!([{
+        "id": "s1",
+        "title": "Links",
+        "objects": [button_object("btn", "Go"), m69_s8_link_text("lt", Some(1))]
+    }]));
+    let player = player(&course);
+    let (tree, list) = m69_s8_tree_and_list(&player);
+    let object_targets: Vec<_> = targets(&tree)
+        .into_iter()
+        .filter(|t| matches!(t, FocusTarget::Link { .. } | FocusTarget::Object(_)))
+        .collect();
+    let list_targets: Vec<_> = list
+        .into_iter()
+        .filter(|t| matches!(t, FocusTarget::Link { .. } | FocusTarget::Object(_)))
+        .collect();
+    assert_eq!(object_targets, list_targets);
+    assert!(matches!(object_targets[0], FocusTarget::Link { .. }));
+    assert_eq!(m69_s8_link_count(&tree), 1);
+}
+
+#[test]
+fn m69_s8_unordered_link_text_matches_the_focus_list_without_duplicates() {
+    let course = course(json!([{
+        "id": "s1",
+        "title": "Links",
+        "objects": [m69_s8_link_text("lt", None), button_object("btn", "Go")]
+    }]));
+    let player = player(&course);
+    let (tree, list) = m69_s8_tree_and_list(&player);
+    assert_eq!(targets(&tree), list);
+    assert_eq!(m69_s8_link_count(&tree), 1);
+}
+
+#[test]
+fn m69_s8_link_only_text_on_a_layer_matches_the_focus_list() {
+    let course = course(json!([{
+        "id": "s1",
+        "title": "Layer links",
+        "objects": [button_object("open", "Open")],
+        "layers": [{
+            "id": "modal",
+            "name": "Modal",
+            "objects": [m69_s8_link_text("lt", None), button_object("btn-layer", "Layer")]
+        }],
+        "triggers": [{
+            "action": { "action": "show_layer", "layer": "modal" },
+            "when": { "event": "click", "object": "open" }
+        }]
+    }]));
+    let mut player = player(&course);
+    player.handle(&Input::Click {
+        object: "open".to_owned(),
+    });
+    let (tree, list) = m69_s8_tree_and_list(&player);
+    assert_eq!(targets(&tree), list);
+    assert_eq!(m69_s8_link_count(&tree), 1);
+}
+
+#[test]
+fn m69_s8_disabled_radio_group_keeps_its_options() {
+    let course = course_with_vars(json!([{ "id": "s1", "title": "S", "objects": [
+        { "id": "off", "initial_state": "disabled", "states": [{ "name": "disabled" }],
+          "kind": { "type": "radio_group", "variable": "v", "options": [
+              { "label": "A", "value": "a" }, { "label": "B", "value": "b" } ] },
+          "frame": { "x": 0.0, "y": 0.0, "w": 200.0, "h": 80.0 } }
+    ] }]));
+    let tree = tree_for(&player(&course), true, true);
+    let node = tree
+        .nodes
+        .iter()
+        .find(|n| n.role == AccessRole::RadioGroup)
+        .expect("radio group node");
+    assert!(node.is_disabled_input());
+    assert_eq!(
+        node.options,
+        vec![
+            ("a".to_owned(), "A".to_owned()),
+            ("b".to_owned(), "B".to_owned())
+        ]
+    );
 }

@@ -431,8 +431,18 @@ fn column_node(groups: Vec<Group<Panel>>) -> Option<Node<Panel>> {
 /// The docking profile: plain splits, with drop zones on each group's sides
 /// and a band along every outer edge of the window, where a drop adds a
 /// full-width row (top, bottom) or a full-height column (left, right).
+#[cfg(test)]
+pub(crate) fn dock_style(ui: &Ui) -> DockStyle {
+    style(ui)
+}
+
 fn style(ui: &Ui) -> DockStyle {
     let mut style = DockStyle::from_ui(ui);
+    if coursecraft_render::theme_mode(ui.ctx()) == coursecraft_render::ThemeMode::Light {
+        let p = coursecraft_render::palette(ui.ctx());
+        style.tab_background = p.app;
+        style.active_background = p.raised;
+    }
     style.side_edge_zones = true;
     style.new_dock_zones = false;
     // craft-ui shrinks tabs that do not fit to a common width and cuts their names ("Ani…").
@@ -740,10 +750,31 @@ fn record_timeline(editor: &mut Editor, ui: &Ui) {
     editor.ui.timeline.panel_rect = rect;
     if let Some(rect) = rect {
         editor.ui.timeline.panel_height = rect.height();
-        if ui.input(|i| i.pointer.primary_pressed())
-            && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
-        {
-            editor.ui.timeline.focused = rect.contains(pos);
+        // A floating timeline sets its own focus from its body (its pointer is in
+        // that window's coordinates, not the main window's). A press in the main
+        // window can only mean the timeline in its own OS window lost focus.
+        let floating = editor
+            .ui
+            .dock
+            .workspace
+            .layout
+            .floating
+            .iter()
+            .find(|w| w.contains(&Panel::Timeline));
+        match floating {
+            None => {
+                if ui.input(|i| i.pointer.primary_pressed())
+                    && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
+                {
+                    editor.ui.timeline.focused = rect.contains(pos);
+                }
+            }
+            Some(window) if window.native.is_some() => {
+                if ui.input(|i| i.pointer.primary_pressed()) {
+                    editor.ui.timeline.focused = false;
+                }
+            }
+            Some(_) => {}
         }
     }
 }

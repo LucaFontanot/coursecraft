@@ -38,6 +38,17 @@ pub fn tooltip_with_shortcut(ctx: &egui::Context, base: &str, shortcut: Option<&
     }
 }
 
+/// Render a destructive menu button whose label turns `danger` on hover/press.
+fn menu_button_danger(ui: &mut Ui, label: &str, shortcut: Option<&str>) -> egui::Response {
+    let p = coursecraft_render::palette(ui.ctx());
+    ui.scope(|ui| {
+        ui.visuals_mut().widgets.hovered.fg_stroke.color = p.danger;
+        ui.visuals_mut().widgets.active.fg_stroke.color = p.danger;
+        menu_button(ui, label, shortcut, true, None)
+    })
+    .inner
+}
+
 /// Render a menu button with an optional right-aligned shortcut hint, a hover
 /// tooltip echoing the shortcut, and an optional disabled hover reason.
 pub fn menu_button(
@@ -720,7 +731,7 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
                 });
             } else {
                 ui.add_enabled(false, Button::new("Open recent"))
-                    .on_disabled_hover_text(FILE_OPS_DISABLED_MSG);
+                    .on_disabled_hover_text(crate::tl!("Recent files are desktop-only"));
             }
 
             ui.separator();
@@ -820,7 +831,14 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
                     editor.open_outline_dialog();
                     ui.close();
                 }
-                if ui.button("Questions from spreadsheet (CSV)…").clicked() {
+                if ui
+                    .add_enabled(
+                        desktop_file_ops,
+                        Button::new(crate::tl!("Questions from spreadsheet (CSV)…")),
+                    )
+                    .on_disabled_hover_text(FILE_OPS_DISABLED_MSG)
+                    .clicked()
+                {
                     requests.push(EditorRequest::ImportQuestionsCsv);
                     ui.close();
                 }
@@ -903,7 +921,13 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
             }
 
             ui.separator();
-            if ui.button("Quit").clicked() {
+            if ui
+                .add_enabled(desktop_file_ops, Button::new(crate::tl!("Quit")))
+                .on_disabled_hover_text(crate::tl!(
+                    "Quit is desktop-only — close the browser tab to quit"
+                ))
+                .clicked()
+            {
                 editor.flush_pending_edits();
                 requests.push(EditorRequest::Quit);
                 ui.close();
@@ -1113,7 +1137,14 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
                 }
             }
             ui.separator();
-            if ui.button("Connect an AI agent…").clicked() {
+            if ui
+                .add_enabled(
+                    editor.automation_available,
+                    Button::new(crate::tl!("Connect an AI agent…")),
+                )
+                .on_disabled_hover_text(crate::tl!("AI agent connection is desktop-only"))
+                .clicked()
+            {
                 editor.open_agent_settings();
                 ui.close();
             }
@@ -1901,12 +1932,10 @@ pub(crate) fn show_state_extra_menu(editor: &mut Editor, ui: &mut Ui) {
     }
 
     ui.separator();
-    if menu_button(
+    if menu_button_danger(
         ui,
-        "Delete extra",
+        crate::tl!("Delete extra"),
         shortcut_for_command("object.delete"),
-        true,
-        None,
     )
     .clicked()
     {
@@ -1929,7 +1958,13 @@ pub(crate) fn show_canvas_special_menu(editor: &mut Editor, ui: &mut Ui) {
             editor.duplicate_selection();
             ui.close();
         }
-        if ui.button("Delete").clicked() {
+        if menu_button_danger(
+            ui,
+            crate::tl!("Delete"),
+            shortcut_for_command("object.delete"),
+        )
+        .clicked()
+        {
             editor.delete_selection();
             ui.close();
         }
@@ -2070,6 +2105,12 @@ fn render_registry_menu_item(
 
     if cmd.id == "course.update" || cmd.id == "course.set_player" || cmd.id == "course.set_quiz" {
         if menu_button(ui, label, cmd.shortcut, true, None).clicked() {
+            editor.ui.course_settings.open_resources = false;
+            editor.ui.course_settings.tab = match cmd.id {
+                "course.set_player" => crate::course_settings::CourseSettingsTab::Player,
+                "course.set_quiz" => crate::course_settings::CourseSettingsTab::Quiz,
+                _ => crate::course_settings::CourseSettingsTab::General,
+            };
             editor.ui.show_course_settings_window = true;
             ui.close();
         }

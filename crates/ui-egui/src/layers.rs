@@ -5,8 +5,8 @@ use crate::Editor;
 use crate::dialog::Dialog;
 use coursecraft_course::{Course, Layer, RevisitMode, SeekMode, Slide};
 use egui::{
-    Align2, Color32, CornerRadius, CursorIcon, DragValue, FontFamily, FontId, Key, Modifiers, Rect,
-    RichText, Sense, Stroke, TextEdit, Ui, pos2, vec2,
+    Align2, Color32, CornerRadius, CursorIcon, FontFamily, FontId, Key, Modifiers, Rect, RichText,
+    Sense, Stroke, TextEdit, Ui, pos2, vec2,
 };
 use serde_json::{Map, Value as Json};
 use std::collections::{BTreeSet, HashMap};
@@ -511,6 +511,17 @@ fn layer_row_fill(
     }
 }
 
+/// Hover cursor for a layer row: a hand over the gear and over an eye that can
+/// be toggled, a grab hand elsewhere on the row. The focused layer's eye
+/// cannot be turned off, so it keeps the default cursor.
+fn set_layer_row_cursor(ui: &Ui, over_eye: bool, over_gear: bool, focused: bool) {
+    if over_gear || (over_eye && !focused && ui.is_enabled()) {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    } else if !over_eye {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn show_layer_row(
     editor: &mut Editor,
@@ -556,7 +567,6 @@ fn show_layer_row(
         painter.rect_filled(row_rect, CornerRadius::ZERO, fill);
     }
     crate::widgets::paint_focus_ring(ui, row_rect.shrink(2.0), CornerRadius::ZERO, &response);
-    let response = crate::widgets::with_pointer(response, !is_dragged && !renaming);
 
     if renaming {
         show_rename_editor(editor, ui, row_rect, slide_id, layer_id, actions);
@@ -612,6 +622,9 @@ fn show_layer_row(
     let primary_pressed = pointer.is_some() && ui.input(|input| input.pointer.primary_pressed());
     let over_eye = pointer.is_some_and(|pos| eye_rect.contains(pos));
     let over_gear = pointer.is_some_and(|pos| gear_rect.contains(pos));
+    if editor.ui.layers.active_row_drag.is_none() && !renaming && response.hovered() {
+        set_layer_row_cursor(ui, over_eye, over_gear, focused);
+    }
 
     // The eye and gear sit inside the row, so handle their presses here rather
     // than adding overlapping click widgets. The row only selects elsewhere.
@@ -893,7 +906,7 @@ fn show_layer_row_menu(
         ));
         ui.close();
     }
-    if ui.button("Delete").clicked() {
+    if crate::destructive_action_button(ui, crate::tl!("Delete")).clicked() {
         actions.push((
             "layer.delete",
             serde_json::json!({ "slide": slide_id, "layer": layer_id }),
@@ -1165,11 +1178,11 @@ pub fn show_layer_settings_window(editor: &mut crate::Editor, ctx: &egui::Contex
             });
 
             form.row(ui, "Duration", |ui, _| {
-                let duration = ui.add(
-                    DragValue::new(&mut state.duration_ms)
-                        .speed(50.0)
-                        .range(100..=86_400_000)
-                        .suffix(" ms"),
+                let duration = crate::properties::duration_ms_drag(
+                    ui,
+                    &mut state.duration_ms,
+                    100..=86_400_000,
+                    0.1,
                 );
                 state.duration_rect = Some(duration.rect);
             });

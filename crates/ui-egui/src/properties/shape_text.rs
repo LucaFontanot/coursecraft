@@ -868,9 +868,12 @@ pub(super) fn show_state_extras_list(
         };
         ui.horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let del_resp = ui
-                    .add(egui::Button::new("×").min_size(egui::vec2(24.0, 24.0)))
-                    .on_hover_text("Delete extra");
+                let del_resp = crate::widgets::icon_button_danger(
+                    ui,
+                    coursecraft_render::Icon::X,
+                    true,
+                    tl!("Delete extra"),
+                );
                 if del_resp.clicked() {
                     actions_to_run.push((
                         "object.state_delete_extra",
@@ -886,13 +889,13 @@ pub(super) fn show_state_extras_list(
                     }
                 }
 
-                let down_resp = ui
-                    .add_enabled(
-                        idx + 1 < len,
-                        egui::Button::new("↓").min_size(egui::vec2(24.0, 24.0)),
-                    )
-                    .on_hover_text("Move forward")
-                    .on_disabled_hover_text("Already last");
+                let down_resp = crate::widgets::icon_button_enabled_reason(
+                    ui,
+                    coursecraft_render::Icon::ArrowDown,
+                    idx + 1 < len,
+                    tl!("Move forward"),
+                    tl!("Already last"),
+                );
                 if down_resp.clicked() {
                     actions_to_run.push((
                         "object.state_reorder_extra",
@@ -906,13 +909,13 @@ pub(super) fn show_state_extras_list(
                     ));
                 }
 
-                let up_resp = ui
-                    .add_enabled(
-                        idx > 0,
-                        egui::Button::new("↑").min_size(egui::vec2(24.0, 24.0)),
-                    )
-                    .on_hover_text("Move backward")
-                    .on_disabled_hover_text("Already first");
+                let up_resp = crate::widgets::icon_button_enabled_reason(
+                    ui,
+                    coursecraft_render::Icon::ArrowUp,
+                    idx > 0,
+                    tl!("Move backward"),
+                    tl!("Already first"),
+                );
                 if up_resp.clicked() {
                     actions_to_run.push((
                         "object.state_reorder_extra",
@@ -1619,7 +1622,7 @@ fn show_shadow_highlight_row(
         let picked = color_swatch_picker(ui, &mut hex, "prop_run_highlight", 18.0, 4);
         let none_resp = ui.add_enabled(
             run_highlight.is_some(),
-            egui::Button::new(tl!("No Color")).small(),
+            egui::Button::new(tl!("No Colour")).small(),
         );
         let none_resp = if ui.is_enabled() {
             none_resp.on_disabled_hover_text(tl!("The text has no highlight."))
@@ -1944,19 +1947,19 @@ pub(super) fn show_text_controls(
             props.text_size_seen = eff_size;
         }
         let rem_w = ui.available_width();
-        let r_size = add_drag_left(
-            ui,
-            [rem_w, coursecraft_render::CONTROL_COMPACT],
-            DragValue::new(&mut props.text_size)
-                .speed(1.0)
-                .range(1.0..=200.0)
-                .suffix(" pt"),
-        );
+        let unit = props.text_unit;
+        let r_size = ui
+            .allocate_ui_with_layout(
+                vec2(rem_w, coursecraft_render::CONTROL_COMPACT),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| unit.drag_px(ui, &mut props.text_size, 1.0, 1.0..=200.0, false),
+            )
+            .inner;
         let enter_size = r_size.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if (r_size.drag_stopped() || r_size.lost_focus() || enter_size)
             && props.text_size.is_finite()
             && props.text_size > 0.0
-            && (props.text_size - eff_size).abs() > 0.01
+            && !unit.same(props.text_size, eff_size)
         {
             action_to_run = Some((
                 "text.style_range",
@@ -1971,6 +1974,7 @@ pub(super) fn show_text_controls(
         }
     });
 
+    let unit = props.text_unit;
     inspector_row(ui, "Spacing", |ui| {
         if props.text_letter_spacing_seen.is_nan()
             || (eff_spacing - props.text_letter_spacing_seen).abs() > 0.0001
@@ -1978,18 +1982,17 @@ pub(super) fn show_text_controls(
             props.text_letter_spacing = eff_spacing;
             props.text_letter_spacing_seen = eff_spacing;
         }
-        let r = ui.add(
-            DragValue::new(&mut props.text_letter_spacing)
-                .speed(0.1)
-                .range(
-                    coursecraft_course::MIN_LETTER_SPACING..=coursecraft_course::MAX_LETTER_SPACING,
-                )
-                .suffix(" pt"),
+        let r = unit.drag_px(
+            ui,
+            &mut props.text_letter_spacing,
+            0.1,
+            coursecraft_course::MIN_LETTER_SPACING..=coursecraft_course::MAX_LETTER_SPACING,
+            false,
         );
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if (r.drag_stopped() || r.lost_focus() || enter)
             && props.text_letter_spacing.is_finite()
-            && (props.text_letter_spacing - eff_spacing).abs() > 0.001
+            && !unit.same(props.text_letter_spacing, eff_spacing)
         {
             action_to_run = Some((
                 "text.style_range",
@@ -2047,7 +2050,7 @@ pub(super) fn show_text_controls(
     }
 
     let mut col_val = eff_color.clone();
-    let (cr, valid_color) = show_color_field(ui, "Color", &mut col_val, "prop_run_color");
+    let (cr, valid_color) = show_color_field(ui, "Colour", &mut col_val, "prop_run_color");
     props.color_rect = Some(cr.rect);
     if is_committed(&cr, ui) && valid_color && col_val.trim() != eff_color.as_str() {
         action_to_run = Some((
@@ -3157,9 +3160,9 @@ fn show_gradient_stops(
             gradient_stop_row(ui, &format!("Colour {}", i + 1), |ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 ui.spacing_mut().button_padding = vec2(3.0, 1.0);
-                // Leave room for the position field, move up/down buttons and
-                // optional remove button, so the whole row stays inside the panel.
-                let reserve = 44.0 + 36.0 + if can_remove { 18.0 } else { 0.0 };
+                // Leave room for the position field (42+2), move up/down icon buttons (26+2 each)
+                // and optional remove icon button (26+2), so the whole row stays inside the panel.
+                let reserve = 44.0 + 58.0 + if can_remove { 28.0 } else { 0.0 };
                 let field_w = (ui.available_width() - reserve).max(40.0);
                 let (color_response, valid) = ui
                     .allocate_ui_with_layout(
@@ -3190,27 +3193,36 @@ fn show_gradient_stops(
                     stop.position = (percent / 100.0).clamp(0.0, 1.0);
                     *changed = true;
                 }
-                if ui
-                    .add_enabled(i > 0, egui::Button::new("↑").small())
-                    .on_hover_text("Move colour up")
-                    .on_disabled_hover_text("Already first colour")
-                    .clicked()
+                if crate::widgets::icon_button_enabled_reason(
+                    ui,
+                    coursecraft_render::Icon::ArrowUp,
+                    i > 0,
+                    tl!("Move colour up"),
+                    tl!("Already first colour"),
+                )
+                .clicked()
                 {
                     move_up = Some(i);
                 }
-                if ui
-                    .add_enabled(i + 1 < len, egui::Button::new("↓").small())
-                    .on_hover_text("Move colour down")
-                    .on_disabled_hover_text("Already last colour")
-                    .clicked()
+                if crate::widgets::icon_button_enabled_reason(
+                    ui,
+                    coursecraft_render::Icon::ArrowDown,
+                    i + 1 < len,
+                    tl!("Move colour down"),
+                    tl!("Already last colour"),
+                )
+                .clicked()
                 {
                     move_down = Some(i);
                 }
                 if can_remove
-                    && ui
-                        .small_button("×")
-                        .on_hover_text("Remove this colour")
-                        .clicked()
+                    && crate::widgets::icon_button_danger(
+                        ui,
+                        coursecraft_render::Icon::X,
+                        true,
+                        tl!("Remove this colour"),
+                    )
+                    .clicked()
                 {
                     remove = Some(i);
                 }

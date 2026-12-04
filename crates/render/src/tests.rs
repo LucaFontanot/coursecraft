@@ -422,6 +422,8 @@ fn compose_state_fill_overrides_on_tabs() {
     assert_eq!(
         tab1_initial.visual,
         Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Slips".to_owned(),
             fill: Color32::from_rgb(0x2F, 0x6F, 0xEB),
             fill_style: None,
@@ -447,6 +449,8 @@ fn compose_state_fill_overrides_on_tabs() {
     assert_eq!(
         tab1_visited.visual,
         Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Slips".to_owned(),
             fill: Color32::from_rgb(0x2E, 0x8B, 0x57),
             fill_style: None,
@@ -994,6 +998,8 @@ fn compose_with_hover_down_states_and_disabled() {
     assert_eq!(
         btn_item.visual,
         Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Click me".to_owned(),
             fill: Color32::from_rgb(0x2F, 0x6F, 0xEB),
             fill_style: None,
@@ -1210,6 +1216,8 @@ fn paint_button_hover_down_and_disabled_fills() {
         hit: Hit::Object("btn-1".to_owned()),
         rect: Rect::from_min_size(pos2(100.0, 100.0), vec2(200.0, 60.0)),
         visual: Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Test".to_owned(),
             fill: base_fill,
             fill_style: None,
@@ -1240,6 +1248,8 @@ fn paint_button_hover_down_and_disabled_fills() {
         hit: Hit::Object("btn-dis".to_owned()),
         rect: Rect::from_min_size(pos2(100.0, 200.0), vec2(200.0, 60.0)),
         visual: Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Disabled".to_owned(),
             fill: base_fill,
             fill_style: None,
@@ -1730,6 +1740,8 @@ fn paint_smoke_dimmed_item_does_not_panic() {
         hit: Hit::Object("btn-dimmed".to_owned()),
         rect: Rect::from_min_size(pos2(100.0, 100.0), vec2(200.0, 60.0)),
         visual: Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Dimmed Button".to_owned(),
             fill: base_fill,
             fill_style: None,
@@ -2922,6 +2934,8 @@ fn paint_without_install_fonts_falls_back_without_panic() {
             hit: Hit::None,
             rect: egui::Rect::from_min_size(egui::pos2(10.0, 70.0), egui::vec2(200.0, 50.0)),
             visual: Visual::Button {
+                runs: Vec::new(),
+                auto_ink: Vec::new(),
                 label: "Btn".to_owned(),
                 fill: egui::Color32::BLUE,
                 fill_style: None,
@@ -5431,6 +5445,41 @@ mod offscreen_tests {
     }
 
     #[test]
+    fn m69_s8_link_corners_match_link_hit_testing_under_rotation_and_flips() {
+        use crate::compose::{
+            ResolvedLinkRect, compose_object, item_link_at, link_group_bounds, link_group_corners,
+        };
+        for rotation in [0, 45, 90] {
+            for (flip_h, flip_v) in [(false, false), (true, false), (false, true), (true, true)] {
+                let course = flipped_text_course(serde_json::json!({
+                    "rotation": rotation, "flip_h": flip_h, "flip_v": flip_v
+                }));
+                let object = &course.scenes[0].slides[0].objects[0];
+                let mut item = compose_object(object, "normal").expect("item");
+                item.links = vec![ResolvedLinkRect {
+                    link: coursecraft_course::Link::Url {
+                        url: "https://example.com".into(),
+                    },
+                    rect: egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(0.1, 1.0)),
+                    text: "H".into(),
+                }];
+                let corners = link_group_corners(&item, 0).expect("corners");
+                let centre = egui::pos2(
+                    corners.iter().map(|c| c.x).sum::<f32>() / 4.0,
+                    corners.iter().map(|c| c.y).sum::<f32>() / 4.0,
+                );
+                assert!(
+                    item_link_at(&item, centre).is_some(),
+                    "rotation {rotation} flips {flip_h}/{flip_v}"
+                );
+                let bounds = link_group_bounds(&item, 0).expect("bounds");
+                assert!(corners.iter().all(|c| bounds.expand(0.01).contains(*c)));
+                assert!(link_group_corners(&item, 1).is_none());
+            }
+        }
+    }
+
+    #[test]
     fn rotated_flipped_text_stays_with_its_box() {
         // A box turned 90 degrees with flip_h turns counter-clockwise on screen (the
         // mesh pass rotates, then mirrors), so its left end, where the text starts,
@@ -5994,6 +6043,131 @@ mod offscreen_tests {
         assert!(
             shadow[0] < 30 && shadow[1] < 30 && shadow[2] < 30,
             "shadow pixel is dark: {shadow:?}"
+        );
+    }
+
+    fn rect_with_shadow_blur(blur: f32) -> RgbaImage {
+        let course = make_course(serde_json::json!({
+            "id": "slide1",
+            "title": "Shadow",
+            "background": "#FFFFFF",
+            "objects": [{
+                "id": "rect1",
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" },
+                "frame": { "x": 200, "y": 200, "w": 100, "h": 100 },
+                "shadow": { "color": "#000000", "offset_x": 0, "offset_y": 0, "blur": blur }
+            }]
+        }));
+        render_slide_rgba(&course, "slide1", &RenderOptions::default(), &DummyMedia)
+            .expect("render shadow")
+    }
+
+    #[test]
+    fn rect_shadow_is_feathered() {
+        // Darkness of the white background at a given distance right of the edge (x = 300).
+        let dark = |img: &RgbaImage, d: u32| 255 - u32::from(pixel_at(img, 300 + d, 250)[0]);
+        let soft = rect_with_shadow_blur(20.0);
+        let near = dark(&soft, 2);
+        let far = dark(&soft, 15);
+        assert!(far > 0, "the soft edge reaches 15 px out");
+        assert!(far < near, "a ramp, not a band: near {near}, far {far}");
+        let hard = rect_with_shadow_blur(0.0);
+        assert_eq!(dark(&hard, 2), 0, "a hard shadow stays under the object");
+    }
+
+    #[test]
+    fn small_convex_shadow_with_large_blur_stays_soft() {
+        // A 20 px triangle with a 15 px blur: the feather is wider than the shape, so
+        // an inward-feathered polygon would flip and paint full colour.
+        let course = make_course(serde_json::json!({
+            "id": "slide1",
+            "title": "Shadow",
+            "background": "#FFFFFF",
+            "objects": [{
+                "id": "tri",
+                "kind": { "type": "shape", "shape": "triangle", "fill": "#FFFFFF" },
+                "frame": { "x": 300, "y": 300, "w": 20, "h": 20 },
+                "shadow": { "color": "#000000", "offset_x": 0, "offset_y": 0, "blur": 15 }
+            }]
+        }));
+        let img = render_slide_rgba(&course, "slide1", &RenderOptions::default(), &DummyMedia)
+            .expect("render shadow");
+        let mut darkest = 255u32;
+        for y in 270..350 {
+            for x in 270..350 {
+                // Outside the object's own frame only; the white fill covers the rest.
+                if (300..320).contains(&x) && (300..320).contains(&y) {
+                    continue;
+                }
+                darkest = darkest.min(u32::from(pixel_at(&img, x, y)[0]));
+            }
+        }
+        assert!(
+            darkest > 60,
+            "no near-black pixels around the frame: {darkest}"
+        );
+    }
+
+    #[test]
+    fn ellipse_shadow_is_feathered() {
+        let course = make_course(serde_json::json!({
+            "id": "slide1",
+            "title": "Shadow",
+            "background": "#FFFFFF",
+            "objects": [{
+                "id": "ellipse1",
+                "kind": { "type": "shape", "shape": "ellipse", "fill": "#FF0000" },
+                "frame": { "x": 200, "y": 200, "w": 200, "h": 200 },
+                "shadow": { "color": "#00000099", "offset_x": 8, "offset_y": 8, "blur": 30 }
+            }]
+        }));
+        let img = render_slide_rgba(&course, "slide1", &RenderOptions::default(), &DummyMedia)
+            .expect("render shadow");
+        // Walk the offset diagonal from the circle's centre (300, 300). The shadow's
+        // edge is at about 100 + 8 * sqrt(2) = 111 px from it, i.e. k = 79.
+        let dark = |k: u32| 255 - u32::from(pixel_at(&img, 300 + k, 300 + k)[0]);
+        let near = dark(81);
+        let far = dark(90);
+        assert!(far > 0 && far < near, "a ramp: near {near}, far {far}");
+        let ramp: Vec<u32> = (76..=96).map(dark).collect();
+        assert!(
+            ramp.windows(2).all(|w| w[1] <= w[0]),
+            "monotonic fade: {ramp:?}"
+        );
+        assert!(
+            !ramp.windows(4).any(|w| w.iter().all(|v| *v == w[0])),
+            "no plateau (stepped band): {ramp:?}"
+        );
+    }
+
+    #[test]
+    fn text_shadow_honours_blur() {
+        let covered = |blur: f32| {
+            let course = flipped_text_course(serde_json::json!({
+                "shadow": { "color": "#FF0000", "offset_x": 0.0, "offset_y": 0.0, "blur": blur }
+            }));
+            let opts = RenderOptions {
+                width: 1280,
+                mode: RenderMode::Authoring,
+                layers: Vec::new(),
+                at_ms: None,
+            };
+            let img = render_slide_rgba(&course, "slide_flip", &opts, &DummyMedia).expect("render");
+            let mut sum = 0u64;
+            for y in 300..420 {
+                for x in 380..920 {
+                    let p = pixel_at(&img, x, y);
+                    if p[1] < 250 {
+                        sum += 1;
+                    }
+                }
+            }
+            sum
+        };
+        let (sharp, soft) = (covered(0.0), covered(12.0));
+        assert!(
+            soft * 100 > sharp * 115,
+            "a blurred text shadow covers a wider ring: sharp {sharp}, soft {soft}"
         );
     }
 
@@ -9296,6 +9470,58 @@ fn u03_base_definitions_covers_player_chrome_glyphs_without_default_fonts() {
     assert_eq!(vb.ch, '▶');
 }
 
+/// A bullet is centred on the text's x-height: 0.27 of the size above the baseline.
+#[test]
+fn vector_bullet_centres_on_x_height() {
+    use crate::text_layout::{first_baseline, vector_bullet_centre};
+    let ctx = egui::Context::default();
+    let raw = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 200.0))),
+        ..Default::default()
+    };
+    ctx.run_ui(raw, |_ui| {}).drop_without_applying_deltas();
+    let runs = vec![crate::compose::ResolvedTextRun {
+        weight: None,
+        highlight: None,
+        shadow: false,
+        text: "Arrow bullet item".to_owned(),
+        size: 20.0,
+        color: Color32::BLACK,
+        bold: false,
+        italic: false,
+        underline: false,
+        link: None,
+        font: None,
+        strikethrough: false,
+        baseline: coursecraft_course::Baseline::Normal,
+        letter_spacing: 0.0,
+    }];
+    let paragraphs = vec![coursecraft_course::Paragraph {
+        list: coursecraft_course::ListKind::Bullet,
+        bullet: Some("\u{25B6}".to_owned()),
+        ..coursecraft_course::Paragraph::default()
+    }];
+    let laid = crate::text_layout::layout_text(
+        &ctx,
+        Rect::from_min_size(pos2(0.0, 0.0), vec2(300.0, 100.0)),
+        1.0,
+        &runs,
+        &paragraphs,
+        coursecraft_course::Align::Left,
+        coursecraft_course::VAlign::Middle,
+        coursecraft_course::Autofit::None,
+    );
+    let paragraph = laid.paragraphs.first().expect("paragraph");
+    let marker = paragraph.marker.as_ref().expect("marker");
+    let baseline = paragraph.pos.y + first_baseline(&paragraph.galley).expect("baseline");
+    let centre = vector_bullet_centre(marker).expect("vector bullet");
+    assert!(
+        (centre.y - (baseline - 0.27 * 20.0)).abs() < 0.6,
+        "centre {} vs baseline {baseline}",
+        centre.y
+    );
+}
+
 /// U-08 (`M34-10`, `RISK-08`, `RISK-10`): `TextLayoutCache`, `ShapeMeshCache`,
 /// and the strict convex fan fast-path produce byte-identical RGBA pixels
 /// compared to uncached rendering across cold/warm frames, two zooms, and
@@ -10740,6 +10966,8 @@ fn m47_s2_paint_button_label_contrasts_with_fill_and_states() {
         hit: Hit::Object(id.to_owned()),
         rect: Rect::from_min_size(pos2(100.0, 100.0), vec2(200.0, 60.0)),
         visual: Visual::Button {
+            runs: Vec::new(),
+            auto_ink: Vec::new(),
             label: "Click".to_owned(),
             fill,
             fill_style: None,
@@ -11602,4 +11830,202 @@ fn m66_button_ignores_state_text_style_override() {
     let st = text_style.as_ref().expect("text_style");
     assert_eq!(st.size, 20.0);
     assert_eq!(st.color, Color32::WHITE);
+}
+
+#[test]
+fn pointer_state_fills_match_first_state_semantics() {
+    let object: coursecraft_course::Object = serde_json::from_value(serde_json::json!({
+        "id": "b",
+        "kind": { "type": "button", "label": "Go" },
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 40 },
+        "states": [
+            { "name": "hover" },
+            { "name": "hover", "fill": "#112233" },
+            { "name": "down", "fill": "#445566" },
+            { "name": "down", "fill_style": { "type": "linear", "angle": 0, "stops": [{ "color": "#FF0000", "position": 0.0 }, { "color": "#0000FF", "position": 1.0 }] } }
+        ]
+    }))
+    .expect("object");
+    let (hover, down, down_has_fill_style) = crate::compose::pointer_state_fills(&object);
+    // The first `hover` has no fill, and `find` stops there.
+    assert_eq!(hover, None);
+    assert_eq!(down, Some(Color32::from_rgb(0x44, 0x55, 0x66)));
+    assert!(down_has_fill_style);
+}
+
+#[test]
+fn fill_item_links_leaves_linkless_text_without_links() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1, "id": "c", "title": "C", "slide_size": { "w": 800, "h": 600 },
+            "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                "id": "s1", "title": "Slide",
+                "objects": [{
+                    "id": "t",
+                    "kind": { "type": "text", "text": "No links here" },
+                    "frame": { "x": 10, "y": 10, "w": 300, "h": 60 }
+                }]
+            }]}]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let mut items = compose(&player);
+    crate::text_layout::fill_item_links(&text_layout_context(), &mut items);
+    assert!(items.iter().all(|item| item.links.is_empty()));
+}
+
+#[test]
+fn m69_s8_flipped_table_link_ring_centre_hits_the_same_link() {
+    use crate::compose::{item_link_at, link_group_corners};
+    for rotation in [0, 30, 90] {
+        for (flip_h, flip_v) in [(false, false), (true, false), (false, true), (true, true)] {
+            let json = serde_json::json!({
+                "schema_version": 1, "id": "s8-flip-table", "title": "T",
+                "slide_size": { "w": 1280, "h": 720 },
+                "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                    "id": "s1", "title": "Slide",
+                    "objects": [{
+                        "id": "tbl",
+                        "rotation": rotation, "flip_h": flip_h, "flip_v": flip_v,
+                        "kind": {
+                            "type": "table",
+                            "columns": [0.5, 0.5],
+                            "rows": [{ "height": 1.0, "cells": [
+                                { "text": "Plain" },
+                                { "text": "Go", "runs": [{
+                                    "text": "Go",
+                                    "link": { "type": "url", "url": "https://example.com/cell" }
+                                }] }
+                            ] }]
+                        },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 400.0, "h": 200.0 }
+                    }]
+                }]}]
+            });
+            let course = Course::from_json(&json.to_string()).expect("valid course");
+            let mut player = Player::new(&course).expect("player");
+            player.handle(&Input::Start);
+            let mut items = compose(&player);
+            crate::text_layout::fill_item_links(&text_layout_context(), &mut items);
+            let item = items
+                .iter()
+                .find(|item| item.hit == Hit::Object("tbl".into()))
+                .expect("table item");
+            let corners = link_group_corners(item, 0).expect("corners");
+            let centre = egui::pos2(
+                corners.iter().map(|c| c.x).sum::<f32>() / 4.0,
+                corners.iter().map(|c| c.y).sum::<f32>() / 4.0,
+            );
+            let hit = item_link_at(item, centre)
+                .unwrap_or_else(|| panic!("rotation {rotation} flips {flip_h}/{flip_v}"));
+            assert_eq!(
+                hit.link,
+                coursecraft_course::Link::Url {
+                    url: "https://example.com/cell".into()
+                }
+            );
+        }
+    }
+}
+
+fn m69_s14_links_for(object: serde_json::Value) -> Vec<crate::compose::DrawItem> {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1, "id": "c", "title": "C", "slide_size": { "w": 800, "h": 600 },
+            "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                "id": "s1", "title": "Slide", "objects": [object]
+            }]}]
+        })
+        .to_string(),
+    )
+    .expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let mut items = compose(&player);
+    // Links left over from an earlier frame.
+    for item in &mut items {
+        item.links = vec![crate::compose::ResolvedLinkRect {
+            link: coursecraft_course::Link::Url {
+                url: "https://example.com/stale".into(),
+            },
+            rect: egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            text: "stale".into(),
+        }];
+    }
+    crate::text_layout::fill_item_links(&text_layout_context(), &mut items);
+    items
+}
+
+#[test]
+fn m69_s14_stale_links_are_cleared_when_text_or_table_becomes_linkless() {
+    let text = m69_s14_links_for(serde_json::json!({
+        "id": "t", "kind": { "type": "text", "text": "No links" },
+        "frame": { "x": 10, "y": 10, "w": 300, "h": 60 }
+    }));
+    assert!(text.iter().all(|item| item.links.is_empty()));
+    let table = m69_s14_links_for(serde_json::json!({
+        "id": "tbl",
+        "kind": { "type": "table", "columns": [0.5, 0.5],
+            "rows": [{ "height": 1.0, "cells": [{ "text": "A" }, { "text": "B" }] }] },
+        "frame": { "x": 10, "y": 10, "w": 300, "h": 60 }
+    }));
+    assert!(!table.is_empty());
+    assert!(table.iter().all(|item| item.links.is_empty()));
+}
+
+#[test]
+fn m69_s14_shape_with_linked_text_still_finds_its_link() {
+    let shape = |linked: bool| {
+        let mut run = serde_json::json!({ "text": "Go" });
+        if linked {
+            run["link"] = serde_json::json!({ "type": "url", "url": "https://example.com/s" });
+        }
+        m69_s14_links_for(serde_json::json!({
+            "id": "sh",
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#2F6FEB",
+                "text": { "text": "Go", "runs": [run] } },
+            "frame": { "x": 10, "y": 10, "w": 300, "h": 100 }
+        }))
+    };
+    let linked = shape(true);
+    let item = linked
+        .iter()
+        .find(|item| item.hit == Hit::Object("sh".into()))
+        .expect("shape item");
+    assert_eq!(item.links.len(), 1);
+    assert_eq!(
+        item.links[0].link,
+        coursecraft_course::Link::Url {
+            url: "https://example.com/s".into()
+        }
+    );
+    assert!(shape(false).iter().all(|item| item.links.is_empty()));
+}
+
+#[test]
+fn m69_s14_table_with_one_linked_cell_gives_exactly_one_link() {
+    let items = m69_s14_links_for(serde_json::json!({
+        "id": "tbl",
+        "kind": { "type": "table", "columns": [0.5, 0.5],
+            "rows": [{ "height": 1.0, "cells": [
+                { "text": "Plain" },
+                { "text": "Go", "runs": [{ "text": "Go",
+                    "link": { "type": "url", "url": "https://example.com/c" } }] }
+            ] }] },
+        "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 100.0 }
+    }));
+    let item = items
+        .iter()
+        .find(|item| item.hit == Hit::Object("tbl".into()))
+        .expect("table item");
+    assert_eq!(item.links.len(), 1);
+    // Inside the second column (table-local fractions).
+    assert!(
+        item.links[0].rect.min.x >= 0.5 - 1e-3,
+        "{:?}",
+        item.links[0]
+    );
 }

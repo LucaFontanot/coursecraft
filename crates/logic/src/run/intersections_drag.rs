@@ -93,6 +93,10 @@ impl<'c> Player<'c> {
         out: &mut Vec<Effect>,
     ) {
         let Some(slide) = self.slide() else { return };
+        // A base question under a `prevent_base_clicks` layer ignores input silently.
+        if self.base_clicks_prevented_on(slide) {
+            return;
+        }
         let Some(question) = &slide.question else {
             warn(out, "this slide has no question");
             return;
@@ -335,7 +339,7 @@ impl<'c> Player<'c> {
         // A disabled object, or a base object under a `prevent_base_clicks` layer,
         // ignores the drop silently, like a click.
         if self.object_state(object_id) == Some("disabled")
-            || (layer.is_none() && self.base_clicks_prevented(slide))
+            || (layer.is_none() && self.base_clicks_prevented_on(slide))
         {
             return;
         }

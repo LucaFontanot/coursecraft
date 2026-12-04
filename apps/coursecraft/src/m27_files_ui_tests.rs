@@ -100,6 +100,17 @@ impl AppHarness {
         );
     }
 
+    /// Frames until a manual save has finished and its follow-up work has run.
+    fn wait_for_manual_save(&mut self) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while self.app.is_saving() && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+            self.idle_frame();
+        }
+        assert!(!self.app.is_saving(), "manual save did not finish in time");
+        self.idle_frame();
+    }
+
     fn find_texts(&mut self, label: &str) -> Vec<Pos2> {
         fn walk(shape: &egui::epaint::Shape, label: &str, out: &mut Vec<Pos2>) {
             match shape {
@@ -721,6 +732,7 @@ fn d13_7_changed_on_disk_conflict_modal_for_ccraft_and_folder() {
     let copy_path = dir.join("conflict-copy.ccraft");
     h.app.test_save_as_path = Some(copy_path.clone());
     h.click_button("Save a copy");
+    h.wait_for_manual_save();
     assert!(h.app.conflict_prompt.is_none());
     assert_eq!(open_from(&conflict).unwrap().0.title, "External Edit");
     assert_eq!(open_from(&copy_path).unwrap().0.title, "Local Edit");
@@ -736,6 +748,7 @@ fn d13_7_changed_on_disk_conflict_modal_for_ccraft_and_folder() {
     assert!(!h.app.perform_save());
     assert!(h.app.conflict_prompt.is_some());
     h.click_button("Overwrite");
+    h.wait_for_manual_save();
     assert!(h.app.conflict_prompt.is_none());
     assert_eq!(open_from(&conflict).unwrap().0.title, "Overwritten");
 
@@ -758,6 +771,7 @@ fn d13_7_changed_on_disk_conflict_modal_for_ccraft_and_folder() {
     let folder_copy = dir.join("conflict-folder-copy");
     hf.app.test_save_as_folder_path = Some(folder_copy.clone());
     hf.click_button("Save a copy");
+    hf.wait_for_manual_save();
     assert!(hf.app.conflict_prompt.is_none());
     assert_eq!(
         open_folder_from(&folder).unwrap().0.0.title,
@@ -815,6 +829,7 @@ fn d13_8_unsaved_changes_modal_save_dont_save_cancel() {
     h.app.handle_request(EditorRequest::Open, &h.ctx);
     assert!(h.app.pending_action.is_some());
     h.click_button("Save");
+    h.wait_for_manual_save();
     assert!(h.app.pending_action.is_none());
     assert_eq!(open_from(&proj).unwrap().0.title, "Saved Before Open");
     assert_eq!(h.app.editor.session.course.title, "Other Course");
@@ -827,6 +842,7 @@ fn d13_8_unsaved_changes_modal_save_dont_save_cancel() {
     h.app.guard_unsaved(PendingAction::Quit, &h.ctx);
     assert!(h.app.pending_action.is_some());
     h.click_button("Save");
+    h.wait_for_manual_save();
     assert!(h.app.allow_close);
 }
 

@@ -10,6 +10,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+use crate::a11y_radio::{radio_children, radio_children_need_rebuild, radio_key_stays_native};
 use coursecraft_logic::Player;
 use coursecraft_render::{
     AccessNode, AccessRole, AccessTree, DrawItem, ExternalFocus, FocusManager, FocusTarget,
@@ -28,6 +29,8 @@ const LAYER_ID: &str = "coursecraft_a11y";
 const TRANSPARENT_IMAGE: &str =
     "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 const CANVAS_ID: &str = "coursecraft_canvas";
+/// Marks a radio option inside a radio group's fieldset, with its option value.
+const RADIO_VALUE_ATTR: &str = "data-cc-radio-value";
 
 type RoleMap = BTreeMap<String, (AccessRole, Option<FocusTarget>)>;
 
@@ -57,6 +60,9 @@ pub struct AccessLayer {
     /// True while `reconcile` runs, so removing a focused element isn't read as
     /// the learner leaving the course.
     reconciling: Rc<Cell<bool>>,
+    /// Set by a radio change event: the next frame re-syncs `checked` even when
+    /// the access tree is unchanged (the runtime may have refused the value).
+    force_sync: Rc<Cell<bool>>,
     last_transform: Option<SlideTransform>,
     listeners: Vec<Closure<dyn FnMut(Event)>>,
     /// The start gate's real Play button, while the gate is showing.
@@ -170,6 +176,7 @@ impl AccessLayer {
             last_focused: None,
             restore_focus: false,
             reconciling: Rc::new(Cell::new(false)),
+            force_sync: Rc::new(Cell::new(false)),
             last_transform: None,
             listeners: Vec::new(),
             start_button: None,
@@ -307,7 +314,8 @@ impl AccessLayer {
         let in_layer = self.focus_in_layer();
         let changed = self.previous.as_ref() != Some(&tree);
         let layout_changed = self.last_transform != transform;
-        if changed || layout_changed {
+        let forced = self.force_sync.replace(false);
+        if changed || layout_changed || forced {
             self.reconciling.set(true);
             self.reconcile(&tree, transform);
             self.reconciling.set(false);
@@ -436,6 +444,10 @@ impl AccessLayer {
             else {
                 return;
             };
+            // A radio option reports through `change`, with its exact value.
+            if element.has_attribute(RADIO_VALUE_ATTR) {
+                return;
+            }
             let key = element.get_attribute("data-cc-key").unwrap_or_default();
             let Some((role, target)) = roles
                 .try_borrow()
@@ -503,6 +515,7 @@ impl AccessLayer {
 
         let events = Rc::clone(&self.events);
         let roles = Rc::clone(&self.roles);
+        let force_sync = Rc::clone(&self.force_sync);
         let ctx = self.ctx.clone();
         let change = Closure::<dyn FnMut(Event)>::new(move |event: Event| {
             let Some(element) = event
@@ -519,6 +532,21 @@ impl AccessLayer {
             else {
                 return;
             };
+            if role == AccessRole::RadioGroup {
+                force_sync.set(true);
+                let checked = element
+                    .dyn_ref::<HtmlInputElement>()
+                    .is_some_and(|input| input.checked());
+                if checked
+                    && let Some(value) = element.get_attribute(RADIO_VALUE_ATTR)
+                    && let Some(FocusTarget::Object(object)) = target
+                    && let Ok(mut queue) = events.try_borrow_mut()
+                {
+                    queue.push(ExternalFocus::RadioSelect { object, value });
+                    ctx.request_repaint();
+                }
+                return;
+            }
             if role == AccessRole::Radio {
                 let checked = element
                     .dyn_ref::<HtmlInputElement>()
@@ -584,6 +612,11 @@ impl AccessLayer {
             let Some(mapped) = map_dom_key(&keyboard.key()) else {
                 return;
             };
+            // The browser owns every radio key (arrows, Space, Enter, Home, End);
+            // forwarding them would move the selection but not DOM focus.
+            if element.has_attribute(RADIO_VALUE_ATTR) && radio_key_stays_native(mapped) {
+                return;
+            }
             let command = keyboard.ctrl_key() || keyboard.alt_key() || keyboard.meta_key();
             match dom_key_action(role, &key, &target, mapped, drag_held.get(), command) {
                 DomKeyAction::Ignore => {}
@@ -758,9 +791,8 @@ impl AccessLayer {
             }
             AccessRole::TextArea => {}
             AccessRole::RadioGroup => {
-                // A fieldset is not focusable by itself.
+                // The child radio inputs are the Tab stops, not the fieldset.
                 let _ = element.set_attribute("role", "radiogroup");
-                let _ = element.set_attribute("tabindex", "0");
             }
             AccessRole::Table => {
                 let _ = element.set_attribute("role", "table");
@@ -876,7 +908,10 @@ impl AccessLayer {
                 let _ = element.set_attribute("aria-label", &node.label);
                 if let Some(value) = &node.value {
                     let _ = element.set_attribute("data-cc-value", value);
+                } else {
+                    let _ = element.remove_attribute("data-cc-value");
                 }
+                self.sync_radio_children(element, node);
             }
             AccessRole::Select => {
                 let _ = element.set_attribute("aria-label", &node.label);
@@ -943,6 +978,52 @@ impl AccessLayer {
                 if let Some(span) = self.desc_elements.remove(&node.key) {
                     span.remove();
                 }
+            }
+        }
+    }
+
+    /// Keep one `<input type="radio">` per option inside the group's fieldset.
+    fn sync_radio_children(&self, element: &Element, node: &AccessNode) {
+        let desired = radio_children(node);
+        let existing = existing_radio_pairs(element);
+        if radio_children_need_rebuild(&existing, &desired) {
+            while let Some(child) = element.first_child() {
+                let _ = element.remove_child(&child);
+            }
+            for child in &desired {
+                if let Ok(input) = self.document.create_element("input") {
+                    let _ = input.set_attribute("type", "radio");
+                    let _ = input.set_attribute("value", &child.value);
+                    let _ = input.set_attribute(RADIO_VALUE_ATTR, &child.value);
+                    let _ = element.append_child(&input);
+                }
+            }
+        }
+        let inputs = element.children();
+        for (index, child) in desired.iter().enumerate() {
+            let Some(input) = u32::try_from(index).ok().and_then(|i| inputs.item(i)) else {
+                continue;
+            };
+            let _ = input.set_attribute("data-cc-key", &node.key);
+            let _ = input.set_attribute("name", &child.name);
+            let _ = input.set_attribute("aria-label", &child.label);
+            if child.disabled {
+                let _ = input.set_attribute("disabled", "");
+            } else {
+                let _ = input.remove_attribute("disabled");
+            }
+            if let Some(radio) = input.dyn_ref::<HtmlInputElement>()
+                && radio.checked() != child.checked
+            {
+                radio.set_checked(child.checked);
+            }
+            if let Some(style) = element_style(&input) {
+                let _ = style.set_property("position", "absolute");
+                let _ = style.set_property("margin", "0");
+                let _ = style.set_property("left", "0");
+                let _ = style.set_property("width", "100%");
+                let _ = style.set_property("top", &format!("{}%", child.top_percent));
+                let _ = style.set_property("height", &format!("{}%", child.height_percent));
             }
         }
     }
@@ -1044,9 +1125,22 @@ impl AccessLayer {
                 .iter()
                 .find(|node| node.target.as_ref() == Some(target))
             && let Some(element) = self.elements.get(&node.key)
-            && let Some(element) = element.dyn_ref::<HtmlElement>()
         {
-            focus_without_scroll(element);
+            // A radio group's fieldset is not focusable: focus its checked
+            // option, or the first one when none is checked.
+            let element = if node.role == AccessRole::RadioGroup {
+                element
+                    .query_selector("input:checked")
+                    .ok()
+                    .flatten()
+                    .or_else(|| element.query_selector("input").ok().flatten())
+                    .unwrap_or_else(|| element.clone())
+            } else {
+                element.clone()
+            };
+            if let Some(element) = element.dyn_ref::<HtmlElement>() {
+                focus_without_scroll(element);
+            }
             self.restore_focus = false;
         }
         self.last_focused = focused;
@@ -1083,9 +1177,7 @@ fn update_common_attributes(element: &Element, node: &AccessNode) {
         } else {
             let _ = element.remove_attribute("aria-disabled");
         }
-        if node.role == AccessRole::RadioGroup {
-            let _ = element.set_attribute("tabindex", "0");
-        } else if node.role == AccessRole::Heading {
+        if node.role == AccessRole::Heading {
             let _ = element.set_attribute("tabindex", "-1");
         } else if element.get_attribute("tabindex").as_deref() == Some("-1") {
             let _ = element.remove_attribute("tabindex");
@@ -1153,6 +1245,21 @@ fn find_text_agent(canvas: &HtmlCanvasElement) -> Option<HtmlInputElement> {
         }
     }
     None
+}
+
+/// The `(value, label)` of each radio input already inside a group's fieldset.
+fn existing_radio_pairs(element: &Element) -> Vec<(String, String)> {
+    let children = element.children();
+    let mut pairs = Vec::new();
+    for index in 0..children.length() {
+        if let Some(child) = children.item(index) {
+            pairs.push((
+                child.get_attribute("value").unwrap_or_default(),
+                child.get_attribute("aria-label").unwrap_or_default(),
+            ));
+        }
+    }
+    pairs
 }
 
 fn option_pairs(select: &HtmlSelectElement) -> Vec<(String, String)> {
