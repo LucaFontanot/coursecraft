@@ -342,6 +342,19 @@ fn handle_player_input(
     }
 }
 
+#[derive(Default, Clone, Copy)]
+struct FeedOutcome {
+    dispatched: bool,
+    slide_entered: bool,
+}
+
+impl FeedOutcome {
+    fn merge(&mut self, other: Self) {
+        self.dispatched |= other.dispatched;
+        self.slide_entered |= other.slide_entered;
+    }
+}
+
 /// Apply media effects and feed the follow-up inputs (missing media) back to
 /// the player until no more arise.
 #[allow(clippy::too_many_arguments)]
@@ -355,7 +368,7 @@ fn dispatch_media_effects(
     ctx: Option<&egui::Context>,
     why: Option<(&Course, &mut Vec<WhyEntry>)>,
     out_effects: Option<&mut Vec<Effect>>,
-) {
+) -> FeedOutcome {
     let mut queue: std::collections::VecDeque<Input> =
         media.apply(player, effects, media_source).into();
     feed_inputs(
@@ -368,7 +381,7 @@ fn dispatch_media_effects(
         ctx,
         why,
         out_effects,
-    );
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -382,25 +395,34 @@ fn feed_inputs(
     ctx: Option<&egui::Context>,
     mut why: Option<(&Course, &mut Vec<WhyEntry>)>,
     mut out_effects: Option<&mut Vec<Effect>>,
-) {
+) -> FeedOutcome {
+    let mut outcome = FeedOutcome::default();
     let mut budget = MAX_MEDIA_FOLLOWUPS;
     while let Some(input) = queue.pop_front() {
         if budget == 0 {
             break;
         }
         budget -= 1;
+        outcome.dispatched = true;
         let effects = match why {
             Some((course, ref mut entries)) => {
                 handle_player_input(player, &input, Some((course, entries)))
             }
             None => player.handle(&input),
         };
+        if effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::SlideEntered { .. }))
+        {
+            outcome.slide_entered = true;
+        }
         record_effects(&effects, log, ended, ctx);
         queue.extend(media.apply(player, &effects, media_source));
         if let Some(sink) = out_effects.as_deref_mut() {
             sink.extend(effects);
         }
     }
+    outcome
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -413,7 +435,7 @@ fn poll_media_events(
     ctx: Option<&egui::Context>,
     why: Option<(&Course, &mut Vec<WhyEntry>)>,
     out_effects: Option<&mut Vec<Effect>>,
-) {
+) -> FeedOutcome {
     let mut queue: std::collections::VecDeque<Input> = media.poll(media_source).into();
     feed_inputs(
         media,
@@ -425,7 +447,7 @@ fn poll_media_events(
         ctx,
         why,
         out_effects,
-    );
+    )
 }
 
 fn collect_percent_vars(text: &str, out: &mut HashSet<String>) {
@@ -965,7 +987,7 @@ impl Preview {
         record_effects(&effects, &mut self.log, &mut self.ended, ctx);
         queue_prints(&effects, &player, &NoMedia, &mut self.requests);
         let mut followup_effects = Vec::new();
-        dispatch_media_effects(
+        let outcome = dispatch_media_effects(
             &mut self.media,
             &mut player,
             &effects,
@@ -977,6 +999,13 @@ impl Preview {
                 .then_some((&self.course, &mut self.why_entries)),
             self.show_lms.then_some(&mut followup_effects),
         );
+        if outcome.slide_entered
+            || effects
+                .iter()
+                .any(|effect| matches!(effect, Effect::SlideEntered { .. }))
+        {
+            self.ticker.reset();
+        }
         if player.take_preview_boundary() {
             self.end_of_preview_popup = true;
         }
@@ -1912,12 +1941,12 @@ impl Preview {
         media_source: Option<&dyn MediaSource>,
         should_show_errors: &mut bool,
     ) {
-        if frame_effects
-            .iter()
-            .any(|effect| matches!(effect, Effect::SlideEntered { .. }))
-        {
-            self.ticker.reset();
-        }
+        let mut media_outcome = FeedOutcome {
+            dispatched: post_paint_dispatched,
+            slide_entered: frame_effects
+                .iter()
+                .any(|effect| matches!(effect, Effect::SlideEntered { .. })),
+        };
         let mut wake: Option<u32> = None;
         if !open {
             self.media.stop_all();
@@ -1933,7 +1962,7 @@ impl Preview {
                         }
                     }
                     let mut media_lms_effects = Vec::new();
-                    dispatch_media_effects(
+                    media_outcome.merge(dispatch_media_effects(
                         &mut self.media,
                         &mut player,
                         frame_effects,
@@ -1944,8 +1973,8 @@ impl Preview {
                         self.show_why
                             .then_some((&self.course, &mut self.why_entries)),
                         self.show_lms.then_some(&mut media_lms_effects),
-                    );
-                    poll_media_events(
+                    ));
+                    media_outcome.merge(poll_media_events(
                         &mut self.media,
                         &mut player,
                         media_source,
@@ -1955,7 +1984,7 @@ impl Preview {
                         self.show_why
                             .then_some((&self.course, &mut self.why_entries)),
                         self.show_lms.then_some(&mut media_lms_effects),
-                    );
+                    ));
                     let dt_ms = if dt.is_finite() && dt > 0.0 {
                         (f64::from(dt.min(1.0)) * 1000.0)
                             .round()
@@ -1965,7 +1994,7 @@ impl Preview {
                     };
                     let mut queue: std::collections::VecDeque<Input> =
                         self.media.media_time_inputs(&player, dt_ms).into();
-                    feed_inputs(
+                    media_outcome.merge(feed_inputs(
                         &mut self.media,
                         &mut player,
                         &mut queue,
@@ -1976,7 +2005,7 @@ impl Preview {
                         self.show_why
                             .then_some((&self.course, &mut self.why_entries)),
                         self.show_lms.then_some(&mut media_lms_effects),
-                    );
+                    ));
                     if self.show_lms
                         && !media_lms_effects.is_empty()
                         && let Some(session) = self.lms_session.as_mut()
@@ -2004,6 +2033,10 @@ impl Preview {
             }
         }
 
+        if media_outcome.slide_entered {
+            self.ticker.reset();
+        }
+
         if *should_show_errors {
             self.state = None;
         }
@@ -2011,7 +2044,7 @@ impl Preview {
         if open {
             self.var_changed_at
                 .retain(|_, changed_at| (0.0..=1.5).contains(&(now - *changed_at)));
-            if post_paint_dispatched
+            if media_outcome.dispatched
                 || self.view.transition_active()
                 || self.media.pending_len() > 0
                 || (self.show_variables && !self.var_changed_at.is_empty())

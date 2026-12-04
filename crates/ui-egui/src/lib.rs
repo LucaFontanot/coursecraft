@@ -4444,6 +4444,14 @@ impl Editor {
 
         self.check_revision();
 
+        if !self.timeline_playback.slide_id().is_empty()
+            && self.timeline_playback.slide_id() != self.selection.slide
+        {
+            self.ui.timeline.playhead_ms = 0;
+            self.timeline_playback.pause_play();
+            ui.ctx().request_repaint();
+        }
+
         eyedropper::paint_overlay(ui.ctx());
         let any_popup_open = egui::Popup::is_any_open(ui.ctx());
         ui.ctx().data_mut(|d| {

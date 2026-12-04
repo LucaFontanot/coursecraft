@@ -2683,7 +2683,8 @@ fn draw_seek_bar(
     let info = player.seek_info();
     let was_dragging = seek_drag.is_some();
     if enabled {
-        let drag_only_stopped = response.drag_stopped() && !response.clicked() && !was_dragging;
+        let started_here = was_dragging || response.drag_started();
+        let drag_only_stopped = response.drag_stopped() && !response.clicked() && !started_here;
         let interacting = !drag_only_stopped
             && (response.is_pointer_button_down_on()
                 || response.dragged()
@@ -2692,7 +2693,7 @@ fn draw_seek_bar(
         if interacting && let Some(pos) = response.interact_pointer_pos() {
             *seek_drag = Some(slider_ms(rect, pos.x, info.duration_ms, SEEK_HANDLE_HOVER));
         }
-        if response.clicked() || (response.drag_stopped() && was_dragging) {
+        if response.clicked() || (response.drag_stopped() && started_here) {
             let value = seek_drag
                 .take()
                 .or_else(|| {

@@ -1465,3 +1465,33 @@ fn m74_s2_editor_timeline_resets_playhead_on_slide_switch() {
         "switching slides in the editor must reset timeline playhead_ms to 0"
     );
 }
+
+#[test]
+fn m74_s2_editor_timeline_scrubbed_slide_switch_resets_and_repaints_immediately() {
+    let mut h = TestHarness::new(two_slide_seek_course());
+    h.idle_frame();
+    h.idle_frame();
+
+    // Scrub slide 1 while paused (not playing).
+    h.editor.ui.timeline.playhead_ms = 2500;
+    h.idle_frame();
+    assert!(!h.editor.timeline_playback.is_playing());
+    assert_eq!(h.editor.ui.timeline.playhead_ms, 2500);
+
+    // Click Slide 2 in the left panel: playhead resets on the same frame and requests a repaint
+    // so the timeline panel (drawn before the slide list) updates without waiting for another event.
+    let s2_row = h
+        .find_text_in("Slide 2", h.left_panel_rect())
+        .expect("Slide 2 in left panel");
+    h.click_at(s2_row);
+    assert_eq!(
+        h.editor.ui.timeline.playhead_ms, 0,
+        "clicking Slide 2 must reset scrubbed playhead_ms immediately"
+    );
+    assert!(
+        h.ctx.requested_repaint_last_pass(),
+        "clicking Slide 2 must request an immediate repaint so the timeline refreshes"
+    );
+    h.idle_frame();
+    assert_eq!(h.editor.ui.timeline.playhead_ms, 0);
+}
