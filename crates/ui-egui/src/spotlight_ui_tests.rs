@@ -526,3 +526,61 @@ fn timeline_preview_shows_veil_only_inside_its_timing() {
     };
     assert_eq!(sample.holes.len(), 1);
 }
+
+/// Animations › Entrance with a spotlight selected: None and the spotlight's own effects can
+/// be picked; every other effect is drawn disabled with its reason.
+#[test]
+fn animations_gallery_allows_only_spotlight_effects() {
+    use crate::ribbon::gallery::{apply, tiles};
+    use crate::ribbon::spec::Gallery;
+    let mut h = harness(true);
+    h.editor.selection.set_many(["sp1"]);
+    let list = tiles(&h.editor, Gallery::Entrance);
+    let enabled: Vec<&str> = list
+        .iter()
+        .filter(|t| t.disabled.is_none())
+        .map(|t| t.spotlight.map_or(t.label, |(id, _)| id))
+        .collect();
+    assert_eq!(enabled, ["None", "appear", "fade", "grow", "shrink"]);
+    assert!(
+        list.iter().any(|t| t.disabled.is_some()),
+        "the other effects stay listed, disabled"
+    );
+    // A disabled tile changes nothing; a spotlight tile sets the spotlight's entrance.
+    let disabled = list
+        .iter()
+        .position(|t| t.disabled.is_some())
+        .expect("a disabled tile");
+    apply(&mut h.editor, Gallery::Entrance, disabled);
+    let entrance = |h: &TestHarness| {
+        spotlights(h)
+            .first()
+            .and_then(|s| s.entrance.as_ref().map(|a| a.effect.id.clone()))
+    };
+    assert_eq!(entrance(&h), None);
+    let shrink = list
+        .iter()
+        .position(|t| t.spotlight.is_some_and(|(id, _)| id == "shrink"))
+        .expect("shrink tile");
+    apply(&mut h.editor, Gallery::Entrance, shrink);
+    assert_eq!(entrance(&h).as_deref(), Some("shrink"));
+    // Emphasis is not for a spotlight.
+    assert!(crate::ribbon::gallery::available(&h.editor, Gallery::Emphasis).is_err());
+}
+
+/// A spotlight selected with another object: its own effects are disabled too (they would
+/// not apply to the other object).
+#[test]
+fn animations_gallery_mixed_selection_disables_spotlight_effects() {
+    use crate::ribbon::gallery::tiles;
+    use crate::ribbon::spec::Gallery;
+    let mut h = harness(true);
+    h.editor.selection.set_many(["sp1", "sh2"]);
+    let list = tiles(&h.editor, Gallery::Exit);
+    assert!(
+        list.iter()
+            .filter(|t| t.spotlight.is_some())
+            .all(|t| t.disabled.is_some())
+    );
+    assert!(list.first().is_some_and(|t| t.disabled.is_none()), "None stays");
+}
