@@ -1899,7 +1899,9 @@ pub(crate) fn color_swatch_picker(
     );
 
     let popup_id = ui.make_persistent_id((id_salt, "color_picker"));
-    let field_key = crate::eyedropper::field_key(&popup_id);
+    // Use the full 64-bit hash: `egui::Id`'s `Debug` output only keeps source
+    // names in debug builds and truncates to 16 bits (`id_XXXX`) in release.
+    let field_key = crate::eyedropper::field_key(&popup_id.value());
     let pending_id = popup_id.with("pending");
     let mut pending = ui.data(|d| d.get_temp::<bool>(pending_id)).unwrap_or(false);
     let mut swatch_picked = false;

@@ -259,8 +259,8 @@ fn eyedropper_button_in_the_popup_starts_pick_mode_for_that_field() {
     assert!(
         btn_field
             .as_deref()
-            .is_some_and(|k| k.contains("prop_btn_fill")),
-        "expected button field key, got {btn_field:?}"
+            .is_some_and(|k| k.parse::<u64>().is_ok()),
+        "expected full 64-bit popup id key for button fill, got {btn_field:?}"
     );
     eyedropper::cancel_pick(&harness.ctx);
 
@@ -270,8 +270,8 @@ fn eyedropper_button_in_the_popup_starts_pick_mode_for_that_field() {
     assert!(
         shape_field
             .as_deref()
-            .is_some_and(|k| k.contains("prop_shape_fill")),
-        "expected shape field key, got {shape_field:?}"
+            .is_some_and(|k| k.parse::<u64>().is_ok()),
+        "expected full 64-bit popup id key for shape fill, got {shape_field:?}"
     );
     assert_ne!(btn_field, shape_field);
 }
