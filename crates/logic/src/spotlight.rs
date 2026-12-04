@@ -547,6 +547,21 @@ pub fn spotlight_rest_sample(
     sample_with(obj, AT_REST.veil_alpha, holes)
 }
 
+/// Spotlight `obj` with its targets at rest and the veil and holes at `effect`, for the
+/// editor's effect preview (▶ Preview, a pick, a hovered tile). `None` when `obj` is not a
+/// spotlight.
+#[must_use]
+pub fn spotlight_preview_sample(
+    slide: &Slide,
+    layer_id: Option<&str>,
+    obj: &Object,
+    size: Size,
+    effect: SpotlightEffectSample,
+) -> Option<SpotlightSample> {
+    let holes = holes_of(&Rest, slide, layer_id, obj, effect, size)?;
+    sample_with(obj, effect.veil_alpha, holes)
+}
+
 /// The holes of [`spotlight_rest_sample`], each with the target it follows.
 #[must_use]
 pub fn spotlight_rest_holes(

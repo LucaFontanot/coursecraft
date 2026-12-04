@@ -590,3 +590,61 @@ fn animations_gallery_mixed_selection_disables_spotlight_effects() {
         "None stays"
     );
 }
+
+/// ▶ Preview (and a pick) plays the spotlight's own effect: Grow opens the hole from
+/// nothing, Close shrinks it to nothing and fades the veil.
+#[test]
+fn preview_plays_spotlight_grow_and_close() {
+    let h = harness_with(
+        serde_json::json!([{
+            "id": "sp1",
+            "kind": { "type": "spotlight", "targets": ["sh1"], "padding": 0.0 },
+            "frame": { "x": 100, "y": 100, "w": 200, "h": 120 }
+        }]),
+        None,
+    );
+    let course = &h.editor.session.course;
+    let slide = course.slide("sl1").expect("slide");
+    let items = coursecraft_render::compose_authoring(course, slide, None);
+    let ids = vec!["sp1".to_owned()];
+    let veil_at = |slot, effect: &str, ms: f64| {
+        let mut pv = crate::anim_preview::PreviewState::default();
+        pv.play(
+            "sl1",
+            ids.clone(),
+            slot,
+            coursecraft_course::Animation {
+                effect: coursecraft_course::AnimEffect::new(effect),
+                duration_ms: 1000,
+                easing: coursecraft_course::Easing::Linear,
+                sequence: Default::default(),
+            },
+        );
+        let _ = pv.items(course, ("sl1", &ids), &items, 0.0, 1);
+        pv.items(course, ("sl1", &ids), &items, ms / 1000.0, 1)
+            .and_then(|out| {
+                out.into_iter()
+                    .find(|i| matches!(i.visual, Visual::Spotlight { .. }))
+            })
+    };
+    // 150 ms lead, then half way through the effect.
+    let grow = veil_at(crate::anim_preview::Slot::Entrance, "grow", 650.0).expect("veil");
+    assert!(grow.opacity > 0.99, "the previewed veil is drawn");
+    let Visual::Spotlight { sample, .. } = &grow.visual else {
+        return;
+    };
+    assert!(
+        (sample.holes[0].scale.0 - 0.5).abs() < 0.01,
+        "{:?}",
+        sample.holes[0].scale
+    );
+    let close = veil_at(crate::anim_preview::Slot::Exit, "shrink", 550.0).expect("veil");
+    let Visual::Spotlight { sample, .. } = &close.visual else {
+        return;
+    };
+    assert!(
+        (sample.holes[0].scale.0 - 0.5).abs() < 0.01,
+        "{:?}",
+        sample.holes[0].scale
+    );
+}

@@ -450,6 +450,7 @@ pub fn apply(editor: &mut Editor, gallery: Gallery, index: usize) {
         Gallery::SpotlightReveal | Gallery::SpotlightHide => {
             if let Some(def) = coursecraft_course::SPOTLIGHT_EFFECTS.get(index) {
                 super::contextual::set_spotlight_effect(editor, motion_of(gallery), def);
+                preview_current(editor, motion_of(gallery));
             }
         }
         Gallery::TableStyles => {
@@ -491,6 +492,7 @@ pub fn apply(editor: &mut Editor, gallery: Gallery, index: usize) {
                 .and_then(|(id, _)| coursecraft_course::spotlight_effect_def(id));
             if let Some(def) = def {
                 super::contextual::set_spotlight_effect(editor, motion_of(gallery), def);
+                preview_current(editor, motion_of(gallery));
             }
         }
         Gallery::Entrance | Gallery::Exit => {

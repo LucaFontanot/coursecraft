@@ -192,8 +192,8 @@ them.
 | | Padding | N | `spotlight.set_style` `{padding}` | ✅ | 0–200 px |
 | Hole | Match Object, Rectangle, Rounded, Ellipse | S | `spotlight.set_style` `{hole}` | ✅ | drawn only for a linked spotlight; on for the current outline |
 | | Change Shape ▾ | SS | `object.update` `{kind}` | ✅ | drawn only for a standalone spotlight: Rectangle, Rounded Rectangle, Oval, Triangle, Diamond, Hexagon, Octagon, Heart |
-| Reveal | Reveal Effects gallery | G | `object.set_animation` `{which: entrance}` | ✅ | the four `SPOTLIGHT_EFFECTS` (Appear, Fade in, Grow, Close in); each tile is drawn by `sample_spotlight_effect` and plays on hover; a pick keeps the duration and easing |
-| | Duration, Easing ▾, Preview | N, SS, S | `object.set_animation` | ✅ | Duration in seconds; Preview plays it once on the canvas |
+| Reveal | Reveal Effects gallery | G | `object.set_animation` `{which: entrance}` | ✅ | the four `SPOTLIGHT_EFFECTS` (Appear, Fade in, Grow, Close in); each tile is drawn by `sample_spotlight_effect` and plays on hover; a pick keeps the duration and easing and plays it once on the canvas |
+| | Duration, Easing ▾, Preview | N, SS, S | `object.set_animation` | ✅ | Duration in seconds; Preview plays it once on the canvas: the veil and holes at the effect's sample, targets at rest (`spotlight_preview_sample`), the veil hidden again after it |
 | Hide | Hide Effects gallery | G | `object.set_animation` `{which: exit}` | ✅ | Disappear, Fade out, Open, Close |
 | | Duration, Easing ▾, Preview | N, SS, S | `object.set_animation` | ✅ | as Reveal |
 | Publish | Preview | LS | | ✅ | |
