@@ -4483,3 +4483,46 @@ fn m66_publish_collects_button_only_font_face() {
         "{weights:?}"
     );
 }
+
+/// M69 S2: a state picture that is only spaces is not a media file, so it
+/// neither fails the publish nor adds a package entry.
+#[test]
+fn whitespace_only_state_src_is_not_a_missing_media_file() {
+    let course: Course = serde_json::from_value(serde_json::json!({
+        "schema_version": 1,
+        "id": "c-ws-state",
+        "title": "Whitespace state",
+        "slide_size": { "w": 1280, "h": 720 },
+        "scenes": [{
+            "id": "scene-1",
+            "title": "Scene 1",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide 1",
+                "objects": [{
+                    "id": "img",
+                    "name": "Picture",
+                    "frame": { "x": 0, "y": 0, "w": 100, "h": 100 },
+                    "kind": { "type": "image", "src": "pic.png" },
+                    "states": [{ "name": "blank", "src": "   " }]
+                }]
+            }]
+        }]
+    }))
+    .expect("course");
+    let fake_png: Arc<[u8]> = Arc::from([0x89, 0x50, 0x4e, 0x47].as_slice());
+    let media = |src: &str| -> Option<Arc<[u8]>> { (src == "pic.png").then(|| fake_png.clone()) };
+    let course_json = course.to_json().expect("serialize");
+    let input = PackageInput {
+        course: &course,
+        course_json: &course_json,
+        player_files: &fake_player(),
+        media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
+    };
+    let files = build_package(&input).expect("package builds without MissingMedia");
+    assert!(files.iter().any(|f| f.path == "media/pic.png"));
+    assert!(!files.iter().any(|f| f.path.starts_with("media/ ")));
+}

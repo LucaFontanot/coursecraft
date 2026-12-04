@@ -60,6 +60,27 @@ impl From<EngineError> for HostError {
     }
 }
 
+/// The default write roots for a project at `project_path`: its folder (the
+/// folder itself when the project is a folder), the current working folder and
+/// the temp folder. Entries that cannot be resolved are dropped later, when
+/// the paths are compared.
+#[must_use]
+pub fn default_write_roots(project_path: Option<&Path>) -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    if let Some(path) = project_path {
+        if path.is_dir() {
+            roots.push(path.to_path_buf());
+        } else if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            roots.push(parent.to_path_buf());
+        }
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        roots.push(cwd);
+    }
+    roots.push(std::env::temp_dir());
+    roots
+}
+
 /// Backend interface for driving editing and inspection.
 pub trait ControlHost {
     /// List all registered commands.
@@ -104,6 +125,13 @@ pub trait ControlHost {
 
     /// Retrieve session status.
     fn info(&self) -> SessionInfo;
+
+    /// Folders the control channel may write into with `file.save` and
+    /// `render.slide`: the open project's folder, the current working folder
+    /// and the temp folder.
+    fn allowed_write_roots(&self) -> Vec<PathBuf> {
+        default_write_roots(self.info().path.as_deref().map(Path::new))
+    }
 
     /// Revert the last mutating command.
     fn undo(&mut self) -> Result<u64, HostError>;
@@ -195,6 +223,30 @@ impl HeadlessMediaSource {
         items
     }
 
+    /// Add entries that are not already in memory; existing entries stay.
+    ///
+    /// A save uses this so pruned media stays available to `edit.undo`.
+    pub fn merge_in_memory(&self, media: &[(String, Vec<u8>)]) {
+        let mut map = self.in_memory.lock().unwrap_or_else(|p| p.into_inner());
+        for (name, bytes) in media {
+            map.entry(name.clone())
+                .or_insert_with(|| std::sync::Arc::from(bytes.as_slice()));
+        }
+    }
+
+    /// The in-memory entries whose name starts with `prefix`, sorted by name.
+    #[must_use]
+    pub fn in_memory_with_prefix(&self, prefix: &str) -> Vec<(String, Vec<u8>)> {
+        let map = self.in_memory.lock().unwrap_or_else(|p| p.into_inner());
+        let mut items: Vec<(String, Vec<u8>)> = map
+            .iter()
+            .filter(|(k, _)| k.starts_with(prefix))
+            .map(|(k, v)| (k.clone(), v.to_vec()))
+            .collect();
+        items.sort_by(|a, b| a.0.cmp(&b.0));
+        items
+    }
+
     /// Update the current course path.
     pub fn set_path(&mut self, path: Option<PathBuf>) {
         self.course_path = path;
@@ -238,6 +290,8 @@ pub struct HeadlessHost {
     /// The project folder last opened or saved, with what is known to be in it,
     /// so a folder save writes only what changed and deletes dropped media.
     folder: Option<(PathBuf, coursecraft_format::FolderRecord)>,
+    /// Replaces the default write roots when set.
+    write_roots: Option<Vec<PathBuf>>,
 }
 
 impl HeadlessHost {
@@ -263,7 +317,16 @@ impl HeadlessHost {
             },
             media_source,
             folder: None,
+            write_roots: None,
         }
+    }
+
+    /// Limit control-channel writes to these folders instead of the defaults
+    /// (see [`ControlHost::allowed_write_roots`]).
+    #[must_use]
+    pub fn with_allowed_roots(mut self, roots: Vec<PathBuf>) -> Self {
+        self.write_roots = Some(roots);
+        self
     }
 
     /// Open a course file (`.ccraft`, `.ccraft-folder`, or `course.json`) into a new headless host.
@@ -273,46 +336,50 @@ impl HeadlessHost {
         Ok(host)
     }
 
+    /// The media a save writes: only what the course references, taken from
+    /// memory first and then from the media folder on disk.
     fn collect_media_for_save(&self) -> Result<Vec<(String, Vec<u8>)>, HostError> {
         use coursecraft_render::{MediaFetch, MediaSource};
 
-        let mut media = self.media_source.snapshot_in_memory();
-        let mut seen: std::collections::HashSet<String> =
-            media.iter().map(|(k, _)| k.clone()).collect();
+        let (files, web_prefixes) = coursecraft_course::referenced_media_keys(&self.session.course);
+        let mut media: Vec<(String, Vec<u8>)> = Vec::new();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
 
-        for r in coursecraft_course::media_references(&self.session.course) {
-            if let Some(folder) = r.src.strip_suffix('/') {
-                // A web folder: every file under `media/<folder>/` goes with it.
-                let Some(media_dir) = self
-                    .path
-                    .as_deref()
-                    .and_then(coursecraft_format::media_dir_of)
-                else {
-                    continue;
-                };
-                if !media_dir.join(folder).is_dir() {
-                    continue;
-                }
-                let files = coursecraft_format::read_media_folder(
-                    &media_dir,
-                    folder,
-                    coursecraft_course::WEB_MAX_FILES,
-                    coursecraft_course::WEB_MAX_BYTES,
-                )
-                .map_err(|e| HostError::Io(format!("web folder {folder}: {e}")))?;
-                for (name, bytes) in files {
-                    if seen.insert(name.clone()) {
-                        media.push((name, bytes));
-                    }
-                }
-                continue;
+        for key in files {
+            if let MediaFetch::Ready(bytes) = self.media_source.get(&key)
+                && seen.insert(key.clone())
+            {
+                media.push((key, bytes.to_vec()));
             }
-            if seen.contains(&r.src) {
-                continue;
+        }
+
+        let media_dir = self
+            .path
+            .as_deref()
+            .and_then(coursecraft_format::media_dir_of);
+        for prefix in web_prefixes {
+            // A web folder: every file under `media/<folder>/` goes with it,
+            // from memory (a `.ccraft` archive has no folder on disk) and disk.
+            for (name, bytes) in self.media_source.in_memory_with_prefix(&prefix) {
+                if seen.insert(name.clone()) {
+                    media.push((name, bytes));
+                }
             }
-            if let MediaFetch::Ready(bytes) = self.media_source.get(&r.src) {
-                seen.insert(r.src.clone());
-                media.push((r.src, bytes.to_vec()));
+            let folder = prefix.trim_end_matches('/');
+            let Some(dir) = media_dir.as_deref().filter(|d| d.join(folder).is_dir()) else {
+                continue;
+            };
+            let files = coursecraft_format::read_media_folder(
+                dir,
+                folder,
+                coursecraft_course::WEB_MAX_FILES,
+                coursecraft_course::WEB_MAX_BYTES,
+            )
+            .map_err(|e| HostError::Io(format!("web folder {folder}: {e}")))?;
+            for (name, bytes) in files {
+                if seen.insert(name.clone()) {
+                    media.push((name, bytes));
+                }
             }
         }
 
@@ -492,7 +559,7 @@ impl ControlHost for HeadlessHost {
                     }
                 },
             )?;
-            self.media_source.set_in_memory(&media);
+            self.media_source.merge_in_memory(&media);
         } else {
             let is_dir = target.is_dir()
                 || target
@@ -517,7 +584,7 @@ impl ControlHost for HeadlessHost {
                 .map_err(|e| HostError::Engine(format!("save failed: {e}")));
                 self.folder = Some((target.clone(), record));
                 saved?;
-                self.media_source.set_in_memory(&media);
+                self.media_source.merge_in_memory(&media);
             } else {
                 // A bare `.json` keeps its pictures and sounds in a sibling
                 // `media/` folder. Write them first; if one fails, return the
@@ -537,7 +604,7 @@ impl ControlHost for HeadlessHost {
                         coursecraft_format::FormatError::Zip(msg) => HostError::Io(msg),
                         other => HostError::Io(other.to_string()),
                     })?;
-                self.media_source.set_in_memory(&media);
+                self.media_source.merge_in_memory(&media);
             }
         }
 
@@ -596,6 +663,12 @@ impl ControlHost for HeadlessHost {
             can_undo: self.session.can_undo(),
             can_redo: self.session.can_redo(),
         }
+    }
+
+    fn allowed_write_roots(&self) -> Vec<PathBuf> {
+        self.write_roots
+            .clone()
+            .unwrap_or_else(|| default_write_roots(self.path.as_deref()))
     }
 
     fn undo(&mut self) -> Result<u64, HostError> {

@@ -247,6 +247,8 @@ pub fn show_floating(editor: &mut Editor, ctx: &egui::Context) {
             .open(&mut open)
             .default_width(crate::PROPERTIES_PANEL_WIDTH)
             .default_height(480.0)
+            .min_width(240.0)
+            .min_height(160.0)
             // The body scrolls; the window must not grow with it past the screen.
             .max_height((ctx.content_rect().height() - 120.0).max(240.0))
             .resizable(true)
@@ -262,7 +264,7 @@ pub fn show_floating(editor: &mut Editor, ctx: &egui::Context) {
 /// scroll is asked again until the heading is on screen, for a few frames at most.
 pub fn section_header(state: &mut PanelsState, ui: &mut egui::Ui, section: Section) {
     let before = ui.cursor().min;
-    crate::properties::inspector_section_header(ui, tl!(section.label()));
+    crate::properties::inspector_section_header(ui, section.label());
     if state.focus != Some(section) || ui.is_sizing_pass() {
         return;
     }

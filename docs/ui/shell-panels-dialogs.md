@@ -22,15 +22,15 @@ Top to bottom:
 | Menu bar | drawn only when Preferences › Interface › Ribbon is off; with the ribbon, File is the File page and every other item has a ribbon home (ribbon.md › Where the menu bar went) | — | delete the code with the flat toolbar (step 4) |
 | Flat toolbar | `toolbar.rs`, drawn only when Preferences › Interface › Ribbon is off | — | its buttons are on Home, Insert, Slides and View; Format, Animate, Slide and Course are dock panels (a tab row in the fixed Inspector when docking is off); delete the code with the menu bar (step 4) |
 | Collapse ribbon (Ctrl+F1, double-click a tab) | double-click the open tab, Ctrl+F1 (not while a dialog or text field has focus); a click opens a tab and never collapses | ✅ | |
-| File page = start screen (left action column, Recent with thumbnails, news) | `file_page.rs` from the File tab and on launch (accent column, Start with the welcome screen's content, Recent with first-slide thumbnails, Import, Export, Translation, Fonts) | 🟡 | news |
+| File page = start screen (left action column, Recent with thumbnails, news) | `file_page.rs` from the File tab and on launch (accent column with 2 px active indicator bar and pressed/selected-hover states, Start with the welcome screen's content, Recent with first-slide thumbnails, Import, Export, Translation, Fonts) | 🟡 | news |
 | Tooltips: name, shortcut, one sentence | partial | 🟡 | every ribbon control, from the registry |
 | View tabs row with open slides | `doc_tabs.rs`: Course Map tab, pinned slide tabs, and one italic preview tab (pinned on double-click or edit; × closes; closing the shown one shows its neighbour, the last one the map; horizontal scroll with ‹ › buttons on overflow) | ✅ | breadcrumb tabs for sub-editors |
 | Device toggles in view row | — | ⛔ | they set the preview device |
-| Panels undock / float / dock back | docked by default (`dock.rs`); View › Panels closes and reopens; saved in prefs; Timeline, States, Triggers, Variables, Question and Notes are dock panels of their own, and Slide Layers sits beside them; a floating panel can be dragged out of the app window into its own OS window (desktop; off on Wayland, which reports no window positions), and keys typed there reach the editor's shortcuts. The layout is plain splits with craft-ui's side-edge zones (no dock columns): dropping a panel on the thin band along the window's bottom or top edge gives it a row across the whole width (the Timeline under Slides, canvas and Inspector), on the left or right edge a full-height column; layouts saved with dock columns are converted on load | ✅ | — |
-| Status bar: Slide n of m, size, theme | `status.rs`; a status message or error shows for 5 seconds, a long one is cut with … and shows in full on hover, and a click on an error opens the error history | 🟡 | add size and theme name |
+| Panels undock / float / dock back | docked by default (`dock.rs`); View › Panels closes and reopens; saved in prefs; Timeline, States, Triggers, Variables, Question and Notes are dock panels of their own, and Slide Layers sits beside them; undocked floating settings panels (`panels.rs`) enforce a 240×160 px minimum size, can be dragged out of the app window into their own OS window (desktop; off on Wayland, which reports no window positions), and keys typed there reach the editor's shortcuts. The layout is plain splits with craft-ui's side-edge zones (no dock columns): dropping a panel on the thin band along the window's bottom or top edge gives it a row across the whole width (the Timeline under Slides, canvas and Inspector), on the left or right edge a full-height column; layouts saved with dock columns are converted on load | ✅ | — |
+| Status bar: Slide n of m, size, theme | `status.rs`; the validation chip shows an accent fill and border while the Check Course window is open; a status message or error shows for 5 seconds, a long one is cut with … and shows in full on hover, and a click on an error opens the error history; finished export banners include a Dismiss `×` button | 🟡 | add size and theme name |
 | Status bar: view buttons, zoom %, slider, fit | zoom in View | 🟡 | |
 
-**Drag cursors.** While a drag is active, the pointer keeps its cursor even when it leaves the handle that started the drag: a closed hand to move, rotate or pan, Copy for an Alt-drag duplicate, the matching resize arrow (turned with the object) for a handle, and column or row arrows for a table border. Canvas, crop, rulers and guides, timeline bars and handles, Slides, Course Map, Slide Layers and Focus Order rows all follow this.
+**Drag cursors.** Hovering a draggable slide thumbnail (Slides, Course Map), a Slide Layers row body, or a table inner border previews its drag cursor (an open hand to grab, or column/row resize arrows on table borders). While a drag is active, the pointer keeps its cursor even when it leaves the handle that started the drag: a closed hand to move, rotate or pan, Copy for an Alt-drag duplicate, the matching resize arrow (turned with the object) for a handle, and column or row arrows for a table border. Canvas, crop, rulers and guides, timeline bars and handles, Slides, Course Map, Slide Layers and Focus Order rows all follow this.
 
 ## Panels
 
@@ -131,16 +131,17 @@ New Slide ▸, New Scene, Apply Layout ▸, Duplicate, Delete, Rename, Move to S
 
 | Dialog | Opened from | CourseCraft | Status |
 |---|---|---|---|
-| Slide Size | Design › Slide Size | `slide_size_dialog.rs` | ✅ add Lock aspect ratio, Current Default Size, Scale existing content ⛔ |
-| Create New Theme Colors | Design › Colors ▾ | `theme_dialog.rs` | 🟡 match the slot list: Light 1, Dark 1, Light 2, Dark 2, Accent 1–6, Hyperlink, Control, Quiz Correct, Quiz Incorrect, Custom 1–2 |
-| Theme | Design › Colors or Fonts | `theme_dialog.rs` | ✅ shared picker for the course theme font: course, recent and installed fonts, plus Add font…; **Reset** asks first |
+| Slide Size | Design › Slide Size | `slide_size_dialog.rs` | ✅ Lock aspect ratio, Current Default Size (Use as default for new courses), and Scale existing content (Scale to fit, Fill, Keep) are built; the preview shows layer objects |
+| Create New Theme Colours | Design › Colours ▾ | `theme_dialog.rs` | 🟡 match the slot list: Light 1, Dark 1, Light 2, Dark 2, Accent 1–6, Hyperlink, Control, Quiz Correct, Quiz Incorrect, Custom 1–2 |
+| Theme | Design › Colours or Fonts | `theme_dialog.rs` | ✅ shared picker for the course theme font: course, recent and installed fonts, plus Add font…; **Reset** asks first |
 | Version History | File › Version History… | `version_history.rs` | ✅ Open as copy; **Delete** asks first, because a deleted version cannot be restored |
+| Saving… | File › Save, Save As, Save as folder | `crates/ui-egui/src/saving_modal.rs`, `apps/coursecraft/src/save_job.rs` | ✅ blocking box with a spinner while the save runs on a worker thread; keys, clicks and drops are ignored; a window close waits for the save; autosave never shows it |
 | Restore autosave | opening a project with a newer autosave | `apps/coursecraft` | ✅ Restore or Discard; Escape or a click outside opens the saved file and keeps the autosave |
 | Create New Theme Fonts | Design › Fonts ▾ | `font_picker.rs` | ⛔ heading + body + sample + name |
 | Trigger | Triggers › New | `triggers.rs` (inline editor) | 🟡 add the dialog form: Action, target, When, Object, Conditions |
 | Insert Slide | New Slide ▾ | `slides::show_new_slide_popup`, `interaction_gallery.rs` | 🟡 one dialog with filters (Type, In Use), search, sort, preview pane, multi-select |
 | Insert Question | New Slide › Graded/Survey/Custom | `toolbar::insert_question` | 🟡 same dialog, question tiles |
-| Player Properties | Home › Player | `course_settings.rs` | 🟡 own ribbon (Features, Menu, Resources, Glossary, Colors & Effects, Text Labels, Other) and live preview |
+| Player Properties | Home › Player | `course_settings.rs` | 🟡 own ribbon (Features, Menu, Resources, Glossary, Colours & Effects, Text Labels, Other) and live preview |
 | Publish | Home › Publish | `publish.rs` | 🟡 left list: Share for Review 🚫, Web ✅, Video ✅, Word ✅, LMS (SCORM 1.2, SCORM 2004, cmi5, xAPI, LTI 1.3) ✅; Tracking controls (`tracking_ui.rs`) ✅; SCORM 1.2 Report status as, six choices with a hint for the two Automatic ones ✅; Logic Guard warnings and **Test course** (Course Autopilot) pre-flight check ✅; progress while publishing (step: Preparing, Re-encoding media, Writing package; bar with percentage; file N of M and the current file) with **Cancel** (stops the job, writes nothing, shows a neutral "Publish cancelled" note) ✅, desktop and web alike; Properties links (Player, Quality, Publish scope) |
 | Font, Paragraph | ↘ launchers | Text settings panel (`panels.rs`) | 🟡 caps, highlight, underline styles, tab stops, columns to come ([panels.md](panels.md)) |
 | Size and Position | ↘ launcher, context menu | the Size and Position panel | 🟡 built and opened from Animations; the context menu entry is still to do |
@@ -154,7 +155,7 @@ New Slide ▸, New Scene, Apply Layout ▸, Duplicate, Delete, Rename, Move to S
 
 ## Keyboard
 
-Keep the existing shortcuts (`shortcuts.rs`). Add: Ctrl+K / Cmd+K Command Search ✅, Ctrl+F1 collapse ribbon ✅, Alt key tips on
+Keep the existing shortcuts (`shortcuts.rs`; `Ctrl+Alt+N` for New Course on web when no text field or modal has focus). Add: Ctrl+K / Cmd+K Command Search ✅, Ctrl+F1 collapse ribbon ✅, Alt key tips on
 Windows ⛔, **C** add cue point while the timeline plays (verify), F12 preview slide ✅,
 Ctrl+F12 preview course (verify), Ctrl+wheel zoom in Course Map and canvas, Shift+wheel zoom
-canvas ⛔.
+canvas ⛔. Pressing **Escape** during canvas inline text edit commits and keeps typed text in one undo step while keeping the object selected; a second **Escape** clears selection.

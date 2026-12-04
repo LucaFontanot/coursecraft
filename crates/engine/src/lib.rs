@@ -19,7 +19,7 @@ mod commands;
 mod connectors;
 mod delta;
 pub mod pretend_lms;
-mod slide_size;
+pub mod slide_size;
 #[cfg(debug_assertions)]
 pub mod test_counts;
 

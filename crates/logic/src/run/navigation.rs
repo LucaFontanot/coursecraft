@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use coursecraft_course::{RevisitMode, SlideTarget};
+use coursecraft_course::{RevisitMode, Slide, SlideTarget};
 
 use super::layers_states::seed_slide_states;
 use super::questions::choice_feedback;
@@ -245,41 +245,7 @@ impl<'c> Player<'c> {
                 self.push_timeline_starts(q, Some(id));
             }
         }
-        // Safe resume: re-entering an already answered and locked question slide
-        // shows its outcome layer again (if not already visible) so its Continue
-        // button is available.
-        if self.question_locked_on_slide(slide)
-            && let (Some(question), Some(answer)) =
-                (&slide.question, self.st.answers.get(&slide.id).copied())
-        {
-            let by_choice = self
-                .st
-                .review_answers
-                .get(&slide.id)
-                .and_then(|a| choice_feedback(question, &a.selected));
-            let outcome = by_choice
-                .or_else(|| {
-                    if answer.correct {
-                        question.correct_layer.clone()
-                    } else {
-                        question.incorrect_layer.clone()
-                    }
-                })
-                // Only per-choice feedback layers, and the pick is not saved: show a
-                // layer for the same outcome, or the learner has no way on.
-                .or_else(|| {
-                    question
-                        .choices
-                        .iter()
-                        .filter(|c| c.correct == answer.correct)
-                        .find_map(|c| c.feedback_layer.clone())
-                });
-            if let Some(layer) = outcome
-                && !self.st.visible_layers.contains(&layer)
-            {
-                self.show_layer(&layer, q, out);
-            }
-        }
+        self.show_locked_question_outcome_layer(slide, q, out);
         self.check_intersections(q);
         // Record the built-ins this slide watches; entering fires no change.
         self.queue_builtin_changes(q);
@@ -393,6 +359,52 @@ impl<'c> Player<'c> {
         self.enter_lightbox_slide(idx, q, out);
     }
 
+    /// Safe resume: an already answered and locked question slide shows its
+    /// outcome layer (if not already visible) so its Continue button is available.
+    /// Used by normal slide entry and by lightbox entry. Never runs while reviewing.
+    fn show_locked_question_outcome_layer(
+        &mut self,
+        slide: &Slide,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) {
+        if self.is_reviewing() {
+            return;
+        }
+        if self.question_locked_on_slide(slide)
+            && let (Some(question), Some(answer)) =
+                (&slide.question, self.st.answers.get(&slide.id).copied())
+        {
+            let by_choice = self
+                .st
+                .review_answers
+                .get(&slide.id)
+                .and_then(|a| choice_feedback(question, &a.selected));
+            let outcome = by_choice
+                .or_else(|| {
+                    if answer.correct {
+                        question.correct_layer.clone()
+                    } else {
+                        question.incorrect_layer.clone()
+                    }
+                })
+                // Only per-choice feedback layers, and the pick is not saved: show a
+                // layer for the same outcome, or the learner has no way on.
+                .or_else(|| {
+                    question
+                        .choices
+                        .iter()
+                        .filter(|c| c.correct == answer.correct)
+                        .find_map(|c| c.feedback_layer.clone())
+                });
+            if let Some(layer) = outcome
+                && !self.st.visible_layers.contains(&layer)
+            {
+                self.show_layer(&layer, q, out);
+            }
+        }
+    }
+
     fn enter_lightbox_slide(&mut self, idx: usize, q: &mut Queue, out: &mut Vec<Effect>) {
         let Some(slide) = self.slides.get(idx).copied() else {
             warn(out, "slide index out of range");
@@ -448,6 +460,7 @@ impl<'c> Player<'c> {
             slide: slide.id.clone(),
         });
         self.push_timeline_starts(q, None);
+        self.show_locked_question_outcome_layer(slide, q, out);
         self.check_intersections(q);
     }
 

@@ -324,15 +324,15 @@ fn show_course_variables(
             && (name_resp.has_focus() || name_resp.lost_focus());
         let mut add_clicked = false;
         if !vars.is_empty() {
-            let add_btn =
-                egui::Button::new(coursecraft_render::body(tl!("+ Add")).color(p.accent_text))
-                    .fill(egui::Color32::TRANSPARENT);
-            add_clicked = ui
-                .add_enabled(name_valid, add_btn)
-                .on_disabled_hover_text(
-                    name_error.unwrap_or_else(|| tl!("Enter a unique variable name")),
-                )
-                .clicked();
+            let reason = name_error.unwrap_or_else(|| tl!("Enter a unique variable name"));
+            add_clicked = crate::quiet_button_enabled(
+                ui,
+                tl!("+ Add"),
+                crate::QuietTone::Accent,
+                name_valid,
+                reason,
+            )
+            .clicked();
         }
         if name_valid && (add_clicked || enter_pressed) {
             let name = trimmed_name.to_owned();
@@ -433,9 +433,8 @@ fn course_variable_row(
     var: &coursecraft_course::VariableDef,
     vars: &[coursecraft_course::VariableDef],
 ) {
-    let state = &mut editor.ui.variables;
-    let field_uses = state.field_uses_of(&var.name);
-    let uses = state.uses_of(&var.name);
+    let field_uses = editor.ui.variables.field_uses_of(&var.name);
+    let uses = editor.ui.variables.uses_of(&var.name);
 
     // Name, renamed in place.
     ui.allocate_ui_with_layout(
@@ -443,12 +442,15 @@ fn course_variable_row(
         egui::Layout::left_to_right(egui::Align::Center),
         |ui| {
             ui.set_max_width(200.0);
-            let renaming_this = state
+            let renaming_this = editor
+                .ui
+                .variables
                 .renaming
                 .as_ref()
                 .is_some_and(|(old, _)| *old == var.name);
             if renaming_this {
                 let mut commit = None;
+                let state = &mut editor.ui.variables;
                 if let Some((old, buffer)) = state.renaming.as_mut() {
                     let r = ui.add(TextEdit::singleline(buffer).desired_width(160.0));
                     if state.rename_focus {
@@ -464,15 +466,22 @@ fn course_variable_row(
                 }
                 match commit {
                     Some(Some((old, new))) => {
-                        if new != old && variable_name_error(&new, vars).is_none() {
-                            actions.push((
-                                "variable.rename",
-                                serde_json::json!({ "name": old, "new_name": new }),
-                            ));
+                        if new != old {
+                            if let Some(err) = variable_name_error(&new, vars) {
+                                editor.ui.last_error =
+                                    Some((err.to_owned(), editor.ui.current_time));
+                                editor.ui.error_history.push(err.to_owned());
+                                editor.ui.report.record(err);
+                            } else {
+                                actions.push((
+                                    "variable.rename",
+                                    serde_json::json!({ "name": old, "new_name": new }),
+                                ));
+                            }
                         }
-                        state.renaming = None;
+                        editor.ui.variables.renaming = None;
                     }
-                    Some(None) => state.renaming = None,
+                    Some(None) => editor.ui.variables.renaming = None,
                     None => {}
                 }
             } else {
@@ -494,12 +503,14 @@ fn course_variable_row(
                     tl!("Rename everywhere it is used"),
                 );
                 if lbl.double_clicked() || pencil.clicked() {
-                    state.renaming = Some((var.name.clone(), var.name.clone()));
-                    state.rename_focus = true;
+                    editor.ui.variables.renaming = Some((var.name.clone(), var.name.clone()));
+                    editor.ui.variables.rename_focus = true;
                 }
             }
         },
     );
+
+    let state = &mut editor.ui.variables;
 
     // Type: changing it is refused while fields depend on it.
     let kind = var.value.kind();
@@ -630,6 +641,7 @@ fn show_builtin_variables(editor: &crate::Editor, ui: &mut Ui, p: &coursecraft_r
         .id_salt("builtin_variables_scroll")
         .auto_shrink([false, false])
         .show(ui, |ui| {
+            let mut rendered = 0usize;
             egui::Grid::new("builtin_variables_grid")
                 .striped(true)
                 .min_col_width(60.0)
@@ -655,6 +667,7 @@ fn show_builtin_variables(editor: &crate::Editor, ui: &mut Ui, p: &coursecraft_r
                         );
                         ui.end_row();
                         for b in members {
+                            rendered += 1;
                             ui.label(b.name());
                             ui.label(tl!(value_kind_name(b.kind())));
                             ui.label(state.uses_of(b.name()).to_string());
@@ -671,6 +684,13 @@ fn show_builtin_variables(editor: &crate::Editor, ui: &mut Ui, p: &coursecraft_r
                         }
                     }
                 });
+            if rendered == 0 {
+                ui.add_space(6.0);
+                ui.label(
+                    coursecraft_render::body(tl!("No built-in variable matches the search."))
+                        .color(p.text_secondary),
+                );
+            }
         });
 }
 

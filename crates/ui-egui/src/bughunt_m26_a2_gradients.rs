@@ -276,7 +276,8 @@ fn a2_2_removing_middle_stop_and_two_stop_minimum() {
     h.idle_frame();
 
     let panel = h.right_panel_rect();
-    let xs = h.find_texts("×");
+    let remove_icon = coursecraft_render::Icon::X.codepoint().to_string();
+    let xs = h.find_texts(&remove_icon);
     let panel_xs: Vec<_> = xs.into_iter().filter(|p| panel.contains(*p)).collect();
     assert!(panel_xs.len() >= 2, "expected delete buttons for stops");
     // Delete stop 2 (#00FF00)
@@ -291,7 +292,7 @@ fn a2_2_removing_middle_stop_and_two_stop_minimum() {
 
     // Delete stop 2 again (#0000FF)
     let panel_xs2: Vec<_> = h
-        .find_texts("×")
+        .find_texts(&remove_icon)
         .into_iter()
         .filter(|p| panel.contains(*p))
         .collect();
@@ -304,7 +305,7 @@ fn a2_2_removing_middle_stop_and_two_stop_minimum() {
         .collect();
     assert_eq!(c2, vec!["#FF0000", "#FFFF00"]);
     assert!(
-        h.find_text_in("×", panel).is_none(),
+        h.find_text_in(&remove_icon, panel).is_none(),
         "remove button should hide at 2-stop minimum"
     );
 
@@ -526,7 +527,9 @@ fn a2_8_duplicate_copy_paste_and_format_painter_with_4_stop_gradient() {
     h.click_at(s1_row);
     h.idle_frame();
     select_object(&mut h, "s-intro", "s1");
-    let paint_btn = h.find_text("Paint").expect("Paint toolbar button");
+    let paint_btn = h
+        .find_text("Format Painter")
+        .expect("Format Painter toolbar button");
     h.click_at(paint_btn);
     h.idle_frame();
     assert!(h.editor.ui.format_painter.is_some());
@@ -546,7 +549,9 @@ fn a2_8_duplicate_copy_paste_and_format_painter_with_4_stop_gradient() {
 
     // 4. Format Painter onto closed Path p1
     select_object(&mut h, "s-intro", "s1");
-    let paint_btn2 = h.find_text("Paint").expect("Paint toolbar button");
+    let paint_btn2 = h
+        .find_text("Format Painter")
+        .expect("Format Painter toolbar button");
     h.click_at(paint_btn2);
     h.idle_frame();
     let p1_rect =
@@ -637,13 +642,14 @@ fn a2_4_same_position_hard_step_stops_and_reorder() {
 
     // Click ↓ on Colour 2 to swap tied stops
     let panel = h.right_panel_rect();
-    let downs: Vec<_> = h
-        .find_texts("↓")
+    let colour2_y = h.find_text_in("Colour 2", panel).expect("Colour 2").y;
+    let down_icon = coursecraft_render::Icon::ArrowDown.codepoint().to_string();
+    let down = h
+        .find_texts(&down_icon)
         .into_iter()
-        .filter(|p| panel.contains(*p))
-        .collect();
-    assert!(downs.len() >= 2);
-    h.click_at(downs[1]);
+        .find(|p| panel.contains(*p) && (p.y - colour2_y).abs() < 16.0)
+        .expect("Colour 2 down button");
+    h.click_at(down);
     h.idle_frame();
     assert!(h.editor.session.undo().is_ok());
 }

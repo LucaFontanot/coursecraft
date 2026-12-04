@@ -142,6 +142,18 @@ pub fn show_course_map(editor: &mut Editor, ui: &mut Ui) {
         .id_salt("course_map_scroll")
         .auto_shrink([false, false])
         .show(ui, |ui| {
+            let p = coursecraft_render::palette(ui.ctx());
+            if map.scenes.is_empty() {
+                editor.ui.course_map.thumb_rects.clear();
+                editor.ui.course_map.scene_header_rects.clear();
+                ui.centered_and_justified(|ui| {
+                    ui.label(
+                        coursecraft_render::body(crate::tl!("No scenes yet."))
+                            .color(p.text_secondary),
+                    );
+                });
+                return;
+            }
             let origin = ui.available_rect_before_wrap();
             let clip = ui.clip_rect();
             let scenes_len = map.scenes.len();
@@ -163,6 +175,19 @@ pub fn show_course_map(editor: &mut Editor, ui: &mut Ui) {
                     show_scene_header(editor, ui, &scene.id, &scene.title, header_rect);
                 }
                 y += MAP_HEADER_H + 8.0;
+                if scene.slides.is_empty() {
+                    let note_rect = Rect::from_min_size(pos2(col_x, y), vec2(MAP_COL_W, 24.0));
+                    if clip.intersects(note_rect) {
+                        ui.painter_at(note_rect).text(
+                            note_rect.center(),
+                            Align2::CENTER_CENTER,
+                            crate::tl!("No slides in this scene"),
+                            FontId::proportional(coursecraft_render::SIZE_SMALL),
+                            p.text_secondary,
+                        );
+                    }
+                    y += 24.0;
+                }
                 for (slide_idx, slide) in scene.slides.iter().enumerate() {
                     let thumb_rect = Rect::from_min_size(
                         pos2(col_x + (MAP_COL_W - MAP_THUMB_W) * 0.5, y),
@@ -235,19 +260,34 @@ fn show_scene_header(editor: &mut Editor, ui: &mut Ui, scene_id: &str, title: &s
     if renaming {
         show_map_rename_editor(editor, ui, rect);
     } else {
+        let hovered = resp.hovered();
+        let pressed = resp.is_pointer_button_down_on();
+        let radius = CornerRadius::same(coursecraft_render::RADIUS_SM as u8);
+        let painter = ui.painter_at(rect);
+        if pressed {
+            painter.rect_filled(rect, radius, p.pressed);
+        } else if hovered {
+            painter.rect_filled(rect, radius, p.hover);
+        }
+        let title_color = if hovered || pressed {
+            p.text
+        } else {
+            p.text_secondary
+        };
         let mut job = egui::text::LayoutJob::simple_singleline(
             title.to_owned(),
             FontId::new(
                 coursecraft_render::SIZE_CAPTION,
                 egui::FontFamily::Name("inter-bold".into()),
             ),
-            p.text,
+            title_color,
         );
         job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width().max(16.0));
         let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
         let elided = galley.elided;
         let title_pos = pos2(rect.min.x, rect.center().y - galley.size().y * 0.5);
-        ui.painter_at(rect).galley(title_pos, galley, p.text);
+        painter.galley(title_pos, galley, title_color);
+        crate::widgets::paint_focus_ring(ui, rect, radius, &resp);
         if elided {
             resp.on_hover_text(title);
         }
@@ -379,7 +419,9 @@ fn show_map_thumbnail(
         egui::WidgetInfo::selected(egui::Role::Button, true, is_selected, thumb_label.clone())
     });
     let resp = resp.on_hover_text(slide_title.clone());
-    let resp = crate::widgets::with_pointer(resp, editor.ui.course_map.drag.is_none());
+    if editor.ui.course_map.drag.is_none() && resp.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
+    }
     let raw_pointer = ui.input(|i| i.pointer.interact_pos());
     let covered = raw_pointer.is_some_and(|pos| !crate::widgets::pointer_reaches(ui, pos));
     if !covered
@@ -414,14 +456,25 @@ fn show_map_thumbnail(
         crate::doc_tabs::pin(editor, slide_id);
     }
 
-    let border = if resp.hovered() && !is_selected {
+    let thumb_radius = CornerRadius::same(coursecraft_render::RADIUS_MD as u8);
+    let pressed = resp.is_pointer_button_down_on();
+    if pressed {
+        ui.painter()
+            .rect_filled(thumb_rect, thumb_radius, p.pressed.gamma_multiply(0.28));
+    } else if resp.hovered() && !is_selected && editor.ui.course_map.drag.is_none() {
+        ui.painter()
+            .rect_filled(thumb_rect, thumb_radius, p.hover.gamma_multiply(0.18));
+    }
+    let border = if pressed {
+        p.accent
+    } else if resp.hovered() && !is_selected {
         p.border_strong
     } else {
         p.border
     };
     ui.painter().rect_stroke(
         thumb_rect,
-        CornerRadius::same(coursecraft_render::RADIUS_MD as u8),
+        thumb_radius,
         Stroke::new(1.0, border),
         StrokeKind::Outside,
     );
@@ -467,7 +520,7 @@ fn show_map_thumbnail(
         .on_hover_text("Unreachable: nothing leads to this slide");
     }
 
-    let title_color = if is_selected {
+    let title_color = if is_selected || resp.hovered() || pressed {
         p.text
     } else {
         p.text_secondary

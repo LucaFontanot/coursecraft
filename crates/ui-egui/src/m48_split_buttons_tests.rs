@@ -134,7 +134,7 @@ fn m48_s1_04_small_split_widened_arrow_and_two_parts() {
     );
 
     let font_color_arrow =
-        find_widget_bounds(&h, "Font Color options").expect("Font Color options");
+        find_widget_bounds(&h, "Font Colour options").expect("Font Colour options");
     assert!(
         font_color_arrow.width() >= 18.0,
         "ToggleSplit arrow width should be >= 18 px, got {}",

@@ -16,8 +16,6 @@ pub enum IconTone {
     /// `text_secondary` at rest, `text` on hover/press.
     #[default]
     Secondary,
-    /// `accent_text` at rest and on hover.
-    Accent,
     /// `text_secondary` at rest, `danger` on hover.
     Danger,
 }
@@ -86,7 +84,7 @@ pub(crate) fn end_press_guard(ctx: &egui::Context) {
 /// Quiet at rest (no background fill), `hover` fill on hover, and `pressed` fill when pressed.
 /// Displays the icon in `text_secondary`, turning `text` on hover.
 pub fn icon_button(ui: &mut Ui, icon: Icon, tooltip: &str) -> Response {
-    icon_button_impl(ui, icon, false, IconTone::Secondary, true, tooltip, tooltip)
+    icon_button_impl(ui, icon, None, IconTone::Secondary, true, tooltip, tooltip)
 }
 
 /// A compact 26×26 icon button with explicit enabled state.
@@ -94,7 +92,7 @@ pub fn icon_button_enabled(ui: &mut Ui, icon: Icon, enabled: bool, tooltip: &str
     icon_button_impl(
         ui,
         icon,
-        false,
+        None,
         IconTone::Secondary,
         enabled,
         tooltip,
@@ -113,7 +111,7 @@ pub fn icon_button_enabled_reason(
     icon_button_impl(
         ui,
         icon,
-        false,
+        None,
         IconTone::Secondary,
         enabled,
         tooltip,
@@ -123,7 +121,7 @@ pub fn icon_button_enabled_reason(
 
 /// A compact 26×26 icon button with danger tone on hover (e.g. delete actions).
 pub fn icon_button_danger(ui: &mut Ui, icon: Icon, enabled: bool, tooltip: &str) -> Response {
-    icon_button_impl(ui, icon, false, IconTone::Danger, enabled, tooltip, tooltip)
+    icon_button_impl(ui, icon, None, IconTone::Danger, enabled, tooltip, tooltip)
 }
 
 /// A compact 26×26 icon button with danger tone on hover and a separate disabled hover reason.
@@ -137,7 +135,7 @@ pub fn icon_button_danger_reason(
     icon_button_impl(
         ui,
         icon,
-        false,
+        None,
         IconTone::Danger,
         enabled,
         tooltip,
@@ -154,7 +152,7 @@ pub fn icon_toggle(ui: &mut Ui, icon: Icon, active: bool, tooltip: &str) -> Resp
     icon_button_impl(
         ui,
         icon,
-        active,
+        Some(active),
         IconTone::Secondary,
         true,
         tooltip,
@@ -246,12 +244,13 @@ fn state_fill(
 fn icon_button_impl(
     ui: &mut Ui,
     icon: Icon,
-    active: bool,
+    toggle: Option<bool>,
     tone: IconTone,
     enabled: bool,
     tooltip: &str,
     disabled_reason: &str,
 ) -> Response {
+    let active = toggle.unwrap_or(false);
     let p = palette(ui.ctx());
     let size = vec2(CONTROL_COMPACT, CONTROL_COMPACT);
     let resp = ui
@@ -261,9 +260,18 @@ fn icon_button_impl(
                 let mut info = egui::WidgetInfo::new(egui::Role::Button);
                 info.enabled = enabled;
                 info.label = Some(tooltip.to_owned());
-                info.selected = active.then_some(true);
+                info.selected = toggle;
                 info
             });
+            if let Some(toggled) = toggle {
+                ui.ctx().accesskit_node_builder(resp.id, |builder| {
+                    builder.set_toggled(if toggled {
+                        egui::accesskit::Toggled::True
+                    } else {
+                        egui::accesskit::Toggled::False
+                    });
+                });
+            }
 
             if ui.is_rect_visible(rect) {
                 let radius = CornerRadius::same(RADIUS_MD as u8);
@@ -284,7 +292,6 @@ fn icon_button_impl(
                 } else {
                     match tone {
                         IconTone::Danger if hovered => p.danger,
-                        IconTone::Accent => p.accent_text,
                         _ if hovered || pressed => p.text,
                         _ => p.text_secondary,
                     }
@@ -379,6 +386,17 @@ pub fn toolbar_show_labels(ctx: &egui::Context) -> bool {
 /// Used for the primary toolbar action (Publish). Below the responsive width threshold it
 /// drops the label and shows the icon alone, like the other toolbar buttons.
 pub fn toolbar_primary_button(ui: &mut Ui, icon: Icon, label: &str, tooltip: &str) -> Response {
+    toolbar_primary_button_enabled(ui, icon, label, true, tooltip)
+}
+
+/// A Keynote-style primary toolbar button with explicit enabled state.
+pub fn toolbar_primary_button_enabled(
+    ui: &mut Ui,
+    icon: Icon,
+    label: &str,
+    enabled: bool,
+    tooltip: &str,
+) -> Response {
     let p = palette(ui.ctx());
     let show_label = toolbar_show_labels(ui.ctx());
     let label_galley = if show_label {
@@ -394,27 +412,38 @@ pub fn toolbar_primary_button(ui: &mut Ui, icon: Icon, label: &str, tooltip: &st
         .as_ref()
         .map_or(38.0, |lg| (lg.size().x + 10.0).max(52.0));
 
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, 44.0), Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip.to_owned()));
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, 44.0), sense);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip.to_owned()));
 
     if ui.is_rect_visible(rect) {
         let radius = CornerRadius::same(RADIUS_MD as u8);
-        let hover = ui.ctx().animate_bool_with_time(
-            resp.id.with("hover"),
-            resp.hovered(),
-            HOVER_FADE_SECONDS,
-        );
-        let fill = if resp.is_pointer_button_down_on() {
+        let hovered = enabled && resp.hovered();
+        let hover =
+            ui.ctx()
+                .animate_bool_with_time(resp.id.with("hover"), hovered, HOVER_FADE_SECONDS);
+        let fill = if !enabled {
+            p.raised
+        } else if resp.is_pointer_button_down_on() {
             p.accent_pressed
         } else {
             p.accent.lerp_to_gamma(p.accent_hover, hover)
         };
         ui.painter().rect_filled(rect, radius, fill);
 
+        let fg = if enabled {
+            Color32::WHITE
+        } else {
+            p.text_disabled
+        };
         let icon_font = FontId::new(ICON_TOOLBAR, FontFamily::Name("phosphor".into()));
-        let icon_galley =
-            ui.painter()
-                .layout_no_wrap(icon.codepoint().to_string(), icon_font, Color32::WHITE);
+        let icon_galley = ui
+            .painter()
+            .layout_no_wrap(icon.codepoint().to_string(), icon_font, fg);
         if let Some(lg) = label_galley {
             ui.painter().galley(
                 pos2(
@@ -422,7 +451,7 @@ pub fn toolbar_primary_button(ui: &mut Ui, icon: Icon, label: &str, tooltip: &st
                     rect.top() + 4.0,
                 ),
                 icon_galley,
-                Color32::WHITE,
+                fg,
             );
             ui.painter().galley(
                 pos2(
@@ -430,7 +459,7 @@ pub fn toolbar_primary_button(ui: &mut Ui, icon: Icon, label: &str, tooltip: &st
                     rect.bottom() - lg.size().y - 4.0,
                 ),
                 lg,
-                Color32::WHITE,
+                fg,
             );
         } else {
             ui.painter().galley(
@@ -439,26 +468,44 @@ pub fn toolbar_primary_button(ui: &mut Ui, icon: Icon, label: &str, tooltip: &st
                     rect.center().y - icon_galley.size().y * 0.5,
                 ),
                 icon_galley,
-                Color32::WHITE,
+                fg,
             );
         }
         paint_focus_ring(ui, rect, radius, &resp);
     }
 
-    with_pointer(resp.on_hover_text(tooltip), true)
+    with_pointer(resp.on_hover_text(tooltip), enabled)
 }
 
 /// A small caret button companion for toolbar dropdowns (e.g. next to Add Slide).
 pub fn toolbar_caret_button(ui: &mut Ui, tooltip: &str) -> Response {
+    toolbar_caret_button_enabled(ui, tooltip, true, tooltip)
+}
+
+/// [`toolbar_caret_button`] that can be disabled with its own hover reason.
+pub fn toolbar_caret_button_enabled(
+    ui: &mut Ui,
+    tooltip: &str,
+    enabled: bool,
+    disabled_tooltip: &str,
+) -> Response {
     let p = palette(ui.ctx());
     let size = vec2(20.0, 44.0);
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tooltip.to_owned()));
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(size, sense);
+    // The accessible name stays the control's name; the disabled reason is
+    // only the hover text.
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip.to_owned()));
+    let active_tooltip = if enabled { tooltip } else { disabled_tooltip };
 
     if ui.is_rect_visible(rect) {
         let radius = CornerRadius::same(RADIUS_MD as u8);
-        let hovered = resp.hovered();
-        let pressed = resp.is_pointer_button_down_on();
+        let hovered = enabled && resp.hovered();
+        let pressed = enabled && resp.is_pointer_button_down_on();
 
         if pressed {
             ui.painter().rect_filled(rect, radius, p.pressed);
@@ -466,7 +513,9 @@ pub fn toolbar_caret_button(ui: &mut Ui, tooltip: &str) -> Response {
             ui.painter().rect_filled(rect, radius, hover_fill(ui, &p));
         }
 
-        let icon_color = if hovered || pressed {
+        let icon_color = if !enabled {
+            p.text_disabled
+        } else if hovered || pressed {
             p.text
         } else {
             p.text_secondary
@@ -483,10 +532,12 @@ pub fn toolbar_caret_button(ui: &mut Ui, tooltip: &str) -> Response {
             rect.center().y - galley.size().y * 0.5,
         );
         ui.painter().galley(pos, galley, icon_color);
-        paint_focus_ring(ui, rect, radius, &resp);
+        if enabled {
+            paint_focus_ring(ui, rect, radius, &resp);
+        }
     }
 
-    with_pointer(resp.on_hover_text(tooltip), true)
+    with_pointer(resp.on_hover_text(active_tooltip), enabled)
 }
 
 fn toolbar_button_impl(

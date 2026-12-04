@@ -1,6 +1,6 @@
 use super::{
-    PropertiesState, StateEditCtx, inspector_row, inspector_row_state, is_committed,
-    patch_object_kind, patch_state_action,
+    PropertiesState, StateEditCtx, add_inspector_slider, inspector_row, inspector_row_state,
+    is_committed, patch_object_kind, patch_state_action,
 };
 use crate::Editor;
 use coursecraft_course::{ShapeKind, Trim};
@@ -62,17 +62,16 @@ pub(super) struct ImagePropTarget<'a> {
 #[allow(clippy::too_many_arguments)]
 fn image_shape_label(shape: Option<ShapeKind>) -> &'static str {
     match shape {
-        None => "Rectangle",
-        Some(ShapeKind::Rectangle) => "Rectangle",
-        Some(ShapeKind::RoundedRectangle) => "Rounded rectangle",
-        Some(ShapeKind::Ellipse) => "Ellipse",
-        Some(ShapeKind::Triangle) => "Triangle",
-        Some(ShapeKind::Diamond) => "Diamond",
-        Some(ShapeKind::Star5) => "Star",
-        Some(ShapeKind::Pentagon) => "Pentagon",
-        Some(ShapeKind::Hexagon) => "Hexagon",
-        Some(ShapeKind::ArrowRight) => "Right arrow",
-        Some(_) => "Shape",
+        None | Some(ShapeKind::Rectangle) => tl!("Rectangle"),
+        Some(ShapeKind::RoundedRectangle) => tl!("Rounded rectangle"),
+        Some(ShapeKind::Ellipse) => tl!("Ellipse"),
+        Some(ShapeKind::Triangle) => tl!("Triangle"),
+        Some(ShapeKind::Diamond) => tl!("Diamond"),
+        Some(ShapeKind::Star5) => tl!("Star"),
+        Some(ShapeKind::Pentagon) => tl!("Pentagon"),
+        Some(ShapeKind::Hexagon) => tl!("Hexagon"),
+        Some(ShapeKind::ArrowRight) => tl!("Right arrow"),
+        Some(_) => tl!("Shape"),
     }
 }
 
@@ -92,7 +91,11 @@ pub(super) fn show_image_properties(
     let state_ctx = target.state_ctx;
     if let Some(ctx) = state_ctx {
         let src_overridden = ctx.state.src.is_some();
-        let display_src = ctx.state.src.as_deref().unwrap_or("Same as normal");
+        let display_src = ctx
+            .state
+            .src
+            .as_deref()
+            .unwrap_or_else(|| tl!("Same as normal"));
         inspector_row_state(
             ui,
             "Image",
@@ -106,7 +109,7 @@ pub(super) fn show_image_properties(
             },
         );
         inspector_row(ui, "", |ui| {
-            if ui.button("Choose image…").clicked() {
+            if ui.button(tl!("Choose image…")).clicked() {
                 *pending_image_pick = Some(crate::PendingImagePick::StateImage {
                     slide: ctx.slide_id.to_owned(),
                     object: ctx.object_id.to_owned(),
@@ -114,14 +117,14 @@ pub(super) fn show_image_properties(
                 });
                 *replace_image_requested = true;
             }
-            ui.menu_button("From project…", |ui| {
+            ui.menu_button(tl!("From project…"), |ui| {
                 let images: Vec<&String> = target
                     .media_names
                     .iter()
                     .filter(|n| coursecraft_course::is_image_src(n))
                     .collect();
                 if images.is_empty() {
-                    ui.label("No images in project");
+                    ui.label(tl!("No images in project"));
                 } else {
                     for name in images {
                         let selected = ctx.state.src.as_deref() == Some(name.as_str());
@@ -136,7 +139,7 @@ pub(super) fn show_image_properties(
         });
         if src_overridden {
             inspector_row(ui, "", |ui| {
-                if ui.button("Clear").clicked() {
+                if ui.button(tl!("Clear")).clicked() {
                     actions.push(patch_state_action(ctx, serde_json::json!({ "src": null })));
                 }
             });
@@ -146,14 +149,14 @@ pub(super) fn show_image_properties(
             ui.label(target.src);
         });
         inspector_row(ui, "", |ui| {
-            if ui.button("Replace image…").clicked() {
+            if ui.button(tl!("Replace image…")).clicked() {
                 *replace_image_requested = true;
             }
         });
     }
     ui.add_enabled_ui(state_ctx.is_none(), |ui| {
         inspector_row(ui, "", |ui| {
-            if ui.button("Reset to natural size").clicked() {
+            if ui.button(tl!("Reset to natural size")).clicked() {
                 *reset_natural_size_src = Some(target.src.to_owned());
             }
         });
@@ -163,7 +166,7 @@ pub(super) fn show_image_properties(
                 [rem_w, coursecraft_render::CONTROL_COMPACT],
                 TextEdit::singleline(&mut props.image_alt).id_salt("prop_image_alt"),
             );
-            if ui.button("Suggest").clicked() {
+            if ui.button(tl!("Suggest")).clicked() {
                 *suggest_alt_requested = true;
             }
             if is_committed(&r, ui) && props.image_alt != target.alt {
@@ -215,15 +218,15 @@ pub(super) fn show_image_properties(
                 .selected_text(image_shape_label(eff_shape))
                 .show_ui(ui, |ui| {
                     let choices: [(Option<ShapeKind>, &str); 9] = [
-                        (None, "Rectangle"),
-                        (Some(ShapeKind::RoundedRectangle), "Rounded rectangle"),
-                        (Some(ShapeKind::Ellipse), "Ellipse"),
-                        (Some(ShapeKind::Triangle), "Triangle"),
-                        (Some(ShapeKind::Diamond), "Diamond"),
-                        (Some(ShapeKind::Star5), "Star"),
-                        (Some(ShapeKind::Pentagon), "Pentagon"),
-                        (Some(ShapeKind::Hexagon), "Hexagon"),
-                        (Some(ShapeKind::ArrowRight), "Right arrow"),
+                        (None, tl!("Rectangle")),
+                        (Some(ShapeKind::RoundedRectangle), tl!("Rounded rectangle")),
+                        (Some(ShapeKind::Ellipse), tl!("Ellipse")),
+                        (Some(ShapeKind::Triangle), tl!("Triangle")),
+                        (Some(ShapeKind::Diamond), tl!("Diamond")),
+                        (Some(ShapeKind::Star5), tl!("Star")),
+                        (Some(ShapeKind::Pentagon), tl!("Pentagon")),
+                        (Some(ShapeKind::Hexagon), tl!("Hexagon")),
+                        (Some(ShapeKind::ArrowRight), tl!("Right arrow")),
                     ];
                     for (choice, label) in choices {
                         let selected = eff_shape == choice;
@@ -280,20 +283,20 @@ pub(super) fn show_captions_row(
     action: &mut Option<(&'static str, Json)>,
 ) {
     let label = if props.media_captions.is_empty() {
-        "None".to_owned()
+        tl!("None").to_owned()
     } else {
         props.media_captions.clone()
     };
     // Wrapped, so a long file name can't push the buttons off the panel.
     ui.horizontal_wrapped(|ui| {
         ui.label(label);
-        if ui.button("Choose…").clicked() {
+        if ui.button(tl!("Choose…")).clicked() {
             *pick_requested = true;
         }
-        if can_generate && ui.button("Generate…").clicked() {
+        if can_generate && ui.button(tl!("Generate…")).clicked() {
             *generate_requested = true;
         }
-        if captions.is_some() && ui.button("Clear").clicked() {
+        if captions.is_some() && ui.button(tl!("Clear")).clicked() {
             *action = Some((
                 "object.set_captions",
                 serde_json::json!({
@@ -465,9 +468,8 @@ pub(super) fn show_media_volume_row(
     action_to_run: &mut Option<(&'static str, Json)>,
 ) {
     inspector_row(ui, "Volume", |ui| {
-        let rem_w = ui.available_width().max(30.0);
-        let response = ui.add_sized(
-            [rem_w, coursecraft_render::CONTROL_COMPACT],
+        let response = add_inspector_slider(
+            ui,
             egui::Slider::new(&mut props.media_volume, 0.0..=100.0)
                 .suffix("%")
                 .max_decimals(0),
@@ -491,7 +493,7 @@ pub(super) fn show_media_volume_row(
     });
 }
 
-/// The inspector's Trim row: start and end text plus a Reset button.
+/// The inspector's Trim rows: "Trim start" and "Trim end" plus a Reset button.
 pub(super) fn show_media_trim_row(
     ui: &mut Ui,
     props: &mut PropertiesState,
@@ -501,29 +503,30 @@ pub(super) fn show_media_trim_row(
     action_to_run: &mut Option<(&'static str, Json)>,
 ) {
     let mut commit = false;
-    inspector_row(ui, "Trim", |ui| {
-        let p = coursecraft_render::palette(ui.ctx());
-        ui.label(RichText::new("Start").color(p.text_secondary));
+    inspector_row(ui, "Trim start", |ui| {
+        let rem_w = ui.available_width().max(30.0);
         let start = ui.add_sized(
-            [52.0, coursecraft_render::CONTROL_COMPACT],
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
             TextEdit::singleline(&mut props.media_trim_start)
                 .id_salt("prop_media_trim_start")
                 .hint_text("0:00.0"),
         );
         props.media_trim_start_rect = Some(start.rect);
         commit |= is_committed(&start, ui);
-        ui.label(RichText::new("End").color(p.text_secondary));
+    });
+    inspector_row(ui, "Trim end", |ui| {
+        let rem_w = ui.available_width().max(30.0);
         let end = ui.add_sized(
-            [52.0, coursecraft_render::CONTROL_COMPACT],
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
             TextEdit::singleline(&mut props.media_trim_end)
                 .id_salt("prop_media_trim_end")
-                .hint_text("end"),
+                .hint_text(tl!("end")),
         );
         props.media_trim_end_rect = Some(end.rect);
         commit |= is_committed(&end, ui);
     });
     let p = coursecraft_render::palette(ui.ctx());
-    if trim.is_some() && ui.button("Reset").clicked() {
+    if trim.is_some() && ui.button(tl!("Reset")).clicked() {
         *action_to_run = Some((
             "object.set_media",
             serde_json::json!({
@@ -541,7 +544,7 @@ pub(super) fn show_media_trim_row(
         parse_clip_time(&props.media_trim_end).map(Some)
     };
     if parsed_start.is_none() || parsed_end.is_none() {
-        ui.colored_label(p.danger, "Use m:ss.t");
+        ui.colored_label(p.danger, tl!("Use m:ss.t"));
     } else if commit && let (Some(start_ms), Some(end_ms)) = (parsed_start, parsed_end) {
         *action_to_run = Some((
             "object.set_media",
@@ -552,7 +555,7 @@ pub(super) fn show_media_trim_row(
             }),
         ));
     }
-    ui.label(RichText::new("End empty = to the end of the file").color(p.text_secondary));
+    ui.label(RichText::new(tl!("End empty = to the end of the file")).color(p.text_secondary));
 }
 
 /// What the inspector's Crop row can ask the editor to do.
@@ -588,26 +591,26 @@ pub(super) fn show_crop_row(
         actions,
         |ui| {
             if cropping {
-                if ui.button("Apply").clicked() {
+                if ui.button(tl!("Apply")).clicked() {
                     action = CropAction::Apply;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tl!("Cancel")).clicked() {
                     action = CropAction::Cancel;
                 }
                 return;
             }
             ui.add_enabled_ui(can_crop, |ui| {
-                let crop = ui.button("Crop");
+                let crop = ui.button(tl!("Crop"));
                 let crop = if can_crop {
                     crop
                 } else {
-                    crop.on_disabled_hover_text("Load the image file first")
+                    crop.on_disabled_hover_text(tl!("Load the image file first"))
                 };
                 if crop.clicked() {
                     action = CropAction::Start;
                 }
             });
-            if has_crop && ui.button("Reset").clicked() {
+            if has_crop && ui.button(tl!("Reset")).clicked() {
                 action = CropAction::Reset;
             }
         },

@@ -1181,6 +1181,8 @@ fn paint_single_item(
         }
         Visual::Button {
             label,
+            runs: state_runs,
+            auto_ink,
             fill,
             fill_style,
             text_style,
@@ -1278,7 +1280,7 @@ fn paint_single_item(
                 item_painter.rect_filled(screen_rect, CornerRadius::same(radius), fill_color);
             }
 
-            if let Some(st) = text_style {
+            if text_style.is_some() || !state_runs.is_empty() {
                 if !label.is_empty() {
                     if (item.flip_h || item.flip_v)
                         && let Some(shape_marker) = marker.take()
@@ -1288,22 +1290,14 @@ fn paint_single_item(
                     let text_marker = ((item.flip_h || item.flip_v)
                         && (rotation != 0.0 || animated))
                         .then(|| item_painter.add(egui::Shape::Noop));
-                    let runs = [ResolvedTextRun {
-                        text: label.clone(),
-                        size: st.size,
-                        color: st.color,
-                        bold: st.bold,
-                        weight: st.weight,
-                        italic: st.italic,
-                        underline: st.underline,
-                        strikethrough: st.strikethrough,
-                        baseline: st.baseline,
-                        letter_spacing: st.letter_spacing,
-                        font: Some(st.font.clone()),
-                        link: None,
-                        highlight: None,
-                        shadow: false,
-                    }];
+                    let mut runs = button_label_runs(label, state_runs, text_style.as_ref());
+                    apply_button_auto_ink(
+                        &mut runs,
+                        auto_ink,
+                        button_auto_ink(effective_fill, slide_bg_rgba),
+                    );
+                    let (align, valign, wrap, insets, direction) =
+                        button_text_layout(text_style.as_ref());
                     if screen_rect.width() > 0.0 && screen_rect.height() > 0.0 {
                         paint_text_with_options(
                             &item_painter,
@@ -1311,12 +1305,12 @@ fn paint_single_item(
                             scale,
                             &runs,
                             &[],
-                            &st.align,
-                            &st.valign,
+                            &align,
+                            &valign,
                             coursecraft_course::Autofit::None,
-                            st.wrap,
-                            st.insets,
-                            st.direction,
+                            wrap,
+                            insets,
+                            direction,
                             item.dimmed,
                             op,
                             theme_text_color,
@@ -2191,6 +2185,7 @@ fn paint_single_item(
             color,
             open,
             pulse,
+            dot_scale,
         } => {
             paint_marker(
                 &item_painter,
@@ -2207,6 +2202,7 @@ fn paint_single_item(
                 op,
                 theme_text_color,
                 slide_rect,
+                *dot_scale,
             );
         }
         Visual::ScrollPanel {
@@ -2318,6 +2314,130 @@ pub fn paint(
         slide_bg,
         (0.0, 0.0),
     );
+}
+
+/// The runs a button label draws: the state's rich runs when it has any,
+/// otherwise the plain label in the button's text style.
+fn button_label_runs(
+    label: &str,
+    state_runs: &[ResolvedTextRun],
+    style: Option<&crate::ResolvedButtonTextStyle>,
+) -> Vec<ResolvedTextRun> {
+    if !state_runs.is_empty() {
+        return state_runs.to_vec();
+    }
+    let Some(st) = style else {
+        return Vec::new();
+    };
+    vec![ResolvedTextRun {
+        text: label.to_owned(),
+        size: st.size,
+        color: st.color,
+        bold: st.bold,
+        weight: st.weight,
+        italic: st.italic,
+        underline: st.underline,
+        strikethrough: st.strikethrough,
+        baseline: st.baseline,
+        letter_spacing: st.letter_spacing,
+        font: Some(st.font.clone()),
+        link: None,
+        highlight: None,
+        shadow: false,
+    }]
+}
+
+/// The ink an unstyled button label gets over `fill` (the hover or down fill
+/// when it applies) and the slide background.
+fn button_auto_ink(fill: Color32, slide_bg: Option<coursecraft_course::Rgba>) -> Color32 {
+    let [r, g, b, a] = fill.to_srgba_unmultiplied();
+    let c =
+        coursecraft_course::button_label_color(coursecraft_course::Rgba { r, g, b, a }, slide_bg);
+    Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a)
+}
+
+/// Give the runs flagged in `auto_ink` the automatic ink color.
+fn apply_button_auto_ink(runs: &mut [ResolvedTextRun], auto_ink: &[bool], ink: Color32) {
+    for (run, auto) in runs.iter_mut().zip(auto_ink) {
+        if *auto {
+            run.color = ink;
+        }
+    }
+}
+
+type ButtonTextLayout = (
+    coursecraft_course::Align,
+    coursecraft_course::VAlign,
+    bool,
+    Option<coursecraft_course::TextInsets>,
+    coursecraft_course::TextDirection,
+);
+
+/// Align, vertical align, wrap, insets and direction for a button label.
+/// An unstyled button centers its label and wraps.
+fn button_text_layout(style: Option<&crate::ResolvedButtonTextStyle>) -> ButtonTextLayout {
+    style.map_or(
+        (
+            coursecraft_course::Align::Center,
+            coursecraft_course::VAlign::Middle,
+            true,
+            None,
+            coursecraft_course::TextDirection::Horizontal,
+        ),
+        |st| (st.align, st.valign, st.wrap, st.insets, st.direction),
+    )
+}
+
+#[cfg(test)]
+mod button_ink_tests {
+    use super::*;
+
+    fn white_bg() -> Option<coursecraft_course::Rgba> {
+        Some(coursecraft_course::Rgba {
+            r: 255,
+            g: 255,
+            b: 255,
+            a: 255,
+        })
+    }
+
+    #[test]
+    fn transparent_fill_on_a_light_slide_gets_dark_ink() {
+        let ink = button_auto_ink(Color32::TRANSPARENT, white_bg());
+        assert!(ink.r() < 0x80, "{ink:?}");
+    }
+
+    #[test]
+    fn ink_follows_the_hover_fill() {
+        let light = button_auto_ink(Color32::from_rgb(0xFF, 0xFF, 0x00), white_bg());
+        let dark = button_auto_ink(Color32::from_rgb(0x00, 0x00, 0x30), white_bg());
+        assert!(light.r() < 0x80, "{light:?}");
+        assert!(dark.r() > 0x80, "{dark:?}");
+    }
+
+    #[test]
+    fn only_flagged_runs_are_recolored() {
+        let run = |c: Color32| ResolvedTextRun {
+            text: "x".into(),
+            size: 20.0,
+            color: c,
+            bold: false,
+            weight: None,
+            italic: false,
+            underline: false,
+            strikethrough: false,
+            baseline: coursecraft_course::Baseline::Normal,
+            letter_spacing: 0.0,
+            font: None,
+            link: None,
+            highlight: None,
+            shadow: false,
+        };
+        let mut runs = vec![run(Color32::WHITE), run(Color32::RED)];
+        apply_button_auto_ink(&mut runs, &[true, false], Color32::BLACK);
+        assert_eq!(runs[0].color, Color32::BLACK);
+        assert_eq!(runs[1].color, Color32::RED);
+    }
 }
 
 #[cfg(test)]

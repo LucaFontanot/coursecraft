@@ -2242,14 +2242,19 @@ pub fn show_triggers_tab(
                                 &session.course,
                             ));
                         }
-                        if is_active || hovered {
+                        let pressed = row_resp.is_pointer_button_down_on();
+                        if pressed || is_active || hovered {
                             ui.painter().rect_filled(
                                 row_rect,
                                 egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-                                match (is_active, hovered) {
-                                    (true, true) => crate::widgets::selected_hover_fill(&p),
-                                    (true, false) => p.accent_subtle,
-                                    _ => crate::widgets::hover_fill(ui, &p),
+                                if pressed {
+                                    p.pressed
+                                } else {
+                                    match (is_active, hovered) {
+                                        (true, true) => crate::widgets::selected_hover_fill(&p),
+                                        (true, false) => p.accent_subtle,
+                                        _ => crate::widgets::hover_fill(ui, &p),
+                                    }
                                 },
                             );
                         }
@@ -2257,24 +2262,37 @@ pub fn show_triggers_tab(
                         let highlight = highlight_of(trig);
                         if let Some(kind) = highlight {
                             editor_ui.triggers.row_highlights.insert(idx, kind);
-                            let (tint, bar) = match kind {
-                                RowHighlight::Own => (0.20, true),
-                                RowHighlight::Related => (0.08, false),
-                            };
-                            ui.painter().rect_filled(
-                                row_rect,
-                                egui::CornerRadius::same(coursecraft_render::RADIUS_SM as u8),
-                                p.accent.gamma_multiply(tint),
-                            );
-                            if bar {
-                                ui.painter().rect_filled(
-                                    egui::Rect::from_min_size(
-                                        row_rect.min,
-                                        egui::vec2(3.0, row_rect.height()),
-                                    ),
-                                    0.0,
-                                    p.accent,
-                                );
+                            match kind {
+                                RowHighlight::Own => {
+                                    if !pressed && !is_active && !hovered {
+                                        ui.painter().rect_filled(
+                                            row_rect,
+                                            egui::CornerRadius::same(
+                                                coursecraft_render::RADIUS_SM as u8,
+                                            ),
+                                            p.accent_subtle,
+                                        );
+                                    }
+                                    ui.painter().rect_filled(
+                                        egui::Rect::from_min_size(
+                                            row_rect.min,
+                                            egui::vec2(3.0, row_rect.height()),
+                                        ),
+                                        0.0,
+                                        p.accent,
+                                    );
+                                }
+                                RowHighlight::Related => {
+                                    if !pressed && !is_active && !hovered {
+                                        ui.painter().rect_filled(
+                                            row_rect,
+                                            egui::CornerRadius::same(
+                                                coursecraft_render::RADIUS_SM as u8,
+                                            ),
+                                            p.accent.gamma_multiply(0.08),
+                                        );
+                                    }
+                                }
                             }
                         }
                         if scroll_idx == Some(idx) {

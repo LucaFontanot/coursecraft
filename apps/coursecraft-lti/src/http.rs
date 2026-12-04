@@ -261,6 +261,14 @@ impl Response {
         ));
     }
 
+    /// Expire the OIDC state binding cookie (same attributes and path as when it was set).
+    pub fn clear_state_cookie(&mut self, path: &str) {
+        self.headers.push((
+            "Set-Cookie".into(),
+            format!("cc_lti_state=; Path={path}; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned"),
+        ));
+    }
+
     fn text_body(status: u16, body: Vec<u8>) -> Self {
         Self {
             status,

@@ -473,7 +473,10 @@ fn u16_items_in_this_state_list_selects_reorders_and_deletes_extras() {
         "clicking item in list must select extra_2"
     );
 
-    let up_pos = h.find_text_last("↑").expect("move up button for extra_2");
+    let up_icon = coursecraft_render::Icon::ArrowUp.codepoint().to_string();
+    let up_pos = h
+        .find_text_last(&up_icon)
+        .expect("move up button for extra_2");
     h.click_at(up_pos);
     h.idle_frame();
     let extras = &h.editor.session.course.slide("s1").expect("s1").objects[0].states[0].extras;
@@ -486,8 +489,9 @@ fn u16_items_in_this_state_list_selects_reorders_and_deletes_extras() {
         pos2(badge_pos.x, badge_pos.y - 16.0),
         pos2(badge_pos.x + 300.0, badge_pos.y + 16.0),
     );
+    let del_icon = coursecraft_render::Icon::X.codepoint().to_string();
     let del_pos = h
-        .find_text_in("×", row_rect)
+        .find_text_in(&del_icon, row_rect)
         .expect("delete button for extra_1");
     h.click_at(del_pos);
     h.idle_frame();

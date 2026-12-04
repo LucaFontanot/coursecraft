@@ -782,6 +782,7 @@ pub(super) fn paint_marker(
     opacity: f32,
     theme_text_color: Color32,
     slide_rect: Rect,
+    dot_scale: f32,
 ) {
     if !screen_rect.is_positive() {
         return;
@@ -825,13 +826,17 @@ pub(super) fn paint_marker(
 
     let pad = (10.0 * scale).max(2.0);
     let gap = (8.0 * scale).max(2.0);
-    let max_width = (360.0 * scale).max(pad * 2.0 + 16.0);
+    // The card follows the dot: at the default 36 px dot the title is 16 px and
+    // the card is at most 360 px wide.
+    let max_width = (360.0 * dot_scale * scale)
+        .min(slide_rect.width())
+        .max(pad * 2.0 + 16.0);
     let text_width = (max_width - pad * 2.0).max(1.0);
     let title_color = apply_dim(theme_text_color, dimmed, opacity);
     let title_run = ResolvedTextRun {
         weight: None,
         text: title.to_owned(),
-        size: 16.0,
+        size: (16.0 * dot_scale).clamp(1.0, coursecraft_course::MAX_TEXT_SIZE),
         color: title_color,
         bold: true,
         italic: false,

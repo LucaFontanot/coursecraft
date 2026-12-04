@@ -402,6 +402,17 @@ fn translate(text: &str, args: &[(&str, &str)]) -> String {
     coursecraft_ui_egui::i18n::translate_with(text, args)
 }
 
+/// Outcome of [`Runtime::request_check`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckRequest {
+    /// A new check was queued.
+    Started,
+    /// A check is already in flight.
+    AlreadyChecking,
+    /// An update prompt is already open.
+    PromptOpen,
+}
+
 impl Runtime {
     /// Builds a runtime for `mode`, optionally substituting `source` for GitHub API calls (tests).
     fn with_mode(mode: InstallMode, source: Option<CheckSource>) -> Self {
@@ -486,11 +497,16 @@ impl Runtime {
         self.enabled = enabled;
     }
 
-    /// Help ▸ Check for Updates: runs a check and reports the outcome either way.
-    pub fn request_check(&mut self) {
-        if self.prompt.is_none() && !matches!(self.updater.status(), Status::Checking) {
-            self.check_requested = true;
+    /// Outcome of asking the update runtime to start a check.
+    pub fn request_check(&mut self) -> CheckRequest {
+        if self.prompt.is_some() {
+            return CheckRequest::PromptOpen;
         }
+        if matches!(self.updater.status(), Status::Checking) || self.check_requested {
+            return CheckRequest::AlreadyChecking;
+        }
+        self.check_requested = true;
+        CheckRequest::Started
     }
 
     /// Starts the helper of a ready, uncancelled update once process exit is certain.
@@ -1398,6 +1414,16 @@ mod tests {
             !installed_on_exit.load(Ordering::SeqCst),
             "cancelled ready update must not install on exit"
         );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn request_check_reports_already_checking_while_in_flight() {
+        let root = records_dir("m69-already-checking");
+        let mut rt = runtime_with_records(&root);
+        rt.enabled = false;
+        assert_eq!(rt.request_check(), CheckRequest::Started);
+        assert_eq!(rt.request_check(), CheckRequest::AlreadyChecking);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

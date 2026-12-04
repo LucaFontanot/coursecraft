@@ -74,6 +74,9 @@ let title = tl!("Preferences");
 8. **Clean-room for translations:** entries are written from the plain meaning of the English in
    ordinary computing vocabulary; no other product's localisation or string table is consulted
    (as the craft-i18n catalog headers require).
+9. **House English spelling:** user-facing English strings use UK English (`Colour`, `Centre`,
+   `Behaviour`) consistently across labels, tooltips, and dialogs. Never change JSON or command
+   keys.
 
 ## Languages and scripts
 

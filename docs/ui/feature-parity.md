@@ -97,7 +97,7 @@ Counted from the tables below; recount when a row changes.
 | Text direction (rotate, stacked) | Home › Paragraph › Text Direction ▾: Horizontal, Rotate 90°, Rotate 270° (`text.set_paragraph {direction}`) | 🟡 stacked text | Later |
 | Font and Paragraph settings | Text settings panel (`panels.rs`, from Font ↘ and Paragraph ↘): every text control, space before and after, shadow and highlight; caps, underline styles, tab stops and columns drawn disabled | 🟡 | Later |
 | Slide number field | Insert › Slide Number ▾ (number, or number of total): `%Course.SlideNumber%` at the text caret or in a new text box (`insert_text.rs`) | ✅ | — |
-| Symbol picker | Insert › Symbol window with search and groups; inserts at the text caret or in a new text box | 🟡 symbols limited to the bundled Inter font's glyphs | Later |
+| Symbol picker | Insert › Symbol window with search and groups (60 symbols across Common, Arrows, Shapes and check marks, Maths); inserts at the text caret or in a new text box | 🟡 symbols limited to the bundled fonts' glyphs | Later |
 | Insert variable reference | Insert › Reference window: built-in and course variables, or a typed name, inserted as `%Name%` | ✅ | — |
 
 ## Shapes, pictures and buttons
@@ -118,7 +118,7 @@ Counted from the tables below; recount when a row changes.
 | EMF and WMF clip art, kept as vectors | `coursecraft_media::metafile` converts to SVG on insert, media library import and PowerPoint import | ✅ | — |
 | Picture border | `object.update` | ✅ | — |
 | States (built-in and custom, items inside states) | M29 | ✅ | — |
-| Recolor | `course.recolor` | 🟡 SVG only | M40 |
+| Recolour | `course.recolor` | 🟡 SVG only | M40 |
 | Reset picture | | 🟡 | M40 |
 | Picture effects | | 🟡 as shape effects | M40 |
 | Button styles, fill, border, effects | Button Tools › Format: Button Fill opens the Format inspector, Effects open Shape Style; button text formatting (font, size, colour, alignment, wrap, direction, insets) in ribbon, Text panel, and Format inspector; no button border yet | 🟡 | M40 |

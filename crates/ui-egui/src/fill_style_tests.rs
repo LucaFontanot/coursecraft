@@ -535,9 +535,10 @@ fn gradient_stops_can_be_reordered_positions_edited_undone_and_saved() {
     );
 
     // Move Colour 2 (Red) up to Colour 1 -> order becomes Red, Blue, Yellow.
+    let up_icon = coursecraft_render::Icon::ArrowUp.codepoint().to_string();
     let c2_pos = scroll_to_text_in_panel(&mut harness, "Colour 2");
     let up_btn = harness
-        .find_texts("↑")
+        .find_texts(&up_icon)
         .into_iter()
         .find(|p| (p.y - c2_pos.y).abs() < 12.0)
         .expect("move up button on Colour 2");
@@ -556,11 +557,11 @@ fn gradient_stops_can_be_reordered_positions_edited_undone_and_saved() {
     // Edit Colour 2's position from 50% to 25%.
     let c2_pos = scroll_to_text_in_panel(&mut harness, "Colour 2");
     let up_c2 = harness
-        .find_texts("↑")
+        .find_texts(&up_icon)
         .into_iter()
         .find(|p| (p.y - c2_pos.y).abs() < 12.0)
         .expect("move up button on Colour 2");
-    let pct_pos = egui::pos2(up_c2.x - 28.0, c2_pos.y);
+    let pct_pos = egui::pos2(up_c2.x - 36.0, c2_pos.y);
     harness.set_field(pct_pos, "25");
     let stops = match fill_style(&start_button_kind(&harness)) {
         Some(FillStyle::Linear { stops, .. }) => stops,

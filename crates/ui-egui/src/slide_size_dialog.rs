@@ -3,7 +3,8 @@
 use crate::dialog::{Dialog, Form};
 use crate::widgets::styled_combo;
 use crate::{Editor, EditorRequest};
-use coursecraft_course::{Course, MAX_OBJECT_FRAME_SIZE, Object, ObjectKind, Rect};
+use coursecraft_course::{Course, Object, ObjectKind, Rect};
+use coursecraft_engine::slide_size::{ResizeMap, ResizeMode};
 use egui::{Color32, DragValue, Pos2, StrokeKind, pos2, vec2};
 use serde_json::json;
 
@@ -215,51 +216,68 @@ impl Editor {
     }
 }
 
-#[derive(Clone, Copy)]
-struct ResizeMap {
-    factor: f32,
-    dx: f32,
-    dy: f32,
-}
-
-impl ResizeMap {
-    fn new(old_w: u32, old_h: u32, new_w: u32, new_h: u32, mode: ResizeModeChoice) -> Self {
-        let ow = (old_w.max(1)) as f32;
-        let oh = (old_h.max(1)) as f32;
-        let nw = new_w as f32;
-        let nh = new_h as f32;
-        let factor = match mode {
-            ResizeModeChoice::Scale => (nw / ow).min(nh / oh),
-            ResizeModeChoice::Fill => (nw / ow).max(nh / oh),
-            ResizeModeChoice::Keep => {
-                return Self {
-                    factor: 1.0,
-                    dx: 0.0,
-                    dy: 0.0,
-                };
-            }
-        };
-        Self {
-            factor,
-            dx: (nw - ow * factor) * 0.5,
-            dy: (nh - oh * factor) * 0.5,
+impl From<ResizeModeChoice> for ResizeMode {
+    fn from(choice: ResizeModeChoice) -> Self {
+        match choice {
+            ResizeModeChoice::Scale => Self::Scale,
+            ResizeModeChoice::Fill => Self::Fill,
+            ResizeModeChoice::Keep => Self::Keep,
         }
     }
+}
 
-    fn project_frame(self, f: Rect, mode: ResizeModeChoice) -> Rect {
-        if mode == ResizeModeChoice::Keep {
-            return f;
-        }
-        Rect {
-            x: (f.x * self.factor + self.dx).clamp(-100_000.0, 100_000.0),
-            y: (f.y * self.factor + self.dy).clamp(-100_000.0, 100_000.0),
-            w: (f.w * self.factor)
-                .round()
-                .clamp(1.0, MAX_OBJECT_FRAME_SIZE),
-            h: (f.h * self.factor)
-                .round()
-                .clamp(1.0, MAX_OBJECT_FRAME_SIZE),
-        }
+/// The engine's resize map for the dialog's current choice, so the preview and
+/// the impact counts use exactly the math `course.set_slide_size` uses.
+fn resize_map(course: &Course, new_w: u32, new_h: u32, mode: ResizeModeChoice) -> ResizeMap {
+    ResizeMap::new(
+        course.slide_size.w,
+        course.slide_size.h,
+        new_w,
+        new_h,
+        mode.into(),
+    )
+}
+
+/// Keep the aspect `ratio` (width over height) after one side was edited.
+///
+/// The edited side is clamped into its range and the other side follows the
+/// ratio. When the other side hits its limit, the edited side is recomputed
+/// from it, so the ratio holds. A ratio that is not a positive finite number
+/// changes nothing.
+pub fn apply_locked_dimension(edited_w: bool, w: &mut u32, h: &mut u32, ratio: f64) {
+    let (w_lo, w_hi) = (
+        f64::from(*SLIDE_W_RANGE.start()),
+        f64::from(*SLIDE_W_RANGE.end()),
+    );
+    let (h_lo, h_hi) = (
+        f64::from(*SLIDE_H_RANGE.start()),
+        f64::from(*SLIDE_H_RANGE.end()),
+    );
+    if !ratio.is_finite() || ratio <= 0.0 {
+        return;
+    }
+    if edited_w {
+        let new_w = f64::from(*w).clamp(w_lo, w_hi);
+        let raw_h = new_w / ratio;
+        let new_h = raw_h.round().clamp(h_lo, h_hi);
+        let new_w = if raw_h < h_lo || raw_h > h_hi {
+            (new_h * ratio).round().clamp(w_lo, w_hi)
+        } else {
+            new_w
+        };
+        *w = new_w as u32;
+        *h = new_h as u32;
+    } else {
+        let new_h = f64::from(*h).clamp(h_lo, h_hi);
+        let raw_w = new_h * ratio;
+        let new_w = raw_w.round().clamp(w_lo, w_hi);
+        let new_h = if raw_w < w_lo || raw_w > w_hi {
+            (new_w / ratio).round().clamp(h_lo, h_hi)
+        } else {
+            new_h
+        };
+        *w = new_w as u32;
+        *h = new_h as u32;
     }
 }
 
@@ -314,6 +332,36 @@ fn is_previewable_object(obj: &Object) -> bool {
     !matches!(obj.kind, ObjectKind::Audio { .. }) && obj.panel.is_none()
 }
 
+/// The objects the preview draws: the slide's own objects, then every layer's
+/// objects (flagged `true`). `compute_impact` counts the same set.
+fn preview_objects(slide: &coursecraft_course::Slide) -> impl Iterator<Item = (bool, &Object)> {
+    slide.objects.iter().map(|o| (false, o)).chain(
+        slide
+            .layers
+            .iter()
+            .flat_map(|l| l.objects.iter())
+            .map(|o| (true, o)),
+    )
+}
+
+/// The fill and stroke of a preview object; layer objects are softer.
+fn preview_colors(
+    placement: ObjectPlacement,
+    layer: bool,
+    p: &coursecraft_render::Palette,
+) -> (Color32, Color32) {
+    let (fill, stroke) = match placement {
+        ObjectPlacement::Inside => (p.accent.gamma_multiply(0.35), p.accent.gamma_multiply(0.75)),
+        ObjectPlacement::Clipped => (p.warning.gamma_multiply(0.55), p.warning),
+        ObjectPlacement::Outside => (p.danger.gamma_multiply(0.65), p.danger),
+    };
+    if layer {
+        (fill.gamma_multiply(0.6), stroke.gamma_multiply(0.7))
+    } else {
+        (fill, stroke)
+    }
+}
+
 fn compute_impact(
     course: &Course,
     new_w: u32,
@@ -324,8 +372,8 @@ fn compute_impact(
     let old_h = course.slide_size.h;
     let same_size = new_w == old_w && new_h == old_h;
     let same_aspect = u64::from(new_w) * u64::from(old_h) == u64::from(old_w) * u64::from(new_h);
-    let map = ResizeMap::new(old_w, old_h, new_w, new_h, mode);
-    let scale_pct = (map.factor * 100.0).round().clamp(0.0, 100_000.0) as u32;
+    let map = resize_map(course, new_w, new_h, mode);
+    let scale_pct = (map.factor() * 100.0).round().clamp(0.0, 100_000.0) as u32;
 
     let hint = if same_size {
         "Current size (no change).".to_owned()
@@ -373,7 +421,7 @@ fn compute_impact(
             if !is_previewable_object(obj) {
                 continue;
             }
-            let projected = map.project_frame(obj.frame, mode);
+            let projected = map.project_frame(obj.frame);
             match classify_placement(projected, obj.rotation, nw, nh) {
                 ObjectPlacement::Outside => outside += 1,
                 ObjectPlacement::Clipped => clipped += 1,
@@ -419,12 +467,12 @@ fn draw_placement_preview(
     let nh = (new_h.max(1)) as f32;
     let ow = (course.slide_size.w.max(1)) as f32;
     let oh = (course.slide_size.h.max(1)) as f32;
-    let map = ResizeMap::new(course.slide_size.w, course.slide_size.h, new_w, new_h, mode);
+    let map = resize_map(course, new_w, new_h, mode);
 
-    let old_proj_x = map.dx;
-    let old_proj_y = map.dy;
-    let old_proj_w = ow * map.factor;
-    let old_proj_h = oh * map.factor;
+    let old_proj_x = map.dx();
+    let old_proj_y = map.dy();
+    let old_proj_w = ow * map.factor();
+    let old_proj_h = oh * map.factor();
 
     let min_x = 0.0_f32.min(old_proj_x);
     let min_y = 0.0_f32.min(old_proj_y);
@@ -462,19 +510,14 @@ fn draw_placement_preview(
     );
 
     if let Some(slide) = current_slide {
-        for obj in &slide.objects {
+        // Base objects first, then layer objects on top, drawn softer.
+        for (layer, obj) in preview_objects(slide) {
             if !is_previewable_object(obj) {
                 continue;
             }
-            let proj = map.project_frame(obj.frame, mode);
-            let placement = classify_placement(proj, obj.rotation, nw, nh);
-            let (fill, stroke) = match placement {
-                ObjectPlacement::Inside => {
-                    (p.accent.gamma_multiply(0.35), p.accent.gamma_multiply(0.75))
-                }
-                ObjectPlacement::Clipped => (p.warning.gamma_multiply(0.55), p.warning),
-                ObjectPlacement::Outside => (p.danger.gamma_multiply(0.65), p.danger),
-            };
+            let proj = map.project_frame(obj.frame);
+            let (fill, stroke) =
+                preview_colors(classify_placement(proj, obj.rotation, nw, nh), layer, p);
             let obj_rect = rect_to_screen(proj.x, proj.y, proj.w, proj.h);
             painter.rect_filled(obj_rect, 2.0, fill);
             painter.rect_stroke(
@@ -556,10 +599,13 @@ pub fn show_slide_size_dialog(
                             let is_custom = state.preset_index().is_none();
                             if ui.selectable_label(is_custom, "Custom").clicked() && !is_custom {
                                 state.w = state.w.saturating_add(1).min(7680);
-                                if state.lock_aspect && state.locked_ratio > 0.0 {
-                                    state.h = (f64::from(state.w) / state.locked_ratio)
-                                        .round()
-                                        .clamp(100.0, 4320.0) as u32;
+                                if state.lock_aspect {
+                                    apply_locked_dimension(
+                                        true,
+                                        &mut state.w,
+                                        &mut state.h,
+                                        state.locked_ratio,
+                                    );
                                 }
                                 state.saved_default_notice = false;
                             }
@@ -591,16 +637,13 @@ pub fn show_slide_size_dialog(
                 let h_changed = state.h != prev_h;
                 if w_changed || h_changed {
                     state.saved_default_notice = false;
-                    if state.lock_aspect && state.locked_ratio > 0.0 {
-                        if w_changed && !h_changed {
-                            state.h = (f64::from(state.w) / state.locked_ratio)
-                                .round()
-                                .clamp(100.0, 4320.0) as u32;
-                        } else if h_changed && !w_changed {
-                            state.w = (f64::from(state.h) * state.locked_ratio)
-                                .round()
-                                .clamp(100.0, 7680.0) as u32;
-                        }
+                    if state.lock_aspect && w_changed != h_changed {
+                        apply_locked_dimension(
+                            w_changed,
+                            &mut state.w,
+                            &mut state.h,
+                            state.locked_ratio,
+                        );
                     }
                 }
                 if !state.valid() {
@@ -852,5 +895,99 @@ pub fn show_slide_size_dialog(
     }
     if cancel || !open {
         editor.ui.slide_size_dialog.open = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locked_square_clamps_to_the_height_limit_and_keeps_the_ratio() {
+        let (mut w, mut h) = (6000, 1080);
+        apply_locked_dimension(true, &mut w, &mut h, 1.0);
+        assert_eq!((w, h), (4320, 4320));
+    }
+
+    #[test]
+    fn locked_wide_ratio_clamps_to_the_height_floor_and_keeps_the_ratio() {
+        let (mut w, mut h) = (200, 50);
+        apply_locked_dimension(true, &mut w, &mut h, 4.0);
+        assert_eq!((w, h), (400, 100));
+    }
+
+    #[test]
+    fn locked_height_edit_recomputes_the_height_when_the_width_clamps() {
+        let (mut w, mut h) = (1000, 4320);
+        apply_locked_dimension(false, &mut w, &mut h, 4.0);
+        assert_eq!((w, h), (7680, 1920));
+        let (mut w, mut h) = (500, 50);
+        apply_locked_dimension(false, &mut w, &mut h, 1.0 / 4.0);
+        assert_eq!((w, h), (100, 400));
+    }
+
+    #[test]
+    fn locked_edit_inside_the_limits_follows_the_ratio() {
+        let (mut w, mut h) = (1920, 720);
+        apply_locked_dimension(true, &mut w, &mut h, 16.0 / 9.0);
+        assert_eq!((w, h), (1920, 1080));
+    }
+
+    #[test]
+    fn bad_ratio_changes_nothing() {
+        for ratio in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            let (mut w, mut h) = (1000, 500);
+            apply_locked_dimension(true, &mut w, &mut h, ratio);
+            assert_eq!((w, h), (1000, 500));
+        }
+    }
+
+    fn course_with_layer_object() -> Course {
+        Course::from_json(
+            &serde_json::json!({
+                "schema_version": 1, "id": "c", "title": "T",
+                "slide_size": { "w": 1280, "h": 720 },
+                "scenes": [{ "id": "sc", "title": "S", "slides": [{
+                    "id": "s1", "title": "One",
+                    "objects": [{ "id": "base",
+                        "kind": { "type": "shape", "shape": "rectangle", "fill": "#FF0000" },
+                        "frame": { "x": 0, "y": 0, "w": 100, "h": 100 } }],
+                    "layers": [{ "id": "l1", "name": "L", "objects": [{ "id": "lay",
+                        "kind": { "type": "shape", "shape": "rectangle", "fill": "#00FF00" },
+                        "frame": { "x": 1200, "y": 600, "w": 400, "h": 100 } }] }]
+                }]}]
+            })
+            .to_string(),
+        )
+        .expect("course")
+    }
+
+    #[test]
+    fn preview_draws_layer_objects_after_base_objects() {
+        let course = course_with_layer_object();
+        let slide = course.slide("s1").expect("slide");
+        let seen: Vec<(bool, String)> = preview_objects(slide)
+            .map(|(layer, o)| (layer, o.id.clone()))
+            .collect();
+        assert_eq!(
+            seen,
+            vec![(false, "base".to_owned()), (true, "lay".to_owned())]
+        );
+    }
+
+    #[test]
+    fn layer_objects_are_drawn_softer_than_base_objects() {
+        let p = coursecraft_render::Palette::dark();
+        let (base_fill, _) = preview_colors(ObjectPlacement::Inside, false, &p);
+        let (layer_fill, _) = preview_colors(ObjectPlacement::Inside, true, &p);
+        assert!(layer_fill.a() < base_fill.a());
+    }
+
+    #[test]
+    fn impact_counts_layer_objects() {
+        let course = course_with_layer_object();
+        // Fill 1280x720 -> 640x1080 crops the layer object, which sits at the right edge.
+        let impact = compute_impact(&course, 640, 1080, ResizeModeChoice::Fill);
+        assert!(impact.outside + impact.clipped >= 1);
     }
 }

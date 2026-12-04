@@ -303,9 +303,9 @@ fn the_ribbon_font_color_opens_the_full_colour_picker() {
     let arrow = h
         .last_widgets
         .iter()
-        .find(|w| w.label.as_deref() == Some("Font Color options"))
+        .find(|w| w.label.as_deref() == Some("Font Colour options"))
         .map(|w| w.bounds.center())
-        .expect("the ribbon's Font Color ▾");
+        .expect("the ribbon's Font Colour ▾");
     h.click_at(arrow);
     h.idle_frame();
     assert!(

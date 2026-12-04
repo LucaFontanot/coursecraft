@@ -422,7 +422,7 @@ fn motion_path_duration_keeps_typed_text_until_enter() {
     let durations = h.find_texts("Duration");
     let last = durations.last().copied().expect("a Duration row");
     // The motion path row is the last Duration row; its field sits left of the easing combo.
-    h.type_field_then_enter(pos2(panel.min.x + 150.0, last.y), "2500");
+    h.type_field_then_enter(pos2(panel.min.x + 150.0, last.y), "2.5");
     let stored = h
         .editor
         .session

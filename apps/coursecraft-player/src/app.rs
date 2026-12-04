@@ -445,6 +445,8 @@ impl Playing {
         let media_source = &self.media_source;
         let log = &mut self.log;
         let log_effects = self.log_effects;
+        // Serialising effects costs time, so build log lines only when a log is shown.
+        let want_log = self.log_effects || self.show_log;
         let ended = &mut self.ended;
         #[cfg(target_arch = "wasm32")]
         let lms = &self.lms;
@@ -499,7 +501,7 @@ impl Playing {
             &mut |player, effects| {
                 let mut followups = Vec::new();
                 for effect in effects {
-                    if let Ok(line) = serde_json::to_string(effect) {
+                    if want_log && let Ok(line) = serde_json::to_string(effect) {
                         #[cfg(not(target_arch = "wasm32"))]
                         if log_effects {
                             println!("{line}");
@@ -533,7 +535,9 @@ impl Playing {
                                 if log_effects {
                                     println!("{line}");
                                 }
-                                push_log_entry(log, line);
+                                if want_log {
+                                    push_log_entry(log, line);
+                                }
                             }
                         }
                         Effect::AnswerRequired =>
@@ -558,7 +562,9 @@ impl Playing {
                                 if log_effects {
                                     println!("{line}");
                                 }
-                                push_log_entry(log, line);
+                                if want_log {
+                                    push_log_entry(log, line);
+                                }
                             }
                         }
                         _ => {}

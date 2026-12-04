@@ -266,6 +266,15 @@ pub fn read_course<R: std::io::Read + std::io::Seek>(reader: R) -> Result<Course
     Ok(Course::from_json(&text)?)
 }
 
+/// What [`verify_project`] found besides damage: facts that do not fail a save.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VerifyReport {
+    /// Media the course points at that the archive does not hold, in sorted
+    /// order. A web folder is listed as `web/<name>/`. Remote URLs and empty
+    /// optional slots are not counted.
+    pub missing_media: Vec<String>,
+}
+
 /// Check that a saved project is whole and can be opened again: the zip opens,
 /// `course.json` parses, every entry reads to the end with its CRC matching,
 /// and the sizes are within the limits [`open_project`] enforces. Entries are
@@ -286,6 +295,29 @@ pub fn verify_project_with_limits<R: std::io::Read + std::io::Seek>(
     reader: R,
     limits: Limits,
 ) -> Result<(), FormatError> {
+    verify_project_report_with_limits(reader, limits).map(|_| ())
+}
+
+/// [`verify_project`] that also reports referenced media the archive lacks.
+/// Missing media is not an error, because a course may be saved before all its
+/// media is imported.
+///
+/// # Errors
+/// Returns [`FormatError`] naming the first problem found.
+pub fn verify_project_report<R: std::io::Read + std::io::Seek>(
+    reader: R,
+) -> Result<VerifyReport, FormatError> {
+    verify_project_report_with_limits(reader, Limits::default())
+}
+
+/// [`verify_project_report`] with custom limits.
+///
+/// # Errors
+/// Returns [`FormatError`] naming the first problem found.
+pub fn verify_project_report_with_limits<R: std::io::Read + std::io::Seek>(
+    reader: R,
+    limits: Limits,
+) -> Result<VerifyReport, FormatError> {
     let mut archive = zip::ZipArchive::new(reader)?;
     if archive.len() > limits.max_entries {
         return Err(FormatError::TooManyEntries);
@@ -296,7 +328,7 @@ pub fn verify_project_with_limits<R: std::io::Read + std::io::Seek>(
         ));
     }
     let mut seen_entries = HashSet::new();
-    let mut course_seen = false;
+    let mut course: Option<Course> = None;
     let mut sizes = EntrySizes::default();
     for i in 0..archive.len() {
         let file = archive.by_index(i)?;
@@ -332,8 +364,7 @@ pub fn verify_project_with_limits<R: std::io::Read + std::io::Seek>(
             }
             let text =
                 std::str::from_utf8(&bytes).map_err(|e| FormatError::CourseJson(e.to_string()))?;
-            Course::from_json(text)?;
-            course_seen = true;
+            course = Some(Course::from_json(text)?);
             bytes.len() as u64
         } else {
             std::io::copy(&mut bounded, &mut std::io::sink())
@@ -344,11 +375,27 @@ pub fn verify_project_with_limits<R: std::io::Read + std::io::Seek>(
         }
         sizes.add(size, stored, limits)?;
     }
-    if course_seen {
-        Ok(())
-    } else {
-        Err(FormatError::MissingCourseJson)
+    let course = course.ok_or(FormatError::MissingCourseJson)?;
+    Ok(VerifyReport {
+        missing_media: missing_media(&course, &seen_entries),
+    })
+}
+
+/// The media `course` references that `entries` (archive entry names) lack.
+fn missing_media(course: &Course, entries: &HashSet<String>) -> Vec<String> {
+    let (files, web_prefixes) = coursecraft_course::referenced_media_keys(course);
+    let mut missing: Vec<String> = files
+        .into_iter()
+        .filter(|key| !entries.contains(&format!("media/{key}")))
+        .collect();
+    for prefix in web_prefixes {
+        let full = format!("media/{prefix}");
+        if !entries.iter().any(|e| e.starts_with(&full)) {
+            missing.push(prefix);
+        }
     }
+    missing.sort();
+    missing
 }
 
 /// The largest a single entry may be. A stored entry cannot expand, so it may

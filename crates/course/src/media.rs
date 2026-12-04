@@ -5,6 +5,7 @@
 //! (`course::media_references`, publishing, the editor, and the player) share a
 //! single authoritative walk and never drift when new media fields are added.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use crate::{
@@ -221,6 +222,37 @@ pub fn visit_course_media<'a>(
     }
 }
 
+/// The media a save must keep: `(files, web_prefixes)`.
+///
+/// `files` holds every referenced single file key (the raw `src`, non-blank, not a
+/// remote `http://` or `https://` URL). `web_prefixes` holds one `web/<name>/`
+/// prefix (with its trailing `/`) for each referenced web folder, in first-seen
+/// order without repeats. Every master, template, bank, state and resource is
+/// included.
+#[must_use]
+pub fn referenced_media_keys(course: &Course) -> (BTreeSet<String>, Vec<String>) {
+    let mut files = BTreeSet::new();
+    let mut prefixes: Vec<String> = Vec::new();
+    visit_course_media(course, MediaScope::AllIncludingTemplates, &mut |r| {
+        // Keys are the raw `src`, as drawing, publish and the editor use them;
+        // `trim` only decides whether a slot is empty.
+        let src = r.src;
+        let blank = src.trim().is_empty();
+        if r.role == MediaRole::WebFolder {
+            let prefix = format!("{}/", src.trim_end_matches('/'));
+            if !blank && !prefixes.contains(&prefix) {
+                prefixes.push(prefix);
+            }
+            return;
+        }
+        if blank || src.starts_with("http://") || src.starts_with("https://") {
+            return;
+        }
+        files.insert(src.to_owned());
+    });
+    (files, prefixes)
+}
+
 /// Visit every media reference on a single `slide` (base objects, then each
 /// layer's objects) with [`SlideContainer::Detached`] and `slide: Some(slide)`.
 pub fn visit_slide_media<'a>(slide: &'a Slide, visit: &mut dyn FnMut(MediaRef<'a>)) {
@@ -367,8 +399,9 @@ fn visit_object_with_owner<'a>(
             state_name: Some(state.name.as_str()),
         };
         if let Some(src) = &state.src {
+            // Whitespace around a state image is ignored, as the renderer does.
             visit(MediaRef {
-                src,
+                src: src.trim(),
                 role: MediaRole::StateImage,
                 owner: state_owner,
                 web_entry: None,

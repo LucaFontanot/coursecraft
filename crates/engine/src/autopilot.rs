@@ -850,7 +850,11 @@ fn decide_question_inputs(
     active: &mut ActiveLearner,
 ) -> Option<Decision> {
     let question = slide.question.as_ref()?;
-    if player.question_locked() || active.submitted_this_attempt || active.attempts_on_slide >= 3 {
+    if player.question_locked()
+        || player.base_clicks_prevented()
+        || active.submitted_this_attempt
+        || active.attempts_on_slide >= 3
+    {
         return None;
     }
     if question.kind == QuestionKind::Freeform || question.correct_when.is_some() {
@@ -1690,5 +1694,57 @@ mod tests {
             object: "btn-show-timed".to_owned(),
         });
         assert!(has_timed_trigger(&player, slide));
+    }
+
+    #[test]
+    fn m69_s6_question_inputs_wait_while_a_modal_layer_blocks_the_base() {
+        let course: Course = serde_json::from_value(json!({
+            "schema_version": 1, "id": "s6-modal", "title": "T",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{ "id": "sc", "title": "M", "slides": [{
+                "id": "s1", "title": "S1", "duration_ms": 0,
+                "objects": [{ "id": "open", "kind": { "type": "button", "label": "O" },
+                    "frame": { "x": 0, "y": 0, "w": 40, "h": 40 } }],
+                "triggers": [{ "when": { "event": "click", "object": "open" },
+                    "action": { "action": "show_layer", "layer": "modal" } }],
+                "layers": [{ "id": "modal", "name": "Modal", "prevent_base_clicks": true }],
+                "question": { "kind": "multiple_choice", "prompt": "P", "points": 10,
+                    "attempts": 2, "choices": [
+                        { "id": "a", "text": "A", "correct": true },
+                        { "id": "b", "text": "B" }] }
+            }] }]
+        }))
+        .expect("course");
+        let mut player = Player::new(&course).expect("player");
+        let _ = player.handle(&Input::Start);
+        let slide = player.current_slide().cloned().expect("slide");
+        let mut active = ActiveLearner {
+            kind: LearnerKind::Pass,
+            lms: PretendLmsSession::new(LmsTestStandard::Scorm12, &course),
+            state: player.state().clone(),
+            plan: player.play_plan(),
+            steps: 0,
+            elapsed_ms: 0,
+            pending_inputs: VecDeque::new(),
+            current_slide_id: slide.id.clone(),
+            stagnant_steps: 0,
+            clicked_objects: BTreeMap::new(),
+            submitted_this_attempt: false,
+            attempts_on_slide: 0,
+            exited: false,
+            retried_quiz: false,
+            resume_checked: false,
+            resume_slide_title: None,
+            resume_slide_number: None,
+            manual_note_slides: BTreeSet::new(),
+        };
+        // Without the modal the autopilot answers.
+        assert!(decide_question_inputs(&player, &slide, &mut active).is_some());
+        let _ = player.handle(&Input::Click {
+            object: "open".to_owned(),
+        });
+        assert!(player.base_clicks_prevented());
+        // With the modal it sends nothing (no ignored answers, no empty submit).
+        assert!(decide_question_inputs(&player, &slide, &mut active).is_none());
     }
 }

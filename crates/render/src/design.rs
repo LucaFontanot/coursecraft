@@ -292,13 +292,13 @@ impl Palette {
             panel: Color32::from_rgb(0x25, 0x25, 0x28),
             raised: Color32::from_rgb(0x2F, 0x2F, 0x33),
             input: Color32::from_rgb(0x1E, 0x1E, 0x21),
-            hover: Color32::from_rgb(0x3D, 0x3D, 0x43),
-            hover_raised: Color32::from_rgb(0x45, 0x45, 0x4D),
-            pressed: Color32::from_rgb(0x4A, 0x4A, 0x52),
+            hover: Color32::from_rgb(0x3A, 0x3A, 0x40),
+            hover_raised: Color32::from_rgb(0x42, 0x42, 0x4A),
+            pressed: Color32::from_rgb(0x46, 0x46, 0x4E),
             border: Color32::from_rgb(0x36, 0x36, 0x3A),
             border_strong: Color32::from_rgb(0x48, 0x48, 0x4E),
             text: Color32::from_rgb(0xF2, 0xF2, 0xF5),
-            text_secondary: Color32::from_rgb(0xA8, 0xA8, 0xB0),
+            text_secondary: Color32::from_rgb(0xB4, 0xB4, 0xBC),
             text_tertiary: Color32::from_rgb(0x98, 0x98, 0xA0),
             text_disabled: Color32::from_rgb(0x55, 0x55, 0x5B),
             accent: Color32::from_rgb(0x0B, 0x7F, 0x72),
@@ -309,7 +309,7 @@ impl Palette {
             success: Color32::from_rgb(0x30, 0xD1, 0x58),
             warning: Color32::from_rgb(0xFF, 0xD6, 0x0A),
             adjust_handle: Color32::from_rgb(0xFF, 0xD6, 0x0A),
-            danger: Color32::from_rgb(0xFF, 0x6B, 0x63),
+            danger: Color32::from_rgb(0xFF, 0x98, 0x92),
         }
     }
 
@@ -328,7 +328,7 @@ impl Palette {
             border: Color32::from_rgb(0xE1, 0xE1, 0xE4),
             border_strong: Color32::from_rgb(0xC9, 0xC9, 0xCE),
             text: Color32::from_rgb(0x1D, 0x1D, 0x1F),
-            text_secondary: Color32::from_rgb(0x5E, 0x5E, 0x66),
+            text_secondary: Color32::from_rgb(0x52, 0x52, 0x5A),
             text_tertiary: Color32::from_rgb(0x6E, 0x6E, 0x75),
             text_disabled: Color32::from_rgb(0xB4, 0xB4, 0xBA),
             accent: Color32::from_rgb(0x0B, 0x7F, 0x72),
@@ -339,7 +339,7 @@ impl Palette {
             success: Color32::from_rgb(0x1F, 0x9D, 0x44),
             warning: Color32::from_rgb(0x85, 0x4F, 0x00),
             adjust_handle: Color32::from_rgb(0x99, 0x5B, 0x00),
-            danger: Color32::from_rgb(0xD7, 0x00, 0x15),
+            danger: Color32::from_rgb(0xAD, 0x00, 0x12),
         }
     }
 
@@ -820,13 +820,13 @@ mod tests {
         assert_eq!(dark.panel, Color32::from_rgb(0x25, 0x25, 0x28));
         assert_eq!(dark.raised, Color32::from_rgb(0x2F, 0x2F, 0x33));
         assert_eq!(dark.input, Color32::from_rgb(0x1E, 0x1E, 0x21));
-        assert_eq!(dark.hover, Color32::from_rgb(0x3D, 0x3D, 0x43));
-        assert_eq!(dark.hover_raised, Color32::from_rgb(0x45, 0x45, 0x4D));
-        assert_eq!(dark.pressed, Color32::from_rgb(0x4A, 0x4A, 0x52));
+        assert_eq!(dark.hover, Color32::from_rgb(0x3A, 0x3A, 0x40));
+        assert_eq!(dark.hover_raised, Color32::from_rgb(0x42, 0x42, 0x4A));
+        assert_eq!(dark.pressed, Color32::from_rgb(0x46, 0x46, 0x4E));
         assert_eq!(dark.border, Color32::from_rgb(0x36, 0x36, 0x3A));
         assert_eq!(dark.border_strong, Color32::from_rgb(0x48, 0x48, 0x4E));
         assert_eq!(dark.text, Color32::from_rgb(0xF2, 0xF2, 0xF5));
-        assert_eq!(dark.text_secondary, Color32::from_rgb(0xA8, 0xA8, 0xB0));
+        assert_eq!(dark.text_secondary, Color32::from_rgb(0xB4, 0xB4, 0xBC));
         assert_eq!(dark.text_tertiary, Color32::from_rgb(0x98, 0x98, 0xA0));
         assert_eq!(dark.text_disabled, Color32::from_rgb(0x55, 0x55, 0x5B));
         assert_eq!(dark.accent, Color32::from_rgb(0x0B, 0x7F, 0x72));
@@ -837,7 +837,7 @@ mod tests {
         assert_eq!(dark.success, Color32::from_rgb(0x30, 0xD1, 0x58));
         assert_eq!(dark.warning, Color32::from_rgb(0xFF, 0xD6, 0x0A));
         assert_eq!(dark.adjust_handle, Color32::from_rgb(0xFF, 0xD6, 0x0A));
-        assert_eq!(dark.danger, Color32::from_rgb(0xFF, 0x6B, 0x63));
+        assert_eq!(dark.danger, Color32::from_rgb(0xFF, 0x98, 0x92));
     }
 
     #[test]
@@ -854,7 +854,7 @@ mod tests {
         assert_eq!(light.border, Color32::from_rgb(0xE1, 0xE1, 0xE4));
         assert_eq!(light.border_strong, Color32::from_rgb(0xC9, 0xC9, 0xCE));
         assert_eq!(light.text, Color32::from_rgb(0x1D, 0x1D, 0x1F));
-        assert_eq!(light.text_secondary, Color32::from_rgb(0x5E, 0x5E, 0x66));
+        assert_eq!(light.text_secondary, Color32::from_rgb(0x52, 0x52, 0x5A));
         assert_eq!(light.text_tertiary, Color32::from_rgb(0x6E, 0x6E, 0x75));
         assert_eq!(light.text_disabled, Color32::from_rgb(0xB4, 0xB4, 0xBA));
         assert_eq!(light.accent, Color32::from_rgb(0x0B, 0x7F, 0x72));
@@ -865,7 +865,7 @@ mod tests {
         assert_eq!(light.success, Color32::from_rgb(0x1F, 0x9D, 0x44));
         assert_eq!(light.warning, Color32::from_rgb(0x85, 0x4F, 0x00));
         assert_eq!(light.adjust_handle, Color32::from_rgb(0x99, 0x5B, 0x00));
-        assert_eq!(light.danger, Color32::from_rgb(0xD7, 0x00, 0x15));
+        assert_eq!(light.danger, Color32::from_rgb(0xAD, 0x00, 0x12));
     }
 
     #[test]
@@ -915,11 +915,31 @@ mod tests {
                 "white on accent_pressed failed AA: {white_accent_pressed_cr:.2} (mode: {mode:?})"
             );
 
-            let sec_hover_cr = contrast_ratio(p.text_secondary, p.hover);
-            assert!(
-                sec_hover_cr >= 4.5,
-                "text_secondary on hover failed AA: {sec_hover_cr:.2} (mode: {mode:?})"
-            );
+            for (surface_name, surface) in [
+                ("hover", p.hover),
+                ("hover_raised", p.hover_raised),
+                ("pressed", p.pressed),
+            ] {
+                let sec_cr = contrast_ratio(p.text_secondary, surface);
+                assert!(
+                    sec_cr >= 4.5,
+                    "text_secondary on {surface_name} failed AA: {sec_cr:.2} (mode: {mode:?})"
+                );
+            }
+
+            for (surface_name, surface) in [
+                ("panel", p.panel),
+                ("raised", p.raised),
+                ("hover", p.hover),
+                ("hover_raised", p.hover_raised),
+                ("pressed", p.pressed),
+            ] {
+                let danger_cr = contrast_ratio(p.danger, surface);
+                assert!(
+                    danger_cr >= 4.5,
+                    "danger on {surface_name} failed AA: {danger_cr:.2} (mode: {mode:?})"
+                );
+            }
         }
     }
 

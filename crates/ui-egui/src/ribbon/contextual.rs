@@ -299,6 +299,9 @@ struct TableAt {
     banded_rows: bool,
     /// The selected cell's vertical alignment (none without a selected cell).
     valign: Option<coursecraft_course::VAlign>,
+    /// Uniform cell margin (in px) if all four sides of the selected cell (or
+    /// every cell in the table) share the same value.
+    uniform_margin: Option<f32>,
     /// The cells Table Tools format: the selected cell with its spans, else
     /// every cell, as (row, column, rows, columns).
     range: (usize, usize, usize, usize),
@@ -311,6 +314,15 @@ struct TableAt {
     column: usize,
     /// The selected cell spans more than one row or column.
     merged: bool,
+}
+
+fn effective_cell_margins(cell: &coursecraft_course::TableCell) -> coursecraft_course::TextInsets {
+    cell.margins.unwrap_or(coursecraft_course::TextInsets {
+        left: coursecraft_course::TABLE_CELL_MARGIN,
+        top: coursecraft_course::TABLE_CELL_MARGIN,
+        right: coursecraft_course::TABLE_CELL_MARGIN,
+        bottom: coursecraft_course::TABLE_CELL_MARGIN,
+    })
 }
 
 fn table(editor: &Editor) -> Option<TableAt> {
@@ -337,6 +349,29 @@ fn table(editor: &Editor) -> Option<TableAt> {
         ),
         _ => (0, 0, rows.len(), columns.len()),
     };
+    let uniform_margin = if let Some(cell) = selected {
+        let m = effective_cell_margins(cell);
+        ((m.left - m.top).abs() < 0.01
+            && (m.left - m.right).abs() < 0.01
+            && (m.left - m.bottom).abs() < 0.01)
+            .then_some(m.left)
+    } else {
+        let mut all = rows.iter().flat_map(|r| r.cells.iter());
+        all.next().and_then(|first| {
+            let m = effective_cell_margins(first);
+            let same_sides = (m.left - m.top).abs() < 0.01
+                && (m.left - m.right).abs() < 0.01
+                && (m.left - m.bottom).abs() < 0.01;
+            let all_match = all.all(|c| {
+                let cm = effective_cell_margins(c);
+                (cm.left - m.left).abs() < 0.01
+                    && (cm.top - m.top).abs() < 0.01
+                    && (cm.right - m.right).abs() < 0.01
+                    && (cm.bottom - m.bottom).abs() < 0.01
+            });
+            (same_sides && all_match).then_some(m.left)
+        })
+    };
     Some(TableAt {
         slide: slide.id.clone(),
         object: object.id.clone(),
@@ -345,6 +380,7 @@ fn table(editor: &Editor) -> Option<TableAt> {
         header_row: *header_row,
         banded_rows: *banded_rows,
         valign: selected.map(|c| c.valign),
+        uniform_margin,
         range,
         widths: columns.clone(),
         heights: rows.iter().map(|r| r.height).collect(),
@@ -790,7 +826,7 @@ pub fn borders_menu(editor: &mut Editor, ui: &mut Ui) {
             }
         }
     });
-    ui.menu_button(crate::tl!("Pen Color"), |ui| {
+    ui.menu_button(crate::tl!("Pen Colour"), |ui| {
         let pending_id = egui::Id::unique("table_pen_pending");
         let mut pending = false;
         let mut hex = editor.ui.table_pen.color.clone();
@@ -812,9 +848,11 @@ pub fn borders_menu(editor: &mut Editor, ui: &mut Ui) {
 
 /// Cell Margins ▾: one preset on every side.
 pub fn margins_menu(editor: &mut Editor, ui: &mut Ui) {
+    let current = table(editor).and_then(|t| t.uniform_margin);
     for (label, m) in MARGIN_PRESETS {
         let text = format!("{}  ({m} px)", crate::tl!(label));
-        if ui.button(text).clicked() {
+        let is_current = current.is_some_and(|cur| (cur - m).abs() < 0.01);
+        if ui.add(egui::Button::selectable(is_current, text)).clicked() {
             format_cells(
                 editor,
                 json!({ "margins": { "left": m, "top": m, "right": m, "bottom": m } }),

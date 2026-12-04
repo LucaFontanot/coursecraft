@@ -98,7 +98,7 @@ impl TestHarness {
         }
     }
 
-    fn next_raw_input(&mut self, events: Vec<Event>) -> RawInput {
+    pub(crate) fn next_raw_input(&mut self, events: Vec<Event>) -> RawInput {
         let ctx_time = self.ctx.input(|i| i.time);
         if ctx_time > self.time {
             self.time = ctx_time + 1.0 / 60.0;

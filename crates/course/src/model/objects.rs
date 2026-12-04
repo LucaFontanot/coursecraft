@@ -1220,6 +1220,30 @@ pub const MAX_TIMELINE_DURATION_MS: u32 = 86_400_000;
 /// Largest width or height an object frame may store, in slide pixels.
 pub const MAX_OBJECT_FRAME_SIZE: f32 = 100_000.0;
 
+/// Largest text size (font size, bullet size) a file may hold, in slide pixels.
+pub const MAX_TEXT_SIZE: f32 = 400.0;
+
+/// Largest outline or border width a file may hold, in slide pixels.
+pub const MAX_OUTLINE_WIDTH: f32 = 50.0;
+
+/// Largest paragraph space before or after a file may hold, in slide pixels.
+pub const MAX_PARAGRAPH_SPACING: f32 = 200.0;
+
+/// Largest shadow offset (either direction, either sign) a file may hold, in slide pixels.
+pub const MAX_SHADOW_OFFSET: f32 = 200.0;
+
+/// Largest shadow blur a file may hold, in slide pixels.
+pub const MAX_SHADOW_BLUR: f32 = 100.0;
+
+/// Largest glow size a file may hold, in slide pixels.
+pub const MAX_GLOW_SIZE: f32 = 100.0;
+
+/// Largest table cell margin a file may hold, in slide pixels.
+pub const MAX_CELL_MARGIN: f32 = 500.0;
+
+/// The default marker dot size, in slide pixels. Marker body text scales with the dot.
+pub const DEFAULT_MARKER_DOT_SIZE: f32 = 36.0;
+
 /// Clamp `value` to `lo..=hi` without ever panicking.
 ///
 /// If `lo > hi`, `hi` is used for both bounds. If `value` is non-finite, the

@@ -376,18 +376,7 @@ pub(crate) fn option_rows(ui: &mut Ui, exit: bool, fx: &mut AnimEffect) -> bool 
 fn duration_row(ui: &mut Ui, duration_ms: &mut u32) -> bool {
     let mut changed = false;
     crate::properties::inspector_row(ui, tl!("Duration"), |ui| {
-        let mut seconds = f64::from(*duration_ms) / 1000.0;
-        let r = ui.add(
-            egui::DragValue::new(&mut seconds)
-                .speed(0.05)
-                .range(0.0..=60.0)
-                .fixed_decimals(2)
-                .suffix(" s"),
-        );
-        let ms = (seconds * 1000.0).round().clamp(0.0, 60_000.0) as u32;
-        if ms != *duration_ms {
-            *duration_ms = ms.max(1);
-        }
+        let r = crate::properties::duration_ms_drag(ui, duration_ms, 1..=60_000, 0.05);
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if r.drag_stopped() || r.lost_focus() || enter {
             changed = true;
@@ -601,25 +590,18 @@ fn emphasis_row(
         stored.unwrap_or((e.start_ms, e.duration_ms, e.repeat));
     let mut editing = false;
     let mut done = false;
-    let mut seconds_row = |ui: &mut Ui, name: &str, ms: &mut u32, range: (f64, f64)| {
-        crate::properties::inspector_row(ui, tl!(name), |ui| {
-            let mut s = f64::from(*ms) / 1000.0;
-            let r = ui.add(
-                egui::DragValue::new(&mut s)
-                    .speed(0.05)
-                    .range(range.0..=range.1)
-                    .fixed_decimals(2)
-                    .suffix(" s"),
-            );
-            *ms = (s * 1000.0).round().clamp(0.0, 600_000.0) as u32;
-            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            editing |= r.dragged() || r.has_focus();
-            done |= r.drag_stopped() || r.lost_focus() || enter;
-        });
-    };
-    seconds_row(ui, "Start", &mut start_ms, (0.0, 600.0));
+    let mut seconds_row =
+        |ui: &mut Ui, name: &str, ms: &mut u32, range_ms: std::ops::RangeInclusive<u32>| {
+            crate::properties::inspector_row(ui, tl!(name), |ui| {
+                let r = crate::properties::duration_ms_drag(ui, ms, range_ms, 0.05);
+                let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                editing |= r.dragged() || r.has_focus();
+                done |= r.drag_stopped() || r.lost_focus() || enter;
+            });
+        };
+    seconds_row(ui, "Start", &mut start_ms, 0..=600_000);
     // The duration is held to 60 s, so the field stops there too.
-    seconds_row(ui, "Duration", &mut duration_ms, (0.05, 60.0));
+    seconds_row(ui, "Duration", &mut duration_ms, 50..=60_000);
     crate::properties::inspector_row(ui, tl!("Repeat"), |ui| {
         let mut n = repeat;
         let r = ui.add(

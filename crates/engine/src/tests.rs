@@ -8702,9 +8702,9 @@ fn set_slide_size_scale_uses_one_factor_and_centres_everything() {
     let dy = (1000.0 - 720.0 * f) / 2.0;
     let slide = s.course.slide("slide1").unwrap();
     let t = slide.object("t").unwrap().0;
-    assert_eq!(t.frame.x, (100.0 * f).round());
-    assert_eq!(t.frame.y, (200.0 * f + dy).round());
-    assert_eq!(t.frame.w, (400.0 * f).round());
+    assert!((t.frame.x - 100.0 * f).abs() < 1e-3);
+    assert!((t.frame.y - (200.0 * f + dy)).abs() < 1e-3);
+    assert!((t.frame.w - 400.0 * f).abs() < 1e-3);
     match &t.kind {
         ObjectKind::Text { style, .. } => assert!((style.size - 40.0 * f).abs() < 0.01),
         other => panic!("{other:?}"),
@@ -8714,9 +8714,9 @@ fn set_slide_size_scale_uses_one_factor_and_centres_everything() {
     let mp = &t.motion_paths[0].points[0];
     assert!((mp.x - 100.0 * f).abs() < 0.01 && (mp.y - (100.0 * f + dy)).abs() < 0.01);
     let lo = slide.layers[0].objects[0].frame;
-    assert_eq!(lo.x, (640.0 * f).round());
+    assert!((lo.x - 640.0 * f).abs() < 1e-3);
     let mo = s.course.master("m1").unwrap().object("mo").unwrap().0;
-    assert_eq!(mo.frame.w, (1280.0 * f).round());
+    assert!((mo.frame.w - 1280.0 * f).abs() < 1e-3);
     match &mo.kind {
         ObjectKind::Shape { outline, .. } => {
             assert!((outline.as_ref().unwrap().width - 4.0 * f).abs() < 0.01);
@@ -8792,18 +8792,18 @@ fn set_slide_size_fill_uses_max_factor_and_centres_overhang() {
 
     let slide = s.course.slide("slide1").unwrap();
     let bg = slide.object("bg").unwrap().0;
-    assert_eq!(bg.frame.x, dx.round());
+    assert!((bg.frame.x - dx).abs() < 1e-2);
     assert_eq!(bg.frame.y, 0.0);
-    assert_eq!(bg.frame.w, (1280.0 * f).round());
+    assert!((bg.frame.w - 1280.0 * f).abs() < 1e-2);
     assert_eq!(bg.frame.h, 1000.0);
     let left_overhang = -bg.frame.x;
     let right_overhang = bg.frame.x + bg.frame.w - 1000.0;
     assert!((left_overhang - right_overhang).abs() <= 1.0);
 
     let t = slide.object("t").unwrap().0;
-    assert_eq!(t.frame.x, (100.0 * f + dx).round());
-    assert_eq!(t.frame.y, (200.0 * f).round());
-    assert_eq!(t.frame.w, (400.0 * f).round());
+    assert!((t.frame.x - (100.0 * f + dx)).abs() < 1e-2);
+    assert!((t.frame.y - 200.0 * f).abs() < 1e-2);
+    assert!((t.frame.w - 400.0 * f).abs() < 1e-2);
     assert_no_errors(&s);
     s.undo().unwrap();
     assert_eq!(s.course.to_json().unwrap(), before);
@@ -9533,8 +9533,8 @@ fn set_slide_size_scale_scales_guides_paragraph_spacing_and_text_styles() {
     );
     let f = 0.78125_f32;
     let dy = (1000.0 - 720.0 * f) / 2.0;
-    assert_eq!(s.course.editor.guides[0].at, (200.0 * f).round());
-    assert_eq!(s.course.editor.guides[1].at, (100.0 * f + dy).round());
+    assert!((s.course.editor.guides[0].at - 200.0 * f).abs() < 1e-2);
+    assert!((s.course.editor.guides[1].at - (100.0 * f + dy)).abs() < 1e-2);
     let named = &s.course.text_styles[0];
     assert!((named.style.size - 40.0 * f).abs() < 0.01);
     let np = named.paragraphs.as_ref().unwrap();
@@ -11205,17 +11205,91 @@ fn course_find_and_replace_on_glossary_entries() {
     assert_eq!(s.course.glossary[0].term, "Acme Token");
     assert_eq!(s.course.glossary[0].definition, "An Acme security token.");
 
-    // RISK-09: replacing a glossary term with "" would violate validation, so it must fail
-    // cleanly without mutating the course.
-    let err = s
-        .execute(
-            "course.replace",
-            &json!({ "query": "Acme Token", "replacement": "" }),
-        )
-        .unwrap_err();
-    assert!(err.to_string().contains("glossary term is empty"), "{err}");
+    // Replacing a glossary term with "" would violate validation. The term stays,
+    // the other matches are replaced and the reply counts the skipped text.
+    ok(
+        &mut s,
+        "glossary.add",
+        json!({ "id": "g2", "term": "Other", "definition": "See Acme Token." }),
+    );
+    let reply = ok(
+        &mut s,
+        "course.replace",
+        json!({ "query": "Acme Token", "replacement": "" }),
+    );
+    assert_eq!(reply["replaced"], 1, "{reply}");
+    assert_eq!(reply["skipped_empty"], 1, "{reply}");
     assert_eq!(s.course.glossary[0].term, "Acme Token");
-    assert_eq!(s.course.glossary[0].definition, "An Acme security token.");
+    assert_eq!(s.course.glossary[1].definition, "See .");
+    assert!(s.is_playable());
+    // A replace that only hits the required text changes nothing.
+    let reply = ok(
+        &mut s,
+        "course.replace",
+        json!({ "query": "Acme Token", "replacement": "" }),
+    );
+    assert_eq!(reply["replaced"], 0, "{reply}");
+    assert_eq!(reply["skipped_empty"], 1, "{reply}");
+    assert_eq!(s.course.glossary[0].term, "Acme Token");
+}
+
+#[test]
+fn course_replace_partial_revert_undoes_and_redoes_and_catches_blank_results() {
+    let mut s = Session::blank("Partial");
+    ok(
+        &mut s,
+        "glossary.add",
+        json!({ "id": "g1", "term": "Acme Token", "definition": "See Acme Token." }),
+    );
+    let before = s.course.clone();
+    let reply = ok(
+        &mut s,
+        "course.replace",
+        json!({ "query": "Acme Token", "replacement": "Zed" }),
+    );
+    assert_eq!(reply["skipped_empty"], 0, "{reply}");
+    ok(&mut s, "edit.undo", json!({}));
+    assert_eq!(s.course, before);
+    // A replacement of only white space leaves the term blank: it is kept.
+    let reply = ok(
+        &mut s,
+        "course.replace",
+        json!({ "query": "Acme Token", "replacement": " " }),
+    );
+    assert_eq!(reply["replaced"], 1, "{reply}");
+    assert_eq!(reply["skipped_empty"], 1, "{reply}");
+    assert_eq!(s.course.glossary[0].term, "Acme Token");
+    assert_eq!(s.course.glossary[0].definition, "See  .");
+    let after = s.course.clone();
+    ok(&mut s, "edit.undo", json!({}));
+    assert_eq!(s.course, before);
+    ok(&mut s, "edit.redo", json!({}));
+    assert_eq!(s.course, after);
+}
+
+#[test]
+fn course_import_xliff_error_names_the_unit() {
+    let mut s = mc_session();
+    ok(
+        &mut s,
+        "question.set_kind",
+        json!({ "slide": "slide1", "kind": "fill_in" }),
+    );
+    let targets = std::collections::BTreeMap::from([(
+        "slide/slide1/question/accepted/0".to_owned(),
+        "a".repeat(600),
+    )]);
+    let xliff = coursecraft_format::xliff::fill_xliff(&s.course, "fr", &targets).unwrap();
+    let before = s.course.clone();
+    let err = s
+        .execute("course.import_xliff", &json!({ "xliff": xliff }))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        err.contains("(unit slide/slide1/question/accepted/0)"),
+        "{err}"
+    );
+    assert_eq!(s.course, before);
 }
 
 /// L-01: Every command `label` and `menu` leaf in `REGISTRY` uses sentence case,

@@ -1,10 +1,11 @@
 use super::{
-    PropertiesState, add_drag_left, finish, inspector_row, inspector_section_header,
-    inspector_separator, is_committed, prepare, show_color_field, show_paired_numeric_row,
+    PropertiesState, configure_duration_drag, duration_ms_drag_sized, finish, inspector_row,
+    inspector_section_header, inspector_separator, is_committed, prepare, secs_to_clamped_ms,
+    show_color_field, show_paired_numeric_row,
 };
 use crate::Editor;
 use coursecraft_course::{AnimEffect, Easing, RevisitMode};
-use egui::{CornerRadius, DragValue, RichText, Stroke, TextEdit, Ui, vec2};
+use egui::{CornerRadius, RichText, Stroke, TextEdit, Ui, vec2};
 use serde_json::Value as Json;
 
 /// One Entrance or Exit card of the Animate panel (`anim_panel`): a change sets
@@ -546,7 +547,8 @@ pub(super) fn show_course_tab(
         }
     });
     inspector_row(ui, "Slides", |ui| {
-        ui.label(format!("{slide_count} slides"));
+        let count_u64 = u64::try_from(slide_count).unwrap_or(u64::MAX);
+        ui.label(crate::i18n::I18N.trn(crate::i18n::current(), count_u64, "1 slide", "{n} slides"));
     });
     let slide_size = editor.session.course.slide_size;
     let ratio = crate::slide_size_dialog::format_aspect_ratio(slide_size.w, slide_size.h);
@@ -572,6 +574,8 @@ pub(super) fn show_course_tab(
     inspector_separator(ui);
     ui.horizontal(|ui| {
         if ui.button("Course settings…").clicked() {
+            editor.ui.course_settings.open_resources = false;
+            editor.ui.course_settings.tab = crate::course_settings::CourseSettingsTab::General;
             editor.ui.show_course_settings_window = true;
         }
         if ui.button("Theme…").clicked() {
@@ -617,13 +621,12 @@ pub(super) fn show_slide_properties(
     if !is_master {
         inspector_row(ui, "Duration", |ui| {
             let rem_w = ui.available_width().max(30.0);
-            let r = add_drag_left(
+            let r = duration_ms_drag_sized(
                 ui,
                 [rem_w, coursecraft_render::CONTROL_COMPACT],
-                DragValue::new(&mut props.slide_duration_ms)
-                    .speed(50.0)
-                    .range(100..=86_400_000)
-                    .suffix(" ms"),
+                &mut props.slide_duration_ms,
+                100..=86_400_000,
+                0.1,
             );
             let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if (r.drag_stopped() || r.lost_focus() || enter)
@@ -940,13 +943,12 @@ fn show_transition_section(
         }
         inspector_row(ui, "Duration", |ui| {
             let rem_w = ui.available_width().max(30.0);
-            let r = add_drag_left(
+            let r = duration_ms_drag_sized(
                 ui,
                 [rem_w, coursecraft_render::CONTROL_COMPACT],
-                DragValue::new(&mut props.slide_transition_duration_ms)
-                    .speed(50.0)
-                    .range(1..=60000)
-                    .suffix(" ms"),
+                &mut props.slide_transition_duration_ms,
+                1..=60_000,
+                0.05,
             );
             let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if r.drag_stopped() || r.lost_focus() || enter {
@@ -1141,12 +1143,13 @@ pub fn show_animations_section(
                                 vec2(64.0, coursecraft_render::CONTROL_COMPACT),
                                 egui::Layout::left_to_right(egui::Align::Center),
                                 |ui| {
-                                    crate::grid_panel::committed_drag(
+                                    let (r, committed_secs) = crate::grid_panel::committed_drag(
                                         ui,
                                         dur_id,
-                                        path.duration_ms,
-                                        |d| d.speed(50.0).range(1..=60000).suffix(" ms"),
-                                    )
+                                        f64::from(path.duration_ms) / 1000.0,
+                                        |d| configure_duration_drag(d, &(1..=60_000), 0.05),
+                                    );
+                                    (r, committed_secs.map(|s| secs_to_clamped_ms(s, 1..=60_000)))
                                 },
                             )
                             .inner;
@@ -1323,7 +1326,7 @@ pub(super) fn show_group_animations_section(
         }
     });
 
-    inspector_section_header(ui, tl!("Group animation"));
+    inspector_section_header(ui, "Group animation");
     auto_preview_toggle(ui, &mut editor.ui.anim_preview.auto);
     let selected_ids = editor.selection.ids();
     let props = &mut editor.ui.properties;
@@ -1333,7 +1336,7 @@ pub(super) fn show_group_animations_section(
 
     show_anim_row(
         ui,
-        tl!("Entrance animation"),
+        "Entrance animation",
         "entrance",
         &mut props.entrance_effect,
         &mut props.entrance_fx,
@@ -1347,7 +1350,7 @@ pub(super) fn show_group_animations_section(
         &mut entrance_preview,
     );
     inspector_separator(ui);
-    inspector_section_header(ui, tl!("Emphasis"));
+    inspector_section_header(ui, "Emphasis");
     let mut emphasis_requests = Vec::new();
     crate::anim_panel::show_emphasis_card(
         ui,
@@ -1358,7 +1361,7 @@ pub(super) fn show_group_animations_section(
     inspector_separator(ui);
     show_anim_row(
         ui,
-        tl!("Exit animation"),
+        "Exit animation",
         "exit",
         &mut props.exit_effect,
         &mut props.exit_fx,

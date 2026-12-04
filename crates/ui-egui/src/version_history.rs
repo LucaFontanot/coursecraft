@@ -71,67 +71,78 @@ pub fn show_version_history_window(
         return;
     }
     let mut open = true;
+    let mut close = false;
     let has_confirm = editor.ui.versions.confirm_delete.is_some();
     Dialog::new("Version history")
         .open(&mut open)
         .close_on_escape(!has_confirm)
         .resizable(true)
         .default_size(egui::vec2(540.0, 380.0))
-        .show(ctx, |ui| {
-            if editor.ui.versions.folder_project {
-                ui.label(
-                    "This project is a folder, so git is its history. CourseCraft keeps no \
-                     versions of it. Use git to see or restore earlier states.",
-                );
-                return;
-            }
-            let rows = editor.ui.versions.rows.clone();
-            if rows.is_empty() {
-                ui.label("No earlier versions yet. A version is kept each time you save over an existing file.");
-                return;
-            }
-            ui.label(design::caption(
-                "Each save keeps the file it replaced. Open as copy never changes your project.",
-            ));
-            ui.add_space(design::SPACE_MD);
-            Grid::new("version_history_rows")
-                .num_columns(4)
-                .spacing([design::SPACE_XL, design::SPACE_MD])
-                .show(ui, |ui| {
-                    for row in &rows {
-                        ui.label(&row.when);
-                        ui.label(&row.size);
-                        match row.slides {
-                            Some(1) => ui.label("1 slide"),
-                            Some(n) => ui.label(format!("{n} slides")),
-                            None => ui.colored_label(ui.visuals().error_fg_color, "Damaged"),
-                        };
-                        ui.horizontal(|ui| {
-                            if row.slides.is_some()
-                                && ui
-                                    .add(Button::new("Open as copy"))
-                                    .on_hover_text(format!(
-                                        "Open the version from {} as a new copy",
-                                        row.when
-                                    ))
+        .show_with_footer(ctx, |dialog| {
+            dialog.body(|ui| {
+                if editor.ui.versions.folder_project {
+                    ui.label(
+                        "This project is a folder, so git is its history. CourseCraft keeps no \
+                         versions of it. Use git to see or restore earlier states.",
+                    );
+                    return;
+                }
+                let rows = editor.ui.versions.rows.clone();
+                if rows.is_empty() {
+                    ui.label("No earlier versions yet. A version is kept each time you save over an existing file.");
+                    return;
+                }
+                ui.label(design::caption(
+                    "Each save keeps the file it replaced. Open as copy never changes your project.",
+                ));
+                ui.add_space(design::SPACE_MD);
+                Grid::new("version_history_rows")
+                    .num_columns(4)
+                    .spacing([design::SPACE_XL, design::SPACE_MD])
+                    .show(ui, |ui| {
+                        for row in &rows {
+                            ui.label(&row.when);
+                            ui.label(&row.size);
+                            match row.slides {
+                                Some(1) => ui.label("1 slide"),
+                                Some(n) => ui.label(format!("{n} slides")),
+                                None => ui.colored_label(ui.visuals().error_fg_color, "Damaged"),
+                            };
+                            ui.horizontal(|ui| {
+                                if row.slides.is_some()
+                                    && ui
+                                        .add(Button::new("Open as copy"))
+                                        .on_hover_text(format!(
+                                            "Open the version from {} as a new copy",
+                                            row.when
+                                        ))
+                                        .clicked()
+                                {
+                                    requests
+                                        .push(EditorRequest::OpenVersionCopy { id: row.id.clone() });
+                                }
+                                if crate::destructive_action_button(ui, crate::tl!("Delete"))
+                                    .on_hover_text(format!("Delete the version from {}", row.when))
                                     .clicked()
-                            {
-                                requests
-                                    .push(EditorRequest::OpenVersionCopy { id: row.id.clone() });
-                            }
-                            if ui
-                                .add(Button::new("Delete"))
-                                .on_hover_text(format!("Delete the version from {}", row.when))
-                                .clicked()
-                            {
-                                editor.ui.versions.confirm_delete = Some(row.clone());
-                            }
-                        });
-                        ui.end_row();
-                    }
+                                {
+                                    editor.ui.versions.confirm_delete = Some(row.clone());
+                                }
+                            });
+                            ui.end_row();
+                        }
+                    });
+            });
+            dialog.footer(|ui| {
+                ui.horizontal(|ui| {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if crate::primary_button(ui, crate::tl!("Close")).clicked() {
+                            close = true;
+                        }
+                    });
                 });
+            });
         });
-    if !open {
+    if !open || close {
         editor.ui.versions.open = false;
         editor.ui.versions.confirm_delete = None;
         return;
@@ -162,7 +173,7 @@ fn show_delete_confirm(
             ui.label(design::caption(&row.when));
             ui.add_space(design::SPACE_MD);
             ui.horizontal(|ui| {
-                if ui.button(crate::tl!("Delete")).clicked() {
+                if crate::destructive_action_button(ui, crate::tl!("Delete")).clicked() {
                     confirmed = true;
                 }
                 if ui.button(crate::tl!("Cancel")).clicked() {
