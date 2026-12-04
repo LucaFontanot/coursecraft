@@ -518,7 +518,10 @@ fn timeline_preview_shows_veil_only_inside_its_timing() {
             .into_iter()
             .find(|i| matches!(i.visual, Visual::Spotlight { .. }))
     };
-    assert!(veil_at(1000).is_none(), "no veil before the spotlight starts");
+    assert!(
+        veil_at(1000).is_none(),
+        "no veil before the spotlight starts"
+    );
     let veil = veil_at(3000).expect("veil once the spotlight has started");
     assert!((veil.opacity - 1.0).abs() < 1e-6, "{}", veil.opacity);
     let Visual::Spotlight { sample, .. } = &veil.visual else {
@@ -582,5 +585,8 @@ fn animations_gallery_mixed_selection_disables_spotlight_effects() {
             .filter(|t| t.spotlight.is_some())
             .all(|t| t.disabled.is_some())
     );
-    assert!(list.first().is_some_and(|t| t.disabled.is_none()), "None stays");
+    assert!(
+        list.first().is_some_and(|t| t.disabled.is_none()),
+        "None stays"
+    );
 }

@@ -51,13 +51,8 @@ pub fn effect_label(exit: bool, id: &str) -> &'static str {
     coursecraft_course::effect_def(id)
         .map(|d| d.label(exit))
         .or_else(|| {
-            coursecraft_course::spotlight_effect_def(id).map(|d| {
-                if exit {
-                    d.exit_label
-                } else {
-                    d.entrance_label
-                }
-            })
+            coursecraft_course::spotlight_effect_def(id)
+                .map(|d| if exit { d.exit_label } else { d.entrance_label })
         })
         .unwrap_or("Unknown effect")
 }
@@ -270,7 +265,14 @@ fn spotlight_gallery(ui: &mut Ui, exit: bool, current: &str) -> Option<String> {
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
-                if tile(ui, exit, "none", &AnimEffect::new("none"), current == "none").clicked()
+                if tile(
+                    ui,
+                    exit,
+                    "none",
+                    &AnimEffect::new("none"),
+                    current == "none",
+                )
+                .clicked()
                 {
                     picked = Some("none".to_owned());
                 }
