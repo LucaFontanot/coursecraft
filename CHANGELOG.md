@@ -2,6 +2,11 @@
 
 What changed in each release, newest first. Versions follow [semantic versioning](https://semver.org): until 1.0, a minor version (0.x) may change things, but a project saved by an older CourseCraft always opens in a newer one.
 
+## Unreleased
+
+**Editor**
+- The update prompt shows just "CourseCraft". It wrongly said "by ArtCraft", the default of the shared update library.
+
 ## 0.8.6
 
 A big round of fixes from reviews and user feedback: better contrast and clearer controls, saving in the background, durations in seconds, font sizes in points, softer shadows, and many player, accessibility and translation fixes. Thanks to Luca for the feedback fixes.
