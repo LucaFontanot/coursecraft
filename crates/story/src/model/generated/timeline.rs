@@ -1076,9 +1076,9 @@ element! {
 }
 
 element! {
-    /// `<marker>`: ❓ Not studied yet.
+    /// `<marker>`: Timeline marker: name and time.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `markers`.
     Marker = "marker" {
@@ -1106,9 +1106,9 @@ element! {
 }
 
 element! {
-    /// `<markers>`: ❓ Not studied yet.
+    /// `<markers>`: Timeline markers.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `tmProps`.
     ///

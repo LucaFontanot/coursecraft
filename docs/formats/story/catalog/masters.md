@@ -77,7 +77,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 29 (29) |  |  | ❓ | ignored |
+| (element) | 29 (29) |  | List of assets used by the masters | 🟡 | ignored |
 
 ### `bStyle`
 

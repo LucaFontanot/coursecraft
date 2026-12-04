@@ -12,12 +12,12 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| `@description-10` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1033` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1036` | 1 (1) | text |  | ❓ | ignored |
-| `@description-7` | 1 (1) | text |  | ❓ | ignored |
-| `@fixable` | 1 (1) | bool |  | ❓ | ignored |
+| (element) | 1 (1) |  | Feature manifest entry: the project uses custom text styles | 🟡 | ignored |
+| `@description-10` | 1 (1) | text | Name of the feature in Spanish (language id 10) | 🟡 | ignored |
+| `@description-1033` | 1 (1) | text | Name of the feature in English (language id 1033) | 🟡 | ignored |
+| `@description-1036` | 1 (1) | text | Name of the feature in French (language id 1036) | 🟡 | ignored |
+| `@description-7` | 1 (1) | text | Name of the feature in German (language id 7) | 🟡 | ignored |
+| `@fixable` | 1 (1) | bool | Whether an older build can still open the project by dropping the feature | 🟡 | ignored |
 
 ### `InsertSvgPicture2`
 
@@ -25,12 +25,12 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| `@description-10` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1033` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1036` | 1 (1) | text |  | ❓ | ignored |
-| `@description-7` | 1 (1) | text |  | ❓ | ignored |
-| `@fixable` | 1 (1) | bool |  | ❓ | ignored |
+| (element) | 1 (1) |  | Feature manifest entry: the project uses SVG pictures | 🟡 | ignored |
+| `@description-10` | 1 (1) | text | Name of the feature in Spanish (language id 10) | 🟡 | ignored |
+| `@description-1033` | 1 (1) | text | Name of the feature in English (language id 1033) | 🟡 | ignored |
+| `@description-1036` | 1 (1) | text | Name of the feature in French (language id 1036) | 🟡 | ignored |
+| `@description-7` | 1 (1) | text | Name of the feature in German (language id 7) | 🟡 | ignored |
+| `@fixable` | 1 (1) | bool | Whether an older build can still open the project by dropping the feature | 🟡 | ignored |
 
 ### `QuestionCorrectVariable`
 
@@ -38,12 +38,12 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| `@description-10` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1033` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1036` | 1 (1) | text |  | ❓ | ignored |
-| `@description-7` | 1 (1) | text |  | ❓ | ignored |
-| `@fixable` | 1 (1) | bool |  | ❓ | ignored |
+| (element) | 1 (1) |  | Feature manifest entry: the project uses the built-in question-correct variable | 🟡 | ignored |
+| `@description-10` | 1 (1) | text | Name of the feature in Spanish (language id 10) | 🟡 | ignored |
+| `@description-1033` | 1 (1) | text | Name of the feature in English (language id 1033) | 🟡 | ignored |
+| `@description-1036` | 1 (1) | text | Name of the feature in French (language id 1036) | 🟡 | ignored |
+| `@description-7` | 1 (1) | text | Name of the feature in German (language id 7) | 🟡 | ignored |
+| `@fixable` | 1 (1) | bool | Whether an older build can still open the project by dropping the feature | 🟡 | ignored |
 
 ### `RevisitQuestionNavigationOption`
 
@@ -51,12 +51,12 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| `@description-10` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1033` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1036` | 1 (1) | text |  | ❓ | ignored |
-| `@description-7` | 1 (1) | text |  | ❓ | ignored |
-| `@fixable` | 1 (1) | bool |  | ❓ | ignored |
+| (element) | 1 (1) |  | Feature manifest entry: the project uses the revisit option for question navigation | 🟡 | ignored |
+| `@description-10` | 1 (1) | text | Name of the feature in Spanish (language id 10) | 🟡 | ignored |
+| `@description-1033` | 1 (1) | text | Name of the feature in English (language id 1033) | 🟡 | ignored |
+| `@description-1036` | 1 (1) | text | Name of the feature in French (language id 1036) | 🟡 | ignored |
+| `@description-7` | 1 (1) | text | Name of the feature in German (language id 7) | 🟡 | ignored |
+| `@fixable` | 1 (1) | bool | Whether an older build can still open the project by dropping the feature | 🟡 | ignored |
 
 ### `TextStyleHyperlinks`
 
@@ -64,12 +64,12 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1 (1) |  |  | ❓ | ignored |
-| `@description-10` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1033` | 1 (1) | text |  | ❓ | ignored |
-| `@description-1036` | 1 (1) | text |  | ❓ | ignored |
-| `@description-7` | 1 (1) | text |  | ❓ | ignored |
-| `@fixable` | 1 (1) | bool |  | ❓ | ignored |
+| (element) | 1 (1) |  | Feature manifest entry: the project uses hyperlink text styles | 🟡 | ignored |
+| `@description-10` | 1 (1) | text | Name of the feature in Spanish (language id 10) | 🟡 | ignored |
+| `@description-1033` | 1 (1) | text | Name of the feature in English (language id 1033) | 🟡 | ignored |
+| `@description-1036` | 1 (1) | text | Name of the feature in French (language id 1036) | 🟡 | ignored |
+| `@description-7` | 1 (1) | text | Name of the feature in German (language id 7) | 🟡 | ignored |
+| `@fixable` | 1 (1) | bool | Whether an older build can still open the project by dropping the feature | 🟡 | ignored |
 
 ### `act`
 
@@ -153,8 +153,8 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 25 (1) |  |  | ❓ | ignored |
-| (text) | 25 (1) | guid |  | ❓ | ignored |
+| (element) | 25 (1) |  | Review comment item | 🟡 | ignored |
+| (text) | 25 (1) | guid | The setting's value | 🟡 | ignored |
 
 ### `svgasset`
 
@@ -162,7 +162,7 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 66 (1) |  |  | ❓ | ignored |
+| (element) | 66 (1) |  | SVG picture in the media library | 🟡 | ignored |
 | `@addDT` | 66 (1) | token |  | ❓ | ignored |
 | `@bytes` | 66 (1) | int [691.0 … 15195.0] |  | ❓ | ignored |
 | `@displayName` | 66 (1) | text, token |  | ❓ | ignored |
@@ -180,7 +180,7 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3 (1) |  |  | ❓ | ignored |
+| (element) | 3 (1) |  | True/false question object | 🟡 | ignored |
 | `@acc` | 3 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
 | `@allowDrop` | 3 (1) | bool |  | ❓ | ignored |
 | `@ansG` | 3 (1) | guid |  | ❓ | ignored |
@@ -215,7 +215,7 @@ Elements the census found that no area page claims yet. Move each block to its a
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 8 (1) |  |  | ❓ | ignored |
+| (element) | 8 (1) |  | Text-to-speech settings | 🟡 | ignored |
 | `@generateCC` | 8 (1) | bool |  | ❓ | ignored |
 | `@synthTxt` | 8 (1) | text |  | ❓ | ignored |
 

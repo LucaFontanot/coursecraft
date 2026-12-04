@@ -41,7 +41,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 360 (8) |  |  | ❓ | ignored |
+| (element) | 360 (8) |  | Inner outline width of the shape | 🟡 | ignored |
 | `@val` | 360 (8) | bool |  | ❓ | ignored |
 
 ### `alpha`
@@ -50,8 +50,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 16099 (29) |  |  | ❓ | ignored |
-| `@val` | 16099 (29) | int [0.0 … 100000.0] |  | ❓ | ignored |
+| (element) | 16099 (29) |  | Opacity of the colour (OOXML-style alpha, in thousandths of a percent) | 🟡 | ignored |
+| `@val` | 16099 (29) | int [0.0 … 100000.0] | Amount in thousandths of a percent (100000 is 100 %) | 🟡 | ignored |
 
 ### `alt`
 
@@ -68,7 +68,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1591 (1) |  |  | ❓ | ignored |
+| (element) | 1591 (1) |  | Editor data kept when alt text was generated: the text it started from | 🟡 | ignored |
 | `@originalText` | 1591 (1) | empty, text |  | ❓ | ignored |
 
 ### `arc`
@@ -109,7 +109,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 30695 (29) |  |  | ❓ | ignored |
+| (element) | 30695 (29) |  | Arrowhead size scale of a line | 🟡 | ignored |
 | `@scale` | 30695 (29) | float, int [0.421875 … 7.111111] |  | ❓ | ignored |
 
 ### `bG`
@@ -133,7 +133,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 30695 (29) |  |  | ❓ | ignored |
+| (element) | 30695 (29) |  | Arrowhead at the start of a line: type and size | 🟡 | ignored |
 | `@sz` | 30695 (29) | token |  | ❓ | ignored |
 | `@sz` = `def` | 19903 (29) |  |  | ❓ | ignored |
 | `@sz` = `size5` | 10792 (29) |  |  | ❓ | ignored |
@@ -147,7 +147,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7276 (29) |  |  | ❓ | ignored |
+| (element) | 7276 (29) |  | 3-D bevel: top and bottom bevel styles | 🟡 | ignored |
 | `@bottom` | 7276 (29) | token |  | ❓ | ignored |
 | `@bottom` = `none` | 5272 (29) |  |  | ❓ | ignored |
 | `@bottom` = `cstm` | 2004 (29) |  |  | ❓ | ignored |
@@ -162,7 +162,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2124 (25) |  |  | ❓ | ignored |
+| (element) | 2124 (25) |  | How a picture blends with what is under it | 🟡 | ignored |
 | `@mode` | 851 (20) | token | Blend mode of the picture or fill | 🟡 | ignored |
 
 ### `bottomBorder`
@@ -181,7 +181,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7276 (29) |  |  | ❓ | ignored |
+| (element) | 7276 (29) |  | 3-D bevel size at the bottom (width, height) | 🟡 | ignored |
 | `@h` | 7276 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@w` | 7276 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 
@@ -203,7 +203,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2124 (25) |  |  | ❓ | ignored |
+| (element) | 2124 (25) |  | Picture brightness correction | 🟡 | ignored |
 | `@level` | 1046 (21) | int [-30.0 … 35.0] |  | ❓ | ignored |
 | `@val` | 1057 (22) | token |  | ❓ | ignored |
 | `@val` = `Normal` | 1039 (21) | with `@level` |  | ❓ | ignored |
@@ -275,7 +275,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4303 (29) |  |  | ❓ | ignored |
+| (element) | 4303 (29) |  | Built-in button shape (geometry of a button object) | 🟡 | ignored |
 | `@vertexSet` | 4303 (29) | bool |  | ❓ | ignored |
 
 ### `cells`
@@ -292,7 +292,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 29411 (29) |  |  | ❓ | ignored |
+| (element) | 29411 (29) |  | Centre point of a gradient or fill | 🟡 | ignored |
 | `@x` | 29411 (29) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
 | `@y` | 29411 (29) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
 
@@ -491,7 +491,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7276 (29) |  |  | ❓ | ignored |
+| (element) | 7276 (29) |  | 3-D contour (outline around the extruded shape) size | 🟡 | ignored |
 | `@sz` | 7276 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `contrast`
@@ -500,7 +500,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2124 (25) |  |  | ❓ | ignored |
+| (element) | 2124 (25) |  | Picture contrast correction | 🟡 | ignored |
 | `@level` | 1043 (20) | int [-70.0 … 20.0] |  | ❓ | ignored |
 | `@val` | 1054 (21) | token |  | ❓ | ignored |
 | `@val` = `Normal` | 1040 (21) | with `@level` |  | ❓ | ignored |
@@ -513,7 +513,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 189 (14) |  |  | ❓ | ignored |
+| (element) | 189 (14) |  | Picture crop: on/off and the scale of the cropped picture | 🟡 | ignored |
 | `@enabled` | 40 (2) | bool |  | ❓ | ignored |
 | `@scaleX` | 149 (12) | float [-0.6258138 … 1.01054585] |  | ❓ | ignored |
 | `@scaleY` | 149 (12) | float [0.0595717765 … 1.01488829] |  | ❓ | ignored |
@@ -524,7 +524,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 139 (28) |  |  | ❓ | ignored |
+| (element) | 139 (28) |  | Default style applied to new objects of a kind | 🟡 | ignored |
 | `@clrSchmOvr` | 82 (27) | token |  | ❓ | ignored |
 | `@name` | 139 (28) | token |  | ❓ | ignored |
 | `@penAlign` | 10 (6) | token |  | ❓ | ignored |
@@ -536,7 +536,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 29 (29) |  |  | ❓ | ignored |
+| (element) | 29 (29) |  | List of default object styles | 🟡 | ignored |
 
 ### `defaultFont`
 
@@ -544,7 +544,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7694 (27) |  |  | ❓ | ignored |
+| (element) | 7694 (27) |  | Default font of new text: family, size, style, caps | 🟡 | ignored |
 | `@cap` | 4564 (9) | token |  | ❓ | ignored |
 | `@name` | 5197 (26) | text, token | Font family name | 🟡 | ignored |
 | `@style` | 5197 (27) | token |  | ❓ | ignored |
@@ -559,7 +559,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7276 (29) |  |  | ❓ | ignored |
+| (element) | 7276 (29) |  | 3-D extrusion depth | 🟡 | ignored |
 | `@val` | 7276 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 
 ### `dial`
@@ -621,7 +621,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 44 (3) |  |  | ❓ | ignored |
+| (element) | 44 (3) |  | Embedded media file of the object | 🟡 | ignored |
 
 ### `end`
 
@@ -662,7 +662,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 29411 (29) |  |  | ❓ | ignored |
+| (element) | 29411 (29) |  | Rectangle a fill is stretched to, as edge offsets | 🟡 | ignored |
 | `@b` | 29411 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@l` | 29411 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@r` | 29411 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
@@ -729,7 +729,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7276 (29) |  |  | ❓ | ignored |
+| (element) | 7276 (29) |  | 3-D format: bevel angle, lighting and material | 🟡 | ignored |
 | `@angle` | 7276 (29) | int [0.0 … 120.0] |  | ❓ | ignored |
 | `@lighting` | 7276 (29) | token |  | ❓ | ignored |
 | `@lighting` = `none` | 7254 (29) |  |  | ❓ | ignored |
@@ -753,7 +753,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 15847 (29) |  |  | ❓ | ignored |
+| (element) | 15847 (29) |  | Glow effect: size and kind | 🟡 | ignored |
 | `@spread` | 15847 (29) | int [0.0 … 24.0] |  | ❓ | ignored |
 | `@type` | 15847 (29) | token |  | ❓ | ignored |
 | `@type` = `none` | 15504 (29) |  |  | ❓ | ignored |
@@ -768,7 +768,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2976 (28) |  |  | ❓ | ignored |
+| (element) | 2976 (28) |  | Gradient fill settings | 🟡 | ignored |
 | `@val` | 2976 (28) | int [1.0 … 10.0] |  | ❓ | ignored |
 
 ### `gradFill`
@@ -807,7 +807,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 29215 (29) |  |  | ❓ | ignored |
+| (element) | 29215 (29) |  | Gradient overlay fill of the theme's button style: angle, blend, scale | 🟡 | ignored |
 | `@adjustY` | 29215 (29) | int, unset [0.0 … 42.0] |  | ❓ | ignored |
 | `@alpha` | 29215 (29) | float, int [-1.0 … 1.0] |  | ❓ | ignored |
 | `@angle` | 29215 (29) | float, int, unset [90.0 … 3.4028234700000002e+38] |  | ❓ | ignored |
@@ -865,7 +865,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 141 (7) |  |  | ❓ | ignored |
+| (element) | 141 (7) |  | Illustrated character: which character, pose, expression and viewing angle | 🟡 | ignored |
 | `@characterId` | 141 (7) | token | Illustrated character: which character of the library | 🟡 | ignored |
 | `@characterId` = `realistic-female-00004` | 56 (6) |  |  | ❓ | ignored |
 | `@characterId` = `realistic-male-00018` | 20 (3) |  |  | ❓ | ignored |
@@ -968,7 +968,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 301 (29) |  |  | ❓ | ignored |
+| (element) | 301 (29) |  | Inner outline: colour and width | 🟡 | ignored |
 | `@val` | 301 (29) | bool |  | ❓ | ignored |
 | `@w` | 301 (29) | int [0.0 … 3.0] |  | ❓ | ignored |
 
@@ -978,8 +978,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 29182 (29) |  |  | ❓ | ignored |
-| (text) | 29182 (29) | text, token |  | ❓ | ignored |
+| (element) | 29182 (29) |  | Key of a property bag entry | 🟡 | ignored |
+| (text) | 29182 (29) | text, token | The setting's value | 🟡 | ignored |
 
 ### `langAltText`
 
@@ -987,7 +987,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 13413 (5) |  |  | ❓ | ignored |
+| (element) | 13413 (5) |  | Alt text per language (localization) | 🟡 | ignored |
 
 ### `leftBorder`
 
@@ -1005,7 +1005,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 14 (1) |  |  | ❓ | ignored |
+| (element) | 14 (1) |  | Rounded rectangle callout drawn the older way | 🟡 | ignored |
 | `@vertexSet` | 14 (1) | bool |  | ❓ | ignored |
 
 ### `lineStyle`
@@ -1055,7 +1055,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 133 (3) |  |  | ❓ | ignored |
+| (element) | 133 (3) |  | Translated alt text | 🟡 | ignored |
 
 ### `lumMod`
 
@@ -1063,8 +1063,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26 (3) |  |  | ❓ | ignored |
-| `@val` | 26 (3) | int [90000.0 … 175000.0] |  | ❓ | ignored |
+| (element) | 26 (3) |  | Colour luminance multiplier (darken or lighten a theme colour) | 🟡 | ignored |
+| `@val` | 26 (3) | int [90000.0 … 175000.0] | Amount in thousandths of a percent (100000 is 100 %) | 🟡 | ignored |
 
 ### `marg`
 
@@ -1072,7 +1072,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (4) |  |  | ❓ | ignored |
+| (element) | 28 (4) |  | Text margins (left, top, right, bottom) | 🟡 | ignored |
 | `@b` | 28 (4) | int [1.0 … 1.0] |  | ❓ | ignored |
 | `@l` | 28 (4) | int [1.0 … 1.0] |  | ❓ | ignored |
 | `@r` | 28 (4) | int [1.0 … 1.0] |  | ❓ | ignored |
@@ -1131,7 +1131,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 44 (3) |  |  | ❓ | ignored |
+| (element) | 44 (3) |  | Video frame data: duration and frame rate | 🟡 | ignored |
 | `@dur` | 44 (3) | int [3875.0 … 20875.0] |  | ❓ | ignored |
 | `@fps` | 44 (3) | int [30.0 … 250.0] |  | ❓ | ignored |
 
@@ -1188,7 +1188,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2124 (25) |  |  | ❓ | ignored |
+| (element) | 2124 (25) |  | Picture position offsets inside its frame | 🟡 | ignored |
 | `@b` | 851 (20) | int [0.0 … 10.0] |  | ❓ | ignored |
 | `@l` | 851 (20) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@r` | 851 (20) | int [0.0 … 10.0] |  | ❓ | ignored |
@@ -1318,7 +1318,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5 (2) |  |  | ❓ | ignored |
+| (element) | 5 (2) |  | Pentagon shape geometry | 🟡 | ignored |
 | `@cx` | 5 (2) | float [0.10700959 … 1.44680846] |  | ❓ | ignored |
 | `@cy` | 5 (2) | int [1.0 … 1.0] |  | ❓ | ignored |
 | `@vertexSet` | 5 (2) | bool |  | ❓ | ignored |
@@ -1370,7 +1370,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 9 (2) |  |  | ❓ | ignored |
+| (element) | 9 (2) |  | Photographic character: which character and pose | 🟡 | ignored |
 | `@characterId` | 9 (2) | token | Photographic character: which character of the library | 🟡 | ignored |
 | `@characterId` = `photo-female-00035` | 8 (1) |  |  | ❓ | ignored |
 | `@characterId` = `photo-female-00038` | 1 (1) |  |  | ❓ | ignored |
@@ -1434,7 +1434,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2111 (23) |  |  | ❓ | ignored |
+| (element) | 2111 (23) |  | Picture format: rotate with shape, tile, transparency | 🟡 | ignored |
 | `@rot` | 847 (20) | bool |  | ❓ | ignored |
 | `@tile` | 847 (20) | bool |  | ❓ | ignored |
 | `@trans` | 847 (20) | int [0.0 … 0.0] |  | ❓ | ignored |
@@ -1445,7 +1445,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 4303 (29) |  |  | ❓ | ignored |
+| (element) | 4303 (29) |  | Picture used by a button or fill, with its alignment | 🟡 | ignored |
 | `@align` | 4303 (29) | token |  | ❓ | ignored |
 | `@val` | 4303 (29) | token |  | ❓ | ignored |
 | `@val` = `Default` | 4251 (29) |  |  | ❓ | ignored |
@@ -1515,7 +1515,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28299 (29) |  |  | ❓ | ignored |
+| (element) | 28299 (29) |  | Preset effect (by id and mode) | 🟡 | ignored |
 | `@mode` | 28299 (29) | token | Shadow in effect: `off…` an outer shadow → `shadow`; `noShdw`, `cstm` (unset values) none; `in…` inner (not imported) | 🟡 | mapped |
 | `@mode` = `cstm` | 14889 (29) |  |  | ❓ | ignored |
 | `@mode` = `noShdw` | 12524 (29) |  |  | ❓ | ignored |
@@ -1552,7 +1552,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 19831 (29) |  |  | ❓ | ignored |
+| (element) | 19831 (29) |  | Bag of named property values | 🟡 | ignored |
 
 ### `prstGeom`
 
@@ -1560,7 +1560,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 12682 (29) |  |  | ❓ | ignored |
+| (element) | 12682 (29) |  | Preset geometry of the shape | 🟡 | ignored |
 
 ### `pt`
 
@@ -1568,7 +1568,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1648 (27) |  |  | ❓ | ignored |
+| (element) | 1648 (27) |  | One point of a path or outline | 🟡 | ignored |
 | `@x` | 1648 (27) | float, int [0.0 … 1922.0] |  | ❓ | ignored |
 | `@y` | 1648 (27) | float, int [-1.0 … 989.0] |  | ❓ | ignored |
 
@@ -1586,7 +1586,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2124 (25) |  |  | ❓ | ignored |
+| (element) | 2124 (25) |  | Picture recolour | 🟡 | ignored |
 | `@val` | 1048 (21) | token |  | ❓ | ignored |
 | `@val` = `None` | 1038 (21) |  |  | ❓ | ignored |
 | `@val` = `Custom` | 8 (2) |  |  | ❓ | ignored |
@@ -1714,7 +1714,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 15129 (29) |  |  | ❓ | ignored |
+| (element) | 15129 (29) |  | Reflection effect: kind | 🟡 | ignored |
 | `@type` | 15129 (29) | token |  | ❓ | ignored |
 
 ### `resize`
@@ -1723,7 +1723,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 21043 (29) |  |  | ❓ | ignored |
+| (element) | 21043 (29) |  | Text autofit result: the font name and size the editor fitted | 🟡 | ignored |
 | `@fontNm` | 21043 (29) | empty, text, token |  | ❓ | ignored |
 | `@fontSz` | 21043 (29) | float, int [0.0 … 66.0] |  | ❓ | ignored |
 
@@ -1757,7 +1757,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6572 (29) |  |  | ❓ | ignored |
+| (element) | 6572 (29) |  | 3-D rotation: angles, perspective, distance | 🟡 | ignored |
 | `@dist` | 6572 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@flat` | 6572 (29) | bool |  | ❓ | ignored |
 | `@pers` | 6572 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
@@ -1771,7 +1771,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 24573 (29) |  |  | ❓ | ignored |
+| (element) | 24573 (29) |  | Rotation centre offset of the object | 🟡 | ignored |
 | `@xOffset` | 24573 (29) | float, int [0.0 … 422.005249] |  | ❓ | ignored |
 | `@yOffset` | 24573 (29) | float, int [-234.178284 … 95.72992] |  | ❓ | ignored |
 
@@ -1896,7 +1896,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 36 (1) |  |  | ❓ | ignored |
+| (element) | 36 (1) |  | Rounded corner shape geometry | 🟡 | ignored |
 | `@vertexSet` | 36 (1) | bool |  | ❓ | ignored |
 
 ### `rows`
@@ -1913,8 +1913,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 54787 (7) |  |  | ❓ | ignored |
-| `@val` | 54787 (7) | int [103000.0 … 175000.0] |  | ❓ | ignored |
+| (element) | 54787 (7) |  | Colour saturation multiplier | 🟡 | ignored |
+| `@val` | 54787 (7) | int [103000.0 … 175000.0] | Amount in thousandths of a percent (100000 is 100 %) | 🟡 | ignored |
 
 ### `schemeClr`
 
@@ -1947,8 +1947,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 763 (29) |  |  | ❓ | ignored |
-| `@val` | 763 (29) | int [50000.0 … 100000.0] |  | ❓ | ignored |
+| (element) | 763 (29) |  | Colour shade (mix toward black) | 🟡 | ignored |
+| `@val` | 763 (29) | int [50000.0 … 100000.0] | Amount in thousandths of a percent (100000 is 100 %) | 🟡 | ignored |
 
 ### `shapeLst`
 
@@ -2190,7 +2190,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 15129 (29) |  |  | ❓ | ignored |
+| (element) | 15129 (29) |  | Soft edge effect: size and kind | 🟡 | ignored |
 | `@spread` | 15129 (29) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@type` | 15129 (29) | token |  | ❓ | ignored |
 
@@ -2238,7 +2238,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2124 (25) |  |  | ❓ | ignored |
+| (element) | 2124 (25) |  | Picture source rectangle (crop offsets) | 🟡 | ignored |
 | `@b` | 2124 (25) | int [0.0 … 512.0] |  | ❓ | ignored |
 | `@l` | 2124 (25) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@r` | 2124 (25) | int [0.0 … 512.0] |  | ❓ | ignored |
@@ -2328,8 +2328,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 12792 (8) |  |  | ❓ | ignored |
-| (text) | 12792 (8) | text, token |  | ❓ | ignored |
+| (element) | 12792 (8) |  | Text value of a property | 🟡 | ignored |
+| (text) | 12792 (8) | text, token | The setting's value | 🟡 | ignored |
 
 ### `style`
 
@@ -2453,7 +2453,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 19 (2) |  |  | ❓ | ignored |
+| (element) | 19 (2) |  | Shape that draws a table | 🟡 | ignored |
 | `@vertexSet` | 19 (2) | bool |  | ❓ | ignored |
 
 ### `text`
@@ -2578,7 +2578,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 57 (4) |  |  | ❓ | ignored |
+| (element) | 57 (4) |  | Tick marks of a slider or dial: step and style | 🟡 | ignored |
 | `@step` | 57 (4) | int [1.0 … 1.0] |  | ❓ | ignored |
 | `@style` | 57 (4) | token |  | ❓ | ignored |
 
@@ -2605,8 +2605,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 54490 (26) |  |  | ❓ | ignored |
-| `@val` | 54490 (26) | int [23500.0 … 94000.0] |  | ❓ | ignored |
+| (element) | 54490 (26) |  | Colour tint (mix toward white) | 🟡 | ignored |
+| `@val` | 54490 (26) | int [23500.0 … 94000.0] | Amount in thousandths of a percent (100000 is 100 %) | 🟡 | ignored |
 
 ### `topBorder`
 
@@ -2624,7 +2624,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7276 (29) |  |  | ❓ | ignored |
+| (element) | 7276 (29) |  | 3-D bevel size at the top (width, height) | 🟡 | ignored |
 | `@h` | 7276 (29) | float, int [0.0 … 1.125] |  | ❓ | ignored |
 | `@w` | 7276 (29) | float, int [0.0 … 1.5] |  | ❓ | ignored |
 
@@ -2744,7 +2744,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 60 (3) |  |  | ❓ | ignored |
+| (element) | 60 (3) |  | Text-to-speech settings of the audio: text, caption generation | 🟡 | ignored |
 | `@daccG` | 60 (3) | guid |  | ❓ | ignored |
 | `@generateCC` | 60 (3) | bool |  | ❓ | ignored |
 | `@synthTxt` | 60 (3) | text |  | ❓ | ignored |
@@ -2773,7 +2773,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 57 (7) |  |  | ❓ | ignored |
+| (element) | 57 (7) |  | One vertex (x, y) | 🟡 | ignored |
 | `@x` | 57 (7) | float [-0.323529422 … 1.36458337] |  | ❓ | ignored |
 | `@y` | 57 (7) | float [-0.535714269 … 1.58928609] |  | ❓ | ignored |
 
@@ -2883,7 +2883,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 68 (3) |  |  | ❓ | ignored |
+| (element) | 68 (3) |  | Text-to-speech voice: language, gender, name | 🟡 | ignored |
 | `@gender` | 68 (3) | token |  | ❓ | ignored |
 | `@gender` = `Female` | 49 (3) |  |  | ❓ | ignored |
 | `@gender` = `Male` | 19 (1) |  |  | ❓ | ignored |

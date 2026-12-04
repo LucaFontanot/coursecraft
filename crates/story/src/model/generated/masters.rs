@@ -78,9 +78,9 @@ element! {
 }
 
 element! {
-    /// `<assetLst>`: ❓ Not studied yet.
+    /// `<assetLst>`: List of assets used by the masters.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `theme`.
     ///

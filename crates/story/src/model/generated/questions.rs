@@ -18,9 +18,9 @@ element! {
 }
 
 element! {
-    /// `<bankProps>`: ❓ Not studied yet.
+    /// `<bankProps>`: Question bank draw settings: included, random.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `scene`.
     BankProps = "bankProps" {
@@ -266,9 +266,9 @@ token_enum! {
 }
 
 element! {
-    /// `<ddProps>`: ❓ Not studied yet.
+    /// `<ddProps>`: Drag-and-drop settings: snap, return, alignment.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `clkAreaRect`, `pic`.
     DdProps = "ddProps" {
@@ -520,9 +520,9 @@ element! {
 }
 
 element! {
-    /// `<failure>`: ❓ Not studied yet.
+    /// `<failure>`: Quiz failed outcome: its trigger.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `rsltsIntr`.
     Failure = "failure" {
@@ -1300,9 +1300,9 @@ element! {
 }
 
 element! {
-    /// `<intrFreeChoice>`: ❓ Not studied yet.
+    /// `<intrFreeChoice>`: Free-form choice question data: shapes and match.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `choices`.
     ///
@@ -1784,9 +1784,9 @@ element! {
 }
 
 element! {
-    /// `<order>`: ❓ Not studied yet.
+    /// `<order>`: Order.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `dragDrop`.
     ///
@@ -1806,9 +1806,9 @@ element! {
 }
 
 element! {
-    /// `<questionLst>`: ❓ Not studied yet.
+    /// `<questionLst>`: Questions.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bankSld`.
     ///
@@ -1818,9 +1818,9 @@ element! {
 }
 
 element! {
-    /// `<quiz>`: ❓ Not studied yet.
+    /// `<quiz>`: Quiz: passing score, mode and outcomes.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `quizLst`.
     ///
@@ -1922,9 +1922,9 @@ element! {
 }
 
 element! {
-    /// `<quizLst>`: ❓ Not studied yet.
+    /// `<quizLst>`: Quizzes of the project.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `quizMgr`.
     ///
@@ -2604,9 +2604,9 @@ element! {
 }
 
 element! {
-    /// `<scoringData>`: ❓ Not studied yet.
+    /// `<scoringData>`: Scoring of a free-form choice: points, correct, feedback.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `intrFreeChoice`.
     ScoringData = "scoringData" {
@@ -2634,9 +2634,9 @@ element! {
 }
 
 element! {
-    /// `<success>`: ❓ Not studied yet.
+    /// `<success>`: Quiz passed outcome: its trigger.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `rsltsIntr`.
     Success = "success" {
@@ -2652,9 +2652,9 @@ element! {
 }
 
 element! {
-    /// `<tipText>`: ❓ Not studied yet.
+    /// `<tipText>`: Tip text.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `intrProps`.
     TipText = "tipText" {

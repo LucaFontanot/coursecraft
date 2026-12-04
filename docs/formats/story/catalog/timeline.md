@@ -337,7 +337,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 81 (6) |  |  | ❓ | ignored |
+| (element) | 81 (6) |  | Timeline marker: name and time | 🟡 | ignored |
 | `@g` | 81 (6) | guid |  | ❓ | ignored |
 | `@id` | 81 (6) | int [1.0 … 9.0] |  | ❓ | ignored |
 | `@name` | 81 (6) | text |  | ❓ | ignored |
@@ -350,7 +350,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 2985 (29) |  |  | ❓ | ignored |
+| (element) | 2985 (29) |  | Timeline markers | 🟡 | ignored |
 | `@nextId` | 2985 (29) | int [0.0 … 9.0] |  | ❓ | ignored |
 
 ### `paraTmCtx`
