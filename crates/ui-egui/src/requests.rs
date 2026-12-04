@@ -304,6 +304,8 @@ pub enum EditorRequest {
     SetAutoCheckUpdates(bool),
     /// Persist whether hovering gallery/picker choices previews them live on the slide.
     SetPreviewOnHover(bool),
+    /// Persist the unit font sizes are shown in.
+    SetTextUnit(crate::text_units::TextUnit),
     /// Persist recently used Command Search action IDs (MRU order).
     SetRecentCommands(Vec<String>),
 }

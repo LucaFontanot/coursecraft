@@ -653,14 +653,19 @@ pub(super) fn show_timer_controls(
         }
     });
     inspector_row(ui, "Size", |ui| {
-        let r = ui.add(
-            DragValue::new(&mut props.text_size)
-                .speed(1.0)
-                .range(1.0..=400.0)
-                .suffix(" pt"),
-        );
+        let unit = props.text_unit;
+        let size_before = match course
+            .slide(slide_id)
+            .and_then(|s| s.object(object_id))
+            .map(|(o, _)| &o.kind)
+        {
+            Some(ObjectKind::Timer { style, .. }) => style.size,
+            _ => props.text_size,
+        };
+        let r = unit.drag_px(ui, &mut props.text_size, 1.0, 1.0..=400.0, false);
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if r.drag_stopped() || r.lost_focus() || enter {
+        if (r.drag_stopped() || r.lost_focus() || enter) && !unit.same(props.text_size, size_before)
+        {
             action_to_run = Some(commit(props));
         }
     });

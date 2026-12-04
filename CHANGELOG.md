@@ -33,6 +33,12 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - All durations (slide, layer, transition, motion path, timer, animation and timeline) are now shown and typed in seconds, for example 5.0 s or 0.25 s. Cue and trigger times stay in milliseconds.
 - Smaller fixes: the States "Initial" label is easier to spot, the validation chip shows when its window is open, finished export messages can be dismissed, "Check for updates" says when a check is already running, an invalid variable name now shows an error, Media Library delete messages give the number of files, floating panels cannot be made too small to use, and the table inspector disables row and column buttons until you pick a cell.
 - Colour eyedropper: it no longer takes a new screenshot every frame, a right-click cancels it, and the loupe shows how to pick or cancel. In slide masters the New Slide and Preview arrows are disabled with the reason.
+- Dragging a font size field in points moves in whole points.
+- Playing the timeline keeps video and audio in step with the playhead when you scrub while the Course Map is open.
+- Font sizes are shown in points, like Storyline and PowerPoint, so a 20 pt Storyline text now reads 20 in CourseCraft. Switch to pixels in Preferences ▸ Interface ▸ Text size unit. Your courses are not changed.
+- The X and Y fields of motion path points now keep what you type or drag, so you can move a path's start away from its object.
+- Clicking the timeline while it plays moves the playhead there and keeps playing from the new point.
+- Keyboard shortcuts (Space to play, C to add a cue point, Ctrl+Z and the others) work while the timeline is in its own window, for example on another screen.
 
 **Player**
 - A state picture that is only spaces no longer blocks publishing. It keeps the base picture.
@@ -46,6 +52,10 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - The keyboard focus ring on a text link now follows the text when the box is rotated or flipped, and the link's screen-reader area moves with it.
 - A link on text with no click trigger is now read by screen readers in the same place the Tab key reaches it, and only once. It follows the text's focus order when the text has one.
 - Player: the F2 effect log now records effects only while it is open, or when effect logging is on (`--log-effects`). It no longer shows effects from before it opened.
+- A sound that finished on one slide no longer plays again on the next slides of a published course. This happened with imported Storyline courses whose slides reuse the same object names.
+- Shadow blur now softens the shadow's edge instead of making the shadow bigger: rectangles, pictures, ellipses and other convex shapes get a soft edge, and other shapes and text get a softer, wider edge. Text glow spreads the same way.
+- Text shadows with blur no longer show offset ghost letters; in the Lite performance profile they stay one sharp shadow.
+- Bullets line up with the middle of the text instead of sitting too high.
 
 **Translation**
 - Replace All no longer fails when it would empty a required text, such as a glossary term or a title. It leaves that text as it is, replaces every other match, and tells you how many it skipped.

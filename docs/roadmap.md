@@ -557,6 +557,34 @@ rebuilt Animations panel; live preview on the canvas.
 - Next: the follow-ups listed in the plan (emphasis trigger action, by word, PowerPoint emphasis
   and build import, 3-D transitions).
 
+## M69 Open review items ✅
+
+Plan: `docs/testing/m69-plan.md`; report for S10–S12: `docs/testing/m69-report-a.md`.
+
+- Built: the open items from the 0.8.1 and 0.8.2 reviews (steps S1–S12, S14, and S15 reduced to a
+  blocking "Saving…" window).
+- Deferred: S13 (web IndexedDB autosave), S16 (picture decode off the UI thread), S17 (clipped
+  web overlays), P9 (autosave clone) and item 45 (web player access-tree cache).
+
+## M70 Owner feedback, 2026-12-03 (fixes built; bullets and numbering designed)
+
+Merged from PR #24, whose commits and plan still say M69 (both were written before M69 above
+landed).
+
+Design: `docs/superpowers/specs/2026-12-03-m69-feedback-fixes-design.md`; plan:
+`docs/superpowers/plans/2026-12-03-m69-feedback-fixes.md`.
+
+- Built: the web player never replays a finished sound under another slide's object with the
+  same id; shadow blur feathers the edge (rectangles and convex shapes as one feathered fill,
+  concave shapes and text as spread copies); vector bullets centre on the text's x-height; motion
+  path point X/Y fields commit; clicking the timeline during playback seeks; shortcuts work from
+  the floating timeline window; Preferences ▸ Interface ▸ Text size unit (points by default,
+  display only, the model stays in slide px).
+- Next: bullets and numbering (`docs/superpowers/specs/2026-12-03-bullets-and-numbering-design.md`),
+  waiting for the owner's approval.
+- Hand check still due: the floating timeline window's shortcuts on a second screen (not
+  reachable from the test harness).
+
 ## `.story` import parity (M56–M65, planned)
 
 Renumbered from M52–M61 at the 0.8.0 merge, since M52–M54 (code review fixes) and M55 (refactor, on hold) were taken. The importer ships as experimental from 0.8.0 (owner decision); `.story` export still waits for the legal check (`docs/contributing.md`).

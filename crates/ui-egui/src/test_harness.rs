@@ -89,6 +89,8 @@ impl TestHarness {
             coursecraft_render::ThemeMode::Light => coursecraft_render::ThemePref::Light,
         });
         editor.set_file_ops_available(file_ops);
+        // The tests type sizes in slide px; the text unit tests choose theirs.
+        editor.set_text_unit(crate::text_units::TextUnit::Pixels);
         Self {
             ctx,
             editor,

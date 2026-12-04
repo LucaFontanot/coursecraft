@@ -1769,16 +1769,11 @@ pub(crate) fn combo_text(editor: &Editor, action: Action) -> String {
             .as_deref()
             .map(crate::font_picker::displayed_font)
             .unwrap_or_default(),
-        Action::Text(spec::TextOp::Size) => st.size.map(fmt_size).unwrap_or_default(),
+        Action::Text(spec::TextOp::Size) => st
+            .size
+            .map(|s| editor.ui.prefs.text_unit.format(s))
+            .unwrap_or_default(),
         _ => String::new(),
-    }
-}
-
-fn fmt_size(size: f32) -> String {
-    if (size - size.round()).abs() < 0.05 {
-        format!("{}", size.round() as i32)
-    } else {
-        format!("{size:.1}")
     }
 }
 
@@ -1869,10 +1864,11 @@ const TEXT_COLOR_FIELD: &str = "ribbon_text_color";
 
 /// The ▾ list of a text control; a pick applies at once.
 fn text_menu(editor: &mut Editor, ui: &mut Ui, op: spec::TextOp) {
-    use crate::text_format::{Change, LINE_SPACINGS, SIZES, SPACINGS};
+    use crate::text_format::{Change, LINE_SPACINGS, SPACINGS};
     use coursecraft_course::VAlign;
     use spec::TextOp;
     let st = editor.ui.ribbon.text.clone().unwrap_or_default();
+    let unit = editor.ui.prefs.text_unit;
     let mut picked: Option<Change> = None;
     let mut item = |ui: &mut Ui, label: &str, on: bool, change: Change| {
         if ui.add(egui::Button::selectable(on, label)).clicked() {
@@ -1926,9 +1922,9 @@ fn text_menu(editor: &mut Editor, ui: &mut Ui, op: spec::TextOp) {
             egui::ScrollArea::vertical()
                 .max_height(320.0)
                 .show(ui, |ui| {
-                    for size in SIZES {
+                    for size in unit.presets() {
                         let on = st.size.is_some_and(|s| (s - size).abs() < 0.05);
-                        item(ui, &fmt_size(size), on, Change::Size(size));
+                        item(ui, &unit.format(size), on, Change::Size(size));
                     }
                 });
         }

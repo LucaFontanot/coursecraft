@@ -60,7 +60,7 @@ pub struct TextStyle {
     pub strikethrough: bool,
     #[serde(default, skip_serializing_if = "is_normal_baseline")]
     pub baseline: Baseline,
-    /// Extra space after each letter in points, `-5..=50`. Omitted when 0.
+    /// Extra space after each letter in slide px, `-5..=50`. Omitted when 0.
     #[serde(
         default,
         deserialize_with = "deserialize_letter_spacing",
@@ -122,7 +122,7 @@ pub enum Baseline {
     Subscript,
 }
 
-/// Smallest and largest letter spacing, in points.
+/// Smallest and largest letter spacing, in slide px.
 pub const MIN_LETTER_SPACING: f32 = -5.0;
 pub const MAX_LETTER_SPACING: f32 = 50.0;
 

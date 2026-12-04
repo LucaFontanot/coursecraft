@@ -1375,6 +1375,9 @@ fn rodio_seek_duration(ms: u64, rate: f32) -> std::time::Duration {
 
 #[cfg(not(target_arch = "wasm32"))]
 struct RodioTrack {
+    /// The file the track plays, so a later `play` of another file under the
+    /// same object id (ids are unique per slide only) starts fresh.
+    src: String,
     sink: rodio::Sink,
     /// The decoded sound a seek rebuilds the sink from; `None` for a
     /// video's audio track, which seeks its sink in place.
@@ -1387,6 +1390,7 @@ struct RodioTrack {
 /// update where it starts once the PCM is ready.
 #[cfg(not(target_arch = "wasm32"))]
 struct PendingSound {
+    src: String,
     slot: SharedDecode,
     start_ms: u64,
     paused: bool,
@@ -1628,6 +1632,7 @@ impl RodioBackend {
         self.tracks.insert(
             object.to_string(),
             RodioTrack {
+                src: String::new(),
                 sink,
                 pcm: None,
                 is_paused,
@@ -1670,7 +1675,7 @@ impl RodioBackend {
     /// Play decoded `pcm` for `object` from `start_ms`, replacing (and so
     /// stopping) any sink the object had. A seek rebuilds the sink here at
     /// the new sample offset instead of seeking the old one.
-    fn start_sound(&mut self, object: &str, pcm: SoundPcm, start_ms: u64, paused: bool) {
+    fn start_sound(&mut self, object: &str, src: &str, pcm: SoundPcm, start_ms: u64, paused: bool) {
         let volume = self.effective_volume(object);
         let rate = self.rate;
         let Some(stream) = self.ensure_stream() else {
@@ -1689,6 +1694,7 @@ impl RodioBackend {
         self.tracks.insert(
             object.to_string(),
             RodioTrack {
+                src: src.to_string(),
                 sink,
                 pcm: Some(pcm),
                 is_paused: paused,
@@ -1724,7 +1730,7 @@ impl RodioBackend {
             };
             match result {
                 DecodeSlot::Done(pcm) => {
-                    self.start_sound(&object, pcm, pending.start_ms, pending.paused);
+                    self.start_sound(&object, &pending.src, pcm, pending.start_ms, pending.paused);
                 }
                 DecodeSlot::Failed | DecodeSlot::Busy => {
                     log::warn!("audio for object '{object}' could not be decoded");
@@ -1754,6 +1760,15 @@ impl MediaBackend for RodioBackend {
         }
 
         // A sound still decoding: resume it if paused, else start it over.
+        // Object ids are unique per slide only: a different file under the
+        // same id stops the old one and starts fresh.
+        if self
+            .pending
+            .get(object)
+            .is_some_and(|pending| !reuse_track(&pending.src, src, false))
+        {
+            self.pending.remove(object);
+        }
         if let Some(pending) = self.pending.get_mut(object) {
             if pending.paused {
                 pending.paused = false;
@@ -1761,6 +1776,14 @@ impl MediaBackend for RodioBackend {
                 pending.start_ms = 0;
             }
             return;
+        }
+        if self
+            .tracks
+            .get(object)
+            .is_some_and(|track| !reuse_track(&track.src, src, false))
+            && let Some(track) = self.tracks.remove(object)
+        {
+            track.sink.stop();
         }
 
         // Resume if already paused
@@ -1780,7 +1803,7 @@ impl MediaBackend for RodioBackend {
 
         let key = SoundKey::new(src, &bytes);
         if let Some(pcm) = self.sounds.get(&key) {
-            self.start_sound(object, pcm, 0, false);
+            self.start_sound(object, src, pcm, 0, false);
             return;
         }
         // Decode on a thread of its own, never the UI thread; the sound
@@ -1796,6 +1819,7 @@ impl MediaBackend for RodioBackend {
         self.pending.insert(
             object.to_string(),
             PendingSound {
+                src: src.to_string(),
                 slot,
                 start_ms: 0,
                 paused: false,
@@ -1856,13 +1880,13 @@ impl MediaBackend for RodioBackend {
         // A sound rebuilds its sink from the cached PCM at the new offset:
         // seeking back (Play again, a scrub left) and forward both work for
         // every format, and nothing is decoded again.
-        if let Some((pcm, paused)) = self.tracks.get(object).and_then(|track| {
+        if let Some((pcm, paused, src)) = self.tracks.get(object).and_then(|track| {
             track
                 .pcm
                 .as_ref()
-                .map(|pcm| (Arc::clone(pcm), track.is_paused))
+                .map(|pcm| (Arc::clone(pcm), track.is_paused, track.src.clone()))
         }) {
-            self.start_sound(object, pcm, ms, paused);
+            self.start_sound(object, &src, pcm, ms, paused);
             return;
         }
         if let Some(track) = self.tracks.get_mut(object) {
@@ -2085,6 +2109,8 @@ type PlayClosure = wasm_bindgen::closure::Closure<dyn FnMut(wasm_bindgen::JsValu
 
 #[cfg(target_arch = "wasm32")]
 struct WebTrack {
+    /// The file the track plays; see [`reuse_track`].
+    src: String,
     element: web_sys::HtmlMediaElement,
     blob_url: String,
     is_video: bool,
@@ -2345,6 +2371,7 @@ impl WebBackend {
         // From here the track owns the element and blob URL: dropping it on an
         // error path removes the listener and element and revokes the URL.
         Some(WebTrack {
+            src: src.to_string(),
             element,
             blob_url,
             is_video,
@@ -2403,7 +2430,11 @@ impl MediaBackend for WebBackend {
             "audio"
         };
 
-        if let Some(track) = self.tracks.get(object) {
+        let reusable = self
+            .tracks
+            .get(object)
+            .is_some_and(|track| reuse_track(&track.src, src, track.element.ended()));
+        if reusable && let Some(track) = self.tracks.get(object) {
             let generation = track.generation;
             track
                 .element
@@ -2413,6 +2444,9 @@ impl MediaBackend for WebBackend {
             }
             return;
         }
+        // A finished or different file under this id (ids are unique per
+        // slide only) is dropped and rebuilt below.
+        self.stop(object);
 
         let generation = self.next_generation;
         self.next_generation = self.next_generation.saturating_add(1);
@@ -2676,6 +2710,13 @@ pub fn tiny_wav_bytes() -> Vec<u8> {
     }
 
     bytes
+}
+
+/// Whether a track already playing `track_src` under an object id may serve a
+/// `play` of `new_src`. Object ids are unique per slide only, so a finished
+/// track or one holding another file must never be reused.
+pub(crate) fn reuse_track(track_src: &str, new_src: &str, ended: bool) -> bool {
+    !ended && track_src == new_src
 }
 
 #[cfg(test)]

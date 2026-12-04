@@ -207,6 +207,8 @@ pub struct PropertiesState {
     pub spell_menu_pos: Option<egui::Pos2>,
     pub text_size: f32,
     pub text_size_seen: f32,
+    /// The unit font sizes are shown in (copied from the preferences each frame).
+    pub text_unit: crate::text_units::TextUnit,
     pub text_letter_spacing: f32,
     pub text_letter_spacing_seen: f32,
     pub text_color: String,
@@ -510,6 +512,7 @@ impl Default for PropertiesState {
             spell_menu_pos: None,
             text_size: 20.0,
             text_size_seen: f32::NAN,
+            text_unit: crate::text_units::TextUnit::default(),
             text_letter_spacing: 0.0,
             text_letter_spacing_seen: f32::NAN,
             text_color: "#1F1F1F".into(),
@@ -2186,6 +2189,52 @@ pub(crate) fn show_paired_numeric_row(
     })
 }
 
+/// Like [`show_paired_numeric_row`], for values that come from the document every frame:
+/// each half keeps what the author types or drags in a buffer (`committed_drag`) and
+/// returns the new value once, when the edit ends. `ids` are the two buffer ids.
+pub(crate) fn show_paired_committed_row(
+    ui: &mut Ui,
+    label: &str,
+    halves: [(&str, f32, egui::Id); 2],
+) -> [Option<f32>; 2] {
+    inspector_row(ui, label, |ui| {
+        let p = coursecraft_render::palette(ui.ctx());
+        let gap = 6.0;
+        let half_w = ((ui.available_width() - gap) * 0.5).max(30.0);
+        ui.spacing_mut().item_spacing.x = gap;
+        let mut out = [None, None];
+        for (slot, (l, current, id)) in out.iter_mut().zip(halves) {
+            *slot = ui
+                .allocate_ui_with_layout(
+                    vec2(half_w, coursecraft_render::CONTROL_COMPACT),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        ui.label(
+                            RichText::new(tl!(l.trim_end_matches(':')))
+                                .size(coursecraft_render::SIZE_SMALL)
+                                .color(p.text_secondary),
+                        );
+                        let rem = ui.available_width().max(20.0);
+                        ui.allocate_ui_with_layout(
+                            vec2(rem, coursecraft_render::CONTROL_COMPACT),
+                            egui::Layout::left_to_right(egui::Align::Center),
+                            |ui| {
+                                crate::grid_panel::committed_drag(ui, id, current, |d| {
+                                    d.speed(1.0).suffix(tl!(" px"))
+                                })
+                                .1
+                            },
+                        )
+                        .inner
+                    },
+                )
+                .inner;
+        }
+        out
+    })
+}
+
 fn dispatch_flush_actions(editor: &mut Editor, mut actions: Vec<(&'static str, Json)>) {
     if actions.len() > 1 {
         let steps: Vec<(String, Json)> = actions
@@ -3108,6 +3157,7 @@ pub(crate) fn apply_pending_edits(editor: &mut Editor, pending: PendingEdits) {
 /// Bring the shared inspector state up to date for this frame: the selection,
 /// the canvas text selection, spelling. Returns whether the selection changed.
 pub(super) fn prepare(editor: &mut Editor, ui: &Ui) -> bool {
+    editor.ui.properties.text_unit = editor.ui.prefs.text_unit;
     let active_state_name = editor
         .ui
         .editing_state
@@ -4115,30 +4165,21 @@ fn show_multi_properties(
             } else {
                 parse_finite(&props.multi_text_size).unwrap_or(16.0)
             };
-            let r = ui.add(
-                DragValue::new(&mut size_val)
-                    .speed(0.5)
-                    .range(1.0..=400.0)
-                    .custom_formatter(move |v, _| {
-                        if mixed {
-                            tl!("Mixed").to_owned()
-                        } else {
-                            format!("{v:.0} pt")
-                        }
-                    }),
-            );
+            let unit = props.text_unit;
+            let r = unit.drag_px(ui, &mut size_val, 0.5, 1.0..=400.0, mixed);
+            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            let ended = r.drag_stopped() || r.lost_focus() || enter;
             if r.changed() {
                 props.multi_text_size = format!("{size_val}");
                 props.multi_text_size_mixed = false;
             }
-            let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if (r.drag_stopped() || r.lost_focus() || enter) && !props.multi_text_size_mixed {
+            if ended && !props.multi_text_size_mixed {
                 for object in &objects {
                     let needs = matches!(
                         &object.kind,
                         ObjectKind::Text { style, runs, .. }
-                            if (style.size - size_val).abs() >= 0.001
-                                || runs.iter().any(|run| run.size.is_some_and(|s| (s - size_val).abs() >= 0.001))
+                            if !unit.same(style.size, size_val)
+                                || runs.iter().any(|run| run.size.is_some_and(|s| !unit.same(s, size_val)))
                     );
                     if needs {
                         actions_to_run.push((

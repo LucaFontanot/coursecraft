@@ -168,6 +168,7 @@ impl EditorApp {
         editor.set_updates_available(true);
         editor.set_auto_check_updates(prefs.auto_check_updates);
         editor.set_preview_choices_on_hover(prefs.preview_choices_on_hover);
+        editor.set_text_unit(prefs.text_unit);
         editor.set_agent_exe_path(
             std::env::current_exe()
                 .ok()
@@ -1410,6 +1411,7 @@ impl EditorApp {
             EditorRequest::CheckForUpdates => self.check_for_updates(),
             EditorRequest::SetAutoCheckUpdates(enabled) => self.set_auto_check_updates(enabled),
             EditorRequest::SetPreviewOnHover(enabled) => self.set_preview_choices_on_hover(enabled),
+            EditorRequest::SetTextUnit(unit) => self.set_text_unit(unit),
         }
     }
 
@@ -2147,6 +2149,13 @@ impl EditorApp {
     fn set_auto_check_updates(&mut self, enabled: bool) {
         self.prefs.auto_check_updates = enabled;
         self.editor.set_auto_check_updates(enabled);
+        self.save_prefs();
+    }
+
+    /// Persist the unit font sizes are shown in.
+    fn set_text_unit(&mut self, unit: coursecraft_ui_egui::text_units::TextUnit) {
+        self.prefs.text_unit = unit;
+        self.editor.set_text_unit(unit);
         self.save_prefs();
     }
 
