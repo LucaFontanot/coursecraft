@@ -398,6 +398,11 @@ pub fn describe_action(action: &Action, slide: &Slide) -> String {
         Action::MoveOnPath { object, path } => {
             format!("Move {} along {path}", object_name(slide, object))
         }
+        Action::Emphasize { object, emphasis } => {
+            let effect = coursecraft_course::emphasis_def(&emphasis.effect.id)
+                .map_or(emphasis.effect.id.as_str(), |d| d.label);
+            format!("Emphasize {} with {effect}", object_name(slide, object))
+        }
         Action::RunJavaScript { code } => {
             let first = code.lines().next().unwrap_or_default().trim();
             if first.is_empty() {
@@ -677,7 +682,8 @@ fn row_highlight(trigger: &Trigger, target: &str) -> Option<RowHighlight> {
         | Action::PlayMedia { object }
         | Action::PauseMedia { object }
         | Action::StopMedia { object }
-        | Action::MoveOnPath { object, .. } => object == target,
+        | Action::MoveOnPath { object, .. }
+        | Action::Emphasize { object, .. } => object == target,
         Action::StartTimer { timer }
         | Action::PauseTimer { timer }
         | Action::ResetTimer { timer } => timer == target,
@@ -931,6 +937,7 @@ pub enum ActionTag {
     ExitCourse,
     OpenUrl,
     MoveOnPath,
+    Emphasize,
     RunJavaScript,
     LightboxSlide,
     CloseLightbox,
@@ -963,6 +970,7 @@ impl ActionTag {
             Self::ExitCourse => "Exit course",
             Self::OpenUrl => "Open URL",
             Self::MoveOnPath => "Move on path",
+            Self::Emphasize => "Emphasize",
             Self::RunJavaScript => "Run JavaScript",
             Self::LightboxSlide => "Lightbox slide",
             Self::CloseLightbox => "Close lightbox",
@@ -972,7 +980,7 @@ impl ActionTag {
         }
     }
 
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::JumpToSlide,
         Self::ShowLayer,
         Self::HideLayer,
@@ -993,6 +1001,7 @@ impl ActionTag {
         Self::ExitCourse,
         Self::OpenUrl,
         Self::MoveOnPath,
+        Self::Emphasize,
         Self::RunJavaScript,
         Self::LightboxSlide,
         Self::CloseLightbox,
@@ -1130,6 +1139,12 @@ pub struct TriggerFormState {
     pub open_url: String,
     pub move_path_object: String,
     pub move_path_id: String,
+    /// Emphasize: the object, the effect id, one pass in ms and how many passes.
+    pub emph_object: String,
+    pub emph_effect: String,
+    pub emph_duration_ms: u32,
+    pub emph_repeat: u8,
+    pub emph_easing: coursecraft_course::Easing,
     pub javascript_code: String,
     pub lightbox_slide_id: String,
     pub timer_object: String,
@@ -1245,6 +1260,11 @@ impl TriggerFormState {
             open_url: String::new(),
             move_path_object: first_obj_id.clone(),
             move_path_id: first_path_id,
+            emph_object: first_obj_id.clone(),
+            emph_effect: "pulse".to_owned(),
+            emph_duration_ms: 500,
+            emph_repeat: 1,
+            emph_easing: coursecraft_course::Easing::Linear,
             javascript_code: String::new(),
             timer_object: first_timer_id.clone(),
             event_timer_object: first_timer_id,
@@ -1404,6 +1424,14 @@ impl TriggerFormState {
                 s.action_tag = ActionTag::MoveOnPath;
                 s.move_path_object = object.clone();
                 s.move_path_id = path.clone();
+            }
+            Action::Emphasize { object, emphasis } => {
+                s.action_tag = ActionTag::Emphasize;
+                s.emph_object = object.clone();
+                s.emph_effect = emphasis.effect.id.clone();
+                s.emph_duration_ms = emphasis.duration_ms;
+                s.emph_repeat = emphasis.repeat;
+                s.emph_easing = emphasis.easing;
             }
             Action::RunJavaScript { code } => {
                 s.action_tag = ActionTag::RunJavaScript;
@@ -1656,6 +1684,25 @@ impl TriggerFormState {
                 Action::MoveOnPath {
                     object: self.move_path_object.clone(),
                     path: self.move_path_id.clone(),
+                }
+            }
+            ActionTag::Emphasize => {
+                if self.emph_object.trim().is_empty() {
+                    return Err("Target object cannot be empty".to_owned());
+                }
+                Action::Emphasize {
+                    object: self.emph_object.clone(),
+                    emphasis: coursecraft_course::Emphasis {
+                        effect: coursecraft_course::EmphasisEffect {
+                            id: self.emph_effect.clone(),
+                        },
+                        start_ms: 0,
+                        duration_ms: self.emph_duration_ms.clamp(1, 60_000),
+                        easing: self.emph_easing,
+                        repeat: self
+                            .emph_repeat
+                            .clamp(1, coursecraft_course::MAX_EMPHASIS_REPEAT),
+                    },
                 }
             }
             ActionTag::RunJavaScript => {
@@ -3337,6 +3384,64 @@ pub(crate) fn render_action_fields(
                             ui.selectable_value(&mut form.move_path_id, p.clone(), p);
                         }
                     });
+            });
+        }
+        ActionTag::Emphasize => {
+            trigger_row(ui, "Object", |ui| {
+                tall_combo(ui, "action_emph_obj_combo")
+                    .selected_text(object_label(slide, &form.emph_object))
+                    .show_ui(ui, |ui| {
+                        let layer_objects = slide.layers.iter().flat_map(|l| l.objects.iter());
+                        for obj in slide.objects.iter().chain(layer_objects) {
+                            if matches!(obj.kind, coursecraft_course::ObjectKind::Spotlight { .. })
+                            {
+                                continue;
+                            }
+                            let label = object_label(slide, &obj.id);
+                            ui.selectable_value(&mut form.emph_object, obj.id.clone(), label);
+                        }
+                    });
+            });
+            trigger_row(ui, "Effect", |ui| {
+                let current = coursecraft_course::emphasis_def(&form.emph_effect)
+                    .map_or(form.emph_effect.clone(), |d| tl!(d.label).to_string());
+                tall_combo(ui, "action_emph_effect_combo")
+                    .selected_text(current)
+                    .show_ui(ui, |ui| {
+                        for def in coursecraft_course::EMPHASIS {
+                            if ui
+                                .selectable_label(form.emph_effect == def.id, tl!(def.label))
+                                .on_hover_text(tl!(def.hint))
+                                .clicked()
+                            {
+                                form.emph_effect = def.id.to_owned();
+                                form.emph_duration_ms = def.default_duration_ms;
+                            }
+                        }
+                    });
+            });
+            trigger_row(ui, "Duration", |ui| {
+                let mut secs = f64::from(form.emph_duration_ms) / 1000.0;
+                if ui
+                    .add(
+                        DragValue::new(&mut secs)
+                            .speed(0.05)
+                            .range(0.01..=60.0)
+                            .fixed_decimals(2)
+                            .suffix(" s"),
+                    )
+                    .changed()
+                {
+                    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    let ms = (secs * 1000.0).round().clamp(1.0, 60_000.0) as u32;
+                    form.emph_duration_ms = ms;
+                }
+            });
+            trigger_row(ui, "Repeat", |ui| {
+                ui.add(
+                    DragValue::new(&mut form.emph_repeat)
+                        .range(1..=coursecraft_course::MAX_EMPHASIS_REPEAT),
+                );
             });
         }
         ActionTag::RunJavaScript => {

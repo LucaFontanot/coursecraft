@@ -338,6 +338,62 @@ fn a_random_value_imports_as_a_random_range() {
 }
 
 #[test]
+fn emphasize_plays_the_emphasis_stored_on_its_target() {
+    const PULSE: &str = "22222222-0000-0000-0000-00000000e001";
+    const FLASH: &str = "22222222-0000-0000-0000-00000000e002";
+    const SPIN: &str = "22222222-0000-0000-0000-00000000e003";
+    let emph = |anim: &str| {
+        format!(
+            r#"<trig type="user"><data event="OnClick" action="Emphasize" actSubType="next"><emphasisAnimationData ShapeGuid="{BUTTON}" EmphasisAnimationGuid="{anim}" /></data><condLst /></trig>"#
+        )
+    };
+    let slide = slide_a()
+        .replace(
+            &format!(r#"<btn g="{BUTTON}" name="Next">"#),
+            &format!(
+                r#"<btn g="{BUTTON}" name="Next"><animEffect><emphAnims><pulseEmphasisAnimation g="{PULSE}" dur="PT0.75S" amt="high" eas="out" /><flashEmphasisAnimation g="{FLASH}" dur="PT0.5S" amt="medium" eas="in" /><spinEmphasisAnimation g="{SPIN}" dur="PT1S" /></emphAnims></animEffect>"#
+            ),
+        )
+        .replace(
+            "<trigLst>\n      <trig",
+            &format!("<trigLst>{}{}{}\n      <trig", emph(PULSE), emph(FLASH), emph(SPIN)),
+        );
+    assert_ne!(slide, slide_a(), "the test markup was found");
+    let imported = import_story(&package_with_slide(PNG_1X1, &slide), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    let button = &s.objects[1].id;
+    let plays: Vec<(&str, u32, String)> = s
+        .triggers
+        .iter()
+        .filter_map(|t| match &t.action {
+            Action::Emphasize { object, emphasis } => {
+                assert_eq!(object, button);
+                Some((
+                    emphasis.effect.id.as_str(),
+                    emphasis.duration_ms,
+                    format!("{:?}", emphasis.easing),
+                ))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        plays,
+        [
+            ("grow_shrink", 750, "EaseOut".to_owned()),
+            ("blink", 500, "EaseIn".to_owned())
+        ]
+    );
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.kind == NoteKind::Trigger && n.detail.contains("spinEmphasisAnimation"))
+    );
+}
+
+#[test]
 fn what_has_no_equivalent_is_reported_not_imported() {
     let report = import_story(&package(), "T").unwrap().report;
     assert!(

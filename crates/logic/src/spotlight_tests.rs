@@ -720,3 +720,85 @@ fn spotlight_huge_padding_on_tiny_target_stays_finite_and_clamped() {
         );
     }
 }
+
+/// `emphasize` on `a` when the slide starts, with `effect` over `ms`, once.
+fn emphasized(effect: &str, ms: u32, extra_triggers: Value) -> Course {
+    let mut triggers = vec![json!({
+        "action": { "action": "emphasize", "object": "a",
+                    "emphasis": { "effect": { "type": effect }, "duration_ms": ms } },
+        "when": { "event": "timeline_starts" }
+    })];
+    if let Value::Array(more) = extra_triggers {
+        triggers.extend(more);
+    }
+    course(
+        json!([
+            rect("a", [100.0, 100.0, 40.0, 40.0], json!({})),
+            spot(json!({ "targets": ["a"] }), json!({})),
+        ]),
+        json!([]),
+        Value::Array(triggers),
+    )
+}
+
+#[test]
+fn emphasize_plays_on_the_object_and_ends_at_rest() {
+    let c = emphasized("grow_shrink", 1000, json!([]));
+    let mid = at(&c, 500).sample_object("a").expect("visible");
+    assert!(mid.scale.0 > 1.1, "grows mid-way: {:?}", mid.scale);
+    let after = at(&c, 1500);
+    assert_eq!(
+        after.sample_object("a").expect("visible"),
+        crate::ObjectSample::IDENTITY
+    );
+    assert!(after.state().running_emphasis.is_empty());
+}
+
+#[test]
+fn emphasize_holds_while_its_timeline_is_paused() {
+    let c = emphasized(
+        "grow_shrink",
+        1000,
+        json!([{ "action": { "action": "pause_timeline" },
+                 "when": { "event": "timeline_reaches", "ms": 250 } }]),
+    );
+    let mut p = at(&c, 0);
+    for _ in 0..150 {
+        let _ = p.handle(&Input::Tick { ms: 20 });
+    }
+    let running = p.state().running_emphasis.get("a").expect("still running");
+    assert!(running.elapsed_ms <= 300, "held at {}", running.elapsed_ms);
+    assert!(p.sample_object("a").expect("visible").scale.0 > 1.0);
+}
+
+#[test]
+fn emphasize_on_a_missing_object_warns() {
+    let mut c = emphasized("pulse", 500, json!([]));
+    if let Some(s) = c.slide_mut("s1")
+        && let Some(t) = s.triggers.first_mut()
+        && let coursecraft_course::Action::Emphasize { object, .. } = &mut t.action
+    {
+        *object = "ghost".into();
+    }
+    let mut p = Player::new_unvalidated(&c);
+    let out = p.handle(&Input::Start);
+    assert!(
+        out.iter()
+            .any(|e| matches!(e, crate::Effect::Warning { message } if message.contains("ghost")))
+    );
+    assert!(p.state().running_emphasis.is_empty());
+}
+
+#[test]
+fn spotlight_hole_follows_an_emphasized_target() {
+    let c = emphasized("grow_shrink", 1000, json!([]));
+    let rest = at(&c, 0).sample_spotlight("spot").expect("visible");
+    let mid = at(&c, 500).sample_spotlight("spot").expect("visible");
+    assert_eq!(mid.holes.len(), 1);
+    assert!(
+        mid.holes[0].scale.0 > rest.holes[0].scale.0 + 0.1,
+        "the hole grows with its target: {:?} vs {:?}",
+        mid.holes[0].scale,
+        rest.holes[0].scale
+    );
+}

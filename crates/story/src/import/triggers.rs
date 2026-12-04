@@ -558,6 +558,21 @@ fn action_json(
             }
             json!({ "action": "open_url", "url": url })
         }
+        DataAction::Unlisted(a) if a == "Emphasize" => {
+            let data_el = elements(&data.children).find(|e| e.local() == "emphasisAnimationData");
+            let shape = data_el.and_then(|e| guid(e, "ShapeGuid"));
+            let anim = data_el.and_then(|e| guid(e, "EmphasisAnimationGuid"));
+            let obj = object_ref(scx, shape, "emphasize")?;
+            let (Some(shape), Some(anim)) = (shape, anim) else {
+                return skip("emphasize with no emphasis animation");
+            };
+            let emphasis = match scx.emphasis.get(&(shape.to_owned(), anim.to_owned())) {
+                Some(Ok(e)) => e.clone(),
+                Some(Err(kind)) => return skip(format!("emphasis {kind}")),
+                None => return skip("emphasize with an emphasis that was not found"),
+            };
+            json!({ "action": "emphasize", "object": obj, "emphasis": emphasis })
+        }
         DataAction::ExecuteJavaScript => {
             let code = other.and_then(|o| raw(&o.js)).unwrap_or_default();
             if code.trim().is_empty() || code.len() > MAX_JS_BYTES {

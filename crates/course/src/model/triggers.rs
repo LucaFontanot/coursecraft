@@ -152,6 +152,12 @@ pub enum Action {
         object: String,
         path: String,
     },
+    /// Play an emphasis effect on an object now, from rest, on the object's
+    /// timeline clock. `emphasis.start_ms` is ignored.
+    Emphasize {
+        object: String,
+        emphasis: super::objects::Emphasis,
+    },
     /// Pause a timeline: the trigger owner's (its layer, or the base slide) unless
     /// `timeline` names another one on the same slide.
     PauseTimeline {

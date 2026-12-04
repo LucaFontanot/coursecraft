@@ -1902,7 +1902,8 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
         | Action::StartTimer { timer: object }
         | Action::PauseTimer { timer: object }
         | Action::ResetTimer { timer: object }
-        | Action::MoveOnPath { object, .. } => remap_object(object, r),
+        | Action::MoveOnPath { object, .. }
+        | Action::Emphasize { object, .. } => remap_object(object, r),
         Action::SetVariable {
             variable, value, ..
         } => {

@@ -22,6 +22,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Action: change state | `changeShapeState` + `shape@setStateG`, `@setStateName` | ✅ | Only to states that were imported |
 | Action: set variable | `adjustVar` + `other@varG`, `@op`, literal, `@useVar` + `@var1G` or `@useRandom` | ✅ | Assign, add, subtract, multiply, divide, toggle; a random whole number between `@randomMin` and `@randomMax` when `@useRandom` is set (number variables) |
 | Action: move on path | `Move` + `other@motionPathG` | ✅ | Straight paths only (see timeline.md) |
+| Action: emphasize | `Emphasize` + `emphasisAnimationData@ShapeGuid`, `@EmphasisAnimationGuid`, naming one of the target's `animEffect/emphAnims` children (`pulseEmphasisAnimation`, `flashEmphasisAnimation` with `@dur`, `@amt` low/medium/high, `@eas`) | 🟡 | → `emphasize`: a pulse plays as `pulse`, a high pulse as `grow_shrink`, a flash as `blink`; other kinds are reported. The emphasis GUID is unique only inside its object. Not in the census sample set yet |
 | Action: play / pause media | `playMedia`, `pauseMedia` + `audio`/`video@playG`/`@pauseG` | ✅ | |
 | Action: pause / resume / seek timeline | `PauseTimeline`, `ResumeTimeline`, `SeekTimeline` | 🟡 | Seek is reported |
 | Action: submit question | `submitInteraction` | ✅ | Submits the slide's converted question |

@@ -353,6 +353,48 @@ fn random_values_need_a_number_variable_finite_bounds_and_no_condition() {
 }
 
 #[test]
+fn emphasize_checks_its_object_effect_and_timing() {
+    let emphasize = |object: &str, effect: &str, duration_ms: u32| crate::Action::Emphasize {
+        object: object.into(),
+        emphasis: crate::Emphasis {
+            effect: crate::EmphasisEffect { id: effect.into() },
+            start_ms: 0,
+            duration_ms,
+            easing: crate::Easing::Linear,
+            repeat: 1,
+        },
+    };
+    let first_object = |c: &Course| {
+        c.slide("s-tabs")
+            .and_then(|s| s.objects.first())
+            .map(|o| o.id.clone())
+            .unwrap()
+    };
+    let e = mutate(|c| {
+        let id = first_object(c);
+        c.slide_mut("s-tabs").unwrap().triggers[0].action = emphasize(&id, "pulse", 500);
+    });
+    assert!(e.is_empty(), "{e:?}");
+    // The JSON form.
+    let a: crate::Action = serde_json::from_str(
+        r#"{"action":"emphasize","object":"o","emphasis":{"effect":{"type":"pulse"},"duration_ms":500}}"#,
+    )
+    .unwrap();
+    assert!(matches!(a, crate::Action::Emphasize { .. }));
+
+    let e = mutate(|c| {
+        c.slide_mut("s-tabs").unwrap().triggers[0].action = emphasize("ghost", "pulse", 500);
+    });
+    assert!(e.iter().any(|m| m.contains("ghost")), "{e:?}");
+
+    let e = mutate(|c| {
+        let id = first_object(c);
+        c.slide_mut("s-tabs").unwrap().triggers[0].action = emphasize(&id, "pulse", 0);
+    });
+    assert!(e.iter().any(|m| m.contains("duration_ms")), "{e:?}");
+}
+
+#[test]
 fn builtin_variables_validation() {
     // compare on a built-in variable with a number is valid
     let e = mutate(|c| {

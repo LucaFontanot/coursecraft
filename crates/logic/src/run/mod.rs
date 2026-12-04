@@ -1354,6 +1354,7 @@ impl<'c> Player<'c> {
             Action::PauseMedia { object } => self.pause_media(object, out),
             Action::StopMedia { object } => self.stop_media(object, out),
             Action::MoveOnPath { object, path } => self.move_on_path(object, path, out),
+            Action::Emphasize { object, emphasis } => self.emphasize(object, emphasis, out),
             Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
                 let paused = matches!(a, Action::PauseTimeline { .. });
                 match timeline {
@@ -2048,6 +2049,33 @@ impl<'c> Player<'c> {
                 path,
                 elapsed_ms: 0,
                 from: current_offset,
+            },
+        );
+    }
+
+    /// Start `emphasis` on `object` from rest, replacing one it is already playing.
+    fn emphasize(
+        &mut self,
+        object: &str,
+        emphasis: &coursecraft_course::Emphasis,
+        out: &mut Vec<Effect>,
+    ) {
+        let Some(slide) = self.slide() else { return };
+        if slide.object(object).is_none() {
+            warn(out, format!("object {object:?} is not on this slide"));
+            return;
+        }
+        let mut emphasis = emphasis.clone();
+        emphasis.start_ms = 0;
+        emphasis.duration_ms = emphasis.duration_ms.clamp(1, 60_000);
+        emphasis.repeat = emphasis
+            .repeat
+            .clamp(1, coursecraft_course::MAX_EMPHASIS_REPEAT);
+        self.st.running_emphasis.insert(
+            object.to_owned(),
+            crate::RunningEmphasis {
+                emphasis,
+                elapsed_ms: 0,
             },
         );
     }
@@ -3161,6 +3189,7 @@ impl<'c> Player<'c> {
         self.note_timeline_completed();
         self.advance_timers(slide, base_before, base_after, &layer_deltas, q, out);
         self.advance_running_paths(dt, q);
+        self.advance_running_emphasis(dt);
         self.check_intersections(q);
         self.count_time_spent(dt);
         self.queue_builtin_changes(q);
@@ -3270,6 +3299,33 @@ impl<'c> Player<'c> {
                 *clock = clock.saturating_add(u64::from(dt));
             }
         }
+    }
+
+    /// Advance triggered emphasis on unpaused, visible timelines; drop finished ones
+    /// (and ones whose object left the slide). They fire no event.
+    fn advance_running_emphasis(&mut self, dt: u32) {
+        if self.st.running_emphasis.is_empty() {
+            return;
+        }
+        let Some(slide) = self.slide() else { return };
+        let base_paused = self.base_timeline_is_paused();
+        let visible = &self.st.visible_layers;
+        let clocks = &self.st.layer_clocks;
+        self.st.running_emphasis.retain(|obj_id, running| {
+            let Some((_, layer_id)) = slide.object(obj_id) else {
+                return false;
+            };
+            let paused = match layer_id {
+                None => base_paused,
+                Some(lid) => {
+                    !visible.iter().any(|vl| vl == lid) || clocks.get(lid).is_none_or(|c| c.paused)
+                }
+            };
+            if !paused {
+                running.elapsed_ms = running.elapsed_ms.saturating_add(dt);
+            }
+            running.elapsed_ms < running.emphasis.end_ms()
+        });
     }
 
     fn advance_running_paths(&mut self, dt: u32, q: &mut Queue) {

@@ -554,8 +554,11 @@ rebuilt Animations panel; live preview on the canvas.
   whole slide; the player draws each slide through one mesh pass (offset, opacity, scale, mask).
   The gallery draws every transition; Effect Options and the Slide inspector show its options
   with icons; Apply To All was already there.
-- Next: the follow-ups listed in the plan (emphasis trigger action, by word, PowerPoint emphasis
-  and build import, 3-D transitions).
+- Emphasis trigger action **built (2026-12-04)**: `emphasize {object, emphasis}` plays an
+  emphasis when a trigger runs, in the trigger editor and imported from `.story` (Emphasize);
+  spotlight holes follow it.
+- Next: the follow-ups listed in the plan (by word, PowerPoint emphasis and build import, 3-D
+  transitions).
 
 ## M69 Spotlight ✅
 
