@@ -6,9 +6,9 @@
 use crate::model::{Flag, Guid, Num};
 
 element! {
-    /// `<InnerStroke>`: ❓ Not studied yet.
+    /// `<InnerStroke>`: Inner outline width of the shape.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`, `bg`.
     InnerStrokeUpper = "InnerStroke" {
@@ -20,15 +20,15 @@ element! {
 }
 
 element! {
-    /// `<alpha>`: ❓ Not studied yet.
+    /// `<alpha>`: Opacity of the colour (OOXML-style alpha, in thousandths of a percent)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `clr`.
     Alpha = "alpha" {
-        /// `@val`: ❓ Not studied yet.
+        /// `@val`: Amount in thousandths of a percent (100000 is 100 %)
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 100000.0].
+        /// 🟡 Import: ignored. Seen as: int [0.0 … 100000.0].
         val: Num = "val",
     }
 }
@@ -46,9 +46,9 @@ element! {
 }
 
 element! {
-    /// `<altTextGenerationData>`: ❓ Not studied yet.
+    /// `<altTextGenerationData>`: Editor data kept when alt text was generated: the text it started from.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `group`, `media`, `oval`, `pic`, `rect`, `roundRect`, `table`.
     AltTextGenerationData = "altTextGenerationData" {
@@ -168,9 +168,9 @@ element! {
 }
 
 element! {
-    /// `<arrow>`: ❓ Not studied yet.
+    /// `<arrow>`: Arrowhead size scale of a line.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `lineStyle`.
     ///
@@ -258,9 +258,9 @@ token_enum! {
 }
 
 element! {
-    /// `<begin>`: ❓ Not studied yet.
+    /// `<begin>`: Arrowhead at the start of a line: type and size.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `arrow`.
     Begin = "begin" {
@@ -308,9 +308,9 @@ token_enum! {
 }
 
 element! {
-    /// `<bevel>`: ❓ Not studied yet.
+    /// `<bevel>`: 3-D bevel: top and bottom bevel styles.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `frmt3d`.
     ///
@@ -328,9 +328,9 @@ element! {
 }
 
 element! {
-    /// `<blend>`: ❓ Not studied yet.
+    /// `<blend>`: How a picture blends with what is under it.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `pic`.
     ///
@@ -364,9 +364,9 @@ element! {
 }
 
 element! {
-    /// `<bottomSz>`: ❓ Not studied yet.
+    /// `<bottomSz>`: 3-D bevel size at the bottom (width, height)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bevel`.
     BottomSz = "bottomSz" {
@@ -430,9 +430,9 @@ token_enum! {
 }
 
 element! {
-    /// `<brightness>`: ❓ Not studied yet.
+    /// `<brightness>`: Picture brightness correction.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `pic`.
     Brightness = "brightness" {
@@ -714,9 +714,9 @@ element! {
 }
 
 element! {
-    /// `<button>`: ❓ Not studied yet.
+    /// `<button>`: Built-in button shape (geometry of a button object)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `prstGeom`.
     Button = "button" {
@@ -740,9 +740,9 @@ element! {
 }
 
 element! {
-    /// `<centerPt>`: ❓ Not studied yet.
+    /// `<centerPt>`: Centre point of a gradient or fill.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `gradFill`, `gradLine`, `gradOvrlyFill`.
     CenterPt = "centerPt" {
@@ -1476,9 +1476,9 @@ element! {
 }
 
 element! {
-    /// `<contour>`: ❓ Not studied yet.
+    /// `<contour>`: 3-D contour (outline around the extruded shape) size.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `frmt3d`.
     ///
@@ -1510,9 +1510,9 @@ token_enum! {
 }
 
 element! {
-    /// `<contrast>`: ❓ Not studied yet.
+    /// `<contrast>`: Picture contrast correction.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `pic`.
     Contrast = "contrast" {
@@ -1528,9 +1528,9 @@ element! {
 }
 
 element! {
-    /// `<crop>`: ❓ Not studied yet.
+    /// `<crop>`: Picture crop: on/off and the scale of the cropped picture.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `char`, `encPkg`, `pic`.
     ///
@@ -1552,9 +1552,9 @@ element! {
 }
 
 element! {
-    /// `<defStyle>`: ❓ Not studied yet.
+    /// `<defStyle>`: Default style applied to new objects of a kind.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `defStyles`.
     ///
@@ -1580,9 +1580,9 @@ element! {
 }
 
 element! {
-    /// `<defStyles>`: ❓ Not studied yet.
+    /// `<defStyles>`: List of default object styles.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Holds: `defStyle`.
     DefStyles = "defStyles" {
@@ -1604,9 +1604,9 @@ token_enum! {
 }
 
 element! {
-    /// `<defaultFont>`: ❓ Not studied yet.
+    /// `<defaultFont>`: Default font of new text: family, size, style, caps.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`, `bg`, `defStyle`.
     ///
@@ -1636,9 +1636,9 @@ element! {
 }
 
 element! {
-    /// `<depth>`: ❓ Not studied yet.
+    /// `<depth>`: 3-D extrusion depth.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `frmt3d`.
     ///
@@ -1842,9 +1842,9 @@ element! {
 }
 
 element! {
-    /// `<embed>`: ❓ Not studied yet.
+    /// `<embed>`: Embedded media file of the object.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `video`.
     Embed = "embed" {
@@ -1922,9 +1922,9 @@ element! {
 }
 
 element! {
-    /// `<fillRect>`: ❓ Not studied yet.
+    /// `<fillRect>`: Rectangle a fill is stretched to, as edge offsets.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `gradFill`, `gradLine`, `gradOvrlyFill`.
     FillRect = "fillRect" {
@@ -2198,9 +2198,9 @@ token_enum! {
 }
 
 element! {
-    /// `<frmt3d>`: ❓ Not studied yet.
+    /// `<frmt3d>`: 3-D format: bevel angle, lighting and material.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`, `bg`.
     ///
@@ -2260,9 +2260,9 @@ token_enum! {
 }
 
 element! {
-    /// `<glow>`: ❓ Not studied yet.
+    /// `<glow>`: Glow effect: size and kind.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`, `bg`, `btnBg`.
     ///
@@ -2280,9 +2280,9 @@ element! {
 }
 
 element! {
-    /// `<grad>`: ❓ Not studied yet.
+    /// `<grad>`: Gradient fill settings.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `clr`, `foreClr`, `foreCol`, `themeColor`.
     Grad = "grad" {
@@ -2496,9 +2496,9 @@ token_enum! {
 }
 
 element! {
-    /// `<gradOvrlyFill>`: ❓ Not studied yet.
+    /// `<gradOvrlyFill>`: Gradient overlay fill of the theme's button style: angle, blend, scale.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`, `bg`, `btnBg`, `defStyle`.
     ///
@@ -2780,9 +2780,9 @@ token_enum! {
 }
 
 element! {
-    /// `<illConfig>`: ❓ Not studied yet.
+    /// `<illConfig>`: Illustrated character: which character, pose, expression and viewing angle.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `char`.
     IllConfig = "illConfig" {
@@ -3068,9 +3068,9 @@ element! {
 }
 
 element! {
-    /// `<innerStroke>`: ❓ Not studied yet.
+    /// `<innerStroke>`: Inner outline: colour and width.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`.
     ///
@@ -3088,11 +3088,11 @@ element! {
 }
 
 element! {
-    /// `<key>`: ❓ Not studied yet.
+    /// `<key>`: Key of a property bag entry.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
-    /// Text: ❓ Not studied yet. (❓)
+    /// Text: The setting's value. (🟡)
     ///
     /// Inside: `prop`.
     Key = "key" {
@@ -3100,9 +3100,9 @@ element! {
 }
 
 element! {
-    /// `<langAltText>`: ❓ Not studied yet.
+    /// `<langAltText>`: Alt text per language (localization)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `audio`, `btnPh`, `char`, `checkBox`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `media`, `minus`, `multiChoiceIntr`, `oval`, `ph`, `pic`, `radio`, `rect`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `svgasset`, `svgimage`, `table`, `textBox`, `triangle`, `trueFalseIntr`, `tts`, `video`.
     LangAltText = "langAltText" {
@@ -3130,9 +3130,9 @@ element! {
 }
 
 element! {
-    /// `<legacyRoundRectCall>`: ❓ Not studied yet.
+    /// `<legacyRoundRectCall>`: Rounded rectangle callout drawn the older way.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `prstGeom`.
     ///
@@ -3292,9 +3292,9 @@ element! {
 }
 
 element! {
-    /// `<localizedAltText>`: ❓ Not studied yet.
+    /// `<localizedAltText>`: Translated alt text.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `logoAltTextOptions`, `table`, `tableCell`.
     LocalizedAltText = "localizedAltText" {
@@ -3302,23 +3302,23 @@ element! {
 }
 
 element! {
-    /// `<lumMod>`: ❓ Not studied yet.
+    /// `<lumMod>`: Colour luminance multiplier (darken or lighten a theme colour)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `clr`.
     LumMod = "lumMod" {
-        /// `@val`: ❓ Not studied yet.
+        /// `@val`: Amount in thousandths of a percent (100000 is 100 %)
         ///
-        /// ❓ Import: ignored. Seen as: int [90000.0 … 175000.0].
+        /// 🟡 Import: ignored. Seen as: int [90000.0 … 175000.0].
         val: Num = "val",
     }
 }
 
 element! {
-    /// `<marg>`: ❓ Not studied yet.
+    /// `<marg>`: Text margins (left, top, right, bottom)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`.
     Marg = "marg" {
@@ -3552,9 +3552,9 @@ element! {
 }
 
 element! {
-    /// `<movie>`: ❓ Not studied yet.
+    /// `<movie>`: Video frame data: duration and frame rate.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `video`.
     ///
@@ -3696,9 +3696,9 @@ element! {
 }
 
 element! {
-    /// `<offset>`: ❓ Not studied yet.
+    /// `<offset>`: Picture position offsets inside its frame.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `picFill`, `picFormat`.
     Offset = "offset" {
@@ -4188,9 +4188,9 @@ element! {
 }
 
 element! {
-    /// `<pentagon>`: ❓ Not studied yet.
+    /// `<pentagon>`: Pentagon shape geometry.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `prstGeom`.
     Pentagon = "pentagon" {
@@ -4404,9 +4404,9 @@ token_enum! {
 }
 
 element! {
-    /// `<photoConfig>`: ❓ Not studied yet.
+    /// `<photoConfig>`: Photographic character: which character and pose.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `char`.
     PhotoConfig = "photoConfig" {
@@ -4602,9 +4602,9 @@ element! {
 }
 
 element! {
-    /// `<picFormat>`: ❓ Not studied yet.
+    /// `<picFormat>`: Picture format: rotate with shape, tile, transparency.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `char`, `pic`.
     ///
@@ -4656,9 +4656,9 @@ token_enum! {
 }
 
 element! {
-    /// `<pict>`: ❓ Not studied yet.
+    /// `<pict>`: Picture used by a button or fill, with its alignment.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `btn`, `btnPh`, `feedBackBtn`, `rsltBtn`.
     ///
@@ -4916,9 +4916,9 @@ token_enum! {
 }
 
 element! {
-    /// `<preset>`: ❓ Not studied yet.
+    /// `<preset>`: Preset effect (by id and mode)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `shdw`.
     Preset = "preset" {
@@ -4952,9 +4952,9 @@ element! {
 }
 
 element! {
-    /// `<propBag>`: ❓ Not studied yet.
+    /// `<propBag>`: Bag of named property values.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `minus`, `multiChoiceIntr`, `multiply`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `video`.
     ///
@@ -4964,9 +4964,9 @@ element! {
 }
 
 element! {
-    /// `<prstGeom>`: ❓ Not studied yet.
+    /// `<prstGeom>`: Preset geometry of the shape.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `arc`, `btn`, `btnPh`, `checkBox`, `chevron`, `dial`, `feedBackBtn`, `minus`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `table`, `trapezoid`, `triangle`.
     ///
@@ -4976,9 +4976,9 @@ element! {
 }
 
 element! {
-    /// `<pt>`: ❓ Not studied yet.
+    /// `<pt>`: One point of a path or outline.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `pts`, `val`.
     Pt = "pt" {
@@ -5028,9 +5028,9 @@ token_enum! {
 }
 
 element! {
-    /// `<recolor>`: ❓ Not studied yet.
+    /// `<recolor>`: Picture recolour.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `pic`.
     ///
@@ -5572,9 +5572,9 @@ element! {
 }
 
 element! {
-    /// `<reflection>`: ❓ Not studied yet.
+    /// `<reflection>`: Reflection effect: kind.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`, `bg`, `btnBg`.
     Reflection = "reflection" {
@@ -5586,9 +5586,9 @@ element! {
 }
 
 element! {
-    /// `<resize>`: ❓ Not studied yet.
+    /// `<resize>`: Text autofit result: the font name and size the editor fitted.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `turnPath`, `video`.
     Resize = "resize" {
@@ -5658,9 +5658,9 @@ element! {
 }
 
 element! {
-    /// `<rot3d>`: ❓ Not studied yet.
+    /// `<rot3d>`: 3-D rotation: angles, perspective, distance.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`, `bg`.
     Rot3d = "rot3d" {
@@ -5692,9 +5692,9 @@ element! {
 }
 
 element! {
-    /// `<rotationPoint>`: ❓ Not studied yet.
+    /// `<rotationPoint>`: Rotation centre offset of the object.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `dialData`.
     RotationPoint = "rotationPoint" {
@@ -6232,9 +6232,9 @@ element! {
 }
 
 element! {
-    /// `<roundedCorners>`: ❓ Not studied yet.
+    /// `<roundedCorners>`: Rounded corner shape geometry.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `prstGeom`.
     RoundedCorners = "roundedCorners" {
@@ -6258,15 +6258,15 @@ element! {
 }
 
 element! {
-    /// `<satMod>`: ❓ Not studied yet.
+    /// `<satMod>`: Colour saturation multiplier.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `clr`.
     SatMod = "satMod" {
-        /// `@val`: ❓ Not studied yet.
+        /// `@val`: Amount in thousandths of a percent (100000 is 100 %)
         ///
-        /// ❓ Import: ignored. Seen as: int [103000.0 … 175000.0].
+        /// 🟡 Import: ignored. Seen as: int [103000.0 … 175000.0].
         val: Num = "val",
     }
 }
@@ -6356,15 +6356,15 @@ element! {
 }
 
 element! {
-    /// `<shade>`: ❓ Not studied yet.
+    /// `<shade>`: Colour shade (mix toward black)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `clr`.
     Shade = "shade" {
-        /// `@val`: ❓ Not studied yet.
+        /// `@val`: Amount in thousandths of a percent (100000 is 100 %)
         ///
-        /// ❓ Import: ignored. Seen as: int [50000.0 … 100000.0].
+        /// 🟡 Import: ignored. Seen as: int [50000.0 … 100000.0].
         val: Num = "val",
     }
 }
@@ -7326,9 +7326,9 @@ element! {
 }
 
 element! {
-    /// `<softEdge>`: ❓ Not studied yet.
+    /// `<softEdge>`: Soft edge effect: size and kind.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bG`, `bg`, `btnBg`.
     SoftEdge = "softEdge" {
@@ -7436,9 +7436,9 @@ element! {
 }
 
 element! {
-    /// `<sourceRect>`: ❓ Not studied yet.
+    /// `<sourceRect>`: Picture source rectangle (crop offsets)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `picFill`, `picFormat`.
     SourceRect = "sourceRect" {
@@ -7734,11 +7734,11 @@ element! {
 }
 
 element! {
-    /// `<str>`: ❓ Not studied yet.
+    /// `<str>`: Text value of a property.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
-    /// Text: ❓ Not studied yet. (❓)
+    /// Text: The setting's value. (🟡)
     ///
     /// Inside: `val`.
     Str = "str" {
@@ -8072,9 +8072,9 @@ element! {
 }
 
 element! {
-    /// `<tableShapeRenderer>`: ❓ Not studied yet.
+    /// `<tableShapeRenderer>`: Shape that draws a table.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `prstGeom`.
     TableShapeRenderer = "tableShapeRenderer" {
@@ -8520,9 +8520,9 @@ element! {
 }
 
 element! {
-    /// `<ticks>`: ❓ Not studied yet.
+    /// `<ticks>`: Tick marks of a slider or dial: step and style.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `slider`.
     Ticks = "ticks" {
@@ -8588,15 +8588,15 @@ element! {
 }
 
 element! {
-    /// `<tint>`: ❓ Not studied yet.
+    /// `<tint>`: Colour tint (mix toward white)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `clr`.
     Tint = "tint" {
-        /// `@val`: ❓ Not studied yet.
+        /// `@val`: Amount in thousandths of a percent (100000 is 100 %)
         ///
-        /// ❓ Import: ignored. Seen as: int [23500.0 … 94000.0].
+        /// 🟡 Import: ignored. Seen as: int [23500.0 … 94000.0].
         val: Num = "val",
     }
 }
@@ -8622,9 +8622,9 @@ element! {
 }
 
 element! {
-    /// `<topSz>`: ❓ Not studied yet.
+    /// `<topSz>`: 3-D bevel size at the top (width, height)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `bevel`.
     TopSz = "topSz" {
@@ -9042,9 +9042,9 @@ element! {
 }
 
 element! {
-    /// `<ttsPrps>`: ❓ Not studied yet.
+    /// `<ttsPrps>`: Text-to-speech settings of the audio: text, caption generation.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `tts`.
     ///
@@ -9090,9 +9090,9 @@ element! {
 }
 
 element! {
-    /// `<v>`: ❓ Not studied yet.
+    /// `<v>`: One vertex (x, y)
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `legacyRoundRectCall`, `rectCallout`, `roundRectCallout`.
     V = "v" {
@@ -9490,9 +9490,9 @@ token_enum! {
 }
 
 element! {
-    /// `<voice>`: ❓ Not studied yet.
+    /// `<voice>`: Text-to-speech voice: language, gender, name.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `ttsProps`, `ttsPrps`.
     Voice = "voice" {

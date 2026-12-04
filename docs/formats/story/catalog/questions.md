@@ -37,7 +37,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 28 (28) |  |  | ❓ | ignored |
+| (element) | 28 (28) |  | Question bank draw settings: included, random | 🟡 | ignored |
 | `@g` | 28 (28) | guid |  | ❓ | ignored |
 | `@include` | 28 (28) | int [-1.0 … -1.0] |  | ❓ | ignored |
 | `@rand` | 28 (28) | bool |  | ❓ | ignored |
@@ -120,7 +120,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6 (1) |  |  | ❓ | ignored |
+| (element) | 6 (1) |  | Drag-and-drop settings: snap, return, alignment | 🟡 | ignored |
 | `@align` | 6 (1) | token |  | ❓ | ignored |
 | `@margin` | 6 (1) | int [0.0 … 0.0] |  | ❓ | ignored |
 | `@retn` | 6 (1) | bool |  | ❓ | ignored |
@@ -209,7 +209,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5 (5) |  |  | ❓ | ignored |
+| (element) | 5 (5) |  | Quiz failed outcome: its trigger | 🟡 | ignored |
 | `@g` | 5 (5) | guid |  | ❓ | ignored |
 | `@trigG` | 5 (5) | guid |  | ❓ | ignored |
 
@@ -404,7 +404,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 148 (6) |  |  | ❓ | ignored |
+| (element) | 148 (6) |  | Free-form choice question data: shapes and match | 🟡 | ignored |
 | `@compType` | 148 (6) | token |  | ❓ | ignored |
 | `@g` | 148 (6) | guid |  | ❓ | ignored |
 | `@matchShpG` | 148 (6) | guid |  | ❓ | ignored |
@@ -539,7 +539,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6 (4) |  |  | ❓ | ignored |
+| (element) | 6 (4) |  | Order | 🟡 | ignored |
 
 ### `questionIdLst`
 
@@ -555,7 +555,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3 (3) |  |  | ❓ | ignored |
+| (element) | 3 (3) |  | Questions | 🟡 | ignored |
 
 ### `quiz`
 
@@ -563,7 +563,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5 (5) |  |  | ❓ | ignored |
+| (element) | 5 (5) |  | Quiz: passing score, mode and outcomes | 🟡 | ignored |
 | `@failedQuizzesG` | 2 (2) | guid |  | ❓ | ignored |
 | `@g` | 5 (5) | guid |  | ❓ | ignored |
 | `@mustPass` | 5 (5) | bool |  | ❓ | ignored |
@@ -594,7 +594,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 29 (29) |  |  | ❓ | ignored |
+| (element) | 29 (29) |  | Quizzes of the project | 🟡 | ignored |
 
 ### `quizMgr`
 
@@ -774,7 +774,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 148 (6) |  |  | ❓ | ignored |
+| (element) | 148 (6) |  | Scoring of a free-form choice: points, correct, feedback | 🟡 | ignored |
 | `@correct` | 148 (6) | bool |  | ❓ | ignored |
 | `@feedBkG` | 148 (6) | guid |  | ❓ | ignored |
 | `@pts` | 148 (6) | int [0.0 … 0.0] |  | ❓ | ignored |
@@ -787,7 +787,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5 (5) |  |  | ❓ | ignored |
+| (element) | 5 (5) |  | Quiz passed outcome: its trigger | 🟡 | ignored |
 | `@g` | 5 (5) | guid |  | ❓ | ignored |
 | `@trigG` | 5 (5) | guid |  | ❓ | ignored |
 
@@ -797,4 +797,4 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 138 (9) |  |  | ❓ | ignored |
+| (element) | 138 (9) |  | Tip text | 🟡 | ignored |

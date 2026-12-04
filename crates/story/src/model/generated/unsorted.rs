@@ -6,151 +6,151 @@
 use crate::model::{Flag, Guid, Num};
 
 element! {
-    /// `<CustomTextStyles>`: ❓ Not studied yet.
+    /// `<CustomTextStyles>`: Feature manifest entry: the project uses custom text styles.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `features`.
     CustomTextStyles = "CustomTextStyles" {
-        /// `@description-10`: ❓ Not studied yet.
+        /// `@description-10`: Name of the feature in Spanish (language id 10)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_10: String = "description-10",
-        /// `@description-1033`: ❓ Not studied yet.
+        /// `@description-1033`: Name of the feature in English (language id 1033)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1033: String = "description-1033",
-        /// `@description-1036`: ❓ Not studied yet.
+        /// `@description-1036`: Name of the feature in French (language id 1036)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
-        /// `@description-7`: ❓ Not studied yet.
+        /// `@description-7`: Name of the feature in German (language id 7)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_7: String = "description-7",
-        /// `@fixable`: ❓ Not studied yet.
+        /// `@fixable`: Whether an older build can still open the project by dropping the feature.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         fixable: Flag = "fixable",
     }
 }
 
 element! {
-    /// `<InsertSvgPicture2>`: ❓ Not studied yet.
+    /// `<InsertSvgPicture2>`: Feature manifest entry: the project uses SVG pictures.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `features`.
     InsertSvgPicture2 = "InsertSvgPicture2" {
-        /// `@description-10`: ❓ Not studied yet.
+        /// `@description-10`: Name of the feature in Spanish (language id 10)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_10: String = "description-10",
-        /// `@description-1033`: ❓ Not studied yet.
+        /// `@description-1033`: Name of the feature in English (language id 1033)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1033: String = "description-1033",
-        /// `@description-1036`: ❓ Not studied yet.
+        /// `@description-1036`: Name of the feature in French (language id 1036)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
-        /// `@description-7`: ❓ Not studied yet.
+        /// `@description-7`: Name of the feature in German (language id 7)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_7: String = "description-7",
-        /// `@fixable`: ❓ Not studied yet.
+        /// `@fixable`: Whether an older build can still open the project by dropping the feature.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         fixable: Flag = "fixable",
     }
 }
 
 element! {
-    /// `<QuestionCorrectVariable>`: ❓ Not studied yet.
+    /// `<QuestionCorrectVariable>`: Feature manifest entry: the project uses the built-in question-correct variable.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `features`.
     QuestionCorrectVariable = "QuestionCorrectVariable" {
-        /// `@description-10`: ❓ Not studied yet.
+        /// `@description-10`: Name of the feature in Spanish (language id 10)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_10: String = "description-10",
-        /// `@description-1033`: ❓ Not studied yet.
+        /// `@description-1033`: Name of the feature in English (language id 1033)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1033: String = "description-1033",
-        /// `@description-1036`: ❓ Not studied yet.
+        /// `@description-1036`: Name of the feature in French (language id 1036)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
-        /// `@description-7`: ❓ Not studied yet.
+        /// `@description-7`: Name of the feature in German (language id 7)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_7: String = "description-7",
-        /// `@fixable`: ❓ Not studied yet.
+        /// `@fixable`: Whether an older build can still open the project by dropping the feature.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         fixable: Flag = "fixable",
     }
 }
 
 element! {
-    /// `<RevisitQuestionNavigationOption>`: ❓ Not studied yet.
+    /// `<RevisitQuestionNavigationOption>`: Feature manifest entry: the project uses the revisit option for question navigation.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `features`.
     RevisitQuestionNavigationOption = "RevisitQuestionNavigationOption" {
-        /// `@description-10`: ❓ Not studied yet.
+        /// `@description-10`: Name of the feature in Spanish (language id 10)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_10: String = "description-10",
-        /// `@description-1033`: ❓ Not studied yet.
+        /// `@description-1033`: Name of the feature in English (language id 1033)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1033: String = "description-1033",
-        /// `@description-1036`: ❓ Not studied yet.
+        /// `@description-1036`: Name of the feature in French (language id 1036)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
-        /// `@description-7`: ❓ Not studied yet.
+        /// `@description-7`: Name of the feature in German (language id 7)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_7: String = "description-7",
-        /// `@fixable`: ❓ Not studied yet.
+        /// `@fixable`: Whether an older build can still open the project by dropping the feature.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         fixable: Flag = "fixable",
     }
 }
 
 element! {
-    /// `<TextStyleHyperlinks>`: ❓ Not studied yet.
+    /// `<TextStyleHyperlinks>`: Feature manifest entry: the project uses hyperlink text styles.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `features`.
     TextStyleHyperlinks = "TextStyleHyperlinks" {
-        /// `@description-10`: ❓ Not studied yet.
+        /// `@description-10`: Name of the feature in Spanish (language id 10)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_10: String = "description-10",
-        /// `@description-1033`: ❓ Not studied yet.
+        /// `@description-1033`: Name of the feature in English (language id 1033)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1033: String = "description-1033",
-        /// `@description-1036`: ❓ Not studied yet.
+        /// `@description-1036`: Name of the feature in French (language id 1036)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_1036: String = "description-1036",
-        /// `@description-7`: ❓ Not studied yet.
+        /// `@description-7`: Name of the feature in German (language id 7)
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description_7: String = "description-7",
-        /// `@fixable`: ❓ Not studied yet.
+        /// `@fixable`: Whether an older build can still open the project by dropping the feature.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: ignored. Seen as: bool.
         fixable: Flag = "fixable",
     }
 }
@@ -338,11 +338,11 @@ element! {
 }
 
 element! {
-    /// `<reviewItem>`: ❓ Not studied yet.
+    /// `<reviewItem>`: Review comment item.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
-    /// Text: ❓ Not studied yet. (❓)
+    /// Text: The setting's value. (🟡)
     ///
     /// Inside: `linkedReviewItemLst`.
     ReviewItem = "reviewItem" {
@@ -350,9 +350,9 @@ element! {
 }
 
 element! {
-    /// `<svgasset>`: ❓ Not studied yet.
+    /// `<svgasset>`: SVG picture in the media library.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `mediaLst`.
     ///
@@ -402,9 +402,9 @@ element! {
 }
 
 element! {
-    /// `<trueFalseIntr>`: ❓ Not studied yet.
+    /// `<trueFalseIntr>`: True/false question object.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `shapeLst`.
     ///
@@ -522,9 +522,9 @@ element! {
 }
 
 element! {
-    /// `<ttsProps>`: ❓ Not studied yet.
+    /// `<ttsProps>`: Text-to-speech settings.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: ignored.
     ///
     /// Inside: `audio`.
     ///
