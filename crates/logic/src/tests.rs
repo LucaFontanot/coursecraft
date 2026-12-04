@@ -18349,3 +18349,156 @@ fn m68_s3_state_change_to_hidden_never_stops_already_playing_media() {
     assert!(!has(&fx_tick, &media_effect("aud", MediaOp::Stop)));
     assert!(!has(&fx_tick, &media_effect("aud", MediaOp::Pause)));
 }
+
+#[test]
+fn m74_s2_entering_next_slide_resets_seek_info_playing_and_paused() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m74-s2-seek-reset",
+        "title": "Seek reset on next slide",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "next_btn",
+                        "kind": { "type": "button", "label": "Next" },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 120.0, "h": 40.0 }
+                    }],
+                    "triggers": [{
+                        "when": { "event": "click", "object": "next_btn" },
+                        "action": { "action": "jump_to_slide", "target": "next" }
+                    }]
+                },
+                {
+                    "id": "s2",
+                    "title": "Slide 2",
+                    "duration_ms": 8000,
+                    "objects": []
+                }
+            ]
+        }]
+    })
+    .to_string();
+    let course = Course::from_json(&json).expect("valid course");
+
+    for paused in [false, true] {
+        // (a) Input::Next
+        let mut p = Player::new(&course).expect("player");
+        p.handle(&Input::Start);
+        p.handle(&Input::Tick { ms: 2500 });
+        assert_eq!(p.seek_info().elapsed_ms, 2500);
+        if paused {
+            p.handle(&Input::PlayerPause);
+            assert!(p.seek_info().paused);
+        }
+        p.handle(&Input::Next);
+        assert_eq!(p.current_slide().map(|s| s.id.as_str()), Some("s2"));
+        assert_eq!(p.seek_info().elapsed_ms, 0);
+        assert_eq!(p.seek_info().duration_ms, 8000);
+        assert!(!p.seek_info().paused);
+
+        // (b) Next button Input::Click -> JumpToSlide { target: Next }
+        let mut p = Player::new(&course).expect("player");
+        p.handle(&Input::Start);
+        p.handle(&Input::Tick { ms: 2500 });
+        if paused {
+            p.handle(&Input::PlayerPause);
+        }
+        p.handle(&Input::Click {
+            object: "next_btn".into(),
+        });
+        assert_eq!(p.current_slide().map(|s| s.id.as_str()), Some("s2"));
+        assert_eq!(p.seek_info().elapsed_ms, 0);
+        assert_eq!(p.seek_info().duration_ms, 8000);
+        assert!(!p.seek_info().paused);
+
+        // (c) Menu Input::GoTo
+        let mut p = Player::new(&course).expect("player");
+        p.handle(&Input::Start);
+        p.handle(&Input::Tick { ms: 2500 });
+        if paused {
+            p.handle(&Input::PlayerPause);
+        }
+        p.handle(&Input::GoTo { slide: "s2".into() });
+        assert_eq!(p.current_slide().map(|s| s.id.as_str()), Some("s2"));
+        assert_eq!(p.seek_info().elapsed_ms, 0);
+        assert_eq!(p.seek_info().duration_ms, 8000);
+        assert!(!p.seek_info().paused);
+    }
+}
+
+#[test]
+fn m74_s2_revisit_resume_keeps_saved_position_and_reset_starts_at_zero() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m74-s2-revisit-modes",
+        "title": "Revisit modes",
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s_resume",
+                    "title": "Resume Slide",
+                    "duration_ms": 6000,
+                    "revisit": "resume",
+                    "objects": []
+                },
+                {
+                    "id": "s_reset",
+                    "title": "Reset Slide",
+                    "duration_ms": 7000,
+                    "revisit": "reset",
+                    "objects": []
+                },
+                {
+                    "id": "s_auto",
+                    "title": "Auto Slide",
+                    "duration_ms": 8000,
+                    "revisit": "auto",
+                    "objects": []
+                }
+            ]
+        }]
+    })
+    .to_string();
+    let course = Course::from_json(&json).expect("valid course");
+    let mut p = Player::new(&course).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Tick { ms: 2400 });
+    assert_eq!(p.seek_info().elapsed_ms, 2400);
+
+    // Advance to s_reset, play to 3100 ms.
+    p.handle(&Input::Next);
+    assert_eq!(p.seek_info().elapsed_ms, 0);
+    p.handle(&Input::Tick { ms: 3100 });
+    assert_eq!(p.seek_info().elapsed_ms, 3100);
+
+    // Advance to s_auto, play to 1500 ms.
+    p.handle(&Input::Next);
+    assert_eq!(p.seek_info().elapsed_ms, 0);
+    p.handle(&Input::Tick { ms: 1500 });
+    assert_eq!(p.seek_info().elapsed_ms, 1500);
+
+    // Revisit s_resume: saved position (2400 ms) is restored.
+    p.handle(&Input::GoTo {
+        slide: "s_resume".into(),
+    });
+    assert_eq!(p.seek_info().elapsed_ms, 2400);
+
+    // Revisit s_reset and s_auto: both start at 0.
+    p.handle(&Input::GoTo {
+        slide: "s_reset".into(),
+    });
+    assert_eq!(p.seek_info().elapsed_ms, 0);
+
+    p.handle(&Input::GoTo {
+        slide: "s_auto".into(),
+    });
+    assert_eq!(p.seek_info().elapsed_ms, 0);
+}

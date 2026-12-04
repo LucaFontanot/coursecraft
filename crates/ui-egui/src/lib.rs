@@ -1078,6 +1078,11 @@ impl Editor {
             .course
             .slide(&slide_id)
             .map_or(100, |slide| slide.duration_ms.max(100));
+        if !self.timeline_playback.slide_id().is_empty()
+            && self.timeline_playback.slide_id() != slide_id
+        {
+            self.ui.timeline.playhead_ms = 0;
+        }
         self.timeline_playback.update_clock(now_mono);
         self.timeline_playback.sync_slide_indexed(
             &self.session.course,
@@ -4438,6 +4443,14 @@ impl Editor {
         }
 
         self.check_revision();
+
+        if !self.timeline_playback.slide_id().is_empty()
+            && self.timeline_playback.slide_id() != self.selection.slide
+        {
+            self.ui.timeline.playhead_ms = 0;
+            self.timeline_playback.pause_play();
+            ui.ctx().request_repaint();
+        }
 
         eyedropper::paint_overlay(ui.ctx());
         let any_popup_open = egui::Popup::is_any_open(ui.ctx());

@@ -2939,3 +2939,91 @@ fn m55c_p1_web_media_url_and_web_object_url_encode_paths_not_external_urls() {
     };
     assert_eq!(crate::web_object_url(&url), "https://example.com/a?x=1#s");
 }
+
+#[test]
+fn m74_s2_player_app_next_slide_starts_at_zero() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m74-s2-player-app",
+        "title": "Player App Next Slide",
+        "player": {
+            "show_seekbar": true
+        },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "revisit": "resume",
+                    "objects": []
+                },
+                {
+                    "id": "s2",
+                    "title": "Slide 2",
+                    "duration_ms": 8000,
+                    "objects": []
+                }
+            ]
+        }]
+    })
+    .to_string();
+    let course = Course::from_json(&json).expect("valid course");
+    let mut playing = Playing::from_course(course, false)
+        .expect("valid playing")
+        .with_backend(Box::new(coursecraft_playback::NullBackend::new()));
+    playing.frame.awaiting_start = false;
+    playing.frame.reduced_motion = true;
+    playing.handle_input(&Input::Start, None);
+
+    let ctx = egui::Context::default();
+    coursecraft_render::install_fonts(&ctx);
+    let mut style = (*ctx.global_style()).clone();
+    style.animation_time = 0.0;
+    ctx.set_global_style(style);
+
+    let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 720.0));
+    let mut time = 0.0;
+    let mut step = |events: Vec<egui::Event>, playing: &mut Playing| {
+        time += 0.016;
+        let raw = egui::RawInput {
+            screen_rect: Some(screen),
+            time: Some(time),
+            events,
+            ..Default::default()
+        };
+        let out = ctx.run_ui(raw, |ui| {
+            playing.show_ui(ui);
+        });
+        out.drop_without_applying_deltas();
+    };
+
+    // Advance slide 1 to mid-slide.
+    playing.handle_input(&Input::Tick { ms: 2500 }, Some(&ctx));
+    step(Vec::new(), &mut playing);
+    let saved_s1_ms = playing.player.seek_info().elapsed_ms;
+    assert!(saved_s1_ms >= 2500);
+
+    // Send Input::Next and render the next frame.
+    playing.handle_input(&Input::Next, Some(&ctx));
+    step(Vec::new(), &mut playing);
+    assert_eq!(
+        playing.player.current_slide().map(|s| s.id.as_str()),
+        Some("s2")
+    );
+    assert!(
+        playing.player.seek_info().elapsed_ms < 100,
+        "expected slide 2 elapsed_ms < 100, got {}",
+        playing.player.seek_info().elapsed_ms
+    );
+
+    // Revisit slide 1 (RevisitMode::Resume): saved position is still restored.
+    playing.handle_input(&Input::GoTo { slide: "s1".into() }, Some(&ctx));
+    assert_eq!(
+        playing.player.current_slide().map(|s| s.id.as_str()),
+        Some("s1")
+    );
+    assert_eq!(playing.player.seek_info().elapsed_ms, saved_s1_ms);
+}
