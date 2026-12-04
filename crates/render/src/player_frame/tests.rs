@@ -3997,3 +3997,112 @@ fn light_chrome_darkens_a_pale_accent_and_keeps_text_readable() {
     course.theme.player.mode = coursecraft_course::ChromeMode::Light;
     assert_eq!(super::ChromePalette::for_course(&course), light);
 }
+
+#[test]
+fn m74_s2_seek_bar_draws_zero_on_next_slide_and_drops_previous_drag() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m74-s2-render-seek",
+        "title": "Render Seek Reset",
+        "player": {
+            "show_seekbar": true
+        },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "objects": []
+                },
+                {
+                    "id": "s2",
+                    "title": "Slide 2",
+                    "duration_ms": 9000,
+                    "objects": []
+                }
+            ]
+        }]
+    })
+    .to_string();
+    let course = Course::from_json(&json).expect("valid course");
+    let boxed: &'static Course = Box::leak(Box::new(course));
+    let mut player = Player::new(boxed).expect("player");
+    player.handle(&Input::Start);
+    player.handle(&Input::Tick { ms: 2500 });
+
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.frame.awaiting_start = false;
+    harness.run(&player, Vec::new());
+    harness.run(&player, Vec::new());
+
+    let seek_rect = harness
+        .frame
+        .chrome_rect(&ChromeButton::Seek)
+        .expect("seek bar rect on slide 1");
+    let drag_pos = pos2(seek_rect.center().x + 40.0, seek_rect.center().y);
+
+    // Start dragging the seek bar on slide 1 and hold the pointer down.
+    harness.run(
+        &player,
+        vec![
+            Event::PointerMoved(drag_pos),
+            Event::PointerButton {
+                pos: drag_pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+    );
+    harness.run(
+        &player,
+        vec![Event::PointerMoved(pos2(drag_pos.x + 12.0, drag_pos.y))],
+    );
+    assert!(harness.frame.seek_drag.is_some());
+
+    // Advance to slide 2 while the drag was still held, then release the pointer on slide 2.
+    player.handle(&Input::Next);
+    assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("s2"));
+    let out = harness.run(
+        &player,
+        vec![
+            Event::PointerMoved(pos2(drag_pos.x + 12.0, drag_pos.y)),
+            Event::PointerButton {
+                pos: pos2(drag_pos.x + 12.0, drag_pos.y),
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+    );
+    assert!(
+        !out.inputs
+            .iter()
+            .any(|input| matches!(input, Input::PlayerSeek { .. })),
+        "releasing a drag started on slide 1 must not emit PlayerSeek on slide 2, got: {:?}",
+        out.inputs
+    );
+    assert!(
+        has_painted_text(&harness.last_shapes, "0:00 / 0:09"),
+        "slide 2 strip must render 0:00 / 0:09"
+    );
+
+    // Verify no filled progress rect is drawn inside the seek bar when elapsed_ms == 0.
+    let seek_rect_s2 = harness
+        .frame
+        .chrome_rect(&ChromeButton::Seek)
+        .expect("seek bar rect on slide 2");
+    let rect_count_inside_seek = harness
+        .last_shapes
+        .iter()
+        .filter(|clipped| clipped.clip_rect == seek_rect_s2)
+        .filter(|clipped| matches!(clipped.shape, egui::epaint::Shape::Rect(_)))
+        .count();
+    assert_eq!(
+        rect_count_inside_seek, 1,
+        "only the background track rect (no progress fill rect) should be drawn at 0:00"
+    );
+}

@@ -465,6 +465,7 @@ impl Playing {
         #[cfg(target_arch = "wasm32")]
         let pending_a11y = &mut self.pending_a11y_announcements;
 
+        let mut slide_entered = false;
         sequence_input(
             &mut self.player,
             input,
@@ -567,6 +568,9 @@ impl Playing {
                                 }
                             }
                         }
+                        Effect::SlideEntered { .. } => {
+                            slide_entered = true;
+                        }
                         _ => {}
                     }
                 }
@@ -588,6 +592,9 @@ impl Playing {
                 followups
             },
         );
+        if slide_entered {
+            self.ticker.reset();
+        }
         // Read the speed after the runtime handled the input, so media never lags a change.
         if matches!(input, Input::SetSpeed { .. }) {
             self.media.set_rate(self.player.speed());

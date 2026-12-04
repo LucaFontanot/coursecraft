@@ -1229,3 +1229,239 @@ fn feature_tour_all_slides_and_interactions_in_preview() {
     walk_feature_tour_stops(&mut h);
     walk_feature_tour_quiz_and_results(&mut h);
 }
+
+fn two_slide_seek_course() -> Course {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m74-s2-preview-course",
+        "title": "Two Slide Seek Course",
+        "slide_size": { "w": 1280, "h": 720 },
+        "player": {
+            "show_seekbar": true,
+            "show_menu": true
+        },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Slide 1",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "next-btn",
+                        "name": "Next Button",
+                        "kind": { "type": "button", "label": "Go Next" },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 160.0, "h": 50.0 }
+                    }],
+                    "triggers": [{
+                        "when": { "event": "click", "object": "next-btn" },
+                        "action": { "action": "jump_to_slide", "target": "next" }
+                    }]
+                },
+                {
+                    "id": "s2",
+                    "title": "Slide 2",
+                    "duration_ms": 9000,
+                    "objects": [{
+                        "id": "s2-txt",
+                        "name": "S2 Text",
+                        "kind": { "type": "text", "text": "Slide Two Body" },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 300.0, "h": 60.0 }
+                    }]
+                }
+            ]
+        }]
+    })
+    .to_string();
+    Course::from_json(&json).expect("valid course")
+}
+
+#[test]
+fn m74_s2_preview_next_slide_starts_seek_bar_at_zero_and_repaints() {
+    let advance_to_mid_s1 = |h: &mut TestHarness, pause: bool| {
+        h.editor.open_preview_at(None);
+        for _ in 0..3 {
+            h.idle_frame();
+        }
+        let preview = h.editor.preview.as_mut().expect("preview open");
+        let state = preview.state.take().expect("state");
+        let mut player = coursecraft_logic::Player::resume(&preview.course, state).expect("player");
+        player.handle(&coursecraft_logic::Input::Tick { ms: 2500 });
+        if pause {
+            player.handle(&coursecraft_logic::Input::PlayerPause);
+        }
+        preview.state = Some(player.into_state());
+        h.idle_frame();
+    };
+
+    // 1. Control strip Next button while playing
+    {
+        let mut h = TestHarness::new_with_size(two_slide_seek_course(), (1280.0, 800.0));
+        advance_to_mid_s1(&mut h, false);
+        let next_rect = h
+            .editor
+            .preview
+            .as_ref()
+            .expect("preview")
+            .frame
+            .chrome_rect(&coursecraft_render::ChromeButton::Next)
+            .expect("strip Next button rect");
+        h.click_at(next_rect.center());
+        assert!(
+            h.ctx.requested_repaint_last_pass(),
+            "clicking Next in preview must request an immediate repaint"
+        );
+        h.idle_frame();
+        let preview = h.editor.preview.as_ref().expect("preview");
+        let player =
+            coursecraft_logic::Player::resume(&preview.course, preview.state.clone().unwrap())
+                .expect("player");
+        assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("s2"));
+        assert!(
+            player.seek_info().elapsed_ms < 100,
+            "expected elapsed_ms < 100, got {}",
+            player.seek_info().elapsed_ms
+        );
+        assert!(
+            h.find_text("0:00 / 0:09").is_some(),
+            "preview strip must show 0:00 / 0:09 on slide 2"
+        );
+    }
+
+    // 2. Control strip Next button while paused
+    {
+        let mut h = TestHarness::new_with_size(two_slide_seek_course(), (1280.0, 800.0));
+        advance_to_mid_s1(&mut h, true);
+        let next_rect = h
+            .editor
+            .preview
+            .as_ref()
+            .expect("preview")
+            .frame
+            .chrome_rect(&coursecraft_render::ChromeButton::Next)
+            .expect("strip Next button rect");
+        h.click_at(next_rect.center());
+        assert!(
+            h.ctx.requested_repaint_last_pass(),
+            "clicking Next while paused must still request an immediate repaint"
+        );
+        h.idle_frame();
+        let preview = h.editor.preview.as_ref().expect("preview");
+        let player =
+            coursecraft_logic::Player::resume(&preview.course, preview.state.clone().unwrap())
+                .expect("player");
+        assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("s2"));
+        assert!(player.seek_info().elapsed_ms < 100);
+        assert!(h.find_text("0:00 / 0:09").is_some());
+    }
+
+    // 3. On-slide Next button trigger
+    {
+        let mut h = TestHarness::new_with_size(two_slide_seek_course(), (1280.0, 800.0));
+        advance_to_mid_s1(&mut h, false);
+        let btn = preview_slide_pt(&h, 180.0, 125.0);
+        h.click_at(btn);
+        assert!(h.ctx.requested_repaint_last_pass());
+        h.idle_frame();
+        let preview = h.editor.preview.as_ref().expect("preview");
+        let player =
+            coursecraft_logic::Player::resume(&preview.course, preview.state.clone().unwrap())
+                .expect("player");
+        assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("s2"));
+        assert!(player.seek_info().elapsed_ms < 100);
+        assert!(h.find_text("0:00 / 0:09").is_some());
+    }
+
+    // 4. Outline menu item
+    {
+        let mut h = TestHarness::new_with_size(two_slide_seek_course(), (1280.0, 800.0));
+        advance_to_mid_s1(&mut h, false);
+        if h.editor
+            .preview
+            .as_ref()
+            .expect("preview")
+            .frame
+            .drawer_rect()
+            .is_none()
+        {
+            let outline_rect = h
+                .editor
+                .preview
+                .as_ref()
+                .expect("preview")
+                .frame
+                .chrome_rect(&coursecraft_render::ChromeButton::Outline)
+                .expect("strip Outline button rect");
+            h.click_at(outline_rect.center());
+            for _ in 0..20 {
+                h.idle_frame();
+            }
+        }
+        let s2_row = h
+            .editor
+            .preview
+            .as_ref()
+            .expect("preview")
+            .frame
+            .chrome_rect(&coursecraft_render::ChromeButton::DrawerRow("s2".into()))
+            .expect("Slide 2 in outline");
+        h.click_at(s2_row.center());
+        assert!(h.ctx.requested_repaint_last_pass());
+        h.idle_frame();
+        let preview = h.editor.preview.as_ref().expect("preview");
+        let player =
+            coursecraft_logic::Player::resume(&preview.course, preview.state.clone().unwrap())
+                .expect("player");
+        assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("s2"));
+        assert!(player.seek_info().elapsed_ms < 100);
+        assert!(h.find_text("0:00 / 0:09").is_some());
+    }
+
+    // 5. Keyboard Right arrow
+    {
+        let mut h = TestHarness::new_with_size(two_slide_seek_course(), (1280.0, 800.0));
+        advance_to_mid_s1(&mut h, false);
+        h.press(Key::ArrowRight, Modifiers::NONE);
+        assert!(h.ctx.requested_repaint_last_pass());
+        h.idle_frame();
+        let preview = h.editor.preview.as_ref().expect("preview");
+        let player =
+            coursecraft_logic::Player::resume(&preview.course, preview.state.clone().unwrap())
+                .expect("player");
+        assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("s2"));
+        assert!(player.seek_info().elapsed_ms < 100);
+        assert!(h.find_text("0:00 / 0:09").is_some());
+    }
+}
+
+#[test]
+fn m74_s2_editor_timeline_resets_playhead_on_slide_switch() {
+    let mut h = TestHarness::new(two_slide_seek_course());
+    h.idle_frame();
+    h.idle_frame();
+
+    // Start timeline playback on slide 1 and advance playhead > 0.
+    h.editor.toggle_timeline_playback(5000);
+    for _ in 0..5 {
+        h.idle_frame();
+    }
+    assert!(h.editor.timeline_playback.is_playing());
+    assert!(
+        h.editor.ui.timeline.playhead_ms > 0,
+        "expected playhead_ms > 0 while playing slide 1"
+    );
+
+    // Switch to Slide 2 while playing.
+    let s2_row = h
+        .find_text_in("Slide 2", h.left_panel_rect())
+        .expect("Slide 2 in left panel");
+    h.click_at(s2_row);
+    h.idle_frame();
+
+    assert!(!h.editor.timeline_playback.is_playing());
+    assert_eq!(
+        h.editor.ui.timeline.playhead_ms, 0,
+        "switching slides in the editor must reset timeline playhead_ms to 0"
+    );
+}

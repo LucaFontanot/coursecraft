@@ -1065,6 +1065,7 @@ impl Preview {
         let mut boundary_hit = false;
         let mut current_state = self.state.take();
         let mut frame_effects = Vec::new();
+        let mut post_paint_dispatched = false;
         let drawer_was_open = self.frame.drawer_open();
         let text_edit_was_focused = self.had_text_focus || ctx.egui_wants_keyboard_input();
         let screen_rect = ctx.content_rect();
@@ -1471,6 +1472,9 @@ impl Preview {
                                             if let Some(volume) = out.volume {
                                                 media_driver.set_volume(volume);
                                             }
+                                            if !out.inputs.is_empty() {
+                                                post_paint_dispatched = true;
+                                            }
                                             for input in out.inputs {
                                                 let effects = handle_player_input(
                                                     &mut player,
@@ -1488,6 +1492,7 @@ impl Preview {
                                             }
                                             if let Some((cache, _)) = media.as_mut() {
                                                 for input in cache.lottie_ended(&player) {
+                                                    post_paint_dispatched = true;
                                                     let effects = handle_player_input(
                                                         &mut player,
                                                         &input,
@@ -1889,6 +1894,7 @@ impl Preview {
             dt,
             now,
             &frame_effects,
+            post_paint_dispatched,
             media_source,
             &mut should_show_errors,
         );
@@ -1902,9 +1908,16 @@ impl Preview {
         dt: f32,
         now: f64,
         frame_effects: &[Effect],
+        post_paint_dispatched: bool,
         media_source: Option<&dyn MediaSource>,
         should_show_errors: &mut bool,
     ) {
+        if frame_effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::SlideEntered { .. }))
+        {
+            self.ticker.reset();
+        }
         let mut wake: Option<u32> = None;
         if !open {
             self.media.stop_all();
@@ -1998,7 +2011,8 @@ impl Preview {
         if open {
             self.var_changed_at
                 .retain(|_, changed_at| (0.0..=1.5).contains(&(now - *changed_at)));
-            if self.view.transition_active()
+            if post_paint_dispatched
+                || self.view.transition_active()
                 || self.media.pending_len() > 0
                 || (self.show_variables && !self.var_changed_at.is_empty())
             {
