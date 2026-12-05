@@ -585,6 +585,30 @@ Design: `docs/superpowers/specs/2026-12-03-m69-feedback-fixes-design.md`; plan:
 - Hand check still due: the floating timeline window's shortcuts on a second screen (not
   reachable from the test harness).
 
+## M76 Interactive slide masters ✅
+
+Design: `docs/superpowers/specs/2026-12-05-interactive-masters-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-interactive-masters.md`.
+
+- Built: a slide master may carry triggers, object states, interactive groups, media, buttons,
+  markers and inputs; they play on every slide that uses it (`docs/spec/triggers.md` § Slide
+  masters).
+- Hosts play `Course::for_play()`: master triggers go first in each using slide's base triggers
+  and playing master objects move onto the slide; every `Player` refuses an unresolved course and
+  re-validates the resolved one. A course with nothing to resolve plays byte-identically.
+- Validation: master triggers are checked against the master; cue-point `timeline_reaches`,
+  `choice_selected` and `submit` are not allowed on a master; a master video cue must fit each
+  using slide's timeline. A valid course always resolves to a valid course.
+- Ids: a master id that a using slide also has is renamed at play (`{id}_m`…); new ids from the
+  engine avoid the master link.
+- Editor: Master view edits master triggers and states (no layer actions in the master trigger
+  form); the preview "Why?" link maps a master trigger back to the master.
+- Storyline import keeps master and layout triggers and interactive objects on the master; a
+  scene-relative jump (next/previous scene) is converted per slide, with its button and the
+  button's whole group, within a copy budget.
+- Hand check (2026-12-05): `Introduzione_IA_v1.story` imports 243 slides in 10 scenes,
+  validates with 0 errors and simulates (the player accepts the resolved course).
+
 ## `.story` import parity (M56–M65, planned)
 
 Renumbered from M52–M61 at the 0.8.0 merge, since M52–M54 (code review fixes) and M55 (refactor, on hold) were taken. The importer ships as experimental from 0.8.0 (owner decision); `.story` export still waits for the legal check (`docs/contributing.md`).
