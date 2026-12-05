@@ -789,3 +789,72 @@ fn page_shared_by_two_items_counts_once() {
             .any(|n| n.detail.contains("import limit"))
     );
 }
+
+#[test]
+fn shift_jis_page_gets_one_note() {
+    let bytes = one_page(b"<meta charset=\"shift_jis\"><p>x</p>", &[], "p.html");
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    let notes: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.detail.contains("declares the character set shift_jis"))
+        .collect();
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].detail.ends_with("so it was read as Windows-1252."));
+}
+
+#[test]
+fn many_items_sharing_one_big_page_stay_fast() {
+    let mut items = String::new();
+    for i in 0..300 {
+        items.push_str(&format!(
+            r#"<item identifier="i{i}" identifierref="r"><title>Item {i}</title></item>"#
+        ));
+    }
+    let m = manifest_with(
+        &items,
+        r#"<resource identifier="r" type="webcontent" href="big.html"/>"#,
+    );
+    let html: String = (0..20_000)
+        .map(|i| format!("<p>paragraph {i} with words {}</p>", i * 7919 % 10007))
+        .collect();
+    let bytes = zip(&[
+        ("imsmanifest.xml", m.as_bytes()),
+        ("big.html", html.as_bytes()),
+    ]);
+    let start = std::time::Instant::now();
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+    assert_eq!(imported.course.slides().count(), 1000);
+    assert_valid(&imported.course);
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("slide limit"))
+    );
+}
+
+#[test]
+fn many_dropped_pictures_give_five_notes_and_a_count() {
+    let html = "<p>x</p>".to_owned() + &"<img src=\"gone.png\">".repeat(40);
+    let bytes = one_page(html.as_bytes(), &[], "p.html");
+    let imported = import_scorm(&bytes, "T").unwrap();
+    let left_out = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.detail.contains("was left out") || n.detail.contains("more pictures"))
+        .count();
+    assert_eq!(left_out, 6);
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("...and 35 more"))
+    );
+}

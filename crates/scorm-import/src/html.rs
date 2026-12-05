@@ -107,19 +107,51 @@ const CP1252_C1: [char; 32] = [
     '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{9D}', '\u{017E}', '\u{0178}',
 ];
 
-/// Page bytes as text: UTF-8 (a byte-order mark is dropped), else the page's declared
-/// charset, else Windows-1252.
+/// Page bytes as text: UTF-8 (a byte-order mark is dropped), UTF-16 by its byte-order mark,
+/// else Windows-1252. Control characters other than tab, newline and carriage return are
+/// removed.
 ///
-/// No charset decoder is in the workspace, so a declared single-byte Western label
-/// (`iso-8859-1`, `windows-1252`, `latin1`, `us-ascii`) and every label that is not
-/// supported fall to Windows-1252, as the spec's last resort does.
+/// No other charset decoder is in the workspace, so a page that declares another set is read
+/// as Windows-1252 too; [`unsupported_charset`] names it for a note.
 pub(crate) fn decode(bytes: &[u8]) -> String {
+    let text = decode_raw(bytes);
+    if text
+        .chars()
+        .any(|c| c.is_control() && !matches!(c, '\t' | '\n' | '\r'))
+    {
+        text.chars()
+            .filter(|c| !c.is_control() || matches!(c, '\t' | '\n' | '\r'))
+            .collect()
+    } else {
+        text
+    }
+}
+
+fn decode_raw(bytes: &[u8]) -> String {
+    let utf16 = |rest: &[u8], le: bool| {
+        let (pairs, _) = rest.as_chunks::<2>();
+        let units: Vec<u16> = pairs
+            .iter()
+            .map(|c| {
+                if le {
+                    u16::from_le_bytes(*c)
+                } else {
+                    u16::from_be_bytes(*c)
+                }
+            })
+            .collect();
+        String::from_utf16_lossy(&units)
+    };
+    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
+        return utf16(rest, true);
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+        return utf16(rest, false);
+    }
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
     if let Ok(s) = std::str::from_utf8(bytes) {
         return s.to_owned();
     }
-    // The declared charset can only name a single-byte Western set here (see above).
-    let _declared = declared_charset(bytes);
     bytes
         .iter()
         .map(|&b| match b {
@@ -127,6 +159,28 @@ pub(crate) fn decode(bytes: &[u8]) -> String {
             _ => char::from(b),
         })
         .collect()
+}
+
+/// The charset a page declares when it is not one this import reads (UTF-8, Windows-1252,
+/// ISO 8859-1, US-ASCII); a page with a byte-order mark declares nothing here.
+pub(crate) fn unsupported_charset(bytes: &[u8]) -> Option<String> {
+    if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
+        return None;
+    }
+    let declared = declared_charset(bytes)?;
+    let label = declared.trim().to_ascii_lowercase();
+    const SUPPORTED: [&str; 9] = [
+        "utf-8",
+        "utf8",
+        "windows-1252",
+        "cp1252",
+        "iso-8859-1",
+        "latin1",
+        "us-ascii",
+        "ascii",
+        "iso8859-1",
+    ];
+    (!SUPPORTED.contains(&label.as_str())).then_some(declared)
 }
 
 // ---- reading
@@ -223,11 +277,11 @@ pub(crate) fn read_page(bytes: &[u8]) -> Page {
                     .attrs
                     .iter()
                     .map(|(n, _)| *n)
-                    .find(|n| n.len() > 2 && n[..2].eq_ignore_ascii_case("on"))
+                    .find(|n| n.len() > 2 && n.as_bytes()[..2].eq_ignore_ascii_case(b"on"))
                 {
                     return Page::Interactive(format!(
                         "it has the event attribute {}",
-                        attr.to_ascii_lowercase()
+                        shorten(&attr.to_ascii_lowercase(), 40)
                     ));
                 }
                 if INTERACTIVE.contains(&tag.name.as_str()) {
@@ -385,7 +439,10 @@ impl Reader {
             }
             "a" => {
                 let target = tag.attr("href").map(|h| h.trim().to_owned()).filter(|h| {
-                    h.len() >= 8 && h[..8].eq_ignore_ascii_case("https://") && is_valid_link_url(h)
+                    h.as_bytes()
+                        .get(..8)
+                        .is_some_and(|p| p.eq_ignore_ascii_case(b"https://"))
+                        && is_valid_link_url(h)
                 });
                 self.links.push(target);
                 frame.link = true;
@@ -668,7 +725,23 @@ fn numbered(base: &str, n: usize) -> String {
 /// Slides for the pieces of a page: the first heading is the title shown on every slide,
 /// text fills a slide up to the estimated height, and each picture or media piece gets a
 /// slide of its own after the text before it. Never empty.
+#[cfg(test)]
 pub(crate) fn layout(pieces: &[Piece], title: &str, size: Size) -> Vec<SlidePlan> {
+    layout_with(pieces, title, size, usize::MAX, &mut |p| Some(p.clone())).0
+}
+
+/// [`layout`] that stops after `max` slides (the flag says it did, with page left over) and
+/// passes each picture and media piece through `resolve` first; a piece it gives `None` for
+/// is left out.
+pub(crate) fn layout_with(
+    pieces: &[Piece],
+    title: &str,
+    size: Size,
+    max: usize,
+    resolve: &mut dyn FnMut(&Piece) -> Option<Piece>,
+) -> (Vec<SlidePlan>, bool) {
+    let max = max.max(1);
+    let mut cut = false;
     let first = pieces
         .iter()
         .position(|p| matches!(p, Piece::Heading { .. }));
@@ -697,6 +770,22 @@ pub(crate) fn layout(pieces: &[Piece], title: &str, size: Size) -> Vec<SlidePlan
         });
     };
     for (i, piece) in pieces.iter().enumerate() {
+        if plans.len() >= max {
+            cut = true;
+            break;
+        }
+        let resolved;
+        let piece = if matches!(piece, Piece::Picture { .. } | Piece::Media { .. }) {
+            match resolve(piece) {
+                Some(p) => {
+                    resolved = p;
+                    &resolved
+                }
+                None => continue,
+            }
+        } else {
+            piece
+        };
         match piece {
             Piece::Picture { src, alt } => {
                 if !text.is_empty() {
@@ -756,9 +845,17 @@ pub(crate) fn layout(pieces: &[Piece], title: &str, size: Size) -> Vec<SlidePlan
         }
     }
     if !text.is_empty() || plans.is_empty() {
-        push(Body::Text(text), &mut plans);
+        if plans.len() >= max {
+            cut = true;
+        } else {
+            push(Body::Text(text), &mut plans);
+        }
     }
-    plans
+    if plans.len() > max {
+        plans.truncate(max);
+        cut = true;
+    }
+    (plans, cut)
 }
 
 /// A piece of the same kind as `like`, holding `runs`.
@@ -785,7 +882,8 @@ pub(crate) struct PageCache {
 }
 
 enum Loaded {
-    Page(Rc<Page>),
+    /// The page, and the charset it declares when that is not one that is read.
+    Page(Rc<Page>, Option<String>),
     Missing,
     OverBudget,
 }
@@ -797,12 +895,14 @@ impl PageCache {
         {
             let page = Rc::clone(&hit.1);
             self.entries.push_front(hit);
-            return Loaded::Page(page);
+            return Loaded::Page(page, None);
         }
         let Some(bytes) = pkg.get(name) else {
             return Loaded::Missing;
         };
+        let mut charset = None;
         if !self.counted.contains(name) {
+            charset = unsupported_charset(bytes);
             let size = bytes.len() as u64;
             if self.work.saturating_add(size) > max_bytes {
                 return Loaded::OverBudget;
@@ -813,7 +913,7 @@ impl PageCache {
         let page = Rc::new(read_page(bytes));
         self.entries.push_front((name.to_owned(), Rc::clone(&page)));
         self.entries.truncate(CACHE_PAGES);
-        Loaded::Page(page)
+        Loaded::Page(page, charset)
     }
 }
 
@@ -824,7 +924,19 @@ impl Ctx<'_> {
     /// budget is spent (noted once).
     pub(crate) fn page(&mut self, name: &str) -> Option<Rc<Page>> {
         match self.pages.load(self.pkg, name, self.limits.max_html_bytes) {
-            Loaded::Page(p) => Some(p),
+            Loaded::Page(p, charset) => {
+                if let Some(cs) = charset {
+                    self.notes.push(crate::report::Note {
+                        slide: None,
+                        detail: format!(
+                            "{} declares the character set {}, which isn't supported, so it was read as Windows-1252.",
+                            shorten(name, 80),
+                            shorten(&cs, 40)
+                        ),
+                    });
+                }
+                Some(p)
+            }
             Loaded::Missing => None,
             Loaded::OverBudget => {
                 if !self.pages.over_noted {
@@ -851,38 +963,21 @@ impl Ctx<'_> {
     ) -> Vec<Value> {
         let at = self.slides_made + 1;
         let size = self.size;
-        let kept = self.resolve_media(launch, pieces, at);
-        let mut plans = layout(&kept, title, size);
-        plans.truncate(self.limits.max_slides.max(1));
-        plans
-            .into_iter()
-            .map(|plan| plan_slide(size, plan))
-            .collect()
-    }
-
-    /// The pieces with each picture and media reference replaced by its course media key;
-    /// references that cannot be kept are dropped with a note.
-    fn resolve_media(&mut self, launch: &str, pieces: &[Piece], at: usize) -> Vec<Piece> {
-        let mut out = Vec::with_capacity(pieces.len());
+        let allowance = self.limits.max_slides.saturating_sub(self.slides_made);
         let mut dropped: Vec<String> = Vec::new();
-        for piece in pieces {
+        let mut dropped_count = 0usize;
+        let (plans, cut) = layout_with(pieces, title, size, allowance, &mut |piece| {
             let (src, what) = match piece {
                 Piece::Picture { src, .. } => (src, "picture"),
-                Piece::Media { kind, src } => (
+                Piece::Media {
+                    kind: MediaKind::Audio,
                     src,
-                    if *kind == MediaKind::Audio {
-                        "audio file"
-                    } else {
-                        "video"
-                    },
-                ),
-                _ => {
-                    out.push(piece.clone());
-                    continue;
-                }
+                } => (src, "audio file"),
+                Piece::Media { src, .. } => (src, "video"),
+                _ => return Some(piece.clone()),
             };
             match self.package_media(launch, src) {
-                Ok(key) => out.push(match piece {
+                Ok(key) => Some(match piece {
                     Piece::Picture { alt, .. } => Piece::Picture {
                         src: key,
                         alt: alt.clone(),
@@ -894,26 +989,46 @@ impl Ctx<'_> {
                     other => other.clone(),
                 }),
                 Err(why) => {
-                    dropped.push(format!("The {what} {} was left out: {why}.", shorten(src)))
+                    dropped_count += 1;
+                    if dropped.len() < MAX_MEDIA_NOTES {
+                        dropped.push(format!(
+                            "The {what} {} was left out: {why}.",
+                            shorten(src, 80)
+                        ));
+                    }
+                    None
                 }
             }
-        }
-        for detail in dropped.iter().take(MAX_MEDIA_NOTES) {
+        });
+        for detail in dropped {
             self.notes.push(crate::report::Note {
                 slide: Some(at),
-                detail: detail.clone(),
+                detail,
             });
         }
-        if dropped.len() > MAX_MEDIA_NOTES {
+        if dropped_count > MAX_MEDIA_NOTES {
             self.notes.push(crate::report::Note {
                 slide: Some(at),
                 detail: format!(
-                    "{} more pictures or media of this page were left out.",
-                    dropped.len() - MAX_MEDIA_NOTES
+                    "...and {} more pictures or media of this page were left out.",
+                    dropped_count - MAX_MEDIA_NOTES
                 ),
             });
         }
-        out
+        if cut {
+            self.notes.push(crate::report::Note {
+                slide: Some(at),
+                detail: format!(
+                    "{}: only the first {} slides of this page were kept, because of the slide limit.",
+                    shorten(title, 80),
+                    plans.len()
+                ),
+            });
+        }
+        plans
+            .into_iter()
+            .map(|plan| plan_slide(size, plan))
+            .collect()
     }
 
     fn package_media(&mut self, launch: &str, src: &str) -> Result<String, &'static str> {
@@ -955,10 +1070,10 @@ impl Ctx<'_> {
     }
 }
 
-fn shorten(src: &str) -> String {
+fn shorten(src: &str, max: usize) -> String {
     let src: String = src.chars().filter(|c| !c.is_control()).collect();
-    if src.chars().count() > 80 {
-        format!("{}…", src.chars().take(80).collect::<String>())
+    if src.chars().count() > max {
+        format!("{}…", src.chars().take(max).collect::<String>())
     } else {
         src
     }
@@ -1291,5 +1406,93 @@ mod tests {
         let start = Instant::now();
         let _ = read_page(html.as_bytes());
         assert!(start.elapsed().as_secs() < 5);
+    }
+
+    #[test]
+    fn multibyte_attributes_do_not_panic() {
+        for html in [
+            "<a href=\"日日日\">x</a>",
+            "<a href=\"https://日日日\">x</a>",
+            "<a href=\"ab日\">x</a>",
+            "<p 日x=\"1\">x</p>",
+            "<p a日=\"1\">x</p>",
+            "<p o日=\"1\">x</p>",
+            "<div 日日=1>y</div>",
+        ] {
+            let _ = read_page(html.as_bytes());
+        }
+        assert!(is_interactive("<p onclick=\"x\">x</p>"));
+        assert!(!is_interactive("<p 日x=\"1\">x</p>"));
+    }
+
+    #[test]
+    fn long_event_attribute_name_is_shortened_in_the_reason() {
+        let html = format!("<p on{}=1>x</p>", "a".repeat(500));
+        let Page::Interactive(reason) = read_page(html.as_bytes()) else {
+            panic!()
+        };
+        assert!(reason.len() < 100, "{reason}");
+    }
+
+    #[test]
+    fn utf_16_pages_read_right() {
+        let mut le = vec![0xFF, 0xFE];
+        let mut be = vec![0xFE, 0xFF];
+        for u in "<p>perché</p>".encode_utf16() {
+            le.extend_from_slice(&u.to_le_bytes());
+            be.extend_from_slice(&u.to_be_bytes());
+        }
+        assert_eq!(decode(&le), "<p>perché</p>");
+        assert_eq!(decode(&be), "<p>perché</p>");
+        assert!(
+            matches!(&static_pieces_of(&le)[0], Piece::Paragraph { runs, .. } if runs[0].text == "perché")
+        );
+    }
+
+    fn static_pieces_of(bytes: &[u8]) -> Vec<Piece> {
+        match read_page(bytes) {
+            Page::Static(p) => p,
+            Page::Interactive(r) => panic!("interactive: {r}"),
+        }
+    }
+
+    #[test]
+    fn control_characters_are_removed() {
+        assert_eq!(decode(b"a\0b\x07c\td\ne"), "abc\td\ne");
+    }
+
+    #[test]
+    fn unsupported_charsets_are_named() {
+        assert_eq!(
+            unsupported_charset(b"<meta charset=shift_jis>").as_deref(),
+            Some("shift_jis")
+        );
+        for ok in [
+            "UTF-8",
+            "windows-1252",
+            "ISO-8859-1",
+            "us-ascii",
+            "latin1",
+            "cp1252",
+        ] {
+            assert_eq!(
+                unsupported_charset(format!("<meta charset={ok}>").as_bytes()),
+                None
+            );
+        }
+        assert_eq!(unsupported_charset(b"<p>x</p>"), None);
+    }
+
+    #[test]
+    fn layout_stops_at_the_allowance() {
+        let pieces: Vec<Piece> = (0..5000)
+            .map(|_| Piece::Paragraph {
+                runs: vec![run("word word word")],
+                list: None,
+            })
+            .collect();
+        let (plans, cut) = layout_with(&pieces, "T", Size::default(), 3, &mut |p| Some(p.clone()));
+        assert_eq!(plans.len(), 3);
+        assert!(cut);
     }
 }
