@@ -6574,11 +6574,14 @@ name = "xtask"
 version = "0.8.7"
 dependencies = [
  "coursecraft-course",
+ "coursecraft-lms",
+ "coursecraft-logic",
  "coursecraft-story",
  "coursecraft-strict-lms",
  "kurbo",
  "roxmltree",
  "serde_json",
+ "ureq",
 ]
 
 [[package]]

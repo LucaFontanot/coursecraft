@@ -14,6 +14,8 @@
 //! `--check` the `.story` field catalog) and `story-model` (generate or `--check` the
 //! typed `.story` model, or `--verify` it against a sample folder) and `story-import`
 //! (snapshot the import of a sample folder, or compare it with a snapshot),
+//! `lms-conformance` (play the examples against scorm-again, lrsql, Moodle and
+//! ILIAS in Docker; see docs/testing/lms-conformance.md)
 //! and `icons` (regenerate the bundled Material icon data, see `icons.rs`).
 
 #![deny(
@@ -26,6 +28,7 @@
 )]
 
 mod icons;
+mod lms_conformance;
 mod mock_ai;
 mod mock_lrs;
 mod story_catalog;
@@ -827,6 +830,9 @@ fn main() -> ExitCode {
             .map_err(|e| eprintln!("story-catalog: {e}"))
             .is_ok(),
         "perf" => perf().map_err(|e| eprintln!("perf: {e}")).is_ok(),
+        "lms-conformance" => lms_conformance::run(std::env::args().skip(2))
+            .map_err(|e| eprintln!("lms-conformance: {e}"))
+            .is_ok(),
         "mock-lrs" => match parse_port(std::env::args().skip(2)) {
             Ok(port) => mock_lrs::run(port)
                 .map_err(|e| eprintln!("mock-lrs: {e}"))
