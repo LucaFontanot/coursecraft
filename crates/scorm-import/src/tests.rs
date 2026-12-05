@@ -9,7 +9,7 @@ use coursecraft_course::media_references;
 const HELLO: &str = include_str!("../../../examples/hello-course/course.json");
 const REFERENCE: &str = include_str!("../../../examples/reference-course/course.json");
 
-fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
+pub(crate) fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut w = Writer::new();
     for (name, data) in files {
         w.add(name, data, Compression::Deflated).unwrap();
@@ -370,7 +370,7 @@ const SAMPLE_12: &str = r#"<?xml version="1.0"?>
   </resources>
 </manifest>"#;
 
-fn manifest_with(items: &str, resources: &str) -> String {
+pub(crate) fn manifest_with(items: &str, resources: &str) -> String {
     format!(
         r#"<manifest xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
   xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2">
@@ -379,7 +379,7 @@ fn manifest_with(items: &str, resources: &str) -> String {
     )
 }
 
-fn assert_valid(course: &coursecraft_course::Course) {
+pub(crate) fn assert_valid(course: &coursecraft_course::Course) {
     let errors: Vec<_> = course
         .validate()
         .into_iter()

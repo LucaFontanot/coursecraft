@@ -27,6 +27,7 @@ mod qti;
 mod report;
 mod restore;
 mod slides;
+mod storyline;
 #[cfg(test)]
 mod tests;
 mod web;

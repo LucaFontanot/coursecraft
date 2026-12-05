@@ -136,6 +136,10 @@ pub(crate) struct Ctx<'a> {
     pub(crate) has_questions: bool,
     /// QTI files read and parse budget left in this import.
     pub(crate) qti: qti::QtiState,
+    /// Whether the package is Storyline output, found on the first HTML launch.
+    storyline: Option<bool>,
+    /// Whether the one Storyline slide was made.
+    storyline_done: bool,
 }
 
 impl Ctx<'_> {
@@ -143,7 +147,8 @@ impl Ctx<'_> {
         self.notes.push(Note { slide, detail });
     }
 
-    /// The slides of one resource, under the item title `title`. Never empty.
+    /// The slides of one resource, under the item title `title`. Never empty, except for the
+    /// later HTML launches of a Storyline package.
     pub(crate) fn resource_slides(&mut self, title: &str, res: &Resource) -> Vec<Value> {
         let at = self.slides_made + 1;
         let size = self.size;
@@ -265,10 +270,21 @@ impl Ctx<'_> {
         made
     }
 
-    /// Slides for a package published from Storyline, or `None` when it is not one.
-    /// Task 9 replaces this.
-    fn storyline_slides(&mut self, _title: &str, _res: &Resource) -> Option<Vec<Value>> {
-        None
+    /// Slides for a package published from Storyline, or `None` when it is not one. The first
+    /// HTML launch gets the one slide; later ones get `Some` of no slides.
+    fn storyline_slides(&mut self, title: &str, _res: &Resource) -> Option<Vec<Value>> {
+        let pkg = self.pkg;
+        if !*self
+            .storyline
+            .get_or_insert_with(|| crate::storyline::is_storyline_output(pkg))
+        {
+            return None;
+        }
+        if self.storyline_done {
+            return Some(Vec::new());
+        }
+        self.storyline_done = true;
+        Some(crate::storyline::storyline_slides(self, title))
     }
 }
 
@@ -390,6 +406,8 @@ pub(crate) fn build(
         slides_made: 0,
         has_questions: false,
         qti: qti::QtiState::new(limits.max_html_bytes),
+        storyline: None,
+        storyline_done: false,
     };
     ctx.notes.extend(manifest.notes.iter().map(|n| Note {
         slide: None,
