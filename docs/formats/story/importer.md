@@ -49,7 +49,7 @@ table is the overview.
 | `clkAreaOval` | transparent `ellipse` | still takes clicks |
 | `importedVector` | `bezier` `path` with `subpaths`, even-odd fill | GDI+ figures kept as cubic Bézier chains (a line repeats its ends as controls), so the renderer samples the curves at the size it draws them; the curves' bounds fill the frame; a figure past 2000 points is sampled down to lines |
 | `pic`, `char`, `svgimage` | `image` | file through the media library hash; alt text kept, except alt text that is only a file path (it names a machine and its user). EMF and WMF clip art becomes an SVG that keeps its vectors (`coursecraft_media::metafile_to_svg`); records it cannot play and characters no font draws are reported. A state whose copy shows another picture (a Hover in another colour, a grey Visited) keeps that picture as the state's `src`. `crop › rect@l,t,r,b` (pixels of the original picture) → `crop` as fractions of the stored file's size (read from its header, `coursecraft_media::picture_size`), only when the rectangle fits the file within 1.5 px and is smaller than it; otherwise the stored file is already the cropped copy and there is no crop. A negative `crop@scaleX` / `@scaleY` sets `flip_h` / `flip_v` |
-| `sound`, `tts`, `aisound` | `audio` (autoplay, volume) | `sndProps@advMode="user"` starts the audio only from a trigger (`autoplay` false); any other value plays it when its timeline start is reached |
+| `sound`, `tts`, `aisound` | `audio` (autoplay, volume) | the caption file named by `sndProps@ccG` (`ttsPrps@daccG` for `tts`; `vidProps@ccG` on a `video`) is copied into the media and set as `captions`; a body in SRT form is converted to WebVTT, a file that is neither is reported and not copied; `sndProps@advMode="user"` starts the audio only from a trigger (`autoplay` false); any other value plays it when its timeline start is reached |
 | `video` | `video` (autoplay) | |
 | `textEntry`, `slider`, `dial` | `text_entry`, `slider`, `dial` | bound to the converted variable |
 | `checkBox` | clear `rectangle` `shape` (the label) + `rectangle` `shape` (the box), in an interactive group | the label takes the text (padded by its Normal copy's `bounds`, in every state) and the states; the box sits 3 px (at 960 wide) from the left, 15 px square, vertically centred, filled and outlined from the Normal copy's `btnBg` (`solidFill`, `solidLine`, `lineStyle@w`), and its `selected` state draws a `check_mark` extra in the `foreClr` colour. A click on either toggles `normal` ⇄ `selected` for both. A check box already in a group keeps no box and is reported |
@@ -116,10 +116,10 @@ Fonts lines to `summary_text`:
 ## What is left out (and reported)
 
 - Freeform shapes and object kinds not yet sampled.
-- Arc motion paths, shape paths other than a circle, rotated paths; captions; cue points; player settings; opacity.
+- Arc motion paths, shape paths other than a circle, rotated paths; gradient outlines (the first stop is used); cue points; player settings; opacity. The `restartProject` action's confirmation has no option in CourseCraft yet.
 - Drag-and-drop questions (their visible objects stay on the slide).
 - Events: drop, intersect, leaves slide, slide-level clicks. Actions: seek timeline, opening
-  local files.
+  local files, lightbox slides. YouTube and Vimeo videos (no sample).
 
 Each gap has a row in the [knowledge roadmap](knowledge-roadmap.md).
 
