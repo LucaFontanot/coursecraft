@@ -2401,6 +2401,33 @@ pub(super) fn fresh_id<'a>(prefix: &str, taken: impl Iterator<Item = &'a str>) -
 }
 
 /// The first `prefix<N>_explored` name not already used by a course variable.
+/// Object, layer and group ids that `sid` must not reuse because of the master link:
+/// for a master, the ids of every slide using it; for a slide naming a master, the
+/// master's ids. Playing master objects are copied into those slides at play time.
+pub(super) fn master_link_ids(course: &Course, sid: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut add = |slide: &Slide| out.extend(slide.local_ids().map(str::to_owned));
+    if course.master(sid).is_some() {
+        for slide in course
+            .scenes
+            .iter()
+            .flat_map(|sc| sc.slides.iter())
+            .chain(course.banks.iter().flat_map(|b| b.slides.iter()))
+            .filter(|sl| sl.master.as_deref() == Some(sid))
+        {
+            add(slide);
+        }
+    } else if let Some(master) = course
+        .slide(sid)
+        .and_then(|sl| sl.master.as_deref())
+        .or_else(|| course.bank_slide(sid).and_then(|sl| sl.master.as_deref()))
+        .and_then(|id| course.master(id))
+    {
+        add(master);
+    }
+    out
+}
+
 pub(super) fn fresh_explored_variable(course: &Course, prefix: &str) -> String {
     let taken: BTreeSet<&str> = course.variables.iter().map(|v| v.name.as_str()).collect();
     (1u64..)
@@ -2444,7 +2471,9 @@ pub(super) fn keep_valid(s: &mut Session, was_valid: bool) -> Result<()> {
         && let Some(slide) = crate::delta::slide_at(&s.course, loc)
     {
         let prefix = slide_loc_path_prefix(loc);
-        s.course.validate_slide_errors(slide, &prefix)
+        s.course
+            .validate_slide_errors(slide, &prefix)
+            .or_else(|| s.course.first_master_id_clash(&slide.id))
     } else {
         #[cfg(debug_assertions)]
         crate::test_counts::note_full_course_validation();

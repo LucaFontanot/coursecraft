@@ -458,6 +458,47 @@ fn d9_5_forbidden_content_on_master_slides() {
             .is_err()
     );
 
+    // Since M76 a video and a trigger are accepted on a master.
+    let video = h
+        .editor
+        .session
+        .execute(
+            "object.add",
+            &serde_json::json!({
+                "slide": mid,
+                "kind": { "type": "video", "src": "v.mp4" },
+                "frame": { "x": 0, "y": 0, "w": 100, "h": 60 }
+            }),
+        )
+        .expect("object.add video on master");
+    let button = h
+        .editor
+        .session
+        .execute(
+            "object.add",
+            &serde_json::json!({
+                "slide": mid,
+                "kind": { "type": "button", "label": "Go" },
+                "frame": { "x": 0, "y": 70, "w": 100, "h": 40 }
+            }),
+        )
+        .expect("object.add button on master")["id"]
+        .clone();
+    assert!(video["id"].is_string());
+    h.editor
+        .session
+        .execute(
+            "trigger.add",
+            &serde_json::json!({
+                "slide": mid,
+                "trigger": {
+                    "action": { "action": "jump_to_slide", "target": "next" },
+                    "when": { "event": "click", "object": button }
+                }
+            }),
+        )
+        .expect("trigger.add on master");
+
     assert!(
         h.editor
             .session

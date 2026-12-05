@@ -248,6 +248,16 @@ impl Course {
         cx.issues.into_iter().next()
     }
 
+    /// The first master id clash (see `check_master_id_clashes`) involving the slide
+    /// or master `id`, as an error issue. Cheaper than a full validation: used by
+    /// editors after a single-slide edit.
+    #[must_use]
+    pub fn first_master_id_clash(&self, id: &str) -> Option<Issue> {
+        let mut cx = Ctx::new("", true, true);
+        check_master_id_clashes(self, &mut cx, Some(id));
+        cx.issues.into_iter().next()
+    }
+
     /// Validate a single slide (scene slide, master, bank slide, or template)
     /// against `self` for variable names, slide targets, and bank lookups,
     /// returning the first error if any.
@@ -793,7 +803,7 @@ fn check_text_styles(course: &Course, cx: &mut Ctx<'_>) {
 /// at play time (see `Slide::master_playing_objects`), so none may reuse an object, layer
 /// or group id of such a slide. Master objects that only draw stay on the master and
 /// cannot clash.
-fn check_master_id_clashes(course: &Course, cx: &mut Ctx<'_>) {
+fn check_master_id_clashes(course: &Course, cx: &mut Ctx<'_>, only: Option<&str>) {
     if course.masters.is_empty() {
         return;
     }
@@ -841,6 +851,9 @@ fn check_master_id_clashes(course: &Course, cx: &mut Ctx<'_>) {
         let (Some(master), Some(m_ids)) = (course.masters.get(mi), master_ids.get(mi)) else {
             return;
         };
+        if only.is_some_and(|id| id != slide.id && id != master.id) {
+            return;
+        }
         let kind = if in_bank {
             "question-bank slide"
         } else {
@@ -950,7 +963,7 @@ fn check_masters_and_templates(course: &Course, cx: &mut Ctx<'_>, slide_ids: &BT
             }
         });
     }
-    check_master_id_clashes(course, cx);
+    check_master_id_clashes(course, cx, None);
     if cx.skip_warnings || cx.should_stop() {
         return;
     }
