@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use crate::html::{Page, PageCache};
 use crate::manifest::{Item, Manifest, Resource};
 use crate::package::Package;
+use crate::qti;
 use crate::report::{ImportKind, ImportReport, Note};
 use crate::slides::{self, audio_object, picture_object, video_object};
 use crate::{Imported, Limits, ScormImportError, ScormVersion};
@@ -215,9 +216,51 @@ impl Ctx<'_> {
         }
     }
 
-    /// Slides from QTI questions. Task 8 replaces this.
-    fn qti_slides(&mut self, title: &str, _res: &Resource) -> Vec<Value> {
-        vec![slides::title_slide(self.size, title)]
+    /// One question slide per QTI item of the resource. A file that is not QTI, or yields no
+    /// question, is kept as media and shown as a message, as any file CourseCraft cannot show.
+    fn qti_slides(&mut self, title: &str, res: &Resource) -> Vec<Value> {
+        let at = self.slides_made + 1;
+        let size = self.size;
+        let found = res
+            .href
+            .as_deref()
+            .and_then(|h| self.pkg.find(h))
+            .map(str::to_owned);
+        let Some(name) = found else {
+            self.note(
+                Some(at),
+                "The question file is missing from the package, so only a title slide was made."
+                    .to_owned(),
+            );
+            return vec![slides::title_slide(size, title)];
+        };
+        let (items, notes) = qti::read(self.pkg, &name);
+        for detail in notes {
+            self.note(Some(at), detail);
+        }
+        let mut made = Vec::new();
+        for item in &items {
+            match qti::question_slide(item, title, size) {
+                Ok(slide) => made.push(slide),
+                Err(e) => self.note(Some(at), format!("A question was left out: {e}")),
+            }
+        }
+        if made.is_empty() {
+            if let Some(bytes) = self.pkg.get(&name) {
+                self.media.add(&name, bytes);
+            }
+            self.note(
+                Some(at),
+                format!("{name} has no question CourseCraft can show; the file was kept as media."),
+            );
+            return vec![slides::message_slide(
+                size,
+                title,
+                &format!("The file {name} cannot be shown here. It was kept in the course media."),
+            )];
+        }
+        self.has_questions = true;
+        made
     }
 
     /// Slides for a package published from Storyline, or `None` when it is not one.

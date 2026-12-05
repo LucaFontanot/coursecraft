@@ -23,6 +23,7 @@ mod build;
 mod html;
 mod manifest;
 mod package;
+mod qti;
 mod report;
 mod restore;
 mod slides;

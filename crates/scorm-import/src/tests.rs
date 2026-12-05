@@ -1164,3 +1164,66 @@ mod web {
         assert!(out.windows(5).any(|w| w == b"caf\xe9<"));
     }
 }
+
+fn qti_package(item_extra: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
+    let manifest = format!(
+        r#"<manifest xmlns="http://www.imsglobal.org/xsd/imscp_v1p1" xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2">
+<metadata><schemaversion>1.2</schemaversion></metadata>
+<organizations default="o"><organization identifier="o"><title>Quiz</title>
+<item identifier="i1" identifierref="r1"><title>Q1</title>{item_extra}</item></organization></organizations>
+<resources><resource identifier="r1" type="imsqti_item_xmlv2p1" href="q.xml"><file href="q.xml"/></resource></resources></manifest>"#
+    );
+    let mut all: Vec<(&str, &[u8])> = vec![("imsmanifest.xml", manifest.as_bytes())];
+    all.extend_from_slice(files);
+    zip(&all)
+}
+
+const QTI_ITEM: &str = r#"<assessmentItem title="Pick"><responseDeclaration identifier="R" cardinality="single" baseType="identifier"><correctResponse><value>A</value></correctResponse></responseDeclaration>
+<itemBody><choiceInteraction responseIdentifier="R" maxChoices="1"><prompt>Which?</prompt><simpleChoice identifier="A">One</simpleChoice><simpleChoice identifier="B">Two</simpleChoice></choiceInteraction></itemBody></assessmentItem>"#;
+
+#[test]
+fn quiz_mastery_applies() {
+    let bytes = qti_package(
+        "<adlcp:masteryscore>70</adlcp:masteryscore>",
+        &[("q.xml", QTI_ITEM.as_bytes())],
+    );
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_eq!(
+        imported.course.quiz.as_ref().map(|q| q.passing_percent),
+        Some(70)
+    );
+    let slide = imported.course.slides().next().unwrap();
+    let q = slide.question.as_ref().unwrap();
+    assert_eq!(q.points, 10);
+    assert_eq!(q.choices.len(), 2);
+}
+
+#[test]
+fn non_qti_xml_falls_back_to_a_kept_file() {
+    let bytes = qti_package("", &[("q.xml", b"<other/>")]);
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert!(imported.course.slides().all(|s| s.question.is_none()));
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("kept as media"))
+    );
+    assert_eq!(imported.report.media, 1);
+}
+
+#[test]
+fn qti_without_a_usable_item_falls_back() {
+    let order = r#"<assessmentItem title="O"><itemBody><orderInteraction responseIdentifier="R"/></itemBody></assessmentItem>"#;
+    let bytes = qti_package("", &[("q.xml", order.as_bytes())]);
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert!(imported.course.slides().all(|s| s.question.is_none()));
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("orderInteraction"))
+    );
+}
