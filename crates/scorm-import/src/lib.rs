@@ -21,6 +21,8 @@
 
 // Later tasks (manifest, conversion) use the whole of it.
 #[allow(dead_code)]
+mod manifest;
+#[allow(dead_code)]
 mod package;
 mod report;
 mod restore;
