@@ -116,16 +116,7 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
     if cx.should_stop() {
         return;
     }
-    if !slide.triggers.is_empty() {
-        cx.with_field("triggers", |cx| {
-            for (i, t) in slide.triggers.iter().enumerate() {
-                cx.with_index(i, |cx| check_trigger(course, cx, slide, None, t));
-                if cx.should_stop() {
-                    return;
-                }
-            }
-        });
-    }
+    check_base_triggers(course, cx, slide);
     if cx.should_stop() {
         return;
     }
@@ -158,6 +149,22 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
         );
     }
     check_decorative_triggers(cx, slide);
+}
+
+/// Check the base-layer triggers of a slide or master: events, actions and
+/// conditions against the objects, groups and variables of `slide`.
+fn check_base_triggers(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
+    if slide.triggers.is_empty() {
+        return;
+    }
+    cx.with_field("triggers", |cx| {
+        for (i, t) in slide.triggers.iter().enumerate() {
+            cx.with_index(i, |cx| check_trigger(course, cx, slide, None, t));
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
 }
 
 /// Warns when an enabled trigger targets a `decorative` object. The player
@@ -325,6 +332,26 @@ fn slide_changes_states_from_timeline_or_media(slide: &Slide) -> bool {
         })
 }
 
+/// Events a master trigger cannot use: they read what only a using slide has. A
+/// master's own `cue_points` never play, and a master has no question.
+fn check_master_only_events(cx: &mut Ctx<'_>, master: &Slide) {
+    for (i, t) in master.triggers.iter().enumerate() {
+        let message = match &t.when {
+            Event::TimelineReaches { cue: Some(_), .. } => {
+                "timeline_reaches on a cue point is not allowed on a master: a master's cue points never play; use a time in ms"
+            }
+            Event::ChoiceSelected { .. } | Event::Submit => {
+                "question events (choice_selected, submit) are not allowed on a master: a master has no question"
+            }
+            _ => continue,
+        };
+        cx.with_field_index("triggers", i, |cx| cx.err_at("when", message));
+        if cx.should_stop() {
+            return;
+        }
+    }
+}
+
 fn master_label(master: &Slide) -> String {
     if master.title.trim().is_empty() {
         format!("master {:?}", master.id)
@@ -333,14 +360,11 @@ fn master_label(master: &Slide) -> String {
     }
 }
 
-/// Check a slide master. A master is a slide for authoring, but it must never
-/// carry play-time behaviour: no triggers, layers or question, and no audio or
-/// video. Its objects get the same checks as a slide's, named with the master.
+/// Check a slide master. A master is a slide for authoring. It may carry triggers,
+/// states and interactive objects (they play on every slide that uses it), but no
+/// layers, question or draw. Its objects get the same checks as a slide's, named
+/// with the master.
 pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
-    if !master.triggers.is_empty() {
-        let label = master_label(master);
-        cx.err_at("triggers", format!("{label} must not have triggers"));
-    }
     if !master.layers.is_empty() {
         let label = master_label(master);
         cx.err_at("layers", format!("{label} must not have layers"));
@@ -352,45 +376,6 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
     if master.draw.is_some() {
         let label = master_label(master);
         cx.err_at("draw", format!("{label} must not have draw"));
-    }
-    if cx.should_stop() {
-        return;
-    }
-    if !master.objects.is_empty() {
-        cx.with_field("objects", |cx| {
-            for (i, object) in master.objects.iter().enumerate() {
-                if matches!(
-                    object.kind,
-                    ObjectKind::Audio { .. } | ObjectKind::Video { .. } | ObjectKind::Lottie { .. }
-                ) {
-                    let label = master_label(master);
-                    cx.with_index(i, |cx| {
-                        cx.err_at(
-                            "kind",
-                            format!(
-                                "{label} must not hold audio or video (or Lottie) object {:?}",
-                                object.id
-                            ),
-                        );
-                    });
-                    if cx.should_stop() {
-                        return;
-                    }
-                }
-                if !cx.skip_warnings && !object.states.is_empty() {
-                    let label = master_label(master);
-                    cx.with_index(i, |cx| {
-                        cx.warn_at(
-                            "states",
-                            format!(
-                                "{label}: master objects do not have states (object {:?})",
-                                object.id
-                            ),
-                        );
-                    });
-                }
-            }
-        });
     }
     if cx.should_stop() {
         return;
@@ -464,6 +449,12 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
                 master.duration_ms,
             );
         });
+    }
+    if !cx.should_stop() {
+        check_master_only_events(cx, master);
+    }
+    if !cx.should_stop() {
+        check_base_triggers(course, cx, master);
     }
     if cx.issues.len() > first_new {
         let label = master_label(master);
@@ -646,16 +637,6 @@ fn check_groups_list<'a>(
             }
             if !g.interactive {
                 return;
-            }
-            if is_master {
-                let label = master_label(slide);
-                cx.err_at(
-                    "interactive",
-                    format!("{label} must not have interactive group {:?}", g.id),
-                );
-                if cx.should_stop() {
-                    return;
-                }
             }
             for member in &members {
                 if crate::is_disallowed_interactive_group_member(member, slide.question.as_ref()) {

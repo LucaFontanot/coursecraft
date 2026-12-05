@@ -5754,7 +5754,7 @@ fn template_save_and_add_give_fresh_ids_retarget_own_triggers_and_undo_once() {
 }
 
 #[test]
-fn object_paste_onto_a_master_drops_triggers_and_refuses_media() {
+fn object_paste_onto_a_master_keeps_triggers_and_media() {
     let mut s = Session::blank("Title");
     let master = ok(&mut s, "master.add", json!({}))["id"]
         .as_str()
@@ -5774,20 +5774,18 @@ fn object_paste_onto_a_master_drops_triggers_and_refuses_media() {
         "object.paste",
         json!({ "slide": master, "objects": [object], "triggers": [trigger] }),
     );
-    assert_eq!(result["skipped"], 1);
-    assert!(s.course.master(&master).unwrap().triggers.is_empty());
+    assert_eq!(result["skipped"], 0);
+    assert_eq!(s.course.master(&master).unwrap().triggers.len(), 1);
 
     let audio = json!({
         "id": "old",
         "kind": { "type": "audio", "src": "a.mp3" },
         "frame": { "x": 0, "y": 0, "w": 10, "h": 10 }
     });
-    assert!(
-        s.execute(
-            "object.paste",
-            &json!({ "slide": master, "objects": [audio] })
-        )
-        .is_err()
+    ok(
+        &mut s,
+        "object.paste",
+        json!({ "slide": master, "objects": [audio] }),
     );
 }
 
@@ -15073,12 +15071,11 @@ fn gb_12_group_set_interactive_collision_safe_id_and_rejections() {
         .as_str()
         .unwrap()
         .to_owned();
-    assert!(
-        s.execute(
-            "group.set_interactive",
-            &json!({ "slide": mid, "group": mgrp, "interactive": true }),
-        )
-        .is_err()
+    // Masters take interactive groups since M76.
+    ok(
+        &mut s,
+        "group.set_interactive",
+        json!({ "slide": mid, "group": mgrp, "interactive": true }),
     );
 
     // Reject disallowed member kinds (TextEntry, ScrollPanel, Web).

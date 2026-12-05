@@ -14,7 +14,7 @@
 | Area | ✅ | 🟡 | ⛔ | 🚫 / — |
 |---|---|---|---|---|
 | Project and file | 9 | 3 | 1 | 2 |
-| Structure: scenes, slides, masters | 11 | 1 | 6 | 0 |
+| Structure: scenes, slides, masters | 12 | 1 | 6 | 0 |
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 18 | 4 | 8 | 0 |
 | Media | 11 | 3 | 4 | 1 |
@@ -25,7 +25,7 @@
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **153** | **35** | **42** | **12** |
+| **Total** | **154** | **35** | **42** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -39,7 +39,7 @@ Counted from the tables below; recount when a row changes.
 | Import PowerPoint | File › Import; fonts the deck uses that are not installed get open-licence stand-ins (desktop and CLI) | ✅ | — |
 | Import a SCORM package | File › Import › SCORM Package…, File › Open or drag and drop of a SCORM `.zip` (new unsaved project with an import report); `coursecraft-cli import-scorm`. Restores a CourseCraft package exactly, converts other SCORM 1.2 / 2004 packages (`docs/formats/scorm/importer.md`) | ✅ | M75 |
 | Open a Storyline project (`.story`) | File › Open (and drag and drop) imports it as a new unsaved project; `coursecraft-cli import-story`. Experimental since 0.8.0: the import report starts with a partial-support note (`coursecraft_story::EXPERIMENTAL_NOTE`) | 🟡 experimental; gaps in `docs/formats/story/importer.md` and `knowledge-roadmap.md` | M56–M65 |
-| Open-licence stand-ins for missing fonts on import | `.story` and PowerPoint import on desktop and in the CLI add OFL faces (`coursecraft-open-fonts`: Carlito for Calibri, Liberation for Arial / Times / Courier, Montserrat for Century Gothic, …) under the file's font names, with their `OFL.txt`, published beside the faces; the import report lists what stood in and what has none. The browser build adds none and says so | ✅ | M76 |
+| Open-licence stand-ins for missing fonts on import | `.story` and PowerPoint import on desktop and in the CLI add OFL faces (`coursecraft-open-fonts`: Carlito for Calibri, Liberation for Arial / Times / Courier, Montserrat for Century Gothic, …) under the file's font names, with their `OFL.txt`, published beside the faces; the import report lists what stood in and what has none. The browser build adds none and says so | ✅ | M77 |
 | Import questions (CSV / spreadsheet) | File › Import | ✅ | — |
 | Translation export / import (XLIFF) | File › Translation | ✅ | — |
 | Version history, autosave and recovery | `version_history.rs` | ✅ | — |
@@ -62,6 +62,7 @@ Counted from the tables below; recount when a row changes.
 | Duplicate, delete, move slides | `slide.*` | ✅ | — |
 | Apply layout; reset slide to layout | `slide.set_master` | 🟡 reset ⛔ | M41 |
 | Slide masters and layouts (insert, rename, delete) | `master.*` | ✅ | — |
+| Master triggers, states and interactive objects (Triggers and States panels in Master View; every slide using the master plays them; preview "Why?" links map back to the master or slide that owns the trigger) | `trigger.*`, `object.add_state` and friends with the master id as `slide`; `triggers.rs`, `states.rs`, `preview_why.rs` | ✅ | — |
 | Master: Preserve, Title checkbox, Insert Placeholder | — | ⛔ | M41 |
 | Hide background graphics | — | ⛔ | M41 |
 | Feedback layouts | — | ⛔ | M41 |
@@ -167,7 +168,7 @@ Counted from the tables below; recount when a row changes.
 |---|---|---|---|
 | Triggers: actions (including Restart course), events (including the learner picking a question choice), conditions | `trigger.*` | ✅ | — |
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
-| Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%`; slide masters get the built-ins only | `variable.*`, `variables.rs` | ✅ | — |
+| Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%`; slide masters list course and built-in variables too | `variable.*`, `variables.rs` | ✅ | — |
 | Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (41, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |
 | Buttons, hotspots, markers | `object.add`, `object.set_marker`; no hotspot object yet (hotspot questions and the Hotspot reveal interaction only) | 🟡 | M38 |
 | Sliders, dials | `Slider`, `Dial` | ✅ | — |

@@ -119,6 +119,9 @@ pub fn export_mp4(
     options: &Mp4Options,
     progress: &mut dyn FnMut(&ExportProgress) -> bool,
 ) -> Result<ExportReport, ExportError> {
+    // Record what a learner sees: master triggers and playing master objects in each slide.
+    let play = course.for_play();
+    let course: &Course = &play;
     let width = checked_width(options.width)?;
     let height = frame_height(course, width)?;
     let fps = options.fps.clamp(1, 60);

@@ -1,6 +1,6 @@
 //! Masters and layouts (catalog page `masters.md`): each master's colours, fonts and
-//! background, found from a slide's layout GUID, and the objects a master and its layout
-//! draw on every slide made from the layout.
+//! background, found from a slide's layout GUID, and the objects and triggers a master and
+//! its layout draw and run on every slide made from the layout.
 
 use std::collections::{HashMap, HashSet};
 
@@ -9,11 +9,12 @@ use serde_json::{Map, Value, json};
 
 use super::colors::{Palette, resolve, to_hex};
 use super::context::{Ctx, soft_part};
-use super::objects::{self, SlideCx};
+use super::objects::{self, PendingTrigger, SlideCx};
 use super::text::Fonts;
 use super::timeline;
 use super::triggers::{self, SlideInfo};
 use super::values::g;
+use crate::NoteKind;
 use crate::model::{Bg, Element, Item, Layout, SolidFill};
 
 /// Masters' colours, fonts and backgrounds, found from each layout's GUID.
@@ -190,88 +191,131 @@ impl Masters {
     }
 }
 
-/// What a Story master and one of its layouts draw on every slide made from that
-/// layout: the master's objects under the layout's (the published player shows both,
-/// whatever `showMasterSp` says).
+/// What a Story master and one of its layouts draw and do on every slide made from
+/// that layout.
 #[derive(Default)]
 pub(crate) struct MasterParts {
-    /// The CourseCraft master holding the objects that never change, when any.
+    /// The CourseCraft master: the objects, groups and triggers that are the same on
+    /// every slide. `None` when nothing is.
     pub(crate) master: Option<Value>,
-    /// Objects a master cannot hold: media, and objects that change state or move on a
-    /// path (a master has no triggers). These are copied onto each slide's base layer
-    /// instead, under the slide's own objects. Entrances, exits and timing stay on the
-    /// master, which plays them on every slide from the slide's start.
+    /// Objects that own a trigger whose meaning depends on the slide's place in its
+    /// scene (a layout's Next Scene button): each slide gets its own copy, over its
+    /// picture background and under its own objects.
     pub(crate) per_slide: Vec<Value>,
-    /// The interactive groups the copied objects belong to (an object and the icons
-    /// its states draw), added to each slide with them.
+    /// The interactive groups those copies belong to.
     pub(crate) per_slide_groups: Vec<Value>,
-    /// The copied objects' own triggers (a layout's Back and Next buttons), added to
-    /// each slide before the slide's own.
-    pub(crate) per_slide_triggers: Vec<Value>,
+    /// Slide number → the triggers converted for that slide, added before the slide's
+    /// own: the scene-relative ones (`triggers::scene_relative`), and every trigger
+    /// that names a copied object.
+    pub(crate) per_slide_triggers: HashMap<usize, Vec<Value>>,
+    /// The ids of the copied objects and groups.
+    pub(crate) moved: HashSet<String>,
 }
 
-/// Name the slide's master and add the master objects copied onto it (over its
-/// picture background, under its own objects) with their interactive groups.
-pub(crate) fn place_on_slide(slide: &mut Value, master: Option<&str>, parts: &MasterParts) {
+/// Name the slide's master and add what the master gives each slide on its own: the
+/// copies of objects that own scene-relative triggers and the triggers converted for
+/// slide `slide_no`.
+/// A slide already at the object limit (`Limits::max_objects`) gets no copies, nor
+/// the triggers that name them; the report says so.
+pub(crate) fn place_on_slide(
+    cx: &mut Ctx<'_>,
+    slide: &mut Value,
+    master: Option<&str>,
+    parts: &MasterParts,
+    slide_no: usize,
+) {
     let Value::Object(s) = slide else { return };
     if let Some(mid) = master {
         s.insert("master".into(), json!(mid));
     }
-    if !parts.per_slide.is_empty()
-        && let Some(Value::Array(objs)) = s.get_mut("objects")
-    {
-        let at = usize::from(objs.first().is_some_and(super::slides::is_background));
-        objs.splice(at..at, parts.per_slide.iter().cloned());
+    let mut copies = !parts.per_slide.is_empty();
+    if copies && let Some(Value::Array(objs)) = s.get_mut("objects") {
+        let total = objs
+            .len()
+            .saturating_add(parts.per_slide.len())
+            .saturating_add(parts.per_slide_groups.len());
+        if total > cx.limits.max_objects {
+            copies = false;
+            cx.report.note(
+                Some(slide_no),
+                NoteKind::Object,
+                "master or layout objects not copied onto a slide at the object limit",
+            );
+        } else {
+            let at = usize::from(objs.first().is_some_and(super::slides::is_background));
+            objs.splice(at..at, parts.per_slide.iter().cloned());
+        }
     }
-    if !parts.per_slide_groups.is_empty()
+    if copies
+        && !parts.per_slide_groups.is_empty()
         && let Value::Array(list) = s.entry("groups").or_insert_with(|| json!([]))
     {
         list.extend(parts.per_slide_groups.iter().cloned());
     }
-    if !parts.per_slide_triggers.is_empty()
+    let Some(trigs) = parts.per_slide_triggers.get(&slide_no) else {
+        return;
+    };
+    let trigs: Vec<Value> = trigs
+        .iter()
+        .filter(|t| copies || !mentions(t, &parts.moved))
+        .cloned()
+        .collect();
+    if !trigs.is_empty()
         && let Value::Array(list) = s.entry("triggers").or_insert_with(|| json!([]))
     {
-        list.splice(0..0, parts.per_slide_triggers.iter().cloned());
+        list.splice(0..0, trigs);
     }
 }
 
-/// Whether a converted object needs a slide to play: media, objects that change
-/// state, move or own triggers (`owners`), and members of an interactive group
-/// (`interactive`).
-fn plays(o: &Value, interactive: &HashSet<String>, owners: &HashSet<String>) -> bool {
-    if o.get("id")
+/// Whether a converted master trigger names a layer: a master has none, so such a
+/// trigger cannot play there.
+fn names_a_layer(t: &Value) -> bool {
+    let action = t.get("action");
+    action
+        .and_then(|a| a.get("action"))
         .and_then(Value::as_str)
-        .is_some_and(|id| owners.contains(id))
-    {
-        return true;
-    }
-    if o.get("group")
-        .and_then(Value::as_str)
-        .is_some_and(|g| interactive.contains(g))
-    {
-        return true;
-    }
-    let media = o
-        .get("kind")
-        .and_then(|k| k.get("type"))
-        .and_then(Value::as_str)
-        .is_some_and(|t| matches!(t, "audio" | "video" | "lottie"));
-    media
-        || ["motion_paths", "states"]
-            .iter()
-            .any(|k| o.get(*k).is_some())
+        .is_some_and(|a| matches!(a, "show_layer" | "hide_layer"))
+        || action
+            .and_then(|a| a.get("timeline"))
+            .is_some_and(|tl| tl.get("layer").is_some())
+        || t.get("when").and_then(|w| w.get("layer")).is_some()
 }
 
+/// Whether any string in `v` (at most 10 000 values visited) is one of `ids`.
+fn mentions(v: &Value, ids: &HashSet<String>) -> bool {
+    let mut stack = vec![v];
+    let mut visited = 0usize;
+    while let Some(v) = stack.pop() {
+        visited += 1;
+        if visited > 10_000 {
+            return false;
+        }
+        match v {
+            Value::String(s) if ids.contains(s) => return true,
+            Value::Array(a) => stack.extend(a.iter()),
+            Value::Object(m) => stack.extend(m.values()),
+            _ => {}
+        }
+    }
+    false
+}
+
+/// A Story master and one of its layouts, for the slides `slide_nos` made from the
+/// layout. The CourseCraft master gets the master's objects under the layout's (the
+/// published player shows both, whatever `showMasterSp` says), their groups, and the
+/// master's triggers, then the layout's, then those its objects own. A trigger that
+/// jumps to the next or previous scene resolves from each slide's own scene, so it is
+/// converted for each slide and goes on the slide, with the object that owns it.
 pub(crate) fn convert(
     cx: &mut Ctx<'_>,
     (master, layout): (&Item, &Item),
-    slide_no: usize,
+    slide_nos: &[usize],
     id: &str,
-    palette: &Palette,
-    fonts: &Fonts,
+    (palette, fonts): (&Palette, &Fonts),
     background: &Background,
 ) -> MasterParts {
-    let mut scx = SlideCx::new(slide_no, palette, fonts);
+    let first_slide = slide_nos.first().copied().unwrap_or(1);
+    let mut scx = SlideCx::new(first_slide, palette, fonts);
     scx.in_master = true;
     let mut objs = objects::surface(cx, &mut scx, master.child("shapeLst"), None);
     objs.extend(objects::surface(
@@ -281,70 +325,169 @@ pub(crate) fn convert(
         None,
     ));
     timeline::attach_paths(cx, &mut scx, &mut [&mut objs]);
-    let interactive: HashSet<String> = scx
-        .groups
-        .iter()
-        .filter(|g| g.get("interactive").and_then(Value::as_bool) == Some(true))
-        .filter_map(|g| g.get("id").and_then(Value::as_str).map(str::to_string))
+    let own: Vec<PendingTrigger<'_>> = [master, layout]
+        .into_iter()
+        .flat_map(objects::trigger_list)
+        .map(|trig| PendingTrigger {
+            layer: None,
+            owner: None,
+            choice: None,
+            trig,
+        })
         .collect();
-    let owners: HashSet<String> = scx
-        .triggers
+    scx.triggers.splice(0..0, own);
+    let pending: Vec<PendingTrigger<'_>> = std::mem::take(&mut scx.triggers)
+        .into_iter()
+        .filter(|p| p.layer.is_none() && p.choice.is_none())
+        .collect();
+    // Objects (or interactive groups) owning a scene-relative trigger go to each slide,
+    // with every member of such a group.
+    let mut owners: HashSet<String> = pending
         .iter()
-        .filter(|p| p.layer.is_none())
+        .filter(|p| triggers::scene_relative(p))
         .filter_map(|p| p.owner.clone())
         .collect();
-    let (mut per_slide, objs): (Vec<Value>, Vec<Value>) = objs
-        .into_iter()
-        .partition(|o| plays(o, &interactive, &owners));
-    // Objects on a master take no clicks, so only the copies' triggers are kept.
-    let copied: HashSet<&str> = per_slide
+    // An owner inside a group (a button and its state icons) takes the whole group, so
+    // no member or group record is left behind on the master.
+    let owner_groups: Vec<String> = objs
         .iter()
-        .filter_map(|o| o.get("id").and_then(Value::as_str))
+        .filter(|o| {
+            o.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|i| owners.contains(i))
+        })
+        .filter_map(|o| o.get("group").and_then(Value::as_str).map(str::to_string))
         .collect();
+    owners.extend(owner_groups);
+    // What the copies would cost: the moved objects, their groups and the triggers
+    // that go with them, on every slide. A layout over the budget keeps its objects on
+    // the master and its scene jumps are reported instead.
+    let owned_by = |o: &Value, owners: &HashSet<String>| {
+        [o.get("id"), o.get("group")]
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .any(|i| owners.contains(i))
+    };
+    let per_slide_cost = objs
+        .iter()
+        .filter(|o| owned_by(o, &owners))
+        .count()
+        .saturating_add(owners.len())
+        .saturating_add(
+            pending
+                .iter()
+                .filter(|p| {
+                    triggers::scene_relative(p)
+                        || p.owner.as_ref().is_some_and(|o| owners.contains(o))
+                })
+                .count(),
+        );
+    let budget = cx.limits.max_master_copies;
+    let over = per_slide_cost.saturating_mul(slide_nos.len()) > budget;
+    if over {
+        owners.clear();
+    }
+    let mut copied = 0usize;
+    let (per_slide, objs): (Vec<Value>, Vec<Value>) =
+        objs.into_iter().partition(|o| owned_by(o, &owners));
+    let mut moved: HashSet<String> = per_slide
+        .iter()
+        .filter_map(|o| o.get("id").and_then(Value::as_str).map(str::to_string))
+        .collect();
+    let moved_groups: HashSet<&str> = per_slide
+        .iter()
+        .filter_map(|o| o.get("group").and_then(Value::as_str))
+        .collect();
+    let (per_slide_groups, rest): (Vec<Value>, Vec<Value>) =
+        std::mem::take(&mut scx.groups).into_iter().partition(|g| {
+            g.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| moved_groups.contains(id))
+        });
+    moved.extend(
+        per_slide_groups
+            .iter()
+            .filter_map(|g| g.get("id").and_then(Value::as_str).map(str::to_string)),
+    );
     let info = SlideInfo {
         layer_ids: &[],
         slide_g: None,
         has_question: false,
         choices: &HashMap::new(),
     };
-    let pending = std::mem::take(&mut scx.triggers);
-    let per_slide_triggers: Vec<Value> = pending
-        .iter()
-        .filter(|p| p.layer.is_none() && p.owner.as_deref().is_some_and(|o| copied.contains(o)))
-        .flat_map(|p| triggers::convert(cx, &scx, &info, p))
-        .collect();
-    // Groups stay with the master; a copied object draws on its own, except in an
-    // interactive group, which goes to the slide with its members.
-    for o in &mut per_slide {
-        if let Value::Object(m) = o
-            && !m
-                .get("group")
-                .and_then(Value::as_str)
-                .is_some_and(|g| interactive.contains(g))
-        {
-            m.remove("group");
+    let layer_note =
+        "master or layout trigger that names a layer, left out on every slide made from the layout";
+    let mut trigs = Vec::new();
+    let mut per_slide_triggers: HashMap<usize, Vec<Value>> = HashMap::new();
+    copied = copied.saturating_add(
+        per_slide
+            .len()
+            .saturating_add(per_slide_groups.len())
+            .saturating_mul(slide_nos.len()),
+    );
+    let too_many = "master or layout trigger that jumps to the next or previous scene, left out: the layout is used by too many slides to copy it onto each";
+    for p in &pending {
+        if over && triggers::scene_relative(p) {
+            cx.report
+                .note(Some(first_slide), NoteKind::Trigger, too_many);
+            continue;
+        }
+        if triggers::scene_relative(p) {
+            // Converted as on each slide, so its notes name every slide too.
+            for &n in slide_nos {
+                scx.slide_no = n;
+                for t in triggers::convert(cx, &scx, &info, p) {
+                    if names_a_layer(&t) {
+                        cx.report.note(Some(n), NoteKind::Trigger, layer_note);
+                    } else if copied >= budget {
+                        cx.report.note(Some(n), NoteKind::Trigger, too_many);
+                    } else {
+                        copied = copied.saturating_add(1);
+                        per_slide_triggers.entry(n).or_default().push(t);
+                    }
+                }
+            }
+            scx.slide_no = first_slide;
+            continue;
+        }
+        for t in triggers::convert(cx, &scx, &info, p) {
+            if names_a_layer(&t) {
+                cx.report
+                    .note(Some(first_slide), NoteKind::Trigger, layer_note);
+            } else if mentions(&t, &moved) {
+                for &n in slide_nos {
+                    if copied >= budget {
+                        cx.report.note(
+                            Some(n),
+                            NoteKind::Trigger,
+                            "trigger of a master or layout object copied onto too many slides",
+                        );
+                        continue;
+                    }
+                    copied = copied.saturating_add(1);
+                    per_slide_triggers.entry(n).or_default().push(t.clone());
+                }
+            } else {
+                trigs.push(t);
+            }
         }
     }
-    let (per_slide_groups, rest): (Vec<Value>, Vec<Value>) =
-        std::mem::take(&mut scx.groups).into_iter().partition(|g| {
-            g.get("id")
-                .and_then(Value::as_str)
-                .is_some_and(|id| interactive.contains(id))
-        });
-    scx.groups = rest;
-    if objs.is_empty() {
-        return MasterParts {
-            master: None,
-            per_slide,
-            per_slide_groups,
-            per_slide_triggers,
-        };
+    let mut parts = MasterParts {
+        master: None,
+        per_slide,
+        per_slide_groups,
+        per_slide_triggers,
+        moved,
+    };
+    if objs.is_empty() && trigs.is_empty() {
+        return parts;
     }
     let used_groups: HashSet<&str> = objs
         .iter()
         .filter_map(|o| o.get("group").and_then(Value::as_str))
         .collect();
-    let groups: Vec<Value> = std::mem::take(&mut scx.groups)
+    let groups: Vec<Value> = rest
         .into_iter()
         .filter(|g| {
             g.get("id")
@@ -369,10 +512,9 @@ pub(crate) fn convert(
     if !groups.is_empty() {
         s.insert("groups".into(), Value::Array(groups));
     }
-    MasterParts {
-        master: Some(Value::Object(s)),
-        per_slide,
-        per_slide_groups,
-        per_slide_triggers,
+    if !trigs.is_empty() {
+        s.insert("triggers".into(), Value::Array(trigs));
     }
+    parts.master = Some(Value::Object(s));
+    parts
 }

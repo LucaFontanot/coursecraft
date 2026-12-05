@@ -621,10 +621,34 @@ written for our model and our layers, and their code (MIT) is reused only with i
 - Left: a hand check with a real third-party package (open it in the desktop app and preview it
   in the browser build).
 
-## M76 .story quick gaps and open fonts ✅ built
+## M76 Interactive slide masters ✅
 
-Design: `docs/superpowers/specs/2026-12-05-m76-story-gaps-open-fonts-design.md`; plan:
-`docs/superpowers/plans/2026-12-05-m76-story-gaps-open-fonts.md`.
+Design: `docs/superpowers/specs/2026-12-05-interactive-masters-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-interactive-masters.md`.
+
+- Built: a slide master may carry triggers, object states, interactive groups, media, buttons,
+  markers and inputs; they play on every slide that uses it (`docs/spec/triggers.md` § Slide
+  masters).
+- Hosts play `Course::for_play()`: master triggers go first in each using slide's base triggers
+  and playing master objects move onto the slide; every `Player` refuses an unresolved course and
+  re-validates the resolved one. A course with nothing to resolve plays byte-identically.
+- Validation: master triggers are checked against the master; cue-point `timeline_reaches`,
+  `choice_selected` and `submit` are not allowed on a master; a master video cue must fit each
+  using slide's timeline. A valid course always resolves to a valid course.
+- Ids: a master id that a using slide also has is renamed at play (`{id}_m`…); new ids from the
+  engine avoid the master link.
+- Editor: Master view edits master triggers and states (no layer actions in the master trigger
+  form); the preview "Why?" link maps a master trigger back to the master.
+- Storyline import keeps master and layout triggers and interactive objects on the master; a
+  scene-relative jump (next/previous scene) is converted per slide, with its button and the
+  button's whole group, within a copy budget.
+- Hand check (2026-12-05): `Introduzione_IA_v1.story` imports 243 slides in 10 scenes,
+  validates with 0 errors and simulates (the player accepts the resolved course).
+
+## M77 .story quick gaps and open fonts ✅ built
+
+Design: `docs/superpowers/specs/2026-12-05-m77-story-gaps-open-fonts-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-m77-story-gaps-open-fonts.md`.
 
 From the SCORMCraft comparison of 2026-12-05: the `.story` gaps that are cheap now, with the
 model and runtime features they need, and open-licence fonts for imported courses.
@@ -663,7 +687,7 @@ model and runtime features they need, and open-licence fonts for imported course
   importer (curves, gradient backgrounds), SRT caption import, and the open fonts. Contracts:
   `docs/spec/triggers.md`, `docs/spec/course-model.md`, `docs/formats/story/importer.md`.
 - Checked 2026-12-05: `cargo xtask story-import --compare` on the 33-project private corpus
-  against the pre-M76 baseline: 23 projects differ, 549 changed JSON paths, all in the areas this
+  against the pre-M77 baseline: 23 projects differ, 549 changed JSON paths, all in the areas this
   milestone set out to change (fill styles and fills, crops, motion paths and their path triggers,
   restart actions, hotspot objects, caption links and the media they add, report notes).
 - Left: `arcPath`, other `shapePath` shapes, rotated paths, lightbox actions and YouTube or Vimeo
@@ -714,11 +738,11 @@ names, look and wording. Each `.story` gap needs a sample from the backlog in
 Map what CourseCraft already has; each row comes out of the import report.
 
 - Objects: `@opac` → `opacity`; every gradient stop and angle (linear) instead of the
-  first stop (done in M76; radial stays); glow (`bG/glow`) → `glow`; picture crop → `crop` (done in M76); line arrow ends; standalone radio
+  first stop (done in M77; radial stays); glow (`bG/glow`) → `glow`; picture crop → `crop` (done in M77); line arrow ends; standalone radio
   buttons (✅ as label, circle and button-set triggers, like check boxes); web objects → `web`; scrolling panels, markers, timers and progress
-  meters once a sample shows them; gradient slide backgrounds (done in M76; a picture background was already
+  meters once a sample shows them; gradient slide backgrounds (done in M77; a picture background was already
   imported as a rectangle); oval hotspots (`clkAreaOval`) → a clear `ellipse` shape that still
-  takes clicks (done in M76); a pasted YouTube or Vimeo
+  takes clicks (done in M77); a pasted YouTube or Vimeo
   video → `web` with a `url` source (its embed `https://` address).
 - Triggers: `OnDrop` → `dropped_on` (with the drag item's targets, snap and return on miss),
   `OnIntersect` → `objects_intersect` (and its "stop intersecting" form), `keyPress` →
@@ -727,7 +751,7 @@ Map what CourseCraft already has; each row comes out of the import report.
 - Layers: `@top` → `hide_other_layers`, `@seek` → `allow_seek`, `@resetMode` → `revisit` on slides
   and layers, `@stop` (see M62 for the media rule if the meaning differs).
 - Timeline: cue points (`markers/marker`) → `cue_points`; media trim from `sndTmCtx`/`vidTmCtx`;
-  captions linked to their audio or video → `captions` (done in M76); by-paragraph builds (`@lvl`) →
+  captions linked to their audio or video → `captions` (done in M77); by-paragraph builds (`@lvl`) →
   `Animation.sequence` instead of starting the whole object with its first paragraph.
 - Animations and transitions: map the rest of the effect registry (25 entrance and exit effects,
   12 emphasis effects, 15 transitions) instead of playing unknown ones as Fade.
@@ -756,7 +780,7 @@ the trigger language so it covers what other tools do and more.
   the existing variable change); **player button pressed** (Next, Previous, Submit, Menu) so an
   author can replace the player's own action on one slide (see M58).
 - New actions: **seek timeline** to a time, a cue point or the end, on the base or a layer
-  timeline; **restart course** (built in M76: clears progress, variables, question results and
+  timeline; **restart course** (built in M77: clears progress, variables, question results and
   suspend data; the confirmation option stays here); **open file** (a course resource) and window options for Open URL
   (same window, new tab, popup with a size; browser controls on or off); **set focus** to an
   object (accessibility); **stop all media**; **pause / resume background audio**; **reset
@@ -808,16 +832,16 @@ the whole player and navigation model so it can hold what those settings say, an
 Only straight two-point paths import; arcs, turns, circles, shapes and freeforms are reported.
 M42 holds path options and timeline tools; this milestone widens the path model itself.
 
-- **Curved paths**: Bézier segments in `MotionPath` are built (M76); what stays here are the
+- **Curved paths**: Bézier segments in `MotionPath` are built (M77); what stays here are the
   handles on the canvas; presets for arc, turn, circle, square, triangle, star, figure eight, wave,
   spiral; freeform drawing that simplifies to curves.
 - **Path options**: orient the object to the path, relative or absolute start, reverse and
-  auto-reverse are built (M76); what stays here is loop n times, speed by duration or by px/s, easing per path, and
+  auto-reverse are built (M77); what stays here is loop n times, speed by duration or by px/s, easing per path, and
   "move again from where it stopped".
 - **Timeline**: objects that show until the end or always (`@untilEnd`, `@alwysShw`) checked
   against the model; zoom region / camera (`panRect`, `panTime`, M42's camera zoom) as a real
   timeline track with pan and zoom keys; media timing with an offset into the file.
-- Import: `turnPath`, `customPath` and the circle `shapePath` are built (M76); `arcPath` and the
+- Import: `turnPath`, `customPath` and the circle `shapePath` are built (M77); `arcPath` and the
   other `shapePath` shapes (and `circlePath`, `loopPath` once a sample shows them) → curved paths
   stay here, as does `panRect` → camera. A `customPath` keeps its points in
   `pts`, each from 0 to 1 across the path's `loc` box; `orientShape` is "orient to the path",
@@ -861,14 +885,14 @@ and several kinds and quiz options have no place in the model yet.
 - Audio: fade in and out, loop, start offset, ducking under narration, volume per slide.
 - Video: player controls under the video (show, hide, on hover), loop, start offset, poster
   frame, playback rate, video from a web address (embed), "show in a new window" (M40).
-- Captions: SRT files read next to WebVTT (built in M76). Several caption tracks per media (one
+- Captions: SRT files read next to WebVTT (built in M77). Several caption tracks per media (one
   per language), caption style, captions edited
   in the editor (add, export, delete, from M40), and burned-in captions for MP4 export.
 - Text to speech: a `tts` object keeps its text and voice so narration can be regenerated (with
   a local or an AI voice, M9) instead of only keeping the rendered audio.
 - Layers: the "stop media on other layers" rule spelled out in `triggers.md` (`@stop`).
 - Import: every `sndProps` / `vidProps` option, VTT tracks, `tts` text and voice. Caption files
-  read as WebVTT or SRT, built in M76 (byte-order mark and CR line ends tolerated, cue settings ignored,
+  read as WebVTT or SRT, built in M77 (byte-order mark and CR line ends tolerated, cue settings ignored,
   overlapping cues trimmed to start when the one before ends, times cut at the media's end).
 
 ### M63 Text and languages
@@ -880,7 +904,7 @@ and several kinds and quiz options have no place in the model yet.
 - **Several languages in one course** (`localizedText`, `langText`, `languages`): one course
   with translated text, media and captions per language, a language picker in the player, and
   XLIFF per language; publish one package per language or one with all.
-- **Open fonts for imports**: built in M76 (`coursecraft-open-fonts`; a set of OFL families in
+- **Open fonts for imports**: built in M77 (`coursecraft-open-fonts`; a set of OFL families in
   the desktop app and the CLI, stand-ins under the author's names, report lines, licences in
   `ATTRIBUTION.md`). What stays here: more families, and Open Sans and Roboto once an OFL static
   source is approved.

@@ -1136,11 +1136,27 @@ impl<'c> Player<'c> {
         Self::init_with_subset(course, seed, Some(subset))
     }
 
+    /// Refuse a course whose masters still carry triggers or playing objects: hosts play
+    /// [`Course::for_play`], never the authored course (`docs/spec/triggers.md`, Slide masters).
+    fn refuse_unresolved_masters(course: &Course) -> Result<(), Vec<Issue>> {
+        if course.masters_need_play() {
+            return Err(vec![Issue {
+                severity: Severity::Error,
+                path: "/masters".into(),
+                message: "course masters must be resolved with Course::for_play before playing"
+                    .into(),
+                font: None,
+            }]);
+        }
+        Ok(())
+    }
+
     fn init_with_subset(
         course: &'c Course,
         seed: u32,
         subset: Option<&[String]>,
     ) -> Result<Self, Vec<Issue>> {
+        Self::refuse_unresolved_masters(course)?;
         let errors: Vec<Issue> = course
             .validate()
             .into_iter()
@@ -1324,6 +1340,7 @@ impl<'c> Player<'c> {
         state: PlayerState,
         preview_subset: Option<Vec<String>>,
     ) -> Result<Self, Vec<Issue>> {
+        Self::refuse_unresolved_masters(course)?;
         if state.slide >= slides.len() {
             return Err(vec![Issue {
                 severity: Severity::Error,
@@ -2930,6 +2947,8 @@ mod m51_trace_tests;
 mod m76_path_tests;
 #[cfg(test)]
 mod m76_restart_tests;
+#[cfg(test)]
+mod m76_master_triggers_tests;
 #[cfg(test)]
 mod preview_subset_tests;
 #[cfg(test)]

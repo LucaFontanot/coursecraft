@@ -1,4 +1,4 @@
-# M76 `.story` Quick Gaps and Open Fonts Implementation Plan
+# M77 `.story` Quick Gaps and Open Fonts Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust 2024, egui (craft fork), `serde`/`serde_json`, `skrifa` (dev-dependency for the static-font test), the existing `craft-*` libraries; no new runtime dependency.
 
-**Spec:** `docs/superpowers/specs/2026-12-05-m76-story-gaps-open-fonts-design.md` (every value below comes from it; read it first). Binding scope: the owner's M76 decisions of 2026-12-05.
+**Spec:** `docs/superpowers/specs/2026-12-05-m77-story-gaps-open-fonts-design.md` (every value below comes from it; read it first). Binding scope: the owner's M77 decisions of 2026-12-05.
 
 ## Global Constraints
 
@@ -20,7 +20,7 @@
 - Clean-room: SCORMCraft (`~/RustroverProjects/scormcraft`, MIT) is read for semantics only. If a piece is ported, add its MIT notice to `ATTRIBUTION.md` in that commit.
 - Subagents run focused tests only (`cargo test -p <crate> <filter>`, `cargo xtask layers`, the story xtask checks, a `cargo check --target wasm32-unknown-unknown -p <crate>` where named). Never `cargo xtask ci` or the whole workspace suite; the controller runs `cargo xtask ci` once at the end.
 - The `.story` corpus at `/home/luca/Scaricati/Story` is read-only and private: never commit sample files, names or content; tests build their own XML.
-- Commit per task: `M76: <what>`, ending with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never commit `target/`.
+- Commit per task: `M77: <what>`, ending with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never commit `target/`.
 
 ## Review Focus
 
@@ -83,7 +83,7 @@
 - [ ] **Step 3: Implement** the fields, `flattened`, the validator rules (spec "Hostile input"), `sample_motion_pose` on the flattened polyline (keep `point_at_distance`; add the direction of the sub-segment holding the distance, the nearest non-zero one when it has no length), `RunningPath.from_rotation`, `object_rotations` (set on completion, cleared with `object_offsets`, saved and restored with the lightbox), and `Player::motion_pose` used by `sample_object`. Fix every literal and match.
 - [ ] **Step 4: Write the docs**: course-model (fields, JSON example, limits), triggers.md (the five rules of the spec's Motion paths section, replacing "travels at constant speed along the polyline").
 - [ ] **Step 5: Run** `cargo test -p coursecraft-course motion`, `cargo test -p coursecraft-logic`, `cargo check -p coursecraft-pptx -p coursecraft-engine -p coursecraft-ui-egui --tests`. Expected: PASS.
-- [ ] **Step 6: Commit** `M76: curved motion paths with orient, reverse and auto-reverse`.
+- [ ] **Step 6: Commit** `M77: curved motion paths with orient, reverse and auto-reverse`.
 
 ### Task 2: Curved paths on the canvas, in the renderer and in the Animate panel
 
@@ -101,7 +101,7 @@
 - [ ] **Step 2: Run** `cargo test -p coursecraft-engine motion_path`, `cargo test -p coursecraft-render oriented_path`, `cargo test -p coursecraft-ui-egui path_options`. Expected: FAIL.
 - [ ] **Step 3: Implement** the engine params, the renderer rotation (the path rotation adds to `ObjectSample.rotation_deg`, as emphasis rotations do), the flattened dashed line, the anchor-drag rule through the engine, the three inspector rows, and the docs.
 - [ ] **Step 4: Run** the same tests. Expected: PASS.
-- [ ] **Step 5: Commit** `M76: draw curved paths and edit path options in the Animate panel`.
+- [ ] **Step 5: Commit** `M77: draw curved paths and edit path options in the Animate panel`.
 
 ### Task 3: Curved motion paths from `.story` and PowerPoint
 
@@ -121,7 +121,7 @@
 - [ ] **Step 2: Run** `cargo test -p coursecraft-story path` and `cargo test -p coursecraft-pptx motion`. Expected: FAIL.
 - [ ] **Step 3: Implement**; update the catalog rows, then `cargo xtask story-catalog` and `cargo xtask story-model`.
 - [ ] **Step 4: Run** the same tests, `cargo xtask story-catalog --check`, `cargo xtask story-model --check`; then `cargo run -p coursecraft-cli -- import-story "/home/luca/Scaricati/Story/eLearningLocker_RubeGoldberg.story" -o target/m76/rube` and `… ELHC_278b_Jonathan_Hill.story -o target/m76/elhc` (no validation error, fewer "path" notes). Expected: PASS.
-- [ ] **Step 5: Commit** `M76: import curved, turn and circle motion paths; keep PowerPoint curves`.
+- [ ] **Step 5: Commit** `M77: import curved, turn and circle motion paths; keep PowerPoint curves`.
 
 ### Task 4: Restart course
 
@@ -142,7 +142,7 @@
 - [ ] **Step 2: Run** `cargo test -p coursecraft-logic restart`, `cargo test -p coursecraft-lms restart`, `cargo test -p coursecraft-ui-egui restart_course`, `cargo test -p coursecraft-story restart`. Expected: FAIL.
 - [ ] **Step 3: Implement** the model, validator and guard arms, `restart_course`, every host arm, the editor entry, the importer mapping and the docs; regenerate the story model after the catalog edit.
 - [ ] **Step 4: Run** the same tests, `cargo check --target wasm32-unknown-unknown -p coursecraft-player`, `cargo xtask story-catalog --check`, `cargo xtask story-model --check`. Expected: PASS.
-- [ ] **Step 5: Commit** `M76: restart course action`.
+- [ ] **Step 5: Commit** `M77: restart course action`.
 
 ### Task 5: Gradient and picture slide backgrounds
 
@@ -159,7 +159,7 @@
 - [ ] **Step 2: Run** `cargo test -p coursecraft-course background`, `cargo test -p coursecraft-render background`, `cargo test -p coursecraft-engine set_background`, `cargo test -p coursecraft-pptx background`. Expected: FAIL.
 - [ ] **Step 3: Implement** the field, helper, validator, media reference, render item, engine params, the PowerPoint change and the docs.
 - [ ] **Step 4: Run** the same tests and `cargo check --target wasm32-unknown-unknown -p coursecraft-render`. Expected: PASS.
-- [ ] **Step 5: Commit** `M76: gradient and picture slide backgrounds`.
+- [ ] **Step 5: Commit** `M77: gradient and picture slide backgrounds`.
 
 ### Task 6: Census refresh and oval hotspots
 
@@ -176,7 +176,7 @@
 - [ ] **Step 2: Run** `cargo test -p coursecraft-story oval_hotspot`. Expected: FAIL.
 - [ ] **Step 3: Regenerate** the census, the catalog and the model (in that order); fix compile fallout; add the arm; set the catalog row; run `cargo xtask story-catalog` and `cargo xtask story-model` again. The census prints counts and vocabulary only; check `git diff --stat` holds no sample name.
 - [ ] **Step 4: Run** the test, `cargo test -p coursecraft-story`, `cargo xtask story-catalog --check`, `cargo xtask story-model --check`, `cargo xtask story-model --verify /home/luca/Scaricati/Story` (every part read back unchanged, no unknown element). Expected: PASS.
-- [ ] **Step 5: Commit** `M76: refresh the .story census; oval hotspots`.
+- [ ] **Step 5: Commit** `M77: refresh the .story census; oval hotspots`.
 
 ### Task 7: `.story` gradients and picture crops
 
@@ -194,7 +194,7 @@
 - [ ] **Step 2: Run** `cargo test -p coursecraft-story gradient`, `… crop`, `cargo test -p coursecraft-media picture_size`. Expected: FAIL.
 - [ ] **Step 3: Implement**; update catalog rows; `cargo xtask story-catalog`, `cargo xtask story-model`.
 - [ ] **Step 4: Run** the tests, the two `--check`s, and `cargo run -p coursecraft-cli -- import-story "/home/luca/Scaricati/Story/SL360_Slider_Gradient.story" -o target/m76/gradient` (no validation error). Expected: PASS.
-- [ ] **Step 5: Commit** `M76: import .story gradients and picture crops`.
+- [ ] **Step 5: Commit** `M77: import .story gradients and picture crops`.
 
 ### Task 8: SRT captions and `.story` caption links
 
@@ -213,7 +213,7 @@
 - [ ] **Step 2: Run** `cargo test -p coursecraft-media srt`, `cargo test -p coursecraft-ui-egui import_captions`, `cargo test -p coursecraft-story captions`. Expected: FAIL.
 - [ ] **Step 3: Implement**; catalog rows; `cargo xtask story-catalog`, `cargo xtask story-model`.
 - [ ] **Step 4: Run** the tests, the two `--check`s, `cargo check --target wasm32-unknown-unknown -p coursecraft-media`, and `cargo run -p coursecraft-cli -- import-story "/home/luca/Scaricati/Story/Storyline360-TextToSpeech_Soundboard.story" -o target/m76/tts` (audio objects carry `captions`). Expected: PASS.
-- [ ] **Step 5: Commit** `M76: SRT captions; link .story captions to their media`.
+- [ ] **Step 5: Commit** `M77: SRT captions; link .story captions to their media`.
 
 ### Task 9: The `coursecraft-open-fonts` crate and its font files
 
@@ -244,14 +244,14 @@
 - [ ] **Step 2: Run** `cargo test -p coursecraft-open-fonts` and `cargo test -p coursecraft-open-fonts --features bundled`. Expected: FAIL to compile.
 - [ ] **Step 3: Download** the files as above; **implement** the crate.
 - [ ] **Step 4: Run** both test commands, `cargo xtask layers`, `cargo check --target wasm32-unknown-unknown -p coursecraft-open-fonts`. Expected: PASS.
-- [ ] **Step 5: Commit** `M76: coursecraft-open-fonts with OFL stand-in families`.
+- [ ] **Step 5: Commit** `M77: coursecraft-open-fonts with OFL stand-in families`.
 
 ### Task 10: Open fonts on import, reports and licences
 
 **Files:**
 - Create: `crates/course/src/fonts_used.rs` (moved from `crates/publish/src/lib.rs` `collect_used_font_weights` line 1131 and its helpers; publish's `collect_used_font_faces` and `collect_used_font_weights` call it and stay public)
 - Modify: `crates/open-fonts/src/lib.rs` (`attach`), `crates/story/Cargo.toml` and `crates/story/src/lib.rs` (`ImportReport.fonts`, `summary_text` line 186), `crates/pptx/Cargo.toml` and `crates/pptx/src/lib.rs` (`ImportReport::apply_open_fonts`, summary near line 347), `crates/publish/src/lib.rs` (copy the `OFL.txt` beside a published course font), `apps/coursecraft/Cargo.toml` (plain dependency, plus `[target.'cfg(not(target_arch = "wasm32"))'.dependencies] coursecraft-open-fonts = { workspace = true, features = ["bundled"] }`), `apps/coursecraft-cli/Cargo.toml` (`features = ["bundled"]`), `apps/coursecraft/src/main.rs` (`finish_import_story` line 607, `finish_import_pptx` line 674), `apps/coursecraft-cli/src/lib.rs` (`run_import_story` line 2200, `run_import_pptx` line 2238)
-- Modify docs: `docs/spec/course-model.md` (Custom fonts: stand-ins on import and the OFL file), `docs/pptx-import.md`, `docs/formats/story/importer.md` (Fonts), `docs/ui/feature-parity.md` (Import PowerPoint row and a row "Open-licence stand-ins for missing fonts on import" ✅ M76 with counts), `docs/cli.md` (import commands mention the Fonts lines)
+- Modify docs: `docs/spec/course-model.md` (Custom fonts: stand-ins on import and the OFL file), `docs/pptx-import.md`, `docs/formats/story/importer.md` (Fonts), `docs/ui/feature-parity.md` (Import PowerPoint row and a row "Open-licence stand-ins for missing fonts on import" ✅ M77 with counts), `docs/cli.md` (import commands mention the Fonts lines)
 - Test: `crates/open-fonts/src/tests.rs`, `crates/course/src/tests.rs`, `crates/story/src/tests.rs`, `crates/pptx/src/tests.rs`, `crates/publish/src/tests.rs`, `apps/coursecraft-cli/src/tests.rs`
 
 **Interfaces:**
@@ -278,15 +278,15 @@
 - [ ] **Step 3: Implement** the move, `attach`, the report fields, the publish rule, the app wiring and the docs.
 - [ ] **Step 4: Run** the same tests; `cargo tree -p coursecraft --target wasm32-unknown-unknown -e features -i coursecraft-open-fonts` shows no `bundled`; `cargo tree -p coursecraft -e features -i coursecraft-open-fonts` (native) shows it; `cargo check --target wasm32-unknown-unknown -p coursecraft`. Expected: PASS.
 - [ ] **Step 5: Check by hand**: `cargo run -p coursecraft-cli -- import-pptx "/home/luca/Scaricati/Story/Introduzione_IA_Corso_completo.pptx" -o target/m76/pptx` prints which fonts stood in; open `target/m76/pptx` in the desktop app and see the stand-in drawn.
-- [ ] **Step 6: Commit** `M76: open-licence font stand-ins for imported courses`.
+- [ ] **Step 6: Commit** `M77: open-licence font stand-ins for imported courses`.
 
 ### Task 11: Docs, catalog and roadmap
 
 **Files:**
-- Modify: `docs/formats/story/importer.md` (Mapping: gradients, backgrounds, crop, oval hotspots, captions, restart, curved paths, fonts; "What is left out": arcs, lightbox, gradient outlines), `docs/formats/story/knowledge-roadmap.md` (the rows these samples closed, with 🟡 for path geometry, the unset gradient angle and the circle direction), `docs/formats/story/catalog/*.md` feature tables (anything still 📝 that this milestone mapped), `docs/roadmap.md` (M76 ✅ with what was built, what was checked and what is left; the M56, M57, M59, M62 and M63 bullets this milestone delivered marked as done there), `CHANGELOG.md` (Unreleased), `docs/ui/feature-parity.md` (recount the summary table)
+- Modify: `docs/formats/story/importer.md` (Mapping: gradients, backgrounds, crop, oval hotspots, captions, restart, curved paths, fonts; "What is left out": arcs, lightbox, gradient outlines), `docs/formats/story/knowledge-roadmap.md` (the rows these samples closed, with 🟡 for path geometry, the unset gradient angle and the circle direction), `docs/formats/story/catalog/*.md` feature tables (anything still 📝 that this milestone mapped), `docs/roadmap.md` (M77 ✅ with what was built, what was checked and what is left; the M56, M57, M59, M62 and M63 bullets this milestone delivered marked as done there), `CHANGELOG.md` (Unreleased), `docs/ui/feature-parity.md` (recount the summary table)
 - No code.
 
 - [ ] **Step 1: Compare the corpus** against the Task 3 baseline: `cargo xtask story-import /home/luca/Scaricati/Story --compare target/m76/story-baseline`. Every changed JSON path is one this milestone meant to change (fill styles, backgrounds, crops, flips, captions, paths, restart actions, hotspots); list anything else to the controller instead of fixing it here.
 - [ ] **Step 2: Update** the docs above; recount `feature-parity.md` by area and total.
 - [ ] **Step 3: Run** `cargo xtask story-catalog --check` and `cargo xtask story-model --check`. Expected: PASS.
-- [ ] **Step 4: Commit** `M76: docs, catalog and roadmap for .story quick gaps and open fonts`.
+- [ ] **Step 4: Commit** `M77: docs, catalog and roadmap for .story quick gaps and open fonts`.

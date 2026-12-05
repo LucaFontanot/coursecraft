@@ -675,12 +675,15 @@ fn a_layout_button_takes_clicks_on_every_slide() {
         .unwrap()
         .course;
     let slide = &c.scenes[0].slides[0];
-    let button = slide
+    assert!(slide.objects.is_empty() && slide.triggers.is_empty());
+    let master = &c.masters[0];
+    assert_eq!(slide.master.as_deref(), Some(master.id.as_str()));
+    let button = master
         .objects
         .iter()
         .find(|o| o.name == "Next")
-        .expect("a layout object with a trigger is copied onto the slide");
-    let t = serde_json::to_value(&slide.triggers).unwrap();
+        .expect("a layout object with a trigger stays on the master");
+    let t = serde_json::to_value(&master.triggers).unwrap();
     assert_eq!(t[0]["when"]["event"], "click");
     assert_eq!(t[0]["when"]["object"], button.id.as_str());
     assert_eq!(t[0]["action"]["action"], "jump_to_slide");

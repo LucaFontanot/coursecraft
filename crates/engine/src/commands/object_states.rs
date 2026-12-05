@@ -37,13 +37,6 @@ fn validate_state_name(cmd: &str, raw: &str) -> Result<String> {
     Ok(trimmed.to_owned())
 }
 
-fn refuse_master_states(cmd: &str, s: &Session, sid: &str) -> Result<()> {
-    if s.course.master(sid).is_some() {
-        return Err(bad(cmd, "master objects cannot have states"));
-    }
-    Ok(())
-}
-
 fn next_copy_state_name(base: &str, existing: &[StateDef]) -> String {
     let taken: BTreeSet<&str> = existing.iter().map(|s| s.name.as_str()).collect();
     let max_chars = coursecraft_course::MAX_STATE_NAME_CHARS;
@@ -108,7 +101,6 @@ pub(super) fn object_add_state(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let mut state: StateDef = req(C, p, "state")?;
-    refuse_master_states(C, s, &sid)?;
     state.name = validate_state_name(C, &state.name)?;
     let obj = find_object_mut(slide_mut(s, &sid)?, &oid)?;
     if obj.states.len() >= coursecraft_course::MAX_STATES_PER_OBJECT {
@@ -138,7 +130,6 @@ pub(super) fn object_update_state(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let state: StateDef = req(C, p, "state")?;
-    refuse_master_states(C, s, &sid)?;
     super::state_checks::validate_state_def(C, &state)?;
 
     let slide = slide_mut(s, &sid)?;
@@ -275,8 +266,6 @@ pub(super) fn object_patch_state(s: &mut Session, p: &Json) -> Result<Json> {
         }
     }
 
-    refuse_master_states(C, s, &sid)?;
-
     let slide = slide_mut(s, &sid)?;
     let obj = find_object_mut(slide, &oid)?;
     let target = obj
@@ -372,7 +361,6 @@ pub(super) fn object_delete_state(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let oid: String = req(C, p, "object")?;
     let name: String = req(C, p, "name")?;
-    refuse_master_states(C, s, &sid)?;
 
     let slide = slide_mut(s, &sid)?;
     let obj = find_object_mut(slide, &oid)?;
@@ -394,7 +382,6 @@ pub(super) fn object_duplicate_state(s: &mut Session, p: &Json) -> Result<Json> 
     let oid: String = req(C, p, "object")?;
     let name: String = req(C, p, "name")?;
     let new_name: Option<String> = opt(C, p, "new_name")?;
-    refuse_master_states(C, s, &sid)?;
 
     let obj = find_object_mut(slide_mut(s, &sid)?, &oid)?;
     if obj.states.len() >= coursecraft_course::MAX_STATES_PER_OBJECT {
@@ -437,7 +424,6 @@ pub(super) fn object_rename_state(s: &mut Session, p: &Json) -> Result<Json> {
     let oid: String = req(C, p, "object")?;
     let from: String = req(C, p, "from")?;
     let to_raw: String = req(C, p, "to")?;
-    refuse_master_states(C, s, &sid)?;
     let to = validate_state_name(C, &to_raw)?;
 
     let slide = slide_mut(s, &sid)?;
@@ -508,7 +494,6 @@ pub(super) fn object_reorder_state(s: &mut Session, p: &Json) -> Result<Json> {
     let oid: String = req(C, p, "object")?;
     let name: String = req(C, p, "name")?;
     let index: usize = req(C, p, "index")?;
-    refuse_master_states(C, s, &sid)?;
 
     let obj = find_object_mut(slide_mut(s, &sid)?, &oid)?;
     let pos = obj
@@ -562,7 +547,6 @@ pub(super) fn object_state_add_extra(s: &mut Session, p: &Json) -> Result<Json> 
     let oid: String = req(C, p, "object")?;
     let state_name: String = req(C, p, "state")?;
     let mut extra: coursecraft_course::StateExtra = req(C, p, "extra")?;
-    refuse_master_states(C, s, &sid)?;
     super::state_checks::validate_state_extra(C, &extra, true)?;
 
     let obj = find_object_mut(slide_mut(s, &sid)?, &oid)?;
@@ -648,7 +632,6 @@ pub(super) fn object_state_update_extra(s: &mut Session, p: &Json) -> Result<Jso
             )));
         }
     }
-    refuse_master_states(C, s, &sid)?;
 
     let obj = find_object_mut(slide_mut(s, &sid)?, &oid)?;
     let st = obj
@@ -771,7 +754,6 @@ pub(super) fn object_state_delete_extra(s: &mut Session, p: &Json) -> Result<Jso
     let oid: String = req(C, p, "object")?;
     let state_name: String = req(C, p, "state")?;
     let extra_id: String = req(C, p, "extra")?;
-    refuse_master_states(C, s, &sid)?;
 
     let obj = find_object_mut(slide_mut(s, &sid)?, &oid)?;
     let st = obj
@@ -800,7 +782,6 @@ pub(super) fn object_state_reorder_extra(s: &mut Session, p: &Json) -> Result<Js
     let state_name: String = req(C, p, "state")?;
     let extra_id: String = req(C, p, "extra")?;
     let index: usize = req(C, p, "index")?;
-    refuse_master_states(C, s, &sid)?;
 
     let obj = find_object_mut(slide_mut(s, &sid)?, &oid)?;
     let st = obj

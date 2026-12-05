@@ -2393,21 +2393,69 @@ fn a_jump_to_a_master_is_a_validation_error() {
     );
 }
 
-#[test]
-fn a_master_must_not_have_play_time_behaviour_or_media() {
-    let mut c = Course::from_json(HELLO).unwrap();
-    with_master(&mut c, "m1").triggers.push(Trigger {
-        action: crate::Action::PauseTimeline { timeline: None },
-        when: Event::TimelineStarts { layer: None },
+fn master_button(id: &str) -> crate::Object {
+    let mut o = Course::from_json(HELLO).unwrap().scenes[0].slides[0].objects[1].clone();
+    o.id = id.to_owned();
+    o.timing = crate::Timing::default();
+    o
+}
+
+fn click_trigger(object: &str, action: crate::Action) -> Trigger {
+    Trigger {
+        action,
+        when: Event::Click {
+            object: object.into(),
+        },
         condition: None,
         disabled: false,
-    });
-    assert!(
-        errors(&c)
-            .iter()
-            .any(|e| e.contains("must not have triggers"))
-    );
+    }
+}
 
+fn interactive_group(id: &str) -> crate::Group {
+    serde_json::from_value(serde_json::json!({ "id": id, "interactive": true })).unwrap()
+}
+
+#[test]
+fn master_with_triggers_states_media_and_interactive_group_is_valid() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    let m = with_master(&mut c, "m1");
+    let mut audio = master_button("m-audio");
+    audio.kind = crate::ObjectKind::Audio {
+        src: "a.mp3".into(),
+        autoplay: false,
+        captions: None,
+        volume: 1.0,
+        trim: None,
+    };
+    let mut stateful = master_button("m-state");
+    stateful.states = vec![crate::StateDef {
+        name: "done".into(),
+        ..Default::default()
+    }];
+    let mut member = master_button("m-member");
+    member.group = Some("m-group".into());
+    m.objects = vec![master_button("m-btn"), audio, stateful, member];
+    m.groups = vec![interactive_group("m-group")];
+    m.triggers = vec![
+        click_trigger(
+            "m-btn",
+            crate::Action::JumpToSlide {
+                target: crate::SlideTarget::Next,
+            },
+        ),
+        click_trigger("m-group", crate::Action::PauseTimeline { timeline: None }),
+    ];
+    let e = errors(&c);
+    assert!(e.is_empty(), "{e:?}");
+    assert!(
+        c.validate()
+            .iter()
+            .all(|i| !i.message.contains("master objects do not have states"))
+    );
+}
+
+#[test]
+fn master_with_layers_question_or_draw_is_still_an_error() {
     let mut c = Course::from_json(HELLO).unwrap();
     with_master(&mut c, "m1").layers.push(crate::Layer {
         id: "l1".into(),
@@ -2432,49 +2480,378 @@ fn a_master_must_not_have_play_time_behaviour_or_media() {
     );
 
     let mut c = Course::from_json(HELLO).unwrap();
-    with_master(&mut c, "m1").objects.push(crate::Object {
-        id: "a1".into(),
-        name: String::new(),
-        kind: crate::ObjectKind::Audio {
-            src: "a.mp3".into(),
-            autoplay: false,
-            captions: None,
-            volume: 1.0,
-            trim: None,
-        },
-        frame: crate::Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 10.0,
-            h: 10.0,
-        },
-        timing: crate::Timing::default(),
-        states: Vec::new(),
-        initial_state: "normal".into(),
-        entrance: None,
-        exit: None,
-        motion_paths: Vec::new(),
-        emphasis: Vec::new(),
-        focus_order: None,
-        decorative: false,
-        description: None,
-        group: None,
-        panel: None,
-        rotation: 0.0,
-        flip_h: false,
-        flip_v: false,
-        opacity: 1.0,
-        shadow: None,
-        glow: None,
-        drag: None,
-        locked: false,
-        editor_hidden: false,
-    });
+    with_master(&mut c, "m1").question = c.slide("s-quiz").unwrap().question.clone();
     assert!(
         errors(&c)
             .iter()
-            .any(|e| e.contains("must not hold audio or video"))
+            .any(|e| e.contains("must not have a question"))
     );
+
+    let mut c = Course::from_json(HELLO).unwrap();
+    with_master(&mut c, "m1").draw = Some(crate::BankDraw {
+        bank: "b".into(),
+        count: 1,
+    });
+    assert!(errors(&c).iter().any(|e| e.contains("must not have draw")));
+}
+
+#[test]
+fn master_trigger_naming_unknown_object_is_an_error() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    with_master(&mut c, "m1").triggers.push(click_trigger(
+        "nope",
+        crate::Action::PauseTimeline { timeline: None },
+    ));
+    let e = errors(&c);
+    assert!(
+        e.iter().any(|e| e.starts_with("/masters/0/triggers/0")
+            && e.contains("object \"nope\" is not on slide \"m1\"")),
+        "{e:?}"
+    );
+}
+
+#[test]
+fn master_id_clash_with_using_slide_is_valid_and_resolution_renames() {
+    // object id clash, scene slide
+    let mut c = Course::from_json(HELLO).unwrap();
+    with_master(&mut c, "m1").objects = vec![master_button("x")];
+    c.scenes[0].slides[0].master = Some("m1".into());
+    c.scenes[0].slides[0].objects.push(master_button("x"));
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+    let r = c.for_play();
+    assert!(
+        r.scenes[0].slides[0].object("x_m").is_some(),
+        "renamed copy"
+    );
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+
+    // group id clashing with a slide object id
+    let mut c = Course::from_json(HELLO).unwrap();
+    let m = with_master(&mut c, "m1");
+    let mut member = master_button("m-member");
+    member.group = Some("title".into());
+    m.objects = vec![member];
+    m.groups = vec![interactive_group("title")];
+    c.scenes[0].slides[0].master = Some("m1".into());
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+    let r = c.for_play();
+    let s = &r.scenes[0].slides[0];
+    assert!(s.groups.iter().any(|g| g.id == "title_m"));
+    assert_eq!(
+        s.object("m-member").map(|(o, _)| o.group.clone()),
+        Some(Some("title_m".to_owned()))
+    );
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+
+    // object id clashing with a slide layer id
+    let mut c = Course::from_json(HELLO).unwrap();
+    with_master(&mut c, "m1").objects = vec![master_button("about")];
+    c.scenes[0].slides[0].master = Some("m1".into());
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+    let r = c.for_play();
+    assert!(r.scenes[0].slides[0].object("about_m").is_some());
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+
+    // bank slide using the master; `x_m` is taken too, so the copy is `x_m2`
+    let mut c = Course::from_json(HELLO).unwrap();
+    with_master(&mut c, "m1").objects = vec![master_button("x")];
+    let mut bank_slide = c.slide("s-quiz").unwrap().clone();
+    bank_slide.id = "bq1".into();
+    bank_slide.uid = "bq1-uid".into();
+    bank_slide.master = Some("m1".into());
+    bank_slide.objects.push(master_button("x"));
+    bank_slide.objects.push(master_button("x_m"));
+    c.banks.push(crate::QuestionBank {
+        id: "bank".into(),
+        title: "Bank".into(),
+        slides: vec![bank_slide],
+    });
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+    let r = c.for_play();
+    assert!(r.banks[0].slides[0].object("x_m2").is_some());
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+}
+
+#[test]
+fn old_course_with_clashing_master_button_resolves_trigger_to_renamed_copy() {
+    // An older saved course: `button1` on the master (with a master click trigger) and
+    // on the slide using it.
+    let mut c = Course::from_json(HELLO).unwrap();
+    let m = with_master(&mut c, "m1");
+    let mut state_btn = master_button("button1");
+    state_btn.states = vec![serde_json::from_value(serde_json::json!({"name": "on"})).unwrap()];
+    m.objects = vec![state_btn];
+    m.triggers = vec![click_trigger(
+        "button1",
+        crate::Action::ChangeState {
+            object: "button1".into(),
+            state: "on".into(),
+        },
+    )];
+    m.triggers[0].condition = Some(crate::Condition::ObjectState {
+        object: "button1".into(),
+        state: "on".into(),
+        is: false,
+    });
+    c.scenes[0].slides[0].master = Some("m1".into());
+    c.scenes[0].slides[0].objects.push(master_button("button1"));
+    c.scenes[0].slides[1].master = Some("m1".into());
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+    let r = c.for_play();
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let s0 = &r.scenes[0].slides[0];
+    assert!(s0.object("button1_m").is_some());
+    assert!(
+        s0.object("button1").is_some(),
+        "the slide's own button stays"
+    );
+    let t = &s0.triggers[0];
+    assert_eq!(
+        t.when,
+        Event::Click {
+            object: "button1_m".into()
+        }
+    );
+    assert!(
+        matches!(&t.action, crate::Action::ChangeState { object, .. } if object == "button1_m")
+    );
+    assert!(matches!(
+        &t.condition,
+        Some(crate::Condition::ObjectState { object, .. }) if object == "button1_m"
+    ));
+    // A slide without the clash keeps the master's id.
+    let s1 = &r.scenes[0].slides[1];
+    assert!(s1.object("button1").is_some());
+    assert_eq!(
+        s1.triggers[0].when,
+        Event::Click {
+            object: "button1".into()
+        }
+    );
+}
+
+#[test]
+fn master_id_clash_with_slide_not_using_master_is_fine() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    with_master(&mut c, "m1").objects = vec![master_button("x")];
+    c.scenes[0].slides[0].objects.push(master_button("x"));
+    let e = errors(&c);
+    assert!(e.is_empty(), "{e:?}");
+}
+
+#[test]
+fn resolved_course_validates() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    let m = with_master(&mut c, "m1");
+    m.objects = vec![master_button("m-btn")];
+    m.triggers = vec![click_trigger(
+        "m-btn",
+        crate::Action::JumpToSlide {
+            target: crate::SlideTarget::Next,
+        },
+    )];
+    c.scenes[0].slides[0].master = Some("m1".into());
+    c.scenes[0].slides[1].master = Some("m1".into());
+    assert!(c.masters_need_play());
+    let e = errors(&c);
+    assert!(e.is_empty(), "{e:?}");
+    let resolved = c.for_play();
+    assert!(matches!(resolved, std::borrow::Cow::Owned(_)));
+    assert!(
+        resolved.scenes[0].slides[0].object("m-btn").is_some(),
+        "button moved onto the slide"
+    );
+    let e = errors(&resolved);
+    assert!(e.is_empty(), "{e:?}");
+}
+
+fn master_video(id: &str, cue_ms: f64) -> crate::Object {
+    serde_json::from_value(serde_json::json!({
+        "id": id,
+        "kind": {"type": "video", "src": "v.mp4", "cues": [{"id": "c", "at_ms": cue_ms, "name": "C"}]},
+        "frame": {"x": 0, "y": 0, "w": 100, "h": 100}
+    }))
+    .unwrap()
+}
+
+/// A master `m1` used by `s-intro` (4000 ms) and `s-tabs` (3000 ms).
+fn course_with_used_master(edit: impl FnOnce(&mut crate::Slide)) -> Course {
+    let mut c = Course::from_json(HELLO).unwrap();
+    let m = with_master(&mut c, "m1");
+    m.objects = vec![master_button("m-btn")];
+    edit(m);
+    c.scenes[0].slides[0].master = Some("m1".into());
+    c.scenes[0].slides[1].master = Some("m1".into());
+    c
+}
+
+fn lightbox_master_course() -> Course {
+    course_with_used_master(|m| {
+        m.triggers = vec![click_trigger(
+            "m-btn",
+            crate::Action::LightboxSlide {
+                slide: "s-tabs".into(),
+            },
+        )];
+    })
+}
+
+#[test]
+fn master_lightbox_of_a_using_slide_is_skipped_on_that_slide() {
+    let c = lightbox_master_course();
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+    let r = c.for_play();
+    let is_lightbox = |t: &Trigger| matches!(t.action, crate::Action::LightboxSlide { .. });
+    assert!(
+        r.scenes[0].slides[0].triggers.iter().any(is_lightbox),
+        "other slides keep it"
+    );
+    assert!(
+        !r.scenes[0].slides[1].triggers.iter().any(is_lightbox),
+        "skipped on s-tabs"
+    );
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+}
+
+#[test]
+fn master_timeline_reaches_cue_is_an_error() {
+    let c = course_with_used_master(|m| {
+        m.cue_points = vec![crate::SlideCue {
+            id: "mc".into(),
+            name: "Cue".into(),
+            at_ms: 500,
+        }];
+        m.triggers = vec![Trigger {
+            when: Event::TimelineReaches {
+                ms: 500,
+                layer: None,
+                cue: Some("mc".into()),
+            },
+            action: crate::Action::PauseTimeline { timeline: None },
+            condition: None,
+            disabled: false,
+        }];
+    });
+    let e = errors(&c);
+    assert!(
+        e.iter()
+            .any(|e| e.starts_with("/masters/0/triggers/0/when") && e.contains("cue")),
+        "{e:?}"
+    );
+    // A plain time stays allowed.
+    let c = course_with_used_master(|m| {
+        m.triggers = vec![Trigger {
+            when: Event::TimelineReaches {
+                ms: 500,
+                layer: None,
+                cue: None,
+            },
+            action: crate::Action::PauseTimeline { timeline: None },
+            condition: None,
+            disabled: false,
+        }];
+    });
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+}
+
+#[test]
+fn master_question_events_are_errors() {
+    for when in [Event::ChoiceSelected { choice: None }, Event::Submit] {
+        let c = course_with_used_master(|m| {
+            m.triggers = vec![Trigger {
+                when: when.clone(),
+                action: crate::Action::PauseTimeline { timeline: None },
+                condition: None,
+                disabled: false,
+            }];
+        });
+        let e = errors(&c);
+        assert!(
+            e.iter()
+                .any(|e| e.starts_with("/masters/0/triggers/0/when") && e.contains("question")),
+            "{when:?}: {e:?}"
+        );
+    }
+}
+
+#[test]
+fn master_video_cue_past_a_using_slide_is_an_error_at_that_slide() {
+    // Master 4000 ms; s-tabs is 3000 ms long.
+    let c = course_with_used_master(|m| m.objects.push(master_video("m-vid", 3500.0)));
+    let e = errors(&c);
+    assert!(
+        e.iter().any(|e| e.starts_with("/scenes/0/slides/1/master")
+            && e.contains("m-vid")
+            && e.contains("3000")),
+        "{e:?}"
+    );
+    assert!(
+        !e.iter().any(|e| e.starts_with("/scenes/0/slides/0/")),
+        "{e:?}"
+    );
+    let c = course_with_used_master(|m| m.objects.push(master_video("m-vid", 2500.0)));
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+}
+
+#[test]
+fn valid_course_resolves_to_valid_course() {
+    let timeline_cue = course_with_used_master(|m| {
+        m.cue_points = vec![crate::SlideCue {
+            id: "mc".into(),
+            name: "Cue".into(),
+            at_ms: 500,
+        }];
+        m.triggers = vec![Trigger {
+            when: Event::TimelineReaches {
+                ms: 500,
+                layer: None,
+                cue: Some("mc".into()),
+            },
+            action: crate::Action::PauseTimeline { timeline: None },
+            condition: None,
+            disabled: false,
+        }];
+    });
+    let choice = course_with_used_master(|m| {
+        m.triggers = vec![Trigger {
+            when: Event::ChoiceSelected { choice: None },
+            action: crate::Action::PauseTimeline { timeline: None },
+            condition: None,
+            disabled: false,
+        }];
+    });
+    let mut on_quiz = choice.clone();
+    on_quiz.scenes[0].slides[2].master = Some("m1".into());
+    let long_cue = course_with_used_master(|m| m.objects.push(master_video("m-vid", 3500.0)));
+    let short_cue = course_with_used_master(|m| m.objects.push(master_video("m-vid", 2500.0)));
+    let mut clash = course_with_used_master(|m| {
+        m.triggers = vec![click_trigger(
+            "m-btn",
+            crate::Action::JumpToSlide {
+                target: crate::SlideTarget::Next,
+            },
+        )];
+    });
+    clash.scenes[0].slides[0]
+        .objects
+        .push(master_button("m-btn"));
+    let cases = [
+        ("lightbox", lightbox_master_course(), true),
+        ("timeline cue", timeline_cue, false),
+        ("choice_selected", on_quiz, false),
+        ("long video cue", long_cue, false),
+        ("short video cue", short_cue, true),
+        ("id clash", clash, true),
+    ];
+    for (name, c, valid) in cases {
+        let e = errors(&c);
+        assert_eq!(e.is_empty(), valid, "{name}: {e:?}");
+        if e.is_empty() {
+            let r = c.for_play();
+            assert!(matches!(r, std::borrow::Cow::Owned(_)), "{name}");
+            assert!(errors(&r).is_empty(), "{name}: {:?}", errors(&r));
+        }
+    }
 }
 
 #[test]
@@ -5894,6 +6271,14 @@ fn u04_first_error_matches_validate_across_valid_and_invalid_courses() {
             master.title = "Bad Master".into();
             master.layers.clear();
             master.question = None;
+            master.triggers[0] = Trigger {
+                action: crate::Action::PauseTimeline { timeline: None },
+                when: Event::Click {
+                    object: "nope".into(),
+                },
+                condition: None,
+                disabled: false,
+            };
             c.masters.push(master);
         }),
         ("bad_master_object_frame", |c| {
@@ -7252,7 +7637,7 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
         "expected 0-member group error, got {errs:?}"
     );
 
-    // 2. Interactive group on a master slide is rejected.
+    // 2. Interactive group on a master slide is allowed (M76).
     let mut c = Course::from_json(HELLO).expect("hello");
     let master = with_master(&mut c, "m1");
     master.objects.push(make_obj(
@@ -7270,9 +7655,8 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
     master.groups.push(make_group("g-master", true, "normal"));
     let errs = errors(&c);
     assert!(
-        errs.iter()
-            .any(|e| e.contains("must not have interactive group") && e.contains("g-master")),
-        "expected master interactive group error, got {errs:?}"
+        errs.iter().all(|e| !e.contains("g-master")),
+        "interactive group on a master must be valid, got {errs:?}"
     );
 
     // 3. Disallowed member kinds in interactive groups.
@@ -8792,9 +9176,12 @@ fn m49_s1_group_animation_validation_checks_durations_and_windows() {
 
     clean_course.masters[0].groups[0].interactive = true;
     let interactive_master_report = clean_course.validate();
-    assert!(interactive_master_report.iter().any(|e| {
-        e.severity == Severity::Error && e.message.contains("must not have interactive group")
-    }));
+    assert!(
+        interactive_master_report
+            .iter()
+            .all(|e| e.severity != Severity::Error),
+        "interactive group on a master is valid (M76): {interactive_master_report:?}"
+    );
 }
 
 #[test]
@@ -9858,4 +10245,42 @@ fn font_licence_keys_name_the_ofl_beside_folder_fonts() {
     }
     let keys: Vec<String> = crate::font_licence_keys(&c).into_iter().collect();
     assert_eq!(keys, vec!["fonts/calibri/OFL.txt".to_string()]);
+
+#[test]
+fn static_checks_count_master_triggers() {
+    // Player bar off, every slide's own triggers gone; Next and Finish live on the master.
+    let mut c = Course::from_json(HELLO).unwrap();
+    c.player.show_bar = false;
+    c.tracking.quiz = None;
+    let m = with_master(&mut c, "m1");
+    m.objects = vec![master_button("m-next"), master_button("m-finish")];
+    m.triggers = vec![
+        click_trigger(
+            "m-next",
+            crate::Action::JumpToSlide {
+                target: crate::SlideTarget::Next,
+            },
+        ),
+        click_trigger("m-finish", crate::Action::SubmitResults),
+    ];
+    for scene in &mut c.scenes {
+        for slide in &mut scene.slides {
+            slide.triggers.clear();
+            for layer in &mut slide.layers {
+                layer.triggers.clear();
+            }
+            slide.master = Some("m1".into());
+        }
+    }
+    let issues = c.validate();
+    assert!(
+        !issues.iter().any(|i| i.message.contains("player bar")),
+        "{issues:#?}"
+    );
+    assert!(c.reports_result());
+    assert!(
+        c.results_slides().next().is_some(),
+        "a slide using the master submits results"
+    );
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
 }

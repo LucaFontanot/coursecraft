@@ -1,7 +1,7 @@
-# M76 `.story` quick gaps and open fonts: design
+# M77 `.story` quick gaps and open fonts: design
 
 Status: scope and decisions approved by the owner on 2026-12-05 (from the SCORMCraft comparison).
-Plan: `docs/superpowers/plans/2026-12-05-m76-story-gaps-open-fonts.md`.
+Plan: `docs/superpowers/plans/2026-12-05-m77-story-gaps-open-fonts.md`.
 
 ## Why
 
@@ -14,7 +14,7 @@ semantics only; every line here is our own.
 
 ## What the author gets
 
-| Area | Today | After M76 |
+| Area | Today | After M77 |
 |---|---|---|
 | Motion paths | Straight polylines; `.story` imports only `linePath` | Cubic Bézier segments, orient to path, reverse, auto-reverse, in the model, the runtime, the canvas and the Animate panel; `.story` `customPath`, `turnPath` and circle `shapePath` import; PowerPoint curves stay curves |
 | Restart course | Not in CourseCraft; `.story` `restartProject` reported | Trigger action **Restart course** in the trigger editor; imported |

@@ -1000,6 +1000,16 @@ impl ActionTag {
         Self::PauseTimer,
         Self::ResetTimer,
     ];
+
+    /// The actions a trigger on this owner can pick. A master has no layers, so it gets no
+    /// layer actions.
+    #[must_use]
+    pub fn options(owner_is_master: bool) -> Vec<Self> {
+        Self::ALL
+            .into_iter()
+            .filter(|tag| !(owner_is_master && matches!(tag, Self::ShowLayer | Self::HideLayer)))
+            .collect()
+    }
 }
 
 /// Jump to slide target variant.
@@ -2601,6 +2611,13 @@ fn trigger_list_path_prefix(
                     .position(|s| s.id == slide_id)
                     .map(|si| format!("/banks/{bi}/slides/{si}"))
             })
+        })
+        .or_else(|| {
+            course
+                .masters
+                .iter()
+                .position(|m| m.id == slide_id)
+                .map(|mi| format!("/masters/{mi}"))
         })?;
     match layer_id {
         Some(lid) => {
@@ -2757,6 +2774,11 @@ pub fn show_trigger_editor_window(editor: &mut crate::Editor, ctx: &egui::Contex
         return;
     }
 
+    let owner_is_master = course.master(&form.owner_slide).is_some();
+    if owner_is_master && !ActionTag::options(true).contains(&form.action_tag) {
+        form.action_tag = ActionTag::JumpToSlide;
+    }
+
     let mut close_dialog = false;
     let mut commit_requested = false;
     let popup_was_open = egui::Popup::is_any_open(ctx);
@@ -2778,7 +2800,7 @@ pub fn show_trigger_editor_window(editor: &mut crate::Editor, ctx: &egui::Contex
                 tall_combo(ui, "trigger_action_combo")
                     .selected_text(tl!(form.action_tag.name()))
                     .show_ui(ui, |ui| {
-                        for tag in ActionTag::ALL {
+                        for tag in ActionTag::options(owner_is_master) {
                             ui.selectable_value(&mut form.action_tag, tag, tl!(tag.name()));
                         }
                     });

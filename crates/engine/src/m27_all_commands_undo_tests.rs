@@ -2313,11 +2313,12 @@ fn u05_scoped_validation_matches_full_validation_across_all_commands() {
             json!({ "slide": "slide1", "object": "obj_shape", "state": { "name": "bad_state", "fill": "not-hex" } }),
         ),
         (
-            "invalid_master_video_object",
+            // A video on a master is valid since M76; a bad colour still is not.
+            "invalid_master_bad_color",
             "object.add",
             json!({
                 "slide": "master1",
-                "kind": { "type": "video", "src": "media/clip.mp4" },
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "nope" },
                 "frame": { "x": 10.0, "y": 10.0, "w": 160.0, "h": 90.0 }
             }),
         ),

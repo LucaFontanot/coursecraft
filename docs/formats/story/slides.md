@@ -352,7 +352,9 @@ existing kinds).
 - Feedback masters (`role="Feedback"`) hold the layouts used by question feedback layers
   (`Correct`, `Incorrect`, `TryAgain`…), which is how a feedback layer gets its look.
 
-Mapping: `course.json` slide masters and templates, palette and named text styles.
+Mapping: `course.json` slide masters and templates, palette and named text styles. A master's
+and a layout's objects and triggers (`trigLst`) become one CourseCraft master per layout used,
+which plays them on every slide made from the layout (see `importer.md`).
 
 ## Other project parts 🟡
 

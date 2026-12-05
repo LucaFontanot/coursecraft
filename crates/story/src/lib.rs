@@ -48,6 +48,8 @@ mod repair;
 mod xml;
 
 #[cfg(test)]
+mod m76_master_import_tests;
+#[cfg(test)]
 mod tests;
 
 use std::collections::BTreeMap;
@@ -65,6 +67,11 @@ pub const MAX_TOTAL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 pub const MAX_SLIDES: usize = 2_000;
 /// Maximum objects read from one slide or layer, groups included.
 pub const MAX_OBJECTS_PER_SURFACE: usize = 2_000;
+/// Maximum values copied from masters onto slides: a master's or layout's objects,
+/// groups and triggers that must sit on each slide (a Next Scene button and its
+/// trigger), counted once per slide that gets them. A layout over it keeps them on
+/// the master, its scene jumps reported. 100 000 is 50 per slide at 2 000 slides.
+pub const MAX_PER_SLIDE_MASTER_COPIES: usize = 100_000;
 /// Maximum group nesting followed when flattening groups.
 pub const MAX_GROUP_DEPTH: usize = 8;
 
@@ -81,6 +88,8 @@ pub struct Limits {
     pub max_slides: usize,
     /// Most objects read per slide or layer.
     pub max_objects: usize,
+    /// Most values copied from masters onto slides, counted per slide.
+    pub max_master_copies: usize,
 }
 
 impl Default for Limits {
@@ -91,6 +100,7 @@ impl Default for Limits {
             max_total_bytes: MAX_TOTAL_BYTES,
             max_slides: MAX_SLIDES,
             max_objects: MAX_OBJECTS_PER_SURFACE,
+            max_master_copies: MAX_PER_SLIDE_MASTER_COPIES,
         }
     }
 }
