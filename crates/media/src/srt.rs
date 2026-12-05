@@ -74,14 +74,30 @@ pub fn tidy_cues(cues: &mut Vec<Cue>, media_end_ms: Option<u64>) {
 pub fn to_webvtt(cues: &[Cue]) -> String {
     let mut out = String::from("WEBVTT\n\n");
     for cue in cues {
+        let text: Vec<String> = cue
+            .text
+            .split('\n')
+            .filter(|line| !line.trim().is_empty())
+            .map(escape)
+            .collect();
+        if text.is_empty() {
+            continue;
+        }
         out.push_str(&format!(
             "{} --> {}\n{}\n\n",
             timestamp(cue.start_ms),
             timestamp(cue.end_ms),
-            cue.text
+            text.join("\n")
         ));
     }
     out
+}
+
+/// Escape the characters WebVTT reads as markup, so decoded text survives a re-parse.
+fn escape(line: &str) -> String {
+    line.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 fn timestamp(ms: u64) -> String {

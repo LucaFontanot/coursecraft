@@ -82,3 +82,34 @@ fn to_webvtt_round_trips_through_parse_webvtt() {
     assert!(vtt.contains("01:02:03.004 --> 01:03:20.000"));
     assert_eq!(parse_webvtt(vtt.as_bytes()), Ok(cues));
 }
+
+#[test]
+fn to_webvtt_escapes_markup_and_skips_empty_lines() {
+    let cues = vec![cue(0, 1000, "a <b> & c\n\n--> x")];
+    let vtt = to_webvtt(&cues);
+    assert!(vtt.contains("a &lt;b&gt; &amp; c\n--&gt; x\n"));
+    assert_eq!(
+        parse_webvtt(vtt.as_bytes()),
+        Ok(vec![cue(0, 1000, "a <b> & c\n--> x")])
+    );
+}
+
+#[test]
+fn a_line_emptied_by_tag_stripping_does_not_split_the_cue() {
+    let cues =
+        parse_srt(b"00:00:00,000 --> 00:00:01,000\nOne\n<i></i>\n{\\an8}\nTwo\n").expect("cues");
+    let vtt = to_webvtt(&cues);
+    assert_eq!(parse_webvtt(vtt.as_bytes()).expect("vtt").len(), 1);
+    assert!(vtt.contains("One\nTwo\n"), "{vtt:?}");
+}
+
+#[test]
+fn a_huge_line_of_open_angle_brackets_is_read_in_linear_time() {
+    let mut input = b"00:00:00,000 --> 00:00:01,000\n".to_vec();
+    input.extend(std::iter::repeat_n(b'<', MAX_INPUT_BYTES - 64));
+    let started = std::time::Instant::now();
+    let cues = parse_srt(&input).expect("cues");
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert_eq!(cues.len(), 1);
+    assert!(cues.first().is_some_and(|c| c.text.starts_with("<<<<")));
+}

@@ -233,8 +233,10 @@ fn strip_tags(line: &str) -> (String, Option<String>) {
             continue;
         }
         let Some(relative_end) = line.get(index + 1..).and_then(|rest| rest.find('>')) else {
-            out.push(ch);
-            continue;
+            // No `>` after this point, so none of the later `<` can open a tag:
+            // keep the rest as it is (one scan, not one per `<`).
+            out.push_str(line.get(index..).unwrap_or_default());
+            break;
         };
         let tag_end = index + 1 + relative_end;
         if let Some(tag) = line.get(index + 1..tag_end)

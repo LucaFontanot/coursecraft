@@ -2689,3 +2689,21 @@ fn missing_captions_entry_is_noted_once() {
         .collect();
     assert_eq!(notes.len(), 1, "{notes:?}");
 }
+
+#[test]
+fn a_captions_link_to_a_picture_is_noted_and_copies_nothing() {
+    let shapes = format!(
+        r#"<sound g="music" name="Music" assetG="{ASSET}"><loc l="-40" t="40" r="-10" b="70" /><sndProps volume="100" advMode="auto" ccG="{ASSET}" /></sound>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    assert!(caption_of(&imported, "Music").is_null());
+    // Only the sound's own file (the same part, reused as its audio); no second copy.
+    assert_eq!(imported.media.len(), 1);
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("not a caption file"))
+    );
+}

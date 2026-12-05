@@ -190,6 +190,14 @@ impl<'p> Ctx<'p> {
             );
             return None;
         };
+        if what == "captions" && ext != "vtt" {
+            self.report.note(
+                Some(slide),
+                NoteKind::Media,
+                "captions entry is not a caption file".to_string(),
+            );
+            return None;
+        }
         let path = self.unique_name(&part, ext);
         self.copied.insert(part, path.clone());
         self.media.push((path.clone(), bytes));
