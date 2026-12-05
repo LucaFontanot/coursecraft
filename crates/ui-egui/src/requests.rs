@@ -125,6 +125,8 @@ pub enum EditorRequest {
         src: String,
     },
     PickPptx,
+    /// Choose a SCORM package (`.zip`) to import as a new course.
+    PickScorm,
     /// Choose a `.docx`, `.txt` or `.md` file for Course from Document.
     PickDocument,
     ExportTranslation {

@@ -831,6 +831,15 @@ pub fn pick_pptx_file() -> Option<PathBuf> {
         .pick_file()
 }
 
+/// Open a native file picker dialog to select a SCORM package (.zip).
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub fn pick_scorm_file() -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .add_filter("SCORM package (*.zip)", &["zip"])
+        .pick_file()
+}
+
 /// Open a native file picker dialog to select a document for AI outlining.
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]
@@ -978,6 +987,7 @@ pub fn pick_open_file() -> Option<PathBuf> {
                 &["ccraft", "json"],
             )
             .add_filter("Storyline Project, experimental (*.story)", &["story"])
+            .add_filter("SCORM package (*.zip)", &["zip"])
     } else {
         dialog.add_filter(
             "CourseCraft Project (*.ccraft, *.json)",

@@ -264,6 +264,11 @@ pub(crate) struct EditorApp {
     pub(crate) pptx_import_tx: std::sync::mpsc::Sender<(String, Vec<u8>)>,
     #[cfg(target_arch = "wasm32")]
     pub(crate) pptx_import_rx: std::sync::mpsc::Receiver<(String, Vec<u8>)>,
+    /// Chosen SCORM package bytes from File -> Import SCORM Package (already guarded).
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) scorm_import_tx: std::sync::mpsc::Sender<(String, Vec<u8>)>,
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) scorm_import_rx: std::sync::mpsc::Receiver<(String, Vec<u8>)>,
     /// Unsaved-changes guard and pending action for the web editor.
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_unsaved: web_state::WebUnsavedState,
@@ -616,6 +621,32 @@ impl EditorApp {
             }
             Err(e) => {
                 let msg = format!("Failed to import Storyline project: {e}");
+                self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
+                self.editor.ui.error_history.push(msg);
+            }
+        }
+    }
+
+    /// Import SCORM package bytes as a new, unsaved course and show the report.
+    fn finish_import_scorm(&mut self, bytes: &[u8], title: &str) {
+        match coursecraft_scorm_import::import_scorm(bytes, title) {
+            Ok(imported) => {
+                self.editor.replace_course(imported.course);
+                self.editor.set_media(into_arc_media(imported.media));
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    self.project = Project::new(self.editor.session.revision);
+                    // Not saved yet: closing prompts, and Save asks where to write the .ccraft.
+                    self.project.saved_revision = u64::MAX;
+                    self.reset_autosaver();
+                }
+                #[cfg(target_arch = "wasm32")]
+                self.web_unsaved.mark_dirty_after_import();
+                self.editor
+                    .set_import_report(imported.report.summary_text());
+            }
+            Err(e) => {
+                let msg = format!("Failed to import SCORM package: {e}");
                 self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
                 self.editor.ui.error_history.push(msg);
             }
@@ -1036,6 +1067,14 @@ impl EditorApp {
                 self.finish_import_pptx(&bytes, title);
             }
 
+            while let Ok((name, bytes)) = self.scorm_import_rx.try_recv() {
+                let title = std::path::Path::new(&name)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("Imported course");
+                self.finish_import_scorm(&bytes, title);
+            }
+
             while let Ok((name, bytes)) = self.document_rx.try_recv() {
                 self.apply_document_file(&name, &bytes);
             }
@@ -1071,6 +1110,21 @@ impl EditorApp {
                             .and_then(|s| s.to_str())
                             .unwrap_or("Imported course");
                         self.finish_import_pptx(&bytes, title);
+                    }
+                } else if lower.ends_with(".zip")
+                    && coursecraft_scorm_import::looks_like_scorm(&bytes)
+                {
+                    if let Some((name, bytes)) = self.web_unsaved.request_dropped_or_run(
+                        web_state::WebPendingAction::ImportDroppedScorm,
+                        name,
+                        bytes,
+                        self.editor.session.revision,
+                    ) {
+                        let title = std::path::Path::new(&name)
+                            .file_stem()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("Imported course");
+                        self.finish_import_scorm(&bytes, title);
                     }
                 } else if lower.ends_with(".ttf") || lower.ends_with(".otf") {
                     self.editor.import_font(&name, &bytes);
@@ -1118,6 +1172,7 @@ impl EditorApp {
                             | EditorRequest::OpenExample(_)
                             | EditorRequest::OpenTemplate(_)
                             | EditorRequest::PickPptx
+                            | EditorRequest::PickScorm
                     )
                 {
                     continue;
@@ -1240,6 +1295,9 @@ impl EditorApp {
                     }
                     EditorRequest::PickPptx => {
                         self.guard_web_unsaved(web_state::WebPendingAction::ImportPptx, ui.ctx());
+                    }
+                    EditorRequest::PickScorm => {
+                        self.guard_web_unsaved(web_state::WebPendingAction::ImportScorm, ui.ctx());
                     }
                     EditorRequest::PickDocument => {
                         let tx = self.document_tx.clone();

@@ -2921,3 +2921,73 @@ fn import_story_refuses_a_damaged_project_and_writes_nothing() {
     assert_ne!(code, ExitCode::SUCCESS);
     assert!(!out.exists(), "nothing is written");
 }
+
+fn publish_hello_scorm(dir: &Path) -> PathBuf {
+    let course = dir.join("hello.json");
+    std::fs::write(&course, HELLO_JSON).expect("write course");
+    let player = dir.join("player");
+    std::fs::create_dir_all(&player).expect("player dir");
+    std::fs::write(player.join("index.html"), "<!doctype html><html></html>")
+        .expect("write fake index.html");
+    let zip_out = dir.join("hello.zip");
+    let code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "publish".into(),
+        course.into_os_string(),
+        "--player".into(),
+        player.into_os_string(),
+        "-o".into(),
+        zip_out.clone().into_os_string(),
+        "--standard".into(),
+        "scorm2004".into(),
+    ]);
+    assert_eq!(code, ExitCode::SUCCESS);
+    zip_out
+}
+
+#[test]
+fn import_scorm_writes_a_project_and_lists_notes() {
+    let dir = scratch_dir("import-scorm-ok");
+    let package = publish_hello_scorm(&dir);
+    let out = dir.join("hello.ccraft");
+    let cli = <Cli as clap::Parser>::try_parse_from([
+        "coursecraft-cli",
+        "import-scorm",
+        package.to_str().expect("utf8"),
+        "-o",
+        out.to_str().expect("utf8"),
+    ])
+    .expect("parse import-scorm");
+    let code = run(cli).expect("import-scorm succeeds");
+    assert_eq!(code, ExitCode::SUCCESS);
+    let bytes = std::fs::read(&out).expect("read ccraft");
+    let project = open_project(&bytes).expect("open project");
+    assert!(!project.course.scenes.is_empty());
+}
+
+#[test]
+fn import_scorm_of_a_non_package_fails_cleanly() {
+    let dir = scratch_dir("import-scorm-bad");
+    let package = dir.join("plain.zip");
+    let out = dir.join("plain.ccraft");
+    std::fs::write(
+        &package,
+        coursecraft_pptx::zip::ZipWriter::new(std::io::Cursor::new(Vec::new()))
+            .finish()
+            .expect("empty zip")
+            .into_inner(),
+    )
+    .expect("write zip");
+    let cli = <Cli as clap::Parser>::try_parse_from([
+        "coursecraft-cli",
+        "import-scorm",
+        package.to_str().expect("utf8"),
+        "-o",
+        out.to_str().expect("utf8"),
+    ])
+    .expect("parse import-scorm");
+    let err = run(cli).expect_err("not a package");
+    assert!(err.contains("plain.zip"), "{err}");
+    assert!(err.contains("imsmanifest.xml"), "{err}");
+    assert!(!out.exists(), "nothing is written");
+}

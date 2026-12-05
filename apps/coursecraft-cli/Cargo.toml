@@ -24,6 +24,7 @@ coursecraft-publish.workspace = true
 coursecraft-export.workspace = true
 coursecraft-format.workspace = true
 coursecraft-pptx.workspace = true
+coursecraft-scorm-import.workspace = true
 coursecraft-story.workspace = true
 coursecraft-render.workspace = true
 coursecraft-ui-egui.workspace = true

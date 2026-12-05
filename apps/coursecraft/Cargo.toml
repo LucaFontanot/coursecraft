@@ -19,6 +19,7 @@ coursecraft-ui-egui.workspace = true
 coursecraft-ai.workspace = true
 coursecraft-format.workspace = true
 coursecraft-pptx.workspace = true
+coursecraft-scorm-import.workspace = true
 coursecraft-story.workspace = true
 coursecraft-publish.workspace = true
 coursecraft-scorm.workspace = true

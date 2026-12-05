@@ -30,6 +30,10 @@ pub(crate) enum PendingAction {
     ImportPptx,
     /// Import a specific PowerPoint file (for example from drag-and-drop).
     ImportPptxPath(PathBuf),
+    /// Pick a SCORM package (`.zip`) to import.
+    ImportScorm,
+    /// Import a specific SCORM package (for example from drag-and-drop).
+    ImportScormPath(PathBuf),
     /// Open this kept version as a new, unsaved copy.
     OpenVersion(PathBuf),
 }
@@ -81,6 +85,12 @@ pub(crate) fn title_changed(last: &mut Option<String>, title: &str) -> bool {
     }
     *last = Some(title.to_owned());
     true
+}
+
+/// Is this file a SCORM package (a zip with `imsmanifest.xml` at its root)? An unreadable
+/// file is not one, so opening it falls through to the usual error.
+fn file_is_scorm(path: &Path) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| coursecraft_scorm_import::looks_like_scorm(&bytes))
 }
 
 /// Restore prompt for `path` when a newer autosave exists next to it.
@@ -818,6 +828,10 @@ impl EditorApp {
             }
             return;
         }
+        if has_extension_ignore_ascii_case(&path, "zip") && file_is_scorm(&path) {
+            self.import_scorm_file(&path);
+            return;
+        }
         if let Some(prompt) = restore_prompt_for_path(&path) {
             self.restore_prompt = Some(prompt);
         } else {
@@ -890,6 +904,14 @@ impl EditorApp {
             }
             PendingAction::ImportPptxPath(path) => {
                 self.import_pptx_file(&path);
+            }
+            PendingAction::ImportScorm => {
+                if let Some(path) = files::pick_scorm_file() {
+                    self.import_scorm_file(&path);
+                }
+            }
+            PendingAction::ImportScormPath(path) => {
+                self.import_scorm_file(&path);
             }
         }
     }
@@ -1035,6 +1057,15 @@ impl EditorApp {
         if self.updates.request_check() == updates::CheckRequest::AlreadyChecking {
             self.editor
                 .set_status(coursecraft_ui_egui::tl!("Checking for updates…"));
+        }
+    }
+
+    /// Run an import that replaces the course now, or after the unsaved-changes prompt.
+    fn start_import(&mut self, action: PendingAction, ctx: &egui::Context) {
+        if self.project.is_dirty(&self.editor.session) {
+            self.pending_action = Some(action);
+        } else {
+            self.execute_pending_action(action, ctx);
         }
     }
 
@@ -1214,13 +1245,8 @@ impl EditorApp {
                     }
                 }
             }
-            EditorRequest::PickPptx => {
-                if self.project.is_dirty(&self.editor.session) {
-                    self.pending_action = Some(PendingAction::ImportPptx);
-                } else {
-                    self.execute_pending_action(PendingAction::ImportPptx, ctx);
-                }
-            }
+            EditorRequest::PickPptx => self.start_import(PendingAction::ImportPptx, ctx),
+            EditorRequest::PickScorm => self.start_import(PendingAction::ImportScorm, ctx),
             EditorRequest::PickDocument => {
                 if let Some(path) = files::pick_document_file() {
                     let name = path
@@ -1518,6 +1544,10 @@ impl EditorApp {
                 self.guard_unsaved(PendingAction::ImportPptxPath(path.to_path_buf()), ctx);
                 continue;
             }
+            if lower.ends_with(".zip") && file_is_scorm(path) {
+                self.guard_unsaved(PendingAction::ImportScormPath(path.to_path_buf()), ctx);
+                continue;
+            }
             if lower.ends_with(".story") {
                 if coursecraft_story::IMPORT_ENABLED {
                     self.guard_unsaved(PendingAction::OpenPath(path.to_path_buf()), ctx);
@@ -1699,6 +1729,21 @@ impl EditorApp {
             self.editor.set_translation_report(
                 coursecraft_ui_egui::translation::import_report_text(&report),
             );
+        }
+    }
+
+    fn import_scorm_file(&mut self, path: &Path) {
+        let title = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("Imported course");
+        match std::fs::read(path) {
+            Ok(bytes) => self.finish_import_scorm(&bytes, title),
+            Err(e) => {
+                let msg = format!("Failed to read SCORM package: {e}");
+                self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
+                self.editor.ui.error_history.push(msg);
+            }
         }
     }
 

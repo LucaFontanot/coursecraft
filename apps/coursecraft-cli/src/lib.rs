@@ -210,6 +210,13 @@ enum Cmd {
         #[arg(short, long)]
         out: PathBuf,
     },
+    /// Import a SCORM 1.2 or 2004 package (.zip) into a .ccraft project or a folder.
+    #[command(name = "import-scorm")]
+    ImportScorm {
+        package: PathBuf,
+        #[arg(short, long)]
+        out: PathBuf,
+    },
     /// Import a PowerPoint (.pptx) presentation.
     #[command(name = "import-pptx")]
     ImportPptx {
@@ -2210,6 +2217,19 @@ fn run_import_story(project: PathBuf, out: PathBuf) -> Res<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+fn run_import_scorm(package: PathBuf, out: PathBuf) -> Res<ExitCode> {
+    let bytes = std::fs::read(&package).map_err(|e| format!("{}: {e}", package.display()))?;
+    let title = package
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Imported course");
+    let imported = coursecraft_scorm_import::import_scorm(&bytes, title)
+        .map_err(|e| format!("{}: {e}", package.display()))?;
+    write_imported(&imported.course, &imported.media, &out)?;
+    println!("{}", imported.report.summary_text());
+    Ok(ExitCode::SUCCESS)
+}
+
 fn run_import_pptx(deck: PathBuf, out: PathBuf) -> Res<ExitCode> {
     let bytes = std::fs::read(&deck).map_err(|e| format!("{}: {e}", deck.display()))?;
     let title = deck
@@ -2557,6 +2577,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
         } => run_publish(course, player, out, out_dir, standard.into()),
         Cmd::ImportPptx { deck, out } => run_import_pptx(deck, out),
         Cmd::ImportStory { project, out } => run_import_story(project, out),
+        Cmd::ImportScorm { package, out } => run_import_scorm(package, out),
         Cmd::ExportMp4 {
             course,
             out,
