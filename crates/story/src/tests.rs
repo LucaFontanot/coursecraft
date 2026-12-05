@@ -2082,3 +2082,143 @@ fn the_most_used_master_gives_the_course_theme_colours_and_palette() {
     assert_eq!(theme.palette.len(), 10);
     assert_eq!(theme.player, coursecraft_course::PlayerTheme::default());
 }
+
+/// A box at (100, 200) and one motion path element on it, imported.
+fn path_on_a_box(path: &str) -> crate::Imported {
+    let shapes = format!(
+        r#"<roundRect g="o1" name="Box"><loc l="100" t="200" r="200" b="260" /></roundRect>{path}"#
+    );
+    import_story(&one_slide("", &shapes), "T").unwrap()
+}
+
+fn path_notes(imported: &crate::Imported) -> Vec<String> {
+    imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.kind == NoteKind::MotionPath)
+        .map(|n| n.detail.clone())
+        .collect()
+}
+
+fn no_errors(c: &coursecraft_course::Course) {
+    let errors: Vec<_> = c
+        .validate()
+        .into_iter()
+        .filter(|i| i.severity == coursecraft_course::Severity::Error)
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+fn close(p: coursecraft_course::Point, x: f32, y: f32) -> bool {
+    (p.x - x).abs() < 0.01 && (p.y - y).abs() < 0.01
+}
+
+#[test]
+fn custom_curve_path_becomes_a_smooth_curve() {
+    let imported = path_on_a_box(
+        r#"<customPath g="p1" shapeG="o1" rot="-1" aniDur="PT2S" relativeStart="true" pathType="curve"><loc l="0" t="0" r="300" b="100" /><pts><pt x="0" y="0" /><pt x="0.5" y="1" /><pt x="1" y="0" /></pts></customPath>"#,
+    );
+    let c = &imported.course;
+    let path = &c.scenes[0].slides[0].objects[0].motion_paths[0];
+    assert!(path.relative);
+    assert_eq!(path.duration_ms, 2000);
+    assert_eq!(path.points.len(), 3);
+    assert!(close(path.points[0], 0.0, 0.0));
+    assert!(close(path.points[1], 150.0, 100.0));
+    assert!(close(path.points[2], 300.0, 0.0));
+    assert_eq!(path.controls.len(), 2);
+    let [c1, c2] = path.controls[0].expect("a curve");
+    assert!(close(c1, 25.0, 100.0 / 6.0), "{c1:?}");
+    assert!(close(c2, 100.0, 100.0), "{c2:?}");
+    assert!(path.controls[1].is_some());
+    assert!(path_notes(&imported).is_empty());
+    no_errors(c);
+}
+
+#[test]
+fn custom_free_path_is_a_polyline() {
+    let imported = path_on_a_box(
+        r#"<customPath g="p1" shapeG="o1" rot="-1" relativeStart="true" pathType="free"><loc l="10" t="10" r="110" b="60" /><pts><pt x="0" y="0" /><pt x="1" y="0" /><pt x="1" y="1" /></pts></customPath>"#,
+    );
+    let path = &imported.course.scenes[0].slides[0].objects[0].motion_paths[0];
+    assert_eq!(path.points.len(), 3);
+    assert!(close(path.points[2], 100.0, 50.0));
+    assert!(path.controls.is_empty());
+    no_errors(&imported.course);
+}
+
+#[test]
+fn custom_path_with_500_points_keeps_100() {
+    let pts: String = (0..500)
+        .map(|i| format!(r#"<pt x="{}" y="0" />"#, f64::from(i) / 499.0))
+        .collect();
+    let imported = path_on_a_box(&format!(
+        r#"<customPath g="p1" shapeG="o1" relativeStart="true" pathType="curve"><loc l="0" t="0" r="499" b="10" /><pts>{pts}</pts></customPath>"#
+    ));
+    let path = &imported.course.scenes[0].slides[0].objects[0].motion_paths[0];
+    assert_eq!(path.points.len(), 100);
+    assert!(close(path.points[0], 0.0, 0.0));
+    assert!(close(path.points[99], 499.0, 0.0));
+    assert_eq!(path.controls.len(), 99);
+    no_errors(&imported.course);
+}
+
+#[test]
+fn turn_path_down_leaves_horizontally() {
+    let imported = path_on_a_box(
+        r#"<turnPath g="p1" shapeG="o1" rot="-1" relativeStart="true" dir="d"><loc l="0" t="0" r="-31" b="47" /></turnPath>"#,
+    );
+    let path = &imported.course.scenes[0].slides[0].objects[0].motion_paths[0];
+    assert_eq!(path.points.len(), 2);
+    assert!(close(path.points[0], 0.0, 0.0));
+    assert!(close(path.points[1], -31.0, 47.0));
+    let [c1, c2] = path.controls[0].expect("a curve");
+    assert!(c1.y.abs() < 0.01 && c1.x < 0.0, "{c1:?}");
+    assert!((c2.x + 31.0).abs() < 0.01 && c2.y > 0.0, "{c2:?}");
+    no_errors(&imported.course);
+}
+
+#[test]
+fn circle_shape_path_is_four_curves_from_the_top() {
+    let imported = path_on_a_box(
+        r#"<shapePath g="p1" shapeG="o1" rot="-1" relativeStart="true" shapeType="cir"><loc l="-17.5" t="0" r="17.5" b="35" /></shapePath>"#,
+    );
+    let path = &imported.course.scenes[0].slides[0].objects[0].motion_paths[0];
+    assert_eq!(path.points.len(), 5);
+    assert!(close(path.points[0], 0.0, 0.0));
+    assert!(close(path.points[1], 17.5, 17.5), "clockwise: right next");
+    assert!(close(path.points[2], 0.0, 35.0));
+    assert!(close(path.points[4], 0.0, 0.0));
+    assert_eq!(path.controls.len(), 4);
+    assert!(path.controls.iter().all(Option::is_some));
+    no_errors(&imported.course);
+}
+
+#[test]
+fn arc_path_is_still_reported() {
+    let imported = path_on_a_box(
+        r#"<arcPath g="p1" shapeG="o1" rot="-1" dir="d"><loc l="0" t="0" r="50" b="50" /></arcPath><shapePath g="p2" shapeG="o1" rot="-1" shapeType="sq"><loc l="0" t="0" r="5" b="5" /></shapePath><turnPath g="p3" shapeG="o1" rot="30" dir="d"><loc l="0" t="0" r="5" b="5" /></turnPath>"#,
+    );
+    assert!(
+        imported.course.scenes[0].slides[0].objects[0]
+            .motion_paths
+            .is_empty()
+    );
+    let notes = path_notes(&imported);
+    assert_eq!(notes.len(), 3, "{notes:?}");
+    assert!(notes.iter().any(|n| n.contains("arcPath")), "{notes:?}");
+}
+
+#[test]
+fn orient_reverse_auto_reverse_and_relative_start_map() {
+    let imported = path_on_a_box(
+        r#"<customPath g="p1" shapeG="o1" rot="-1" orientShape="true" reverse="true" autoReverse="true" relativeStart="false" pathType="free"><loc l="50" t="60" r="150" b="160" /><pts><pt x="0" y="0" /><pt x="1" y="1" /></pts></customPath>"#,
+    );
+    let path = &imported.course.scenes[0].slides[0].objects[0].motion_paths[0];
+    assert!(path.orient && path.reverse && path.auto_reverse);
+    assert!(!path.relative);
+    assert!(close(path.points[0], 100.0, 200.0), "{:?}", path.points);
+    assert!(close(path.points[1], 200.0, 300.0));
+    no_errors(&imported.course);
+}

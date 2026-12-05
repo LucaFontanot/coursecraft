@@ -14,7 +14,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Effect options: duration, side, easing | `@dur`, `@dir`/`@wd`, `@easingType`, `@easingDir` | ✅ | |
 | By paragraph | `@lvl` | 🟡 | The object starts with its first paragraph; paragraphs do not animate one by one |
 | Straight motion path | `linePath` | ✅ | Relative two points; a reversed path started by its object becomes the entrance |
-| Curved, turning, freeform, shape paths | `arcPath`, `turnPath`, `customPath`, `shapePath` | 📝 | |
+| Curved, turning, freeform, shape paths | `arcPath`, `turnPath`, `customPath`, `shapePath` | 🟡 | Curves through points, freeform polylines, turns and circles, with orient, reverse, there and back and absolute start; arcs, other shapes and rotated paths are reported |
 | Cue points | `markers/marker` | — | |
 | Media timing | `sndTmCtx`, `vidTmCtx` | 🟡 | Start and end only |
 
@@ -112,14 +112,14 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3 (2) |  | Curved, turning, freeform or shape motion path; reported | 🟡 | reported |
+| (element) | 3 (2) |  | Freeform motion path → `motion_paths` on the moved object: the points of `pts`, relative to the first, at most 100 kept | 🟡 | mapped |
 | `@acc` | 3 (2) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@aniDur` | 3 (2) | duration | Path timing; the path is reported | 🟡 | reported |
+| `@aniDur` | 3 (2) | duration | Duration → `duration_ms` | ✅ | mapped |
 | `@autoFit` | 3 (2) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@autoReverse` | 3 (2) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@autoReverse` | 3 (2) | bool | Travels there and back → `auto_reverse` | 🟡 | mapped |
 | `@defHorzAlign` | 3 (2) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@easingDir` | 3 (2) | token | Path timing; the path is reported | 🟡 | reported |
-| `@easingType` | 3 (2) | token | Path timing; the path is reported | 🟡 | reported |
+| `@easingDir` | 3 (2) | token | Easing → `easing` | ✅ | mapped |
+| `@easingType` | 3 (2) | token | Easing → `easing` | ✅ | mapped |
 | `@easingType` = `cubic` | 2 (1) |  |  | ❓ | ignored |
 | `@easingType` = `quad` | 1 (1) | with `@typeName` |  | ❓ | ignored |
 | `@editCtx` | 3 (2) | token | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -129,12 +129,12 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@id` | 3 (2) | int [-1.0 … 1.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@initState` | 3 (2) | empty | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@name` | 3 (2) | text | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@orientShape` | 3 (2) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@orientShape` | 3 (2) | bool | Turns the object to follow the path → `orient` | 🟡 | mapped |
 | `@originLocked` | 3 (2) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@pathType` | 3 (2) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@relativeStart` | 3 (2) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@reverse` | 3 (2) | bool | Path timing; the path is reported | 🟡 | reported |
-| `@rot` | 3 (2) | int [-1.0 … -1.0] | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@pathType` | 3 (2) | token | `curve`: a smooth curve through the points (Catmull-Rom, as Bézier controls); otherwise (`free`) a polyline | 🟡 | mapped |
+| `@relativeStart` | 3 (2) | bool | Starts from where the object is (`true`) or from its authored place (`false`: the object's frame origin plus each offset from the first point) → `relative` | 🟡 | mapped |
+| `@reverse` | 3 (2) | bool | Played from the end back to the start → `reverse` | 🟡 | mapped |
+| `@rot` | 3 (2) | int [-1.0 … -1.0] | Rotation of the path; set (not -1 or 0), the path is reported | 🟡 | reported |
 | `@rtl` | 3 (2) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@shapeG` | 3 (2) | guid | Object the path moves | ✅ | parsed |
 | `@shdw` | 3 (2) | token | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -382,14 +382,14 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 10 (1) |  | Curved, turning, freeform or shape motion path; reported | 🟡 | reported |
+| (element) | 10 (1) |  | Shape motion path → `motion_paths`: a circle as four curves, clockwise from the top centre of `loc`; other shapes are reported | 🟡 | mapped |
 | `@acc` | 10 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@aniDur` | 10 (1) | duration | Path timing; the path is reported | 🟡 | reported |
+| `@aniDur` | 10 (1) | duration | Duration → `duration_ms` | ✅ | mapped |
 | `@autoFit` | 10 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@autoReverse` | 10 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@autoReverse` | 10 (1) | bool | Travels there and back → `auto_reverse` | 🟡 | mapped |
 | `@defHorzAlign` | 10 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@easingDir` | 10 (1) | token | Path timing; the path is reported | 🟡 | reported |
-| `@easingType` | 10 (1) | token | Path timing; the path is reported | 🟡 | reported |
+| `@easingDir` | 10 (1) | token | Easing → `easing` | ✅ | mapped |
+| `@easingType` | 10 (1) | token | Easing → `easing` | ✅ | mapped |
 | `@editCtx` | 10 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@g` | 10 (1) | guid | Path id, named by `Move` triggers | ✅ | parsed |
 | `@handCur` | 10 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -397,14 +397,14 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@id` | 10 (1) | int [1.0 … 1.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@initState` | 10 (1) | empty | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@name` | 10 (1) | text | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@orientShape` | 10 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@orientShape` | 10 (1) | bool | Turns the object to follow the path → `orient` | 🟡 | mapped |
 | `@originLocked` | 10 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@relativeStart` | 10 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@reverse` | 10 (1) | bool | Path timing; the path is reported | 🟡 | reported |
-| `@rot` | 10 (1) | int [-1.0 … -1.0] | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@relativeStart` | 10 (1) | bool | Starts from where the object is (`true`) or from its authored place (`false`: the object's frame origin plus each offset from the first point) → `relative` | 🟡 | mapped |
+| `@reverse` | 10 (1) | bool | Played from the end back to the start → `reverse` | 🟡 | mapped |
+| `@rot` | 10 (1) | int [-1.0 … -1.0] | Rotation of the path; set (not -1 or 0), the path is reported | 🟡 | reported |
 | `@rtl` | 10 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@shapeG` | 10 (1) | guid | Object the path moves | ✅ | parsed |
-| `@shapeType` | 10 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@shapeType` | 10 (1) | token | The shape: `cir` (circle) is imported, others are reported | 🟡 | mapped |
 | `@shdw` | 10 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@state` | 10 (1) | int [107271.0 … 107271.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@textDir` | 10 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -568,17 +568,17 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3 (1) |  | Curved, turning, freeform or shape motion path; reported | 🟡 | reported |
+| (element) | 3 (1) |  | Turning motion path → `motion_paths`: one quarter-ellipse curve from (`l`, `t`) to (`r`, `b`) of `loc` | 🟡 | mapped |
 | `@acc` | 3 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@aniDur` | 3 (1) | duration | Path timing; the path is reported | 🟡 | reported |
+| `@aniDur` | 3 (1) | duration | Duration → `duration_ms` | ✅ | mapped |
 | `@autoFit` | 3 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@autoReverse` | 3 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@autoReverse` | 3 (1) | bool | Travels there and back → `auto_reverse` | 🟡 | mapped |
 | `@defHorzAlign` | 3 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@dir` | 3 (1) | token | Direction the path was drawn in | 🟡 | ignored |
-| `@easingDir` | 3 (1) | token | Path timing; the path is reported | 🟡 | reported |
+| `@dir` | 3 (1) | token | Which way the turn leaves: `d`/`u` horizontally (ends vertical), `l`/`r` vertically (ends horizontal) | 🟡 | mapped |
+| `@easingDir` | 3 (1) | token | Easing → `easing` | ✅ | mapped |
 | `@easingDir` = `out` | 2 (1) | with `@typeName` |  | ❓ | unreviewed |
 | `@easingDir` = `none` | 1 (1) |  |  | ❓ | unreviewed |
-| `@easingType` | 3 (1) | token | Path timing; the path is reported | 🟡 | reported |
+| `@easingType` | 3 (1) | token | Easing → `easing` | ✅ | mapped |
 | `@easingType` = `bnce` | 2 (1) | with `@typeName` |  | ❓ | ignored |
 | `@easingType` = `cubic` | 1 (1) |  |  | ❓ | ignored |
 | `@editCtx` | 3 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -588,11 +588,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@id` | 3 (1) | int [1.0 … 2.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@initState` | 3 (1) | empty | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@name` | 3 (1) | text | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@orientShape` | 3 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@orientShape` | 3 (1) | bool | Turns the object to follow the path → `orient` | 🟡 | mapped |
 | `@originLocked` | 3 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@relativeStart` | 3 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@reverse` | 3 (1) | bool | Path timing; the path is reported | 🟡 | reported |
-| `@rot` | 3 (1) | int [-1.0 … -1.0] | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@relativeStart` | 3 (1) | bool | Starts from where the object is (`true`) or from its authored place (`false`: the object's frame origin plus each offset from the first point) → `relative` | 🟡 | mapped |
+| `@reverse` | 3 (1) | bool | Played from the end back to the start → `reverse` | 🟡 | mapped |
+| `@rot` | 3 (1) | int [-1.0 … -1.0] | Rotation of the path; set (not -1 or 0), the path is reported | 🟡 | reported |
 | `@rtl` | 3 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@shapeG` | 3 (1) | guid | Object the path moves | ✅ | parsed |
 | `@shdw` | 3 (1) | token | Object attributes a path also carries; not used | 🟡 | ignored |

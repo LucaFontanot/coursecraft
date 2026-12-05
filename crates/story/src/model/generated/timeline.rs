@@ -312,9 +312,9 @@ token_enum! {
 }
 
 element! {
-    /// `<customPath>`: Curved, turning, freeform or shape motion path; reported.
+    /// `<customPath>`: Freeform motion path → `motion_paths` on the moved object: the points of `pts`, relative to the first, at most 100 kept.
     ///
-    /// 🟡 Import: reported.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `shapeLst`.
     ///
@@ -324,29 +324,29 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@aniDur`: Path timing; the path is reported.
+        /// `@aniDur`: Duration → `duration_ms`.
         ///
-        /// 🟡 Import: reported. Seen as: duration.
+        /// ✅ Import: mapped. Seen as: duration.
         ani_dur: Duration = "aniDur",
         /// `@autoFit`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         auto_fit: String = "autoFit",
-        /// `@autoReverse`: Object attributes a path also carries; not used.
+        /// `@autoReverse`: Travels there and back → `auto_reverse`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         auto_reverse: Flag = "autoReverse",
         /// `@defHorzAlign`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         def_horz_align: String = "defHorzAlign",
-        /// `@easingDir`: Path timing; the path is reported.
+        /// `@easingDir`: Easing → `easing`.
         ///
-        /// 🟡 Import: reported. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         easing_dir: String = "easingDir",
-        /// `@easingType`: Path timing; the path is reported.
+        /// `@easingType`: Easing → `easing`.
         ///
-        /// 🟡 Import: reported. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         easing_type: CustomPathEasingType = "easingType",
         /// `@editCtx`: Object attributes a path also carries; not used.
         ///
@@ -376,29 +376,29 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         name: String = "name",
-        /// `@orientShape`: Object attributes a path also carries; not used.
+        /// `@orientShape`: Turns the object to follow the path → `orient`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         orient_shape: Flag = "orientShape",
         /// `@originLocked`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         origin_locked: Flag = "originLocked",
-        /// `@pathType`: Object attributes a path also carries; not used.
+        /// `@pathType`: `curve`: a smooth curve through the points (Catmull-Rom, as Bézier controls); otherwise (`free`) a polyline.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         path_type: String = "pathType",
-        /// `@relativeStart`: Object attributes a path also carries; not used.
+        /// `@relativeStart`: Starts from where the object is (`true`) or from its authored place (`false`: the object's frame origin plus each offset from the first point) → `relative`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         relative_start: Flag = "relativeStart",
-        /// `@reverse`: Path timing; the path is reported.
+        /// `@reverse`: Played from the end back to the start → `reverse`.
         ///
-        /// 🟡 Import: reported. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         reverse: Flag = "reverse",
-        /// `@rot`: Object attributes a path also carries; not used.
+        /// `@rot`: Rotation of the path; set (not -1 or 0), the path is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: int [-1.0 … -1.0].
+        /// 🟡 Import: reported. Seen as: int [-1.0 … -1.0].
         rot: Num = "rot",
         /// `@rtl`: Object attributes a path also carries; not used.
         ///
@@ -1192,9 +1192,9 @@ element! {
 }
 
 element! {
-    /// `<shapePath>`: Curved, turning, freeform or shape motion path; reported.
+    /// `<shapePath>`: Shape motion path → `motion_paths`: a circle as four curves, clockwise from the top centre of `loc`; other shapes are reported.
     ///
-    /// 🟡 Import: reported.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `shapeLst`.
     ///
@@ -1204,29 +1204,29 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@aniDur`: Path timing; the path is reported.
+        /// `@aniDur`: Duration → `duration_ms`.
         ///
-        /// 🟡 Import: reported. Seen as: duration.
+        /// ✅ Import: mapped. Seen as: duration.
         ani_dur: Duration = "aniDur",
         /// `@autoFit`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         auto_fit: String = "autoFit",
-        /// `@autoReverse`: Object attributes a path also carries; not used.
+        /// `@autoReverse`: Travels there and back → `auto_reverse`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         auto_reverse: Flag = "autoReverse",
         /// `@defHorzAlign`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         def_horz_align: String = "defHorzAlign",
-        /// `@easingDir`: Path timing; the path is reported.
+        /// `@easingDir`: Easing → `easing`.
         ///
-        /// 🟡 Import: reported. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         easing_dir: String = "easingDir",
-        /// `@easingType`: Path timing; the path is reported.
+        /// `@easingType`: Easing → `easing`.
         ///
-        /// 🟡 Import: reported. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         easing_type: String = "easingType",
         /// `@editCtx`: Object attributes a path also carries; not used.
         ///
@@ -1256,25 +1256,25 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         name: String = "name",
-        /// `@orientShape`: Object attributes a path also carries; not used.
+        /// `@orientShape`: Turns the object to follow the path → `orient`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         orient_shape: Flag = "orientShape",
         /// `@originLocked`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         origin_locked: Flag = "originLocked",
-        /// `@relativeStart`: Object attributes a path also carries; not used.
+        /// `@relativeStart`: Starts from where the object is (`true`) or from its authored place (`false`: the object's frame origin plus each offset from the first point) → `relative`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         relative_start: Flag = "relativeStart",
-        /// `@reverse`: Path timing; the path is reported.
+        /// `@reverse`: Played from the end back to the start → `reverse`.
         ///
-        /// 🟡 Import: reported. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         reverse: Flag = "reverse",
-        /// `@rot`: Object attributes a path also carries; not used.
+        /// `@rot`: Rotation of the path; set (not -1 or 0), the path is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: int [-1.0 … -1.0].
+        /// 🟡 Import: reported. Seen as: int [-1.0 … -1.0].
         rot: Num = "rot",
         /// `@rtl`: Object attributes a path also carries; not used.
         ///
@@ -1284,9 +1284,9 @@ element! {
         ///
         /// ✅ Import: parsed. Seen as: guid.
         shape_g: Guid = "shapeG",
-        /// `@shapeType`: Object attributes a path also carries; not used.
+        /// `@shapeType`: The shape: `cir` (circle) is imported, others are reported.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         shape_type: String = "shapeType",
         /// `@shdw`: Object attributes a path also carries; not used.
         ///
@@ -1786,9 +1786,9 @@ token_enum! {
 }
 
 element! {
-    /// `<turnPath>`: Curved, turning, freeform or shape motion path; reported.
+    /// `<turnPath>`: Turning motion path → `motion_paths`: one quarter-ellipse curve from (`l`, `t`) to (`r`, `b`) of `loc`.
     ///
-    /// 🟡 Import: reported.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `shapeLst`.
     ///
@@ -1798,33 +1798,33 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@aniDur`: Path timing; the path is reported.
+        /// `@aniDur`: Duration → `duration_ms`.
         ///
-        /// 🟡 Import: reported. Seen as: duration.
+        /// ✅ Import: mapped. Seen as: duration.
         ani_dur: Duration = "aniDur",
         /// `@autoFit`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         auto_fit: String = "autoFit",
-        /// `@autoReverse`: Object attributes a path also carries; not used.
+        /// `@autoReverse`: Travels there and back → `auto_reverse`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         auto_reverse: Flag = "autoReverse",
         /// `@defHorzAlign`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         def_horz_align: String = "defHorzAlign",
-        /// `@dir`: Direction the path was drawn in.
+        /// `@dir`: Which way the turn leaves: `d`/`u` horizontally (ends vertical), `l`/`r` vertically (ends horizontal)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         dir: String = "dir",
-        /// `@easingDir`: Path timing; the path is reported.
+        /// `@easingDir`: Easing → `easing`.
         ///
-        /// 🟡 Import: reported. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         easing_dir: TurnPathEasingDir = "easingDir",
-        /// `@easingType`: Path timing; the path is reported.
+        /// `@easingType`: Easing → `easing`.
         ///
-        /// 🟡 Import: reported. Seen as: token.
+        /// ✅ Import: mapped. Seen as: token.
         easing_type: TurnPathEasingType = "easingType",
         /// `@editCtx`: Object attributes a path also carries; not used.
         ///
@@ -1854,25 +1854,25 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: text.
         name: String = "name",
-        /// `@orientShape`: Object attributes a path also carries; not used.
+        /// `@orientShape`: Turns the object to follow the path → `orient`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         orient_shape: Flag = "orientShape",
         /// `@originLocked`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         origin_locked: Flag = "originLocked",
-        /// `@relativeStart`: Object attributes a path also carries; not used.
+        /// `@relativeStart`: Starts from where the object is (`true`) or from its authored place (`false`: the object's frame origin plus each offset from the first point) → `relative`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         relative_start: Flag = "relativeStart",
-        /// `@reverse`: Path timing; the path is reported.
+        /// `@reverse`: Played from the end back to the start → `reverse`.
         ///
-        /// 🟡 Import: reported. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         reverse: Flag = "reverse",
-        /// `@rot`: Object attributes a path also carries; not used.
+        /// `@rot`: Rotation of the path; set (not -1 or 0), the path is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: int [-1.0 … -1.0].
+        /// 🟡 Import: reported. Seen as: int [-1.0 … -1.0].
         rot: Num = "rot",
         /// `@rtl`: Object attributes a path also carries; not used.
         ///

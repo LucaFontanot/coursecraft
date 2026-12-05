@@ -214,9 +214,10 @@ A motion path is **its own object in the same `shapeLst`**, not a child of the o
 |---|---|
 | element | `linePath`, `arcPath`, `turnPath`, `customPath` (freeform), `shapePath` (along a shape outline) |
 | `shapeG` | the object that moves |
-| `loc` | the path's offset relative to the object (`r` = −660 moves 660 px left); curve points are in the path's geometry ❓ |
+| `loc` | the path's offset relative to the object (`r` = −660 moves 660 px left); a `turnPath` turns from (`l`, `t`) to (`r`, `b`), a `shapePath` circle is inscribed in it 🟡 |
+| `pts › pt@x`, `@y` | a `customPath`'s points, as fractions of `loc` (`x = l + px × (r − l)`); `pathType="curve"` draws a smooth curve through them, `free` straight lines 🟡 |
 | `aniDur`, `easingType`, `easingDir`, `dir` | timing and easing |
-| `reverse`, `autoReverse`, `relativeStart`, `orientShape`, `originLocked` | path options. `reverse="true"` runs the path from its far end back to the object's place, so the object flies in and ends where it was drawn ✅ (common on decks converted from slides, where it stands in for a fly-in) |
+| `reverse`, `autoReverse`, `relativeStart`, `orientShape`, `originLocked` | path options (`autoReverse`: there and back; `orientShape`: the object turns with the path; `relativeStart="false"`: the path starts at the object's authored place 🟡). `reverse="true"` runs the path from its far end back to the object's place, so the object flies in and ends where it was drawn ✅ (common on decks converted from slides, where it stands in for a fly-in) |
 
 Paths run when a trigger `Move` names them (`other@motionPathG` → the path, `other@moveG` → the
 object), or on the timeline when no trigger does 🟡.

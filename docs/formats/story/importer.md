@@ -60,6 +60,7 @@ table is the overview.
 | `initState`, `state` bit `0x20` | `initial_state`, `editor_hidden` | a known state name; an object hidden on the timeline (`0x20`) gets the timeline eye off (`editor_hidden`) and starts `hidden` |
 | `animEffect › entr / exit` | `entrance` / `exit` | `fade`, `fly`→`fly_in`, `float`→`rise`, `growShrink`→`grow`, `wipe` (side from `wd`), `shpMask`→`shape`, `split`, `wheel`, `zoom`, `spin`, `spinGrow`→`spin_grow` (`amt` → `turn`: quarter 90°, half 180°, full 360°, two 720°), `swivel`, `bounce`; others play as fade. An object whose own `animEffect` is empty plays its layout placeholder's entrance and exit. A reversed path started with its object (the object's own trigger, its group's, or the slide's for an object starting at 0) becomes Float & peek in (`float_peek`, wipe; `distance` is the path's length) or Float in (fade); on a group it becomes the group's entrance, other paths on a group are reported |
 | `linePath` | `motion_paths` on the moved object | relative two-point path; a reversed path starts at the offset and ends at `{0,0}` |
+| `customPath`, `turnPath`, `shapePath` | `motion_paths` on the moved object | anchors relative to the first, from `loc`: `customPath` `pts` (fractions of `loc`, at most 10 000 read, 100 kept evenly with the ends) as a smooth curve (`pathType` `curve`: Catmull-Rom, tension ½, as Bézier `controls`) or a polyline; `turnPath` one quarter-ellipse curve from (`l`, `t`) to (`r`, `b`), leaving horizontally for `dir` `d`/`u` and vertically for `l`/`r`; `shapePath` `cir` a circle of four curves clockwise from the top centre. `orientShape`, `reverse`, `autoReverse` → `orient`, `reverse`, `auto_reverse`; `relativeStart="false"` → `relative: false`, the points placed at the object's frame origin plus each offset. `arcPath`, other `shapeType`s and paths with `@rot` set are reported |
 | `sldLayerLst/sldLayer`, `feedBackLayer` | `layers` | `modal` → prevent base clicks, `pause` → pause base, `hideEnd`; a layer on a layout other than the slide's draws that layout's own objects (not its placeholders) under its own, and its text takes that layout's placeholders. A feedback layer without a name takes its `defaultName` (Correct, Incorrect, …) |
 | `trigLst/trig` | `triggers` on the base layer or the layer that owns them | see below; a results slide's quiz triggers (`submitQuizTrig`, `reviewQuizTrig`, `resetQuizTrig`, `gotoFirstInQuizTrig`) import the same way |
 | `quizMgr/bankLst/scene` | `banks` | one bank per bank with questions, titled by its name, else its description; bank slides convert like scene slides, and a bank slide without a question is left out and reported |
@@ -99,7 +100,7 @@ slide click with a player-frame button reference, is dropped silently.
 ## What is left out (and reported)
 
 - Freeform shapes and object kinds not yet sampled.
-- Curved, turning and freeform motion paths; captions; cue points; player settings; opacity.
+- Arc motion paths, shape paths other than a circle, rotated paths; captions; cue points; player settings; opacity.
 - Drag-and-drop questions (their visible objects stay on the slide).
 - Events: drop, intersect, leaves slide, slide-level clicks. Actions: restart course, seek
   timeline, opening local files.

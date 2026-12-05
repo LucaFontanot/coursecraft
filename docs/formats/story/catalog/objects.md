@@ -1568,9 +1568,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1648 (27) |  |  | ❓ | ignored |
-| `@x` | 1648 (27) | float, int [0.0 … 1922.0] |  | ❓ | ignored |
-| `@y` | 1648 (27) | float, int [-1.0 … 989.0] |  | ❓ | ignored |
+| (element) | 1648 (27) |  | One point of a `pts` list | 🟡 | mapped |
+| `@x` | 1648 (27) | float, int [0.0 … 1922.0] | In a `customPath`, a fraction of the `loc` width | 🟡 | mapped |
+| `@y` | 1648 (27) | float, int [-1.0 … 989.0] | In a `customPath`, a fraction of the `loc` height | 🟡 | mapped |
 
 ### `pts`
 
@@ -1578,7 +1578,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 70 (27) |  | Freeform outline points (another encoding) | 🟡 | ignored |
+| (element) | 70 (27) |  | Freeform outline points (another encoding); in a `customPath`, the path's points → `points` | 🟡 | mapped |
 
 ### `recolor`
 

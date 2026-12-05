@@ -4976,27 +4976,27 @@ element! {
 }
 
 element! {
-    /// `<pt>`: ❓ Not studied yet.
+    /// `<pt>`: One point of a `pts` list.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `pts`, `val`.
     Pt = "pt" {
-        /// `@x`: ❓ Not studied yet.
+        /// `@x`: In a `customPath`, a fraction of the `loc` width.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.0 … 1922.0].
+        /// 🟡 Import: mapped. Seen as: float, int [0.0 … 1922.0].
         x: Num = "x",
-        /// `@y`: ❓ Not studied yet.
+        /// `@y`: In a `customPath`, a fraction of the `loc` height.
         ///
-        /// ❓ Import: ignored. Seen as: float, int [-1.0 … 989.0].
+        /// 🟡 Import: mapped. Seen as: float, int [-1.0 … 989.0].
         y: Num = "y",
     }
 }
 
 element! {
-    /// `<pts>`: Freeform outline points (another encoding)
+    /// `<pts>`: Freeform outline points (another encoding); in a `customPath`, the path's points → `points`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `customPath`, `freeForm`.
     ///
