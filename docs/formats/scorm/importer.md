@@ -20,8 +20,8 @@ Where it is used:
 
 | In the package | In the course |
 |---|---|
-| A package CourseCraft published (root `course.json` that parses, plus `imsmanifest.xml`) | That course, exactly, with every file under `media/` it refers to. No conversion; the report says "Restored". |
-| `organizations` > default `organization` (else the first) | Course title (else the manifest's `metadata` title, else the file name) |
+| A package CourseCraft published (root `course.json` that parses and has no validation errors, plus `imsmanifest.xml`) | That course, exactly, with every file under `media/` it refers to. No conversion; the report says "Restored". |
+| `organizations` > default `organization` (else the first) | Course title (else the manifest's `metadata` title, else the file name); item and organization titles are cut to 200 characters |
 | A top-level `item` with child items | A scene named after the item; its descendants' slides in document order |
 | Consecutive top-level items without children | One scene named after the course |
 | An item with `identifierref` | Slides from its resource (below); an item whose resource is missing or empty gives one title slide |
@@ -79,11 +79,13 @@ so the page still gets its parameters. One web folder per resource, however many
 `-`, deduplicated with `-2`, `-3`.
 
 Every `.html`/`.htm` file copied gets a local SCORM API script inserted right after `<head ...>`
-(or at the start when there is no `<head>`): `window.API` (1.2) and `window.API_1484_11` (2004),
+(when there is no `<head>`, after `<html ...>`; when there is neither, after a leading
+`<!doctype ...>`, so the page keeps its standards mode; otherwise at the start): `window.API` (1.2) and `window.API_1484_11` (2004),
 every call succeeding, values kept in memory for the page's life. The original page therefore never
 finds the real LMS: the published player owns all tracking. The `web` object is not `trusted`
-(sandboxed, no same origin). A resource over the web folder caps (500 files, 100 MiB) becomes a
-title slide and a note.
+(sandboxed, no same origin). A resource over the web folder caps (500 files, 100 MiB), or over
+what the import may still keep (below), becomes a title slide and a note. A `url()` or `@import`
+reference longer than 2048 bytes is not followed.
 
 Interactive pages play in the published course and in the browser preview. The desktop editor
 draws a placeholder for them, and the report says so once.
@@ -104,7 +106,9 @@ QTI 2.x `assessmentItem` (and `assessmentTest` > `assessmentItemRef`, one level)
 
 An item with no recoverable correct answer is left out and noted: the importer never guesses.
 Points default to 10. A QTI file that several resources refer to is read once, and its questions are
-reused.
+reused. A QTI file over 8 MiB is skipped with a note; all QTI files together are read up to 64 MiB
+(the rest are skipped with one note); an `assessmentTest` follows its first 2000
+`assessmentItemRef`s.
 
 ## Hostile input
 
@@ -114,23 +118,28 @@ inside the limit and notes the rest, or is refused with a message that says why.
 | Limit | Value |
 |---|---|
 | Package entries | 20 000 |
-| One entry inflated | 512 MiB |
-| Whole package inflated | 2 GiB, and at most 200 x the zip's own size (never below 1 MiB) |
+| One entry inflated | 512 MiB (256 MiB in the web build) |
+| Whole package inflated | 2 GiB (512 MiB in the web build), and at most 200 x the zip's own size (never below 1 MiB) |
+| Media kept | Media and interactive-page copies together at most the whole-package limit (2 GiB; 512 MiB in the web build), so an import holds about twice the package at most; past it, the rest is left out with one note |
 | Manifest items | 5 000; nesting 32 (iterative walk, no recursion on input depth) |
+| Titles | item and organization titles cut to 200 characters |
 | Slides produced | 1 000; scenes 100 |
-| HTML converted | 64 MiB across the import, counted once per page; pages past it keep their title only |
+| HTML converted | 64 MiB across the import, counted once per page; every reading of a static page (one read again after it left the cache of the last 4 too) counts against 4 x that; pages past either keep their title only, with one note. An interactive page is read once per import |
 | One HTML page | `craft-html` lexer limits; tags nested past 256 contribute text only |
-| QTI | 500 items per resource; XML through `craft-xml` limits |
+| QTI | 500 items per resource; 8 MiB per file; 64 MiB across the import; 2000 references per test; XML through `craft-xml` limits |
 | Storyline media kept | 300 |
-| Interactive resource | 500 files, 100 MiB |
-| Report | the first 100 notes, then "...and N more" |
+| Interactive resource | 500 files, 100 MiB; each HTML and CSS file is scanned once per import |
+| Report | the first 100 notes, then "…and N more", for restored and converted packages alike; each note at most 500 characters, ending with "…" when cut |
 
 A reference that names no entry exactly is looked up again case-insensitively (packages made on
 Windows mix `Index.HTML` and `index.html`); query and fragment are ignored for the lookup.
 
 Every reference in the package (`href`, `src`, `xml:base`) is resolved against its file's folder and
 must stay inside the package: `..` above the root, absolute paths, `\`, `:` and control characters
-are refused. Media is checked by its bytes (`craft-sniff`), not its name. The built course is
+are refused. Media is checked by its bytes (`craft-sniff`), not its name: a picture, sound or
+video that a static page uses is left out with a note when its bytes are another kind of file
+(bytes `craft-sniff` cannot name, such as SVG, are kept). Media keys replace `\`, `:`, `"`, `?`,
+`#` and control characters with `_`, and never start with `web/` in any case. The built course is
 validated; any issue is an import error with the issues listed (the importer must never produce an
 invalid course).
 
