@@ -1313,6 +1313,7 @@ name = "coursecraft-scorm-import"
 version = "0.8.7"
 dependencies = [
  "coursecraft-course",
+ "craft-html",
  "craft-sniff",
  "craft-xml",
  "craft-zip",
@@ -1481,6 +1482,11 @@ dependencies = [
 name = "craft-fonts-build"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=63196e66f3033a6623eb629af95a104d26986725#63196e66f3033a6623eb629af95a104d26986725"
+
+[[package]]
+name = "craft-html"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=a83c3b4e3487186b359dec7dbee16c4e7f9d4b42#a83c3b4e3487186b359dec7dbee16c4e7f9d4b42"
 
 [[package]]
 name = "craft-i18n"

@@ -20,6 +20,7 @@
 )]
 
 mod build;
+mod html;
 mod manifest;
 mod package;
 mod report;

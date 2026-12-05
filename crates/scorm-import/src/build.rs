@@ -7,6 +7,7 @@ use coursecraft_course::{Course, Severity, Size, is_safe_media_path};
 use craft_sniff::Family;
 use serde_json::{Value, json};
 
+use crate::html::{Page, PageCache};
 use crate::manifest::{Item, Manifest, Resource};
 use crate::package::Package;
 use crate::report::{ImportKind, ImportReport, Note};
@@ -122,17 +123,15 @@ fn safe_key(path: &str) -> String {
 /// Everything the conversion shares while it walks the outline.
 pub(crate) struct Ctx<'a> {
     pub(crate) pkg: &'a Package,
-    /// Read by the HTML, interactive and QTI conversions (Tasks 6-8).
+    /// Read by the interactive and QTI conversions (Tasks 7-8).
     #[allow(dead_code)]
     pub(crate) manifest: &'a Manifest,
-    #[allow(dead_code)]
     pub(crate) limits: &'a Limits,
     pub(crate) size: Size,
     pub(crate) media: MediaSink,
     pub(crate) notes: Vec<Note>,
-    /// HTML bytes converted so far, against `Limits::max_html_bytes` (Task 6).
-    #[allow(dead_code)]
-    pub(crate) html_work: u64,
+    /// Parsed HTML pages and the bytes converted so far, against `Limits::max_html_bytes`.
+    pub(crate) pages: PageCache,
     pub(crate) slides_made: usize,
     /// Whether any question slide was produced (Task 8); the pass mark needs one.
     pub(crate) has_questions: bool,
@@ -207,9 +206,15 @@ impl Ctx<'_> {
         }
     }
 
-    /// Slides from a static or interactive HTML launch page. Task 6 and 7 replace this.
-    fn html_slides(&mut self, title: &str, _res: &Resource, _launch: &str) -> Vec<Value> {
-        vec![slides::title_slide(self.size, title)]
+    /// Slides from a static or interactive HTML launch page (`launch` is its stored name).
+    fn html_slides(&mut self, title: &str, res: &Resource, launch: &str) -> Vec<Value> {
+        let Some(page) = self.page(launch) else {
+            return vec![slides::title_slide(self.size, title)];
+        };
+        match &*page {
+            Page::Static(pieces) => self.static_slides(title, launch, pieces),
+            Page::Interactive(_) => self.interactive_slides(title, res, launch),
+        }
     }
 
     /// Slides from QTI questions. Task 8 replaces this.
@@ -323,7 +328,7 @@ pub(crate) fn build(
         size,
         media: MediaSink::default(),
         notes: carried,
-        html_work: 0,
+        pages: PageCache::default(),
         slides_made: 0,
         has_questions: false,
     };

@@ -1,8 +1,10 @@
 //! JSON builders for the slides and objects the conversion makes. Everything is plain
 //! `serde_json` so the finished course goes through `Course::from_json` and `validate`.
 
-use coursecraft_course::Size;
+use coursecraft_course::{ListKind, Size};
 use serde_json::{Value, json};
+
+use crate::html::{Piece, Run};
 
 /// Outer margin of a built slide, in pixels.
 pub(crate) const MARGIN: f64 = 48.0;
@@ -126,5 +128,97 @@ pub(crate) fn web_object(size: Size, path: &str, entry: &str) -> Value {
         "id": "web",
         "kind": { "type": "web", "source": { "type": "folder", "path": path, "entry": entry } },
         "frame": frame(0.0, 0.0, f64::from(size.w), f64::from(size.h)),
+    })
+}
+
+/// Height of the title text of a page slide.
+const HEADING_H: f64 = 56.0;
+/// Space under the title text.
+const HEADING_GAP: f64 = 8.0;
+/// Space kept free under the body text.
+const BOTTOM: f64 = 32.0;
+
+/// The title text at the top of a page slide, in the built-in text style `style`.
+pub(crate) fn heading_object(size: Size, text: &str, style: &str) -> Value {
+    let sw = f64::from(size.w);
+    let m = MARGIN.min(sw / 4.0);
+    text_object(
+        "title",
+        text,
+        (m, m.min(f64::from(size.h) / 4.0), sw - 2.0 * m, HEADING_H),
+        style,
+    )
+}
+
+fn run_json(run: &Run, force_bold: bool) -> Value {
+    let mut v = json!({ "text": run.text });
+    if run.bold || force_bold {
+        v["bold"] = Value::from(true);
+    }
+    if run.italic {
+        v["italic"] = Value::from(true);
+    }
+    if run.underline {
+        v["underline"] = Value::from(true);
+    }
+    if let Some(url) = &run.link {
+        v["link"] = json!({ "type": "url", "url": url });
+    }
+    v
+}
+
+/// The body text of a page slide: the text and heading pieces as `\n`-separated paragraphs
+/// with their runs and list kinds, in the `normal` text style under the title.
+pub(crate) fn rich_text_object(size: Size, pieces: &[Piece]) -> Value {
+    let sw = f64::from(size.w);
+    let sh = f64::from(size.h);
+    let m = MARGIN.min(sw / 4.0).min(sh / 4.0);
+    let y = m + HEADING_H + HEADING_GAP;
+    let mut text = String::new();
+    let mut runs: Vec<Value> = Vec::new();
+    let mut paragraphs: Vec<Value> = Vec::new();
+    let mut any_list = false;
+    let mut first = true;
+    for piece in pieces {
+        let (piece_runs, list, heading) = match piece {
+            Piece::Heading { runs, .. } => (runs, None, true),
+            Piece::Paragraph { runs, list } => (runs, *list, false),
+            _ => continue,
+        };
+        if !first {
+            text.push('\n');
+            runs.push(json!({ "text": "\n" }));
+        }
+        first = false;
+        for run in piece_runs {
+            text.push_str(&run.text);
+            runs.push(run_json(run, heading));
+        }
+        match list {
+            Some(ListKind::Bullet) => {
+                any_list = true;
+                paragraphs.push(json!({ "list": "bullet" }));
+            }
+            Some(ListKind::Number) => {
+                any_list = true;
+                paragraphs.push(json!({ "list": "number" }));
+            }
+            _ => paragraphs.push(json!({})),
+        }
+    }
+    let mut kind = json!({
+        "type": "text",
+        "text": text,
+        "style": { "size": 22 },
+        "runs": runs,
+        "text_style": "normal",
+    });
+    if any_list {
+        kind["paragraphs"] = Value::from(paragraphs);
+    }
+    json!({
+        "id": "body",
+        "kind": kind,
+        "frame": frame(m, y, sw - 2.0 * m, (sh - y - BOTTOM).max(40.0)),
     })
 }

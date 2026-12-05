@@ -625,3 +625,167 @@ fn manifest_language_sets_the_course_language_when_valid() {
         .course;
     assert_eq!(c.language, None);
 }
+
+// ---- static HTML pages
+
+fn one_page(html: &[u8], extra: &[(&str, &[u8])], href: &str) -> Vec<u8> {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>Page</title></item>"#,
+        &format!(r#"<resource identifier="r" type="webcontent" href="{href}"/>"#),
+    );
+    let mut files: Vec<(&str, &[u8])> = vec![("imsmanifest.xml", m.as_bytes()), (href, html)];
+    files.extend_from_slice(extra);
+    zip(&files)
+}
+
+#[test]
+fn page_text_becomes_a_heading_and_a_body() {
+    let bytes = one_page(
+        b"<h1>Hi</h1><p>A <b>b</b> <a href=\"https://x.org\">go</a></p><ul><li>x</li></ul>",
+        &[],
+        "p.html",
+    );
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    let slide = &imported.course.scenes[0].slides[0];
+    assert_eq!(slide.title, "Page");
+    assert_eq!(slide.objects.len(), 2);
+    let coursecraft_course::ObjectKind::Text {
+        text, text_style, ..
+    } = &slide.objects[0].kind
+    else {
+        panic!()
+    };
+    assert_eq!(text, "Hi");
+    assert_eq!(text_style.as_deref(), Some("h1"));
+    let coursecraft_course::ObjectKind::Text {
+        text,
+        runs,
+        paragraphs,
+        ..
+    } = &slide.objects[1].kind
+    else {
+        panic!()
+    };
+    assert_eq!(text, "A b go\nx");
+    assert!(runs.iter().any(|r| r.bold == Some(true) && r.text == "b"));
+    assert!(runs.iter().any(|r| r.link.is_some()));
+    assert_eq!(paragraphs.len(), 2);
+}
+
+#[test]
+fn pictures_resolve_inside_the_package() {
+    let data = png();
+    let bytes = one_page(
+        b"<p>x</p><img src=\"../img/a.png\" alt=\"A\"><img src=\"https://x/y.png\"><img src=\"missing.png\">",
+        &[("img/a.png", &data)],
+        "sco/p.html",
+    );
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    assert_eq!(imported.media.len(), 1);
+    assert_eq!(imported.media[0].0, "img/a.png");
+    let slides: Vec<_> = imported.course.slides().collect();
+    assert_eq!(slides.len(), 2);
+    assert!(matches!(
+        &slides[1].objects[1].kind,
+        coursecraft_course::ObjectKind::Image { src, alt, .. } if src == "img/a.png" && alt == "A"
+    ));
+    let notes: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .map(|n| n.detail.as_str())
+        .collect();
+    assert!(
+        notes.iter().any(|n| n.contains("https://x/y.png")),
+        "{notes:?}"
+    );
+    assert!(notes.iter().any(|n| n.contains("missing.png")), "{notes:?}");
+}
+
+#[test]
+fn long_page_becomes_several_valid_slides() {
+    let html = format!(
+        "<h1>Long</h1>{}",
+        "<p>word word word word word word word word word word word word word word word word</p>"
+            .repeat(300)
+    );
+    let bytes = one_page(html.as_bytes(), &[], "p.html");
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    let titles: Vec<_> = imported.course.slides().map(|s| s.title.clone()).collect();
+    assert!(titles.len() > 3);
+    assert_eq!(titles[0], "Page");
+    assert_eq!(titles[1], "Page (2)");
+}
+
+#[test]
+fn interactive_page_is_kept_as_a_title_with_a_note() {
+    let bytes = one_page(b"<p>x</p><button>go</button>", &[], "p.html");
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    assert_eq!(imported.course.slides().count(), 1);
+    assert!(imported.report.notes.iter().any(|n| {
+        n.detail
+            .starts_with("Page: kept as a title only until interactive pages are supported (")
+            && n.detail.contains("<button>")
+    }));
+}
+
+#[test]
+fn html_past_the_budget_keeps_titles_and_one_note() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r1"><title>One</title></item>
+<item identifier="b" identifierref="r2"><title>Two</title></item>
+<item identifier="c" identifierref="r3"><title>Three</title></item>"#,
+        r#"<resource identifier="r1" type="webcontent" href="1.html"/>
+<resource identifier="r2" type="webcontent" href="2.html"/>
+<resource identifier="r3" type="webcontent" href="3.html"/>"#,
+    );
+    let bytes = zip(&[
+        ("imsmanifest.xml", m.as_bytes()),
+        ("1.html", b"<p>aaaaaaaaaa</p>"),
+        ("2.html", b"<p>bbbbbbbbbb</p>"),
+        ("3.html", b"<p>cccccccccc</p>"),
+    ]);
+    let limits = Limits {
+        max_html_bytes: 30,
+        ..Limits::default()
+    };
+    let imported = crate::import_scorm_with_limits(&bytes, "T", limits).unwrap();
+    assert_valid(&imported.course);
+    assert_eq!(imported.course.slides().count(), 3);
+    let notes: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.detail.contains("import limit"))
+        .collect();
+    assert_eq!(notes.len(), 1);
+}
+
+#[test]
+fn page_shared_by_two_items_counts_once() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>One</title></item>
+<item identifier="b" identifierref="r"><title>Two</title></item>"#,
+        r#"<resource identifier="r" type="webcontent" href="1.html"/>"#,
+    );
+    let bytes = zip(&[
+        ("imsmanifest.xml", m.as_bytes()),
+        ("1.html", b"<p>aaaaaaaaaa</p>"),
+    ]);
+    let limits = Limits {
+        max_html_bytes: 20,
+        ..Limits::default()
+    };
+    let imported = crate::import_scorm_with_limits(&bytes, "T", limits).unwrap();
+    assert!(
+        !imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("import limit"))
+    );
+}
