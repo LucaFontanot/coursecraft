@@ -159,6 +159,11 @@ fn master_trigger_target_list_has_only_master_objects() {
     let master = h.editor.session.course.slide("m-1").expect("master");
     assert!(master.layers.is_empty(), "no layer actions to offer");
     assert!(master.objects.iter().all(|o| o.id != "slide-btn"));
+    let master_actions = ActionTag::options(true);
+    assert!(!master_actions.contains(&ActionTag::ShowLayer));
+    assert!(!master_actions.contains(&ActionTag::HideLayer));
+    assert!(ActionTag::options(false).contains(&ActionTag::ShowLayer));
+    assert_eq!(master_actions.len(), ActionTag::ALL.len() - 2);
 }
 
 fn link(slide: &str, object: Option<&str>, index: usize) -> TriggerLink {
@@ -225,4 +230,19 @@ fn opening_a_master_trigger_link_switches_to_master_view() {
     assert_eq!(h.editor.selection.slide, "m-1");
     assert_eq!(h.editor.ui.bottom_tab, BottomTab::Triggers);
     assert_eq!(h.editor.ui.master_view_return_slide.as_deref(), Some("s-1"));
+}
+
+#[test]
+fn master_trigger_form_resets_a_layer_action() {
+    let mut h = master_view_harness(true);
+    h.editor.ui.bottom_tab = BottomTab::Triggers;
+    h.idle_frame();
+    h.idle_frame();
+    let add = h.find_text("+ Add trigger").expect("add trigger button");
+    h.click_at(add);
+    h.editor.ui.trigger_form.as_mut().expect("form").action_tag = ActionTag::ShowLayer;
+    h.idle_frame();
+    h.idle_frame();
+    let tag = h.editor.ui.trigger_form.as_ref().expect("form").action_tag;
+    assert!(!matches!(tag, ActionTag::ShowLayer | ActionTag::HideLayer));
 }
