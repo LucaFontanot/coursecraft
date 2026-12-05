@@ -1048,25 +1048,18 @@ impl Ctx<'_> {
         Ok(self.media.add(&name, bytes))
     }
 
-    /// Slides for an interactive page. Task 7 replaces this with a web object.
+    /// Slides for an interactive page: one slide playing it in a web object, or a title slide
+    /// when it is over the web caps.
     pub(crate) fn interactive_slides(
         &mut self,
         title: &str,
-        _res: &crate::manifest::Resource,
-        launch: &str,
+        res: &crate::manifest::Resource,
+        _launch: &str,
     ) -> Vec<Value> {
-        let at = self.slides_made + 1;
-        let reason = match self.page(launch).as_deref() {
-            Some(Page::Interactive(reason)) => reason.clone(),
-            _ => "it is interactive".to_owned(),
-        };
-        self.notes.push(crate::report::Note {
-            slide: Some(at),
-            detail: format!(
-                "{title}: kept as a title only until interactive pages are supported ({reason})."
-            ),
-        });
-        vec![slides::title_slide(self.size, title)]
+        match crate::web::web_slide(self, title, res) {
+            Some(slide) => vec![slide],
+            None => vec![slides::title_slide(self.size, title)],
+        }
     }
 }
 

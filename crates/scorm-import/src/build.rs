@@ -54,8 +54,6 @@ impl MediaSink {
     }
 
     /// Keep a file of an interactive page under `web/<folder>/<path>`.
-    // Task 7 copies web folders with it.
-    #[allow(dead_code)]
     pub(crate) fn add_web_file(&mut self, folder: &str, path: &str, bytes: Vec<u8>) {
         let key = format!("web/{folder}/{path}");
         if self.used.insert(key.clone()) {
@@ -123,8 +121,6 @@ fn safe_key(path: &str) -> String {
 /// Everything the conversion shares while it walks the outline.
 pub(crate) struct Ctx<'a> {
     pub(crate) pkg: &'a Package,
-    /// Read by the interactive and QTI conversions (Tasks 7-8).
-    #[allow(dead_code)]
     pub(crate) manifest: &'a Manifest,
     pub(crate) limits: &'a Limits,
     pub(crate) size: Size,
@@ -132,6 +128,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) notes: Vec<Note>,
     /// Parsed HTML pages and the bytes converted so far, against `Limits::max_html_bytes`.
     pub(crate) pages: PageCache,
+    /// The web folders made for interactive pages.
+    pub(crate) web: crate::web::WebState,
     pub(crate) slides_made: usize,
     /// Whether any question slide was produced (Task 8); the pass mark needs one.
     pub(crate) has_questions: bool,
@@ -329,6 +327,7 @@ pub(crate) fn build(
         media: MediaSink::default(),
         notes: carried,
         pages: PageCache::default(),
+        web: crate::web::WebState::default(),
         slides_made: 0,
         has_questions: false,
     };

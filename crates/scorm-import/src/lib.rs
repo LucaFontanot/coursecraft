@@ -28,6 +28,7 @@ mod restore;
 mod slides;
 #[cfg(test)]
 mod tests;
+mod web;
 
 pub use report::{ImportKind, ImportReport, Note, ScormVersion};
 

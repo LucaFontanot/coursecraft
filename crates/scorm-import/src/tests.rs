@@ -721,19 +721,6 @@ fn long_page_becomes_several_valid_slides() {
 }
 
 #[test]
-fn interactive_page_is_kept_as_a_title_with_a_note() {
-    let bytes = one_page(b"<p>x</p><button>go</button>", &[], "p.html");
-    let imported = import_scorm(&bytes, "T").unwrap();
-    assert_valid(&imported.course);
-    assert_eq!(imported.course.slides().count(), 1);
-    assert!(imported.report.notes.iter().any(|n| {
-        n.detail
-            .starts_with("Page: kept as a title only until interactive pages are supported (")
-            && n.detail.contains("<button>")
-    }));
-}
-
-#[test]
 fn html_past_the_budget_keeps_titles_and_one_note() {
     let m = manifest_with(
         r#"<item identifier="a" identifierref="r1"><title>One</title></item>
@@ -857,4 +844,238 @@ fn many_dropped_pictures_give_five_notes_and_a_count() {
             .iter()
             .any(|n| n.detail.contains("...and 35 more"))
     );
+}
+
+mod web {
+    use super::*;
+    use serde_json::Value;
+
+    const PAGE: &[u8] = b"<html><head><title>x</title></head><body><script src=\"../shared/api.js\"></script><button onclick=\"go()\">go</button></body></html>";
+
+    fn course_json(imported: &crate::Imported) -> Value {
+        serde_json::from_str(&imported.course.to_json().unwrap()).unwrap()
+    }
+
+    fn web_objects(v: &Value) -> Vec<Value> {
+        let mut out = Vec::new();
+        for scene in v["scenes"].as_array().unwrap() {
+            for slide in scene["slides"].as_array().unwrap() {
+                for o in slide["objects"].as_array().unwrap() {
+                    if o["kind"]["type"] == "web" {
+                        out.push(o["kind"].clone());
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    fn sco_package(href: &str, launch_name: &str) -> Vec<u8> {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>Page</title></item>"#,
+            &format!(
+                r#"<resource identifier="r1" type="webcontent" adlcp:scormtype="sco" href="{href}"><file href="{launch_name}"/></resource>"#
+            ),
+        );
+        zip(&[
+            ("imsmanifest.xml", m.as_bytes()),
+            (launch_name, PAGE),
+            ("shared/api.js", b"var a=1;"),
+        ])
+    }
+
+    #[test]
+    fn interactive_sco_becomes_a_web_folder_object() {
+        let bytes = sco_package("sco1/index.html", "sco1/index.html");
+        let imported = import_scorm(&bytes, "T").unwrap();
+        assert_valid(&imported.course);
+        let v = course_json(&imported);
+        let webs = web_objects(&v);
+        assert_eq!(webs.len(), 1);
+        assert_eq!(
+            webs[0]["source"],
+            serde_json::json!({"type": "folder", "path": "web/sco-r1", "entry": "sco1/index.html"})
+        );
+        assert!(webs[0].get("trusted").is_none());
+        let html = imported
+            .media
+            .iter()
+            .find(|(k, _)| k == "web/sco-r1/sco1/index.html")
+            .unwrap();
+        assert!(String::from_utf8_lossy(&html.1).contains("API_1484_11"));
+        assert!(String::from_utf8_lossy(&html.1).contains("<head><script>"));
+    }
+
+    #[test]
+    fn files_outside_the_sco_folder_are_copied() {
+        let bytes = sco_package("sco1/index.html", "sco1/index.html");
+        let imported = import_scorm(&bytes, "T").unwrap();
+        assert!(
+            imported
+                .media
+                .iter()
+                .any(|(k, _)| k == "web/sco-r1/shared/api.js")
+        );
+        for (k, _) in &imported.media {
+            assert!(coursecraft_course::is_safe_media_path(k), "{k}");
+        }
+    }
+
+    #[test]
+    fn launch_query_goes_through_a_redirect_page() {
+        let bytes = sco_package("index.html?lesson=2", "index.html");
+        let imported = import_scorm(&bytes, "T").unwrap();
+        assert_valid(&imported.course);
+        let webs = web_objects(&course_json(&imported));
+        assert_eq!(webs[0]["source"]["entry"], "coursecraft-launch.html");
+        let launch = imported
+            .media
+            .iter()
+            .find(|(k, _)| k == "web/sco-r1/coursecraft-launch.html")
+            .unwrap();
+        assert!(String::from_utf8_lossy(&launch.1).contains("url=index.html?lesson=2"));
+        assert!(
+            imported
+                .media
+                .iter()
+                .any(|(k, _)| k == "web/sco-r1/index.html")
+        );
+    }
+
+    #[test]
+    fn two_items_share_one_folder() {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>One</title></item>
+<item identifier="b" identifierref="r1"><title>Two</title></item>"#,
+            r#"<resource identifier="r1" type="webcontent" href="index.html"/>"#,
+        );
+        let bytes = zip(&[("imsmanifest.xml", m.as_bytes()), ("index.html", PAGE)]);
+        let imported = import_scorm(&bytes, "T").unwrap();
+        assert_valid(&imported.course);
+        assert_eq!(imported.course.slides().count(), 2);
+        let webs = web_objects(&course_json(&imported));
+        assert_eq!(webs.len(), 2);
+        assert_eq!(webs[0]["source"]["path"], webs[1]["source"]["path"]);
+        let copies = imported
+            .media
+            .iter()
+            .filter(|(k, _)| k.ends_with("index.html"))
+            .count();
+        assert_eq!(copies, 1);
+    }
+
+    #[test]
+    fn folder_over_the_caps_is_a_title_slide() {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>Big</title></item>"#,
+            r#"<resource identifier="r1" type="webcontent" href="index.html"/>"#,
+        );
+        let mut files: Vec<(String, Vec<u8>)> = vec![
+            ("imsmanifest.xml".into(), m.into_bytes()),
+            ("index.html".into(), PAGE.to_vec()),
+        ];
+        let mut refs = String::new();
+        for i in 0..500 {
+            refs.push_str(&format!("<img src=\"f{i}.png\">"));
+            files.push((format!("f{i}.png"), vec![1u8; 4]));
+        }
+        files[1].1 = format!("<head></head><script>x()</script>{refs}").into_bytes();
+        let refs: Vec<(&str, &[u8])> = files
+            .iter()
+            .map(|(n, d)| (n.as_str(), d.as_slice()))
+            .collect();
+        let imported = import_scorm(&zip(&refs), "T").unwrap();
+        assert_valid(&imported.course);
+        assert!(web_objects(&course_json(&imported)).is_empty());
+        assert_eq!(imported.course.slides().count(), 1);
+        assert!(imported.media.is_empty());
+        assert_eq!(
+            imported
+                .report
+                .notes
+                .iter()
+                .filter(|n| n.detail.contains("limit"))
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn desktop_placeholder_is_noted_once() {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>One</title></item>
+<item identifier="b" identifierref="r2"><title>Two</title></item>"#,
+            r#"<resource identifier="r1" type="webcontent" href="a.html"/>
+<resource identifier="r2" type="webcontent" href="b.html"/>"#,
+        );
+        let bytes = zip(&[
+            ("imsmanifest.xml", m.as_bytes()),
+            ("a.html", PAGE),
+            ("b.html", PAGE),
+        ]);
+        let imported = import_scorm(&bytes, "T").unwrap();
+        let n = imported
+            .report
+            .notes
+            .iter()
+            .filter(|n| n.detail.contains("desktop editor shows a placeholder"))
+            .count();
+        assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn css_urls_and_dependencies_are_followed() {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>One</title></item>"#,
+            r#"<resource identifier="r1" type="webcontent" href="index.html"><dependency identifierref="d"/></resource>
+<resource identifier="d" type="webcontent"><file href="lib/dep.js"/></resource>"#,
+        );
+        let bytes = zip(&[
+            ("imsmanifest.xml", m.as_bytes()),
+            (
+                "index.html",
+                b"<link rel=stylesheet href=\"css/a.css\"><script>x()</script><a href=\"https://x.org/y\">z</a>",
+            ),
+            ("css/a.css", b"@import 'b.css'; p{background:url( \"../img/x.png?v=1\" )} q{background:url(data:image/png;base64,AA==)}"),
+            ("css/b.css", b"a{}"),
+            ("img/x.png", b"png"),
+            ("lib/dep.js", b"d"),
+        ]);
+        let imported = import_scorm(&bytes, "T").unwrap();
+        let keys: Vec<&str> = imported.media.iter().map(|(k, _)| k.as_str()).collect();
+        for want in [
+            "web/sco-r1/css/a.css",
+            "web/sco-r1/css/b.css",
+            "web/sco-r1/img/x.png",
+            "web/sco-r1/lib/dep.js",
+        ] {
+            assert!(keys.contains(&want), "{want} in {keys:?}");
+        }
+    }
+
+    #[test]
+    fn folder_names_are_cleaned_and_unique() {
+        let mut taken = std::collections::BTreeSet::new();
+        assert_eq!(crate::web::folder_name("r 1", &mut taken), "sco-r-1");
+        assert_eq!(crate::web::folder_name("r-1", &mut taken), "sco-r-1-2");
+        assert_eq!(crate::web::folder_name("r.1", &mut taken), "sco-r-1-3");
+    }
+
+    #[test]
+    fn api_goes_after_head_or_at_the_start() {
+        let a = crate::web::inject_api("<HTML><HEAD lang=x><title>é</title>");
+        assert!(a.starts_with("<HTML><HEAD lang=x><script>"));
+        assert!(a.contains("</script><title>é</title>"));
+        let b = crate::web::inject_api("<p>hi</p>");
+        assert!(b.starts_with("<script>") && b.ends_with("<p>hi</p>"));
+        let c = crate::web::inject_api("<header>x</header>");
+        assert!(c.starts_with("<script>"));
+    }
+
+    #[test]
+    fn non_utf8_page_keeps_its_bytes() {
+        let raw: &[u8] = b"<head><title>caf\xe9</title></head>";
+        let out = crate::web::inject_api_bytes(raw);
+        assert!(out.windows(5).any(|w| w == b"caf\xe9<"));
+    }
 }

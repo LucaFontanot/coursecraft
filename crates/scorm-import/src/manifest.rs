@@ -169,10 +169,11 @@ fn read_resources(root: &El, manifest_base: &str, manifest: &mut Manifest) {
                 }
                 path
             };
-            let href = res
-                .attr("href")
-                .filter(|h| !h.is_empty())
-                .and_then(|h| resolve_ref("the address", h));
+            let href = res.attr("href").filter(|h| !h.is_empty()).and_then(|h| {
+                // The query and fragment stay: the page is launched with them.
+                let suffix = h.find(['?', '#']).map_or("", |i| h.get(i..).unwrap_or(""));
+                resolve_ref("the address", h).map(|p| format!("{p}{suffix}"))
+            });
             let files = res
                 .children(Local("file"))
                 .filter_map(|f| f.attr("href").filter(|h| !h.is_empty()))

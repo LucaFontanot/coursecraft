@@ -121,8 +121,6 @@ pub(crate) fn video_object(size: Size, src: &str) -> Value {
 }
 
 /// A web object over the whole slide, playing the folder `path` from `entry`.
-// Task 7 builds interactive pages with it.
-#[allow(dead_code)]
 pub(crate) fn web_object(size: Size, path: &str, entry: &str) -> Value {
     json!({
         "id": "web",
