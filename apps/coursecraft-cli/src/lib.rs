@@ -801,6 +801,7 @@ pub(crate) fn run_simulate(
     let c = load(course)?;
     let inputs: Vec<Input> =
         serde_json::from_str(&read(inputs)?).map_err(|e| format!("inputs: {e}"))?;
+    let c = c.for_play();
     let mut p = Player::with_draw_seed(&c, seed).map_err(|errs| {
         errs.iter()
             .map(|i| format!("{}: {}", i.path, i.message))

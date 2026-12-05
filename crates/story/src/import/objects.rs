@@ -198,30 +198,28 @@ pub(crate) fn surface<'a>(
         }
     }
     // A group with click or hover triggers is one button: it takes the clicks,
-    // and its members hover and become visited together. Masters carry no play-time behaviour.
+    // and its members hover and become visited together, on a master as on a slide.
     let mut buttons: Vec<String> = Vec::new();
-    if !scx.in_master {
-        for el in children.iter().filter(|e| e.local() == "group") {
-            let pointer = trigger_list(el).any(|t| {
-                t.first::<crate::model::Data>().is_some_and(|d| {
-                    matches!(
-                        d.event,
-                        Some(
-                            crate::model::DataEvent::OnClick
-                                | crate::model::DataEvent::OnMouseHover
-                                | crate::model::DataEvent::OnHover
-                        )
+    for el in children.iter().filter(|e| e.local() == "group") {
+        let pointer = trigger_list(el).any(|t| {
+            t.first::<crate::model::Data>().is_some_and(|d| {
+                matches!(
+                    d.event,
+                    Some(
+                        crate::model::DataEvent::OnClick
+                            | crate::model::DataEvent::OnMouseHover
+                            | crate::model::DataEvent::OnHover
                     )
-                })
-            });
-            if !pointer {
-                continue;
-            }
-            if let Some(id) = guid(el, "g").and_then(|g| scx.ids.get(g)).cloned()
-                && !buttons.contains(&id)
-            {
-                buttons.push(id);
-            }
+                )
+            })
+        });
+        if !pointer {
+            continue;
+        }
+        if let Some(id) = guid(el, "g").and_then(|g| scx.ids.get(g)).cloned()
+            && !buttons.contains(&id)
+        {
+            buttons.push(id);
         }
     }
     for record in &mut scx.groups {
@@ -341,8 +339,8 @@ fn demote_buttons(scx: &mut SlideCx<'_>, buttons: &[String], objs: &[Value], fir
 /// say). The Normal state's become objects of their own on top of the object,
 /// joined to it by an interactive group so they hover, click, hide and change
 /// state as one; the same shape in each other state becomes that icon's state.
-/// An object already in a group keeps its icons out. On a master the object and its
-/// icons are copied onto each slide with their group (see `masters::convert`).
+/// An object already in a group keeps its icons out. On a master the object, its
+/// icons and their group stay on the master (see `masters::convert`).
 fn state_icons(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, obj: &mut Value) -> Vec<Value> {
     let Some(list) = el.child("stateLst") else {
         return Vec::new();

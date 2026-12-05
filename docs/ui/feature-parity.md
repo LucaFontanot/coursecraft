@@ -14,7 +14,7 @@
 | Area | ✅ | 🟡 | ⛔ | 🚫 / — |
 |---|---|---|---|---|
 | Project and file | 7 | 3 | 1 | 2 |
-| Structure: scenes, slides, masters | 11 | 1 | 6 | 0 |
+| Structure: scenes, slides, masters | 12 | 1 | 6 | 0 |
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 18 | 4 | 8 | 0 |
 | Media | 11 | 3 | 4 | 1 |
@@ -60,6 +60,7 @@ Counted from the tables below; recount when a row changes.
 | Duplicate, delete, move slides | `slide.*` | ✅ | — |
 | Apply layout; reset slide to layout | `slide.set_master` | 🟡 reset ⛔ | M41 |
 | Slide masters and layouts (insert, rename, delete) | `master.*` | ✅ | — |
+| Master triggers, states and interactive objects (Triggers and States panels in Master View; every slide using the master plays them; preview "Why?" links map back to the master or slide that owns the trigger) | `trigger.*`, `object.add_state` and friends with the master id as `slide`; `triggers.rs`, `states.rs`, `preview_why.rs` | ✅ | — |
 | Master: Preserve, Title checkbox, Insert Placeholder | — | ⛔ | M41 |
 | Hide background graphics | — | ⛔ | M41 |
 | Feedback layouts | — | ⛔ | M41 |

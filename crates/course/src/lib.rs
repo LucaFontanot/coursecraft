@@ -486,7 +486,29 @@ impl Course {
 
     /// All play-order slides that carry an enabled `SubmitResults` trigger.
     pub fn results_slides(&self) -> impl Iterator<Item = &Slide> {
-        self.slides().filter(|s| s.has_submit_results_trigger())
+        self.slides().filter(|s| self.slide_submits_results(s))
+    }
+
+    /// The triggers of the master `slide` names, which play on it (see
+    /// [`Course::for_play`]); empty when it names none or a missing one.
+    #[must_use]
+    pub fn master_triggers(&self, slide: &Slide) -> &[Trigger] {
+        slide
+            .master
+            .as_deref()
+            .and_then(|id| self.master(id))
+            .map_or(&[], |m| m.triggers.as_slice())
+    }
+
+    /// Whether an enabled `submit_results` trigger plays on `slide`: its own, a layer's,
+    /// or one of its master's.
+    #[must_use]
+    pub fn slide_submits_results(&self, slide: &Slide) -> bool {
+        slide.has_submit_results_trigger()
+            || self
+                .master_triggers(slide)
+                .iter()
+                .any(|t| !t.disabled && matches!(t.action, Action::SubmitResults))
     }
 
     /// True when the course has at least one graded question in play order
@@ -524,6 +546,7 @@ impl Course {
                 .triggers
                 .iter()
                 .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
+                .chain(self.master_triggers(slide))
                 .any(|trigger| {
                     // A disabled trigger never fires.
                     !trigger.disabled

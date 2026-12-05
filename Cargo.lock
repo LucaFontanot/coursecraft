@@ -1320,6 +1320,7 @@ name = "coursecraft-story"
 version = "0.8.7"
 dependencies = [
  "coursecraft-course",
+ "coursecraft-logic",
  "coursecraft-media",
  "craft-drawingml",
  "craft-metafile",

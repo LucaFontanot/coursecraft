@@ -204,20 +204,10 @@ pub(crate) fn convert<'a>(
             });
         }
     }
-    // The master's and the layout's own triggers run on every slide made from the
-    // layout, before the slide's own.
-    let inherited: Vec<PendingTrigger<'a>> = parts
-        .into_iter()
-        .flat_map(|(m, l)| [m, l])
-        .flat_map(own_triggers)
-        .map(|trig| PendingTrigger {
-            layer: None,
-            owner: None,
-            choice: None,
-            trig,
-        })
-        .collect();
-    scx.triggers.splice(0..0, inherited);
+    // The master's and the layout's own triggers stay on the CourseCraft master
+    // (`masters::convert`), which runs them on every slide before the slide's own; the
+    // scene-relative ones are converted for each slide there and added by
+    // `masters::place_on_slide`.
     for trig in own_triggers(root) {
         scx.triggers.push(PendingTrigger {
             layer: None,

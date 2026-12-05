@@ -6,17 +6,32 @@ This is the contract `coursecraft-logic` implements. The editor preview and publ
 
 A trigger is: **do** `action` **when** `when` happens, **if** `condition` holds.
 
-Triggers belong to an **owner**: the slide's base layer (`slide.triggers`) or a slide layer (`layer.triggers`). Order inside a list is significant.
+Triggers belong to an **owner**: the slide's base layer (`slide.triggers`), a slide layer (`layer.triggers`), or the slide's master (`master.triggers`). Master triggers are resolved into the base layer before play (see Slide masters), so at run time there are two owners. Order inside a list is significant.
 
 ## Slide masters
 
-A slide may name a **master** (`slide.master`). At play time the master is drawn under the slide's own objects, before the base layer, and stays drawn even when a slide layer sets `hide_base_objects: true`. Master objects and master groups:
+A slide may name a **master** (`slide.master`). A master may carry triggers, and objects that play (states, inputs, media, buttons). It has no layers, no question and no `draw`, and validation rejects one that does.
+
+**Resolution before play.** Hosts never play the authored course: they play `Course::for_play()`, and every `Player` constructor refuses a course whose masters still need it (`Course::masters_need_play()`), with an error at `/masters` naming `for_play`. A course with no master triggers and no playing master objects comes back borrowed, so it plays, simulates and publishes byte-identically. For each slide that names a master (scene slides and question-bank slides alike), resolution:
+
+- puts the master's triggers first in the slide's base-layer triggers, in master order, before the slide's own. So a master `timeline_starts` trigger runs on every slide using the master, before that slide's own `timeline_starts` triggers. A master `lightbox_slide` that opens the slide itself is left out on that slide (opening a lightbox of the slide you are on does nothing) and kept on the others;
+- moves the master's **playing objects** into the slide's base layer, at the bottom (after a leading `background*` object, if the slide has one), with the groups they belong to. An object plays when it has `states`, `motion_paths`, or an `initial_state` other than `normal` or `hidden`; when it is audio, video, Lottie, a button, a marker or an input; when it is a member of an interactive group; or when a master trigger names it (as event object, action target or condition object). If one member of a group plays, the whole group moves; a scrolling panel moves with its members, and a draggable with its drop targets. A draggable object plays, and so does a timer a master trigger reads through `Timer.<id>.Remaining`;
+- renames a moved object or group whose id the slide already uses, on that slide only (`{id}_m`, `{id}_m2`…), and rewrites the copied master triggers and groups to match;
+- removes the triggers and the playing objects from the master itself.
+
+Master triggers cannot use `timeline_reaches` with a `cue` (a master's own cue points never play), `choice_selected` or `submit`: validation rejects them. A playing master video's cues must fit each using slide's timeline.
+
+**Focus order.** Moved master objects sit at the bottom of the base layer, so without `focus_order` they come first in the keyboard focus order of the base layer (see Keyboard access).
+
+A playing master object is then an ordinary base-layer object of each slide using the master, one instance per slide: its state is kept per slide, follows the slide's `revisit` (`reset` returns it to `initial_state`, `resume` and `auto` keep it), is saved in suspend data and restored on resume. It takes clicks and keyboard focus, emits events, and a visible layer with `hide_base_objects` hides it and one with `prevent_base_clicks` blocks it.
+
+Every other master object (static) is drawn under the slide's own objects, before the base layer, and stays drawn even when a slide layer sets `hide_base_objects: true`. Static master objects and master groups:
 
 - never take a press: they are not clickable and never become a keyboard focus target;
 - play entrance, exit, and emphasis animations and timing on each slide's base timeline from time 0 (including when revisiting and resetting a slide, and when navigating between two slides that share the same master), using their own start times, end times, and durations (with an open `end_ms: None` running to the slide's duration). On a slide with `revisit: resume`, master objects follow the resumed base clock. A master object's exit animation hides it once complete until the slide ends;
-- carry no states (except `initial_state: "hidden"`, which hides them), add no triggers, and emit no events (including no `AnimationCompletes`). A master has no triggers, no layers, no question, no `draw`, no audio/video/Lottie objects, and no interactive groups, and validation rejects one that does.
+- carry no states (`initial_state: "hidden"` hides them) and emit no events (including no `AnimationCompletes`).
 
-Question-bank slides take a master like scene slides, and a drawn bank slide draws under it. A master's background applies when the slide has none of its own. Masters are authoring and drawing only: `coursecraft-logic` never reaches one, jump targets naming a master are invalid, and a saved suspend state never resumes on one.
+Question-bank slides take a master like scene slides, and a drawn bank slide draws under it. A master's background applies when the slide has none of its own. After resolution masters are drawing only: `coursecraft-logic` never reaches one, jump targets naming a master are invalid, and a saved suspend state never resumes on one.
 
 ## Inputs → events
 
@@ -374,9 +389,9 @@ The target is chosen by taking visible layers **front to back** (the topmost fir
 
 - `show_layer` on a visible layer does nothing. Otherwise, if the layer has `hide_other_layers` (default true), every other visible layer is hidden first. The layer's clock is chosen by `revisit` (see below) and `timeline_starts {layer}` is queued only when that clock is 0.
 - `slide.layers` runs back to front and `visible_layers` stays in that authored order, not the order layers were shown. A new visible id is inserted at its `slide.layers` position. Resuming a saved state reorders `visible_layers` the same way and drops nothing.
-- **`prevent_base_clicks`.** While any visible layer has it, the base layer takes no clicks, input values, drops, marker toggles or question inputs (see Questions), and its controls leave keyboard focus and the accessibility tree. Master items stay.
+- **`prevent_base_clicks`.** While any visible layer has it, the base layer takes no clicks, input values, drops, marker toggles or question inputs (see Questions), and its controls leave keyboard focus and the accessibility tree. Static master objects stay; playing master objects are base-layer objects (see Slide masters).
 - `hide_layer` with no `layer` hides the owner. On the base layer that is a validation error.
-- **`hide_base_objects`.** While any visible layer has it, base-layer objects are not drawn, take no clicks, and leave keyboard focus and the accessibility tree. Master items stay. The base clock, base triggers and base media carry on (`pause_base_timeline` still governs pausing). `Player::base_objects_hidden()` is the read-only accessor; composition, focus, access and hit testing all read it. Questions on the base are treated as base objects for drawing. **[verify]**
+- **`hide_base_objects`.** While any visible layer has it, base-layer objects are not drawn, take no clicks, and leave keyboard focus and the accessibility tree. Static master objects stay; playing master objects are base-layer objects (see Slide masters). The base clock, base triggers and base media carry on (`pause_base_timeline` still governs pausing). `Player::base_objects_hidden()` is the read-only accessor; composition, focus, access and hit testing all read it. Questions on the base are treated as base objects for drawing. **[verify]**
 - **`hide_when_timeline_ends`.** When the layer's clock reaches its duration, `timeline_ends` for that layer fires first and its triggers run. Then the layer is hidden by the same path as a `hide_layer` action, including base media resume. If a trigger already hid it, nothing more happens. A layer whose `duration_ms` is 0 is not auto-hidden. **[verify]**
 - **Layer revisit.** Applies when a layer is shown again within the same slide visit, or on a later visit:
   - `auto`: today's behaviour. The clock restarts at 0 and object states are kept.
@@ -714,7 +729,7 @@ The learner can run the course faster or slower. This is a player-chrome feature
 The renderer draws what the runtime says and reports what the learner does. It never decides play-time behaviour.
 
 - **It sends; the runtime decides.** A press and release on the same item sends `click` for an object or `select_choice` for a question choice. Clickability (layer visibility, timing window, `hidden`/`disabled`, `prevent_base_clicks`, `hide_base_objects`) is the runtime's call, so the renderer never filters clicks and never changes states.
-- **One hit path.** Draw order is base objects, then the question prompt and choices, then visible layers in authored order (back to front, `slide.layers` order, whatever order they were shown in). Base objects and the question are left out entirely while a visible layer has `hide_base_objects`; masters still draw. The topmost item under the pointer wins. Releasing on a different item, or off the slide, sends nothing. Pointer events over other UI drawn above the slide (menus, popups) don't reach it.
+- **One hit path.** Draw order is base objects, then the question prompt and choices, then visible layers in authored order (back to front, `slide.layers` order, whatever order they were shown in). Base objects (playing master objects included) and the question are left out entirely while a visible layer has `hide_base_objects`; static master objects still draw. The topmost item under the pointer wins. Releasing on a different item, or off the slide, sends nothing. Pointer events over other UI drawn above the slide (menus, popups) don't reach it.
 - **Image crops.** An image with no `crop` is drawn aspect-fit and centred in its frame, exactly as before crops existed, so a frame whose proportions differ from the picture's letterboxes it. With a `crop`, the kept window of the source texture fills the object's frame. A full-source crop draws exactly like no crop. Crop is presentational: the image still hit-tests by its frame, and hotspot regions stay in slide coordinates, so cropping a hotspot image never moves a region.
 - **Shapes hit-test by their frame.** Every shape kind draws its own contours, which may be concave or have holes, but pointer hits and keyboard focus use the object's authored frame. A click in a cut-out hole, or beside a concave edge inside the frame, still reaches the shape. A `path` is the exception: it hits within `max(6 px, stroke width / 2 + 2 px)` of its drawn line, or anywhere inside a closed path that has a fill (a colour, or a gradient or picture fill style; a fully transparent colour still counts). Subpaths count: each one is hit near its line, and closed contours fill together with the even-odd rule, so a hole is not a hit. A diagonal line therefore does not steal a click across its bounding box. The editor's object picking uses the same rule.
 - **Hover.** When the topmost object under the pointer changes, the renderer sends `hover_end` for the old one, then `hover_start` for the new one. Choices don't hover. If the slide changes under a hovered object, the hover is dropped without `hover_end`.
@@ -746,7 +761,7 @@ Every action available to the pointer is available by keyboard, and the keyboard
 1. The notice banner's dismiss button, while a notice is showing (see Lost reporting).
 2. Objects with `focus_order`, ascending; equal values keep the default order below.
 3. Question controls, top to bottom: choice rows; the fill-in field; sequence up/down controls that can move (up then down per row); matching rows; the hotspot; drag items.
-4. Base-layer objects from `keyboard_objects`, in order.
+4. Base-layer objects from `keyboard_objects`, in order. Playing master objects are at the bottom of the base layer after resolution, so they come first here (see Slide masters).
 5. Objects on visible layers from `keyboard_objects`, layers bottom to top.
 6. Player chrome in strip order: play/pause, replay, the seek slider, mute, the volume slider, captions when the slide has captions, outline, previous, next. Previous and next appear only where navigation is possible. A control dropped for width is not in the list.
 
