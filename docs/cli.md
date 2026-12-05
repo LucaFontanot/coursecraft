@@ -114,8 +114,9 @@ Run `coursecraft-cli <command> --help` for every option. A `<course>` is a `cour
 | `export-mp4 <course> -o <file.mp4> [--width 1280] [--fps 30]` | Export a video for sharing (H.264 and AAC in MP4, on every desktop platform). It prints a JSON report (`duration_ms`, `frames`, `skipped_questions`, `branch_slides`, `warnings`). It writes to a partial file first, so a failed or cancelled export never deletes an existing `<file.mp4>` |
 | `export-pdf <course> -o <file.pdf> [--layers] [--no-notes] [--no-text] [--width 1600]` | Export a PDF for review: one page per slide with its picture, notes and text |
 | `export-docx <course> -o <file.docx> [--layers] [--no-notes] [--no-text] [--width 1600]` | Export a Word document for review: one page per slide with its picture, notes and text |
-| `import-pptx <deck> -o <out>` | Import a PowerPoint file |
-| `import-story <project.story> -o <out>` | Experimental: import a Storyline project into a `.ccraft` file or a project folder, and list what was left out (partial support) |
+| `import-pptx <deck> -o <out>` | Import a PowerPoint file. Fonts the course uses that are not installed get open-licence stand-ins (`Calibri` → Carlito, …) added under the deck's names, with their `OFL.txt`; stderr names them in Fonts lines, beside the fonts still missing |
+| `import-scorm <package.zip> -o <out>` | Import a SCORM 1.2 or 2004 package into a `.ccraft` file or a project folder; prints "Restored" for a package CourseCraft published, else "Converted", and lists what was left out (`docs/formats/scorm/importer.md`) |
+| `import-story <project.story> -o <out>` | Experimental: import a Storyline project into a `.ccraft` file or a project folder, and list what was left out (partial support). Fonts the course uses that are not installed get open-licence stand-ins, and the summary ends with the Fonts lines (which stood in, which have none) |
 | `import-questions <course> <file.csv> -o <out> [--bank <name>]` | Add quiz questions from a spreadsheet; see `examples/questions.csv`. `<out>` is a `.ccraft`, a `.json` (media goes into `media/` beside it) or a project folder, and is never the input |
 | `export-xliff <course> --target-language <tag> -o <file>` | Export strings for translation |
 | `import-xliff <course> <file> -o <out>` | Apply a translation to a copy. `<out>` is a `.ccraft`, a `.json` (media goes into `media/` beside it) or a project folder. The command refuses an `<out>` that is the input course or its folder |
@@ -279,7 +280,7 @@ slide.move           -                        -          {"slide": id, "scene"?:
 slide.duplicate      -                        -          {"slide": id, "after"?: slide id}
 slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide}
 slide.set_duration   -                        -          {"slide": id, "ms": u32}
-slide.set_background -                        -          {"slide": id, "background": color|null}
+slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null}
 slide.set_transition -                        -          {"slide": id, "transition": Transition|null}
 slide.set_transition_all -                    -          {"transition": Transition|null}
 slide.set_player_overrides -                  -          {"slide": id, "next_requires"?: {"kind": "nothing"|"timeline_ends"|"variable", "name"?: string}|null, "show_bar"?: bool|null, "show_nav"?: bool|null, "show_seekbar"?: bool|null, "show_menu"?: bool|null}
@@ -376,8 +377,8 @@ object.set_emphasis  -                        -          {"slide": id, "object":
 object.remove_emphasis -                        -          {"slide": id, "object": id, "index": usize}
 object.copy_animation -                        -          {"slide": id, "from": id, "from_slide"?: id, "objects": id[]}
 interaction.insert   -                        -          {"slide": id, "kind": "tabs"|"accordion"|"flip_cards"|"hotspot_reveal"|"process_steps"|"timeline"|"reveal_grid"|"scenario_choice"}
-object.add_motion_path -                        -          {"slide": id, "object": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool}
-object.update_motion_path -                        -          {"slide": id, "object": id, "path": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool}
+object.add_motion_path -                        -          {"slide": id, "object": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool, "controls"?: (Point[2]|null)[], "orient"?: bool, "reverse"?: bool, "auto_reverse"?: bool}
+object.update_motion_path -                        -          {"slide": id, "object": id, "path": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool, "controls"?: (Point[2]|null)[], "orient"?: bool, "reverse"?: bool, "auto_reverse"?: bool}
 object.remove_motion_path -                        -          {"slide": id, "object": id, "path": id}
 text.set             -                        -          {"slide": id, "object": id, "text": string}
 text.style_range     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "bold"?: bool, "weight"?: 100..=900|null, "italic"?: bool, "underline"?: bool, "strikethrough"?: bool, "baseline"?: "normal"|"superscript"|"subscript", "letter_spacing"?: number, "size"?: number, "color"?: string, "font"?: string, "highlight"?: Color|null, "shadow"?: bool}

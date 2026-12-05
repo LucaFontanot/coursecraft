@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
-use super::colors::{Palette, resolve, to_hex};
+use super::colors::Palette;
 use super::context::Ctx;
 use super::forms;
 use super::objects::{self, PendingTrigger, SlideCx, TrigEl};
@@ -17,7 +17,7 @@ use super::text::{self, Fonts};
 use super::timeline;
 use super::triggers::{self, SlideInfo};
 use super::values::{elements, guid};
-use crate::model::{Bg, Element, Item, Note, Ph, ShapeLst, SolidFill, TmProps, Trans};
+use crate::model::{Element, Item, Note, Ph, ShapeLst, TmProps, Trans};
 
 /// `trans`: the transition into the slide.
 fn transition(root: &Item) -> Option<Value> {
@@ -279,12 +279,11 @@ pub(crate) fn convert<'a>(
     };
     s.insert("title".into(), json!(title));
     s.insert("duration_ms".into(), json!(duration(root)));
-    if let Some(bg) = root
-        .first::<Bg>()
-        .and_then(|b| b.first::<SolidFill>())
-        .and_then(|f| resolve(&f.children, palette))
-    {
-        s.insert("background".into(), json!(to_hex(bg)));
+    let (background, note) = super::masters::Background::of(root, palette);
+    background.apply(&mut s);
+    if let Some(note) = note {
+        cx.report
+            .note(Some(slide_no), crate::NoteKind::Object, note);
     }
     // Each group record goes with the surface whose objects use it.
     let mut records = std::mem::take(&mut scx.groups);

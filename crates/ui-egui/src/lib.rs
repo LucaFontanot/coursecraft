@@ -1319,7 +1319,7 @@ impl Editor {
             self.import_audio(file_name, bytes)
         } else if is_video {
             self.import_video(file_name, bytes)
-        } else if lower.ends_with(".vtt") {
+        } else if lower.ends_with(".vtt") || lower.ends_with(".srt") {
             self.import_captions(file_name, bytes)
         } else if is_font {
             match coursecraft_media::font_info(bytes) {
@@ -1434,17 +1434,21 @@ impl Editor {
         true
     }
 
-    /// Return the media assets referenced by any object in the course, suitable for saving.
+    /// Return the media assets referenced by any object in the course, suitable for saving,
+    /// with the `OFL.txt` beside a course font in its own folder.
     /// Unused media is excluded from the result but kept in memory so undo can restore it;
     /// in-memory media is only released when the project is replaced.
     #[must_use]
     pub fn used_media(&self) -> Vec<(String, std::sync::Arc<[u8]>)> {
         let referenced = referenced_media_srcs(&self.session.course);
         let folders = web_folder_prefixes(&self.session.course);
+        let licences = coursecraft_course::font_licence_keys(&self.session.course);
         self.media
             .iter()
             .filter(|(src, _)| {
-                referenced.contains(src) || folders.iter().any(|prefix| src.starts_with(prefix))
+                referenced.contains(src)
+                    || licences.contains(src)
+                    || folders.iter().any(|prefix| src.starts_with(prefix))
             })
             .map(|(src, bytes)| (src.clone(), std::sync::Arc::clone(bytes)))
             .collect()
@@ -2630,10 +2634,15 @@ impl Editor {
         Some(src)
     }
 
-    /// Import a WebVTT caption file and attach it to the selected audio or video object.
+    /// Import a WebVTT or SRT caption file and attach it to the selected audio or video object.
+    ///
+    /// An SRT file is converted and stored as `<stem>.vtt`, since the model keeps WebVTT only.
     pub fn import_captions(&mut self, file_name: &str, bytes: &[u8]) -> Option<String> {
-        if !file_name.to_ascii_lowercase().ends_with(".vtt") {
-            let msg = format!("Failed to import captions '{file_name}': expected a .vtt file");
+        let lower = file_name.to_ascii_lowercase();
+        let is_srt = lower.ends_with(".srt");
+        if !is_srt && !lower.ends_with(".vtt") {
+            let msg =
+                format!("Failed to import captions '{file_name}': expected a .vtt or .srt file");
             self.ui.last_error = Some((msg.clone(), self.ui.current_time));
             self.ui.error_history.push(msg);
             return None;
@@ -2647,8 +2656,30 @@ impl Editor {
             return None;
         }
 
-        let path = sanitize_media_src(file_name, &self.media);
-        let arc_bytes: std::sync::Arc<[u8]> = bytes.into();
+        let (stored_name, arc_bytes): (String, std::sync::Arc<[u8]>) = if is_srt {
+            let mut cues = match coursecraft_media::parse_srt(bytes) {
+                Ok(cues) => cues,
+                Err(e) => {
+                    let msg = format!("Failed to import captions '{file_name}': {e}");
+                    self.ui.last_error = Some((msg.clone(), self.ui.current_time));
+                    self.ui.error_history.push(msg);
+                    return None;
+                }
+            };
+            coursecraft_media::tidy_cues(&mut cues, None);
+            let stem = std::path::Path::new(file_name)
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("captions");
+            (
+                format!("{stem}.vtt"),
+                coursecraft_media::to_webvtt(&cues).into_bytes().into(),
+            )
+        } else {
+            (file_name.to_owned(), bytes.into())
+        };
+
+        let path = sanitize_media_src(&stored_name, &self.media);
         self.media.push(path.clone(), arc_bytes);
 
         let Some(PendingImagePick::ReplaceObject(object_id)) = (if matches!(
@@ -4682,6 +4713,11 @@ pub(crate) fn rewrite_slide_media_srcs(
     slide: &mut coursecraft_course::Slide,
     renames: &std::collections::HashMap<String, String>,
 ) {
+    if let Some(coursecraft_course::FillStyle::Picture { src, .. }) = &mut slide.background_fill
+        && let Some(next) = renames.get(src.as_str())
+    {
+        next.clone_into(src);
+    }
     for obj in &mut slide.objects {
         rewrite_object_media_srcs(obj, renames);
     }

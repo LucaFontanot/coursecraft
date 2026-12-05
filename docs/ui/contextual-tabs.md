@@ -119,7 +119,7 @@ Mirrors Audio Tools plus video specifics.
 | | Play Video: Automatically / When Clicked / From Trigger | C | `object.set_media` `{autoplay}` | ✅ |
 | | Video Controls: Show / Hide | C | `object.set_media` `{controls}` | ✅ |
 | | Compression | C | — | ⛔ |
-| Closed Captions | Add / Import / Export / Delete | | `object.set_captions` | 🟡 Import Captions ✅ wired |
+| Closed Captions | Add / Import / Export / Delete | | `object.set_captions` | 🟡 Import Captions ✅ wired (WebVTT or SRT; SRT is stored as WebVTT) |
 | Cue points | Add Cue / Question at time | | `video.add_cue`, `video.add_question_cue` | ⛔ (no ribbon control; cues are added in the timeline) |
 | Publish | Preview | LS | | ✅ |
 

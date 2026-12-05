@@ -21,6 +21,7 @@ mod connector_route;
 mod course_map;
 mod diff;
 pub mod effects;
+mod fonts_used;
 pub mod issue_path;
 pub mod logic_guard;
 mod media;
@@ -29,6 +30,7 @@ mod named_styles;
 pub mod outline;
 mod player_settings;
 pub mod recolor;
+pub mod scaffold;
 mod shapes;
 pub mod strings;
 pub mod table_style;
@@ -57,8 +59,9 @@ pub use course_map::{
 };
 
 pub use diff::{Change, ChangeKind, MediaHashes, diff, diff_with_media};
+pub use fonts_used::used_font_weights;
 pub use media::{
-    MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, media_url,
+    MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, font_licence_keys, media_url,
     percent_encode_url_path, referenced_media_keys, visit_course_media, visit_object_media,
     visit_slide_media,
 };
@@ -93,12 +96,12 @@ pub use model::{
     MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS,
     MAX_STATES_PER_OBJECT, MAX_TEXT_SIZE, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
     MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY, MIN_LETTER_SPACING, MIN_RADIO_OPTIONS,
-    MarkerIcon, MatchPair, MeterStyle, MotionPath, NamedTextStyle, NavMode, NextRequirement,
-    NumberScheme, Object, ObjectKind, Orientation, Outline, PATH_MAX_POINTS, PATH_MIN_POINTS,
-    PaletteColor, Paragraph, Path, PathPoint, PathStyle, PathSubpath, PictureFillMode,
-    PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishSettings, Question, QuestionBank,
-    QuestionKind, QuizSettings, QuizTracking, RadioOption, Rect, Resource, ResourceTarget,
-    RevealShape, RevisitMode, SCHEMA_VERSION, Scene, Scoring, ScrollBar, SeekMode,
+    MOTION_CURVE_STEPS, MarkerIcon, MatchPair, MeterStyle, MotionPath, NamedTextStyle, NavMode,
+    NextRequirement, NumberScheme, Object, ObjectKind, Orientation, Outline, PATH_MAX_POINTS,
+    PATH_MIN_POINTS, PaletteColor, Paragraph, Path, PathPoint, PathStyle, PathSubpath,
+    PictureFillMode, PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishSettings, Question,
+    QuestionBank, QuestionKind, QuizSettings, QuizTracking, RadioOption, Rect, Resource,
+    ResourceTarget, RevealShape, RevisitMode, SCHEMA_VERSION, Scene, Scoring, ScrollBar, SeekMode,
     SeekbarBehaviour, Sequence, Shadow, ShapeKind, ShapeText, Size, Slide, SlideCue,
     SlidePlayerOverrides, SlideTarget, SlidesViewedTracking, StateDef, StateExtra, StateExtraKind,
     TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TableBorders,
@@ -190,6 +193,24 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
             MediaOwner::PlayerLogo => ("Course ▸ Player logo".to_owned(), None, None),
             MediaOwner::PlayerCover => ("Course ▸ Course image".to_owned(), None, None),
             MediaOwner::Resource { title, .. } => (format!("Resources ▸ {title}"), None, None),
+            MediaOwner::SlideBackground { container, slide } => {
+                let name = slide_place_name(&slide.title, &slide.id);
+                let place = match container {
+                    SlideContainer::SceneSlide { number } => format!("Slide {number}"),
+                    SlideContainer::Master => format!("Master \"{name}\""),
+                    SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Bank { bank } => {
+                        let bank_name = slide_place_name(&bank.title, &bank.id);
+                        format!("Bank \"{bank_name}\" ▸ {name}")
+                    }
+                    SlideContainer::Detached => name.to_owned(),
+                };
+                (
+                    format!("{place} ▸ Background"),
+                    Some(slide.id.clone()),
+                    None,
+                )
+            }
             MediaOwner::Object {
                 container,
                 slide,
@@ -424,6 +445,33 @@ impl Course {
                     .and_then(|master| master.background.as_ref())
             })
             .unwrap_or(&self.theme.background)
+    }
+
+    /// The gradient or picture fill a slide draws over its background colour: its own;
+    /// else, when the slide sets no `background` colour either, its master's. A slide
+    /// colour hides the master's fill, so a colour picked for one slide always shows.
+    #[must_use]
+    pub fn slide_background_fill<'a>(&'a self, slide: &'a Slide) -> Option<&'a FillStyle> {
+        self.slide_background_fill_with_master(slide, slide.master.as_deref())
+    }
+
+    /// [`Course::slide_background_fill`] with `master` standing in for the slide's own
+    /// master, for previews that try another master.
+    #[must_use]
+    pub fn slide_background_fill_with_master<'a>(
+        &'a self,
+        slide: &'a Slide,
+        master: Option<&str>,
+    ) -> Option<&'a FillStyle> {
+        if let Some(fill) = slide.background_fill.as_ref() {
+            return Some(fill);
+        }
+        if slide.background.is_some() {
+            return None;
+        }
+        master
+            .and_then(|id| self.master(id))
+            .and_then(|m| m.background_fill.as_ref())
     }
 
     #[must_use]

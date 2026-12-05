@@ -3267,6 +3267,10 @@ fn move_on_path_and_animation_completes_suite() {
             duration_ms: 1000,
             easing: Easing::Linear,
             relative: true,
+            controls: Vec::new(),
+            orient: false,
+            reverse: false,
+            auto_reverse: false,
         },
         MotionPath {
             id: "p2".into(),
@@ -3274,6 +3278,10 @@ fn move_on_path_and_animation_completes_suite() {
             duration_ms: 1000,
             easing: Easing::Linear,
             relative: true,
+            controls: Vec::new(),
+            orient: false,
+            reverse: false,
+            auto_reverse: false,
         },
     ];
 
@@ -3370,6 +3378,10 @@ fn motion_path_pausing_and_timeline_end_and_reset() {
         duration_ms: 1000,
         easing: Easing::Linear,
         relative: true,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     }];
     s.triggers.push(Trigger {
         action: Action::MoveOnPath {
@@ -3560,6 +3572,10 @@ fn entrance_trigger_ignores_path_and_exit_completions() {
         duration_ms: 200,
         easing: Easing::Linear,
         relative: true,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     });
     s.triggers.push(Trigger {
         action: Action::MoveOnPath {
@@ -3606,6 +3622,10 @@ fn motion_path_runtime_state_not_in_suspend_data() {
         duration_ms: 1000,
         easing: Easing::Linear,
         relative: true,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     }];
     s.triggers.push(Trigger {
         action: Action::MoveOnPath {
@@ -11959,6 +11979,10 @@ fn w01_next_wake_ms_immediate_during_entrance_exit_and_motion_path() {
         duration_ms: 600,
         easing: Easing::Linear,
         relative: true,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     }];
 
     let mut p = Player::new(&c).expect("player");
@@ -12358,6 +12382,7 @@ fn gb_03_course() -> Course {
         title: "Interactive groups".into(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         objects: vec![
             make_obj(
                 "m-bg",
@@ -12802,6 +12827,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         title: "Keyboard order".into(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         objects: vec![
             btn_before,
             member_btn,
@@ -13169,6 +13195,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
         title: "Suspend groups".into(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         objects: vec![
             make_obj("a1", Some("g-sel"), vec![st("selected"), st("custom_gold")]),
             make_obj("a2", Some("g-sel"), vec![st("hover")]),

@@ -526,6 +526,11 @@ impl Playing {
                         Effect::Exit => {
                             *ended = true;
                         }
+                        // Answer review lives in the player state, which the restart cleared;
+                        // only the end-of-course flag is the host's own.
+                        Effect::Restarted => {
+                            *ended = false;
+                        }
                         Effect::RunJavaScript { code } => {
                             #[cfg(target_arch = "wasm32")]
                             {

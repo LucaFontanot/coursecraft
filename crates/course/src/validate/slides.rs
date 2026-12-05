@@ -4,7 +4,7 @@ use crate::{
     Action, Course, Event, Group, Object, ObjectKind, QuestionKind, Slide, StateExtraKind,
 };
 
-use super::objects::{check_anim_windows, check_animations, check_object};
+use super::objects::{check_anim_windows, check_animations, check_fill_style_at, check_object};
 use super::questions::check_question;
 use super::triggers::check_trigger;
 use super::{Ctx, valid_name};
@@ -26,6 +26,9 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
             "background",
             format!("color {:?} is not #RRGGBB or #RRGGBBAA", bg.0),
         );
+    }
+    if let Some(ref fill) = slide.background_fill {
+        check_fill_style_at(cx, "background_fill", fill);
     }
     if let Some(ref tr) = slide.transition {
         if tr.duration_ms == 0 || tr.duration_ms > 60000 {
@@ -384,6 +387,9 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
             "background",
             format!("color {:?} is not #RRGGBB or #RRGGBBAA", bg.0),
         );
+    }
+    if let Some(ref fill) = master.background_fill {
+        check_fill_style_at(cx, "background_fill", fill);
     }
     if cx.should_stop() {
         return;

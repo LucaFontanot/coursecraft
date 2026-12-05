@@ -1404,6 +1404,50 @@ pub(super) fn object_copy_animation(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "copied": copied }))
 }
 
+/// A motion path's Bézier controls as commands take them: one entry per
+/// segment, `null` for a straight one.
+type MotionControls = Vec<Option<[Point; 2]>>;
+
+const MOTION_COORD_LIMIT: f32 = 100000.0;
+
+fn motion_coord_ok(pt: &Point) -> bool {
+    pt.x.is_finite()
+        && pt.y.is_finite()
+        && pt.x.abs() <= MOTION_COORD_LIMIT
+        && pt.y.abs() <= MOTION_COORD_LIMIT
+}
+
+fn check_motion_points(cmd: &str, points: &[Point]) -> Result<()> {
+    if points.len() < 2 || points.len() > 100 {
+        return Err(bad(cmd, "motion path points must be 2..=100"));
+    }
+    if !points.iter().all(motion_coord_ok) {
+        return Err(bad(
+            cmd,
+            "motion path points must be finite and within ±100000",
+        ));
+    }
+    Ok(())
+}
+
+/// Same bounds as the validator: empty, or one entry per segment, every
+/// control finite and within ±100000.
+fn check_motion_controls(cmd: &str, controls: &[Option<[Point; 2]>], points: usize) -> Result<()> {
+    if !controls.is_empty() && controls.len() != points.saturating_sub(1) {
+        return Err(bad(
+            cmd,
+            "motion path controls must be empty or one entry per segment",
+        ));
+    }
+    if !controls.iter().flatten().flatten().all(motion_coord_ok) {
+        return Err(bad(
+            cmd,
+            "motion path controls must be finite and within ±100000",
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn object_add_motion_path(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "object.add_motion_path";
     let was_valid = s.is_playable();
@@ -1413,21 +1457,16 @@ pub(super) fn object_add_motion_path(s: &mut Session, p: &Json) -> Result<Json> 
     let duration_ms: Option<u32> = opt(C, p, "duration_ms")?;
     let easing: Option<Easing> = opt(C, p, "easing")?;
     let relative: Option<bool> = opt(C, p, "relative")?;
+    let controls: Option<MotionControls> = opt(C, p, "controls")?;
+    let orient: Option<bool> = opt(C, p, "orient")?;
+    let reverse: Option<bool> = opt(C, p, "reverse")?;
+    let auto_reverse: Option<bool> = opt(C, p, "auto_reverse")?;
 
     let points =
         points.unwrap_or_else(|| vec![Point { x: 0.0, y: 0.0 }, Point { x: 200.0, y: 0.0 }]);
-    if points.len() < 2 || points.len() > 100 {
-        return Err(bad(C, "motion path points must be 2..=100"));
-    }
-    for pt in &points {
-        if !pt.x.is_finite() || !pt.y.is_finite() || pt.x.abs() > 100000.0 || pt.y.abs() > 100000.0
-        {
-            return Err(bad(
-                C,
-                "motion path points must be finite and within ±100000",
-            ));
-        }
-    }
+    check_motion_points(C, &points)?;
+    let controls = controls.unwrap_or_default();
+    check_motion_controls(C, &controls, points.len())?;
     let duration_ms = duration_ms.unwrap_or(1000);
     if !(1..=60000).contains(&duration_ms) {
         return Err(bad(C, "motion path duration_ms must be 1..=60000"));
@@ -1455,6 +1494,10 @@ pub(super) fn object_add_motion_path(s: &mut Session, p: &Json) -> Result<Json> 
         duration_ms,
         easing,
         relative,
+        controls,
+        orient: orient.unwrap_or(false),
+        reverse: reverse.unwrap_or(false),
+        auto_reverse: auto_reverse.unwrap_or(false),
     });
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": id }))
@@ -1470,23 +1513,13 @@ pub(super) fn object_update_motion_path(s: &mut Session, p: &Json) -> Result<Jso
     let duration_ms: Option<u32> = opt(C, p, "duration_ms")?;
     let easing: Option<Easing> = opt(C, p, "easing")?;
     let relative: Option<bool> = opt(C, p, "relative")?;
+    let controls: Option<MotionControls> = opt(C, p, "controls")?;
+    let orient: Option<bool> = opt(C, p, "orient")?;
+    let reverse: Option<bool> = opt(C, p, "reverse")?;
+    let auto_reverse: Option<bool> = opt(C, p, "auto_reverse")?;
 
     if let Some(ref pts) = points {
-        if pts.len() < 2 || pts.len() > 100 {
-            return Err(bad(C, "motion path points must be 2..=100"));
-        }
-        for pt in pts {
-            if !pt.x.is_finite()
-                || !pt.y.is_finite()
-                || pt.x.abs() > 100000.0
-                || pt.y.abs() > 100000.0
-            {
-                return Err(bad(
-                    C,
-                    "motion path points must be finite and within ±100000",
-                ));
-            }
-        }
+        check_motion_points(C, pts)?;
     }
     if let Some(d) = duration_ms
         && !(1..=60000).contains(&d)
@@ -1506,8 +1539,29 @@ pub(super) fn object_update_motion_path(s: &mut Session, p: &Json) -> Result<Jso
             ))
         })?;
 
+    let new_controls = match (controls, points.as_ref()) {
+        (Some(c), _) => Some(c),
+        (None, Some(pts)) => Some(path.controls_for_points(pts)),
+        (None, None) => None,
+    };
+    if let Some(ref c) = new_controls {
+        let count = points.as_ref().map_or(path.points.len(), Vec::len);
+        check_motion_controls(C, c, count)?;
+    }
     if let Some(pts) = points {
         path.points = pts;
+    }
+    if let Some(c) = new_controls {
+        path.controls = c;
+    }
+    if let Some(v) = orient {
+        path.orient = v;
+    }
+    if let Some(v) = reverse {
+        path.reverse = v;
+    }
+    if let Some(v) = auto_reverse {
+        path.auto_reverse = v;
     }
     if let Some(d) = duration_ms {
         path.duration_ms = d;

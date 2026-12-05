@@ -282,10 +282,10 @@ fn run_export(
                 object: object.clone(),
             });
             exporter.apply(&effects, media, next_t);
-            exporter.note_current_slide();
             if exporter.exit {
                 break;
             }
+            exporter.note_current_slide();
         }
         if exporter.exit {
             break;
@@ -302,7 +302,15 @@ fn run_export(
         index = index.saturating_add(1);
         let effects = exporter.player.handle(&Input::Tick { ms: step });
         exporter.apply(&effects, media, t);
+        // An exit or a restart ends the video here: no frame of the restarted start
+        // slide, and no report line for it.
+        if exporter.exit {
+            break;
+        }
         exporter.report_media_times(media, t);
+        if exporter.exit {
+            break;
+        }
         exporter.note_current_slide();
         if exporter.slide_finished(t, options.slide_tail_ms, media) {
             break;
@@ -413,7 +421,8 @@ impl<'a> Exporter<'a> {
                     self.mixer.seek(object, *ms, t);
                     self.video.seek(object, *ms, t);
                 }
-                Effect::Exit => self.exit = true,
+                // A restart would replay the course forever: the video ends there, as at exit.
+                Effect::Exit | Effect::Restarted => self.exit = true,
                 Effect::Warning { message } => self.warnings.push(message.clone()),
                 _ => {}
             }
@@ -451,6 +460,9 @@ impl<'a> Exporter<'a> {
                 at_ms: ms as f64,
             });
             self.apply(&effects, media, t);
+            if self.exit {
+                return;
+            }
         }
     }
 
@@ -510,7 +522,7 @@ impl<'a> Exporter<'a> {
             self.apply(&effects, media, t);
         }
         self.slide_end_t = None;
-        if self.player.state().slide == before {
+        if self.exit || self.player.state().slide == before {
             return true;
         }
         self.note_current_slide();

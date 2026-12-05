@@ -24,8 +24,8 @@ use object_states::remove_dangling_triggers;
 mod question;
 mod state_checks;
 use question::{
-    add_feedback_layers, add_finish_button, add_submit_button, apply_question_kind,
-    default_multiple_choice_question, ensure_question_support, move_to, question_insert,
+    add_feedback_layers, add_finish_button, add_submit_button, default_multiple_choice_question,
+    move_to, question_insert,
 };
 mod slide;
 use slide::{
@@ -482,7 +482,7 @@ static REGISTRY: &[Command] = &[
         label: "Slide background",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "background": color|null}"#,
+        params: r#"{"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,
@@ -1527,7 +1527,7 @@ static REGISTRY: &[Command] = &[
         label: "Add motion path",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool}"#,
+        params: r#"{"slide": id, "object": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool, "controls"?: (Point[2]|null)[], "orient"?: bool, "reverse"?: bool, "auto_reverse"?: bool}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,
@@ -1538,7 +1538,7 @@ static REGISTRY: &[Command] = &[
         label: "Update motion path",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "path": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool}"#,
+        params: r#"{"slide": id, "object": id, "path": id, "points"?: Point[], "duration_ms"?: u32, "easing"?: Easing, "relative"?: bool, "controls"?: (Point[2]|null)[], "orient"?: bool, "reverse"?: bool, "auto_reverse"?: bool}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,

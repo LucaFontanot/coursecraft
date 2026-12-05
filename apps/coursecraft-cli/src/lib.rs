@@ -236,6 +236,13 @@ enum Cmd {
         #[arg(short, long)]
         out: PathBuf,
     },
+    /// Import a SCORM 1.2 or 2004 package (.zip) into a .ccraft project or a folder.
+    #[command(name = "import-scorm")]
+    ImportScorm {
+        package: PathBuf,
+        #[arg(short, long)]
+        out: PathBuf,
+    },
     /// Import a PowerPoint (.pptx) presentation.
     #[command(name = "import-pptx")]
     ImportPptx {
@@ -2218,22 +2225,54 @@ fn write_imported(
 }
 
 fn run_import_story(project: PathBuf, out: PathBuf) -> Res<ExitCode> {
+    let font_index =
+        coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex::scan_default();
+    let text = import_story_to(&project, &out, &|name| font_index.has_family(name))?;
+    println!("{text}");
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Import a `.story` project into `out`, adding open-licence stand-ins for the fonts it
+/// uses that are not `is_installed`; returns the text for the author: the experimental
+/// note, each note, then the summary with its Fonts lines.
+fn import_story_to(project: &Path, out: &Path, is_installed: &dyn Fn(&str) -> bool) -> Res<String> {
     if !coursecraft_story::IMPORT_ENABLED {
         return Err(coursecraft_story::IMPORT_UNAVAILABLE.to_owned());
     }
-    let bytes = std::fs::read(&project).map_err(|e| format!("{}: {e}", project.display()))?;
+    let bytes = std::fs::read(project).map_err(|e| format!("{}: {e}", project.display()))?;
     let title = project
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("Imported course");
-    let imported = coursecraft_story::import_story(&bytes, title)
+    let mut imported = coursecraft_story::import_story(&bytes, title)
         .map_err(|e| format!("{}: {e}", project.display()))?;
-    write_imported(&imported.course, &imported.media, &out)?;
-    println!("{}", coursecraft_story::EXPERIMENTAL_NOTE);
-    for note in &imported.report.notes {
-        println!("{note}");
-    }
-    println!("{}", imported.report.summary_text());
+    imported.report.fonts = Some(coursecraft_open_fonts::attach(
+        &mut imported.course,
+        &mut imported.media,
+        is_installed,
+    ));
+    write_imported(&imported.course, &imported.media, out)?;
+    let mut lines = vec![coursecraft_story::EXPERIMENTAL_NOTE.to_owned()];
+    lines.extend(imported.report.notes.iter().map(ToString::to_string));
+    lines.push(imported.report.summary_text());
+    Ok(lines.join("\n"))
+}
+
+/// Import a SCORM package into `out`; returns the report text for the author.
+fn import_scorm_to(package: &Path, out: &Path) -> Res<String> {
+    let bytes = std::fs::read(package).map_err(|e| format!("{}: {e}", package.display()))?;
+    let title = package
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Imported course");
+    let imported = coursecraft_scorm_import::import_scorm(&bytes, title)
+        .map_err(|e| format!("{}: {e}", package.display()))?;
+    write_imported(&imported.course, &imported.media, out)?;
+    Ok(imported.report.summary_text())
+}
+
+fn run_import_scorm(package: PathBuf, out: PathBuf) -> Res<ExitCode> {
+    println!("{}", import_scorm_to(&package, &out)?);
     Ok(ExitCode::SUCCESS)
 }
 
@@ -2250,7 +2289,12 @@ fn run_import_pptx(deck: PathBuf, out: PathBuf) -> Res<ExitCode> {
     imported
         .report
         .filter_installed_fonts(|name| font_index.has_family(name));
-    if !imported.report.missing_fonts.is_empty() {
+    let added =
+        coursecraft_open_fonts::attach(&mut imported.course, &mut imported.media, &|name| {
+            font_index.has_family(name)
+        });
+    imported.report.apply_open_fonts(&added);
+    if !imported.report.missing_fonts.is_empty() || !added.is_empty() {
         eprintln!("{}", imported.report.summary_window_text());
     }
 
@@ -2682,6 +2726,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
         } => run_publish(course, player, out, out_dir, standard.into()),
         Cmd::ImportPptx { deck, out } => run_import_pptx(deck, out),
         Cmd::ImportStory { project, out } => run_import_story(project, out),
+        Cmd::ImportScorm { package, out } => run_import_scorm(package, out),
         Cmd::ExportMp4 {
             course,
             out,

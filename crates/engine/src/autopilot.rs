@@ -619,7 +619,8 @@ impl AutopilotRunner {
     fn note_effects_on_active(active: &mut ActiveLearner, effects: &[Effect]) {
         for effect in effects {
             match effect {
-                Effect::Exit => {
+                // A restart would loop the walk: the learner stops there, as at exit.
+                Effect::Exit | Effect::Restarted => {
                     active.exited = true;
                 }
                 Effect::QuestionAnswered { attempts_left, .. } => {
@@ -1098,6 +1099,7 @@ fn is_safe_exploratory_object(
             Action::RetryQuiz
             | Action::ReviewQuiz
             | Action::ExitCourse
+            | Action::RestartCourse
             | Action::SubmitQuestion
             | Action::LightboxSlide { .. } => return false,
             _ => {}

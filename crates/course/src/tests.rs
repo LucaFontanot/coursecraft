@@ -824,6 +824,10 @@ fn animation_and_transition_serialization_and_validation() {
         duration_ms: 1200,
         easing: Easing::EaseInOut,
         relative: true,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     }];
 
     // Add triggers using move_on_path and animation_completes
@@ -9921,6 +9925,326 @@ fn m67_s2_hotspot_region_contains_point_rect_and_ellipse() {
         ..rect.clone()
     };
     assert!(!zero_w.contains_point(10.0, 20.0));
+}
+
+// ---- M76 curved motion paths ------------------------------------------------
+
+fn m76_path(points: &[(f32, f32)]) -> crate::MotionPath {
+    crate::MotionPath {
+        id: "path1".into(),
+        points: points.iter().map(|&(x, y)| crate::Point { x, y }).collect(),
+        controls: Vec::new(),
+        duration_ms: 1000,
+        easing: crate::Easing::EaseOut,
+        relative: true,
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
+    }
+}
+
+fn m76_with_path(path: crate::MotionPath) -> Course {
+    let mut c = Course::from_json(HELLO).unwrap();
+    let s = c.slide_mut("s-intro").unwrap();
+    let obj = s.objects.iter_mut().find(|o| o.id == "btn-start").unwrap();
+    obj.motion_paths = vec![path];
+    c
+}
+
+#[test]
+fn motion_path_without_new_keys_round_trips_byte_identical() {
+    // The course-model example, as 0.8.7 saved it.
+    let src = r#"{"id":"path1","points":[{"x":0.0,"y":0.0},{"x":200.0,"y":0.0}],"duration_ms":1000,"easing":"ease_out","relative":true}"#;
+    let path: crate::MotionPath = serde_json::from_str(src).unwrap();
+    assert!(path.controls.is_empty());
+    assert!(!path.orient && !path.reverse && !path.auto_reverse);
+    assert_eq!(serde_json::to_string(&path).unwrap(), src);
+
+    // A whole course with that path saves byte-identical.
+    let saved = m76_with_path(path).to_json().unwrap();
+    for key in ["controls", "orient", "\"reverse\"", "auto_reverse"] {
+        assert!(!saved.contains(key), "{key} written for an old path");
+    }
+    let again = Course::from_json(&saved).unwrap().to_json().unwrap();
+    assert_eq!(again, saved);
+}
+
+#[test]
+fn motion_path_controls_must_match_segments() {
+    let mut path = m76_path(&[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+    path.controls = vec![None];
+    let e = errors(&m76_with_path(path.clone()));
+    assert!(
+        e.iter().any(|m| m.contains("motion_paths/0/controls")),
+        "{e:?}"
+    );
+    path.controls = vec![None, None];
+    assert_eq!(errors(&m76_with_path(path)), Vec::<String>::new());
+}
+
+#[test]
+fn motion_path_control_must_be_finite() {
+    // JSON has no NaN: serde refuses it.
+    let src = r#"{"id":"p","points":[{"x":0.0,"y":0.0},{"x":1.0,"y":0.0}],"controls":[[{"x":NaN,"y":0.0},{"x":0.0,"y":0.0}]]}"#;
+    assert!(serde_json::from_str::<crate::MotionPath>(src).is_err());
+    // A NaN set in memory, and a control out of range, are validator errors.
+    let mut path = m76_path(&[(0.0, 0.0), (100.0, 0.0)]);
+    path.controls = vec![Some([
+        crate::Point {
+            x: f32::NAN,
+            y: 0.0,
+        },
+        crate::Point { x: 0.0, y: 0.0 },
+    ])];
+    let e = errors(&m76_with_path(path.clone()));
+    assert!(
+        e.iter().any(|m| m.contains("motion_paths/0/controls/0")),
+        "{e:?}"
+    );
+    path.controls = vec![Some([
+        crate::Point { x: 10.0, y: 0.0 },
+        crate::Point { x: 0.0, y: 1e6 },
+    ])];
+    let e = errors(&m76_with_path(path));
+    assert!(
+        e.iter().any(|m| m.contains("motion_paths/0/controls/0")),
+        "{e:?}"
+    );
+}
+
+#[test]
+fn flattened_curve_has_24_steps_per_curve() {
+    let mut path = m76_path(&[(0.0, 0.0), (100.0, 100.0)]);
+    assert_eq!(path.flattened(), path.points);
+    path.controls = vec![Some([
+        crate::Point { x: 55.0, y: 0.0 },
+        crate::Point { x: 100.0, y: 45.0 },
+    ])];
+    let flat = path.flattened();
+    assert_eq!(flat.len(), 1 + crate::MOTION_CURVE_STEPS);
+    assert_eq!(flat.len(), 25);
+    assert_eq!(flat.first(), path.points.first());
+    assert_eq!(flat.last(), path.points.last());
+    assert_eq!(path.segment_controls(0), path.controls[0]);
+    assert_eq!(path.segment_controls(1), None);
+}
+
+#[test]
+fn run_ms_doubles_for_auto_reverse() {
+    let mut path = m76_path(&[(0.0, 0.0), (100.0, 0.0)]);
+    path.duration_ms = 60_000;
+    assert_eq!(path.run_ms(), 60_000);
+    path.auto_reverse = true;
+    assert_eq!(path.run_ms(), 120_000);
+    path.duration_ms = u32::MAX;
+    assert_eq!(path.run_ms(), u32::MAX);
+}
+
+#[test]
+fn restart_course_round_trips() {
+    let json = r#"{"action":"restart_course"}"#;
+    let action: crate::Action = serde_json::from_str(json).expect("parse");
+    assert_eq!(action, crate::Action::RestartCourse);
+    assert_eq!(serde_json::to_string(&action).expect("write"), json);
+}
+
+// ------------------------------------------------- M76 slide background fill
+
+fn m76_linear(stops: usize) -> crate::FillStyle {
+    let stops = (0..stops)
+        .map(|i| crate::GradientStop {
+            color: crate::Color("#1B3A5C".into()),
+            position: i as f32 / (stops.max(2) - 1) as f32,
+        })
+        .collect();
+    crate::FillStyle::Linear { angle: 90.0, stops }
+}
+
+#[test]
+fn slide_without_background_fill_round_trips() {
+    // A 0.8.7 save (no `background_fill`) loads and saves byte-identical.
+    let c = Course::from_json(HELLO).unwrap();
+    let saved = c.to_json().unwrap();
+    assert!(!saved.contains("background_fill"));
+    let again = Course::from_json(&saved).unwrap();
+    assert_eq!(again.to_json().unwrap(), saved);
+    assert!(again.slides().all(|s| s.background_fill.is_none()));
+
+    let mut with_fill = c.clone();
+    with_fill.scenes[0].slides[0].background_fill = Some(m76_linear(2));
+    let json = with_fill.to_json().unwrap();
+    assert!(json.contains("\"background_fill\""));
+    assert_eq!(Course::from_json(&json).unwrap(), with_fill);
+}
+
+#[test]
+fn background_fill_is_validated_like_a_shape_fill() {
+    let e = mutate(|c| c.scenes[0].slides[0].background_fill = Some(m76_linear(11)));
+    assert!(
+        e.iter()
+            .any(|m| m.contains("background_fill") && m.contains("stops")),
+        "{e:?}"
+    );
+    let e = mutate(|c| c.scenes[0].slides[0].background_fill = Some(m76_linear(2)));
+    assert!(e.is_empty(), "{e:?}");
+    let e = mutate(|c| {
+        with_master(c, "m1").background_fill = Some(m76_linear(11));
+    });
+    assert!(
+        e.iter()
+            .any(|m| m.contains("background_fill") && m.contains("stops")),
+        "{e:?}"
+    );
+    let e = mutate(|c| {
+        c.scenes[0].slides[0].background_fill = Some(crate::FillStyle::Picture {
+            src: "../escape.png".into(),
+            mode: crate::PictureFillMode::Stretch,
+            tile_scale: [1.0, 1.0],
+        });
+    });
+    assert!(
+        e.iter()
+            .any(|m| m.contains("background_fill") && m.contains("src")),
+        "{e:?}"
+    );
+}
+
+#[test]
+fn picture_background_is_a_media_reference() {
+    use crate::{MediaOwner, MediaRole, MediaScope, visit_course_media};
+    let mut c = Course::from_json(HELLO).unwrap();
+    c.scenes[0].slides[0].background_fill = Some(crate::FillStyle::Picture {
+        src: "media/bg.png".into(),
+        mode: crate::PictureFillMode::Fill,
+        tile_scale: [1.0, 1.0],
+    });
+    with_master(&mut c, "m1").background_fill = Some(crate::FillStyle::Picture {
+        src: "media/master-bg.png".into(),
+        mode: crate::PictureFillMode::Stretch,
+        tile_scale: [1.0, 1.0],
+    });
+    let mut found = Vec::new();
+    visit_course_media(&c, MediaScope::AllIncludingTemplates, &mut |r| {
+        if let MediaOwner::SlideBackground { slide, .. } = r.owner {
+            found.push((r.src.to_owned(), r.role, slide.id.clone()));
+        }
+    });
+    let first = c.scenes[0].slides[0].id.clone();
+    assert_eq!(
+        found,
+        vec![
+            ("media/bg.png".to_owned(), MediaRole::PictureFill, first),
+            (
+                "media/master-bg.png".to_owned(),
+                MediaRole::PictureFill,
+                "m1".to_owned()
+            ),
+        ]
+    );
+    let (files, _) = crate::referenced_media_keys(&c);
+    assert!(files.contains("media/bg.png"));
+    assert!(files.contains("media/master-bg.png"));
+}
+
+#[test]
+fn slide_colour_hides_master_fill() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    with_master(&mut c, "m1").background_fill = Some(m76_linear(2));
+    c.scenes[0].slides[0].master = Some("m1".into());
+    let slide = c.scenes[0].slides[0].clone();
+    assert_eq!(c.slide_background_fill(&slide), Some(&m76_linear(2)));
+
+    c.scenes[0].slides[0].background = Some(crate::Color("#FFFFFF".into()));
+    let slide = c.scenes[0].slides[0].clone();
+    assert_eq!(c.slide_background_fill(&slide), None);
+
+    let mut own = m76_linear(3);
+    if let crate::FillStyle::Linear { angle, .. } = &mut own {
+        *angle = 45.0;
+    }
+    c.scenes[0].slides[0].background_fill = Some(own.clone());
+    let slide = c.scenes[0].slides[0].clone();
+    assert_eq!(c.slide_background_fill(&slide), Some(&own));
+}
+
+#[test]
+fn diff_names_a_background_fill_change_once() {
+    let a = Course::from_json(HELLO).unwrap();
+    let mut b = a.clone();
+    b.scenes[0].slides[0].background_fill = Some(m76_linear(3));
+    let changes = crate::diff(&a, &b);
+    let fills: Vec<_> = changes
+        .iter()
+        .filter(|c| c.summary.contains("background fill"))
+        .collect();
+    assert_eq!(fills.len(), 1, "{changes:#?}");
+    assert_eq!(fills[0].summary, "background fill added");
+    assert!(!changes.iter().any(|c| c.summary.contains("stops")));
+}
+
+/// M76: the font-usage collector lives here (publish calls it); it lists each
+/// non-Inter, non-Open Sans face once, in first-use order.
+#[test]
+fn used_font_weights_matches_publish() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    c.theme.font = "Century Gothic".into();
+    c.theme.heading_font = Some("Open Sans".into());
+    c.text_styles.push(crate::NamedTextStyle {
+        id: "quote".into(),
+        name: "Quote".into(),
+        style: crate::TextStyle {
+            font: " Lato ".into(),
+            bold: true,
+            italic: true,
+            ..crate::TextStyle::default()
+        },
+        paragraphs: None,
+    });
+    c.text_styles.push(crate::NamedTextStyle {
+        id: "body".into(),
+        name: "Body".into(),
+        style: crate::TextStyle {
+            font: "Inter".into(),
+            ..crate::TextStyle::default()
+        },
+        paragraphs: None,
+    });
+    let used = crate::used_font_weights(&c);
+    assert_eq!(
+        used.first(),
+        Some(&("Century Gothic".to_string(), 400, false))
+    );
+    assert!(used.contains(&("Lato".to_string(), 700, true)), "{used:?}");
+    assert!(
+        !used
+            .iter()
+            .any(|(f, _, _)| f == "Inter" || f == "Open Sans"),
+        "{used:?}"
+    );
+    let mut dedup = used.clone();
+    dedup.dedup();
+    assert_eq!(dedup.len(), used.len());
+}
+
+/// M76: the licence beside a course font in its own folder is kept with it.
+#[test]
+fn font_licence_keys_name_the_ofl_beside_folder_fonts() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    for src in [
+        "fonts/calibri/regular.ttf",
+        "fonts/calibri/bold.ttf",
+        "fonts/lato.ttf",
+        "fonts/a/b/c.ttf",
+    ] {
+        c.fonts.push(crate::FontFace {
+            family: src.into(),
+            style: crate::FontStyle::Regular,
+            weight: None,
+            src: src.into(),
+        });
+    }
+    let keys: Vec<String> = crate::font_licence_keys(&c).into_iter().collect();
+    assert_eq!(keys, vec!["fonts/calibri/OFL.txt".to_string()]);
 }
 
 #[test]

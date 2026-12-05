@@ -837,6 +837,7 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::PrintSlide
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
+        | Action::RestartCourse
         | Action::OpenUrl { .. }
         | Action::RunJavaScript { .. }
         | Action::LightboxSlide { .. }

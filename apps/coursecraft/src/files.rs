@@ -818,7 +818,7 @@ pub fn pick_font_files() -> Vec<PathBuf> {
 #[must_use]
 pub fn pick_captions_file() -> Option<PathBuf> {
     rfd::FileDialog::new()
-        .add_filter("Captions (*.vtt)", &["vtt"])
+        .add_filter("Captions (*.vtt, *.srt)", &["vtt", "srt"])
         .pick_file()
 }
 
@@ -828,6 +828,15 @@ pub fn pick_captions_file() -> Option<PathBuf> {
 pub fn pick_pptx_file() -> Option<PathBuf> {
     rfd::FileDialog::new()
         .add_filter("PowerPoint Presentation (*.pptx)", &["pptx"])
+        .pick_file()
+}
+
+/// Open a native file picker dialog to select a SCORM package (.zip).
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub fn pick_scorm_file() -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .add_filter("SCORM package (*.zip)", &["zip"])
         .pick_file()
 }
 
@@ -1004,6 +1013,7 @@ pub fn pick_open_file() -> Option<PathBuf> {
                 &["ccraft", "json"],
             )
             .add_filter("Storyline Project, experimental (*.story)", &["story"])
+            .add_filter("SCORM package (*.zip)", &["zip"])
     } else {
         dialog.add_filter(
             "CourseCraft Project (*.ccraft, *.json)",

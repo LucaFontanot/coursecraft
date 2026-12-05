@@ -18,8 +18,8 @@ course, with an import report, as `.story` and `.pptx` imports do.
 
 | In the package | In the course |
 |---|---|
-| A package CourseCraft published (root `course.json` that parses, plus `imsmanifest.xml`) | That course, exactly, with every file under `media/` it refers to. No conversion. |
-| `organizations` › default `organization` (else the first) | Course title (else the manifest's `metadata` title, else the file name) |
+| A package CourseCraft published (root `course.json` that parses and has no validation errors, plus `imsmanifest.xml`) | That course, exactly, with every file under `media/` it refers to. No conversion. |
+| `organizations` › default `organization` (else the first) | Course title (else the manifest's `metadata` title, else the file name); item and organization titles are cut to 200 characters |
 | A top-level `item` with child items | A scene named after the item; its descendants' slides in document order |
 | Consecutive top-level items without children | One scene named after the course |
 | An item with `identifierref` | Slides from its resource (below); an item whose resource is missing or empty gives one title slide |
@@ -65,7 +65,9 @@ from `sco1/index.html` still resolves; the object's `entry` is the launch path. 
 resource, however many items use it. `<folder>` is
 `sco-` plus the resource identifier with every character outside `[A-Za-z0-9_-]` as `-`,
 deduplicated with `-2`, `-3`. Every `.html`/`.htm` file copied gets the local SCORM API script
-inserted right after `<head …>` (or at the start when there is no `<head>`): `window.API` (1.2)
+inserted right after `<head …>` (when there is no `<head>`, after `<html …>`; when there is
+neither, after a leading `<!doctype …>`, so the page keeps its standards mode; otherwise at the
+start): `window.API` (1.2)
 and `window.API_1484_11` (2004), every call succeeding, values kept in memory for the page's
 life. The original page therefore never finds the real LMS: the published player owns all
 tracking. The `web` object is not `trusted` (sandboxed, no same origin). A resource over the web
@@ -94,14 +96,17 @@ An item with no recoverable correct answer is left out and noted. Points default
 | Limit | Value |
 |---|---|
 | Package entries | 20 000 |
-| One entry inflated | 512 MiB |
-| Whole package inflated | 2 GiB, and at most 200 × the zip's own size (never below 64 MiB) |
+| One entry inflated | 512 MiB (256 MiB in the web build) |
+| Whole package inflated | 2 GiB (512 MiB in the web build), and at most 200 × the zip's own size (never below 1 MiB) |
+| Media kept | media and interactive-page copies together at most the whole-package limit; the rest left out with one note |
 | Manifest items | 5 000; nesting 32 (iterative walk, no recursion on input depth) |
+| Titles | item and organization titles cut to 200 characters |
 | Slides produced | 1 000; scenes 100 |
-| HTML converted | 64 MiB across the import, counted once per page; pages past it keep their title only |
+| HTML converted | 64 MiB across the import, counted once per page; every reading of a static page (re-reads after it left the 4-page cache too) counts against 4 × that; pages past either keep their title only. Interactive pages are read once |
 | One HTML page | `craft-html` lexer limits; tags nested past 256 contribute text only |
-| QTI | 500 items per resource; XML through `craft-xml` limits |
+| QTI | 500 items per resource; 8 MiB per file; 64 MiB across the import; 2000 references per test; XML through `craft-xml` limits |
 | Storyline media kept | 300 |
+| Report | the first 100 notes, then "…and N more", restored or converted; each note at most 500 characters |
 
 Pages are decoded as UTF-8 (with or without a byte-order mark), else in the charset they declare
 (`craft_html::declared_charset`), else as Windows-1252. A reference that names no entry exactly is
@@ -111,7 +116,8 @@ query and fragment are ignored for the lookup.
 Every reference in the package (`href`, `src`, `xml:base`) is resolved against its file's folder
 and must stay inside the package: `..` above the root, absolute paths, `\`, `:` and control
 characters are refused, as `coursecraft_format::is_safe_relative_path` refuses them. Media is
-checked by its bytes (`craft-sniff`), not its name. The built course is validated; any issue is
+checked by its bytes (`craft-sniff`), not its name: page media whose bytes are another kind of
+file is left out with a note. The built course is validated; any issue is
 an import error with the issues listed (the converter must never produce one).
 
 ## Architecture

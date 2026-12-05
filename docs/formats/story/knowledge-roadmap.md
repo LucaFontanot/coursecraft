@@ -15,9 +15,9 @@ media, motion, variables, sliders, dials, several question kinds and many trigge
 |---|---|---|---|
 | **K0 Container** | Open the ZIP/OPC package safely, list parts, follow relationships, read id lists | package rows | ✅ enough to start |
 | **K1 Inspector** | A developer tool that unpacks, pretty-prints (including escaped inner XML), strips `verG` churn and diffs two saves; makes differential samples cheap | K0 | not started |
-| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | ✅ **built** (`coursecraft-story`): all 29 corpus samples import and validate; open: opacity, gradient fills (first stop only) |
+| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | ✅ **built** (`coursecraft-story`): all 29 corpus samples import and validate; open: opacity, gradient outlines (first stop only) |
 | **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | 🟡 multiple choice and multiple response, banks, draws, results slides, pass mark and tracking import; freeform pick and drag-and-drop questions import; word bank, matching, sequence, fill-in, numeric, short answer, how many, hotspot, freeform fill-in and hotspot, and the survey kinds import from public notes, to verify (`import/forms.rs`) |
-| **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | 🟡 audio, video, entrance/exit animations, transitions and straight motion paths import; curved paths, captions, cue points and player settings open |
+| **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | 🟡 audio, video, entrance/exit animations, transitions and straight, curved, turning, freeform and circle motion paths import; arc paths, captions, cue points and player settings open |
 | **K5 Round-trip write** | Re-save an imported `.story` with edits, keeping every part and field we do not understand | K2–K4 plus write-side rows | design only |
 | **K6 Write from scratch** | Save a CourseCraft course as a `.story` the application opens without repair | K5 plus "what does the application require" rows | ❓ |
 
@@ -89,7 +89,7 @@ a complete map, and they come before new import features:
 | Rich text: units of spacing and margins, `%var%` references | 🟡 | K2 | compare against rendered output; sample with a variable reference |
 | Line spacing: `LineSpacing` counts twentieths of a line for `Multiple` (`Single` rows carry 20) and points for `Exactly`; the published player skips the space before a text's first paragraph; a drawn shape's Normal Text keeps single spacing but takes its paragraph spaces, and a break ending a shape paragraph draws an empty line where a text box's does not, unless the paragraph names a text style or a line rule (one sample, by pixel measure at the player's size). Not understood: in that sample an empty line inside a `Multiple` paragraph of a shape draws about three lines tall | 🟡 | K2 | sample: one paragraph at 1.0, 1.5 and 2.0 lines and at exactly 20 pt, and empty lines in shapes and text boxes at each, to confirm |
 | Shadows are cast in slide space: a rotated object's shadow keeps its direction | 🟡 | K2 | sample: the same shadowed shape at 0°, 90° and 180° |
-| Fills, lines, DrawingML colours | 🟡 | K2 | sample: solid, gradient, picture fill; dashed outline |
+| Fills, lines, DrawingML colours | 🟡 | K2 | gradient fills import with every stop; the angle when unset (read as 90) and the radial `@type` need a sample; gradient outlines (first stop only) |
 | Preset shape geometry names | 🟡 | K2 | sample: one of each common shape, with adjustments |
 | Imported vector geometry: `points/point@x,y` plus base64 `types` bytes (0 start, 1 line, 3 Bézier, 0x80 close), like a GDI+ path | ✅ | K2 | — |
 | Freeform shape geometry | ❓ | K2 | sample: a freeform |
@@ -108,10 +108,10 @@ a complete map, and they come before new import features:
 | Conditions (AND/OR, value/var/state compares, all operators) | ✅ | K2 | — |
 | Entrance and exit animations | ✅ | K4 | — |
 | Motion paths: binding, options, easing | ✅ | K4 | — |
-| Motion paths: curve and freeform geometry | ❓ | K4 | diff an arc and a custom path |
+| Motion paths: curve and freeform geometry | 🟡 | K4 | `customPath`, `turnPath` and circle `shapePath` import; the circle's direction and the path geometry are read from samples without a rendered reference; diff an arc (`arcPath`), other `shapePath` shapes and a rotated path |
 | Transitions | ✅ | K4 | collect the remaining kinds |
 | Audio, text-to-speech, video objects | ✅ | K4 | — |
-| Captions (VTT) linking to their media | 🟡 | K4 | trace which audio/video a VTT belongs to |
+| Captions (VTT) linking to their media | ✅ | K4 | linked through `sndProps@ccG`, `vidProps@ccG` and `ttsPrps@daccG`; SRT bodies convert to WebVTT |
 | Notes | 🟡 | K2 | sample: formatted notes |
 | Accessibility: alt text, tab order, `acc`, dialog labels | 🟡 | K2 | sample: alt text, custom focus order, hidden from screen readers |
 | Multiple-choice question | 🟡 | K3 | — |
@@ -158,8 +158,8 @@ README rules). Tick a row here and promote the matrix rows when its diff is writ
 | 8 | Layer property toggles (one layer per property) | layer properties | ☐ |
 | 9 | Custom state with changed text, fill and picture | state overrides | ☐ |
 | 10 | Shapes: rectangle, rounded, ellipse, triangle, arrow, star, line, freeform, SVG icon, group | geometry | ☐ |
-| 11 | Animations: fade/fly entrance, exit, motion path; one transition | motion | ☑ (corpus; path curves open) |
-| 12 | Slide audio, video with captions | media | ☑ (corpus; caption link open) |
+| 11 | Animations: fade/fly entrance, exit, motion path; one transition | motion | ☑ (corpus; arc paths open) |
+| 12 | Slide audio, video with captions | media | ☑ (corpus) |
 | 13 | One question slide per question kind | question kinds | ◐ 7 kinds seen; the rest imported from public notes, to verify |
 | 14 | Bank with draw 2 of 4, always-include, exclude | banks | ☐ |
 | 15 | Publish settings per LMS standard and reporting option | prop 3 | ☐ |

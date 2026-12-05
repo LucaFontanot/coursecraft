@@ -123,6 +123,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         title: title.into(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -438,6 +439,10 @@ fn fixture_session() -> Session {
         duration_ms: 1000,
         easing: Default::default(),
         relative: true,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     }];
     obj_shape.emphasis = vec![coursecraft_course::Emphasis::new("pulse", 0)];
 
