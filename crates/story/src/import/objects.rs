@@ -1459,9 +1459,16 @@ fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &str) -> Opt
         .or_else(|| el.child("ttsPrps").and_then(|p| guid(p, "daccG")));
     if let Some(g) = captions
         && let Some(path) = cx.media_for(Some(g), scx.slide_no, "captions")
-        && path.ends_with(".vtt")
     {
-        m.insert("captions".into(), json!(path));
+        if path.ends_with(".vtt") {
+            m.insert("captions".into(), json!(path));
+        } else {
+            cx.report.note(
+                Some(scx.slide_no),
+                NoteKind::Media,
+                "captions entry is not a caption file".to_string(),
+            );
+        }
     }
     let on_trigger = props.and_then(|p| p.attr("advMode")) == Some("user");
     m.insert("autoplay".into(), json!(!on_trigger));
