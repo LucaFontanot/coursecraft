@@ -86,7 +86,7 @@ pub fn suggest_logic_fix(course: &Course, path: &str, message: &str) -> Option<L
 }
 
 /// Run all Logic Guard checks on `course` and return warnings.
-pub(crate) fn check_logic_guard(course: &Course) -> Vec<Issue> {
+pub fn check_logic_guard(course: &Course) -> Vec<Issue> {
     let mut issues = Vec::new();
     check_unreachable_slides(course, &mut issues);
     check_unchanged_variables(course, &mut issues);

@@ -21,11 +21,11 @@
 | Interactivity | 13 | 3 | 2 | 0 |
 | Animation, transitions, timeline | 22 | 1 | 5 | 0 |
 | Questions and quizzes | 10 | 3 | 3 | 0 |
-| Player, preview, publish | 19 | 4 | 5 | 2 |
+| Player, preview, publish | 20 | 4 | 5 | 2 |
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **151** | **35** | **42** | **12** |
+| **Total** | **152** | **35** | **42** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -265,6 +265,7 @@ Counted from the tables below; recount when a row changes.
 | Preview: LMS test panel (SCORM 1.2, SCORM 2004, cmi5, xAPI, Close and reopen) | `preview_lms.rs` (`F6`) | ✅ | M51 |
 | Logic Guard pre-flight checks and one-click fixes | Check Course (`status.rs`) and Publish pre-flight (`publish.rs`) | ✅ | M51 |
 | Course Autopilot automated learner proof (pass, fail, resume, bank draws) | Publish › Test course (`publish.rs`), `coursecraft-cli prove`, MCP `prove` | ✅ | M51 |
+| Course report: every publish check and the Test course results in three buckets (Fix before publishing, Check in Preview, Nothing to do), by issue or by slide, as Markdown or JSON | Check Course › Course report (`course_report_ui.rs`: Copy report, Save report…, Save JSON…), `coursecraft-cli report`, `course.report`, MCP `course_report` (`coursecraft_engine::course_report`) | ✅ | — |
 | Swipe in player | — | ⛔ | M41 |
 | Publish quality setting: video (H.264, VP9, AV1; quality; max resolution) and audio (AAC, MP3, Opus; bitrate; channels; sample rate) | `course.set_publish_settings {output}` (Course settings › General › Output quality; the web editor draws the video row disabled: video re-encodes in the desktop app and the CLI) | ✅ | M43 |
 | Report to external LRS alongside LMS | | ⛔ verify | M43 |

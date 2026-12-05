@@ -137,6 +137,12 @@ pub enum EditorRequest {
     SaveTranslation {
         xliff: String,
     },
+    /// Save text the editor made, such as the course report, to a file the
+    /// author picks (a download on the web). `file_name` carries the extension.
+    SaveText {
+        text: String,
+        file_name: String,
+    },
     /// Save a rendered PNG, such as a printed certificate slide.
     SaveImage {
         png: Vec<u8>,

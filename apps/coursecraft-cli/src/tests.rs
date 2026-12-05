@@ -2921,3 +2921,54 @@ fn import_story_refuses_a_damaged_project_and_writes_nothing() {
     assert_ne!(code, ExitCode::SUCCESS);
     assert!(!out.exists(), "nothing is written");
 }
+
+#[test]
+fn cli_report_writes_markdown_and_json_and_exits_on_fix_items() {
+    let dir = scratch_dir("test-cli-report");
+    let clean = dir.join("clean.json");
+    std::fs::write(&clean, A11Y_CLEAN).unwrap();
+    let bad = dir.join("bad.json");
+    std::fs::write(&bad, A11Y_BAD).unwrap();
+
+    let args = |out: &std::path::Path, json: bool| crate::ReportArgs {
+        standard: None,
+        seeds: 1,
+        no_test: false,
+        by_slide: false,
+        json,
+        out: Some(out.to_path_buf()),
+    };
+    let mut sink = Vec::new();
+
+    let md = dir.join("clean.md");
+    let code = crate::run_report(&clean, &args(&md, false), &mut sink).expect("clean report");
+    assert_eq!(code, ExitCode::SUCCESS);
+    let text = std::fs::read_to_string(&md).unwrap();
+    assert!(text.starts_with("# Course report: "), "{text}");
+    assert!(text.contains("## Fix before publishing (0)"), "{text}");
+    assert!(text.contains("Test course: "), "{text}");
+
+    let json = dir.join("bad.report.json");
+    let code = crate::run_report(&bad, &args(&json, true), &mut sink).expect("bad report");
+    assert_eq!(code, ExitCode::FAILURE);
+    let value: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&json).unwrap()).unwrap();
+    assert!(value["counts"]["fix_before_publishing"].as_u64().unwrap() > 0);
+    assert_eq!(value["findings"][0]["bucket"], "fix_before_publishing");
+    let summary = String::from_utf8(sink).unwrap();
+    assert!(summary.contains("to fix before publishing"), "{summary}");
+
+    let mut stdout = Vec::new();
+    let no_test = crate::ReportArgs {
+        no_test: true,
+        by_slide: true,
+        out: None,
+        ..args(&md, false)
+    };
+    crate::run_report(&clean, &no_test, &mut stdout).expect("no-test report");
+    assert!(
+        String::from_utf8(stdout)
+            .unwrap()
+            .contains("Test course: not run")
+    );
+}

@@ -100,6 +100,7 @@ Run `coursecraft-cli <command> --help` for every option. A `<course>` is a `cour
 | `new <out> [--title T]` | Create a blank course. A path ending in `.ccraft` gives a real archive; any other path gives a `course.json` |
 | `validate <course>` | Check a course; exits 1 on errors |
 | `prove <course> [--standard <std>] [--seeds <n>] [--json]` | Run Course Autopilot to test pass, fail, resume and LMS reporting; exits 1 on failure |
+| `report <course> [--standard <std>] [--seeds <n>] [--no-test] [--by-slide] [--json] [-o <file>]` | Course report: validation, Logic Guard, accessibility and Test course (Course Autopilot) in three buckets, Fix before publishing, Check in Preview and Nothing to do. Markdown by default, by issue or `--by-slide`; `--json` for JSON; `-o` writes a file and prints the counts. Exits 1 when anything must be fixed before publishing |
 | `a11y-check <course> [--json]` | Check accessibility; exits 1 on errors |
 | `diff <a> <b> [--json]` | Say in plain words what differs between two courses (each a `course.json`, folder or `.ccraft`). Exits 0 when the same, 1 when different, 2 on error |
 | `unpack <a.ccraft> -o <dir>` | Unpack an archive into a project folder for git. The folder must not exist or must be empty |
@@ -187,6 +188,7 @@ $ echo $?
 | `course.get` | Read course JSON by pointer: `{"pointer": "/title"}` |
 | `course.validate` | Validation issues |
 | `course.prove` | Run Course Autopilot: `{"standard"?, "seeds"?}` |
+| `course.report` | Course report: `{"standard"?, "seeds"?, "test"?, "view"?}`. `test: false` skips Test course; `view` is `"issue"` or `"slide"`. Returns the report JSON plus `ready_to_publish` and a `markdown` copy |
 | `selection.get`, `selection.set` | Read or change the selection |
 | `preview.run_inputs` | Simulate inputs against the open course |
 | `file.save`, `file.open` | Save or open a course |
@@ -201,7 +203,7 @@ Details and result formats are in [automation.md](automation.md#control-channel-
 
 ### MCP tools
 
-`command_list`, `command_run`, `command_batch`, `course_inspect`, `validate`, `prove`, `simulate`, `selection_get`, `selection_set`, `undo`, `redo`, `session_info`, `file_save`, `file_open`, `render_preview`.
+`command_list`, `command_run`, `command_batch`, `course_inspect`, `validate`, `prove`, `course_report`, `simulate`, `selection_get`, `selection_set`, `undo`, `redo`, `session_info`, `file_save`, `file_open`, `render_preview`.
 
 ## LTI 1.3
 

@@ -17,6 +17,7 @@
 pub mod autopilot;
 mod commands;
 mod connectors;
+pub mod course_report;
 mod delta;
 pub mod pretend_lms;
 pub mod slide_size;
@@ -950,6 +951,8 @@ mod bughunt_m25_engine;
 mod bughunt_undo_tests;
 #[cfg(test)]
 mod connector_tests;
+#[cfg(test)]
+mod course_report_tests;
 #[cfg(test)]
 mod csv_tests;
 #[cfg(test)]

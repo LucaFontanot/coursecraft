@@ -905,6 +905,32 @@ pub fn pick_image_save_file(default_name: &str) -> Option<PathBuf> {
     })
 }
 
+/// Open a native save dialog for a text file the editor made, such as the
+/// course report. The filter follows `default_name`'s extension (`.md`,
+/// `.json`), which is added back if the author removes it.
+pub fn pick_text_save_file(default_name: &str) -> Option<PathBuf> {
+    let ext = Path::new(default_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("txt")
+        .to_owned();
+    let label = match ext.as_str() {
+        "md" => "Markdown (*.md)",
+        "json" => "JSON (*.json)",
+        _ => "Text (*.txt)",
+    };
+    rfd::FileDialog::new()
+        .add_filter(label, &[ext.as_str()])
+        .set_file_name(default_name)
+        .save_file()
+        .map(|mut path| {
+            if path.extension().is_none() {
+                path.set_extension(&ext);
+            }
+            path
+        })
+}
+
 /// Open a native save dialog for a media file taken out of the course.
 ///
 /// The dialog proposes `default_name` and filters on its extension.

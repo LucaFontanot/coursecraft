@@ -1348,6 +1348,32 @@ impl EditorApp {
                         self.editor.set_status("Saving works in the desktop app.");
                     }
                     EditorRequest::ExportMedia { src } => self.web_export_media(&src),
+                    EditorRequest::SaveText { text, file_name } => {
+                        let mime = if file_name.ends_with(".json") {
+                            "application/json"
+                        } else {
+                            "text/markdown"
+                        };
+                        match wasm_app::web_download_bytes(&file_name, text.as_bytes(), mime) {
+                            Ok(()) => {
+                                self.editor
+                                    .set_status(coursecraft_ui_egui::i18n::translate_with(
+                                        "Downloaded {name}",
+                                        &[("name", &coursecraft_ui_egui::i18n::ltr(&file_name))],
+                                    ))
+                            }
+                            Err(e) => {
+                                self.editor
+                                    .set_status(coursecraft_ui_egui::i18n::translate_with(
+                                        "Couldn't download {name}: {error}",
+                                        &[
+                                            ("name", &coursecraft_ui_egui::i18n::ltr(&file_name)),
+                                            ("error", &e.to_string()),
+                                        ],
+                                    ))
+                            }
+                        }
+                    }
                     EditorRequest::SetRecentCommands(_)
                     | EditorRequest::SetPreviewOnHover(_)
                     | EditorRequest::SetTextUnit(_) => {}

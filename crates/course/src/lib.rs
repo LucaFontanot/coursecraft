@@ -21,6 +21,7 @@ mod connector_route;
 mod course_map;
 mod diff;
 pub mod effects;
+pub mod issue_path;
 pub mod logic_guard;
 mod media;
 mod model;

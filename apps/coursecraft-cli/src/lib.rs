@@ -88,6 +88,32 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Course report: every publish check and the Test course results, sorted
+    /// into Fix before publishing, Check in Preview and Nothing to do; exits 1
+    /// when anything must be fixed before publishing.
+    Report {
+        /// Path to course.json, a project folder or a .ccraft archive.
+        course: PathBuf,
+        /// Check for this target (some checks depend on it). Defaults to the
+        /// last publish target, else SCORM 1.2.
+        #[arg(long, value_enum)]
+        standard: Option<StandardArg>,
+        /// Question bank draws for Test course.
+        #[arg(long, default_value_t = 10)]
+        seeds: u32,
+        /// Skip Test course (Course Autopilot) and report the static checks only.
+        #[arg(long)]
+        no_test: bool,
+        /// Group the report by slide instead of by issue.
+        #[arg(long)]
+        by_slide: bool,
+        /// Print JSON instead of Markdown.
+        #[arg(long)]
+        json: bool,
+        /// Write the report to this file instead of standard output.
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+    },
     /// Check a course for accessibility problems; exits 1 on errors.
     #[command(name = "a11y-check")]
     A11yCheck {
@@ -2317,22 +2343,9 @@ fn run_prove(
     out: &mut impl std::io::Write,
 ) -> Res<ExitCode> {
     use coursecraft_engine::autopilot::{AutopilotOptions, prove_course};
-    use coursecraft_engine::pretend_lms::LmsTestStandard;
 
     let course = load(course_path)?;
-    let resolved_standard = match standard {
-        Some(StandardArg::Scorm12) => LmsTestStandard::Scorm12,
-        Some(StandardArg::Scorm2004) => LmsTestStandard::Scorm2004,
-        Some(StandardArg::Cmi5) => LmsTestStandard::Cmi5,
-        Some(StandardArg::Xapi) => LmsTestStandard::Xapi,
-        Some(StandardArg::Lti | StandardArg::Web) => LmsTestStandard::Scorm12,
-        None => course
-            .editor
-            .last_publish
-            .as_ref()
-            .map(|p| LmsTestStandard::from_publish_stem(&p.standard))
-            .unwrap_or_default(),
-    };
+    let resolved_standard = test_standard(&course, standard);
     let opts = AutopilotOptions {
         standard: resolved_standard,
         seeds,
@@ -2375,6 +2388,97 @@ fn run_prove(
         }
     }
     Ok(if report.passed {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+/// The LMS standard Test course and the course report check for: the one
+/// asked for, else the course's last publish target, else SCORM 1.2.
+fn test_standard(
+    course: &coursecraft_course::Course,
+    standard: Option<StandardArg>,
+) -> coursecraft_engine::pretend_lms::LmsTestStandard {
+    use coursecraft_engine::pretend_lms::LmsTestStandard;
+    match standard {
+        Some(StandardArg::Scorm12) => LmsTestStandard::Scorm12,
+        Some(StandardArg::Scorm2004) => LmsTestStandard::Scorm2004,
+        Some(StandardArg::Cmi5) => LmsTestStandard::Cmi5,
+        Some(StandardArg::Xapi) => LmsTestStandard::Xapi,
+        Some(StandardArg::Lti | StandardArg::Web) => LmsTestStandard::Scorm12,
+        None => course
+            .editor
+            .last_publish
+            .as_ref()
+            .map(|p| LmsTestStandard::from_publish_stem(&p.standard))
+            .unwrap_or_default(),
+    }
+}
+
+/// Options of the `report` command.
+struct ReportArgs {
+    standard: Option<StandardArg>,
+    seeds: u32,
+    no_test: bool,
+    by_slide: bool,
+    json: bool,
+    out: Option<PathBuf>,
+}
+
+fn run_report(
+    course_path: &Path,
+    args: &ReportArgs,
+    stdout: &mut impl std::io::Write,
+) -> Res<ExitCode> {
+    use coursecraft_engine::autopilot::{AutopilotOptions, prove_course};
+    use coursecraft_engine::course_report::{ReportView, course_report};
+
+    let course = load(course_path)?;
+    let target = test_standard(&course, args.standard);
+    let test = if args.no_test {
+        None
+    } else {
+        let opts = AutopilotOptions {
+            standard: target,
+            seeds: args.seeds,
+            ..AutopilotOptions::default()
+        };
+        Some(prove_course(&course, opts))
+    };
+    let report = match &test {
+        Some(Err(reason)) => course_report(&course, target, None).with_test_error(reason.clone()),
+        Some(Ok(run)) => course_report(&course, target, Some(run)),
+        None => course_report(&course, target, None),
+    };
+    let text = if args.json {
+        let mut line = serde_json::to_string_pretty(&report).map_err(|e| format!("json: {e}"))?;
+        line.push('\n');
+        line
+    } else {
+        report.to_markdown(if args.by_slide {
+            ReportView::BySlide
+        } else {
+            ReportView::ByIssue
+        })
+    };
+    match &args.out {
+        Some(path) => {
+            std::fs::write(path, &text).map_err(|e| format!("{}: {e}", path.display()))?;
+            let _ = writeln!(
+                stdout,
+                "{}: {} to fix before publishing, {} to check in Preview, {} with nothing to do",
+                path.display(),
+                report.counts.fix_before_publishing,
+                report.counts.check_in_preview,
+                report.counts.nothing_to_do
+            );
+        }
+        None => {
+            let _ = write!(stdout, "{text}");
+        }
+    }
+    Ok(if report.ready_to_publish() {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
@@ -2463,6 +2567,26 @@ fn run(cli: Cli) -> Res<ExitCode> {
         } => {
             let mut out = std::io::stdout().lock();
             run_prove(&course, standard, seeds, json, &mut out)
+        }
+        Cmd::Report {
+            course,
+            standard,
+            seeds,
+            no_test,
+            by_slide,
+            json,
+            out,
+        } => {
+            let args = ReportArgs {
+                standard,
+                seeds,
+                no_test,
+                by_slide,
+                json,
+                out,
+            };
+            let mut stdout = std::io::stdout().lock();
+            run_report(&course, &args, &mut stdout)
         }
         Cmd::A11yCheck { course, json } => run_a11y_check(course, json),
         Cmd::Diff { a, b, json } => run_diff(&a, &b, json),

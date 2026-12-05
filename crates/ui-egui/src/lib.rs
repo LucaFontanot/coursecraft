@@ -35,6 +35,7 @@ pub(crate) mod command_search;
 pub mod connect_agent;
 mod content_region;
 pub mod course_map;
+pub mod course_report_ui;
 pub mod course_settings;
 pub mod crop;
 pub mod dialog;

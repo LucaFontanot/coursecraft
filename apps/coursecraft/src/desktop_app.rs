@@ -1248,6 +1248,9 @@ impl EditorApp {
             EditorRequest::SaveTranslation { xliff } => {
                 self.save_translation(&xliff);
             }
+            EditorRequest::SaveText { text, file_name } => {
+                self.save_text(&text, &file_name);
+            }
             EditorRequest::SaveImage {
                 png,
                 suggested_name,
@@ -1629,6 +1632,17 @@ impl EditorApp {
                 .editor
                 .set_status(coursecraft_ui_egui::tl!("Translation file saved")),
             Err(e) => self.error_modal = Some(format!("Failed to write translation: {e}")),
+        }
+    }
+
+    /// Ask where to save a text file (such as the course report), then write it.
+    fn save_text(&mut self, text: &str, file_name: &str) {
+        let Some(path) = files::pick_text_save_file(file_name) else {
+            return;
+        };
+        match files::write_atomic(&path, text.as_bytes()) {
+            Ok(()) => self.editor.set_status(format!("Saved {}", path.display())),
+            Err(e) => self.error_modal = Some(format!("Failed to save {file_name}: {e}")),
         }
     }
 
