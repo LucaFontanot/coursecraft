@@ -1185,7 +1185,7 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
                         format!("quiz tracking slide {id:?} does not exist in play order"),
                     );
                 } else if let Some(slide) = course.play_slide(id)
-                    && !slide.has_submit_results_trigger()
+                    && !course.slide_submits_results(slide)
                     && slide.question.is_none()
                 {
                     cx.warn_at(
@@ -1306,7 +1306,7 @@ fn check_logo(course: &Course, cx: &mut Ctx<'_>) {
 }
 
 /// Warn on any non-last slide whose player bar is off and that has no Next,
-/// Jump, or Exit trigger on the slide or its layers.
+/// Jump, or Exit trigger on the slide, its layers or its master.
 fn check_bar_off_dead_ends(course: &Course, cx: &mut Ctx<'_>) {
     if cx.skip_warnings {
         return;
@@ -1320,7 +1320,7 @@ fn check_bar_off_dead_ends(course: &Course, cx: &mut Ctx<'_>) {
                 continue;
             }
             let show_bar = course.player_for(slide).show_bar;
-            if show_bar || slide_has_forward_trigger(slide) {
+            if show_bar || slide_has_forward_trigger(course, slide) {
                 continue;
             }
             let name = if slide.title.is_empty() {
@@ -1342,11 +1342,13 @@ fn check_bar_off_dead_ends(course: &Course, cx: &mut Ctx<'_>) {
     }
 }
 
-fn slide_has_forward_trigger(slide: &Slide) -> bool {
+/// Its own, its layers' and its master's triggers (master triggers play on the slide).
+fn slide_has_forward_trigger(course: &Course, slide: &Slide) -> bool {
     slide
         .triggers
         .iter()
         .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .chain(course.master_triggers(slide))
         .any(|t| {
             !t.disabled
                 && matches!(

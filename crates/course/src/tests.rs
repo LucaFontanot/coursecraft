@@ -9922,3 +9922,42 @@ fn m67_s2_hotspot_region_contains_point_rect_and_ellipse() {
     };
     assert!(!zero_w.contains_point(10.0, 20.0));
 }
+
+#[test]
+fn static_checks_count_master_triggers() {
+    // Player bar off, every slide's own triggers gone; Next and Finish live on the master.
+    let mut c = Course::from_json(HELLO).unwrap();
+    c.player.show_bar = false;
+    c.tracking.quiz = None;
+    let m = with_master(&mut c, "m1");
+    m.objects = vec![master_button("m-next"), master_button("m-finish")];
+    m.triggers = vec![
+        click_trigger(
+            "m-next",
+            crate::Action::JumpToSlide {
+                target: crate::SlideTarget::Next,
+            },
+        ),
+        click_trigger("m-finish", crate::Action::SubmitResults),
+    ];
+    for scene in &mut c.scenes {
+        for slide in &mut scene.slides {
+            slide.triggers.clear();
+            for layer in &mut slide.layers {
+                layer.triggers.clear();
+            }
+            slide.master = Some("m1".into());
+        }
+    }
+    let issues = c.validate();
+    assert!(
+        !issues.iter().any(|i| i.message.contains("player bar")),
+        "{issues:#?}"
+    );
+    assert!(c.reports_result());
+    assert!(
+        c.results_slides().next().is_some(),
+        "a slide using the master submits results"
+    );
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+}
