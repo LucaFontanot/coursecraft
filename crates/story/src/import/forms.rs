@@ -206,6 +206,7 @@ pub(super) fn choice_list(
         // The first word in the slide's own order, wherever it sits.
         let first = shapes
             .elements()
+            .take(MAX_SHAPES)
             .find(|e| e.local() == "wordBankItem" && guid(e, "parentG") == Some(ig))
             .and_then(|e| guid(e, "g"));
         if let Some(i) = rows
@@ -272,7 +273,7 @@ fn matching(
                 .filter(|e| e.local() == "matchDragDropItem")
                 .collect(),
         );
-        for row in &rows {
+        for row in rows.iter().take(20) {
             let members = members(shapes, row);
             let side = |name: &str| {
                 members
@@ -392,7 +393,7 @@ fn typed_answer(
 ) -> Option<Value> {
     let ig = guid(intr, "g")?;
     let entry = guid(intr, "textEntryG")
-        .and_then(|g| shapes.elements().find(|e| guid(e, "g") == Some(g)))
+        .and_then(|g| by_guid(shapes, g))
         .or_else(|| {
             children(shapes, ig)
                 .into_iter()
@@ -536,9 +537,9 @@ fn hotspot(
         intr.child("choices")
             .into_iter()
             .flat_map(|c| c.elements().filter(|e| e.local() == "intrFreeChoice"))
+            .take(20)
             .filter_map(|c| {
-                let shape = guid(c, "shpG")
-                    .and_then(|g| shapes.elements().find(|e| guid(e, "g") == Some(g)))?;
+                let shape = guid(c, "shpG").and_then(|g| by_guid(shapes, g))?;
                 let correct =
                     c.child("scoringData").and_then(|d| d.attr("correct")) == Some("true");
                 Some((shape, correct))
@@ -718,6 +719,14 @@ fn note(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, detail: &str) {
         .note(Some(scx.slide_no), NoteKind::Question, detail);
 }
 
+/// The object whose `@g` is `g`.
+fn by_guid<'a>(shapes: &'a Item, g: &str) -> Option<&'a Item> {
+    shapes
+        .elements()
+        .take(MAX_SHAPES)
+        .find(|e| guid(e, "g") == Some(g))
+}
+
 /// The objects naming `g` as their parent, in the slide's order.
 fn children<'a>(shapes: &'a Item, g: &str) -> Vec<&'a Item> {
     shapes
@@ -730,10 +739,11 @@ fn children<'a>(shapes: &'a Item, g: &str) -> Vec<&'a Item> {
 /// The objects a matching row holds: those its `childLst` lists, and those naming it
 /// as their parent.
 fn members<'a>(shapes: &'a Item, row: &Item) -> Vec<&'a Item> {
-    let listed: Vec<String> = row
+    let listed: HashSet<String> = row
         .child("childLst")
         .into_iter()
         .flat_map(|l| l.elements().filter(|e| e.local() == "g"))
+        .take(16)
         .map(|e| e.text().trim().to_string())
         .collect();
     let own = guid(row, "g");
@@ -741,7 +751,7 @@ fn members<'a>(shapes: &'a Item, row: &Item) -> Vec<&'a Item> {
         .elements()
         .take(MAX_SHAPES)
         .filter(|e| {
-            guid(e, "g").is_some_and(|g| listed.iter().any(|l| l == g))
+            guid(e, "g").is_some_and(|g| listed.contains(g))
                 || (own.is_some() && guid(e, "parentG") == own)
         })
         .collect()
