@@ -23,12 +23,15 @@
 #[allow(dead_code)]
 mod package;
 mod report;
+mod restore;
 #[cfg(test)]
 mod tests;
 
 pub use report::{ImportKind, ImportReport, Note, ScormVersion};
 
+use coursecraft_course::Course;
 use package::Package;
+use restore::{Restore, restore};
 
 /// The manifest every SCORM package carries at its root.
 const MANIFEST: &str = "imsmanifest.xml";
@@ -92,9 +95,13 @@ pub enum ScormImportError {
     Invalid(Vec<String>),
 }
 
-/// The result of a successful import. Later tasks add the course and media.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// The result of a successful import.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Imported {
+    /// The course, ready to open.
+    pub course: Course,
+    /// Media files as `(media key, bytes)`, keyed as the course names them.
+    pub media: Vec<(String, Vec<u8>)>,
     /// What was built and what was left out.
     pub report: ImportReport,
 }
@@ -111,20 +118,52 @@ pub fn looks_like_scorm(bytes: &[u8]) -> bool {
     }
 }
 
-/// Import a SCORM package with the default [`Limits`].
-pub fn import_scorm(bytes: &[u8]) -> Result<Imported, ScormImportError> {
-    import_scorm_with_limits(bytes, &Limits::default())
+/// Import a SCORM package with the default [`Limits`]. `fallback_title` names
+/// a course whose package carries no title.
+pub fn import_scorm(bytes: &[u8], fallback_title: &str) -> Result<Imported, ScormImportError> {
+    import_scorm_with_limits(bytes, fallback_title, Limits::default())
 }
 
 /// Import a SCORM package under `limits`.
 pub fn import_scorm_with_limits(
     bytes: &[u8],
-    limits: &Limits,
+    fallback_title: &str,
+    limits: Limits,
 ) -> Result<Imported, ScormImportError> {
-    let package = Package::open(bytes, limits)?;
-    if package.get(MANIFEST).is_none() {
+    let _ = fallback_title;
+    let package = Package::open(bytes, &limits)?;
+    let Some(manifest) = package.get(MANIFEST) else {
         return Err(ScormImportError::NoManifest);
+    };
+    let version = scorm_version(manifest);
+    let mut carried = Vec::new();
+    match restore(&package) {
+        Restore::Course(mut imported) => {
+            imported.report.scorm_version = version;
+            return Ok(*imported);
+        }
+        Restore::Unusable(why) => carried.push(Note {
+            slide: None,
+            detail: why,
+        }),
+        Restore::Absent => {}
     }
-    // Conversion arrives in later tasks.
+    // Conversion arrives in later tasks; `carried` joins its report.
+    let _ = carried;
     Err(ScormImportError::Empty)
+}
+
+/// A light read of the manifest's `schemaversion`.
+fn scorm_version(manifest: &[u8]) -> Option<ScormVersion> {
+    let text = String::from_utf8_lossy(manifest);
+    let start = text.find("<schemaversion>")? + "<schemaversion>".len();
+    let rest = text.get(start..)?;
+    let value = rest.get(..rest.find('<')?)?.trim();
+    if value == "1.2" {
+        Some(ScormVersion::V12)
+    } else if value.starts_with("CAM") || value.starts_with("2004") {
+        Some(ScormVersion::V2004)
+    } else {
+        None
+    }
 }

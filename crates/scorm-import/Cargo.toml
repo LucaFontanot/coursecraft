@@ -7,7 +7,9 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+coursecraft-course.workspace = true
 craft-zip.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [lints]

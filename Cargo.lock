@@ -1312,7 +1312,9 @@ dependencies = [
 name = "coursecraft-scorm-import"
 version = "0.8.7"
 dependencies = [
+ "coursecraft-course",
  "craft-zip",
+ "serde_json",
  "thiserror 2.0.21",
 ]
 

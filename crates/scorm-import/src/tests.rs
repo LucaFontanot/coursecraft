@@ -3,7 +3,11 @@
 use craft_zip::{Compression, Writer};
 
 use crate::package::{Package, resolve};
-use crate::{Limits, ScormImportError, import_scorm, looks_like_scorm};
+use crate::{ImportKind, Limits, ScormImportError, import_scorm, looks_like_scorm};
+use coursecraft_course::media_references;
+
+const HELLO: &str = include_str!("../../../examples/hello-course/course.json");
+const REFERENCE: &str = include_str!("../../../examples/reference-course/course.json");
 
 fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut w = Writer::new();
@@ -16,7 +20,7 @@ fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
 #[test]
 fn not_a_zip_is_refused() {
     assert_eq!(
-        import_scorm(b"hello").unwrap_err(),
+        import_scorm(b"hello", "T").unwrap_err(),
         ScormImportError::NotAZip
     );
 }
@@ -25,7 +29,7 @@ fn not_a_zip_is_refused() {
 fn zip_without_manifest_is_refused() {
     let bytes = zip(&[("index.html", b"<p>x</p>")]);
     assert_eq!(
-        import_scorm(&bytes).unwrap_err(),
+        import_scorm(&bytes, "T").unwrap_err(),
         ScormImportError::NoManifest
     );
 }
@@ -33,7 +37,10 @@ fn zip_without_manifest_is_refused() {
 #[test]
 fn manifest_only_package_is_empty_for_now() {
     let bytes = zip(&[("imsmanifest.xml", b"<manifest/>")]);
-    assert_eq!(import_scorm(&bytes).unwrap_err(), ScormImportError::Empty);
+    assert_eq!(
+        import_scorm(&bytes, "T").unwrap_err(),
+        ScormImportError::Empty
+    );
 }
 
 #[test]
@@ -55,7 +62,7 @@ fn highly_compressible_package_is_refused() {
     let bytes = zip(&[("imsmanifest.xml", b"<manifest/>"), ("big.bin", &zeros)]);
     assert!(bytes.len() < 1024 * 1024);
     assert_eq!(
-        import_scorm(&bytes).unwrap_err(),
+        import_scorm(&bytes, "T").unwrap_err(),
         ScormImportError::Limit("expansion ratio")
     );
 }
@@ -114,4 +121,118 @@ fn find_falls_back_to_case_insensitive() {
     assert_eq!(p.find("index.html?x=1"), Some("Index.HTML"));
     assert_eq!(p.find("Index.HTML#top"), Some("Index.HTML"));
     assert_eq!(p.find("other.html"), None);
+}
+
+/// A published package, built by hand: manifest, `course.json`, and every media file.
+fn published(course_json: &str) -> Vec<u8> {
+    let course = coursecraft_course::Course::from_json(course_json).unwrap();
+    let mut files: Vec<(String, Vec<u8>)> = vec![
+        (
+            "imsmanifest.xml".into(),
+            b"<manifest><schemaversion>1.2</schemaversion></manifest>".to_vec(),
+        ),
+        ("course.json".into(), course_json.as_bytes().to_vec()),
+    ];
+    for r in media_references(&course) {
+        if r.src.ends_with('/') {
+            files.push((format!("media/{}index.html", r.src), b"<p>w</p>".to_vec()));
+        } else if !files.iter().any(|(n, _)| *n == format!("media/{}", r.src)) {
+            files.push((format!("media/{}", r.src), r.src.as_bytes().to_vec()));
+        }
+    }
+    let refs: Vec<(&str, &[u8])> = files
+        .iter()
+        .map(|(n, d)| (n.as_str(), d.as_slice()))
+        .collect();
+    zip(&refs)
+}
+
+#[test]
+fn published_package_is_restored_exactly() {
+    let imported = import_scorm(&published(HELLO), "T").unwrap();
+    assert_eq!(imported.report.kind, ImportKind::Restored);
+    assert_eq!(
+        imported.report.scorm_version,
+        Some(crate::ScormVersion::V12)
+    );
+    let source = coursecraft_course::Course::from_json(HELLO).unwrap();
+    assert_eq!(
+        serde_json::to_value(&imported.course).unwrap(),
+        serde_json::to_value(&source).unwrap()
+    );
+    assert!(imported.report.notes.is_empty());
+}
+
+#[test]
+fn published_media_comes_back_under_the_course_names() {
+    let imported = import_scorm(&published(REFERENCE), "T").unwrap();
+    let course = coursecraft_course::Course::from_json(REFERENCE).unwrap();
+    let mut want: Vec<String> = media_references(&course)
+        .into_iter()
+        .filter(|r| !r.src.ends_with('/'))
+        .map(|r| r.src)
+        .collect();
+    want.sort();
+    want.dedup();
+    assert!(!want.is_empty());
+    let mut got: Vec<String> = imported
+        .media
+        .iter()
+        .filter(|(k, _)| !k.starts_with("web/"))
+        .map(|(k, _)| k.clone())
+        .collect();
+    got.sort();
+    assert_eq!(got, want);
+    assert!(
+        imported.report.notes.is_empty(),
+        "{:?}",
+        imported.report.notes
+    );
+    for (k, bytes) in &imported.media {
+        if !k.starts_with("web/") {
+            assert_eq!(bytes, k.as_bytes());
+        }
+    }
+    assert_eq!(imported.report.media, imported.media.len());
+}
+
+#[test]
+fn restore_uses_the_names_the_package_course_names() {
+    let renamed = REFERENCE.replace("logo.png", "logo-720.png");
+    let imported = import_scorm(&published(&renamed), "T").unwrap();
+    assert_eq!(imported.report.kind, ImportKind::Restored);
+    assert!(imported.media.iter().any(|(k, _)| k == "logo-720.png"));
+    assert!(!imported.media.iter().any(|(k, _)| k == "logo.png"));
+    assert!(imported.report.notes.is_empty());
+}
+
+#[test]
+fn missing_media_is_a_note_and_the_reference_stays() {
+    let course = coursecraft_course::Course::from_json(REFERENCE).unwrap();
+    let bytes = zip(&[
+        ("imsmanifest.xml", b"<manifest/>"),
+        ("course.json", REFERENCE.as_bytes()),
+    ]);
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_eq!(imported.report.kind, ImportKind::Restored);
+    assert!(imported.media.is_empty());
+    assert!(!imported.report.notes.is_empty());
+    assert_eq!(
+        serde_json::to_value(&imported.course).unwrap(),
+        serde_json::to_value(&course).unwrap()
+    );
+}
+
+#[test]
+fn broken_course_json_falls_back_to_conversion() {
+    let bytes = zip(&[
+        ("imsmanifest.xml", b"<manifest/>"),
+        ("course.json", b"{}"),
+        ("sco.html", b"<p>x</p>"),
+    ]);
+    // Task 5: assert Converted once conversion lands; the note must then be in the report.
+    assert_eq!(
+        import_scorm(&bytes, "T").unwrap_err(),
+        ScormImportError::Empty
+    );
 }
