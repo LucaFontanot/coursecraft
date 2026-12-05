@@ -9,7 +9,7 @@ use std::io::Write as _;
 use coursecraft_course::{Action, Course, Event};
 use coursecraft_logic::{Effect, Input, Player};
 
-use crate::import_story;
+use crate::{Limits, import_story, import_story_with_limits};
 
 const VAR_SECTION: &str = "11111111-0000-0000-0000-000000000011";
 const VAR_TITLE: &str = "11111111-0000-0000-0000-000000000012";
@@ -47,13 +47,19 @@ fn package() -> Vec<u8> {
 
 /// [`package`] with `extra` triggers after the master's own.
 fn package_with(extra: &str) -> Vec<u8> {
-    build(1, extra, "", &[2])
+    build(1, extra, "", &[2], "")
 }
 
 /// The package: `Section` starts at `section`, `extra` triggers follow the master's
 /// own, `extra_shapes` follow the layout's buttons, and scene `i` holds `scenes[i]`
-/// slides, all on the layout.
-fn build(section: u32, extra: &str, extra_shapes: &str, scenes: &[usize]) -> Vec<u8> {
+/// slides, all on the layout, each drawing `slide_shapes`.
+fn build(
+    section: u32,
+    extra: &str,
+    extra_shapes: &str,
+    scenes: &[usize],
+    slide_shapes: &str,
+) -> Vec<u8> {
     let footer = r#"&lt;Document&gt;&lt;Content&gt;&lt;Block&gt;&lt;Span Text=&quot;Footer&quot; /&gt;&lt;/Block&gt;&lt;/Content&gt;&lt;/Document&gt;"#;
     let master_shapes = format!(
         r#"<textBox g="footer" name="Footer"><loc l="0" t="700" r="200" b="720" /><text>{footer}</text></textBox>"#
@@ -99,7 +105,7 @@ fn build(section: u32, extra: &str, extra_shapes: &str, scenes: &[usize]) -> Vec
             (
                 format!("story/slides/slide{k}.xml"),
                 format!(
-                    r#"<sld g="{}" layoutG="{LAYOUT_INTERNAL}" name="Slide {k}"><shapeLst />{own}</sld>"#,
+                    r#"<sld g="{}" layoutG="{LAYOUT_INTERNAL}" name="Slide {k}"><shapeLst>{slide_shapes}</shapeLst>{own}</sld>"#,
                     slide_g(k)
                 )
                 .into_bytes(),
@@ -346,7 +352,9 @@ fn m76_master_trigger_naming_a_layer_is_reported_not_kept() {
 
 #[test]
 fn m76_master_condition_stops_its_trigger_when_section_is_not_1() {
-    let c = import_story(&build(2, "", "", &[2]), "T").unwrap().course;
+    let c = import_story(&build(2, "", "", &[2], ""), "T")
+        .unwrap()
+        .course;
     let expected = [
         r#"{"effect":"slide_entered","slide":"slide1"}"#,
         r#"{"effect":"variable_changed","variable":"Count","value":1.0}"#,
@@ -379,7 +387,11 @@ fn slide<'c>(c: &'c Course, id: &str) -> &'c coursecraft_course::Slide {
 #[test]
 fn m76_layout_next_scene_trigger_resolves_on_each_slide() {
     // Scenes: [slide1, slide2], [slide3, slide4], [slide5].
-    let imported = import_story(&build(1, NEXT_BUTTON_SCENE, NEXT_SCENE, &[2, 2, 1]), "T").unwrap();
+    let imported = import_story(
+        &build(1, NEXT_BUTTON_SCENE, NEXT_SCENE, &[2, 2, 1], ""),
+        "T",
+    )
+    .unwrap();
     let c = &imported.course;
     let m = &c.masters[0];
     assert!(
@@ -494,4 +506,123 @@ fn m76_layout_next_scene_trigger_resolves_on_each_slide() {
         }),
         "{fx:?}"
     );
+}
+
+fn errors(c: &Course) -> Vec<coursecraft_course::Issue> {
+    c.validate()
+        .into_iter()
+        .filter(|i| i.severity == coursecraft_course::Severity::Error)
+        .collect()
+}
+
+#[test]
+fn m76_master_trigger_naming_a_copied_object_is_copied_per_slide() {
+    // The master hides the Next Scene button on its start: the button goes to each
+    // slide, so the trigger that names it goes with it.
+    let hide = r#"<trig type="user"><data event="OnStart" action="changeShapeState"><shape setStateG="nextscene" setStateName="Hidden" /></data></trig>"#;
+    let c = import_story(&build(1, hide, NEXT_SCENE, &[2, 1], ""), "T")
+        .unwrap()
+        .course;
+    let m = &c.masters[0];
+    assert!(
+        m.triggers
+            .iter()
+            .all(|t| !matches!(t.action, Action::ChangeState { .. })),
+        "{:?}",
+        m.triggers
+    );
+    for s in c.scenes.iter().flat_map(|s| s.slides.iter()) {
+        let button = s.objects.iter().find(|o| o.name == "Next Scene").unwrap();
+        let hides = s
+            .triggers
+            .iter()
+            .filter(
+                |t| matches!(&t.action, Action::ChangeState { object, .. } if *object == button.id),
+            )
+            .count();
+        assert_eq!(hides, 1, "{}: {:?}", s.id, s.triggers);
+    }
+    assert!(errors(&c).is_empty(), "{:#?}", errors(&c));
+}
+
+#[test]
+fn m76_copies_over_the_budget_stay_on_the_master_and_are_reported() {
+    // One button, its owner and its trigger cost 3 on each of 5 slides: 15 > 10.
+    let limits = Limits {
+        max_master_copies: 10,
+        ..Limits::default()
+    };
+    let bytes = build(1, "", NEXT_SCENE, &[2, 2, 1], "");
+    let imported = import_story_with_limits(&bytes, "T", limits).unwrap();
+    let c = &imported.course;
+    assert!(
+        c.masters[0].objects.iter().any(|o| o.name == "Next Scene"),
+        "the button stays on the master"
+    );
+    for s in c.scenes.iter().flat_map(|s| s.slides.iter()) {
+        assert!(s.objects.is_empty(), "no copies on {}", s.id);
+        assert!(
+            s.triggers
+                .iter()
+                .all(|t| !matches!(t.when, Event::Click { .. })),
+            "no copied triggers on {}",
+            s.id
+        );
+    }
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("too many slides")),
+        "{:?}",
+        imported.report.notes
+    );
+    assert!(errors(c).is_empty(), "{:#?}", errors(c));
+    // Under the budget the same project copies the button onto each slide.
+    let c = import_story(&bytes, "T").unwrap().course;
+    assert!(
+        c.scenes[0].slides[0]
+            .objects
+            .iter()
+            .any(|o| o.name == "Next Scene")
+    );
+}
+
+#[test]
+fn m76_a_slide_at_the_object_limit_gets_no_copies() {
+    // The layout reads its 3 buttons; each slide's own 3 shapes fill it up.
+    let limits = Limits {
+        max_objects: 3,
+        ..Limits::default()
+    };
+    let shapes = (1..=3)
+        .map(|i| {
+            format!(r#"<oval g="own{i}" name="Own {i}"><loc l="0" t="0" r="10" b="10" /></oval>"#)
+        })
+        .collect::<String>();
+    let bytes = build(1, "", NEXT_SCENE, &[2, 1], &shapes);
+    let imported = import_story_with_limits(&bytes, "T", limits).unwrap();
+    let c = &imported.course;
+    for s in c.scenes.iter().flat_map(|s| s.slides.iter()) {
+        assert!(s.objects.len() <= 3, "{}: {}", s.id, s.objects.len());
+        assert!(s.objects.iter().all(|o| o.name != "Next Scene"));
+        assert!(
+            s.triggers
+                .iter()
+                .all(|t| !matches!(t.when, Event::Click { .. })),
+            "no trigger names the missing copy on {}",
+            s.id
+        );
+    }
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("object limit")),
+        "{:?}",
+        imported.report.notes
+    );
+    assert!(errors(c).is_empty(), "{:#?}", errors(c));
 }

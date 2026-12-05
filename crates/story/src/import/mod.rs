@@ -198,7 +198,13 @@ pub(crate) fn run(
                 });
                 (mid, parts)
             });
-            masters::place_on_slide(&mut slide, mid.as_deref(), parts, n.saturating_add(1));
+            masters::place_on_slide(
+                &mut cx,
+                &mut slide,
+                mid.as_deref(),
+                parts,
+                n.saturating_add(1),
+            );
         }
         match place {
             Place::Scene(si) => {

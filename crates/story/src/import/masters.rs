@@ -164,12 +164,17 @@ pub(crate) struct MasterParts {
     /// own: the scene-relative ones (`triggers::scene_relative`), and every trigger
     /// that names a copied object.
     pub(crate) per_slide_triggers: HashMap<usize, Vec<Value>>,
+    /// The ids of the copied objects and groups.
+    pub(crate) moved: HashSet<String>,
 }
 
 /// Name the slide's master and add what the master gives each slide on its own: the
 /// copies of objects that own scene-relative triggers and the triggers converted for
 /// slide `slide_no`.
+/// A slide already at the object limit (`Limits::max_objects`) gets no copies, nor
+/// the triggers that name them; the report says so.
 pub(crate) fn place_on_slide(
+    cx: &mut Ctx<'_>,
     slide: &mut Value,
     master: Option<&str>,
     parts: &MasterParts,
@@ -179,24 +184,42 @@ pub(crate) fn place_on_slide(
     if let Some(mid) = master {
         s.insert("master".into(), json!(mid));
     }
-    if !parts.per_slide.is_empty()
-        && let Some(Value::Array(objs)) = s.get_mut("objects")
-    {
-        let at = usize::from(objs.first().is_some_and(super::slides::is_background));
-        objs.splice(at..at, parts.per_slide.iter().cloned());
+    let mut copies = !parts.per_slide.is_empty();
+    if copies && let Some(Value::Array(objs)) = s.get_mut("objects") {
+        let total = objs
+            .len()
+            .saturating_add(parts.per_slide.len())
+            .saturating_add(parts.per_slide_groups.len());
+        if total > cx.limits.max_objects {
+            copies = false;
+            cx.report.note(
+                Some(slide_no),
+                NoteKind::Object,
+                "master or layout objects not copied onto a slide at the object limit",
+            );
+        } else {
+            let at = usize::from(objs.first().is_some_and(super::slides::is_background));
+            objs.splice(at..at, parts.per_slide.iter().cloned());
+        }
     }
-    if !parts.per_slide_groups.is_empty()
+    if copies
+        && !parts.per_slide_groups.is_empty()
         && let Value::Array(list) = s.entry("groups").or_insert_with(|| json!([]))
     {
         list.extend(parts.per_slide_groups.iter().cloned());
     }
-    if let Some(trigs) = parts
-        .per_slide_triggers
-        .get(&slide_no)
-        .filter(|t| !t.is_empty())
+    let Some(trigs) = parts.per_slide_triggers.get(&slide_no) else {
+        return;
+    };
+    let trigs: Vec<Value> = trigs
+        .iter()
+        .filter(|t| copies || !mentions(t, &parts.moved))
+        .cloned()
+        .collect();
+    if !trigs.is_empty()
         && let Value::Array(list) = s.entry("triggers").or_insert_with(|| json!([]))
     {
-        list.splice(0..0, trigs.iter().cloned());
+        list.splice(0..0, trigs);
     }
 }
 
@@ -275,18 +298,43 @@ pub(crate) fn convert(
         .collect();
     // Objects (or interactive groups) owning a scene-relative trigger go to each slide,
     // with every member of such a group.
-    let owners: HashSet<String> = pending
+    let mut owners: HashSet<String> = pending
         .iter()
         .filter(|p| triggers::scene_relative(p))
         .filter_map(|p| p.owner.clone())
         .collect();
-    let (per_slide, objs): (Vec<Value>, Vec<Value>) = objs.into_iter().partition(|o| {
+    // What the copies would cost: the moved objects, their groups and the triggers
+    // that go with them, on every slide. A layout over the budget keeps its objects on
+    // the master and its scene jumps are reported instead.
+    let owned_by = |o: &Value, owners: &HashSet<String>| {
         [o.get("id"), o.get("group")]
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
             .any(|i| owners.contains(i))
-    });
+    };
+    let per_slide_cost = objs
+        .iter()
+        .filter(|o| owned_by(o, &owners))
+        .count()
+        .saturating_add(owners.len())
+        .saturating_add(
+            pending
+                .iter()
+                .filter(|p| {
+                    triggers::scene_relative(p)
+                        || p.owner.as_ref().is_some_and(|o| owners.contains(o))
+                })
+                .count(),
+        );
+    let budget = cx.limits.max_master_copies;
+    let over = per_slide_cost.saturating_mul(slide_nos.len()) > budget;
+    if over {
+        owners.clear();
+    }
+    let mut copied = 0usize;
+    let (per_slide, objs): (Vec<Value>, Vec<Value>) =
+        objs.into_iter().partition(|o| owned_by(o, &owners));
     let mut moved: HashSet<String> = per_slide
         .iter()
         .filter_map(|o| o.get("id").and_then(Value::as_str).map(str::to_string))
@@ -316,7 +364,19 @@ pub(crate) fn convert(
         "master or layout trigger that names a layer, left out on every slide made from the layout";
     let mut trigs = Vec::new();
     let mut per_slide_triggers: HashMap<usize, Vec<Value>> = HashMap::new();
+    copied = copied.saturating_add(
+        per_slide
+            .len()
+            .saturating_add(per_slide_groups.len())
+            .saturating_mul(slide_nos.len()),
+    );
+    let too_many = "master or layout trigger that jumps to the next or previous scene, left out: the layout is used by too many slides to copy it onto each";
     for p in &pending {
+        if over && triggers::scene_relative(p) {
+            cx.report
+                .note(Some(first_slide), NoteKind::Trigger, too_many);
+            continue;
+        }
         if triggers::scene_relative(p) {
             // Converted as on each slide, so its notes name every slide too.
             for &n in slide_nos {
@@ -324,7 +384,10 @@ pub(crate) fn convert(
                 for t in triggers::convert(cx, &scx, &info, p) {
                     if names_a_layer(&t) {
                         cx.report.note(Some(n), NoteKind::Trigger, layer_note);
+                    } else if copied >= budget {
+                        cx.report.note(Some(n), NoteKind::Trigger, too_many);
                     } else {
+                        copied = copied.saturating_add(1);
                         per_slide_triggers.entry(n).or_default().push(t);
                     }
                 }
@@ -338,6 +401,15 @@ pub(crate) fn convert(
                     .note(Some(first_slide), NoteKind::Trigger, layer_note);
             } else if mentions(&t, &moved) {
                 for &n in slide_nos {
+                    if copied >= budget {
+                        cx.report.note(
+                            Some(n),
+                            NoteKind::Trigger,
+                            "trigger of a master or layout object copied onto too many slides",
+                        );
+                        continue;
+                    }
+                    copied = copied.saturating_add(1);
                     per_slide_triggers.entry(n).or_default().push(t.clone());
                 }
             } else {
@@ -350,6 +422,7 @@ pub(crate) fn convert(
         per_slide,
         per_slide_groups,
         per_slide_triggers,
+        moved,
     };
     if objs.is_empty() && trigs.is_empty() {
         return parts;
