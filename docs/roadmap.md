@@ -585,7 +585,7 @@ Design: `docs/superpowers/specs/2026-12-03-m69-feedback-fixes-design.md`; plan:
 - Hand check still due: the floating timeline window's shortcuts on a second screen (not
   reachable from the test harness).
 
-## M75 Import SCORM packages (planned)
+## M75 Import SCORM packages ✅ built
 
 Design: `docs/superpowers/specs/2026-12-05-m75-scorm-import-design.md`; plan:
 `docs/superpowers/plans/2026-12-05-m75-scorm-import.md`.
@@ -613,6 +613,12 @@ written for our model and our layers, and their code (MIT) is reused only with i
   `coursecraft-cli import-scorm` (agents use the CLI, as for the other importers).
 - Hostile input: the zip, the manifest, every page and every QTI file are bounded (sizes, counts,
   depth, expansion ratio, a work budget), as the other importers are.
+- Built: crate `coursecraft-scorm-import` (L3), `coursecraft-cli import-scorm`, File › Import ›
+  SCORM Package…, File › Open and drag and drop of a SCORM `.zip`, and the web build. Contract:
+  `docs/formats/scorm/importer.md`.
+- Left: a hand check with a real third-party package (open it in the desktop app and preview it
+  in the browser build), and the round trip of the published hello-course (`publish --standard
+  scorm2004`, then `import-scorm`, which must report "Restored"). Both are pending.
 
 ## Ideas from the SCORMCraft comparison (2026-12-05, not scheduled)
 

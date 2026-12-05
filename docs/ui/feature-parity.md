@@ -13,7 +13,7 @@
 
 | Area | ✅ | 🟡 | ⛔ | 🚫 / — |
 |---|---|---|---|---|
-| Project and file | 7 | 3 | 1 | 2 |
+| Project and file | 8 | 3 | 1 | 2 |
 | Structure: scenes, slides, masters | 11 | 1 | 6 | 0 |
 | Text | 22 | 3 | 0 | 0 |
 | Shapes, pictures and buttons | 18 | 4 | 8 | 0 |
@@ -25,7 +25,7 @@
 | Editor shell and panels | 14 | 9 | 2 | 0 |
 | AI | 3 | 1 | 6 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **151** | **35** | **42** | **12** |
+| **Total** | **152** | **35** | **42** | **12** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -37,6 +37,7 @@ Counted from the tables below; recount when a row changes.
 | Recent projects | File › Open Recent (names) | 🟡 thumbnails missing | M38 |
 | Start screen / File page with start actions and Recent | File page from the File tab and on launch (`file_page.rs`, its Start section is the welcome screen), Recent with first-slide thumbnails; news to come | 🟡 news | M38 |
 | Import PowerPoint | File › Import | ✅ | — |
+| Import a SCORM package | File › Import › SCORM Package…, File › Open or drag and drop of a SCORM `.zip` (new unsaved project with an import report); `coursecraft-cli import-scorm`. Restores a CourseCraft package exactly, converts other SCORM 1.2 / 2004 packages (`docs/formats/scorm/importer.md`) | ✅ | M75 |
 | Open a Storyline project (`.story`) | File › Open (and drag and drop) imports it as a new unsaved project; `coursecraft-cli import-story`. Experimental since 0.8.0: the import report starts with a partial-support note (`coursecraft_story::EXPERIMENTAL_NOTE`) | 🟡 experimental; gaps in `docs/formats/story/importer.md` and `knowledge-roadmap.md` | M56–M65 |
 | Import questions (CSV / spreadsheet) | File › Import | ✅ | — |
 | Translation export / import (XLIFF) | File › Translation | ✅ | — |

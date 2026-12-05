@@ -95,7 +95,7 @@ An item with no recoverable correct answer is left out and noted. Points default
 |---|---|
 | Package entries | 20 000 |
 | One entry inflated | 512 MiB |
-| Whole package inflated | 2 GiB, and at most 200 × the zip's own size (never below 64 MiB) |
+| Whole package inflated | 2 GiB, and at most 200 × the zip's own size (never below 1 MiB) |
 | Manifest items | 5 000; nesting 32 (iterative walk, no recursion on input depth) |
 | Slides produced | 1 000; scenes 100 |
 | HTML converted | 64 MiB across the import, counted once per page; pages past it keep their title only |
