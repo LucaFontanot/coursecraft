@@ -137,7 +137,7 @@ pub fn import_scorm_with_limits(
     };
     let version = scorm_version(manifest);
     let mut carried = Vec::new();
-    match restore(&package) {
+    match restore(&package, &limits) {
         Restore::Course(mut imported) => {
             imported.report.scorm_version = version;
             return Ok(*imported);

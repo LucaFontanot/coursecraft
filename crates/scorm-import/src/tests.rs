@@ -236,3 +236,102 @@ fn broken_course_json_falls_back_to_conversion() {
         ScormImportError::Empty
     );
 }
+
+fn with_course(course: &str, extra: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut files: Vec<(&str, &[u8])> = vec![
+        ("imsmanifest.xml", b"<manifest/>"),
+        ("course.json", course.as_bytes()),
+    ];
+    files.extend_from_slice(extra);
+    zip(&files)
+}
+
+#[test]
+fn unsafe_media_paths_are_not_restored() {
+    // craft_zip refuses to write `..` entry names, so the hostile entry cannot be
+    // built here; the course path alone must be rejected and noted.
+    let evil = REFERENCE.replace("alt-state.png", "../x");
+    let bytes = with_course(&evil, &[]);
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert!(imported.media.iter().all(|(k, _)| !k.contains("..")));
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("../x"))
+    );
+
+    // An unsafe web folder is a validation error: the course is not restored.
+    let evil = REFERENCE.replace("web/mini", "web/../y");
+    let bytes = with_course(&evil, &[]);
+    assert_eq!(
+        import_scorm(&bytes, "T").unwrap_err(),
+        ScormImportError::Empty
+    );
+}
+
+#[test]
+fn web_folder_files_come_back_with_bytes() {
+    let imported = import_scorm(&published(REFERENCE), "T").unwrap();
+    let page = imported
+        .media
+        .iter()
+        .find(|(k, _)| k == "web/mini/index.html");
+    assert_eq!(page.map(|(_, b)| b.as_slice()), Some(&b"<p>w</p>"[..]));
+}
+
+#[test]
+fn case_variant_references_copy_one_entry_once() {
+    let letters: Vec<char> = "abcdefghij".chars().collect();
+    let states: Vec<String> = (0..1000u32)
+        .map(|i| {
+            let stem: String = letters
+                .iter()
+                .enumerate()
+                .map(|(j, c)| {
+                    if i >> j & 1 == 1 {
+                        c.to_ascii_uppercase()
+                    } else {
+                        *c
+                    }
+                })
+                .collect();
+            let name = if i == 0 {
+                "alt".to_owned()
+            } else {
+                format!("v{i}")
+            };
+            format!(r#"{{ "name": "{name}", "src": "{stem}.png" }}"#)
+        })
+        .collect();
+    let course = REFERENCE.replace(
+        r#"{ "name": "alt", "src": "alt-state.png" }"#,
+        &states.join(","),
+    );
+    let big = vec![7u8; 900 * 1024];
+    let bytes = with_course(&course, &[("media/abcdefghij.png", &big)]);
+    let imported = import_scorm(&bytes, "T").unwrap_or_else(|e| panic!("{e}"));
+    let total: usize = imported
+        .media
+        .iter()
+        .filter(|(k, _)| k.to_lowercase() == "abcdefghij.png")
+        .map(|(_, b)| b.len())
+        .sum();
+    assert!(total <= 900 * 1024, "{total}");
+}
+
+#[test]
+fn query_in_a_media_path_is_missing() {
+    let course = REFERENCE.replace("alt-state.png", "alt-state.png?x=1");
+    let bytes = with_course(&course, &[("media/alt-state.png", b"x")]);
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert!(imported.media.iter().all(|(k, _)| !k.contains('?')));
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("x=1"))
+    );
+}
