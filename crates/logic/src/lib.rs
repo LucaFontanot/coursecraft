@@ -2944,11 +2944,11 @@ mod f23_media_timeline_tests;
 #[cfg(test)]
 mod m51_trace_tests;
 #[cfg(test)]
+mod m76_master_triggers_tests;
+#[cfg(test)]
 mod m76_path_tests;
 #[cfg(test)]
 mod m76_restart_tests;
-#[cfg(test)]
-mod m76_master_triggers_tests;
 #[cfg(test)]
 mod preview_subset_tests;
 #[cfg(test)]
