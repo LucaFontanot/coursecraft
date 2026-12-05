@@ -11,6 +11,8 @@ use crate::{Limits, ScormImportError, ScormVersion};
 pub(crate) struct Manifest {
     pub(crate) version: Option<ScormVersion>,
     pub(crate) title: Option<String>,
+    /// The title the package's `metadata` gives (plain or LOM), when the organization has none.
+    pub(crate) metadata_title: Option<String>,
     pub(crate) language: Option<String>,
     pub(crate) mastery_percent: Option<f64>,
     pub(crate) items: Vec<Item>,
@@ -72,6 +74,7 @@ pub(crate) fn read(pkg: &Package, limits: &Limits) -> Result<Manifest, ScormImpo
     }
     let mut manifest = Manifest {
         version: version(&root),
+        metadata_title: root.child(Local("metadata")).and_then(metadata_title),
         language: root
             .attr("lang")
             .map(str::to_string)
@@ -93,6 +96,22 @@ pub(crate) fn read(pkg: &Package, limits: &Limits) -> Result<Manifest, ScormImpo
         manifest.notes.push(format!("...and {more} more."));
     }
     Ok(manifest)
+}
+
+/// The title in `<metadata>`: a plain `title`, or LOM `general/title` with a `string` or
+/// `langstring` inside. Trimmed, non-empty, at most 200 characters.
+fn metadata_title(metadata: &El) -> Option<String> {
+    let title = metadata
+        .find(Local("general"))
+        .and_then(|g| g.child(Local("title")))
+        .or_else(|| metadata.child(Local("title")))?;
+    let text = title
+        .child(Local("string"))
+        .or_else(|| title.child(Local("langstring")))
+        .map_or_else(|| title.text(), |e| e.text());
+    let text: String = text.trim().chars().take(200).collect();
+    let text = text.trim().to_owned();
+    (!text.is_empty()).then_some(text)
 }
 
 /// SCORM edition: `schemaversion`, else the `adlcp` namespace the manifest declares.

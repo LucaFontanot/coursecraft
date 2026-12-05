@@ -556,3 +556,72 @@ fn manifest_notes_and_carried_notes_reach_the_report() {
             .any(|n| n.detail.contains("outside the package"))
     );
 }
+
+#[test]
+fn metadata_title_names_the_course_when_the_organization_has_none() {
+    let m = r#"<manifest xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:lom="http://ltsc.ieee.org/xsd/LOM">
+<metadata><lom:lom><lom:general><lom:title><lom:string language="en"> Fire Drill </lom:string></lom:title></lom:general></lom:lom></metadata>
+<organizations default="o"><organization identifier="o">
+<item identifier="a" identifierref="r"><title>P</title></item></organization></organizations>
+<resources><resource identifier="r" type="webcontent" href="a.html"/></resources></manifest>"#;
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes()), ("a.html", b"<p>x</p>")]);
+    let c = import_scorm(&bytes, "File").unwrap().course;
+    assert_eq!(c.title, "Fire Drill");
+    assert_valid(&c);
+}
+
+#[test]
+fn file_name_is_the_last_title_resort() {
+    let m = manifest_with(r#"<item identifier="a"><title>P</title></item>"#, "")
+        .replace("<title>Course</title>", "");
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes())]);
+    assert_eq!(import_scorm(&bytes, "File").unwrap().course.title, "File");
+}
+
+#[test]
+fn one_file_launched_three_times_is_one_media_entry() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>A</title></item>
+<item identifier="b" identifierref="r"><title>B</title></item>
+<item identifier="c" identifierref="r"><title>C</title></item>"#,
+        r#"<resource identifier="r" type="webcontent" href="pic.png"/>"#,
+    );
+    let data = png();
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes()), ("pic.png", &data)]);
+    let imported = import_scorm(&bytes, "File").unwrap();
+    assert_eq!(imported.course.slides().count(), 3);
+    assert_eq!(imported.media.len(), 1);
+    assert_eq!(imported.report.media, 1);
+    assert_valid(&imported.course);
+}
+
+#[test]
+fn paths_that_sanitise_alike_get_distinct_safe_keys() {
+    let mut sink = crate::build::MediaSink::default();
+    let a = sink.add("a:b.png", b"1");
+    let b = sink.add("a_b.png", b"2");
+    let c = sink.add("web/x.png", b"3");
+    assert_ne!(a, b);
+    for k in [&a, &b, &c] {
+        assert!(coursecraft_course::is_safe_media_path(k), "{k}");
+    }
+    assert!(!c.starts_with("web/"));
+    assert_eq!(sink.add("a:b.png", b"1"), a);
+    assert_eq!(sink.into_files().len(), 3);
+}
+
+#[test]
+fn manifest_language_sets_the_course_language_when_valid() {
+    let ok = manifest_with(r#"<item identifier="a"><title>P</title></item>"#, "")
+        .replace("<manifest ", r#"<manifest xml:lang="fr-CA" "#);
+    let bad = ok.replace("fr-CA", "not a tag!");
+    let c = import_scorm(&zip(&[("imsmanifest.xml", ok.as_bytes())]), "F")
+        .unwrap()
+        .course;
+    assert_eq!(c.language.as_deref(), Some("fr-CA"));
+    let c = import_scorm(&zip(&[("imsmanifest.xml", bad.as_bytes())]), "F")
+        .unwrap()
+        .course;
+    assert_eq!(c.language, None);
+}

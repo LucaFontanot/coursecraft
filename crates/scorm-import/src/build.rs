@@ -312,6 +312,7 @@ pub(crate) fn build(
     let title = manifest
         .title
         .clone()
+        .or_else(|| manifest.metadata_title.clone())
         .or_else(|| Some(fallback_title.trim().to_owned()).filter(|t| !t.is_empty()))
         .unwrap_or_else(|| "Untitled course".to_owned());
     let size = Size::default();
@@ -391,13 +392,23 @@ pub(crate) fn build(
         "slide_size": { "w": size.w, "h": size.h },
         "scenes": scenes,
     });
+    if let Some(lang) = manifest
+        .language
+        .as_deref()
+        .map(str::trim)
+        .filter(|l| coursecraft_course::is_language_tag_valid(l))
+    {
+        doc["language"] = Value::from(lang);
+    }
     match mastery {
         Some(p) if ctx.has_questions => {
             doc["quiz"] = json!({ "passing_percent": p.round().clamp(0.0, 100.0) as u8 });
         }
         Some(p) => ctx.note(
             None,
-            format!("The package sets a pass mark of {p}%, but no questions were imported, so the pass mark was not used."),
+            format!("The package sets a pass mark of {}%, but no questions were imported, so the pass mark was not used.",
+                p.round()
+            ),
         ),
         None => {}
     }
