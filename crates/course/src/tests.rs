@@ -10245,6 +10245,7 @@ fn font_licence_keys_name_the_ofl_beside_folder_fonts() {
     }
     let keys: Vec<String> = crate::font_licence_keys(&c).into_iter().collect();
     assert_eq!(keys, vec!["fonts/calibri/OFL.txt".to_string()]);
+}
 
 #[test]
 fn static_checks_count_master_triggers() {
