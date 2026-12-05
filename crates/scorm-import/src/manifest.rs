@@ -31,7 +31,10 @@ pub(crate) struct Item {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Resource {
     pub(crate) id: String,
+    /// The resource `type`, lowercased (`webcontent`, `imsqti_item_xmlv2p1`, ...).
     pub(crate) kind: String,
+    /// The ADL `scormType` (`sco` or `asset`), lowercased; the name is matched ignoring case.
+    pub(crate) scorm_type: Option<String>,
     pub(crate) href: Option<String>,
     pub(crate) files: Vec<String>,
     pub(crate) dependencies: Vec<String>,
@@ -42,6 +45,9 @@ impl Manifest {
         self.resources.iter().find(|r| r.id == id)
     }
 }
+
+/// Most notes kept; the rest are counted in one last note.
+const MAX_NOTES: usize = 100;
 
 /// Read and understand `imsmanifest.xml`.
 pub(crate) fn read(pkg: &Package, limits: &Limits) -> Result<Manifest, ScormImportError> {
@@ -80,6 +86,11 @@ pub(crate) fn read(pkg: &Package, limits: &Limits) -> Result<Manifest, ScormImpo
     read_resources(&root, base, &mut manifest);
     if let Some(orgs) = root.child(Local("organizations")) {
         read_organization(orgs, limits, &mut manifest)?;
+    }
+    if manifest.notes.len() > MAX_NOTES {
+        let more = manifest.notes.len() - MAX_NOTES;
+        manifest.notes.truncate(MAX_NOTES);
+        manifest.notes.push(format!("...and {more} more."));
     }
     Ok(manifest)
 }
@@ -153,14 +164,17 @@ fn read_resources(root: &El, manifest_base: &str, manifest: &mut Manifest) {
                 .filter_map(|d| d.attr("identifierref"))
                 .map(str::to_string)
                 .collect();
-            let kind = res
-                .attr("scormtype")
-                .or_else(|| res.attr("type"))
-                .unwrap_or("")
-                .to_lowercase();
+            let kind = res.attr("type").unwrap_or("").to_lowercase();
+            let scorm_type = res
+                .attrs
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case("scormtype"))
+                .map(|(_, v)| v.trim().to_lowercase())
+                .filter(|v| !v.is_empty());
             manifest.resources.push(Resource {
                 id: id.clone(),
                 kind,
+                scorm_type,
                 href,
                 files,
                 dependencies,
@@ -341,7 +355,8 @@ mod tests {
         let r1 = m.resource("r1").unwrap();
         assert_eq!(r1.href.as_deref(), Some("intro.html"));
         assert_eq!(r1.files, vec!["intro.html", "a.png"]);
-        assert_eq!(r1.kind, "sco");
+        assert_eq!(r1.kind, "webcontent");
+        assert_eq!(r1.scorm_type.as_deref(), Some("sco"));
         assert_eq!(m.resource("r2").unwrap().dependencies, vec!["r3"]);
         // A reference that climbs out of the package is dropped, with a note.
         assert_eq!(m.resource("r3").unwrap().href, None);
@@ -394,6 +409,46 @@ mod tests {
         .unwrap();
         assert_eq!(m.title.as_deref(), Some("B"));
         assert_eq!(m.items[0].title, "Y");
+    }
+
+    #[test]
+    fn resource_type_and_scorm_type_are_both_kept() {
+        let m = read_text(
+            r#"<manifest xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_v1p3"><organizations/>
+  <resources>
+    <resource identifier="q" type="IMSQTI_item_xmlv2p1" adlcp:scormtype="asset" href="q.xml"/>
+    <resource identifier="s" type="webcontent" adlcp:scormType="sco" href="s.html"/>
+  </resources></manifest>"#,
+        )
+        .unwrap();
+        let q = m.resource("q").unwrap();
+        assert!(q.kind.contains("qti"));
+        assert_eq!(q.scorm_type.as_deref(), Some("asset"));
+        assert_eq!(m.resource("s").unwrap().scorm_type.as_deref(), Some("sco"));
+    }
+
+    #[test]
+    fn unknown_default_organization_falls_back_to_the_first() {
+        let m = read_text(
+            r#"<manifest><organizations default="nope">
+  <organization identifier="a"><title>A</title><item identifier="x"><title>X</title></item></organization>
+  <organization identifier="b"><title>B</title></organization>
+</organizations><resources/></manifest>"#,
+        )
+        .unwrap();
+        assert_eq!(m.title.as_deref(), Some("A"));
+    }
+
+    #[test]
+    fn notes_are_capped() {
+        let mut s = String::from("<manifest><organizations/><resources>");
+        for i in 0..150 {
+            s.push_str(&format!("<resource identifier=\"r{i}\" href=\"../x\"/>"));
+        }
+        s.push_str("</resources></manifest>");
+        let m = read_text(&s).unwrap();
+        assert_eq!(m.notes.len(), 101);
+        assert!(m.notes[100].contains("50 more"));
     }
 
     #[test]
