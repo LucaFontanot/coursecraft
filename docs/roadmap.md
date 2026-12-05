@@ -585,6 +585,48 @@ Design: `docs/superpowers/specs/2026-12-03-m69-feedback-fixes-design.md`; plan:
 - Hand check still due: the floating timeline window's shortcuts on a second screen (not
   reachable from the test harness).
 
+## M75 Import SCORM packages (planned)
+
+Design: `docs/superpowers/specs/2026-12-05-m75-scorm-import-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-m75-scorm-import.md`.
+
+Bring old SCORM 1.2 and 2004 packages (`.zip`) into CourseCraft and keep editing them. From the
+SCORMCraft comparison of 2026-12-05: their importer is the reference for the capability; ours is
+written for our model and our layers, and their code (MIT) is reused only with its notice.
+
+- **Our own packages come back exactly.** A package CourseCraft published carries `course.json`
+  and `media/`; importing it restores the course and its files, with no conversion.
+- **Structure**: the manifest's organization becomes scenes and slides, in order; the mastery
+  score becomes the quiz pass mark.
+- **Static pages become real slides**: headings, paragraphs, lists, tables, pictures, audio and
+  video from an allow-list of tags; long pages split over several slides.
+- **Interactive pages keep working**: the SCO's folder goes in as a `web` object with a folder
+  source, behind a small page that answers the SCORM API locally, so the page never reaches the
+  real LMS and still finds an API.
+- **Quiz items (IMS QTI 1.2 and 2.x)** become question slides: multiple choice, multiple
+  response, true/false, fill-in and matching; an item with no recoverable answer is reported,
+  not guessed.
+- **Packages published from Storyline**: their media are kept and the report says to import the
+  `.story` file instead.
+- Everything else (Flash, PDF, unknown files) is kept as media, with a slide that says so.
+- Where: File › Import › SCORM Package…, drag and drop of a SCORM `.zip`, and
+  `coursecraft-cli import-scorm` (agents use the CLI, as for the other importers).
+- Hostile input: the zip, the manifest, every page and every QTI file are bounded (sizes, counts,
+  depth, expansion ratio, a work budget), as the other importers are.
+
+## Ideas from the SCORMCraft comparison (2026-12-05, not scheduled)
+
+Seen in SCORMCraft and worth a decision by the owner before they get a milestone:
+
+- **Slide designs**: one slide's content (title, lead, items, buttons, media) laid out by any of
+  several designs, switched without losing a word or an object id.
+- **Theme packs**: one file holding a course theme, colourways, fonts and slide templates, with
+  a checker.
+- **Offline review copy**: a copy of the course a reviewer opens in a browser, comments on
+  slides (or a spot on one) and sends back as a small file that the editor puts on the right
+  slides. Today "review/comment workflow" is under "Not planned for now".
+- **Local text to speech** (no cloud key), with captions timed from the speech.
+
 ## `.story` import parity (M56–M65, planned)
 
 Renumbered from M52–M61 at the 0.8.0 merge, since M52–M54 (code review fixes) and M55 (refactor, on hold) were taken. The importer ships as experimental from 0.8.0 (owner decision); `.story` export still waits for the legal check (`docs/contributing.md`).
@@ -616,10 +658,13 @@ Map what CourseCraft already has; each row comes out of the import report.
 - Objects: `@opac` → `opacity`; every gradient stop and angle (linear and radial) instead of the
   first stop; glow (`bG/glow`) → `glow`; picture crop → `crop`; line arrow ends; standalone radio
   buttons (✅ as label, circle and button-set triggers, like check boxes); web objects → `web`; scrolling panels, markers, timers and progress
-  meters once a sample shows them; gradient and picture slide backgrounds.
+  meters once a sample shows them; gradient and picture slide backgrounds; oval hotspots
+  (`clkAreaOval`) → a clear `ellipse` shape that still takes clicks; a pasted YouTube or Vimeo
+  video → `web` with a `url` source (its embed `https://` address).
 - Triggers: `OnDrop` → `dropped_on` (with the drag item's targets, snap and return on miss),
   `OnIntersect` → `objects_intersect` (and its "stop intersecting" form), `keyPress` →
-  `key_pressed`, slide-level clicks.
+  `key_pressed`, slide-level clicks; `LightboxSlide` → `lightbox_slide` (and its close action →
+  `close_lightbox`).
 - Layers: `@top` → `hide_other_layers`, `@seek` → `allow_seek`, `@resetMode` → `revisit` on slides
   and layers, `@stop` (see M62 for the media rule if the meaning differs).
 - Timeline: cue points (`markers/marker`) → `cue_points`; media trim from `sndTmCtx`/`vidTmCtx`;
@@ -713,7 +758,11 @@ M42 holds path options and timeline tools; this milestone widens the path model 
 - **Timeline**: objects that show until the end or always (`@untilEnd`, `@alwysShw`) checked
   against the model; zoom region / camera (`panRect`, `panTime`, M42's camera zoom) as a real
   timeline track with pan and zoom keys; media timing with an offset into the file.
-- Import: `arcPath`, `turnPath`, `customPath`, `shapePath` → curved paths; `panRect` → camera.
+- Import: `arcPath`, `turnPath`, `customPath`, `shapePath` (and `circlePath`, `loopPath` once a
+  sample shows them) → curved paths; `panRect` → camera. A `customPath` keeps its points in
+  `pts`, each from 0 to 1 across the path's `loc` box; `orientShape` is "orient to the path",
+  `relativeStart` the relative start. SCORMCraft (MIT) already maps these
+  (`crates/story/src/path.rs` in its repository), a useful cross-check for our own samples.
 
 ### M60 Shape, line and picture effects
 
@@ -757,7 +806,9 @@ and several kinds and quiz options have no place in the model yet.
 - Text to speech: a `tts` object keeps its text and voice so narration can be regenerated (with
   a local or an AI voice, M9) instead of only keeping the rendered audio.
 - Layers: the "stop media on other layers" rule spelled out in `triggers.md` (`@stop`).
-- Import: every `sndProps` / `vidProps` option, VTT tracks, `tts` text and voice.
+- Import: every `sndProps` / `vidProps` option, VTT tracks, `tts` text and voice. Caption files
+  read as WebVTT or SRT (byte-order mark and CR line ends tolerated, cue settings ignored,
+  overlapping cues trimmed to start when the one before ends, times cut at the media's end).
 
 ### M63 Text and languages
 
@@ -768,6 +819,11 @@ and several kinds and quiz options have no place in the model yet.
 - **Several languages in one course** (`localizedText`, `langText`, `languages`): one course
   with translated text, media and captions per language, a language picker in the player, and
   XLIFF per language; publish one package per language or one with all.
+- **Open fonts for imports**: `.story` and `.pptx` files name their fonts but don't carry them.
+  Ship a small set of open-licence (OFL) families, and give an imported course the one it names,
+  or the closest open one under the name the author chose (a Century Gothic stand-in, an Arial
+  stand-in, …), as the course's own font files. The import report says which fonts stood in and
+  which have nothing. Licences go in `NOTICE`.
 - Import: localized slots → languages; text styles by level → named text styles.
 
 ### M64 Masters, layouts and object kinds
