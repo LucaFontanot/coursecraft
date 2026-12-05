@@ -4,6 +4,8 @@
 
 `cargo xtask ci` must pass: fmt, clippy with `-D warnings`, tests, layers.
 
+A change to publishing, the player's LMS bridge or `coursecraft-lms` should also pass `cargo xtask lms-conformance` (Docker; CI runs it). Run `scripts/lms-conformance-all.sh` for lrsql, Moodle and ILIAS too: see `docs/testing/lms-conformance.md`.
+
 ## Add a command
 
 1. Write `fn my_cmd(s: &mut Session, p: &Json) -> Result<Json>` in the matching domain module under `crates/engine/src/commands/`. Parse params with `req`/`opt`. Return `Err`, never panic.

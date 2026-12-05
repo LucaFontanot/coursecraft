@@ -21,7 +21,6 @@ const LEARNER_PASSWORD: &str = "Learner#12345";
 const LOGIN: &str = "document.getElementById('username').value = arguments[0]; \
     document.getElementById('password').value = arguments[1]; \
     document.getElementById('login').submit(); return true;";
-const PLAYER_FRAME: &str = "return !!document.getElementById('scorm_object');";
 const LOGGED_IN: &str = "return document.body && document.body.classList.contains('pagelayout-mydashboard') \
     || !!document.querySelector('.usermenu .userbutton, #user-menu-toggle');";
 
@@ -134,13 +133,7 @@ fn play(session: &Session, scenario: &Scenario, cmid: u64) -> Result<(), String>
     session.wait_for(LOGGED_IN, Duration::from_secs(60), "the learner to log in")?;
     for (i, inputs) in scenario.launches.iter().enumerate() {
         session.navigate(&format!("{MOODLE}/mod/scorm/view.php?id={cmid}"))?;
-        session.wait_for(
-            PLAYER_FRAME,
-            Duration::from_secs(60),
-            "Moodle's SCORM player",
-        )?;
-        let frame = session.find("#scorm_object")?;
-        session.enter_frame(&frame)?;
+        driver::enter_player(session)?;
         driver::play(session, inputs).map_err(|e| {
             format!(
                 "launch {}: {e} (slide {:?})",

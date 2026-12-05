@@ -79,8 +79,7 @@ fn play(
             START,
             &[json!(standard), json!(launch_url), json!(previous)],
         )?;
-        let frame = session.find("#sco")?;
-        session.enter_frame(&frame)?;
+        driver::enter_player(session)?;
         driver::play(session, inputs).map_err(|e| {
             format!(
                 "launch {}: {e} (slide {:?})",

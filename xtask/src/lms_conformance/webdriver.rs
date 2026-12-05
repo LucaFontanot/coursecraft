@@ -136,11 +136,6 @@ impl Session {
         self.post("frame", &json!({ "id": element })).map(|_| ())
     }
 
-    /// Find an element by CSS selector.
-    pub fn find(&self, css: &str) -> Result<Value, String> {
-        self.post("element", &json!({ "using": "css selector", "value": css }))
-    }
-
     /// Poll `script` until it returns a truthy value.
     pub fn wait_for(&self, script: &str, timeout: Duration, what: &str) -> Result<Value, String> {
         let started = Instant::now();

@@ -7,6 +7,7 @@
 
 mod checks;
 mod driver;
+mod ilias;
 mod lrsql;
 mod moodle;
 mod oracle;
@@ -28,6 +29,7 @@ const WEBDRIVER_PORT: u16 = 4444;
 const HARNESS_PORT: u16 = 8790;
 const LRS_PORT: u16 = 8791;
 const MOODLE_PORT: u16 = 8792;
+const ILIAS_PORT: u16 = 8793;
 
 /// One course played through one or more launches.
 pub struct Scenario {
@@ -255,6 +257,7 @@ fn run_stages(
                 "lrsql",
             )?,
             "moodle" => moodle::wait_ready(MOODLE_PORT)?,
+            "ilias" => ilias::wait_ready(ILIAS_PORT)?,
             _ => {}
         }
         let standards: &[&str] = if stage == "lrsql" {
@@ -275,6 +278,7 @@ fn run_stages(
                         &format!("http://127.0.0.1:{LRS_PORT}"),
                     ),
                     "moodle" => moodle::run(&run, &session, compose, scenario, standard),
+                    "ilias" => ilias::run(&run, &session, compose, scenario, standard),
                     other => {
                         let mut outcome = Outcome::new(other, scenario, standard);
                         outcome.fail("stage", format!("stage {other} is not built yet"));
@@ -482,7 +486,8 @@ impl Compose {
             .env("CC_WEBDRIVER_PORT", WEBDRIVER_PORT.to_string())
             .env("CC_HARNESS_PORT", HARNESS_PORT.to_string())
             .env("CC_LRS_PORT", LRS_PORT.to_string())
-            .env("CC_MOODLE_PORT", MOODLE_PORT.to_string());
+            .env("CC_MOODLE_PORT", MOODLE_PORT.to_string())
+            .env("CC_ILIAS_PORT", ILIAS_PORT.to_string());
         command
     }
 

@@ -66,6 +66,28 @@ fn wait_done(session: &Session, index: usize, input: &Value) -> Result<(), Strin
     }
 }
 
+/// Finds the frame path (indexes into `window.frames`) to the window that
+/// holds the player, at most four frames deep.
+const FIND_PLAYER: &str = "function find(w, path, depth) { \
+    try { if (w.__coursecraftDrive) return path; } catch (e) { return null; } \
+    if (depth > 4) return null; \
+    for (let i = 0; i < w.frames.length; i++) { \
+        const found = find(w.frames[i], path.concat([i]), depth + 1); \
+        if (found) return found; } \
+    return null; } \
+    return find(window, [], 0);";
+
+/// Switch the session into the frame that holds the player, wherever the
+/// host page put it (an iframe, a frameset, nested frames).
+pub fn enter_player(session: &Session) -> Result<(), String> {
+    session.top_frame()?;
+    let path = session.wait_for(FIND_PLAYER, LOAD_TIMEOUT, "the player inside the LMS page")?;
+    for index in path.as_array().into_iter().flatten() {
+        session.enter_frame(index)?;
+    }
+    Ok(())
+}
+
 /// The slide the player shows now, for messages.
 pub fn current_slide(session: &Session) -> String {
     session
