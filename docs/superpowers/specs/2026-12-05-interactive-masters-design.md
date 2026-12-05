@@ -162,3 +162,8 @@ Either way the anti-goal holds: there is no public path to a `Player` on an unre
 - A slide's Triggers panel does not list its master's triggers; they are edited in Master view.
 - Courses already imported keep their per-slide copies; re-importing the `.story` gives the new
   shape. No migration of saved `.ccraft` files.
+- Refined in the plan: only master objects that *play* (states, media, buttons, inputs,
+  interactive groups, objects master triggers name) move to the slide's base layer, so they
+  follow base-layer rules (`hide_base_objects`, `prevent_base_clicks`), as imported courses do
+  today. Static master objects stay on the master and draw as before. No marker field is added.
+- Refined in the plan: hosts call `Course::for_play()`; `Player` refuses an unresolved course.
