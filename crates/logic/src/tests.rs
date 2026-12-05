@@ -5381,6 +5381,8 @@ fn a_master_changes_no_play_time_effects() {
     master.triggers.clear();
     master.layers.clear();
     master.question = None;
+    // Only a drawing object: buttons on a master now play (M76) and must not share ids.
+    master.objects.truncate(1);
     master.objects[0].id = "master-object".to_owned();
     with_master.masters.push(master);
     with_master.scenes[0].slides[0].master = Some("m1".to_owned());

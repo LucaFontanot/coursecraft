@@ -789,6 +789,98 @@ fn check_text_styles(course: &Course, cx: &mut Ctx<'_>) {
     });
 }
 
+/// Playing master objects and their groups are copied into each slide using the master
+/// at play time (see `Slide::master_playing_objects`), so none may reuse an object, layer
+/// or group id of such a slide. Master objects that only draw stay on the master and
+/// cannot clash.
+fn check_master_id_clashes(course: &Course, cx: &mut Ctx<'_>) {
+    if course.masters.is_empty() {
+        return;
+    }
+    let ids_of = |slide: &Slide| -> BTreeSet<String> {
+        slide
+            .objects
+            .iter()
+            .map(|o| o.id.clone())
+            .chain(slide.groups.iter().map(|g| g.id.clone()))
+            .chain(slide.layers.iter().flat_map(|l| {
+                std::iter::once(l.id.clone())
+                    .chain(l.objects.iter().map(|o| o.id.clone()))
+                    .chain(l.groups.iter().map(|g| g.id.clone()))
+            }))
+            .collect()
+    };
+    let playing_ids_of = |m: &Slide| -> BTreeSet<String> {
+        let moving = m.master_playing_objects();
+        m.objects
+            .iter()
+            .filter(|o| moving.contains(o.id.as_str()))
+            .map(|o| o.id.clone())
+            .chain(
+                m.groups
+                    .iter()
+                    .filter(|g| {
+                        m.objects.iter().any(|o| {
+                            o.group.as_deref() == Some(g.id.as_str())
+                                && moving.contains(o.id.as_str())
+                        })
+                    })
+                    .map(|g| g.id.clone()),
+            )
+            .collect()
+    };
+    let master_ids: Vec<BTreeSet<String>> = course.masters.iter().map(playing_ids_of).collect();
+    let check = |cx: &mut Ctx<'_>, slide: &Slide, in_bank: bool| {
+        let Some(mi) = slide
+            .master
+            .as_deref()
+            .and_then(|id| course.masters.iter().position(|m| m.id == id))
+        else {
+            return;
+        };
+        let (Some(master), Some(m_ids)) = (course.masters.get(mi), master_ids.get(mi)) else {
+            return;
+        };
+        let kind = if in_bank {
+            "question-bank slide"
+        } else {
+            "slide"
+        };
+        for id in ids_of(slide).intersection(m_ids) {
+            cx.err_at(
+                "master",
+                format!(
+                    "master {:?} and {kind} {:?} both use the id {id:?}; ids on a master must differ from the object, layer and group ids of the slides that use it",
+                    master.id, slide.id
+                ),
+            );
+            if cx.should_stop() {
+                return;
+            }
+        }
+    };
+    for (si, scene) in course.scenes.iter().enumerate() {
+        for (li, slide) in scene.slides.iter().enumerate() {
+            cx.with_field_index("scenes", si, |cx| {
+                cx.with_field_index("slides", li, |cx| check(cx, slide, false));
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    }
+    for (bi, bank) in course.banks.iter().enumerate() {
+        for (li, slide) in bank.slides.iter().enumerate() {
+            cx.with_field_index("banks", bi, |cx| {
+                cx.with_field_index("slides", li, |cx| check(cx, slide, true));
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    }
+}
+
 fn check_masters_and_templates(course: &Course, cx: &mut Ctx<'_>, slide_ids: &BTreeSet<&str>) {
     let mut master_ids = BTreeSet::new();
     if !course.masters.is_empty() {
@@ -858,6 +950,7 @@ fn check_masters_and_templates(course: &Course, cx: &mut Ctx<'_>, slide_ids: &BT
             }
         });
     }
+    check_master_id_clashes(course, cx);
     if cx.skip_warnings || cx.should_stop() {
         return;
     }
