@@ -616,9 +616,10 @@ written for our model and our layers, and their code (MIT) is reused only with i
 - Built: crate `coursecraft-scorm-import` (L3), `coursecraft-cli import-scorm`, File › Import ›
   SCORM Package…, File › Open and drag and drop of a SCORM `.zip`, and the web build. Contract:
   `docs/formats/scorm/importer.md`.
+- Checked 2026-12-05: the published hello-course round trip (`publish --standard scorm2004`, then
+  `import-scorm`) reports "Restored: 4 slide(s), 1 scene(s), 0 media file(s). SCORM 2004."
 - Left: a hand check with a real third-party package (open it in the desktop app and preview it
-  in the browser build), and the round trip of the published hello-course (`publish --standard
-  scorm2004`, then `import-scorm`, which must report "Restored"). Both are pending.
+  in the browser build).
 
 ## Ideas from the SCORMCraft comparison (2026-12-05, not scheduled)
 
