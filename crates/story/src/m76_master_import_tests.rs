@@ -14,8 +14,6 @@ use crate::import_story;
 const VAR_SECTION: &str = "11111111-0000-0000-0000-000000000011";
 const VAR_TITLE: &str = "11111111-0000-0000-0000-000000000012";
 const VAR_COUNT: &str = "11111111-0000-0000-0000-000000000013";
-const SLIDE_1: &str = "22222222-0000-0000-0000-000000000011";
-const SLIDE_2: &str = "22222222-0000-0000-0000-000000000012";
 const LAYOUT_INTERNAL: &str = "66666666-0000-0000-0000-000000000012";
 
 fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
@@ -49,6 +47,13 @@ fn package() -> Vec<u8> {
 
 /// [`package`] with `extra` triggers after the master's own.
 fn package_with(extra: &str) -> Vec<u8> {
+    build(1, extra, "", &[2])
+}
+
+/// The package: `Section` starts at `section`, `extra` triggers follow the master's
+/// own, `extra_shapes` follow the layout's buttons, and scene `i` holds `scenes[i]`
+/// slides, all on the layout.
+fn build(section: u32, extra: &str, extra_shapes: &str, scenes: &[usize]) -> Vec<u8> {
     let footer = r#"&lt;Document&gt;&lt;Content&gt;&lt;Block&gt;&lt;Span Text=&quot;Footer&quot; /&gt;&lt;/Block&gt;&lt;/Content&gt;&lt;/Document&gt;"#;
     let master_shapes = format!(
         r#"<textBox g="footer" name="Footer"><loc l="0" t="700" r="200" b="720" /><text>{footer}</text></textBox>"#
@@ -56,14 +61,52 @@ fn package_with(extra: &str) -> Vec<u8> {
     let master_trigs = format!(
         r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_TITLE}" op="ass" varVal1="Indice" /></data><condLst><trigCond dataType="value" op="eq" varG="{VAR_SECTION}" floatVal1="1" andOr="and" /></condLst></trig>{extra}</trigLst>"#
     );
-    let layout_shapes = r#"<oval g="back" name="Back"><loc l="0" t="600" r="80" b="640" /><trigLst><trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="prev" /><condLst /></trig></trigLst></oval><oval g="next" name="Next"><loc l="1100" t="600" r="1180" b="640" /><trigLst><trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="next" /><condLst /></trig></trigLst></oval>"#;
+    let layout_shapes = format!(
+        r#"<oval g="back" name="Back"><loc l="0" t="600" r="80" b="640" /><trigLst><trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="prev" /><condLst /></trig></trigLst></oval><oval g="next" name="Next"><loc l="1100" t="600" r="1180" b="640" /><trigLst><trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="next" /><condLst /></trig></trigLst></oval>{extra_shapes}"#
+    );
     let layout_trigs = format!(
         r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_COUNT}" op="add" dblVal="1" /></data><condLst /></trig></trigLst>"#
     );
     let slide2_trigs = format!(
         r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_TITLE}" op="ass" varVal1="Own" /></data><condLst /></trig></trigLst>"#
     );
-    zip(&[
+    let total: usize = scenes.iter().sum();
+    let slide_g = |k: usize| format!("22222222-0000-0000-0000-0000000001{k:02}");
+    let mut k = 0usize;
+    let scene_xml: String = scenes
+        .iter()
+        .enumerate()
+        .map(|(i, &count)| {
+            let ids: String = (0..count)
+                .map(|_| {
+                    k += 1;
+                    format!("<sldId>Rs{k}</sldId>")
+                })
+                .collect();
+            format!(r#"<scene g="s{i}" name="S{i}"><sldIdLst>{ids}</sldIdLst></scene>"#)
+        })
+        .collect();
+    let slide_rels: String = (1..=total)
+        .map(|k| {
+            format!(
+                r#"<Relationship Type="slide" Target="/story/slides/slide{k}.xml" Id="Rs{k}" />"#
+            )
+        })
+        .collect();
+    let mut parts: Vec<(String, Vec<u8>)> = (1..=total)
+        .map(|k| {
+            let own = if k == 2 { slide2_trigs.as_str() } else { "" };
+            (
+                format!("story/slides/slide{k}.xml"),
+                format!(
+                    r#"<sld g="{}" layoutG="{LAYOUT_INTERNAL}" name="Slide {k}"><shapeLst />{own}</sld>"#,
+                    slide_g(k)
+                )
+                .into_bytes(),
+            )
+        })
+        .collect();
+    let fixed = [
         (
             "_rels/.rels",
             rels(r#"<Relationship Type="main" Target="/story/story.xml" Id="R1" />"#),
@@ -72,18 +115,18 @@ fn package_with(extra: &str) -> Vec<u8> {
             "story/story.xml",
             format!(
                 r#"<story id="p"><varLst>
-<var g="{VAR_SECTION}" name="Section" dataType="num" val="1" type="user" />
+<var g="{VAR_SECTION}" name="Section" dataType="num" val="{section}" type="user" />
 <var g="{VAR_TITLE}" name="Title" dataType="text" val="Start" type="user" />
 <var g="{VAR_COUNT}" name="Count" dataType="num" val="0" type="user" />
-</varLst><sceneLst><scene g="s1" name="S"><sldIdLst><sldId>Rs1</sldId><sldId>Rs2</sldId></sldIdLst></scene></sceneLst><propLst><prop id="15"><sz w="1280" h="720" /></prop></propLst></story>"#
+</varLst><sceneLst>{scene_xml}</sceneLst><propLst><prop id="15"><sz w="1280" h="720" /></prop></propLst></story>"#
             )
             .into_bytes(),
         ),
         (
             "story/_rels/story.xml.rels",
-            rels(
-                r#"<Relationship Type="slide" Target="/story/slides/slide.xml" Id="Rs1" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="Rs2" /><Relationship Type="theme" Target="/story/theme/theme.xml" Id="Rt" />"#,
-            ),
+            rels(&format!(
+                r#"{slide_rels}<Relationship Type="theme" Target="/story/theme/theme.xml" Id="Rt" />"#
+            )),
         ),
         ("story/theme/theme.xml", b"<theme />".to_vec()),
         (
@@ -106,18 +149,11 @@ fn package_with(extra: &str) -> Vec<u8> {
             "story/slideLayouts/slideLayout.xml",
             format!(r#"<layout g="66666666-0000-0000-0000-000000000011" internalG="{LAYOUT_INTERNAL}" name="Title Only"><shapeLst>{layout_shapes}</shapeLst>{layout_trigs}</layout>"#).into_bytes(),
         ),
-        (
-            "story/slides/slide.xml",
-            format!(r#"<sld g="{SLIDE_1}" layoutG="{LAYOUT_INTERNAL}" name="One"><shapeLst /></sld>"#)
-                .into_bytes(),
-        ),
-        (
-            "story/slides/slide2.xml",
-            format!(r#"<sld g="{SLIDE_2}" layoutG="{LAYOUT_INTERNAL}" name="Two"><shapeLst />{slide2_trigs}</sld>"#)
-                .into_bytes(),
-        ),
         ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
-    ])
+    ];
+    parts.extend(fixed.into_iter().map(|(n, b)| (n.to_string(), b)));
+    let refs: Vec<(&str, Vec<u8>)> = parts.iter().map(|(n, b)| (n.as_str(), b.clone())).collect();
+    zip(&refs)
 }
 
 fn import() -> Course {
@@ -291,7 +327,9 @@ fn m76_master_trigger_naming_a_layer_is_reported_not_kept() {
         .map(|n| n.detail.as_str())
         .collect();
     assert!(
-        notes.contains(&"master or layout trigger that names a layer"),
+        notes.contains(
+            &"master or layout trigger that names a layer, left out on every slide made from the layout"
+        ),
         "{notes:?}"
     );
     assert!(
@@ -304,4 +342,156 @@ fn m76_master_trigger_naming_a_layer_is_reported_not_kept() {
         .filter(|i| i.severity == coursecraft_course::Severity::Error)
         .collect();
     assert!(errors.is_empty(), "{errors:#?}");
+}
+
+#[test]
+fn m76_master_condition_stops_its_trigger_when_section_is_not_1() {
+    let c = import_story(&build(2, "", "", &[2]), "T").unwrap().course;
+    let expected = [
+        r#"{"effect":"slide_entered","slide":"slide1"}"#,
+        r#"{"effect":"variable_changed","variable":"Count","value":1.0}"#,
+        r#"{"effect":"slide_entered","slide":"slide2"}"#,
+        r#"{"effect":"variable_changed","variable":"Count","value":2.0}"#,
+        r#"{"effect":"variable_changed","variable":"Title","value":"Own"}"#,
+        r#"{"effect":"slide_entered","slide":"slide1"}"#,
+        r#"{"effect":"variable_changed","variable":"Count","value":3.0}"#,
+        r#"{"effect":"slide_entered","slide":"slide2"}"#,
+        r#"{"effect":"variable_changed","variable":"Count","value":4.0}"#,
+        r#"Title=Some(Text("Own"))"#,
+        r#"Count=Some(Number(4.0))"#,
+    ];
+    assert_eq!(simulate(&c), expected);
+}
+
+/// A layout button that jumps to the next scene, and the layout's own Next-button
+/// trigger that does the same.
+const NEXT_SCENE: &str = r#"<oval g="nextscene" name="Next Scene"><loc l="600" t="600" r="680" b="640" /><trigLst><trig type="user"><data event="OnClick" action="jumpToScene" actSubType="next" /><condLst /></trig></trigLst></oval>"#;
+const NEXT_BUTTON_SCENE: &str = r#"<trig type="user"><data event="OnNextButtonClick" action="jumpToScene" actSubType="next" /></trig>"#;
+
+fn slide<'c>(c: &'c Course, id: &str) -> &'c coursecraft_course::Slide {
+    c.scenes
+        .iter()
+        .flat_map(|s| s.slides.iter())
+        .find(|s| s.id == id)
+        .unwrap()
+}
+
+#[test]
+fn m76_layout_next_scene_trigger_resolves_on_each_slide() {
+    // Scenes: [slide1, slide2], [slide3, slide4], [slide5].
+    let imported = import_story(&build(1, NEXT_BUTTON_SCENE, NEXT_SCENE, &[2, 2, 1]), "T").unwrap();
+    let c = &imported.course;
+    let m = &c.masters[0];
+    assert!(
+        m.objects.iter().all(|o| o.name != "Next Scene"),
+        "the scene-relative button goes to each slide"
+    );
+    let master_trigs = serde_json::to_string(&m.triggers).unwrap();
+    assert!(!master_trigs.contains("slide3") && !master_trigs.contains("slide5"));
+    assert_eq!(m.triggers.len(), 4, "OnStart ×2, Back and Next stay");
+    let target_of = |id: &str| {
+        let s = slide(c, id);
+        let button = s.objects.iter().find(|o| o.name == "Next Scene").unwrap();
+        let t = s
+            .triggers
+            .iter()
+            .find(|t| matches!(&t.when, Event::Click { object } if *object == button.id))
+            .map(|t| serde_json::to_value(&t.action).unwrap());
+        t.map(|a| a["target"]["id"].as_str().unwrap_or_default().to_string())
+    };
+    assert_eq!(
+        target_of("slide1").as_deref(),
+        Some("slide3"),
+        "middle of a scene"
+    );
+    assert_eq!(
+        target_of("slide2").as_deref(),
+        Some("slide3"),
+        "last of a scene"
+    );
+    assert_eq!(
+        target_of("slide3").as_deref(),
+        Some("slide5"),
+        "middle of a scene"
+    );
+    assert_eq!(
+        target_of("slide4").as_deref(),
+        Some("slide5"),
+        "last of a scene"
+    );
+    assert_eq!(target_of("slide5"), None, "no next scene");
+    let notes = &imported.report.notes;
+    assert!(
+        notes
+            .iter()
+            .any(|n| n.slide == Some(5) && n.detail.contains("scene")),
+        "the last scene's jump is reported: {notes:?}"
+    );
+    // The Next-button trigger is the player's own Next on a scene's last slide and is
+    // reported on the others: never dropped silently.
+    for n in [1, 3] {
+        assert!(
+            notes
+                .iter()
+                .any(|x| x.slide == Some(n) && x.detail.contains("OnNextButtonClick")),
+            "slide {n}: {notes:?}"
+        );
+    }
+    // No slide carries a copy of the master's other triggers: each has its button's
+    // click (and slide2 its own start trigger) only.
+    for s in c.scenes.iter().flat_map(|s| s.slides.iter()) {
+        let own = usize::from(s.id == "slide2");
+        let clicks = usize::from(s.id != "slide5");
+        assert_eq!(s.triggers.len(), own + clicks, "{}: {:?}", s.id, s.triggers);
+        assert!(s.triggers.iter().all(|t| !matches!(
+            &t.action,
+            Action::SetVariable { variable, .. } if variable == "Count"
+        )));
+    }
+    let errors: Vec<_> = c
+        .validate()
+        .into_iter()
+        .filter(|i| i.severity == coursecraft_course::Severity::Error)
+        .collect();
+    assert!(errors.is_empty(), "{errors:#?}");
+    // Played: Next Scene from slide1 lands on slide3; Next, then Next Scene from the
+    // scene's last slide lands on slide5.
+    let play = c.for_play();
+    let mut p = Player::new(&play).expect("player");
+    p.handle(&Input::Start);
+    let button = |id: &str| {
+        slide(c, id)
+            .objects
+            .iter()
+            .find(|o| o.name == "Next Scene")
+            .unwrap()
+            .id
+            .clone()
+    };
+    let fx = p.handle(&Input::Click {
+        object: button("slide1"),
+    });
+    assert!(
+        fx.contains(&Effect::SlideEntered {
+            slide: "slide3".into()
+        }),
+        "{fx:?}"
+    );
+    let next = object_id(c, 0, "Next");
+    let fx = p.handle(&Input::Click { object: next });
+    assert!(
+        fx.contains(&Effect::SlideEntered {
+            slide: "slide4".into()
+        }),
+        "{fx:?}"
+    );
+    let fx = p.handle(&Input::Click {
+        object: button("slide4"),
+    });
+    assert!(
+        fx.contains(&Effect::SlideEntered {
+            slide: "slide5".into()
+        }),
+        "{fx:?}"
+    );
 }

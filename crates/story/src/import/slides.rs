@@ -106,6 +106,13 @@ fn background_picture(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, root: &Item) -> O
     Some(obj)
 }
 
+/// Whether an object is the slide's picture background from [`background_picture`].
+pub(crate) fn is_background(o: &Value) -> bool {
+    o.get("id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| id.starts_with("background"))
+}
+
 /// A layout's placeholders by GUID.
 fn placeholders_of(layout: &Item) -> HashMap<&str, &Item> {
     layout
@@ -195,7 +202,9 @@ pub(crate) fn convert<'a>(
         }
     }
     // The master's and the layout's own triggers stay on the CourseCraft master
-    // (`masters::convert`), which runs them on every slide before the slide's own.
+    // (`masters::convert`), which runs them on every slide before the slide's own; the
+    // scene-relative ones are converted for each slide there and added by
+    // `masters::place_on_slide`.
     for trig in own_triggers(root) {
         scx.triggers.push(PendingTrigger {
             layer: None,

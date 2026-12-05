@@ -128,9 +128,16 @@ pub(crate) fn run(
     // Draw slides: (scene, position in it, bank GUID, how many it draws).
     let mut draws: Vec<(usize, usize, String, Option<u32>)> = Vec::new();
     let mut master_list: Vec<Value> = Vec::new();
-    // Layout index → the CourseCraft master made from it (`None` when the layout and
-    // its master have neither objects nor triggers).
-    let mut master_for: HashMap<usize, Option<String>> = HashMap::new();
+    // Layout index → the CourseCraft master made from it (`None` when nothing of the
+    // layout and its master is the same on every slide) and what each slide gets.
+    let mut master_for: HashMap<usize, (Option<String>, masters::MasterParts)> = HashMap::new();
+    // Layout index → the numbers of the slides made from it.
+    let mut slides_of: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (n, (_, root)) in planned.iter().enumerate() {
+        if let Some((li, _, _)) = masters.parts(guid(root, "layoutG")) {
+            slides_of.entry(li).or_default().push(n.saturating_add(1));
+        }
+    }
     // The master text styles each slide uses, for the course's built-in styles.
     let mut style_sets: Vec<(Vec<text::MasterTextStyle>, usize)> = Vec::new();
     // Master index → how many slides use it; the most used one gives the theme.
@@ -175,23 +182,23 @@ pub(crate) fn run(
             q.insert("practice".into(), json!(true));
         }
         if let Some((li, master, layout_el)) = masters.parts(layout) {
-            let mid = master_for.entry(li).or_insert_with(|| {
+            let (mid, parts) = master_for.entry(li).or_insert_with(|| {
                 let mid = format!("master{}", master_list.len().saturating_add(1));
-                masters::convert(
+                let mut parts = masters::convert(
                     &mut cx,
                     (master, layout_el),
-                    n.saturating_add(1),
+                    slides_of.get(&li).map_or(&[][..], Vec::as_slice),
                     &mid,
-                    palette,
-                    &fonts,
+                    (palette, &fonts),
                     background,
-                )
-                .map(|m| {
+                );
+                let mid = parts.master.take().map(|m| {
                     master_list.push(m);
                     mid
-                })
+                });
+                (mid, parts)
             });
-            masters::place_on_slide(&mut slide, mid.as_deref());
+            masters::place_on_slide(&mut slide, mid.as_deref(), parts, n.saturating_add(1));
         }
         match place {
             Place::Scene(si) => {

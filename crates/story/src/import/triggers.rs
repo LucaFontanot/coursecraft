@@ -130,6 +130,15 @@ fn build(
     Ok(out)
 }
 
+/// Whether a trigger's meaning depends on the slide's place in its scene: a jump to
+/// the next or previous scene names no scene, so each slide resolves it from its own
+/// (`Ctx::next_scene`). A master's or layout's such trigger is converted slide by slide.
+pub(crate) fn scene_relative(p: &PendingTrigger<'_>) -> bool {
+    p.trig.first::<Data>().is_some_and(|data| {
+        data.action == Some(DataAction::JumpToScene) && scene_target(data).is_none()
+    })
+}
+
 /// `scene@jumpG`: the scene a scene jump names.
 fn scene_target(data: &Data) -> Option<&str> {
     data.first::<Scene>().and_then(|s| g(&s.jump_g))
@@ -453,15 +462,6 @@ fn action_json(
                 None => json!("next"),
             };
             json!({ "action": "jump_to_slide", "target": target })
-        }
-        // The scene after the slide's own differs slide by slide, and a master's
-        // trigger is one for every slide that uses it.
-        DataAction::JumpToScene
-            if scx.in_master
-                && scene_target(data).is_none()
-                && sub == Some(&DataActSubType::Next) =>
-        {
-            return skip("jump to the next scene from a master or layout");
         }
         DataAction::JumpToScene => {
             let target = match scene_target(data) {
