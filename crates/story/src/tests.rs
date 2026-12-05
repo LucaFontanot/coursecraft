@@ -2707,3 +2707,34 @@ fn a_captions_link_to_a_picture_is_noted_and_copies_nothing() {
             .any(|n| n.detail.contains("not a caption file"))
     );
 }
+
+#[test]
+fn story_report_lists_the_fonts_section() {
+    let mut report = crate::ImportReport {
+        slides: 1,
+        scenes: 1,
+        ..crate::ImportReport::default()
+    };
+    let plain = report.summary_text();
+    report.fonts = Some(coursecraft_open_fonts::FontsAdded::default());
+    assert_eq!(
+        report.summary_text(),
+        plain,
+        "an empty fonts result adds nothing"
+    );
+    report.fonts = Some(coursecraft_open_fonts::FontsAdded {
+        stand_ins: vec![coursecraft_open_fonts::StandIn {
+            family: "Calibri".into(),
+            open_family: "Carlito",
+        }],
+        without: vec!["Brush Script MT".into()],
+        ..coursecraft_open_fonts::FontsAdded::default()
+    });
+    assert_eq!(
+        report.summary_text(),
+        format!(
+            "{plain}\nFonts: Calibri stands in as Carlito (open-licence fonts, added under the \
+             names the file uses).\nNo open font stands in for: Brush Script MT (shown as Inter)."
+        )
+    );
+}

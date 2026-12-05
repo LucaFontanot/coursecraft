@@ -166,6 +166,9 @@ pub struct ImportReport {
     /// The application build that saved the file (`docProps/app.xml`), when known.
     pub app_version: Option<String>,
     pub notes: Vec<Note>,
+    /// Open-licence fonts added after the import (`coursecraft_open_fonts::attach`, run by
+    /// the desktop app and the CLI); `None` until then.
+    pub fonts: Option<coursecraft_open_fonts::FontsAdded>,
 }
 
 impl ImportReport {
@@ -181,7 +184,8 @@ impl ImportReport {
         }
     }
 
-    /// One paragraph for a dialog or the terminal: counts, then what was left out by kind.
+    /// One paragraph for a dialog or the terminal: counts, then what was left out by kind,
+    /// then the Fonts lines on their own lines when open fonts were added or reported.
     #[must_use]
     pub fn summary_text(&self) -> String {
         let slides = plural(self.slides, "slide", "slides");
@@ -225,6 +229,10 @@ impl ImportReport {
                 kind.label(),
                 parts.join(", ")
             ));
+        }
+        if let Some(fonts) = self.fonts.as_ref().filter(|f| !f.is_empty()) {
+            out.push('\n');
+            out.push_str(&fonts.summary_text());
         }
         out
     }

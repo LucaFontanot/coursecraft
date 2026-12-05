@@ -21,6 +21,7 @@ mod connector_route;
 mod course_map;
 mod diff;
 pub mod effects;
+mod fonts_used;
 pub mod logic_guard;
 mod media;
 mod model;
@@ -57,6 +58,7 @@ pub use course_map::{
 };
 
 pub use diff::{Change, ChangeKind, MediaHashes, diff, diff_with_media};
+pub use fonts_used::used_font_weights;
 pub use media::{
     MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, media_url,
     percent_encode_url_path, referenced_media_keys, visit_course_media, visit_object_media,

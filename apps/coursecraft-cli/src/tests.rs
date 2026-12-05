@@ -3025,3 +3025,82 @@ fn import_scorm_of_a_non_package_fails_cleanly() {
     assert!(err.contains("imsmanifest.xml"), "{err}");
     assert!(!out.exists(), "nothing is written");
 }
+
+/// A one-slide `.story` whose only text is in `font`.
+fn story_using_font(font: &str) -> Vec<u8> {
+    let text = format!(
+        r#"<Document><Content><Block><Span Text="Hi"><Style FontFamily="{font}" FontSize="20" /></Span></Block></Content></Document>"#
+    )
+    .replace('&', "&amp;")
+    .replace('<', "&lt;")
+    .replace('>', "&gt;")
+    .replace('"', "&quot;");
+    let story = r#"<?xml version="1.0" encoding="utf-8"?><story id="p"><varLst /><mediaLst><mediaLst /></mediaLst>
+<sceneLst><scene g="s1" name="Intro"><sldIdLst><sldId>RslideA</sldId></sldIdLst></scene></sceneLst>
+<propLst><prop id="15"><sz w="1280" h="720" /></prop></propLst></story>"#;
+    let slide = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="22222222-0000-0000-0000-000000000001" name="One"><shapeLst>
+<textBox g="t1" name="Title"><loc l="100" t="50" r="600" b="150" /><text>{text}</text></textBox>
+</shapeLst></sld>"#
+    );
+    let parts: [(&str, Vec<u8>); 5] = [
+        ("story/story.xml", story.as_bytes().to_vec()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="RslideA" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide.into_bytes()),
+        (
+            "[Content_Types].xml",
+            b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />"
+                .to_vec(),
+        ),
+    ];
+    let mut out = std::io::Cursor::new(Vec::new());
+    {
+        let mut w = zip::ZipWriter::new(&mut out);
+        for (name, bytes) in parts {
+            w.start_file(name, zip::write::SimpleFileOptions::default())
+                .expect("zip entry");
+            w.write_all(&bytes).expect("zip write");
+        }
+        w.finish().expect("zip finish");
+    }
+    out.into_inner()
+}
+
+#[test]
+fn import_story_prints_the_fonts_lines() {
+    let dir = scratch_dir("import-story-fonts");
+    let project = dir.join("fonts.story");
+    std::fs::write(&project, story_using_font("Calibri")).expect("write project");
+    let out = dir.join("fonts.ccraft");
+    let text = crate::import_story_to(&project, &out, &|_| false).expect("import");
+    assert!(
+        text.contains("Fonts: Calibri stands in as Carlito (open-licence fonts, added under the names the file uses)."),
+        "{text}"
+    );
+    let bytes = std::fs::read(&out).expect("read ccraft");
+    let saved = open_project(&bytes).expect("open project");
+    assert_eq!(
+        saved
+            .course
+            .fonts
+            .iter()
+            .filter(|f| f.family == "Calibri")
+            .count(),
+        4
+    );
+    assert!(
+        saved
+            .media
+            .iter()
+            .any(|(path, _)| path == "fonts/calibri/OFL.txt"),
+        "{:?}",
+        saved.media.iter().map(|(p, _)| p).collect::<Vec<_>>()
+    );
+}

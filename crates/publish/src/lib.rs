@@ -18,8 +18,8 @@ use std::io::Write as _;
 use std::sync::Arc;
 
 use coursecraft_course::{
-    BACKGROUND_AUDIO_ID, Course, FontFace, FontStyle, MediaOwner, MediaRole, MediaScope, Object,
-    ObjectKind, SlideContainer, TextRun, TextStyle, visit_course_media,
+    BACKGROUND_AUDIO_ID, Course, FontFace, FontStyle, MediaOwner, MediaRole, MediaScope,
+    SlideContainer, visit_course_media,
 };
 use coursecraft_scorm::Standard;
 use coursecraft_xapi::{Flavor, MoveOn, PackageSpec, cmi5_xml, tincan_xml};
@@ -308,6 +308,31 @@ struct MediaEntry<'c> {
     bytes: Arc<[u8]>,
 }
 
+/// The `fonts/<dir>/OFL.txt` beside each course font `fonts/<dir>/<file>` that the
+/// project media hold, once each, in font order.
+fn font_licences(
+    font_refs: &[(&str, &str)],
+    media: &dyn Fn(&str) -> Option<Arc<[u8]>>,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (_, src) in font_refs {
+        let mut parts = src.split('/');
+        let (Some("fonts"), Some(dir), Some(_file), None) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        if dir.is_empty() {
+            continue;
+        }
+        let licence = format!("fonts/{dir}/OFL.txt");
+        if !out.contains(&licence) && media(&licence).is_some() {
+            out.push(licence);
+        }
+    }
+    out
+}
+
 fn build_package_entries(
     input: &PackageInput<'_>,
     standard: PackageStandard,
@@ -418,11 +443,15 @@ fn build_package_entries(
         }
     });
 
+    // An open font's licence (`fonts/<dir>/OFL.txt`) travels with its faces.
+    let licence_srcs = font_licences(&font_refs, media);
+
     // Remote http:// and https:// sources are not packaged.
     let refs: Vec<(&str, &str)> = object_refs
         .into_iter()
         .chain(bg_audio_refs)
         .chain(font_refs)
+        .chain(licence_srcs.iter().map(|src| ("font", src.as_str())))
         .chain(logo_refs)
         .chain(resource_refs)
         .filter(|(_, src)| !(src.starts_with("http://") || src.starts_with("https://")))
@@ -993,123 +1022,6 @@ fn font_style_for(bold: bool, italic: bool) -> FontStyle {
     }
 }
 
-fn is_bundled_font(name: &str) -> bool {
-    let trimmed = name.trim();
-    trimmed.is_empty()
-        || trimmed.eq_ignore_ascii_case("Inter")
-        || trimmed.eq_ignore_ascii_case("Open Sans")
-}
-
-/// A face text uses: family, weight `100..=900`, italic.
-type UsedFace = (String, u16, bool);
-
-fn push_used_face(out: &mut Vec<UsedFace>, family: &str, weight: u16, italic: bool) {
-    let trimmed = family.trim();
-    if is_bundled_font(trimmed) {
-        return;
-    }
-    if !out
-        .iter()
-        .any(|(f, w, i)| f.eq_ignore_ascii_case(trimmed) && *w == weight && *i == italic)
-    {
-        out.push((trimmed.to_owned(), weight, italic));
-    }
-}
-
-fn style_weight(style: &TextStyle) -> u16 {
-    coursecraft_course::effective_weight(style.bold, style.weight)
-}
-
-fn collect_runs_faces(out: &mut Vec<UsedFace>, style: &TextStyle, runs: &[TextRun]) {
-    push_used_face(out, &style.font, style_weight(style), style.italic);
-    for run in runs {
-        let fam = run.font.as_deref().unwrap_or(&style.font);
-        let bold = run.bold.unwrap_or(style.bold);
-        let weight =
-            coursecraft_course::effective_weight(bold, coursecraft_course::run_weight(style, run));
-        let italic = run.italic.unwrap_or(style.italic);
-        push_used_face(out, fam, weight, italic);
-    }
-}
-
-fn collect_object_faces(out: &mut Vec<UsedFace>, obj: &Object) {
-    match &obj.kind {
-        ObjectKind::Text { style, runs, .. } => collect_runs_faces(out, style, runs),
-        ObjectKind::Shape {
-            text: Some(text), ..
-        } => collect_runs_faces(out, &text.style, &text.runs),
-        ObjectKind::Table { rows, .. } => {
-            for row in rows {
-                for cell in &row.cells {
-                    collect_runs_faces(out, &cell.style, &cell.runs);
-                }
-            }
-        }
-        ObjectKind::Marker { runs, .. } => {
-            for run in runs {
-                if let Some(font) = &run.font {
-                    let weight =
-                        coursecraft_course::effective_weight(run.bold.unwrap_or(false), run.weight);
-                    push_used_face(out, font, weight, run.italic.unwrap_or(false));
-                }
-            }
-        }
-        ObjectKind::Timer { style, .. } => {
-            push_used_face(out, &style.font, style_weight(style), style.italic);
-        }
-        ObjectKind::Button {
-            style: Some(style), ..
-        } => {
-            push_used_face(out, &style.font, style_weight(style), style.italic);
-        }
-        _ => {}
-    }
-    let base_style = match &obj.kind {
-        ObjectKind::Text { style, .. } => Some(style),
-        ObjectKind::Shape { text: Some(t), .. } => Some(&t.style),
-        _ => None,
-    };
-    for state in &obj.states {
-        match (&state.text_style, &state.runs) {
-            (Some(ts), Some(runs)) => collect_runs_faces(out, ts, runs),
-            (Some(ts), None) => {
-                push_used_face(out, &ts.font, style_weight(ts), ts.italic);
-            }
-            (None, Some(runs)) => {
-                if let Some(bs) = base_style {
-                    collect_runs_faces(out, bs, runs);
-                } else {
-                    for run in runs {
-                        if let Some(font) = &run.font {
-                            let weight = coursecraft_course::effective_weight(
-                                run.bold.unwrap_or(false),
-                                run.weight,
-                            );
-                            push_used_face(out, font, weight, run.italic.unwrap_or(false));
-                        }
-                    }
-                }
-            }
-            (None, None) => {}
-        }
-        for extra in &state.extras {
-            match &extra.kind {
-                coursecraft_course::StateExtraKind::Text { style, runs, .. } => {
-                    collect_runs_faces(out, style, runs);
-                }
-                coursecraft_course::StateExtraKind::Shape {
-                    text: Some(text), ..
-                } => {
-                    collect_runs_faces(out, &text.style, &text.runs);
-                }
-                coursecraft_course::StateExtraKind::Shape { text: None, .. }
-                | coursecraft_course::StateExtraKind::Image { .. }
-                | coursecraft_course::StateExtraKind::Path { .. } => {}
-            }
-        }
-    }
-}
-
 /// Collect every non-Inter `(family, style)` face used by text in `course`
 /// (excluding authoring-only templates, which are not published). Weights of
 /// 600 and up count as bold.
@@ -1132,47 +1044,7 @@ pub fn collect_used_font_faces(course: &Course) -> Vec<(String, FontStyle)> {
 /// `course` (excluding authoring-only templates, which are not published).
 #[must_use]
 pub fn collect_used_font_weights(course: &Course) -> Vec<(String, u16, bool)> {
-    let mut out = Vec::new();
-    push_used_face(&mut out, &course.theme.font, 400, false);
-    if let Some(heading) = &course.theme.heading_font {
-        push_used_face(&mut out, heading, 400, false);
-    }
-    for ts in &course.text_styles {
-        push_used_face(
-            &mut out,
-            &ts.style.font,
-            style_weight(&ts.style),
-            ts.style.italic,
-        );
-    }
-    for slide in course.slides() {
-        for obj in &slide.objects {
-            collect_object_faces(&mut out, obj);
-        }
-        for layer in &slide.layers {
-            for obj in &layer.objects {
-                collect_object_faces(&mut out, obj);
-            }
-        }
-    }
-    for master in &course.masters {
-        for obj in &master.objects {
-            collect_object_faces(&mut out, obj);
-        }
-    }
-    for bank in &course.banks {
-        for slide in &bank.slides {
-            for obj in &slide.objects {
-                collect_object_faces(&mut out, obj);
-            }
-            for layer in &slide.layers {
-                for obj in &layer.objects {
-                    collect_object_faces(&mut out, obj);
-                }
-            }
-        }
-    }
-    out
+    coursecraft_course::used_font_weights(course)
 }
 
 fn sanitize_font_slug(family: &str) -> String {

@@ -207,6 +207,8 @@ pub struct ImportReport {
     /// Deck fonts that are neither Inter nor a font in the imported course,
     /// sorted and de-duplicated. Adding them keeps the deck's look.
     pub missing_fonts: Vec<String>,
+    /// Open-licence fonts added after the import (`apply_open_fonts`); `None` until then.
+    pub open_fonts: Option<coursecraft_open_fonts::FontsAdded>,
 }
 
 impl ImportReport {
@@ -340,14 +342,47 @@ impl ImportReport {
     }
 
     fn missing_fonts_sentence(&self) -> String {
-        if self.missing_fonts.is_empty() {
-            String::new()
-        } else {
-            format!(
+        let mut out = String::new();
+        if let Some(added) = &self.open_fonts {
+            // Fonts with no stand-in are named by the sentence below.
+            let lines = coursecraft_open_fonts::FontsAdded {
+                without: Vec::new(),
+                ..added.clone()
+            }
+            .summary_text();
+            if !lines.is_empty() {
+                out.push('\n');
+                out.push_str(&lines);
+            }
+        }
+        if !self.missing_fonts.is_empty() {
+            out.push_str(&format!(
                 "\nAdd these fonts to keep the look: {} (shown as Inter).",
                 self.missing_fonts.join(", ")
-            )
+            ));
         }
+        out
+    }
+
+    /// Record the open-licence fonts added after the import
+    /// (`coursecraft_open_fonts::attach`): families that were added, under their own name
+    /// or as a stand-in, leave `missing_fonts` (as do their weight names, `Arial Black`
+    /// once `Arial` is added), and the summary lists them.
+    pub fn apply_open_fonts(&mut self, added: &coursecraft_open_fonts::FontsAdded) {
+        let is_added = |font: &str| {
+            added.same.iter().any(|n| n.eq_ignore_ascii_case(font))
+                || added
+                    .stand_ins
+                    .iter()
+                    .any(|s| s.family.eq_ignore_ascii_case(font))
+        };
+        // `Arial Black` draws from the `Arial` faces at 900.
+        self.missing_fonts.retain(|font| {
+            !is_added(font)
+                && !coursecraft_course::split_font_weight(font)
+                    .is_some_and(|(base, _)| is_added(base.trim()))
+        });
+        self.open_fonts = Some(added.clone());
     }
 
     /// Remove any font family from `missing_fonts` that is installed on the

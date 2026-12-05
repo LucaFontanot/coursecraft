@@ -175,3 +175,203 @@ fn face_of_another_family_gives_no_bytes() {
     assert!(face_bytes(lato, &sans.faces[0]).is_none());
     assert!(face_bytes(sans, &sans.faces[0]).is_some());
 }
+
+// ---- attach -------------------------------------------------------------------
+
+const HELLO: &str = include_str!("../../../examples/hello-course/course.json");
+
+/// The hello course, its theme font set to the first name and each further name used
+/// by a text style, in order.
+#[allow(clippy::unwrap_used)]
+fn course_using(names: &[&str]) -> coursecraft_course::Course {
+    let mut c = coursecraft_course::Course::from_json(HELLO).unwrap();
+    c.theme.heading_font = None;
+    c.theme.font = names.first().copied().unwrap_or("Inter").to_string();
+    for (i, name) in names.iter().enumerate().skip(1) {
+        c.text_styles.push(coursecraft_course::NamedTextStyle {
+            id: format!("s{i}"),
+            name: format!("Style {i}"),
+            style: coursecraft_course::TextStyle {
+                font: (*name).to_string(),
+                ..coursecraft_course::TextStyle::default()
+            },
+            paragraphs: None,
+        });
+    }
+    c
+}
+
+fn nothing_installed(_: &str) -> bool {
+    false
+}
+
+#[cfg(feature = "bundled")]
+#[test]
+fn attach_adds_stand_in_under_the_author_name() {
+    let mut course = course_using(&["Century Gothic"]);
+    let mut media = Vec::new();
+    let added = attach(&mut course, &mut media, &nothing_installed);
+    assert_eq!(
+        added.stand_ins,
+        vec![StandIn {
+            family: "Century Gothic".into(),
+            open_family: "Montserrat",
+        }]
+    );
+    assert!(added.same.is_empty() && added.without.is_empty() && added.no_room.is_empty());
+    assert_eq!(course.fonts.len(), 4);
+    for face in &course.fonts {
+        assert_eq!(face.family, "Century Gothic");
+        assert_eq!(face.weight, None);
+        assert!(
+            face.src.starts_with("fonts/century-gothic/"),
+            "{}",
+            face.src
+        );
+        assert!(media.iter().any(|(p, _)| *p == face.src), "{}", face.src);
+    }
+    assert_eq!(media.len(), 5);
+    assert!(
+        media
+            .iter()
+            .all(|(p, _)| p.starts_with("fonts/century-gothic/"))
+    );
+    let licence = media
+        .iter()
+        .find(|(p, _)| p == "fonts/century-gothic/OFL.txt")
+        .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+        .unwrap_or_default();
+    assert!(licence.contains("SIL OPEN FONT LICENSE Version 1.1"));
+    let errors: Vec<_> = course
+        .validate()
+        .into_iter()
+        .filter(|i| i.severity == coursecraft_course::Severity::Error)
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(
+        added.summary_text(),
+        "Fonts: Century Gothic stands in as Montserrat (open-licence fonts, added under the names the file uses)."
+    );
+}
+
+#[test]
+fn attach_skips_installed_inter_open_sans_and_course_families() {
+    let mut course = course_using(&[
+        "Inter",
+        "Open Sans",
+        "Calibri",
+        "Lato",
+        "Open Sans SemiBold",
+    ]);
+    course.fonts.push(coursecraft_course::FontFace {
+        family: "lato".into(),
+        style: coursecraft_course::FontStyle::Regular,
+        weight: None,
+        src: "fonts/lato.ttf".into(),
+    });
+    let fonts_before = course.fonts.clone();
+    let mut media = vec![("fonts/lato.ttf".to_string(), b"x".to_vec())];
+    let added = attach(&mut course, &mut media, &|name: &str| name == "Calibri");
+    assert!(added.is_empty(), "{added:?}");
+    assert_eq!(added.summary_text(), "");
+    assert_eq!(course.fonts, fonts_before);
+    assert_eq!(media.len(), 1);
+}
+
+#[cfg(feature = "bundled")]
+#[test]
+fn attach_stops_at_forty_faces() {
+    let names = [
+        "Calibri",
+        "Arial",
+        "Times New Roman",
+        "Courier New",
+        "Georgia",
+        "Century Gothic",
+        "Myriad Pro",
+        "Cambria",
+        "Franklin Gothic",
+        "Gill Sans",
+        "Segoe UI",
+    ];
+    let mut course = course_using(&names);
+    let mut media = Vec::new();
+    let added = attach(&mut course, &mut media, &nothing_installed);
+    assert_eq!(course.fonts.len(), coursecraft_course::MAX_FONT_FACES);
+    assert_eq!(added.stand_ins.len(), 10);
+    assert_eq!(added.no_room, vec!["Segoe UI".to_string()]);
+    assert_eq!(media.len(), 50);
+    assert!(
+        added
+            .summary_text()
+            .contains("No room for more fonts (40 faces): Segoe UI.")
+    );
+    let errors: Vec<_> = course
+        .validate()
+        .into_iter()
+        .filter(|i| i.severity == coursecraft_course::Severity::Error)
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+#[cfg(not(feature = "bundled"))]
+#[test]
+fn without_bundled_reports_not_in_this_build() {
+    let mut course = course_using(&["Calibri", "Century Gothic", "Brush Script MT"]);
+    let mut media = Vec::new();
+    let added = attach(&mut course, &mut media, &nothing_installed);
+    assert!(media.is_empty());
+    assert!(course.fonts.is_empty());
+    assert_eq!(
+        added.not_in_this_build,
+        vec![
+            StandIn {
+                family: "Calibri".into(),
+                open_family: "Carlito",
+            },
+            StandIn {
+                family: "Century Gothic".into(),
+                open_family: "Montserrat",
+            },
+        ]
+    );
+    assert_eq!(added.without, vec!["Brush Script MT".to_string()]);
+    assert_eq!(
+        added.summary_text(),
+        "No open font stands in for: Brush Script MT (shown as Inter).\n\
+         The browser build has no open fonts: Calibri, Century Gothic are shown as Inter. \
+         Import in the desktop app or the command line to add them."
+    );
+}
+
+#[cfg(feature = "bundled")]
+#[test]
+fn weight_word_family_is_added_under_its_base_name() {
+    let mut course = course_using(&["Lato Light", "Lato", "Arial Black"]);
+    // A file already at the folder Lato would use: the faces go beside it, in a new one.
+    let mut media = vec![("fonts/lato/notes.txt".to_string(), b"x".to_vec())];
+    let added = attach(&mut course, &mut media, &nothing_installed);
+    assert_eq!(added.same, vec!["Lato".to_string()]);
+    assert_eq!(
+        added.stand_ins,
+        vec![StandIn {
+            family: "Arial".into(),
+            open_family: "Liberation Sans",
+        }]
+    );
+    assert_eq!(course.fonts.len(), 8);
+    assert!(
+        course
+            .fonts
+            .iter()
+            .filter(|f| f.family == "Lato")
+            .all(|f| f.src.starts_with("fonts/lato-2/"))
+    );
+    assert!(media.iter().any(|(p, _)| p == "fonts/lato-2/OFL.txt"));
+    assert!(media.iter().any(|(p, _)| p == "fonts/arial/OFL.txt"));
+    assert!(
+        added.summary_text().starts_with(
+            "Open-licence fonts added: Lato.\nFonts: Arial stands in as Liberation Sans"
+        )
+    );
+}

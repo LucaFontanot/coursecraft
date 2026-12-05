@@ -9794,3 +9794,47 @@ fn diff_names_a_background_fill_change_once() {
     assert_eq!(fills[0].summary, "background fill added");
     assert!(!changes.iter().any(|c| c.summary.contains("stops")));
 }
+
+/// M76: the font-usage collector lives here (publish calls it); it lists each
+/// non-Inter, non-Open Sans face once, in first-use order.
+#[test]
+fn used_font_weights_matches_publish() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    c.theme.font = "Century Gothic".into();
+    c.theme.heading_font = Some("Open Sans".into());
+    c.text_styles.push(crate::NamedTextStyle {
+        id: "quote".into(),
+        name: "Quote".into(),
+        style: crate::TextStyle {
+            font: " Lato ".into(),
+            bold: true,
+            italic: true,
+            ..crate::TextStyle::default()
+        },
+        paragraphs: None,
+    });
+    c.text_styles.push(crate::NamedTextStyle {
+        id: "body".into(),
+        name: "Body".into(),
+        style: crate::TextStyle {
+            font: "Inter".into(),
+            ..crate::TextStyle::default()
+        },
+        paragraphs: None,
+    });
+    let used = crate::used_font_weights(&c);
+    assert_eq!(
+        used.first(),
+        Some(&("Century Gothic".to_string(), 400, false))
+    );
+    assert!(used.contains(&("Lato".to_string(), 700, true)), "{used:?}");
+    assert!(
+        !used
+            .iter()
+            .any(|(f, _, _)| f == "Inter" || f == "Open Sans"),
+        "{used:?}"
+    );
+    let mut dedup = used.clone();
+    dedup.dedup();
+    assert_eq!(dedup.len(), used.len());
+}

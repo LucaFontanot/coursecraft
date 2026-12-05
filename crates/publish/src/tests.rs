@@ -4555,3 +4555,77 @@ fn whitespace_only_state_src_is_not_a_missing_media_file() {
     assert!(files.iter().any(|f| f.path == "media/pic.png"));
     assert!(!files.iter().any(|f| f.path.starts_with("media/ ")));
 }
+
+/// M76: an open font's licence sits beside its faces in the project media and travels
+/// with them into the package.
+#[test]
+fn published_package_carries_the_ofl_text_beside_open_fonts() {
+    let mut course = minimal_course("Open fonts");
+    course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
+        family: "Calibri".into(),
+        style: coursecraft_course::FontStyle::Regular,
+        src: "fonts/calibri/regular.ttf".into(),
+    });
+    course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
+        family: "Calibri".into(),
+        style: coursecraft_course::FontStyle::Bold,
+        src: "fonts/calibri/bold.ttf".into(),
+    });
+    // A font straight under fonts/ has no folder licence to carry.
+    course.fonts.push(coursecraft_course::FontFace {
+        weight: None,
+        family: "Lato".into(),
+        style: coursecraft_course::FontStyle::Regular,
+        src: "fonts/lato.ttf".into(),
+    });
+    let font_bytes: Arc<[u8]> = Arc::from(b"font-bytes".as_slice());
+    let licence: Arc<[u8]> = Arc::from(b"SIL OPEN FONT LICENSE Version 1.1".as_slice());
+    let media = |src: &str| -> Option<Arc<[u8]>> {
+        match src {
+            "fonts/calibri/regular.ttf" | "fonts/calibri/bold.ttf" | "fonts/lato.ttf" => {
+                Some(Arc::clone(&font_bytes))
+            }
+            "fonts/calibri/OFL.txt" | "fonts/OFL.txt" => Some(Arc::clone(&licence)),
+            _ => None,
+        }
+    };
+    let course_json = course.to_json().expect("serialize");
+    let input = PackageInput {
+        course: &course,
+        course_json: &course_json,
+        player_files: &fake_player(),
+        media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
+    };
+    let files = build_package(&input).expect("package builds");
+    let licences: Vec<&PackageFile> = files
+        .iter()
+        .filter(|f| f.path.ends_with("OFL.txt"))
+        .collect();
+    assert_eq!(licences.len(), 1, "one licence, once");
+    assert_eq!(licences[0].path, "media/fonts/calibri/OFL.txt");
+    assert_eq!(licences[0].bytes.as_ref(), licence.as_ref());
+    let manifest = files
+        .iter()
+        .find(|f| f.path == "imsmanifest.xml")
+        .expect("manifest present");
+    assert!(
+        std::str::from_utf8(&manifest.bytes)
+            .expect("utf8")
+            .contains("media/fonts/calibri/OFL.txt")
+    );
+
+    // No licence in the media: the faces publish alone.
+    let no_licence =
+        |src: &str| -> Option<Arc<[u8]>> { src.ends_with(".ttf").then(|| Arc::clone(&font_bytes)) };
+    let input = PackageInput {
+        media: &no_licence,
+        ..input
+    };
+    let files = build_package(&input).expect("package builds");
+    assert!(!files.iter().any(|f| f.path.ends_with("OFL.txt")));
+}

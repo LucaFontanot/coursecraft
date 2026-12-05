@@ -98,6 +98,21 @@ The player's own Prev / Next / Submit buttons need no trigger: a `jumpToSlide` o
 Prev button event, a `jumpToScene` to the next scene on the Next button of a scene's last slide, or a
 slide click with a player-frame button reference, is dropped silently.
 
+### Fonts
+
+The importer keeps each text's font name as written. The desktop app and the CLI then run
+`coursecraft_open_fonts::attach`: every family the course uses that is neither Inter, Open Sans,
+already a course font nor installed gets open-licence faces under that name, either the open
+family of that name or its stand-in (`Calibri` → Carlito, `Century Gothic` → Montserrat, …), in
+`media/fonts/<slug>/` with the family's `OFL.txt`. The report (`ImportReport.fonts`) adds the
+Fonts lines to `summary_text`:
+
+- `Fonts: Calibri stands in as Carlito, Century Gothic as Montserrat (open-licence fonts, added under the names the file uses).`
+- `Open-licence fonts added: Lato.` (an open family under its own name)
+- `No open font stands in for: Brush Script MT (shown as Inter).`
+- `The browser build has no open fonts: … are shown as Inter. Import in the desktop app or the command line to add them.`
+- `No room for more fonts (40 faces): ….`
+
 ## What is left out (and reported)
 
 - Freeform shapes and object kinds not yet sampled.

@@ -17,6 +17,9 @@
 
 use coursecraft_course::FontStyle;
 
+pub use attach::{FontsAdded, StandIn, attach};
+
+mod attach;
 mod table;
 #[cfg(test)]
 mod tests;

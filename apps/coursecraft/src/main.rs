@@ -603,10 +603,31 @@ impl EditorApp {
         }
     }
 
+    /// The installed fonts: the background scan's index, or a scan now when it has not
+    /// finished, so an import never adds a stand-in for a font this computer has.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn installed_font_index(
+        &self,
+    ) -> std::sync::Arc<coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex> {
+        self.system_font_index.clone().unwrap_or_else(|| {
+            std::sync::Arc::new(
+                coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex::scan_default(
+                ),
+            )
+        })
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     fn finish_import_story(&mut self, bytes: &[u8], title: &str) {
         match coursecraft_story::import_story(bytes, title) {
-            Ok(imported) => {
+            Ok(mut imported) => {
+                // Open-licence stand-ins for the fonts this computer does not have.
+                let index = self.installed_font_index();
+                imported.report.fonts = Some(coursecraft_open_fonts::attach(
+                    &mut imported.course,
+                    &mut imported.media,
+                    &|name| index.has_family(name),
+                ));
                 self.editor.replace_course(imported.course);
                 self.editor.set_media(into_arc_media(imported.media));
                 self.project = Project::new(self.editor.session.revision);
@@ -670,7 +691,6 @@ impl EditorApp {
         }
     }
 
-    #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
     fn finish_import_pptx(&mut self, bytes: &[u8], title: &str) {
         match coursecraft_pptx::import_pptx(bytes, title) {
             Ok(mut imported) => {
@@ -680,6 +700,20 @@ impl EditorApp {
                         .report
                         .filter_installed_fonts(|name| index.has_family(name));
                 }
+                // Open-licence stand-ins for the fonts this computer does not have. The
+                // browser build carries no font files: the report says so.
+                #[cfg(not(target_arch = "wasm32"))]
+                let index = self.installed_font_index();
+                #[cfg(not(target_arch = "wasm32"))]
+                let is_installed = |name: &str| index.has_family(name);
+                #[cfg(target_arch = "wasm32")]
+                let is_installed = |_: &str| false;
+                let added = coursecraft_open_fonts::attach(
+                    &mut imported.course,
+                    &mut imported.media,
+                    &is_installed,
+                );
+                imported.report.apply_open_fonts(&added);
                 self.editor.replace_course(imported.course);
                 let media_arc = into_arc_media(imported.media);
                 self.editor.set_media(media_arc);
