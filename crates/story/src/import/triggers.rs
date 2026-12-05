@@ -420,7 +420,8 @@ fn drop_events(
 
 fn object_ref(scx: &SlideCx<'_>, g: Option<&str>, what: &str) -> Res<String> {
     g.and_then(|g| scx.ids.get(g))
-        .filter(|id| id.starts_with("obj"))
+        // A master's and layout's objects are `mobj…` (`SlideCx::in_master`).
+        .filter(|id| id.starts_with("obj") || id.starts_with("mobj"))
         .cloned()
         .map_or_else(
             || skip(format!("{what} on an object that was not imported")),
@@ -452,6 +453,15 @@ fn action_json(
                 None => json!("next"),
             };
             json!({ "action": "jump_to_slide", "target": target })
+        }
+        // The scene after the slide's own differs slide by slide, and a master's
+        // trigger is one for every slide that uses it.
+        DataAction::JumpToScene
+            if scx.in_master
+                && scene_target(data).is_none()
+                && sub == Some(&DataActSubType::Next) =>
+        {
+            return skip("jump to the next scene from a master or layout");
         }
         DataAction::JumpToScene => {
             let target = match scene_target(data) {

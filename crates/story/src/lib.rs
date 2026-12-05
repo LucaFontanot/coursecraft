@@ -48,6 +48,8 @@ mod repair;
 mod xml;
 
 #[cfg(test)]
+mod m76_master_import_tests;
+#[cfg(test)]
 mod tests;
 
 use std::collections::BTreeMap;

@@ -1,6 +1,6 @@
 //! Masters and layouts (catalog page `masters.md`): each master's colours, fonts and
-//! background, found from a slide's layout GUID, and the objects a master and its layout
-//! draw on every slide made from the layout.
+//! background, found from a slide's layout GUID, and the objects and triggers a master and
+//! its layout draw and run on every slide made from the layout.
 
 use std::collections::{HashMap, HashSet};
 
@@ -9,11 +9,12 @@ use serde_json::{Map, Value, json};
 
 use super::colors::{Palette, resolve, to_hex};
 use super::context::{Ctx, soft_part};
-use super::objects::{self, SlideCx};
+use super::objects::{self, PendingTrigger, SlideCx};
 use super::text::Fonts;
 use super::timeline;
 use super::triggers::{self, SlideInfo};
 use super::values::g;
+use crate::NoteKind;
 use crate::model::{Bg, Element, Item, Layout, SolidFill};
 
 /// Masters' colours, fonts and backgrounds, found from each layout's GUID.
@@ -146,78 +147,33 @@ impl Masters {
     }
 }
 
-/// What a Story master and one of its layouts draw on every slide made from that
-/// layout: the master's objects under the layout's (the published player shows both,
-/// whatever `showMasterSp` says).
-#[derive(Default)]
-pub(crate) struct MasterParts {
-    /// The CourseCraft master holding the objects that never change, when any.
-    pub(crate) master: Option<Value>,
-    /// Objects a master cannot hold: media, and objects that change state or move on a
-    /// path (a master has no triggers). These are copied onto each slide's base layer
-    /// instead, under the slide's own objects. Entrances, exits and timing stay on the
-    /// master, which plays them on every slide from the slide's start.
-    pub(crate) per_slide: Vec<Value>,
-    /// The interactive groups the copied objects belong to (an object and the icons
-    /// its states draw), added to each slide with them.
-    pub(crate) per_slide_groups: Vec<Value>,
-    /// The copied objects' own triggers (a layout's Back and Next buttons), added to
-    /// each slide before the slide's own.
-    pub(crate) per_slide_triggers: Vec<Value>,
-}
-
-/// Name the slide's master and add the master objects copied onto it (over its
-/// picture background, under its own objects) with their interactive groups.
-pub(crate) fn place_on_slide(slide: &mut Value, master: Option<&str>, parts: &MasterParts) {
-    let Value::Object(s) = slide else { return };
-    if let Some(mid) = master {
+/// Name the slide's master. The master's objects, groups and triggers stay on the
+/// CourseCraft master, which plays them on every slide that uses it.
+pub(crate) fn place_on_slide(slide: &mut Value, master: Option<&str>) {
+    if let (Value::Object(s), Some(mid)) = (slide, master) {
         s.insert("master".into(), json!(mid));
     }
-    if !parts.per_slide.is_empty()
-        && let Some(Value::Array(objs)) = s.get_mut("objects")
-    {
-        let at = usize::from(objs.first().is_some_and(super::slides::is_background));
-        objs.splice(at..at, parts.per_slide.iter().cloned());
-    }
-    if !parts.per_slide_groups.is_empty()
-        && let Value::Array(list) = s.entry("groups").or_insert_with(|| json!([]))
-    {
-        list.extend(parts.per_slide_groups.iter().cloned());
-    }
-    if !parts.per_slide_triggers.is_empty()
-        && let Value::Array(list) = s.entry("triggers").or_insert_with(|| json!([]))
-    {
-        list.splice(0..0, parts.per_slide_triggers.iter().cloned());
-    }
 }
 
-/// Whether a converted object needs a slide to play: media, objects that change
-/// state, move or own triggers (`owners`), and members of an interactive group
-/// (`interactive`).
-fn plays(o: &Value, interactive: &HashSet<String>, owners: &HashSet<String>) -> bool {
-    if o.get("id")
+/// Whether a converted master trigger names a layer: a master has none, so such a
+/// trigger cannot play there.
+fn names_a_layer(t: &Value) -> bool {
+    let action = t.get("action");
+    action
+        .and_then(|a| a.get("action"))
         .and_then(Value::as_str)
-        .is_some_and(|id| owners.contains(id))
-    {
-        return true;
-    }
-    if o.get("group")
-        .and_then(Value::as_str)
-        .is_some_and(|g| interactive.contains(g))
-    {
-        return true;
-    }
-    let media = o
-        .get("kind")
-        .and_then(|k| k.get("type"))
-        .and_then(Value::as_str)
-        .is_some_and(|t| matches!(t, "audio" | "video" | "lottie"));
-    media
-        || ["motion_paths", "states"]
-            .iter()
-            .any(|k| o.get(*k).is_some())
+        .is_some_and(|a| matches!(a, "show_layer" | "hide_layer"))
+        || action
+            .and_then(|a| a.get("timeline"))
+            .is_some_and(|tl| tl.get("layer").is_some())
+        || t.get("when").and_then(|w| w.get("layer")).is_some()
 }
 
+/// What a Story master and one of its layouts draw and do on every slide made from
+/// the layout, as one CourseCraft master: the master's objects under the layout's
+/// (the published player shows both, whatever `showMasterSp` says), their groups, and
+/// the master's triggers, then the layout's, then those its objects own. `None` when
+/// the layout and its master have neither objects nor triggers.
 pub(crate) fn convert(
     cx: &mut Ctx<'_>,
     (master, layout): (&Item, &Item),
@@ -226,7 +182,7 @@ pub(crate) fn convert(
     palette: &Palette,
     fonts: &Fonts,
     background: Option<&str>,
-) -> MasterParts {
+) -> Option<Value> {
     let mut scx = SlideCx::new(slide_no, palette, fonts);
     scx.in_master = true;
     let mut objs = objects::surface(cx, &mut scx, master.child("shapeLst"), None);
@@ -237,26 +193,17 @@ pub(crate) fn convert(
         None,
     ));
     timeline::attach_paths(cx, &mut scx, &mut [&mut objs]);
-    let interactive: HashSet<String> = scx
-        .groups
-        .iter()
-        .filter(|g| g.get("interactive").and_then(Value::as_bool) == Some(true))
-        .filter_map(|g| g.get("id").and_then(Value::as_str).map(str::to_string))
-        .collect();
-    let owners: HashSet<String> = scx
-        .triggers
-        .iter()
-        .filter(|p| p.layer.is_none())
-        .filter_map(|p| p.owner.clone())
-        .collect();
-    let (mut per_slide, objs): (Vec<Value>, Vec<Value>) = objs
+    let own: Vec<PendingTrigger<'_>> = [master, layout]
         .into_iter()
-        .partition(|o| plays(o, &interactive, &owners));
-    // Objects on a master take no clicks, so only the copies' triggers are kept.
-    let copied: HashSet<&str> = per_slide
-        .iter()
-        .filter_map(|o| o.get("id").and_then(Value::as_str))
+        .flat_map(objects::trigger_list)
+        .map(|trig| PendingTrigger {
+            layer: None,
+            owner: None,
+            choice: None,
+            trig,
+        })
         .collect();
+    scx.triggers.splice(0..0, own);
     let info = SlideInfo {
         layer_ids: &[],
         slide_g: None,
@@ -264,37 +211,25 @@ pub(crate) fn convert(
         choices: &HashMap::new(),
     };
     let pending = std::mem::take(&mut scx.triggers);
-    let per_slide_triggers: Vec<Value> = pending
+    let mut trigs = Vec::new();
+    for p in pending
         .iter()
-        .filter(|p| p.layer.is_none() && p.owner.as_deref().is_some_and(|o| copied.contains(o)))
-        .flat_map(|p| triggers::convert(cx, &scx, &info, p))
-        .collect();
-    // Groups stay with the master; a copied object draws on its own, except in an
-    // interactive group, which goes to the slide with its members.
-    for o in &mut per_slide {
-        if let Value::Object(m) = o
-            && !m
-                .get("group")
-                .and_then(Value::as_str)
-                .is_some_and(|g| interactive.contains(g))
-        {
-            m.remove("group");
+        .filter(|p| p.layer.is_none() && p.choice.is_none())
+    {
+        for t in triggers::convert(cx, &scx, &info, p) {
+            if names_a_layer(&t) {
+                cx.report.note(
+                    Some(slide_no),
+                    NoteKind::Trigger,
+                    "master or layout trigger that names a layer",
+                );
+            } else {
+                trigs.push(t);
+            }
         }
     }
-    let (per_slide_groups, rest): (Vec<Value>, Vec<Value>) =
-        std::mem::take(&mut scx.groups).into_iter().partition(|g| {
-            g.get("id")
-                .and_then(Value::as_str)
-                .is_some_and(|id| interactive.contains(id))
-        });
-    scx.groups = rest;
-    if objs.is_empty() {
-        return MasterParts {
-            master: None,
-            per_slide,
-            per_slide_groups,
-            per_slide_triggers,
-        };
+    if objs.is_empty() && trigs.is_empty() {
+        return None;
     }
     let used_groups: HashSet<&str> = objs
         .iter()
@@ -327,10 +262,8 @@ pub(crate) fn convert(
     if !groups.is_empty() {
         s.insert("groups".into(), Value::Array(groups));
     }
-    MasterParts {
-        master: Some(Value::Object(s)),
-        per_slide,
-        per_slide_groups,
-        per_slide_triggers,
+    if !trigs.is_empty() {
+        s.insert("triggers".into(), Value::Array(trigs));
     }
+    Some(Value::Object(s))
 }
