@@ -244,6 +244,8 @@ struct Collector<'a> {
     scan: VecDeque<String>,
     total: u64,
     room: u64,
+    /// Files kept free for the generated launch page.
+    reserve: usize,
 }
 
 impl Collector<'_> {
@@ -252,19 +254,23 @@ impl Collector<'_> {
         if !self.seen.insert(name.to_owned()) {
             return true;
         }
-        let size = self.pkg.get(name).map_or(0, |b| b.len() as u64);
+        let mut size = self.pkg.get(name).map_or(0, |b| b.len() as u64);
+        if is_html(name) {
+            size = size.saturating_add(API_STUB.len() as u64 + 17);
+        }
         self.total = self.total.saturating_add(size);
         self.order.push(name.to_owned());
         if is_scanned(name) {
             self.scan.push_back(name.to_owned());
         }
-        web_folder_within_caps(self.order.len(), self.total) && self.total <= self.room
+        web_folder_within_caps(self.order.len() + self.reserve, self.total)
+            && self.total <= self.room
     }
 }
 
 /// The stored names of every file the resource needs, launch file first. Bounded by the web
 /// caps: `OverCaps` as soon as either is passed.
-fn gather(cx: &Ctx<'_>, res: &Resource, launch: &str) -> Gathered {
+fn gather(cx: &Ctx<'_>, res: &Resource, launch: &str, redirect: bool) -> Gathered {
     let pkg = cx.pkg;
     let mut c = Collector {
         pkg,
@@ -273,6 +279,7 @@ fn gather(cx: &Ctx<'_>, res: &Resource, launch: &str) -> Gathered {
         scan: VecDeque::new(),
         total: 0,
         room: cx.limits.max_total_bytes.saturating_sub(cx.web.bytes),
+        reserve: usize::from(redirect),
     };
     if !c.admit(launch) {
         return Gathered::OverCaps;
@@ -318,6 +325,19 @@ fn gather(cx: &Ctx<'_>, res: &Resource, launch: &str) -> Gathered {
     Gathered::Files(c.order)
 }
 
+/// The name of the generated launch page: [`LAUNCH_PAGE`], else `-2`, `-3`... before the
+/// extension, the first that no copied file has (ignoring case).
+fn launch_page_name(files: &[String]) -> String {
+    let taken: HashSet<String> = files.iter().map(|f| f.to_lowercase()).collect();
+    let mut name = LAUNCH_PAGE.to_owned();
+    let mut n = 2u32;
+    while taken.contains(&name.to_lowercase()) {
+        name = format!("coursecraft-launch-{n}.html");
+        n += 1;
+    }
+    name
+}
+
 /// The slide that plays an interactive resource, or `None` when it is over the web caps or
 /// its launch file cannot be used (the caller makes a title slide; a note says why).
 pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option<Value> {
@@ -345,7 +365,7 @@ pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option
         });
         cx.web.folders.insert(res.id.clone(), None);
     };
-    let files = match gather(cx, res, &launch) {
+    let files = match gather(cx, res, &launch, !suffix.is_empty()) {
         Gathered::Files(f) => f,
         Gathered::OverCaps => {
             let mib = WEB_MAX_BYTES / (1024 * 1024);
@@ -358,11 +378,8 @@ pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option
             return None;
         }
     };
-    let entry = if suffix.is_empty() {
-        launch.clone()
-    } else {
-        LAUNCH_PAGE.to_owned()
-    };
+    let launch_page = (!suffix.is_empty()).then(|| launch_page_name(&files));
+    let entry = launch_page.clone().unwrap_or_else(|| launch.clone());
     let folder = folder_name(&res.id, &mut cx.web.taken);
     if !is_valid_web_folder_path(&format!("web/{folder}"))
         || !is_valid_web_entry(&entry)
@@ -391,13 +408,12 @@ pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option
         copied = copied.saturating_add(data.len() as u64);
         cx.media.add_web_file(&folder, name, data);
     }
-    if !suffix.is_empty() {
+    if let Some(page_name) = &launch_page {
         let page = format!(
             "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0; url={}\"><title></title>",
             escape_dq(&format!("{launch}{suffix}"))
         );
-        cx.media
-            .add_web_file(&folder, LAUNCH_PAGE, page.into_bytes());
+        cx.media.add_web_file(&folder, page_name, page.into_bytes());
     }
     cx.web.bytes = cx.web.bytes.saturating_add(copied);
     if !cx.web.placeholder_noted {

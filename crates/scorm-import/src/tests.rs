@@ -1054,6 +1054,91 @@ mod web {
     }
 
     #[test]
+    fn package_file_named_like_the_launch_page_does_not_replace_it() {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>P</title></item>"#,
+            r#"<resource identifier="r1" type="webcontent" href="index.html?x=1"><file href="Coursecraft-Launch.html"/><file href="coursecraft-launch-2.html"/></resource>"#,
+        );
+        let bytes = zip(&[
+            ("imsmanifest.xml", m.as_bytes()),
+            ("index.html", PAGE),
+            ("Coursecraft-Launch.html", b"mine"),
+            ("coursecraft-launch-2.html", b"mine2"),
+        ]);
+        let imported = import_scorm(&bytes, "T").unwrap();
+        assert_valid(&imported.course);
+        let webs = web_objects(&course_json(&imported));
+        assert_eq!(webs[0]["source"]["entry"], "coursecraft-launch-3.html");
+        let page = imported
+            .media
+            .iter()
+            .find(|(k, _)| k == "web/sco-r1/coursecraft-launch-3.html")
+            .unwrap();
+        assert!(String::from_utf8_lossy(&page.1).contains("url=index.html?x=1"));
+    }
+
+    #[test]
+    fn hostile_launch_suffix_is_escaped() {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>P</title></item>"#,
+            r#"<resource identifier="r1" type="webcontent" href="index.html?a=&quot;&gt;&lt;script&gt;x&lt;/script&gt;"/>"#,
+        );
+        let bytes = zip(&[("imsmanifest.xml", m.as_bytes()), ("index.html", PAGE)]);
+        let imported = import_scorm(&bytes, "T").unwrap();
+        let page = imported
+            .media
+            .iter()
+            .find(|(k, _)| k == "web/sco-r1/coursecraft-launch.html")
+            .unwrap();
+        let text = String::from_utf8_lossy(&page.1);
+        assert!(!text.contains("\"><script>"), "{text}");
+        assert!(!text.contains("<script>"), "{text}");
+    }
+
+    #[test]
+    fn page_cycle_copies_each_file_once() {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>P</title></item>"#,
+            r#"<resource identifier="r1" type="webcontent" href="a.html"/>"#,
+        );
+        let bytes = zip(&[
+            ("imsmanifest.xml", m.as_bytes()),
+            (
+                "a.html",
+                b"<head></head><script>x()</script><a href=\"b.html\">b</a>",
+            ),
+            ("b.html", b"<head></head><a href=\"a.html\">a</a>"),
+        ]);
+        let imported = import_scorm(&bytes, "T").unwrap();
+        let keys: Vec<&str> = imported.media.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(keys.len(), 2, "{keys:?}");
+    }
+
+    #[test]
+    fn redirect_slot_is_reserved_under_the_file_cap() {
+        let m = manifest_with(
+            r#"<item identifier="a" identifierref="r1"><title>Big</title></item>"#,
+            r#"<resource identifier="r1" type="webcontent" href="index.html?q=1"/>"#,
+        );
+        let mut refs = String::new();
+        let mut files: Vec<(String, Vec<u8>)> = vec![("imsmanifest.xml".into(), m.into_bytes())];
+        for i in 0..499 {
+            refs.push_str(&format!("<img src=\"f{i}.png\">"));
+            files.push((format!("f{i}.png"), vec![1u8; 4]));
+        }
+        files.push((
+            "index.html".into(),
+            format!("<head></head><script>x()</script>{refs}").into_bytes(),
+        ));
+        let r: Vec<(&str, &[u8])> = files
+            .iter()
+            .map(|(n, d)| (n.as_str(), d.as_slice()))
+            .collect();
+        let imported = import_scorm(&zip(&r), "T").unwrap();
+        assert!(web_objects(&course_json(&imported)).is_empty());
+    }
+
+    #[test]
     fn folder_names_are_cleaned_and_unique() {
         let mut taken = std::collections::BTreeSet::new();
         assert_eq!(crate::web::folder_name("r 1", &mut taken), "sco-r-1");
