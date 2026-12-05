@@ -205,7 +205,7 @@ Counted from the tables below; recount when a row changes.
 | Effect icons and Effect Options menu | Each gallery tile draws its effect with the effect's own sample function (entrance green, exit red, plays on hover); Effect Options ▾ has one section per option of the effect, with icons (`ribbon/effect_art.rs`) | ✅ | M46 |
 | Transition effect options | Transitions › Effect Options ▾ and the Slide inspector: direction (eight), orientation, in/out, shape, spokes | ✅ | M46 |
 | Transitions pack (15 transitions) | `TransitionEffect`: Fade, Fade through black, Push, Cover, Uncover, Reveal, Wipe, Split, Zoom, Shape, Clock, Dissolve, Random bars, Blinds, Checkerboard, with drawn gallery icons | ✅ | M46 |
-| Path options | | 🟡 | M42 |
+| Path options | Animate inspector, each motion path card: Relative, **Orient to path**, **Reverse** and **Play back to start** (auto-reverse) rows (`object.update_motion_path` `orient`, `reverse`, `auto_reverse`); curved paths (Bézier `controls`) drawn on the canvas as a dashed curve, and moving an anchor carries its controls. Loop, speed, path presets and Bézier handle editing are missing | 🟡 | M59 |
 | Emphasis animations | 12 effects (`object.add_emphasis`, `set_emphasis`, `remove_emphasis`); Animations › Emphasis gallery, the Animate inspector's Emphasis card, amber strips on object and group timeline bars | ✅ | M46 |
 | Animation painter | Animations › Animation Painter (`object.copy_animation`) between objects or groups | ✅ | M46 |
 | Sequence by paragraph (build steps) | `Animation.sequence`: as one, by paragraph, by letter (Effect Options ▾ and the Animate inspector's cards) | ✅ | M46 |

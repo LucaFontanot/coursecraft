@@ -13263,10 +13263,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 27_988, "registry golden table byte length");
+    assert_eq!(table.len(), 28_168, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        8_263_981_841_326_660_537,
+        2_906_549_472_466_687_229,
         "registry golden table FNV-1a hash"
     );
 }
@@ -17551,5 +17551,211 @@ fn set_slide_size_scale_keeps_curved_motion_path_shape() {
         }
     }
     s.undo().unwrap();
+    assert_eq!(s.course.to_json().unwrap(), before);
+}
+
+// ---- M76: curved motion path params ----
+
+fn m76_path_session() -> (Session, String) {
+    let mut s = Session::blank("Test");
+    let obj_id = s
+        .execute(
+            "object.add",
+            &json!({
+                "slide": "slide1",
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 50.0 }
+            }),
+        )
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let id = s
+        .execute(
+            "object.add_motion_path",
+            &json!({
+                "slide": "slide1",
+                "object": obj_id,
+                "points": [{ "x": 0.0, "y": 0.0 }, { "x": 100.0, "y": 0.0 }, { "x": 100.0, "y": 100.0 }],
+                "controls": [[{ "x": 30.0, "y": -40.0 }, { "x": 70.0, "y": -40.0 }], null]
+            }),
+        )
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(id, "path1");
+    (s, obj_id)
+}
+
+fn m76_path(s: &Session, obj_id: &str) -> coursecraft_course::MotionPath {
+    let slide = s.course.slide("slide1").unwrap();
+    let obj = slide.objects.iter().find(|o| o.id == obj_id).unwrap();
+    obj.motion_paths[0].clone()
+}
+
+#[test]
+fn add_motion_path_takes_controls_and_flags() {
+    let mut s = Session::blank("Test");
+    let obj_id = s
+        .execute(
+            "object.add",
+            &json!({
+                "slide": "slide1",
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#112233" },
+                "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 50.0 }
+            }),
+        )
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    s.execute(
+        "object.add_motion_path",
+        &json!({
+            "slide": "slide1", "object": obj_id,
+            "points": [{ "x": 0.0, "y": 0.0 }, { "x": 100.0, "y": 0.0 }],
+            "controls": [[{ "x": 30.0, "y": -40.0 }, { "x": 70.0, "y": -40.0 }]],
+            "orient": true, "reverse": true, "auto_reverse": true
+        }),
+    )
+    .unwrap();
+    let mp = m76_path(&s, &obj_id);
+    assert_eq!(mp.controls.len(), 1);
+    assert!(mp.orient && mp.reverse && mp.auto_reverse);
+    // Wrong control count is refused.
+    assert!(
+        s.execute(
+            "object.add_motion_path",
+            &json!({
+                "slide": "slide1", "object": obj_id,
+                "points": [{ "x": 0.0, "y": 0.0 }, { "x": 100.0, "y": 0.0 }],
+                "controls": [null, null]
+            }),
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn update_motion_path_sets_orient_reverse_auto_reverse() {
+    let (mut s, obj_id) = m76_path_session();
+    for key in ["orient", "reverse", "auto_reverse"] {
+        let before = s.course.to_json().unwrap();
+        s.execute(
+            "object.update_motion_path",
+            &json!({ "slide": "slide1", "object": obj_id, "path": "path1", key: true }),
+        )
+        .unwrap();
+        let mp = m76_path(&s, &obj_id);
+        let got = match key {
+            "orient" => mp.orient,
+            "reverse" => mp.reverse,
+            _ => mp.auto_reverse,
+        };
+        assert!(got, "{key} set");
+        s.execute(
+            "object.update_motion_path",
+            &json!({ "slide": "slide1", "object": obj_id, "path": "path1", key: false }),
+        )
+        .unwrap();
+        let mp = m76_path(&s, &obj_id);
+        assert!(
+            !(mp.orient || mp.reverse || mp.auto_reverse),
+            "{key} cleared"
+        );
+        s.undo().unwrap();
+        s.undo().unwrap();
+        assert_eq!(s.course.to_json().unwrap(), before, "{key} undo");
+    }
+}
+
+#[test]
+fn moving_an_anchor_carries_its_controls() {
+    let (mut s, obj_id) = m76_path_session();
+    s.execute(
+        "object.update_motion_path",
+        &json!({
+            "slide": "slide1", "object": obj_id, "path": "path1",
+            "points": [{ "x": 0.0, "y": 0.0 }, { "x": 110.0, "y": 5.0 }, { "x": 100.0, "y": 100.0 }]
+        }),
+    )
+    .unwrap();
+    let mp = m76_path(&s, &obj_id);
+    let [c0, c1] = mp.controls[0].unwrap();
+    assert_eq!((c0.x, c0.y), (30.0, -40.0), "control 0 stays with anchor 0");
+    assert_eq!((c1.x, c1.y), (80.0, -35.0), "control 1 moves with anchor 1");
+    assert_eq!(mp.controls[1], None);
+}
+
+#[test]
+fn changing_point_count_clears_controls() {
+    let (mut s, obj_id) = m76_path_session();
+    s.execute(
+        "object.update_motion_path",
+        &json!({
+            "slide": "slide1", "object": obj_id, "path": "path1",
+            "points": [
+                { "x": 0.0, "y": 0.0 }, { "x": 100.0, "y": 0.0 },
+                { "x": 100.0, "y": 100.0 }, { "x": 0.0, "y": 100.0 }
+            ]
+        }),
+    )
+    .unwrap();
+    let mp = m76_path(&s, &obj_id);
+    assert_eq!(mp.points.len(), 4);
+    assert!(mp.controls.is_empty());
+    assert!(s.course.is_playable());
+    // Given controls with the new points win.
+    s.execute(
+        "object.update_motion_path",
+        &json!({
+            "slide": "slide1", "object": obj_id, "path": "path1",
+            "points": [{ "x": 0.0, "y": 0.0 }, { "x": 50.0, "y": 0.0 }],
+            "controls": [[{ "x": 10.0, "y": 10.0 }, { "x": 40.0, "y": 10.0 }]]
+        }),
+    )
+    .unwrap();
+    assert_eq!(m76_path(&s, &obj_id).controls.len(), 1);
+}
+
+#[test]
+fn update_motion_path_refuses_bad_controls() {
+    let (mut s, obj_id) = m76_path_session();
+    let before = s.course.to_json().unwrap();
+    // Wrong count (path has 2 segments).
+    let err = s
+        .execute(
+            "object.update_motion_path",
+            &json!({
+                "slide": "slide1", "object": obj_id, "path": "path1",
+                "controls": [null]
+            }),
+        )
+        .unwrap_err();
+    assert!(matches!(err, EngineError::BadParams { .. }), "{err:?}");
+    // Out of range control.
+    assert!(
+        s.execute(
+            "object.update_motion_path",
+            &json!({
+                "slide": "slide1", "object": obj_id, "path": "path1",
+                "controls": [[{ "x": 1.0e6, "y": 0.0 }, { "x": 0.0, "y": 0.0 }], null]
+            }),
+        )
+        .is_err()
+    );
+    // Non-finite cannot come through JSON as a number; a string is refused too.
+    assert!(
+        s.execute(
+            "object.update_motion_path",
+            &json!({
+                "slide": "slide1", "object": obj_id, "path": "path1",
+                "controls": [[{ "x": "NaN", "y": 0.0 }, { "x": 0.0, "y": 0.0 }], null]
+            }),
+        )
+        .is_err()
+    );
     assert_eq!(s.course.to_json().unwrap(), before);
 }

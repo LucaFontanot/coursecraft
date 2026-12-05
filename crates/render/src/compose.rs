@@ -3510,21 +3510,10 @@ fn sample_base_object(
         player.course().slide_size,
         player.reduced_motion(),
     )?;
-    let motion_offset = if let Some(running) = player.state().running_paths.get(&obj.id) {
-        coursecraft_logic::sample_motion_path(
-            &running.path,
-            running.elapsed_ms,
-            running.from,
-            obj.frame,
-        )
-    } else {
-        player
-            .state()
-            .object_offsets
-            .get(&obj.id)
-            .copied()
-            .unwrap_or((0.0, 0.0))
-    };
+    // The path pose (running or resting): its offset moves the object and its
+    // turn (orient) adds to the animation's rotation, as in `Player::sample_object`.
+    let motion = player.motion_pose(obj);
+    let motion_offset = motion.offset;
     let drag_pos = player
         .state()
         .object_positions
@@ -3536,6 +3525,7 @@ fn sample_base_object(
             anim_sample.offset.0 + motion_offset.0 + drag_pos.0,
             anim_sample.offset.1 + motion_offset.1 + drag_pos.1,
         ),
+        rotation_deg: anim_sample.rotation_deg + motion.rotation_deg,
         ..anim_sample
     })
 }
@@ -3560,6 +3550,8 @@ fn sample_base_object_parts(
         reduced,
     )?;
     let extra = (whole.offset.0 - own.offset.0, whole.offset.1 - own.offset.1);
+    // The path turn, given to every part as `Player::sample_object_parts` does.
+    let turn = whole.rotation_deg - own.rotation_deg;
     let sampled = coursecraft_logic::sample_timed_parts_reduced(
         obj,
         player.state().base.ms,
@@ -3573,6 +3565,7 @@ fn sample_base_object_parts(
             .into_iter()
             .map(|s| coursecraft_logic::ObjectSample {
                 offset: (s.offset.0 + extra.0, s.offset.1 + extra.1),
+                rotation_deg: s.rotation_deg + turn,
                 ..s
             })
             .collect(),

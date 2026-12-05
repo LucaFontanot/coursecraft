@@ -798,6 +798,39 @@ impl MotionPath {
         out
     }
 
+    /// The controls the path keeps when its anchors become `new_points`: with the
+    /// same count each control moves by its anchor's change (control 0 with the
+    /// segment's start anchor, control 1 with its end anchor), clamped to ±100 000;
+    /// with another count the path turns straight (no controls).
+    #[must_use]
+    pub fn controls_for_points(&self, new_points: &[Point]) -> Vec<Option<[Point; 2]>> {
+        if new_points.len() != self.points.len() {
+            return Vec::new();
+        }
+        let delta = |i: usize| match (self.points.get(i), new_points.get(i)) {
+            (Some(a), Some(b)) => (b.x - a.x, b.y - a.y),
+            _ => (0.0, 0.0),
+        };
+        let shift = |p: Point, d: (f32, f32)| {
+            let clamp = |v: f32| {
+                if v.is_finite() {
+                    v.clamp(-MAX_OBJECT_FRAME_SIZE, MAX_OBJECT_FRAME_SIZE)
+                } else {
+                    0.0
+                }
+            };
+            Point {
+                x: clamp(p.x + d.0),
+                y: clamp(p.y + d.1),
+            }
+        };
+        self.controls
+            .iter()
+            .enumerate()
+            .map(|(i, c)| c.map(|[c0, c1]| [shift(c0, delta(i)), shift(c1, delta(i + 1))]))
+            .collect()
+    }
+
     /// How long a run of the path lasts: `duration_ms`, doubled (saturating) for
     /// `auto_reverse`.
     #[must_use]
