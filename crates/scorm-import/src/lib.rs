@@ -114,7 +114,7 @@ pub struct Imported {
 /// Does `bytes` look like a SCORM package: a zip with `imsmanifest.xml` at its root?
 pub fn looks_like_scorm(bytes: &[u8]) -> bool {
     let limits = craft_zip::Limits {
-        max_entries: 20_000,
+        max_entries: Limits::default().max_entries as u64,
         max_total_bytes: 0,
     };
     match craft_zip::Archive::open(bytes, limits) {
@@ -139,11 +139,14 @@ pub fn import_scorm_with_limits(
     let Some(manifest) = package.get(MANIFEST) else {
         return Err(ScormImportError::NoManifest);
     };
+    // The restore path never parses the manifest, so it takes the edition from this light
+    // read; the conversion path prefers what the full manifest read finds.
     let version = scorm_version(manifest);
     let mut carried = Vec::new();
     match restore(&package, &limits) {
         Restore::Course(mut imported) => {
             imported.report.scorm_version = version;
+            report::cap_notes(&mut imported.report.notes);
             return Ok(*imported);
         }
         Restore::Unusable(why) => carried.push(Note {
@@ -154,14 +157,16 @@ pub fn import_scorm_with_limits(
     }
     let manifest = manifest::read(&package, &limits)?;
     let version = manifest.version.or(version);
-    build::build(
+    let mut imported = build::build(
         &package,
         &manifest,
         &limits,
         fallback_title,
         version,
         carried,
-    )
+    )?;
+    report::cap_notes(&mut imported.report.notes);
+    Ok(imported)
 }
 
 /// A light read of the manifest's `schemaversion`.

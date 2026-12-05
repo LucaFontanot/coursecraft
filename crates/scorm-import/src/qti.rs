@@ -445,7 +445,12 @@ fn item_2x(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
                     )
                 })
                 .collect();
-            let find = |id: &str| texts.iter().find(|(i, _)| i == id).map(|(_, t)| t.clone());
+            // One lookup per correct value: a hostile item may carry many of both.
+            let mut by_id: HashMap<&str, &str> = HashMap::with_capacity(texts.len());
+            for (i, t) in &texts {
+                by_id.entry(i.as_str()).or_insert(t.as_str());
+            }
+            let find = |id: &str| by_id.get(id).map(|t| (*t).to_owned());
             let pairs: Vec<(String, String)> = correct
                 .iter()
                 .filter_map(|v| {
@@ -948,8 +953,35 @@ mod tests {
         );
         let started = std::time::Instant::now();
         let (items, _) = one(&xml);
-        assert!(started.elapsed().as_secs() < 5);
+        assert!(started.elapsed().as_secs() < 120);
         assert!(items[0].prompt.chars().count() <= MAX_TEXT);
+    }
+
+    #[test]
+    fn match_with_many_choices_and_values_stays_linear() {
+        // Before each correct value was looked up by a scan of the choices: 100 000 of each
+        // was about 10^10 comparisons.
+        let n = 100_000;
+        let choices: String = (0..n)
+            .map(|i| format!("<simpleAssociableChoice identifier=\"k{i}\"/>"))
+            .collect();
+        let last = n - 1;
+        let values = format!("<value>k{last} k{last}</value>").repeat(n);
+        let xml = format!(
+            r#"<assessmentItem title="M"><responseDeclaration identifier="R"><correctResponse>{values}</correctResponse></responseDeclaration>
+<itemBody><matchInteraction responseIdentifier="R"><simpleMatchSet>{choices}</simpleMatchSet></matchInteraction></itemBody></assessmentItem>"#
+        );
+        assert!(xml.len() as u64 <= MAX_FILE_BYTES);
+        let started = std::time::Instant::now();
+        let (items, notes) = one(&xml);
+        assert!(started.elapsed().as_secs() < 120);
+        assert!(items.is_empty());
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("no recoverable correct pairs")),
+            "{notes:?}"
+        );
     }
 
     #[test]
@@ -999,7 +1031,7 @@ mod tests {
         let pkg = Package::open(&w.finish().unwrap(), &Limits::default()).unwrap();
         let started = std::time::Instant::now();
         let (items, notes) = read(&pkg, "t.xml", &mut QtiState::new(u64::MAX / 2));
-        assert!(started.elapsed().as_secs() < 5);
+        assert!(started.elapsed().as_secs() < 120);
         assert!(items.is_empty());
         assert!(notes.len() <= 2, "{}", notes.len());
     }

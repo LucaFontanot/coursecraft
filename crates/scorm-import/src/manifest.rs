@@ -1,6 +1,8 @@
 //! The `imsmanifest.xml` reader: organizations, items, resources and mastery, for SCORM 1.2
 //! and 2004. Names are read by local part, so whatever prefixes a producer chose work.
 
+use std::collections::HashMap;
+
 use craft_xml::{El, Error, Local, Names, Options};
 
 use crate::package::{Package, resolve};
@@ -17,6 +19,8 @@ pub(crate) struct Manifest {
     pub(crate) mastery_percent: Option<f64>,
     pub(crate) items: Vec<Item>,
     pub(crate) resources: Vec<Resource>,
+    /// Resource identifier to its place in `resources`; the first of a repeated id wins.
+    pub(crate) index: HashMap<String, usize>,
     pub(crate) notes: Vec<String>,
 }
 
@@ -44,12 +48,16 @@ pub(crate) struct Resource {
 
 impl Manifest {
     pub(crate) fn resource(&self, id: &str) -> Option<&Resource> {
-        self.resources.iter().find(|r| r.id == id)
+        self.resources.get(*self.index.get(id)?)
     }
 }
 
-/// Most notes kept; the rest are counted in one last note.
-const MAX_NOTES: usize = 100;
+/// Most manifest notes kept; the rest are counted in one last note. The report caps its notes
+/// again, so this only keeps a hostile manifest's notes from growing while it is read.
+const MAX_NOTES: usize = crate::report::MAX_NOTES;
+
+/// Longest item or organization title kept, in characters.
+pub(crate) const MAX_TITLE_CHARS: usize = 200;
 
 /// Read and understand `imsmanifest.xml`.
 pub(crate) fn read(pkg: &Package, limits: &Limits) -> Result<Manifest, ScormImportError> {
@@ -87,13 +95,16 @@ pub(crate) fn read(pkg: &Package, limits: &Limits) -> Result<Manifest, ScormImpo
     };
     let base = root.attr("base").unwrap_or("");
     read_resources(&root, base, &mut manifest);
+    for (i, r) in manifest.resources.iter().enumerate() {
+        manifest.index.entry(r.id.clone()).or_insert(i);
+    }
     if let Some(orgs) = root.child(Local("organizations")) {
         read_organization(orgs, limits, &mut manifest)?;
     }
     if manifest.notes.len() > MAX_NOTES {
         let more = manifest.notes.len() - MAX_NOTES;
         manifest.notes.truncate(MAX_NOTES);
-        manifest.notes.push(format!("...and {more} more."));
+        manifest.notes.push(format!("…and {more} more."));
     }
     Ok(manifest)
 }
@@ -163,9 +174,9 @@ fn read_resources(root: &El, manifest_base: &str, manifest: &mut Manifest) {
                 let joined = join_base(&bases, href);
                 let path = resolve(crate::MANIFEST, &joined);
                 if path.is_none() {
-                    manifest.notes.push(format!(
+                    manifest.notes.push(crate::report::clamp_detail(format!(
                         "Resource {id}: {what} \"{href}\" is outside the package and was left out."
-                    ));
+                    )));
                 }
                 path
             };
@@ -283,9 +294,14 @@ fn read_organization(
     Ok(())
 }
 
+/// The `title` child of an item or organization: trimmed, non-empty, at most
+/// [`MAX_TITLE_CHARS`] characters.
 fn title_of(el: &El) -> Option<String> {
     el.child(Local("title"))
-        .map(|t| t.text().trim().to_string())
+        .map(|t| {
+            let text: String = t.text().trim().chars().take(MAX_TITLE_CHARS).collect();
+            text.trim_end().to_owned()
+        })
         .filter(|t| !t.is_empty())
 }
 
@@ -314,9 +330,9 @@ fn mastery(el: &El, notes: &mut Vec<String>) -> Option<f64> {
             Some((v * scale * 10_000.0).round() / 10_000.0)
         }
         _ => {
-            notes.push(format!(
+            notes.push(crate::report::clamp_detail(format!(
                 "The pass mark \"{raw}\" is out of range and was ignored."
-            ));
+            )));
             None
         }
     }
@@ -339,6 +355,46 @@ mod tests {
 
     fn read_text(manifest: &str) -> Result<Manifest, ScormImportError> {
         read(&package(manifest), &Limits::default())
+    }
+
+    #[test]
+    fn resources_are_found_by_an_index() {
+        let n = 50_000;
+        let mut resources = String::new();
+        for i in 0..n {
+            resources.push_str(&format!(
+                r#"<resource identifier="r{i}" href="p{i}.html"/>"#
+            ));
+        }
+        resources.push_str(r#"<resource identifier="r7" href="second.html"/>"#);
+        let m = read_text(&format!(
+            "<manifest><resources>{resources}</resources></manifest>"
+        ))
+        .unwrap();
+        assert_eq!(m.index.len(), n);
+        let started = std::time::Instant::now();
+        for i in (0..n).rev() {
+            let r = m.resource(&format!("r{i}")).unwrap();
+            assert_eq!(r.href.as_deref(), Some(format!("p{i}.html").as_str()));
+        }
+        assert!(started.elapsed().as_secs() < 120);
+        // The first resource with an identifier wins, as before.
+        assert_eq!(m.resource("r7").unwrap().href.as_deref(), Some("p7.html"));
+        assert!(m.resource("nope").is_none());
+    }
+
+    #[test]
+    fn long_titles_and_notes_are_cut() {
+        let huge = "t".repeat(100_000);
+        let m = read_text(&format!(
+            r#"<manifest><organizations><organization><title>{huge}</title><item identifier="i"><title>{huge}</title></item></organization></organizations>
+<resources><resource identifier="r" href="/{huge}"/></resources></manifest>"#
+        ))
+        .unwrap();
+        assert_eq!(m.title.unwrap().chars().count(), MAX_TITLE_CHARS);
+        assert_eq!(m.items[0].title.chars().count(), MAX_TITLE_CHARS);
+        assert_eq!(m.notes.len(), 1);
+        assert!(m.notes[0].chars().count() <= crate::report::MAX_NOTE_CHARS + 1);
     }
 
     const V12: &str = r#"<?xml version="1.0"?>

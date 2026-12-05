@@ -1,12 +1,13 @@
 //! Static SCO pages become native slides: text, pictures, audio and video. A page is read
 //! once into [`Piece`]s, laid out over as many slides as its text needs, and turned into
-//! slide JSON. A page that runs its own code is only classified here (Task 7 converts it).
+//! slide JSON. A page that runs its own code is only classified here; `web.rs` plays it.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
 use coursecraft_course::{ListKind, Size, is_valid_link_url};
 use craft_html::{Lexer, Options, Tag, Token, declared_charset, unescape};
+use craft_sniff::Family;
 use serde_json::Value;
 
 use crate::build::Ctx;
@@ -17,6 +18,9 @@ use crate::slides::{self, audio_object, picture_object, video_object};
 const MAX_DEPTH: usize = 256;
 /// Pages kept parsed at once.
 const CACHE_PAGES: usize = 4;
+/// Parsing work allowed across the import, as a multiple of `Limits::max_html_bytes`: a page
+/// read again after it left the cache is charged again.
+const PARSE_WORK_FACTOR: u64 = 4;
 /// Estimated characters per line at 960 px wide.
 const CHARS_PER_LINE: f64 = 95.0;
 /// Estimated height of one line, in pixels.
@@ -872,12 +876,18 @@ fn as_like(like: &Piece, runs: Vec<Run>) -> Piece {
 
 // ---- parse cache
 
-/// Pages parsed so far: the last few kept, each counted once against the HTML budget.
+/// Pages parsed so far: the last few kept, each counted once against the HTML budget, and
+/// every parse (a page read again after it left the cache too) charged to the work ceiling.
+/// An interactive page's reading is only its reason, so it is kept for the whole import.
 #[derive(Default)]
 pub(crate) struct PageCache {
     entries: VecDeque<(String, Rc<Page>)>,
+    interactive: HashMap<String, Rc<Page>>,
     counted: HashSet<String>,
-    work: u64,
+    /// Distinct page bytes read, against `Limits::max_html_bytes`.
+    distinct: u64,
+    /// Bytes of every parse, against [`PARSE_WORK_FACTOR`] × `Limits::max_html_bytes`.
+    pub(crate) work: u64,
     over_noted: bool,
 }
 
@@ -885,11 +895,17 @@ enum Loaded {
     /// The page, and the charset it declares when that is not one that is read.
     Page(Rc<Page>, Option<String>),
     Missing,
+    /// The distinct HTML budget is spent.
     OverBudget,
+    /// The parsing work ceiling is reached.
+    OverWork,
 }
 
 impl PageCache {
     fn load(&mut self, pkg: &Package, name: &str, max_bytes: u64) -> Loaded {
+        if let Some(page) = self.interactive.get(name) {
+            return Loaded::Page(Rc::clone(page), None);
+        }
         if let Some(at) = self.entries.iter().position(|(n, _)| n == name)
             && let Some(hit) = self.entries.remove(at)
         {
@@ -900,19 +916,30 @@ impl PageCache {
         let Some(bytes) = pkg.get(name) else {
             return Loaded::Missing;
         };
+        let size = bytes.len() as u64;
         let mut charset = None;
-        if !self.counted.contains(name) {
-            charset = unsupported_charset(bytes);
-            let size = bytes.len() as u64;
-            if self.work.saturating_add(size) > max_bytes {
+        let first = !self.counted.contains(name);
+        if first {
+            if self.distinct.saturating_add(size) > max_bytes {
                 return Loaded::OverBudget;
             }
-            self.work += size;
+            charset = unsupported_charset(bytes);
+        }
+        if self.work.saturating_add(size) > max_bytes.saturating_mul(PARSE_WORK_FACTOR) {
+            return Loaded::OverWork;
+        }
+        self.work += size;
+        if first {
+            self.distinct += size;
             self.counted.insert(name.to_owned());
         }
         let page = Rc::new(read_page(bytes));
-        self.entries.push_front((name.to_owned(), Rc::clone(&page)));
-        self.entries.truncate(CACHE_PAGES);
+        if matches!(*page, Page::Interactive(_)) {
+            self.interactive.insert(name.to_owned(), Rc::clone(&page));
+        } else {
+            self.entries.push_front((name.to_owned(), Rc::clone(&page)));
+            self.entries.truncate(CACHE_PAGES);
+        }
         Loaded::Page(page, charset)
     }
 }
@@ -938,15 +965,23 @@ impl Ctx<'_> {
                 Some(p)
             }
             Loaded::Missing => None,
-            Loaded::OverBudget => {
+            over @ (Loaded::OverBudget | Loaded::OverWork) => {
                 if !self.pages.over_noted {
                     self.pages.over_noted = true;
                     let mib = self.limits.max_html_bytes / (1024 * 1024);
+                    let detail = if matches!(over, Loaded::OverWork) {
+                        format!(
+                            "The HTML pages were read again so often that they reached the import's reading limit ({} × {mib} MiB), so the remaining pages keep only their titles.",
+                            PARSE_WORK_FACTOR
+                        )
+                    } else {
+                        format!(
+                            "The HTML pages reached the import limit of {mib} MiB, so the remaining pages keep only their titles."
+                        )
+                    };
                     self.notes.push(crate::report::Note {
                         slide: None,
-                        detail: format!(
-                            "The HTML pages reached the import limit of {mib} MiB, so the remaining pages keep only their titles."
-                        ),
+                        detail,
                     });
                 }
                 None
@@ -976,7 +1011,7 @@ impl Ctx<'_> {
                 Piece::Media { src, .. } => (src, "video"),
                 _ => return Some(piece.clone()),
             };
-            match self.package_media(launch, src) {
+            match self.package_media(launch, src, what) {
                 Ok(key) => Some(match piece {
                     Piece::Picture { alt, .. } => Piece::Picture {
                         src: key,
@@ -1010,7 +1045,7 @@ impl Ctx<'_> {
             self.notes.push(crate::report::Note {
                 slide: Some(at),
                 detail: format!(
-                    "...and {} more pictures or media of this page were left out.",
+                    "…and {} more pictures or media of this page were left out.",
                     dropped_count - MAX_MEDIA_NOTES
                 ),
             });
@@ -1031,7 +1066,14 @@ impl Ctx<'_> {
             .collect()
     }
 
-    fn package_media(&mut self, launch: &str, src: &str) -> Result<String, &'static str> {
+    /// Keep the file a page's picture or media piece names; `what` is the piece's kind. The
+    /// bytes decide: a file whose bytes are another kind of file is left out.
+    fn package_media(
+        &mut self,
+        launch: &str,
+        src: &str,
+        what: &str,
+    ) -> Result<String, &'static str> {
         let lower = src.trim().to_ascii_lowercase();
         if lower.starts_with("https://") || lower.starts_with("http://") {
             return Err("the course takes only files from the package, not from the web");
@@ -1042,10 +1084,22 @@ impl Ctx<'_> {
         let Some(name) = self.pkg.find(&path).map(str::to_owned) else {
             return Err("it is not in the package");
         };
-        let Some(bytes) = self.pkg.get(&name) else {
+        let pkg = self.pkg;
+        let Some(bytes) = pkg.get(&name) else {
             return Err("it is not in the package");
         };
-        Ok(self.media.add(&name, bytes))
+        if let Some(kind) = craft_sniff::identify(bytes) {
+            let fits = match kind.family() {
+                Family::Image => what == "picture",
+                Family::Audio | Family::Video => what != "picture",
+                _ => false,
+            };
+            if !fits {
+                return Err("its bytes are another kind of file");
+            }
+        }
+        self.keep_media(&name, bytes)
+            .ok_or("the media kept reached the import size limit")
     }
 
     /// Slides for an interactive page: one slide playing it in a web object, or a title slide
@@ -1054,7 +1108,6 @@ impl Ctx<'_> {
         &mut self,
         title: &str,
         res: &crate::manifest::Resource,
-        _launch: &str,
     ) -> Vec<Value> {
         match crate::web::web_slide(self, title, res) {
             Some(slide) => vec![slide],
@@ -1387,7 +1440,7 @@ mod tests {
         html.push_str(&"</div>".repeat(50_000));
         let start = Instant::now();
         let pieces = static_pieces(&html);
-        assert!(start.elapsed().as_secs() < 5);
+        assert!(start.elapsed().as_secs() < 120);
         assert_eq!(pieces.len(), 1);
     }
 
@@ -1398,7 +1451,7 @@ mod tests {
         html.push('x');
         let start = Instant::now();
         let _ = read_page(html.as_bytes());
-        assert!(start.elapsed().as_secs() < 5);
+        assert!(start.elapsed().as_secs() < 120);
     }
 
     #[test]

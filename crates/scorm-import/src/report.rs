@@ -38,6 +38,40 @@ impl fmt::Display for Note {
     }
 }
 
+/// Most notes kept in a report; the rest are counted in one last note.
+pub(crate) const MAX_NOTES: usize = 100;
+
+/// Longest note kept, in characters; a longer one is cut and ends with `…`.
+pub(crate) const MAX_NOTE_CHARS: usize = 500;
+
+/// `detail` cut to [`MAX_NOTE_CHARS`] characters, ending with `…` when it was cut.
+pub(crate) fn clamp_detail(detail: String) -> String {
+    match detail.char_indices().nth(MAX_NOTE_CHARS) {
+        Some((at, _)) => {
+            let mut cut = detail.get(..at).unwrap_or("").to_owned();
+            cut.push('…');
+            cut
+        }
+        None => detail,
+    }
+}
+
+/// The report's notes as the author gets them: each at most [`MAX_NOTE_CHARS`] characters, the
+/// first [`MAX_NOTES`] kept and the rest counted in one last note.
+pub(crate) fn cap_notes(notes: &mut Vec<Note>) {
+    if notes.len() > MAX_NOTES {
+        let more = notes.len() - MAX_NOTES;
+        notes.truncate(MAX_NOTES);
+        notes.push(Note {
+            slide: None,
+            detail: format!("…and {more} more."),
+        });
+    }
+    for note in notes.iter_mut() {
+        note.detail = clamp_detail(std::mem::take(&mut note.detail));
+    }
+}
+
 /// The outcome of an import.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportReport {

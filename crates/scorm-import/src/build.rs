@@ -33,31 +33,62 @@ pub(crate) enum Launch {
 }
 
 /// The media the course refers to, keyed as the course names it (relative to `media/`).
-#[derive(Default)]
+/// Everything kept, media and web folder files alike, is charged to one output budget
+/// (`Limits::max_total_bytes`), so an import holds at most about twice the package in memory.
 pub(crate) struct MediaSink {
     files: Vec<(String, Vec<u8>)>,
     by_package_path: HashMap<String, String>,
     used: HashSet<String>,
+    /// Bytes kept so far.
+    bytes: u64,
+    /// Most bytes all kept files may hold.
+    budget: u64,
+    /// Whether the report already says the budget was reached.
+    pub(crate) over_noted: bool,
 }
 
 impl MediaSink {
+    pub(crate) fn new(budget: u64) -> MediaSink {
+        MediaSink {
+            files: Vec::new(),
+            by_package_path: HashMap::new(),
+            used: HashSet::new(),
+            bytes: 0,
+            budget,
+            over_noted: false,
+        }
+    }
+
+    /// Bytes still free in the output budget.
+    pub(crate) fn room(&self) -> u64 {
+        self.budget.saturating_sub(self.bytes)
+    }
+
     /// Keep `bytes` as media and return the course `src` for it. The key follows the package
     /// path, made safe and unique; adding the same package path twice gives the same `src`.
-    pub(crate) fn add(&mut self, package_path: &str, bytes: &[u8]) -> String {
+    /// `None` when the file does not fit in the output budget.
+    pub(crate) fn add(&mut self, package_path: &str, bytes: &[u8]) -> Option<String> {
         if let Some(key) = self.by_package_path.get(package_path) {
-            return key.clone();
+            return Some(key.clone());
         }
+        let size = bytes.len() as u64;
+        if size > self.room() {
+            return None;
+        }
+        self.bytes += size;
         let key = self.unique_key(package_path);
         self.by_package_path
             .insert(package_path.to_owned(), key.clone());
         self.files.push((key.clone(), bytes.to_vec()));
-        key
+        Some(key)
     }
 
-    /// Keep a file of an interactive page under `web/<folder>/<path>`.
+    /// Keep a file of an interactive page under `web/<folder>/<path>`. The caller checked the
+    /// folder against [`MediaSink::room`] first, so the file is charged and kept.
     pub(crate) fn add_web_file(&mut self, folder: &str, path: &str, bytes: Vec<u8>) {
         let key = format!("web/{folder}/{path}");
         if self.used.insert(key.clone()) {
+            self.bytes = self.bytes.saturating_add(bytes.len() as u64);
             self.files.push((key, bytes));
         }
     }
@@ -96,7 +127,7 @@ fn safe_key(path: &str) -> String {
         .map(|s| {
             s.chars()
                 .map(|c| {
-                    if c.is_control() || matches!(c, '\\' | ':' | '"') {
+                    if c.is_control() || matches!(c, '\\' | ':' | '"' | '?' | '#') {
                         '_'
                     } else {
                         c
@@ -109,7 +140,7 @@ fn safe_key(path: &str) -> String {
     if key.is_empty() {
         key = "file".into();
     }
-    if key.starts_with("web/") {
+    if key.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("web/")) {
         key = format!("files/{key}");
     }
     if is_safe_media_path(&key) {
@@ -132,7 +163,7 @@ pub(crate) struct Ctx<'a> {
     /// The web folders made for interactive pages.
     pub(crate) web: crate::web::WebState,
     pub(crate) slides_made: usize,
-    /// Whether any question slide was produced (Task 8); the pass mark needs one.
+    /// Whether any question slide was produced; the pass mark needs one.
     pub(crate) has_questions: bool,
     /// QTI files read and parse budget left in this import.
     pub(crate) qti: qti::QtiState,
@@ -142,14 +173,58 @@ pub(crate) struct Ctx<'a> {
     storyline_done: bool,
 }
 
+impl<'a> Ctx<'a> {
+    /// A fresh conversion of `pkg`, starting with the notes `carried`.
+    pub(crate) fn new(
+        pkg: &'a Package,
+        manifest: &'a Manifest,
+        limits: &'a Limits,
+        carried: Vec<Note>,
+    ) -> Ctx<'a> {
+        Ctx {
+            pkg,
+            manifest,
+            limits,
+            size: Size::default(),
+            media: MediaSink::new(limits.max_total_bytes),
+            notes: carried,
+            pages: PageCache::default(),
+            web: crate::web::WebState::default(),
+            slides_made: 0,
+            has_questions: false,
+            qti: qti::QtiState::new(limits.max_html_bytes),
+            storyline: None,
+            storyline_done: false,
+        }
+    }
+}
+
 impl Ctx<'_> {
     fn note(&mut self, slide: Option<usize>, detail: String) {
         self.notes.push(Note { slide, detail });
     }
 
+    /// Keep `bytes` as media; when the output budget is spent, note it once and give `None`.
+    pub(crate) fn keep_media(&mut self, package_path: &str, bytes: &[u8]) -> Option<String> {
+        let key = self.media.add(package_path, bytes);
+        if key.is_none() && !self.media.over_noted {
+            self.media.over_noted = true;
+            let mib = self.limits.max_total_bytes / (1024 * 1024);
+            self.note(
+                None,
+                format!(
+                    "The media kept reached the import limit of {mib} MiB, so the rest was left out."
+                ),
+            );
+        }
+        key
+    }
+
     /// The slides of one resource, under the item title `title`. Never empty, except for the
     /// later HTML launches of a Storyline package.
     pub(crate) fn resource_slides(&mut self, title: &str, res: &Resource) -> Vec<Value> {
+        // Every slide of the resource carries the title, so a hostile one is cut first.
+        let title = &cut_title(title);
         let at = self.slides_made + 1;
         let size = self.size;
         if res.kind.contains("qti") {
@@ -172,29 +247,31 @@ impl Ctx<'_> {
         };
         match classify(&name, bytes) {
             Launch::Html => {
-                if let Some(found) = self.storyline_slides(title, res) {
+                if let Some(found) = self.storyline_slides(title) {
                     return found;
                 }
                 self.html_slides(title, res, &name)
             }
             Launch::Qti => self.qti_slides(title, res),
-            Launch::Picture => {
-                let src = self.media.add(&name, bytes);
-                vec![slides::slide(
+            Launch::Picture => match self.keep_media(&name, bytes) {
+                Some(src) => vec![slides::slide(
                     title,
                     vec![picture_object(size, &src, title)],
-                )]
-            }
-            Launch::Audio => {
-                let src = self.media.add(&name, bytes);
-                vec![slides::slide(title, vec![audio_object(size, &src)])]
-            }
-            Launch::Video => {
-                let src = self.media.add(&name, bytes);
-                vec![slides::slide(title, vec![video_object(size, &src)])]
-            }
+                )],
+                None => vec![slides::title_slide(size, title)],
+            },
+            Launch::Audio => match self.keep_media(&name, bytes) {
+                Some(src) => vec![slides::slide(title, vec![audio_object(size, &src)])],
+                None => vec![slides::title_slide(size, title)],
+            },
+            Launch::Video => match self.keep_media(&name, bytes) {
+                Some(src) => vec![slides::slide(title, vec![video_object(size, &src)])],
+                None => vec![slides::title_slide(size, title)],
+            },
             Launch::Other => {
-                self.media.add(&name, bytes);
+                if self.keep_media(&name, bytes).is_none() {
+                    return vec![slides::title_slide(size, title)];
+                }
                 self.note(
                     Some(at),
                     format!(
@@ -214,12 +291,16 @@ impl Ctx<'_> {
 
     /// Slides from a static or interactive HTML launch page (`launch` is its stored name).
     fn html_slides(&mut self, title: &str, res: &Resource, launch: &str) -> Vec<Value> {
+        // A resource already played from a web folder needs no second reading of its page.
+        if self.web.knows(&res.id) {
+            return self.interactive_slides(title, res);
+        }
         let Some(page) = self.page(launch) else {
             return vec![slides::title_slide(self.size, title)];
         };
         match &*page {
             Page::Static(pieces) => self.static_slides(title, launch, pieces),
-            Page::Interactive(_) => self.interactive_slides(title, res, launch),
+            Page::Interactive(_) => self.interactive_slides(title, res),
         }
     }
 
@@ -253,8 +334,11 @@ impl Ctx<'_> {
             }
         }
         if made.is_empty() {
-            if let Some(bytes) = self.pkg.get(&name) {
-                self.media.add(&name, bytes);
+            let pkg = self.pkg;
+            if let Some(bytes) = pkg.get(&name)
+                && self.keep_media(&name, bytes).is_none()
+            {
+                return vec![slides::title_slide(size, title)];
             }
             self.note(
                 Some(at),
@@ -272,7 +356,7 @@ impl Ctx<'_> {
 
     /// Slides for a package published from Storyline, or `None` when it is not one. The first
     /// HTML launch gets the one slide; later ones get `Some` of no slides.
-    fn storyline_slides(&mut self, title: &str, _res: &Resource) -> Option<Vec<Value>> {
+    fn storyline_slides(&mut self, title: &str) -> Option<Vec<Value>> {
         let pkg = self.pkg;
         if !*self
             .storyline
@@ -285,6 +369,15 @@ impl Ctx<'_> {
         }
         self.storyline_done = true;
         Some(crate::storyline::storyline_slides(self, title))
+    }
+}
+
+/// `title` cut to [`crate::manifest::MAX_TITLE_CHARS`] characters, with `…` when it was cut.
+fn cut_title(title: &str) -> String {
+    let max = crate::manifest::MAX_TITLE_CHARS;
+    match title.char_indices().nth(max) {
+        Some((at, _)) => format!("{}…", title.get(..at).unwrap_or("")),
+        None => title.to_owned(),
     }
 }
 
@@ -364,20 +457,6 @@ fn node(item: &Item) -> Node {
     }
 }
 
-/// Most notes kept in the report; the rest are counted in one last note.
-const MAX_NOTES: usize = 100;
-
-fn cap_notes(notes: &mut Vec<Note>) {
-    if notes.len() > MAX_NOTES {
-        let more = notes.len() - MAX_NOTES;
-        notes.truncate(MAX_NOTES);
-        notes.push(Note {
-            slide: None,
-            detail: format!("...and {more} more."),
-        });
-    }
-}
-
 /// Convert the package into a course.
 pub(crate) fn build(
     pkg: &Package,
@@ -394,21 +473,7 @@ pub(crate) fn build(
         .or_else(|| Some(fallback_title.trim().to_owned()).filter(|t| !t.is_empty()))
         .unwrap_or_else(|| "Untitled course".to_owned());
     let size = Size::default();
-    let mut ctx = Ctx {
-        pkg,
-        manifest,
-        limits,
-        size,
-        media: MediaSink::default(),
-        notes: carried,
-        pages: PageCache::default(),
-        web: crate::web::WebState::default(),
-        slides_made: 0,
-        has_questions: false,
-        qti: qti::QtiState::new(limits.max_html_bytes),
-        storyline: None,
-        storyline_done: false,
-    };
+    let mut ctx = Ctx::new(pkg, manifest, limits, carried);
     ctx.notes.extend(manifest.notes.iter().map(|n| Note {
         slide: None,
         detail: n.clone(),
@@ -507,7 +572,6 @@ pub(crate) fn build(
         return Err(ScormImportError::Invalid(problems));
     }
     let media = ctx.media.into_files();
-    cap_notes(&mut ctx.notes);
     let report = ImportReport {
         kind: ImportKind::Converted,
         scorm_version: version,

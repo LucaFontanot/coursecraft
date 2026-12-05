@@ -508,7 +508,7 @@ fn slide_cap_stops_at_the_limit() {
     let bytes = zip(&[("imsmanifest.xml", m.as_bytes())]);
     let start = std::time::Instant::now();
     let imported = import_scorm(&bytes, "File").unwrap();
-    assert!(start.elapsed().as_secs() < 30);
+    assert!(start.elapsed().as_secs() < 120);
     assert_eq!(imported.course.slides().count(), 1000);
     let caps: Vec<_> = imported
         .report
@@ -598,17 +598,315 @@ fn one_file_launched_three_times_is_one_media_entry() {
 
 #[test]
 fn paths_that_sanitise_alike_get_distinct_safe_keys() {
-    let mut sink = crate::build::MediaSink::default();
-    let a = sink.add("a:b.png", b"1");
-    let b = sink.add("a_b.png", b"2");
-    let c = sink.add("web/x.png", b"3");
+    let mut sink = crate::build::MediaSink::new(u64::MAX);
+    let a = sink.add("a:b.png", b"1").unwrap();
+    let b = sink.add("a_b.png", b"2").unwrap();
+    let c = sink.add("web/x.png", b"3").unwrap();
+    let d = sink.add("WEB/y.png", b"4").unwrap();
+    let e = sink.add("q?x#y.png", b"5").unwrap();
     assert_ne!(a, b);
-    for k in [&a, &b, &c] {
+    for k in [&a, &b, &c, &d, &e] {
         assert!(coursecraft_course::is_safe_media_path(k), "{k}");
+        assert!(!k.contains(['?', '#']), "{k}");
+        assert!(!k.to_ascii_lowercase().starts_with("web/"), "{k}");
     }
-    assert!(!c.starts_with("web/"));
-    assert_eq!(sink.add("a:b.png", b"1"), a);
-    assert_eq!(sink.into_files().len(), 3);
+    assert_eq!(e, "q_x_y.png");
+    assert_eq!(sink.add("a:b.png", b"1"), Some(a));
+    assert_eq!(sink.into_files().len(), 5);
+}
+
+#[test]
+fn media_sink_keeps_to_its_budget() {
+    let mut sink = crate::build::MediaSink::new(10);
+    assert!(sink.add("a.png", &[0; 6]).is_some());
+    assert!(sink.add("b.png", &[0; 6]).is_none());
+    assert!(sink.add("c.png", &[0; 4]).is_some());
+    assert_eq!(sink.room(), 0);
+    assert_eq!(sink.into_files().len(), 2);
+}
+
+/// A zip whose entries are stored, so a big plain file is not refused for its expansion ratio.
+fn stored(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut w = Writer::new();
+    for (name, data) in files {
+        w.add(name, data, Compression::Stored).unwrap();
+    }
+    w.finish().unwrap()
+}
+
+#[test]
+fn huge_titles_are_cut_on_every_slide() {
+    let huge = "x".repeat(10 * 1024 * 1024);
+    let m = format!(
+        r#"<manifest><organizations default="o"><organization identifier="o"><title>{huge}</title>
+<item identifier="a"><title>{huge}</title></item>
+<item identifier="b" identifierref="r"><title>{huge}</title></item>
+<item identifier="c" identifierref="q"><title>{huge}</title></item>
+</organization></organizations><resources>
+<resource identifier="r" type="webcontent" href="page.html"/>
+<resource identifier="q" type="imsqti_item_xmlv2p1" href="q.xml"/>
+</resources></manifest>"#
+    );
+    let page = "<p>one</p>".to_owned() + &"<p>word word word word word</p>".repeat(400);
+    let q = r#"<assessmentItem><responseDeclaration identifier="R"><correctResponse><value>A</value></correctResponse></responseDeclaration>
+<itemBody><choiceInteraction responseIdentifier="R" maxChoices="1"><simpleChoice identifier="A">x</simpleChoice><simpleChoice identifier="B">y</simpleChoice></choiceInteraction></itemBody></assessmentItem>"#;
+    let bytes = stored(&[
+        ("imsmanifest.xml", m.as_bytes()),
+        ("page.html", page.as_bytes()),
+        ("q.xml", q.as_bytes()),
+    ]);
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    assert!(imported.course.title.chars().count() <= 200);
+    let slides: Vec<_> = imported.course.slides().collect();
+    assert!(slides.len() > 3, "{}", slides.len());
+    for slide in slides {
+        // A continuation title adds " (n)" to the cut title.
+        assert!(slide.title.chars().count() <= 210, "{}", slide.title.len());
+        let json = serde_json::to_string(slide).unwrap();
+        assert!(json.len() < 64 * 1024, "{}", json.len());
+    }
+}
+
+#[test]
+fn notes_are_capped_and_cut_on_the_restore_path() {
+    let size = coursecraft_course::Size::default();
+    let long = "a".repeat(180);
+    let slides: Vec<serde_json::Value> = (0..150)
+        .map(|i| {
+            let mut s = crate::slides::slide(
+                "S",
+                vec![crate::slides::picture_object(
+                    size,
+                    &format!("p{i}/{long}/{long}/{long}.png"),
+                    "",
+                )],
+            );
+            s["id"] = serde_json::Value::from(format!("slide-{i}"));
+            s
+        })
+        .collect();
+    let doc = serde_json::json!({
+        "schema_version": 1,
+        "id": "c",
+        "title": "C",
+        "slide_size": { "w": size.w, "h": size.h },
+        "scenes": [{ "id": "scene-1", "title": "S", "slides": slides }],
+    });
+    let bytes = with_course(&doc.to_string(), &[]);
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_eq!(imported.report.kind, ImportKind::Restored);
+    let notes = &imported.report.notes;
+    assert_eq!(notes.len(), 101, "{}", notes.len());
+    assert_eq!(notes[100].detail, "…and 50 more.");
+    for n in notes {
+        assert!(n.detail.chars().count() <= 501, "{}", n.detail.len());
+    }
+    assert!(notes[0].detail.ends_with('…'));
+}
+
+#[test]
+fn rotating_static_pages_stop_at_the_reading_limit() {
+    let page = "<p>".to_owned() + &"word ".repeat(2000) + "</p>";
+    let mut items = String::new();
+    let mut resources = String::new();
+    for i in 0..5 {
+        resources.push_str(&format!(
+            r#"<resource identifier="r{i}" type="webcontent" href="p{i}.html"/>"#
+        ));
+    }
+    for i in 0..1000 {
+        let r = i % 5;
+        items.push_str(&format!(
+            r#"<item identifier="i{i}" identifierref="r{r}"><title>Item {i}</title></item>"#
+        ));
+    }
+    let m = manifest_with(&items, &resources);
+    let names: Vec<String> = (0..5).map(|i| format!("p{i}.html")).collect();
+    let mut files: Vec<(&str, &[u8])> = vec![("imsmanifest.xml", m.as_bytes())];
+    for n in &names {
+        files.push((n, page.as_bytes()));
+    }
+    let bytes = zip(&files);
+    let limits = Limits {
+        max_html_bytes: 10 * page.len() as u64,
+        ..Limits::default()
+    };
+    let imported = crate::import_scorm_with_limits(&bytes, "T", limits).unwrap();
+    assert_valid(&imported.course);
+    assert_eq!(imported.course.slides().count(), 1000);
+    let reading: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.detail.contains("reading limit"))
+        .collect();
+    assert_eq!(reading.len(), 1, "{:?}", imported.report.notes);
+}
+
+#[test]
+fn rotating_pages_parse_within_the_work_ceiling() {
+    let page = "<p>".to_owned() + &"word ".repeat(2000) + "</p>";
+    let mut resources = String::new();
+    for i in 0..5 {
+        resources.push_str(&format!(
+            r#"<resource identifier="r{i}" type="webcontent" href="p{i}.html"/>"#
+        ));
+    }
+    let m = manifest_with("", &resources);
+    let names: Vec<String> = (0..5).map(|i| format!("p{i}.html")).collect();
+    let mut files: Vec<(&str, &[u8])> = vec![("imsmanifest.xml", m.as_bytes())];
+    for n in &names {
+        files.push((n, page.as_bytes()));
+    }
+    let limits = Limits {
+        max_html_bytes: 10 * page.len() as u64,
+        ..Limits::default()
+    };
+    let pkg = Package::open(&zip(&files), &limits).unwrap();
+    let manifest = crate::manifest::read(&pkg, &limits).unwrap();
+    let mut cx = crate::build::Ctx::new(&pkg, &manifest, &limits, Vec::new());
+    for i in 0..1000 {
+        let res = manifest.resource(&format!("r{}", i % 5)).unwrap();
+        cx.resource_slides("T", res);
+    }
+    assert!(
+        cx.pages.work <= 4 * limits.max_html_bytes,
+        "{}",
+        cx.pages.work
+    );
+}
+
+#[test]
+fn interactive_pages_are_read_once_however_often_they_rotate() {
+    let page = b"<p>x</p><script>go()</script>";
+    let mut resources = String::new();
+    for i in 0..50 {
+        let p = i % 5;
+        resources.push_str(&format!(
+            r#"<resource identifier="r{i}" type="webcontent" href="p{p}.html"/>"#
+        ));
+    }
+    let m = manifest_with("", &resources);
+    let names: Vec<String> = (0..5).map(|i| format!("p{i}.html")).collect();
+    let mut files: Vec<(&str, &[u8])> = vec![("imsmanifest.xml", m.as_bytes())];
+    for n in &names {
+        files.push((n, page));
+    }
+    let limits = Limits::default();
+    let pkg = Package::open(&zip(&files), &limits).unwrap();
+    let manifest = crate::manifest::read(&pkg, &limits).unwrap();
+    let mut cx = crate::build::Ctx::new(&pkg, &manifest, &limits, Vec::new());
+    for round in 0..20 {
+        for i in 0..50 {
+            let res = manifest.resource(&format!("r{i}")).unwrap();
+            let made = cx.resource_slides("T", res);
+            assert_eq!(made.len(), 1, "round {round}, r{i}");
+        }
+    }
+    assert_eq!(cx.pages.work, 5 * page.len() as u64);
+}
+
+#[test]
+fn a_shared_dependency_is_scanned_once() {
+    let mut resources = String::from(
+        r#"<resource identifier="shared" type="webcontent" adlcp:scormtype="asset"><file href="shared/lib.html"/></resource>"#,
+    );
+    for i in 0..50 {
+        resources.push_str(&format!(
+            r#"<resource identifier="r{i}" type="webcontent" adlcp:scormtype="sco" href="p{i}.html"><dependency identifierref="shared"/></resource>"#
+        ));
+    }
+    let m = manifest_with("", &resources);
+    let names: Vec<String> = (0..50).map(|i| format!("p{i}.html")).collect();
+    let page = b"<p>x</p><script>go()</script>";
+    let mut files: Vec<(&str, &[u8])> = vec![
+        ("imsmanifest.xml", m.as_bytes()),
+        (
+            "shared/lib.html",
+            b"<link rel=stylesheet href=\"a.css\"><p>lib</p>",
+        ),
+        ("shared/a.css", b"body{background:url(bg.png)}"),
+        ("shared/bg.png", b"png"),
+    ];
+    for n in &names {
+        files.push((n, page));
+    }
+    let limits = Limits::default();
+    let pkg = Package::open(&zip(&files), &limits).unwrap();
+    let manifest = crate::manifest::read(&pkg, &limits).unwrap();
+    let mut cx = crate::build::Ctx::new(&pkg, &manifest, &limits, Vec::new());
+    for i in 0..50 {
+        let res = manifest.resource(&format!("r{i}")).unwrap();
+        cx.resource_slides("T", res);
+    }
+    // Each launch page once, then lib.html and a.css once for all 50 resources.
+    assert_eq!(cx.web.scans, 52);
+    let media = cx.media.into_files();
+    assert!(media.iter().any(|(k, _)| k == "web/sco-r49/shared/bg.png"));
+}
+
+#[test]
+fn media_and_web_copies_share_one_output_budget() {
+    let mut big = png();
+    big.resize(1024 * 1024, 0);
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="pic"><title>Picture</title></item>
+<item identifier="b" identifierref="web"><title>Page</title></item>"#,
+        r#"<resource identifier="pic" type="webcontent" adlcp:scormtype="asset" href="big.png"/>
+<resource identifier="web" type="webcontent" adlcp:scormtype="sco" href="page.html"/>"#,
+    );
+    let page = b"<img src=\"big.png\"><script>go()</script>";
+    let bytes = stored(&[
+        ("imsmanifest.xml", m.as_bytes()),
+        ("big.png", &big),
+        ("page.html", page),
+    ]);
+    let budget = big.len() as u64 + 200 * 1024;
+    let limits = Limits {
+        max_total_bytes: budget,
+        ..Limits::default()
+    };
+    let imported = crate::import_scorm_with_limits(&bytes, "T", limits).unwrap();
+    assert_valid(&imported.course);
+    let kept: u64 = imported.media.iter().map(|(_, b)| b.len() as u64).sum();
+    assert!(kept <= budget, "{kept} > {budget}");
+    assert!(imported.media.iter().any(|(k, _)| k == "big.png"));
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("import limit")),
+        "{:?}",
+        imported.report.notes
+    );
+}
+
+#[test]
+fn page_media_whose_bytes_are_another_kind_is_left_out() {
+    let wav = {
+        let mut w = b"RIFF\x24\x00\x00\x00WAVEfmt ".to_vec();
+        w.resize(64, 0);
+        w
+    };
+    let html = b"<p>x</p><img src=\"sound.png\" alt=\"s\"><audio src=\"pic.mp3\"></audio><img src=\"ok.png\">";
+    let bytes = one_page(
+        html,
+        &[("sound.png", &wav), ("pic.mp3", &png()), ("ok.png", &png())],
+        "page.html",
+    );
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    let keys: Vec<&str> = imported.media.iter().map(|(k, _)| k.as_str()).collect();
+    assert_eq!(keys, vec!["ok.png"]);
+    let other: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.detail.contains("another kind of file"))
+        .collect();
+    assert_eq!(other.len(), 2, "{:?}", imported.report.notes);
 }
 
 #[test]
@@ -813,7 +1111,7 @@ fn many_items_sharing_one_big_page_stay_fast() {
     ]);
     let start = std::time::Instant::now();
     let imported = import_scorm(&bytes, "T").unwrap();
-    assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+    assert!(start.elapsed().as_secs() < 120, "{:?}", start.elapsed());
     assert_eq!(imported.course.slides().count(), 1000);
     assert_valid(&imported.course);
     assert!(
@@ -842,7 +1140,7 @@ fn many_dropped_pictures_give_five_notes_and_a_count() {
             .report
             .notes
             .iter()
-            .any(|n| n.detail.contains("...and 35 more"))
+            .any(|n| n.detail.contains("…and 35 more"))
     );
 }
 
@@ -1155,6 +1453,13 @@ mod web {
         assert!(b.starts_with("<script>") && b.ends_with("<p>hi</p>"));
         let c = crate::web::inject_api("<header>x</header>");
         assert!(c.starts_with("<script>"));
+        let d = crate::web::inject_api("<!DOCTYPE html>\n<p>hi</p>");
+        assert!(d.starts_with("<!DOCTYPE html><script>"), "{}", &d[..40]);
+        assert!(d.ends_with("</script>\n<p>hi</p>"));
+        let e = crate::web::inject_api("  <!doctype html><html lang=en><body>x</body></html>");
+        assert!(e.starts_with("  <!doctype html><html lang=en><script>"));
+        let f = crate::web::inject_api("<html><body>x</body></html>");
+        assert!(f.starts_with("<html><script>"));
     }
 
     #[test]

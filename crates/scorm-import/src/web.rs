@@ -35,9 +35,19 @@ pub(crate) struct WebState {
     /// Resource id to `(folder, entry)`, or `None` when the resource went over the caps.
     folders: HashMap<String, Option<(String, String)>>,
     taken: BTreeSet<String>,
-    /// Bytes copied into all web folders, against the package's total limit.
-    bytes: u64,
+    /// The package files each scanned HTML or CSS file refers to (stored names, each once), so
+    /// a file shared by many resources is decoded and scanned once per import.
+    refs: HashMap<String, Vec<String>>,
+    /// HTML and CSS files decoded and scanned so far.
+    pub(crate) scans: usize,
     placeholder_noted: bool,
+}
+
+impl WebState {
+    /// Whether the resource `id` was already played from a web folder, or found over the caps.
+    pub(crate) fn knows(&self, id: &str) -> bool {
+        self.folders.contains_key(id)
+    }
 }
 
 /// The folder name for a resource: `sco-` and the identifier with every character outside
@@ -64,16 +74,18 @@ pub(crate) fn folder_name(resource_id: &str, taken: &mut BTreeSet<String>) -> St
     name
 }
 
-/// `html` with the local SCORM API inserted after the first `<head …>`, else at the start.
+/// `html` with the local SCORM API inserted where [`inject_api_bytes`] puts it.
 #[cfg(test)]
 pub(crate) fn inject_api(html: &str) -> String {
     let out = inject_api_bytes(html.as_bytes());
     String::from_utf8(out).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
-/// Page bytes with the local SCORM API inserted after the first `<head …>` start tag, else
-/// at the start (after a byte-order mark). The page's own bytes are kept as they are, so a
-/// page in another character set is not re-encoded.
+/// Page bytes with the local SCORM API inserted after the first `<head …>` start tag; else
+/// after the first `<html …>` start tag; else after a leading `<!doctype …>`; else at the start
+/// (after a byte-order mark). The script never goes before the doctype, which would put the
+/// page in quirks mode. The page's own bytes are kept as they are, so a page in another
+/// character set is not re-encoded.
 pub(crate) fn inject_api_bytes(raw: &[u8]) -> Vec<u8> {
     let script = format!("<script>{API_STUB}</script>");
     let (insert, bytes): (usize, Vec<u8>) = match raw {
@@ -91,10 +103,13 @@ pub(crate) fn inject_api_bytes(raw: &[u8]) -> Vec<u8> {
             } else {
                 0
             };
-            let at = if raw.len() >= 2 && (raw[0] == 0 || raw[1] == 0) {
+            let at = if raw.len() >= 2 && (raw.first() == Some(&0) || raw.get(1) == Some(&0)) {
                 start
             } else {
-                after_head(raw, start).unwrap_or(start)
+                after_start_tag(raw, start, b"head")
+                    .or_else(|| after_start_tag(raw, start, b"html"))
+                    .or_else(|| after_doctype(raw, start))
+                    .unwrap_or(start)
             };
             (at, script.into_bytes())
         }
@@ -106,22 +121,37 @@ pub(crate) fn inject_api_bytes(raw: &[u8]) -> Vec<u8> {
     out
 }
 
-/// The offset just after the first `<head …>` start tag at or past `from`.
-fn after_head(raw: &[u8], from: usize) -> Option<usize> {
+/// The offset just after the first `<name …>` start tag at or past `from` (`name` lowercase
+/// ASCII, matched ignoring case).
+fn after_start_tag(raw: &[u8], from: usize, name: &[u8]) -> Option<usize> {
+    let len = name.len();
     let mut i = from;
     while let Some(rel) = raw.get(i..)?.iter().position(|b| *b == b'<') {
         let at = i + rel;
-        let name = raw.get(at + 1..at + 5);
-        let next = raw.get(at + 5).copied();
-        if name.is_some_and(|n| n.eq_ignore_ascii_case(b"head"))
+        let found = raw.get(at + 1..at + 1 + len);
+        let next = raw.get(at + 1 + len).copied();
+        if found.is_some_and(|n| n.eq_ignore_ascii_case(name))
             && next.is_none_or(|b| b.is_ascii_whitespace() || b == b'>' || b == b'/')
         {
-            let close = raw.get(at + 5..)?.iter().position(|b| *b == b'>')?;
-            return Some(at + 5 + close + 1);
+            let close = raw.get(at + 1 + len..)?.iter().position(|b| *b == b'>')?;
+            return Some(at + 1 + len + close + 1);
         }
         i = at + 1;
     }
     None
+}
+
+/// The offset just after a `<!doctype …>` that opens the page (after white space) at `from`.
+fn after_doctype(raw: &[u8], from: usize) -> Option<usize> {
+    let rest = raw.get(from..)?;
+    let lead = rest.iter().position(|b| !b.is_ascii_whitespace())?;
+    let at = from + lead;
+    let tag = raw.get(at..at + 9)?;
+    if !tag.eq_ignore_ascii_case(b"<!doctype") {
+        return None;
+    }
+    let close = raw.get(at + 9..)?.iter().position(|b| *b == b'>')?;
+    Some(at + 9 + close + 1)
 }
 
 fn extension(name: &str) -> Option<String> {
@@ -210,14 +240,17 @@ fn css_value(b: &[u8], from: usize, paren: bool) -> Option<(String, usize)> {
     while b.get(i).is_some_and(u8::is_ascii_whitespace) {
         i += 1;
     }
+    // The closing quote or `)` is looked for only as far as the longest reference read, so
+    // a stylesheet of unclosed `url(` stays linear.
+    let window = |from: usize| b.get(from..b.len().min(from.saturating_add(MAX_REFERENCE + 1)));
     let (start, end, stop) = match b.get(i) {
         Some(&q @ (b'"' | b'\'')) => {
             let start = i + 1;
-            let len = b.get(start..)?.iter().position(|c| *c == q)?;
+            let len = window(start)?.iter().position(|c| *c == q)?;
             (start, start + len, start + len + 1)
         }
         _ if paren => {
-            let len = b.get(i..)?.iter().position(|c| *c == b')')?;
+            let len = window(i)?.iter().position(|c| *c == b')')?;
             (i, i + len, i + len + 1)
         }
         _ => return None,
@@ -233,7 +266,10 @@ fn css_value(b: &[u8], from: usize, paren: bool) -> Option<(String, usize)> {
 /// The files of one interactive resource.
 enum Gathered {
     Files(Vec<String>),
+    /// Over the web folder caps.
     OverCaps,
+    /// Within the caps, but over what the import may still keep.
+    OverBudget,
 }
 
 /// The files collected so far, against the web caps.
@@ -266,23 +302,33 @@ impl Collector<'_> {
         web_folder_within_caps(self.order.len() + self.reserve, self.total)
             && self.total <= self.room
     }
+
+    /// Which limit stopped the gathering.
+    fn over(&self) -> Gathered {
+        if web_folder_within_caps(self.order.len() + self.reserve, self.total) {
+            Gathered::OverBudget
+        } else {
+            Gathered::OverCaps
+        }
+    }
 }
 
 /// The stored names of every file the resource needs, launch file first. Bounded by the web
 /// caps: `OverCaps` as soon as either is passed.
-fn gather(cx: &Ctx<'_>, res: &Resource, launch: &str, redirect: bool) -> Gathered {
+fn gather(cx: &mut Ctx<'_>, res: &Resource, launch: &str, redirect: bool) -> Gathered {
     let pkg = cx.pkg;
+    let manifest = cx.manifest;
     let mut c = Collector {
         pkg,
         order: Vec::new(),
         seen: HashSet::new(),
         scan: VecDeque::new(),
         total: 0,
-        room: cx.limits.max_total_bytes.saturating_sub(cx.web.bytes),
+        room: cx.media.room(),
         reserve: usize::from(redirect),
     };
     if !c.admit(launch) {
-        return Gathered::OverCaps;
+        return c.over();
     }
     // The resource, then its dependencies (and theirs), each once.
     let mut resources: VecDeque<&Resource> = VecDeque::from([res]);
@@ -292,11 +338,11 @@ fn gather(cx: &Ctx<'_>, res: &Resource, launch: &str, redirect: bool) -> Gathere
             if let Some(name) = pkg.find(path)
                 && !c.admit(name)
             {
-                return Gathered::OverCaps;
+                return c.over();
             }
         }
         for dep in &r.dependencies {
-            if let Some(d) = cx.manifest.resource(dep)
+            if let Some(d) = manifest.resource(dep)
                 && visited.insert(d.id.as_str())
             {
                 resources.push_back(d);
@@ -304,25 +350,39 @@ fn gather(cx: &Ctx<'_>, res: &Resource, launch: &str, redirect: bool) -> Gathere
         }
     }
     while let Some(file) = c.scan.pop_front() {
-        let Some(bytes) = pkg.get(&file) else {
-            continue;
-        };
-        let text = decode(bytes);
-        let refs = if extension(&file).as_deref() == Some("css") {
-            css_references(&text)
-        } else {
-            html_references(&text)
-        };
-        for reference in refs {
-            if let Some(path) = resolve(&file, &reference)
-                && let Some(name) = pkg.find(&path)
-                && !c.admit(name)
-            {
-                return Gathered::OverCaps;
+        let web = &mut cx.web;
+        let names = web.refs.entry(file.clone()).or_insert_with(|| {
+            web.scans += 1;
+            package_references(pkg, &file)
+        });
+        for name in names.iter() {
+            if !c.admit(name) {
+                return c.over();
             }
         }
     }
     Gathered::Files(c.order)
+}
+
+/// The stored names of the package files that the HTML or CSS file `file` refers to, each once,
+/// in the order the file first names them.
+fn package_references(pkg: &crate::package::Package, file: &str) -> Vec<String> {
+    let Some(bytes) = pkg.get(file) else {
+        return Vec::new();
+    };
+    let text = decode(bytes);
+    let refs = if extension(file).as_deref() == Some("css") {
+        css_references(&text)
+    } else {
+        html_references(&text)
+    };
+    let mut seen = HashSet::new();
+    refs.iter()
+        .filter_map(|r| resolve(file, r))
+        .filter_map(|p| pkg.find(&p))
+        .filter(|n| seen.insert(*n))
+        .map(str::to_owned)
+        .collect()
 }
 
 /// The name of the generated launch page: [`LAUNCH_PAGE`], else `-2`, `-3`... before the
@@ -377,6 +437,14 @@ pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option
             );
             return None;
         }
+        Gathered::OverBudget => {
+            let mib = cx.limits.max_total_bytes / (1024 * 1024);
+            over(
+                cx,
+                format!("the media kept reached the import limit of {mib} MiB"),
+            );
+            return None;
+        }
     };
     let launch_page = (!suffix.is_empty()).then(|| launch_page_name(&files));
     let entry = launch_page.clone().unwrap_or_else(|| launch.clone());
@@ -388,7 +456,6 @@ pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option
         over(cx, "its address cannot be used as a web page".to_owned());
         return None;
     }
-    let mut copied: u64 = 0;
     for name in &files {
         let Some(bytes) = cx.pkg.get(name) else {
             continue;
@@ -405,7 +472,6 @@ pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option
         } else {
             bytes.to_vec()
         };
-        copied = copied.saturating_add(data.len() as u64);
         cx.media.add_web_file(&folder, name, data);
     }
     if let Some(page_name) = &launch_page {
@@ -415,7 +481,6 @@ pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option
         );
         cx.media.add_web_file(&folder, page_name, page.into_bytes());
     }
-    cx.web.bytes = cx.web.bytes.saturating_add(copied);
     if !cx.web.placeholder_noted {
         cx.web.placeholder_noted = true;
         cx.notes.push(Note {
@@ -427,4 +492,31 @@ pub(crate) fn web_slide(cx: &mut Ctx<'_>, title: &str, res: &Resource) -> Option
         .folders
         .insert(res.id.clone(), Some((folder.clone(), entry.clone())));
     Some(object(&folder, &entry))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unclosed_css_urls_stay_linear() {
+        // Before the search was bounded, each `url(` looked for its `)` to the end: 250 000
+        // of them over 1 MiB is about 10^11 steps.
+        let css = "url(".repeat(250_000);
+        let started = std::time::Instant::now();
+        assert!(css_references(&css).is_empty());
+        // A quote opened once and never closed is looked for over one bounded window.
+        let quoted = format!("url(\"{}", "url(".repeat(250_000));
+        assert!(css_references(&quoted).is_empty());
+        assert!(started.elapsed().as_secs() < 120);
+    }
+
+    #[test]
+    fn css_references_still_read_after_a_long_unclosed_one() {
+        let css = format!(
+            "url({}) url(a.png) url('b.png') @import \"c.css\";",
+            "x".repeat(5000)
+        );
+        assert_eq!(css_references(&css), vec!["a.png", "b.png", "c.css"]);
+    }
 }

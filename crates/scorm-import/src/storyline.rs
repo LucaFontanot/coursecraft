@@ -49,7 +49,7 @@ pub(crate) fn storyline_slides(cx: &mut Ctx<'_>, title: &str) -> Vec<Value> {
         if !matches!(family, Family::Image | Family::Audio | Family::Video) {
             continue;
         }
-        if pictures + audio + video >= MAX_MEDIA {
+        if pictures + audio + video >= MAX_MEDIA || cx.keep_media(name, bytes).is_none() {
             over += 1;
             continue;
         }
@@ -58,7 +58,6 @@ pub(crate) fn storyline_slides(cx: &mut Ctx<'_>, title: &str) -> Vec<Value> {
             Family::Audio => audio += 1,
             _ => video += 1,
         }
-        cx.media.add(name, bytes);
     }
     let kept = pictures + audio + video;
     let mut detail =
