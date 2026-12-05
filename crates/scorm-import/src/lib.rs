@@ -19,13 +19,12 @@
     clippy::unreachable
 )]
 
-// Later tasks (manifest, conversion) use the whole of it.
-#[allow(dead_code)]
+mod build;
 mod manifest;
-#[allow(dead_code)]
 mod package;
 mod report;
 mod restore;
+mod slides;
 #[cfg(test)]
 mod tests;
 
@@ -132,7 +131,6 @@ pub fn import_scorm_with_limits(
     fallback_title: &str,
     limits: Limits,
 ) -> Result<Imported, ScormImportError> {
-    let _ = fallback_title;
     let package = Package::open(bytes, &limits)?;
     let Some(manifest) = package.get(MANIFEST) else {
         return Err(ScormImportError::NoManifest);
@@ -150,9 +148,16 @@ pub fn import_scorm_with_limits(
         }),
         Restore::Absent => {}
     }
-    // Conversion arrives in later tasks; `carried` joins its report.
-    let _ = carried;
-    Err(ScormImportError::Empty)
+    let manifest = manifest::read(&package, &limits)?;
+    let version = manifest.version.or(version);
+    build::build(
+        &package,
+        &manifest,
+        &limits,
+        fallback_title,
+        version,
+        carried,
+    )
 }
 
 /// A light read of the manifest's `schemaversion`.

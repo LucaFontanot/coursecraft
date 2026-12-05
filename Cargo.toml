@@ -67,6 +67,7 @@ craft-image-codecs = { git = "https://github.com/storytold/craft-libs", rev = "a
 craft-opc = { git = "https://github.com/storytold/craft-libs", rev = "a83c3b4e3487186b359dec7dbee16c4e7f9d4b42", version = "=0.1.0" }
 craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "a83c3b4e3487186b359dec7dbee16c4e7f9d4b42", version = "=0.1.0" }
 craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "a83c3b4e3487186b359dec7dbee16c4e7f9d4b42", version = "=0.1.0" }
+craft-sniff = { git = "https://github.com/storytold/craft-libs", rev = "a83c3b4e3487186b359dec7dbee16c4e7f9d4b42", version = "=0.1.0" }
 craft-drawingml = { git = "https://github.com/storytold/craft-libs", rev = "a83c3b4e3487186b359dec7dbee16c4e7f9d4b42", version = "=0.1.0" }
 sha2 = "0.10"
 # The Craft suite's update check, prompt and self-update, as DeckCraft uses it.

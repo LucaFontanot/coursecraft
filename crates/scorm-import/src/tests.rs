@@ -226,14 +226,23 @@ fn missing_media_is_a_note_and_the_reference_stays() {
 #[test]
 fn broken_course_json_falls_back_to_conversion() {
     let bytes = zip(&[
-        ("imsmanifest.xml", b"<manifest/>"),
+        (
+            "imsmanifest.xml",
+            br#"<manifest><organizations default="o"><organization identifier="o"><title>T</title>
+<item identifier="i" identifierref="r"><title>Page</title></item></organization></organizations>
+<resources><resource identifier="r" type="webcontent" href="sco.html"/></resources></manifest>"#,
+        ),
         ("course.json", b"{}"),
         ("sco.html", b"<p>x</p>"),
     ]);
-    // Task 5: assert Converted once conversion lands; the note must then be in the report.
-    assert_eq!(
-        import_scorm(&bytes, "T").unwrap_err(),
-        ScormImportError::Empty
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_eq!(imported.report.kind, ImportKind::Converted);
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("course.json"))
     );
 }
 
@@ -333,5 +342,217 @@ fn query_in_a_media_path_is_missing() {
             .notes
             .iter()
             .any(|n| n.detail.contains("x=1"))
+    );
+}
+
+// ---- conversion: scenes, slides, media
+
+const SAMPLE_12: &str = r#"<?xml version="1.0"?>
+<manifest identifier="m" xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2">
+  <metadata><schema>ADL SCORM</schema><schemaversion>1.2</schemaversion></metadata>
+  <organizations default="org1">
+    <organization identifier="org1">
+      <title>Safety</title>
+      <item identifier="a"><title>Safety 101</title>
+        <item identifier="a1" identifierref="r1"><title>Lesson</title></item>
+      </item>
+      <item identifier="b"><title>Module A</title>
+        <item identifier="b1" identifierref="r2"><title>Part 1</title></item>
+        <item identifier="b2" identifierref="r3"><title>Part 2</title></item>
+      </item>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="r1" type="webcontent" adlcp:scormType="sco" href="l.html"/>
+    <resource identifier="r2" type="webcontent" adlcp:scormType="sco" href="p1.html"/>
+    <resource identifier="r3" type="webcontent" adlcp:scormType="sco" href="p2.html"/>
+  </resources>
+</manifest>"#;
+
+fn manifest_with(items: &str, resources: &str) -> String {
+    format!(
+        r#"<manifest xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2">
+<organizations default="o"><organization identifier="o"><title>Course</title>{items}</organization></organizations>
+<resources>{resources}</resources></manifest>"#
+    )
+}
+
+fn assert_valid(course: &coursecraft_course::Course) {
+    let errors: Vec<_> = course
+        .validate()
+        .into_iter()
+        .filter(|i| i.severity == coursecraft_course::Severity::Error)
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+#[test]
+fn items_become_scenes_and_slides() {
+    let bytes = zip(&[
+        ("imsmanifest.xml", SAMPLE_12.as_bytes()),
+        ("l.html", b"<h1>L</h1>"),
+        ("p1.html", b"<h1>1</h1>"),
+        ("p2.html", b"<h1>2</h1>"),
+    ]);
+    let imported = import_scorm(&bytes, "File").unwrap();
+    let c = &imported.course;
+    assert_eq!(imported.report.kind, ImportKind::Converted);
+    assert_eq!(c.title, "Safety");
+    assert_eq!(c.scenes.len(), 2);
+    assert_eq!(c.scenes[0].title, "Safety 101");
+    assert_eq!(c.scenes[0].slides.len(), 1);
+    assert_eq!(c.scenes[1].title, "Module A");
+    assert_eq!(c.scenes[1].slides.len(), 2);
+    assert_eq!(imported.report.slides, 3);
+    assert_eq!(imported.report.scenes, 2);
+    assert_valid(c);
+}
+
+#[test]
+fn flat_items_share_one_scene_named_after_the_course() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>One</title></item>
+<item identifier="b" identifierref="r"><title>Two</title></item>"#,
+        r#"<resource identifier="r" type="webcontent" href="a.html"/>"#,
+    );
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes()), ("a.html", b"<p>x</p>")]);
+    let c = import_scorm(&bytes, "File").unwrap().course;
+    assert_eq!(c.scenes.len(), 1);
+    assert_eq!(c.scenes[0].title, "Course");
+    assert_eq!(c.scenes[0].slides.len(), 2);
+    assert_valid(&c);
+}
+
+#[test]
+fn missing_resource_gives_a_title_slide() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="nope"><title>Ghost</title></item>"#,
+        "",
+    );
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes())]);
+    let c = import_scorm(&bytes, "File").unwrap().course;
+    let slide = &c.scenes[0].slides[0];
+    assert_eq!(slide.title, "Ghost");
+    assert_eq!(slide.objects.len(), 1);
+    assert!(matches!(
+        &slide.objects[0].kind,
+        coursecraft_course::ObjectKind::Text { text, .. } if text == "Ghost"
+    ));
+    assert_valid(&c);
+}
+
+fn png() -> Vec<u8> {
+    let mut v = b"\x89PNG\r\n\x1a\n".to_vec();
+    v.extend_from_slice(&[0, 0, 0, 13]);
+    v.extend_from_slice(b"IHDR");
+    v.extend_from_slice(&[0u8; 32]);
+    v
+}
+
+#[test]
+fn picture_launch_becomes_a_picture_slide() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>Pic</title></item>"#,
+        r#"<resource identifier="r" type="webcontent" href="pic.html"/>"#,
+    );
+    let data = png();
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes()), ("pic.html", &data)]);
+    let imported = import_scorm(&bytes, "File").unwrap();
+    let slide = &imported.course.scenes[0].slides[0];
+    assert!(matches!(
+        &slide.objects[0].kind,
+        coursecraft_course::ObjectKind::Image { src, .. } if src == "pic.html"
+    ));
+    assert_eq!(imported.media.len(), 1);
+    assert_eq!(imported.media[0].0, "pic.html");
+    assert_eq!(imported.media[0].1, data);
+    assert_valid(&imported.course);
+}
+
+#[test]
+fn unknown_file_is_kept_with_a_slide_that_says_so() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>Flash</title></item>"#,
+        r#"<resource identifier="r" type="webcontent" href="b.swf"/>"#,
+    );
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes()), ("b.swf", b"FWS\x09data")]);
+    let imported = import_scorm(&bytes, "File").unwrap();
+    assert!(imported.media.iter().any(|(k, _)| k == "b.swf"));
+    let notes: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.detail.contains("b.swf"))
+        .collect();
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].slide, Some(1));
+    let slide = &imported.course.scenes[0].slides[0];
+    let text = slide.objects.iter().any(|o| {
+        matches!(&o.kind, coursecraft_course::ObjectKind::Text { text, .. } if text.contains("b.swf"))
+    });
+    assert!(text);
+    assert_valid(&imported.course);
+}
+
+#[test]
+fn slide_cap_stops_at_the_limit() {
+    let mut items = String::new();
+    for i in 0..5000 {
+        items.push_str(&format!(
+            r#"<item identifier="i{i}"><title>Item {i}</title></item>"#
+        ));
+    }
+    let m = manifest_with(&items, "");
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes())]);
+    let start = std::time::Instant::now();
+    let imported = import_scorm(&bytes, "File").unwrap();
+    assert!(start.elapsed().as_secs() < 30);
+    assert_eq!(imported.course.slides().count(), 1000);
+    let caps: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.detail.contains("Only the first 1000 slides"))
+        .collect();
+    assert_eq!(caps.len(), 1);
+    assert_valid(&imported.course);
+}
+
+#[test]
+fn mastery_without_questions_is_noted() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>P</title>
+<adlcp:masteryscore>80</adlcp:masteryscore></item>"#,
+        r#"<resource identifier="r" type="webcontent" href="a.html"/>"#,
+    );
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes()), ("a.html", b"<p>x</p>")]);
+    let imported = import_scorm(&bytes, "File").unwrap();
+    assert!(imported.course.quiz.is_none());
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("pass mark") && n.detail.contains("80"))
+    );
+    assert_valid(&imported.course);
+}
+
+#[test]
+fn manifest_notes_and_carried_notes_reach_the_report() {
+    let m = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>P</title></item>"#,
+        r#"<resource identifier="r" type="webcontent" href="../escape.html"/>"#,
+    );
+    let bytes = zip(&[("imsmanifest.xml", m.as_bytes())]);
+    let imported = import_scorm(&bytes, "File").unwrap();
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("outside the package"))
     );
 }
