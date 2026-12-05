@@ -303,6 +303,18 @@ pub(crate) fn convert(
         .filter(|p| triggers::scene_relative(p))
         .filter_map(|p| p.owner.clone())
         .collect();
+    // An owner inside a group (a button and its state icons) takes the whole group, so
+    // no member or group record is left behind on the master.
+    let owner_groups: Vec<String> = objs
+        .iter()
+        .filter(|o| {
+            o.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|i| owners.contains(i))
+        })
+        .filter_map(|o| o.get("group").and_then(Value::as_str).map(str::to_string))
+        .collect();
+    owners.extend(owner_groups);
     // What the copies would cost: the moved objects, their groups and the triggers
     // that go with them, on every slide. A layout over the budget keeps its objects on
     // the master and its scene jumps are reported instead.

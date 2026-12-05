@@ -626,3 +626,52 @@ fn m76_a_slide_at_the_object_limit_gets_no_copies() {
     );
     assert!(errors(c).is_empty(), "{:#?}", errors(c));
 }
+
+#[test]
+fn m76_scene_relative_button_with_state_icons_moves_whole() {
+    // A Next Scene button whose states draw an icon: the button, the icon and their
+    // interactive group all go to each slide, so nothing is left dangling on the master.
+    let icon = |fill: &str| {
+        format!(
+            r#"<oval name="Icon"><loc l="40" t="10" r="70" b="30" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG></oval>"#
+        )
+    };
+    let copy = |fill: &str| {
+        format!(
+            r#"<oval><loc l="0" t="0" r="80" b="40" /><bG><solidFill><clr><srgbClr val="{fill}" /></clr></solidFill></bG></oval>"#
+        )
+    };
+    let button = format!(
+        r#"<oval g="nextscene" name="Next Scene"><loc l="600" t="600" r="680" b="640" /><trigLst><trig type="user"><data event="OnClick" action="jumpToScene" actSubType="next" /><condLst /></trig></trigLst><stateLst><state name="Normal"><shapeLst>{n}{ni}</shapeLst></state><state name="Hover"><shapeLst>{h}{hi}</shapeLst></state></stateLst></oval>"#,
+        n = copy("FFFFFF"),
+        ni = icon("4D4D4D"),
+        h = copy("4D4D4D"),
+        hi = icon("FFFFFF"),
+    );
+    let c = import_story(&build(1, "", &button, &[2, 1], ""), "T")
+        .unwrap()
+        .course;
+    let m = &c.masters[0];
+    assert!(
+        m.objects
+            .iter()
+            .all(|o| o.name != "Next Scene" && o.name != "Icon"),
+        "button and icon leave the master: {:?}",
+        m.objects.iter().map(|o| &o.name).collect::<Vec<_>>()
+    );
+    for o in &m.objects {
+        if let Some(g) = &o.group {
+            assert!(m.groups.iter().any(|x| &x.id == g), "{} dangles", o.id);
+        }
+    }
+    for s in c.scenes.iter().flat_map(|s| s.slides.iter()) {
+        let button = s.objects.iter().find(|o| o.name == "Next Scene").unwrap();
+        let icon = s.objects.iter().find(|o| o.name == "Icon").unwrap();
+        let group = button.group.as_deref().expect("grouped");
+        assert_eq!(icon.group.as_deref(), Some(group), "{}", s.id);
+        assert!(s.groups.iter().any(|g| g.id == group), "{}", s.id);
+    }
+    assert!(errors(&c).is_empty(), "{:#?}", errors(&c));
+    let play = c.for_play();
+    assert!(Player::new(&play).is_ok());
+}
