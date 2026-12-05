@@ -14,7 +14,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Master and layout triggers | `trigLst` | ✅ | Run first on every slide made from the layout |
 | Palette | `clrLst/*` | ✅ | `schemeClr@val` names a slot |
 | Theme fonts | `fonts@minor`, `@major` | ✅ | |
-| Background | `bg/solidFill` | ✅ | |
+| Background | `bg/solidFill`, `bg/gradFill` | ✅ | A gradient → `background_fill`, its first stop as `background` |
 | Placeholders | `ph`, `btnPh`, `defaults` | ✅ | Text style, alignment and defaults pass to linked slide objects |
 | Text styles by level | `textStyles`, `bStyle`, `baseSpStl` | — | |
 | Layout scaling | `szCalc` | — | |

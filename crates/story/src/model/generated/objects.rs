@@ -1696,9 +1696,9 @@ element! {
 }
 
 element! {
-    /// `<crop>`: ❓ Not studied yet.
+    /// `<crop>`: Picture crop and mirroring → `crop`, `flip_h`, `flip_v`.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `char`, `encPkg`, `pic`.
     ///
@@ -1708,13 +1708,13 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         enabled: Flag = "enabled",
-        /// `@scaleX`: ❓ Not studied yet.
+        /// `@scaleX`: Horizontal scale of the picture in its frame; negative mirrors it → `flip_h`.
         ///
-        /// ❓ Import: ignored. Seen as: float [-0.6258138 … 1.4117464].
+        /// 🟡 Import: mapped. Seen as: float [-0.6258138 … 1.4117464].
         scale_x: Num = "scaleX",
-        /// `@scaleY`: ❓ Not studied yet.
+        /// `@scaleY`: Vertical scale of the picture in its frame; negative mirrors it → `flip_v`.
         ///
-        /// ❓ Import: ignored. Seen as: float [0.048660148 … 1.4117453].
+        /// 🟡 Import: mapped. Seen as: float [0.048660148 … 1.4117453].
         scale_y: Num = "scaleY",
     }
 }
@@ -2524,7 +2524,7 @@ token_enum! {
 }
 
 element! {
-    /// `<gradFill>`: Gradient fill; only its first stop is kept.
+    /// `<gradFill>`: Gradient fill → `fill_style` linear with every stop (at most 10 kept), its first stop as `fill`; on a slide, layout or master `bg` → `background_fill`.
     ///
     /// 🟡 Import: mapped.
     ///
@@ -2532,9 +2532,9 @@ element! {
     ///
     /// Holds: `centerPt`, `fillRect`, `stops`.
     GradFill = "gradFill" {
-        /// `@angle`: Gradient kind and angle.
+        /// `@angle`: Angle in degrees, clockwise from left to right (PowerPoint's convention) → `angle`; unset reads as 90.
         ///
-        /// 🟡 Import: ignored. Seen as: float, int, unset [0.0 … 3.4028234700000002e+38].
+        /// 🟡 Import: mapped. Seen as: float, int, unset [0.0 … 3.4028234700000002e+38].
         angle: Num = "angle",
         /// `@rot`: Gradient kind and angle.
         ///
@@ -2544,9 +2544,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         style: GradFillStyle = "style",
-        /// `@type`: Gradient kind and angle.
+        /// `@type`: Gradient kind; only `lin` seen. Any other kind is drawn linear, with a note.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         type_: String = "type",
     }
 }
@@ -5574,9 +5574,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         auto_fit: RectAutoFit = "autoFit",
-        /// `@b`: ❓ Not studied yet.
+        /// `@b`: `crop › rect`: crop bottom edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it)
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.0 … 1920.0].
+        /// 🟡 Import: mapped. Seen as: float, int [0.0 … 1920.0].
         b: Num = "b",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -5618,9 +5618,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: empty, int, token [16.0 … 16.0].
         init_state: RectInitState = "initState",
-        /// `@l`: ❓ Not studied yet.
+        /// `@l`: `crop › rect`: crop left edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it)
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.0 … 1280.0].
+        /// 🟡 Import: mapped. Seen as: float, int [0.0 … 1280.0].
         l: Num = "l",
         /// `@margCalcType`: ❓ Not studied yet.
         ///
@@ -5638,9 +5638,9 @@ element! {
         ///
         /// ✅ Import: parsed. Seen as: guid.
         parent_g: Guid = "parentG",
-        /// `@r`: ❓ Not studied yet.
+        /// `@r`: `crop › rect`: crop right edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it)
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.0 … 2048.0002].
+        /// 🟡 Import: mapped. Seen as: float, int [0.0 … 2048.0002].
         r: Num = "r",
         /// `@rot`: Rotation in degrees → `rotation`.
         ///
@@ -5666,9 +5666,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [73991.0 … 123655.0].
         state: Num = "state",
-        /// `@t`: ❓ Not studied yet.
+        /// `@t`: `crop › rect`: crop top edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it)
         ///
-        /// ❓ Import: ignored. Seen as: float, int [0.0 … 1132.0016].
+        /// 🟡 Import: mapped. Seen as: float, int [0.0 … 1132.0016].
         t: Num = "t",
         /// `@textDir`: ❓ Not studied yet.
         ///
@@ -8156,7 +8156,7 @@ element! {
 }
 
 element! {
-    /// `<stop>`: One stop; its colour is read.
+    /// `<stop>`: One stop; its colour and position are read.
     ///
     /// 🟡 Import: mapped.
     ///
@@ -8168,9 +8168,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@pos`: ❓ Not studied yet.
+        /// `@pos`: Position in percent → `position` (÷ 100, sorted)
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 100.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 100.0].
         pos: Num = "pos",
         /// `@verG`: ❓ Not studied yet.
         ///

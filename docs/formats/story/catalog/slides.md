@@ -10,7 +10,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|
 | Slide title, notes | `sld@name`, `note` | ✅ | |
 | Slide length | `tmProps@min` (timeline.md) | ✅ | |
-| Background colour | `bg/solidFill` (states.md) | ✅ | Inherited from the layout, else the master |
+| Background colour and gradient | `bg/solidFill`, `bg/gradFill` (objects.md) | ✅ | Inherited from the layout, else the master; a gradient → `background_fill`, its first stop as `background` |
 | Layers | `sldLayerLst/sldLayer`, `feedBackLayer` | ✅ | Name, own objects, triggers, timeline |
 | Layer options: pause base, block base clicks, hide at end | `@pause`, `@modal`, `@hideEnd` | ✅ | |
 | Layer options: hide other layers, stop media, seek | `@top`, `@stop`, `@seek` | — | |

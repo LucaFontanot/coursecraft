@@ -18,29 +18,69 @@ use crate::model::{Bg, Element, Item, Layout, SolidFill};
 
 /// Masters' colours, fonts and backgrounds, found from each layout's GUID.
 pub(crate) struct Masters {
-    list: Vec<(Palette, Fonts, Option<String>)>,
-    /// Layout GUID → (master index, the layout's own background colour, layout index).
-    by_layout: HashMap<String, (usize, Option<String>, usize)>,
-    fallback: (Palette, Fonts, Option<String>),
+    list: Vec<(Palette, Fonts, Background)>,
+    /// Layout GUID → (master index, the layout's own background, layout index).
+    by_layout: HashMap<String, (usize, Background, usize)>,
+    fallback: (Palette, Fonts, Background),
     /// The masters' and layouts' parts, for their own objects.
     master_parts: Vec<Item>,
     layout_parts: Vec<Item>,
 }
 
-/// A part's solid background colour (`bg › solidFill`), as `#RRGGBB`.
-pub(crate) fn bg_color(root: &Item, palette: &Palette) -> Option<String> {
-    root.first::<Bg>()
-        .and_then(|b| b.first::<SolidFill>())
-        .and_then(|f| resolve(&f.children, palette))
-        .map(to_hex)
+/// A slide's, layout's or master's background: its colour and, for a gradient, the
+/// `background_fill` drawn over it (the colour is then the gradient's first stop).
+#[derive(Clone, Default)]
+pub(crate) struct Background {
+    pub(crate) color: Option<String>,
+    pub(crate) fill: Option<Value>,
+}
+
+impl Background {
+    /// A part's background (`bg › solidFill` or `bg › gradFill`), with a note to
+    /// report when the gradient is drawn other than as written.
+    pub(crate) fn of(root: &Item, palette: &Palette) -> (Self, Option<String>) {
+        if let Some((fill, note)) = objects::gradient(root.child("bg"), palette) {
+            let color = objects::fill(root.child("bg"), palette)
+                .flatten()
+                .map(to_hex);
+            return (
+                Self {
+                    color,
+                    fill: Some(fill),
+                },
+                note,
+            );
+        }
+        let color = root
+            .first::<Bg>()
+            .and_then(|b| b.first::<SolidFill>())
+            .and_then(|f| resolve(&f.children, palette))
+            .map(to_hex);
+        (Self { color, fill: None }, None)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.color.is_none() && self.fill.is_none()
+    }
+
+    /// Put the colour and fill on a slide or master object.
+    pub(crate) fn apply(&self, s: &mut Map<String, Value>) {
+        if let Some(c) = &self.color {
+            s.insert("background".into(), json!(c));
+        }
+        if let Some(f) = &self.fill {
+            s.insert("background_fill".into(), f.clone());
+        }
+    }
 }
 
 /// Give a slide the background its layout or master paints when it has none of its own.
-pub(crate) fn with_background(mut slide: Value, background: Option<&str>) -> Value {
-    if let (Some(bg), Some(s)) = (background, slide.as_object_mut())
+pub(crate) fn with_background(mut slide: Value, background: &Background) -> Value {
+    if let Some(s) = slide.as_object_mut()
         && !s.contains_key("background")
+        && !s.contains_key("background_fill")
     {
-        s.insert("background".into(), json!(bg));
+        background.apply(s);
     }
     slide
 }
@@ -68,7 +108,7 @@ impl Masters {
                     continue;
                 };
                 let palette = Palette::from_master(&master);
-                let bg = bg_color(&master, &palette);
+                let (bg, _) = Background::of(&master, &palette);
                 let fonts = Fonts::from_master(&master, &palette);
                 list.push((palette, fonts, bg));
                 master_parts.push(master);
@@ -81,7 +121,10 @@ impl Masters {
                     .take(500)
                 {
                     if let Some(layout) = soft_part(pkg, &lrel.target) {
-                        let bg = list.get(idx).and_then(|m| bg_color(&layout, &m.0));
+                        let bg = list
+                            .get(idx)
+                            .map(|m| Background::of(&layout, &m.0).0)
+                            .unwrap_or_default();
                         let li = layout_parts.len();
                         // Slides name their layout by its `internalG`, or by `g`
                         // where the layout carries no `internalG`.
@@ -124,14 +167,15 @@ impl Masters {
 
     /// The palette, fonts and inherited background (the layout's, else the
     /// master's) for a slide on `layout`.
-    pub(crate) fn for_layout(&self, layout: Option<&str>) -> (&Palette, &Fonts, Option<&str>) {
+    pub(crate) fn for_layout(&self, layout: Option<&str>) -> (&Palette, &Fonts, &Background) {
         let found = layout.and_then(|g| self.by_layout.get(g));
         let entry = found
             .and_then(|(i, _, _)| self.list.get(*i))
             .unwrap_or(&self.fallback);
         let bg = found
-            .and_then(|(_, bg, _)| bg.as_deref())
-            .or(entry.2.as_deref());
+            .map(|(_, bg, _)| bg)
+            .filter(|bg| !bg.is_empty())
+            .unwrap_or(&entry.2);
         (&entry.0, &entry.1, bg)
     }
 
@@ -225,7 +269,7 @@ pub(crate) fn convert(
     id: &str,
     palette: &Palette,
     fonts: &Fonts,
-    background: Option<&str>,
+    background: &Background,
 ) -> MasterParts {
     let mut scx = SlideCx::new(slide_no, palette, fonts);
     scx.in_master = true;
@@ -320,9 +364,7 @@ pub(crate) fn convert(
         "title".into(),
         json!(name.chars().take(200).collect::<String>()),
     );
-    if let Some(bg) = background {
-        s.insert("background".into(), json!(bg));
-    }
+    background.apply(&mut s);
     s.insert("objects".into(), Value::Array(objs));
     if !groups.is_empty() {
         s.insert("groups".into(), Value::Array(groups));

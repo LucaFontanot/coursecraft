@@ -16,13 +16,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Buttons | `btn`, `btnPh` | ✅ | Rounded rectangle with centred text |
 | Hotspots | `clkAreaRect`, `clkAreaOval` | ✅ | Transparent rectangle or ellipse that takes clicks |
 | Lines | `line` | 🟡 | Horizontal, vertical or diagonal; arrow ends not read |
-| Solid, no, gradient and picture fill | `bG/solidFill`, `noFill`, `gradFill`, `picFill` | 🟡 | A gradient keeps its first stop |
+| Solid, no, gradient and picture fill | `bG/solidFill`, `noFill`, `gradFill`, `picFill` | ✅ | A gradient keeps every stop and its angle |
 | Outline | `bG/solidLine`, `gradLine`, `noLine`, `lineStyle@w`, `lineStyle@dash` | 🟡 | A gradient outline keeps its first stop; `sqDot` and `rndDot` dash as dots, `dash` as dashes, other values draw solid |
 | Rounded corners | `rndC` | ✅ | |
 | Effects: shadow, glow, reflection, soft edge, 3D | `bG/shdw`, `glow`, `reflection`, `softEdge`, `frmt3d`, `rot3d` | — | |
 | Opacity | `@opac` | — | |
 | Colours: RGB, palette, transforms | `srgbClr`, `schemeClr`, `clr` + `alpha`, `lumMod`, … | ✅ | |
-| Pictures and characters | `pic`, `char` + `@assetG` | ✅ | EMF/WMF become SVG; cropping not read |
+| Pictures and characters | `pic`, `char` + `@assetG`, `crop` | ✅ | EMF/WMF become SVG; a crop of the original picture → `crop`, a negative crop scale mirrors |
 | Alt text | `alt` | ✅ | A file path is dropped |
 | Audio, text to speech, video | `sound`, `tts`, `video` + `sndProps@volume` | ✅ | Autoplay; captions and trimming not read |
 | Text entry, slider, dial | `textEntry`, `slider` + `track`, `dial` + `dialData` | ✅ | Bound to their variable |
@@ -557,10 +557,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 322 (17) |  |  | ❓ | ignored |
+| (element) | 322 (17) |  | Picture crop and mirroring → `crop`, `flip_h`, `flip_v` | 🟡 | mapped |
 | `@enabled` | 50 (4) | bool |  | ❓ | ignored |
-| `@scaleX` | 272 (13) | float [-0.6258138 … 1.4117464] |  | ❓ | ignored |
-| `@scaleY` | 272 (13) | float [0.048660148 … 1.4117453] |  | ❓ | ignored |
+| `@scaleX` | 272 (13) | float [-0.6258138 … 1.4117464] | Horizontal scale of the picture in its frame; negative mirrors it → `flip_h` | 🟡 | mapped |
+| `@scaleY` | 272 (13) | float [0.048660148 … 1.4117453] | Vertical scale of the picture in its frame; negative mirrors it → `flip_v` | 🟡 | mapped |
 
 ### `defStyle`
 
@@ -828,15 +828,15 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 226 (33) |  | Gradient fill; only its first stop is kept | 🟡 | mapped |
-| `@angle` | 226 (33) | float, int, unset [0.0 … 3.4028234700000002e+38] | Gradient kind and angle | 🟡 | ignored |
+| (element) | 226 (33) |  | Gradient fill → `fill_style` linear with every stop (at most 10 kept), its first stop as `fill`; on a slide, layout or master `bg` → `background_fill` | 🟡 | mapped |
+| `@angle` | 226 (33) | float, int, unset [0.0 … 3.4028234700000002e+38] | Angle in degrees, clockwise from left to right (PowerPoint's convention) → `angle`; unset reads as 90 | 🟡 | mapped |
 | `@rot` | 226 (33) | bool, token | Gradient kind and angle | 🟡 | ignored |
 | `@rot` = `none` | 146 (12) |  | Gradient kind and angle | 🟡 | ignored |
 | `@rot` = `true` | 80 (33) |  | Gradient kind and angle | 🟡 | ignored |
 | `@style` | 226 (33) | token | Gradient kind and angle | 🟡 | ignored |
 | `@style` = `def` | 213 (33) |  | Gradient kind and angle | 🟡 | ignored |
 | `@style` = `lin` | 13 (5) |  | Gradient kind and angle | 🟡 | ignored |
-| `@type` | 226 (33) | token | Gradient kind and angle | 🟡 | ignored |
+| `@type` | 226 (33) | token | Gradient kind; only `lin` seen. Any other kind is drawn linear, with a note | 🟡 | mapped |
 
 ### `gradLine`
 
@@ -1682,7 +1682,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@autoFit` = `none` | 520 (23) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@autoFit` = `def` | 474 (31) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@autoFit` = `resize` | 17 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@penAlign`, `<bG>@shine` |  | ❓ | ignored |
-| `@b` | 749 (33) | float, int [0.0 … 1920.0] |  | ❓ | ignored |
+| `@b` | 749 (33) | float, int [0.0 … 1920.0] | `crop › rect`: crop bottom edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it) | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 18 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 1011 (31) | token |  | ❓ | ignored |
 | `@defHorzAlign` = `c` | 642 (23) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
@@ -1703,12 +1703,12 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@initState` = `` | 908 (31) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
 | `@initState` = `Normal` | 100 (9) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Normal | ✅ | mapped |
 | `@initState` = `16` | 3 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bounds>`, `<bounds>@b` |  | ❓ | ignored |
-| `@l` | 749 (33) | float, int [0.0 … 1280.0] |  | ❓ | ignored |
+| `@l` | 749 (33) | float, int [0.0 … 1280.0] | `crop › rect`: crop left edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it) | 🟡 | mapped |
 | `@margCalcType` | 7 (2) | token |  | ❓ | ignored |
 | `@name` | 1011 (31) | text, token | Object name → `name` | ✅ | mapped |
 | `@newAutofit` | 21 (3) | bool |  | ❓ | ignored |
 | `@parentG` | 232 (15) | guid | Group the object belongs to → `group` | ✅ | parsed |
-| `@r` | 749 (33) | float, int [0.0 … 2048.0002] |  | ❓ | ignored |
+| `@r` | 749 (33) | float, int [0.0 … 2048.0002] | `crop › rect`: crop right edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it) | 🟡 | mapped |
 | `@rot` | 1011 (31) | float, int [-1.0 … 6.1155014] | Rotation in degrees → `rotation` | ✅ | mapped |
 | `@rtl` | 1011 (31) | bool |  | ❓ | ignored |
 | `@scrollOverflow` | 461 (12) | bool, token |  | ❓ | ignored |
@@ -1722,7 +1722,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 557 (23) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@shdw` = `none` | 454 (31) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@state` | 1011 (31) | int [73991.0 … 123655.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@t` | 749 (33) | float, int [0.0 … 1132.0016] |  | ❓ | ignored |
+| `@t` | 749 (33) | float, int [0.0 … 1132.0016] | `crop › rect`: crop top edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it) | 🟡 | mapped |
 | `@textDir` | 1011 (31) | token |  | ❓ | ignored |
 | `@timeManagerVisibilityLocked` | 1011 (31) | bool |  | ❓ | ignored |
 | `@typeName` | 1011 (31) | empty, text, token |  | ❓ | ignored |
@@ -2403,9 +2403,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 71485 (33) |  | One stop; its colour is read | 🟡 | mapped |
+| (element) | 71485 (33) |  | One stop; its colour and position are read | 🟡 | mapped |
 | `@g` | 71485 (33) | guid | Stop id | 🟡 | ignored |
-| `@pos` | 71485 (33) | int [0.0 … 100.0] |  | ❓ | ignored |
+| `@pos` | 71485 (33) | int [0.0 … 100.0] | Position in percent → `position` (÷ 100, sorted) | 🟡 | mapped |
 | `@verG` | 71485 (33) | guid |  | ❓ | ignored |
 
 ### `stops`

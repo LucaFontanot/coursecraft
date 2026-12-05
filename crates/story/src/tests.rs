@@ -384,6 +384,21 @@ fn themed_package(slide_bg: &str, layout_bg: &str) -> Vec<u8> {
 /// [`themed_package`] with objects in the master's, the layout's and the slide's
 /// `shapeLst`, in that order.
 fn themed_package_with(slide_bg: &str, layout_bg: &str, shapes: [&str; 3]) -> Vec<u8> {
+    themed_package_master(
+        slide_bg,
+        layout_bg,
+        r#"<solidFill><clr><schemeClr val="dk2" /></clr></solidFill>"#,
+        shapes,
+    )
+}
+
+/// [`themed_package_with`] with `master_bg` inside the used master's `bg`.
+fn themed_package_master(
+    slide_bg: &str,
+    layout_bg: &str,
+    master_bg: &str,
+    shapes: [&str; 3],
+) -> Vec<u8> {
     let [master_shapes, layout_shapes, slide_shapes] = shapes;
     let rels = |body: &str| {
         format!(
@@ -419,7 +434,7 @@ fn themed_package_with(slide_bg: &str, layout_bg: &str, shapes: [&str; 3]) -> Ve
         ),
         (
             "story/slideMasters/slideMaster2.xml",
-            format!(r#"<master g="m1" name="Clean"><bg><solidFill><clr><schemeClr val="dk2" /></clr></solidFill></bg><clrLst><dk2><srgbClr val="001F35" /></dk2></clrLst><shapeLst>{master_shapes}</shapeLst></master>"#).into_bytes(),
+            format!(r#"<master g="m1" name="Clean"><bg>{master_bg}</bg><clrLst><dk2><srgbClr val="001F35" /></dk2></clrLst><shapeLst>{master_shapes}</shapeLst></master>"#).into_bytes(),
         ),
         (
             "story/slideMasters/_rels/slideMaster2.xml.rels",
@@ -1170,12 +1185,17 @@ fn one_slide(bg: &str, shapes: &str) -> Vec<u8> {
 }
 
 fn one_slide_with(bg: &str, shapes: &str, extra: &[(&str, Vec<u8>)]) -> Vec<u8> {
-    let hash = md5_hex(PNG_1X1);
+    one_slide_media(PNG_1X1, bg, shapes, extra)
+}
+
+/// [`one_slide_with`] with `media` as the library picture's file.
+fn one_slide_media(media: &[u8], bg: &str, shapes: &str, extra: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let hash = md5_hex(media);
     let slide = format!(
         r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="One">{bg}<shapeLst>{shapes}</shapeLst></sld>"#
     );
     let mut parts: Vec<(&str, Vec<u8>)> = vec![
-        ("story/story.xml", story_xml(&hash, PNG_1X1.len()).into_bytes()),
+        ("story/story.xml", story_xml(&hash, media.len()).into_bytes()),
         (
             "_rels/.rels",
             br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
@@ -1186,7 +1206,7 @@ fn one_slide_with(bg: &str, shapes: &str, extra: &[(&str, Vec<u8>)]) -> Vec<u8> 
         ),
         ("story/slides/slide.xml", slide.into_bytes()),
         ("story/slides/slide2.xml", slide_b().into_bytes()),
-        ("story/media/R5abcdefghij.jpg", PNG_1X1.to_vec()),
+        ("story/media/R5abcdefghij.jpg", media.to_vec()),
         ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
     ];
     parts.extend(extra.iter().map(|(name, bytes)| (*name, bytes.clone())));
@@ -2313,4 +2333,255 @@ fn oval_hotspot_is_a_clear_ellipse_that_takes_clicks() {
             .any(|n| n.kind == NoteKind::Object),
         "no object note"
     );
+}
+
+/// A `gradFill` with `stops` as (`pos`, RGB hex), written in the order given.
+fn grad_fill(kind: &str, angle: &str, stops: &[(u32, &str)]) -> String {
+    let stops: String = stops
+        .iter()
+        .map(|(pos, hex)| {
+            format!(r#"<stop g="s{pos}" pos="{pos}"><clr><srgbClr val="{hex}" /></clr></stop>"#)
+        })
+        .collect();
+    format!(
+        r#"<gradFill type="{kind}" style="def" rot="true" angle="{angle}"><centerPt x="0.5" y="0.5" /><stops>{stops}</stops></gradFill>"#
+    )
+}
+
+/// A rectangle filled with `fill`, with `states` in its `stateLst`.
+fn filled_rect(fill: &str, states: &str) -> String {
+    format!(
+        r#"<rect g="r1" name="Box"><loc l="10" t="10" r="210" b="110" /><bG>{fill}</bG>{states}</rect>"#
+    )
+}
+
+fn linear(style: Option<&coursecraft_course::FillStyle>) -> (f32, Vec<(f32, String)>) {
+    match style {
+        Some(coursecraft_course::FillStyle::Linear { angle, stops }) => (
+            *angle,
+            stops
+                .iter()
+                .map(|s| (s.position, s.color.0.clone()))
+                .collect(),
+        ),
+        other => panic!("a linear gradient, found {other:?}"),
+    }
+}
+
+fn no_repairs(imported: &crate::Imported) {
+    let repaired: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.kind == NoteKind::Repaired)
+        .collect();
+    assert!(repaired.is_empty(), "{repaired:?}");
+}
+
+fn first_shape(bytes: &[u8]) -> (coursecraft_course::Object, crate::Imported) {
+    let imported = import_story(bytes, "T").unwrap();
+    let o = imported.course.scenes[0].slides[0].objects[0].clone();
+    (o, imported)
+}
+
+#[test]
+fn gradient_fill_keeps_every_stop_and_angle() {
+    let g = grad_fill(
+        "lin",
+        "0",
+        &[(100, "00FF00"), (0, "FF0000"), (50, "FFFF00")],
+    );
+    let (o, _) = first_shape(&one_slide("", &filled_rect(&g, "")));
+    let ObjectKind::Shape {
+        fill, fill_style, ..
+    } = &o.kind
+    else {
+        panic!("a shape")
+    };
+    assert_eq!(fill.0, "#FF0000", "the first stop is the solid fallback");
+    let (angle, stops) = linear(fill_style.as_ref());
+    assert_eq!(angle, 0.0);
+    assert_eq!(
+        stops,
+        [
+            (0.0, "#FF0000".to_string()),
+            (0.5, "#FFFF00".to_string()),
+            (1.0, "#00FF00".to_string())
+        ],
+        "sorted by position"
+    );
+}
+
+#[test]
+fn unset_gradient_angle_is_90() {
+    for unset in ["3.40282347E+38", "-3.4028235E+38"] {
+        let g = grad_fill("lin", unset, &[(0, "FF0000"), (100, "0000FF")]);
+        let (o, _) = first_shape(&one_slide("", &filled_rect(&g, "")));
+        let ObjectKind::Shape { fill_style, .. } = &o.kind else {
+            panic!("a shape")
+        };
+        assert_eq!(linear(fill_style.as_ref()).0, 90.0, "{unset}");
+    }
+}
+
+#[test]
+fn twelve_stops_are_thinned_to_ten() {
+    let stops: Vec<(u32, String)> = (0..12u32)
+        .map(|i| (i * 100 / 11, format!("{:02X}0000", i * 20)))
+        .collect();
+    let refs: Vec<(u32, &str)> = stops.iter().map(|(p, h)| (*p, h.as_str())).collect();
+    let g = grad_fill("lin", "45", &refs);
+    let (o, imported) = first_shape(&one_slide("", &filled_rect(&g, "")));
+    let ObjectKind::Shape { fill_style, .. } = &o.kind else {
+        panic!("a shape")
+    };
+    let (angle, kept) = linear(fill_style.as_ref());
+    assert_eq!(angle, 45.0);
+    assert_eq!(kept.len(), coursecraft_course::MAX_GRADIENT_STOPS);
+    assert_eq!(kept.first().unwrap(), &(0.0, "#000000".to_string()));
+    assert_eq!(kept.last().unwrap(), &(1.0, "#DC0000".to_string()));
+    assert!(kept.windows(2).all(|w| w[0].0 < w[1].0), "{kept:?}");
+    no_repairs(&imported);
+}
+
+#[test]
+fn radial_type_is_linear_with_a_note() {
+    let g = grad_fill("rad", "90", &[(0, "FF0000"), (100, "0000FF")]);
+    let (o, imported) = first_shape(&one_slide("", &filled_rect(&g, "")));
+    let ObjectKind::Shape { fill_style, .. } = &o.kind else {
+        panic!("a shape")
+    };
+    assert_eq!(linear(fill_style.as_ref()).0, 90.0);
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("gradient") && n.detail.contains("rad")),
+        "{:?}",
+        imported.report.notes
+    );
+}
+
+#[test]
+fn hover_state_gradient_becomes_state_fill_style() {
+    let solid = r#"<solidFill><clr><srgbClr val="112233" /></clr></solidFill>"#;
+    let g = grad_fill("lin", "90", &[(0, "FF0000"), (100, "0000FF")]);
+    let states = format!(
+        r#"<stateLst><state name="Normal" /><state name="Hover"><shapeLst><rect><bG>{g}</bG></rect></shapeLst></state></stateLst>"#
+    );
+    let (o, _) = first_shape(&one_slide("", &filled_rect(solid, &states)));
+    let hover = o.states.iter().find(|s| s.name == "hover").expect("hover");
+    let (angle, stops) = linear(hover.fill_style.as_ref());
+    assert_eq!(angle, 90.0);
+    assert_eq!(stops.len(), 2);
+    assert_eq!(hover.fill.as_ref().unwrap().0, "#FF0000");
+
+    // And back: a solid hover over a gradient base drops the gradient.
+    let states = format!(
+        r#"<stateLst><state name="Hover"><shapeLst><rect><bG>{solid}</bG></rect></shapeLst></state></stateLst>"#
+    );
+    let (o, _) = first_shape(&one_slide("", &filled_rect(&g, &states)));
+    let hover = o.states.iter().find(|s| s.name == "hover").expect("hover");
+    assert!(hover.clear_fill_style && hover.fill_style.is_none());
+    assert_eq!(hover.fill.as_ref().unwrap().0, "#112233");
+}
+
+#[test]
+fn slide_gradient_background_becomes_background_fill() {
+    let g = grad_fill("lin", "90", &[(0, "102030"), (100, "405060")]);
+    let imported = import_story(&one_slide(&format!("<bg>{g}</bg>"), ""), "T").unwrap();
+    let s = &imported.course.scenes[0].slides[0];
+    assert_eq!(s.background.as_ref().unwrap().0, "#102030", "first stop");
+    let (angle, stops) = linear(s.background_fill.as_ref());
+    assert_eq!(angle, 90.0);
+    assert_eq!(stops.len(), 2);
+    assert!(s.objects.is_empty(), "no background rectangle");
+    no_repairs(&imported);
+}
+
+#[test]
+fn master_gradient_background_reaches_its_slides() {
+    let g = grad_fill("lin", "180", &[(0, "AA0000"), (100, "00AA00")]);
+    let master_shape = r#"<rect g="m-r" name="Bar"><loc l="0" t="0" r="100" b="10" /></rect>"#;
+    let c = import_story(
+        &themed_package_master("", "", &g, [master_shape, "", ""]),
+        "T",
+    )
+    .unwrap()
+    .course;
+    let s = &c.scenes[0].slides[0];
+    assert_eq!(s.background.as_ref().unwrap().0, "#AA0000");
+    assert_eq!(linear(s.background_fill.as_ref()).0, 180.0);
+    let master = c.masters.first().expect("a master for the bar");
+    assert_eq!(linear(master.background_fill.as_ref()).0, 180.0);
+
+    // The slide's own colour wins over its master's gradient.
+    let own = r#"<solidFill><clr><srgbClr val="445566" /></clr></solidFill>"#;
+    let c = import_story(&themed_package_master(own, "", &g, ["", "", ""]), "T")
+        .unwrap()
+        .course;
+    let s = &c.scenes[0].slides[0];
+    assert_eq!(s.background.as_ref().unwrap().0, "#445566");
+    assert!(s.background_fill.is_none());
+}
+
+fn png(w: u32, h: u32) -> Vec<u8> {
+    let pixels = vec![0u8; (w * h * 4) as usize];
+    coursecraft_media::encode_png_rgba(w, h, &pixels).unwrap()
+}
+
+/// A picture of the library asset with a `crop` of `scale` and `rect` (l, t, r, b).
+fn cropped_pic(scale: (&str, &str), rect: (f32, f32, f32, f32)) -> String {
+    let (l, t, r, b) = rect;
+    format!(
+        r#"<pic g="p1" name="Picture" assetG="{ASSET}"><loc l="0" t="0" r="300" b="200" /><crop scaleX="{}" scaleY="{}"><rect l="{l}" t="{t}" r="{r}" b="{b}" /></crop></pic>"#,
+        scale.0, scale.1
+    )
+}
+
+fn crop_of(media: &[u8], pic: &str) -> (Option<coursecraft_course::CropRect>, bool, bool) {
+    let (o, _) = first_shape(&one_slide_media(media, "", pic, &[]));
+    let ObjectKind::Image { crop, .. } = &o.kind else {
+        panic!("an image")
+    };
+    (*crop, o.flip_h, o.flip_v)
+}
+
+#[test]
+fn crop_inside_the_picture_becomes_crop() {
+    let pic = cropped_pic(("0.5", "0.5"), (100.0, 50.0, 600.0, 450.0));
+    let (crop, h, v) = crop_of(&png(1000, 800), &pic);
+    let c = crop.expect("a crop");
+    assert!((c.x - 0.1).abs() < 1e-4, "{c:?}");
+    assert!((c.y - 0.0625).abs() < 1e-4, "{c:?}");
+    assert!((c.w - 0.5).abs() < 1e-4, "{c:?}");
+    assert!((c.h - 0.5).abs() < 1e-4, "{c:?}");
+    assert!(!h && !v);
+}
+
+#[test]
+fn crop_that_does_not_fit_means_already_cropped() {
+    let pic = cropped_pic(("0.5", "0.5"), (0.0, 0.0, 721.3, 999.2));
+    assert_eq!(crop_of(&png(400, 300), &pic).0, None);
+}
+
+#[test]
+fn crop_of_the_whole_picture_is_no_crop() {
+    let pic = cropped_pic(("0.5", "0.5"), (0.0, 0.0, 400.9, 299.4));
+    assert_eq!(crop_of(&png(400, 300), &pic).0, None);
+    // Non-finite or negative rects are ignored too.
+    let pic = cropped_pic(("0.5", "0.5"), (-5.0, 0.0, 100.0, 100.0));
+    assert_eq!(crop_of(&png(400, 300), &pic).0, None);
+}
+
+#[test]
+fn negative_scale_mirrors() {
+    let pic = cropped_pic(("-0.5", "0.5"), (0.0, 0.0, 400.0, 300.0));
+    let (crop, h, v) = crop_of(&png(400, 300), &pic);
+    assert_eq!(crop, None);
+    assert!(h && !v);
+    let pic = cropped_pic(("0.5", "-0.5"), (0.0, 0.0, 400.0, 300.0));
+    let (_, h, v) = crop_of(&png(400, 300), &pic);
+    assert!(!h && v);
 }

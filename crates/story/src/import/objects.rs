@@ -659,10 +659,12 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
     );
     if mirrors {
         let (l, t, r, b) = ltrb(place);
-        if l > r {
+        // A picture's crop mirrors it with a negative scale (often beside the swap).
+        let (_, crop_h, crop_v) = crop(el, None);
+        if l > r || crop_h {
             obj.insert("flip_h".into(), json!(true));
         }
-        if t > b {
+        if t > b || crop_v {
             obj.insert("flip_v".into(), json!(true));
         }
     }
@@ -1095,11 +1097,81 @@ pub(crate) fn fill(bg: Option<&Item>, palette: &Palette) -> Option<Option<Rgba>>
         return Some(resolve(solid.items(), palette));
     }
     if let Some(grad) = bg.child("gradFill") {
-        // A gradient is approximated by its first stop.
-        let stop = grad.child("stops").and_then(|s| s.children("stop").next());
-        return Some(stop.and_then(|s| resolve(s.items(), palette)));
+        // Where one colour must do, a gradient is its first stop.
+        return Some(gradient_stops(grad, palette).first().map(|(_, c)| *c));
     }
     None
+}
+
+/// Stops read from a `gradFill`, at most this many before thinning (hostile input).
+const MAX_READ_STOPS: usize = 1_000;
+
+/// A gradient's stops as (position in `0..=1`, colour), sorted by position. A stop
+/// without a finite `pos` or a readable colour is dropped.
+fn gradient_stops(grad: &Item, palette: &Palette) -> Vec<(f32, Rgba)> {
+    let mut stops: Vec<(f32, Rgba)> = grad
+        .child("stops")
+        .map(|list| {
+            list.children("stop")
+                .take(MAX_READ_STOPS)
+                .filter_map(|s| {
+                    let pos = num(s, "pos").filter(|p| p.is_finite())?;
+                    let color = resolve(s.items(), palette)?;
+                    Some(((pos / 100.0).clamp(0.0, 1.0) as f32, color))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    stops.sort_by(|a, b| a.0.total_cmp(&b.0));
+    stops
+}
+
+/// Keep at most `max` stops: the first, the last and evenly spaced ones between.
+fn thin_stops<T: Copy>(stops: &[T], max: usize) -> Vec<T> {
+    let n = stops.len();
+    if n <= max || max < 2 {
+        return stops.iter().take(max).copied().collect();
+    }
+    let (last, span) = (n.saturating_sub(1), max.saturating_sub(1));
+    (0..max)
+        .filter_map(|i| {
+            // The nearest stop to an even spacing: `round(i × last / span)`.
+            let at = i.saturating_mul(last).saturating_add(span / 2) / span;
+            stops.get(at).copied()
+        })
+        .collect()
+}
+
+/// A `gradFill` in `bG` (or a slide's `bg`) as a `fill_style` linear gradient, with a
+/// note to report when its `@type` is not `lin` (drawn linear all the same). `None`
+/// without a gradient or with fewer than two usable stops.
+pub(crate) fn gradient(bg: Option<&Item>, palette: &Palette) -> Option<(Value, Option<String>)> {
+    let grad = bg?.child("gradFill")?;
+    let stops = gradient_stops(grad, palette);
+    if stops.len() < 2 {
+        return None;
+    }
+    let stops = thin_stops(&stops, coursecraft_course::MAX_GRADIENT_STOPS);
+    // Degrees clockwise from left to right, as PowerPoint; the "not set" sentinel
+    // (±3.4E+38) reads as top to bottom.
+    let angle = num(grad, "angle")
+        .filter(|a| a.is_finite() && a.abs() <= 1.0e6)
+        .map_or(90.0, |a| a.rem_euclid(360.0));
+    let stops: Vec<Value> = stops
+        .iter()
+        .map(|(pos, c)| json!({ "color": to_hex(*c), "position": pos }))
+        .collect();
+    let note = match grad.attr("type") {
+        None | Some("lin") => None,
+        Some(other) => Some(format!(
+            "gradient of type `{}` drawn as a linear gradient",
+            clip(other, 32)
+        )),
+    };
+    Some((
+        json!({ "type": "linear", "angle": angle, "stops": stops }),
+        note,
+    ))
 }
 
 pub(crate) fn outline(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
@@ -1157,6 +1229,11 @@ pub(crate) fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, shape: 
             "fill_style".into(),
             json!({ "type": "picture", "src": src, "mode": mode }),
         );
+    } else if let Some((style, note)) = gradient(bg, scx.palette) {
+        m.insert("fill_style".into(), style);
+        if let Some(note) = note {
+            cx.report.note(Some(scx.slide_no), NoteKind::Object, note);
+        }
     }
     if let Some(o) = outline(bg, scx.palette) {
         m.insert("outline".into(), o);
@@ -1314,7 +1391,46 @@ fn image_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item) -> Option<Value> {
         .filter(|a| !looks_like_path(a))
         .map(|a| clip(&a, 2_000))
         .unwrap_or_default();
-    Some(json!({ "type": "image", "src": src, "alt": alt }))
+    let mut kind = json!({ "type": "image", "src": src, "alt": alt });
+    if let (Some(c), _, _) = crop(el, cx.picture_size(&src))
+        && let Value::Object(m) = &mut kind
+    {
+        m.insert("crop".into(), c);
+    }
+    Some(kind)
+}
+
+/// How far (px) a crop rectangle may pass the stored picture and still be read against it.
+const CROP_TOLERANCE: f64 = 1.5;
+
+/// A picture's `crop` against the stored file's pixel `size`: the crop as fractions of
+/// the picture, and whether a negative `@scaleX` / `@scaleY` mirrors it. The rectangle
+/// (`rect@l,t,r,b`) is in the original picture's pixels; when it does not fit the stored
+/// file, or keeps all of it, the file is already the part that shows and there is no crop.
+pub(crate) fn crop(el: &Item, size: Option<(u32, u32)>) -> (Option<Value>, bool, bool) {
+    let Some(c) = el.child("crop") else {
+        return (None, false, false);
+    };
+    let flip_h = num(c, "scaleX").is_some_and(|s| s < 0.0);
+    let flip_v = num(c, "scaleY").is_some_and(|s| s < 0.0);
+    let window = c.child("rect").and_then(|r| {
+        let side = |name: &str| num(r, name).filter(|v| v.is_finite() && *v >= 0.0);
+        let (l, t, r, b) = (side("l")?, side("t")?, side("r")?, side("b")?);
+        let (w, h) = size?;
+        let (w, h) = (f64::from(w), f64::from(h));
+        let fits = r > l && b > t && r <= w + CROP_TOLERANCE && b <= h + CROP_TOLERANCE;
+        let smaller = r - l < w - CROP_TOLERANCE || b - t < h - CROP_TOLERANCE;
+        if !fits || !smaller {
+            return None;
+        }
+        let round = |v: f64| (v * 10_000.0).round() / 10_000.0;
+        let x = round((l / w).clamp(0.0, 1.0));
+        let y = round((t / h).clamp(0.0, 1.0));
+        let cw = round((r - l) / w).min(1.0 - x);
+        let ch = round((b - t) / h).min(1.0 - y);
+        (cw >= 0.001 && ch >= 0.001).then(|| json!({ "x": x, "y": y, "w": cw, "h": ch }))
+    });
+    (window, flip_h, flip_v)
 }
 
 /// Alt text that is only the file path the picture came from. Importers fill it in

@@ -179,6 +179,15 @@ impl<'p> Ctx<'p> {
         Some(path)
     }
 
+    /// The upright pixel size of a picture already copied into the project at `src`,
+    /// from its header (the bytes as stored in the source, before any shrinking).
+    pub(crate) fn picture_size(&self, src: &str) -> Option<(u32, u32)> {
+        self.media
+            .iter()
+            .find(|(path, _)| path == src)
+            .and_then(|(_, bytes)| coursecraft_media::picture_size(bytes))
+    }
+
     /// EMF or WMF clip art, stored as an SVG that keeps its vectors.
     fn metafile_media(&mut self, part: String, slide: usize, what: &str) -> Option<String> {
         let bytes = self.pkg.get(&part)?;

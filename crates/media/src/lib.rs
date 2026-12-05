@@ -181,6 +181,16 @@ pub fn sniff_picture_format(bytes: &[u8]) -> Option<PictureFormat> {
     }
 }
 
+/// The upright pixel size of a PNG, JPEG, GIF or WebP picture, read from its header only
+/// (no pixel is decoded). `None` for SVG, other formats, a zero side and unreadable bytes.
+#[must_use]
+pub fn picture_size(bytes: &[u8]) -> Option<(u32, u32)> {
+    sniff_picture_format(bytes)?;
+    craft_image_codecs::probe_size(bytes)
+        .ok()
+        .filter(|(w, h)| *w > 0 && *h > 0)
+}
+
 /// The upright size of a picture from its header, checked against `limits` (RGBA8 bytes).
 pub(crate) fn checked_size(bytes: &[u8], limits: &Limits) -> Result<(u32, u32), MediaError> {
     let (width, height) =

@@ -75,7 +75,7 @@ claims more than the code can do, not every mistake.
 | Page | Elements | Rows | mapped | parsed | reported | ignored | unreviewed | ✅ | 🟡 | ❓ | To study |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | [masters.md](masters.md) | 43 | 369 | 79 | 17 | 0 | 256 | 17 | 97 | 107 | 165 | 135 |
-| [objects.md](objects.md) | 149 | 1917 | 407 | 94 | 0 | 1229 | 187 | 471 | 133 | 1313 | 1294 |
+| [objects.md](objects.md) | 149 | 1917 | 417 | 94 | 0 | 1219 | 187 | 471 | 141 | 1305 | 1286 |
 | [package.md](package.md) | 42 | 259 | 0 | 8 | 0 | 251 | 0 | 31 | 160 | 68 | 68 |
 | [player.md](player.md) | 91 | 318 | 0 | 2 | 0 | 316 | 0 | 0 | 3 | 315 | 315 |
 | [project.md](project.md) | 100 | 348 | 11 | 15 | 0 | 322 | 0 | 65 | 148 | 135 | 135 |
@@ -86,5 +86,5 @@ claims more than the code can do, not every mistake.
 | [timeline.md](timeline.md) | 34 | 438 | 166 | 10 | 8 | 215 | 39 | 146 | 211 | 81 | 81 |
 | [triggers.md](triggers.md) | 30 | 295 | 94 | 28 | 19 | 140 | 14 | 126 | 132 | 37 | 27 |
 | [unsorted.md](unsorted.md) | 44 | 287 | 1 | 0 | 0 | 277 | 9 | 1 | 0 | 286 | 286 |
-| **Total** | 615 | 5150 | 908 | 201 | 29 | 3723 | 289 | 1109 | 1276 | 2765 | 2656 |
+| **Total** | 615 | 5150 | 918 | 201 | 29 | 3713 | 289 | 1109 | 1284 | 2757 | 2648 |
 <!-- /summary -->
