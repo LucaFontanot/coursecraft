@@ -1216,6 +1216,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "coursecraft-open-fonts"
+version = "0.8.7"
+dependencies = [
+ "coursecraft-course",
+ "skrifa",
+]
+
+[[package]]
 name = "coursecraft-playback"
 version = "0.8.7"
 dependencies = [
