@@ -9838,3 +9838,24 @@ fn used_font_weights_matches_publish() {
     dedup.dedup();
     assert_eq!(dedup.len(), used.len());
 }
+
+/// M76: the licence beside a course font in its own folder is kept with it.
+#[test]
+fn font_licence_keys_name_the_ofl_beside_folder_fonts() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    for src in [
+        "fonts/calibri/regular.ttf",
+        "fonts/calibri/bold.ttf",
+        "fonts/lato.ttf",
+        "fonts/a/b/c.ttf",
+    ] {
+        c.fonts.push(crate::FontFace {
+            family: src.into(),
+            style: crate::FontStyle::Regular,
+            weight: None,
+            src: src.into(),
+        });
+    }
+    let keys: Vec<String> = crate::font_licence_keys(&c).into_iter().collect();
+    assert_eq!(keys, vec!["fonts/calibri/OFL.txt".to_string()]);
+}

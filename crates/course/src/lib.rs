@@ -60,7 +60,7 @@ pub use course_map::{
 pub use diff::{Change, ChangeKind, MediaHashes, diff, diff_with_media};
 pub use fonts_used::used_font_weights;
 pub use media::{
-    MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, media_url,
+    MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, font_licence_keys, media_url,
     percent_encode_url_path, referenced_media_keys, visit_course_media, visit_object_media,
     visit_slide_media,
 };

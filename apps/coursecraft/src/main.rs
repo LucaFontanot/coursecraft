@@ -604,17 +604,28 @@ impl EditorApp {
     }
 
     /// The installed fonts: the background scan's index, or a scan now when it has not
-    /// finished, so an import never adds a stand-in for a font this computer has.
+    /// finished (waiting for a running background scan, else scanning now; the result is
+    /// handed to the editor and kept, so it is never scanned twice), so an import never
+    /// adds a stand-in for a font this computer has.
     #[cfg(not(target_arch = "wasm32"))]
     fn installed_font_index(
-        &self,
+        &mut self,
     ) -> std::sync::Arc<coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex> {
-        self.system_font_index.clone().unwrap_or_else(|| {
-            std::sync::Arc::new(
-                coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex::scan_default(
-                ),
-            )
-        })
+        if let Some(index) = &self.system_font_index {
+            return std::sync::Arc::clone(index);
+        }
+        // A background scan is running: wait for it rather than scan twice.
+        let index = self
+            .system_fonts_rx
+            .take()
+            .and_then(|rx| rx.recv_timeout(std::time::Duration::from_secs(60)).ok())
+            .unwrap_or_else(|| {
+                std::sync::Arc::new(
+                    coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex::scan_default(),
+                )
+            });
+        self.install_system_fonts(std::sync::Arc::clone(&index));
+        index
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -694,18 +705,15 @@ impl EditorApp {
     fn finish_import_pptx(&mut self, bytes: &[u8], title: &str) {
         match coursecraft_pptx::import_pptx(bytes, title) {
             Ok(mut imported) => {
-                #[cfg(not(target_arch = "wasm32"))]
-                if let Some(index) = self.system_font_index.as_ref() {
-                    imported
-                        .report
-                        .filter_installed_fonts(|name| index.has_family(name));
-                }
-                // Open-licence stand-ins for the fonts this computer does not have. The
-                // browser build carries no font files: the report says so.
+                // One installed-font index for the missing list and the stand-ins. Open-licence
+                // stand-ins for the fonts this computer does not have; the browser build
+                // carries no font files and the report says so.
                 #[cfg(not(target_arch = "wasm32"))]
                 let index = self.installed_font_index();
                 #[cfg(not(target_arch = "wasm32"))]
                 let is_installed = |name: &str| index.has_family(name);
+                #[cfg(not(target_arch = "wasm32"))]
+                imported.report.filter_installed_fonts(is_installed);
                 #[cfg(target_arch = "wasm32")]
                 let is_installed = |_: &str| false;
                 let added = coursecraft_open_fonts::attach(

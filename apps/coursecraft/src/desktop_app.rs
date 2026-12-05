@@ -1854,6 +1854,32 @@ impl EditorApp {
         }
     }
 
+    /// Hand an installed-font index to the editor: the font lists, the provider that
+    /// draws installed fonts, and the cached index.
+    pub(crate) fn install_system_fonts(
+        &mut self,
+        index: std::sync::Arc<
+            coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex,
+        >,
+    ) {
+        self.editor.ui.system_fonts = Some(
+            index
+                .families()
+                .iter()
+                .map(|family| coursecraft_ui_egui::SystemFontChoice {
+                    name: family.name.clone(),
+                    embedding_restricted: family.embedding_restricted,
+                })
+                .collect(),
+        );
+        let provider: std::sync::Arc<dyn coursecraft_ui_egui::SystemFontProvider> =
+            std::sync::Arc::new(coursecraft_ui_egui::IndexFontProvider(
+                std::sync::Arc::clone(&index),
+            ));
+        self.editor.set_system_font_provider(Some(provider));
+        self.system_font_index = Some(index);
+    }
+
     /// Poll the background font scan and hand its result to the editor.
     pub(crate) fn poll_system_fonts(&mut self, ctx: &egui::Context) {
         let Some(rx) = self.system_fonts_rx.take() else {
@@ -1861,22 +1887,7 @@ impl EditorApp {
         };
         match rx.try_recv() {
             Ok(index) => {
-                self.editor.ui.system_fonts = Some(
-                    index
-                        .families()
-                        .iter()
-                        .map(|family| coursecraft_ui_egui::SystemFontChoice {
-                            name: family.name.clone(),
-                            embedding_restricted: family.embedding_restricted,
-                        })
-                        .collect(),
-                );
-                let provider: std::sync::Arc<dyn coursecraft_ui_egui::SystemFontProvider> =
-                    std::sync::Arc::new(coursecraft_ui_egui::IndexFontProvider(
-                        std::sync::Arc::clone(&index),
-                    ));
-                self.editor.set_system_font_provider(Some(provider));
-                self.system_font_index = Some(index);
+                self.install_system_fonts(index);
                 ctx.request_repaint();
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {

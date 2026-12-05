@@ -308,29 +308,13 @@ struct MediaEntry<'c> {
     bytes: Arc<[u8]>,
 }
 
-/// The `fonts/<dir>/OFL.txt` beside each course font `fonts/<dir>/<file>` that the
-/// project media hold, once each, in font order.
-fn font_licences(
-    font_refs: &[(&str, &str)],
-    media: &dyn Fn(&str) -> Option<Arc<[u8]>>,
-) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for (_, src) in font_refs {
-        let mut parts = src.split('/');
-        let (Some("fonts"), Some(dir), Some(_file), None) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
-        else {
-            continue;
-        };
-        if dir.is_empty() {
-            continue;
-        }
-        let licence = format!("fonts/{dir}/OFL.txt");
-        if !out.contains(&licence) && media(&licence).is_some() {
-            out.push(licence);
-        }
-    }
-    out
+/// The `fonts/<dir>/OFL.txt` beside each published course font `fonts/<dir>/<file>`
+/// that the project media hold.
+fn font_licences(course: &Course, media: &dyn Fn(&str) -> Option<Arc<[u8]>>) -> Vec<String> {
+    coursecraft_course::font_licence_keys(course)
+        .into_iter()
+        .filter(|licence| media(licence).is_some())
+        .collect()
 }
 
 fn build_package_entries(
@@ -444,7 +428,7 @@ fn build_package_entries(
     });
 
     // An open font's licence (`fonts/<dir>/OFL.txt`) travels with its faces.
-    let licence_srcs = font_licences(&font_refs, media);
+    let licence_srcs = font_licences(course, media);
 
     // Remote http:// and https:// sources are not packaged.
     let refs: Vec<(&str, &str)> = object_refs

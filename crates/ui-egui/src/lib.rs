@@ -1431,17 +1431,21 @@ impl Editor {
         true
     }
 
-    /// Return the media assets referenced by any object in the course, suitable for saving.
+    /// Return the media assets referenced by any object in the course, suitable for saving,
+    /// with the `OFL.txt` beside a course font in its own folder.
     /// Unused media is excluded from the result but kept in memory so undo can restore it;
     /// in-memory media is only released when the project is replaced.
     #[must_use]
     pub fn used_media(&self) -> Vec<(String, std::sync::Arc<[u8]>)> {
         let referenced = referenced_media_srcs(&self.session.course);
         let folders = web_folder_prefixes(&self.session.course);
+        let licences = coursecraft_course::font_licence_keys(&self.session.course);
         self.media
             .iter()
             .filter(|(src, _)| {
-                referenced.contains(src) || folders.iter().any(|prefix| src.starts_with(prefix))
+                referenced.contains(src)
+                    || licences.contains(src)
+                    || folders.iter().any(|prefix| src.starts_with(prefix))
             })
             .map(|(src, bytes)| (src.clone(), std::sync::Arc::clone(bytes)))
             .collect()

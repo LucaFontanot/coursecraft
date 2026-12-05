@@ -22447,3 +22447,46 @@ fn media_file_name_rejects_traversal_and_control_chars() {
     assert_eq!(crate::media_file_name("a\x00b\n.png"), "ab.png");
     assert_eq!(crate::media_file_name(""), "media");
 }
+
+/// M76: an open font's `OFL.txt` is saved with its faces, though nothing names it.
+#[test]
+fn used_media_keeps_the_licence_beside_an_open_font() {
+    let mut course = Course::from_json(COURSE_JSON).expect("valid course");
+    course.fonts.push(coursecraft_course::FontFace {
+        family: "Calibri".into(),
+        style: coursecraft_course::FontStyle::Regular,
+        weight: None,
+        src: "fonts/calibri/regular.ttf".into(),
+    });
+    let mut editor = Editor::new(course);
+    editor.set_media(vec![
+        (
+            "fonts/calibri/regular.ttf".to_owned(),
+            std::sync::Arc::from(&b"F"[..]),
+        ),
+        (
+            "fonts/calibri/OFL.txt".to_owned(),
+            std::sync::Arc::from(&b"L"[..]),
+        ),
+        (
+            "fonts/other/OFL.txt".to_owned(),
+            std::sync::Arc::from(&b"L"[..]),
+        ),
+    ]);
+    let kept: Vec<String> = editor.used_media().into_iter().map(|(k, _)| k).collect();
+    assert!(
+        kept.contains(&"fonts/calibri/OFL.txt".to_owned()),
+        "{kept:?}"
+    );
+    assert!(
+        !kept.contains(&"fonts/other/OFL.txt".to_owned()),
+        "{kept:?}"
+    );
+    // A licence is optional: a missing one is not missing media.
+    assert!(
+        !editor
+            .missing_media()
+            .iter()
+            .any(|m| m.ends_with("OFL.txt"))
+    );
+}

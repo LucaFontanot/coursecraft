@@ -3104,3 +3104,50 @@ fn import_story_prints_the_fonts_lines() {
         saved.media.iter().map(|(p, _)| p).collect::<Vec<_>>()
     );
 }
+
+/// M76: import, save through the control host, reopen, publish: the open font's licence
+/// survives the save and ships beside its faces.
+#[test]
+fn open_font_licence_survives_save_and_publish() {
+    use coursecraft_control::ControlHost as _;
+    let dir = scratch_dir("open-font-licence-save");
+    let project = dir.join("fonts.story");
+    std::fs::write(&project, story_using_font("Calibri")).expect("write project");
+    let imported = dir.join("imported.ccraft");
+    crate::import_story_to(&project, &imported, &|_| false).expect("import");
+
+    let mut host = coursecraft_control::HeadlessHost::open_path(&imported).expect("open");
+    let saved = dir.join("saved.ccraft");
+    host.save(Some(&saved)).expect("save");
+    let reopened = open_project(&std::fs::read(&saved).expect("read")).expect("reopen");
+    assert!(
+        reopened
+            .media
+            .iter()
+            .any(|(p, _)| p == "fonts/calibri/OFL.txt"),
+        "{:?}",
+        reopened.media.iter().map(|(p, _)| p).collect::<Vec<_>>()
+    );
+
+    let player = dir.join("player");
+    std::fs::create_dir_all(&player).expect("player dir");
+    std::fs::write(player.join("index.html"), "<!doctype html><html></html>").expect("index");
+    let zip_out = dir.join("pkg.zip");
+    let code = crate::main_with_args([
+        "coursecraft-cli".into(),
+        "publish".into(),
+        saved.into_os_string(),
+        "--player".into(),
+        player.into_os_string(),
+        "-o".into(),
+        zip_out.clone().into_os_string(),
+    ]);
+    assert_eq!(code, ExitCode::SUCCESS);
+    let archive = zip::ZipArchive::new(std::io::Cursor::new(std::fs::read(&zip_out).expect("zip")))
+        .expect("open zip");
+    assert!(
+        archive
+            .index_for_name("media/fonts/calibri/OFL.txt")
+            .is_some()
+    );
+}

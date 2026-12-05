@@ -258,6 +258,28 @@ pub fn referenced_media_keys(course: &Course) -> (BTreeSet<String>, Vec<String>)
     (files, prefixes)
 }
 
+/// The licence keys a save keeps with the course fonts: `fonts/<dir>/OFL.txt` for each
+/// font whose `src` is `fonts/<dir>/<file>` (open-licence faces added on import keep
+/// their licence beside them). Nothing references a licence, and it is optional: a
+/// caller keeps it only when the media hold it, and never reports it missing.
+#[must_use]
+pub fn font_licence_keys(course: &Course) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for font in &course.fonts {
+        let mut parts = font.src.split('/');
+        if let (Some("fonts"), Some(dir), Some(file), None) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+            && !dir.trim().is_empty()
+            && !file.is_empty()
+            && dir != "."
+            && dir != ".."
+        {
+            out.insert(format!("fonts/{dir}/OFL.txt"));
+        }
+    }
+    out
+}
+
 /// Visit every media reference on a single `slide` (its picture background, base
 /// objects, then each layer's objects) with [`SlideContainer::Detached`] and `slide: Some(slide)`.
 pub fn visit_slide_media<'a>(slide: &'a Slide, visit: &mut dyn FnMut(MediaRef<'a>)) {
