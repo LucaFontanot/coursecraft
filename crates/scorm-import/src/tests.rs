@@ -1227,3 +1227,38 @@ fn qti_without_a_usable_item_falls_back() {
             .any(|n| n.detail.contains("orderInteraction"))
     );
 }
+
+#[test]
+fn every_question_kind_imports_valid() {
+    let test = r#"<assessmentTest><testPart><assessmentSection>
+<assessmentItemRef href="tf.xml"/><assessmentItemRef href="fill.xml"/><assessmentItemRef href="match.xml"/><assessmentItemRef href="big.xml"/>
+</assessmentSection></testPart></assessmentTest>"#;
+    let tf = r#"<assessmentItem title="TF"><responseDeclaration identifier="R"><correctResponse><value>B</value></correctResponse></responseDeclaration><itemBody><choiceInteraction responseIdentifier="R" maxChoices="1"><prompt>Sky is blue?</prompt><simpleChoice identifier="A">False</simpleChoice><simpleChoice identifier="B">True</simpleChoice></choiceInteraction></itemBody></assessmentItem>"#;
+    let fill = r#"<assessmentItem title="Fill"><responseDeclaration identifier="R"><correctResponse><value>Rome</value></correctResponse></responseDeclaration><itemBody><p>Capital: <textEntryInteraction responseIdentifier="R"/></p></itemBody></assessmentItem>"#;
+    let matching = r#"<assessmentItem title="M"><responseDeclaration identifier="R"><correctResponse><value>a1 b1</value><value>a2 b2</value></correctResponse></responseDeclaration><itemBody><matchInteraction responseIdentifier="R"><simpleMatchSet><simpleAssociableChoice identifier="a1">R</simpleAssociableChoice><simpleAssociableChoice identifier="a2">P</simpleAssociableChoice></simpleMatchSet><simpleMatchSet><simpleAssociableChoice identifier="b1">I</simpleAssociableChoice><simpleAssociableChoice identifier="b2">F</simpleAssociableChoice></simpleMatchSet></matchInteraction></itemBody></assessmentItem>"#;
+    let choices: String = (0..20)
+        .map(|i| format!(r#"<simpleChoice identifier="c{i}">Option {i}</simpleChoice>"#))
+        .collect();
+    let big = format!(
+        r#"<assessmentItem title="Big"><responseDeclaration identifier="R"><correctResponse><value>c7</value></correctResponse></responseDeclaration><itemBody><choiceInteraction responseIdentifier="R" maxChoices="1">{choices}</choiceInteraction></itemBody></assessmentItem>"#
+    );
+    let bytes = qti_package(
+        "",
+        &[
+            ("q.xml", test.as_bytes()),
+            ("tf.xml", tf.as_bytes()),
+            ("fill.xml", fill.as_bytes()),
+            ("match.xml", matching.as_bytes()),
+            ("big.xml", big.as_bytes()),
+        ],
+    );
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    let kinds: Vec<_> = imported
+        .course
+        .slides()
+        .filter_map(|s| s.question.as_ref().map(|q| q.kind))
+        .collect();
+    use coursecraft_course::QuestionKind::*;
+    assert_eq!(kinds, vec![TrueFalse, FillIn, Matching, MultipleChoice]);
+}

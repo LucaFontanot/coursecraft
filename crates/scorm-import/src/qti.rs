@@ -10,6 +10,8 @@ use crate::package::{Package, resolve};
 
 /// Points of an imported question.
 const POINTS: u32 = 10;
+/// Largest QTI file parsed.
+const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
 /// Most items read from one resource.
 pub(crate) const MAX_ITEMS: usize = 500;
 /// Most characters kept of one prompt, choice or answer.
@@ -37,14 +39,10 @@ pub(crate) struct QtiItem {
 }
 
 /// The questions of the QTI file `href` (a stored package name) and notes on what was left out.
-pub(crate) fn read(pkg: &Package, href: &str) -> (Vec<QtiItem>, Vec<String>) {
+pub(crate) fn read(pkg: &Package, href: &str, budget: &mut u64) -> (Vec<QtiItem>, Vec<String>) {
     let mut items = Vec::new();
     let mut notes = Vec::new();
-    let Some(bytes) = pkg.get(href) else {
-        return (items, notes);
-    };
-    let Some(root) = parse(bytes) else {
-        notes.push(format!("{href} could not be read as QTI."));
+    let Some(root) = load(pkg, href, budget, &mut notes) else {
         return (items, notes);
     };
     match root.local() {
@@ -61,6 +59,8 @@ pub(crate) fn read(pkg: &Package, href: &str) -> (Vec<QtiItem>, Vec<String>) {
             }
         }
         "assessmentTest" => {
+            let mut seen: Vec<String> = Vec::new();
+            let mut repeats = false;
             for (n, r) in root.find_all(Local("assessmentItemRef")).enumerate() {
                 if n >= MAX_ITEMS {
                     notes.push(format!(
@@ -76,8 +76,12 @@ pub(crate) fn read(pkg: &Package, href: &str) -> (Vec<QtiItem>, Vec<String>) {
                     notes.push("A question of the test is missing from the package.".into());
                     continue;
                 };
-                let Some(doc) = pkg.get(&target).and_then(parse) else {
-                    notes.push(format!("{target} could not be read as QTI."));
+                if seen.contains(&target) {
+                    repeats = true;
+                    continue;
+                }
+                seen.push(target.clone());
+                let Some(doc) = load(pkg, &target, budget, &mut notes) else {
                     continue;
                 };
                 if doc.local() == "assessmentItem" {
@@ -88,10 +92,38 @@ pub(crate) fn read(pkg: &Package, href: &str) -> (Vec<QtiItem>, Vec<String>) {
                     ));
                 }
             }
+            if repeats {
+                notes.push("Questions the test refers to more than once were read once.".into());
+            }
         }
         _ => {}
     }
     (items, notes)
+}
+
+/// Read one QTI file under the per-file cap and the import's parse budget.
+fn load(pkg: &Package, name: &str, budget: &mut u64, notes: &mut Vec<String>) -> Option<El> {
+    let bytes = pkg.get(name)?;
+    let len = bytes.len() as u64;
+    if len > MAX_FILE_BYTES {
+        notes.push(format!("{name} is too large to read as QTI."));
+        return None;
+    }
+    if len > *budget {
+        if !notes.iter().any(|n| n.contains("budget")) {
+            notes.push(
+                "The QTI files are over the size budget, so the rest were skipped (budget).".into(),
+            );
+        }
+        *budget = 0;
+        return None;
+    }
+    *budget -= len;
+    let doc = parse(bytes);
+    if doc.is_none() {
+        notes.push(format!("{name} could not be read as QTI."));
+    }
+    doc
 }
 
 /// The slide of one item: a scaffolded question slide with the item filled in, as JSON. The
@@ -190,8 +222,16 @@ fn collapse(s: &str) -> String {
 /// in `blank` give `____`; an element for which `prompt_only` holds gives only its `prompt`.
 fn text_of(el: &El, skip: &[&str], blank: &[&str], prompt_only: &[&str]) -> String {
     let mut out = String::new();
-    walk(el, skip, blank, prompt_only, &mut out, 0);
+    let mut left = MAX_TEXT * 4;
+    walk(el, skip, blank, prompt_only, &mut out, &mut left, 0);
     collapse(&out)
+}
+
+/// Add at most `left` characters of `t` to `out`.
+fn push_capped(out: &mut String, left: &mut usize, t: &str) {
+    let before = out.len();
+    out.extend(t.chars().take(*left));
+    *left -= out[before..].chars().count();
 }
 
 fn walk(
@@ -200,31 +240,35 @@ fn walk(
     blank: &[&str],
     prompt_only: &[&str],
     out: &mut String,
+    left: &mut usize,
     depth: usize,
 ) {
-    if depth > MAX_DEPTH || out.chars().count() > MAX_TEXT * 2 {
+    if depth > MAX_DEPTH {
         return;
     }
     for node in &el.children {
+        if *left == 0 {
+            return;
+        }
         match node {
-            Node::Text(t) | Node::CData(t) => out.push_str(t),
+            Node::Text(t) | Node::CData(t) => push_capped(out, left, t),
             Node::El(c) => {
                 let name = c.local();
                 if skip.contains(&name) {
                     continue;
                 }
                 if blank.contains(&name) {
-                    out.push_str(" ____ ");
+                    push_capped(out, left, " ____ ");
                 } else if prompt_only.contains(&name) {
                     if let Some(p) = c.child(Local("prompt")) {
-                        out.push(' ');
-                        walk(p, skip, blank, prompt_only, out, depth + 1);
-                        out.push(' ');
+                        push_capped(out, left, " ");
+                        walk(p, skip, blank, prompt_only, out, left, depth + 1);
+                        push_capped(out, left, " ");
                     }
                 } else {
-                    out.push(' ');
-                    walk(c, skip, blank, prompt_only, out, depth + 1);
-                    out.push(' ');
+                    push_capped(out, left, " ");
+                    walk(c, skip, blank, prompt_only, out, left, depth + 1);
+                    push_capped(out, left, " ");
                 }
             }
             _ => {}
@@ -333,7 +377,10 @@ fn item_2x(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
             let mut answers = correct.clone();
             if let Some(d) = decl {
                 for e in d.find_all(Local("mapEntry")) {
-                    if let Some(k) = e.attr("mapKey") {
+                    let mapped = e
+                        .attr("mappedValue")
+                        .is_none_or(|v| v.trim().parse::<f64>().is_ok_and(|v| v > 0.0));
+                    if let (true, Some(k)) = (mapped, e.attr("mapKey")) {
                         answers.push(k.trim().to_owned());
                     }
                 }
@@ -564,23 +611,23 @@ fn item_12(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
     push(made, title, prompt, items, notes);
 }
 
-/// The values the item scores for `ident`: `varequal` of a `respcondition` that adds a positive
-/// score, or of every condition when the item scores nothing, outside any `not`.
+/// The values the item scores for `ident`: `varequal` of a `respcondition` that sets or adds a
+/// positive score, outside any `not`. Nothing is guessed: no such condition, no answer.
 fn correct_12(item: &El, ident: &str) -> Vec<String> {
     let Some(processing) = item.child(Local("resprocessing")) else {
         return Vec::new();
     };
-    let conditions: Vec<&El> = processing.children(Local("respcondition")).collect();
     let scores = |c: &El| {
-        c.children(Local("setvar"))
-            .any(|s| s.text().trim().parse::<f64>().is_ok_and(|v| v > 0.0))
+        c.children(Local("setvar")).any(|s| {
+            let action_ok = s
+                .attr("action")
+                .is_none_or(|a| a.eq_ignore_ascii_case("set") || a.eq_ignore_ascii_case("add"));
+            action_ok && s.text().trim().parse::<f64>().is_ok_and(|v| v > 0.0)
+        })
     };
-    let any_setvar = conditions
-        .iter()
-        .any(|c| c.child(Local("setvar")).is_some());
     let mut out = Vec::new();
-    for c in conditions {
-        if any_setvar && !scores(c) {
+    for c in processing.children(Local("respcondition")) {
+        if !scores(c) {
             continue;
         }
         if let Some(cv) = c.child(Local("conditionvar")) {
@@ -622,7 +669,7 @@ mod tests {
     }
 
     fn one(xml: &str) -> (Vec<QtiItem>, Vec<String>) {
-        read(&package(&[("q.xml", xml)]), "q.xml")
+        read(&package(&[("q.xml", xml)]), "q.xml", &mut (u64::MAX / 2))
     }
 
     fn choice_item(max: &str, correct: &[&str], texts: &[(&str, &str)]) -> String {
@@ -731,7 +778,7 @@ mod tests {
 <response_label ident="A"><material><mattext>Yes</mattext></material></response_label>
 <response_label ident="B"><material><mattext>No</mattext></material></response_label>
 </render_choice></response_lid></presentation>
-<resprocessing><respcondition><conditionvar><varequal respident="R1">B</varequal></conditionvar></respcondition></resprocessing></item></questestinterop>"#;
+<resprocessing><respcondition><conditionvar><varequal respident="R1">B</varequal></conditionvar><setvar action="Set">1</setvar></respcondition></resprocessing></item></questestinterop>"#;
         let (items, notes) = one(xml);
         assert!(notes.is_empty(), "{notes:?}");
         assert_eq!(items[0].kind, QuestionKind::MultipleChoice);
@@ -779,7 +826,7 @@ mod tests {
             ("items/b.xml", &b),
             ("other-test.xml", inner),
         ]);
-        let (items, notes) = read(&pkg, "test.xml");
+        let (items, notes) = read(&pkg, "test.xml", &mut (u64::MAX / 2));
         assert_eq!(items.len(), 2);
         assert!(
             notes.iter().any(|n| n.contains("not followed")),
@@ -789,7 +836,7 @@ mod tests {
 
     #[test]
     fn item_cap_is_enforced() {
-        let one_item = r#"<item ident="i" title="t"><presentation><response_str ident="R"/></presentation><resprocessing><respcondition><conditionvar><varequal respident="R">a</varequal></conditionvar></respcondition></resprocessing></item>"#;
+        let one_item = r#"<item ident="i" title="t"><presentation><response_str ident="R"/></presentation><resprocessing><respcondition><conditionvar><varequal respident="R">a</varequal></conditionvar><setvar>1</setvar></respcondition></resprocessing></item>"#;
         let xml = format!(
             "<questestinterop>{}</questestinterop>",
             one_item.repeat(MAX_ITEMS + 5)
@@ -797,5 +844,67 @@ mod tests {
         let (items, notes) = one(&xml);
         assert_eq!(items.len(), MAX_ITEMS);
         assert!(!notes.is_empty());
+    }
+
+    #[test]
+    fn qti12_without_a_scoring_condition_is_left_out() {
+        let xml = r#"<questestinterop><item ident="i1" title="Fb"><presentation>
+<response_lid ident="R1" rcardinality="Single"><render_choice>
+<response_label ident="A"><material><mattext>Yes</mattext></material></response_label>
+<response_label ident="B"><material><mattext>No</mattext></material></response_label>
+</render_choice></response_lid></presentation>
+<resprocessing><respcondition><conditionvar><varequal respident="R1">A</varequal></conditionvar><displayfeedback feedbacktype="Response" linkrefid="f"/></respcondition></resprocessing></item></questestinterop>"#;
+        let (items, notes) = one(xml);
+        assert!(items.is_empty());
+        assert!(
+            notes.iter().any(|n| n.contains("no correct answer")),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn repeated_item_refs_parse_the_file_once() {
+        let refs = r#"<assessmentItemRef identifier="i" href="a.xml"/>"#.repeat(500);
+        let test = format!(
+            "<assessmentTest><testPart><assessmentSection>{refs}</assessmentSection></testPart></assessmentTest>"
+        );
+        let a = choice_item("1", &["A"], &[("A", "x"), ("B", "y")]);
+        let pkg = package(&[("test.xml", &test), ("a.xml", &a)]);
+        let mut budget = (test.len() + a.len()) as u64;
+        let (items, _) = read(&pkg, "test.xml", &mut budget);
+        assert_eq!(items.len(), 1);
+        assert_eq!(budget, 0);
+    }
+
+    #[test]
+    fn parse_budget_skips_the_rest() {
+        let test = r#"<assessmentTest><assessmentItemRef href="a.xml"/><assessmentItemRef href="b.xml"/></assessmentTest>"#;
+        let a = choice_item("1", &["A"], &[("A", "x"), ("B", "y")]);
+        let pkg = package(&[("test.xml", test), ("a.xml", &a), ("b.xml", &a)]);
+        let mut budget = (test.len() + a.len()) as u64;
+        let (items, notes) = read(&pkg, "test.xml", &mut budget);
+        assert_eq!(items.len(), 1);
+        assert!(notes.iter().any(|n| n.contains("budget")), "{notes:?}");
+    }
+
+    #[test]
+    fn many_text_nodes_stay_capped_and_fast() {
+        let body = "<b>w</b>x".repeat(100_000);
+        let xml = format!(
+            r#"<assessmentItem title="Big"><responseDeclaration identifier="R"><correctResponse><value>a</value></correctResponse></responseDeclaration>
+<itemBody><p>{body}</p><textEntryInteraction responseIdentifier="R"/></itemBody></assessmentItem>"#
+        );
+        let started = std::time::Instant::now();
+        let (items, _) = one(&xml);
+        assert!(started.elapsed().as_secs() < 5);
+        assert!(items[0].prompt.chars().count() <= MAX_TEXT);
+    }
+
+    #[test]
+    fn map_entry_with_zero_value_is_not_accepted() {
+        let xml = r#"<assessmentItem title="F"><responseDeclaration identifier="R"><correctResponse><value>Rome</value></correctResponse>
+<mapping><mapEntry mapKey="bad" mappedValue="0"/><mapEntry mapKey="ok"/></mapping></responseDeclaration>
+<itemBody><textEntryInteraction responseIdentifier="R"/></itemBody></assessmentItem>"#;
+        assert_eq!(one(xml).0[0].accepted, vec!["Rome", "ok"]);
     }
 }
