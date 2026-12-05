@@ -580,6 +580,7 @@ fn object(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) -> Option<Value> {
         },
         // An invisible click area: a transparent rectangle that still takes clicks.
         "clkAreaRect" => json!({ "type": "shape", "shape": "rectangle", "fill": "#00000000" }),
+        "clkAreaOval" => json!({ "type": "shape", "shape": "ellipse", "fill": "#00000000" }),
         "btnPh" if rich(scx, el).is_none_or(|t| t.is_blank()) => return None,
         _ => match shape_name(el) {
             Some(shape) => shape_kind(cx, scx, el, &shape),
@@ -726,7 +727,7 @@ fn readable_kind(name: &str) -> &str {
         "freeForm" => "freeform shape",
         "importedVector" => "vector graphic",
         "table" => "table",
-        "clkAreaRect" => "hotspot",
+        "clkAreaRect" | "clkAreaOval" => "hotspot",
         "checkBox" => "checkbox",
         "webObject" | "web" => "web",
         other => other,

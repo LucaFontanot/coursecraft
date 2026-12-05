@@ -10,9 +10,9 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
+    /// Inside: `aisound`, `arc`, `arcPath`, `btn`, `btnPh`, `char`, `checkBox`, `chevron`, `clkAreaOval`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `frame`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `mergedShape`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
-    /// Holds: `entr`, `exit`.
+    /// Holds: `emphAnims`, `entr`, `exit`.
     AnimEffect = "animEffect" {
     }
 }
@@ -758,7 +758,7 @@ element! {
     ///
     /// ❓ Import: ignored.
     ///
-    /// Inside: `checkBox`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `minus`, `multiChoiceIntr`, `oval`, `radio`, `rect`, `roundRect`, `rsltBtn`, `rsltsIntr`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `table`, `textBox`, `triangle`, `trueFalseIntr`, `video`.
+    /// Inside: `btn`, `checkBox`, `clkAreaOval`, `clkAreaRect`, `dragDropIntr`, `feedBackBtn`, `feedbackTextBox`, `frame`, `freePickManyIntr`, `freePickOneIntr`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `mergedShape`, `minus`, `multiChoiceIntr`, `multiply`, `oval`, `radio`, `rect`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `table`, `textBox`, `textEntry`, `triangle`, `trueFalseIntr`, `video`.
     Issues = "issues" {
     }
 }
@@ -1088,7 +1088,7 @@ element! {
         g: Guid = "g",
         /// `@id`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [1.0 … 9.0].
+        /// ❓ Import: ignored. Seen as: int [1.0 … 20.0].
         id: Num = "id",
         /// `@name`: ❓ Not studied yet.
         ///
@@ -1096,7 +1096,7 @@ element! {
         name: String = "name",
         /// `@t`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 41250.0].
+        /// ❓ Import: ignored. Seen as: int [0.0 … 90250.0].
         t: Num = "t",
         /// `@verG`: ❓ Not studied yet.
         ///
@@ -1116,7 +1116,7 @@ element! {
     Markers = "markers" {
         /// `@nextId`: ❓ Not studied yet.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 9.0].
+        /// ❓ Import: ignored. Seen as: int [0.0 … 21.0].
         next_id: Num = "nextId",
     }
 }
@@ -1444,7 +1444,7 @@ element! {
         max: Num = "max",
         /// `@min`: Length bounds of the media or object.
         ///
-        /// 🟡 Import: ignored. Seen as: int [250.0 … 250.0].
+        /// 🟡 Import: ignored. Seen as: int [125.0 … 250.0].
         min: Num = "min",
         /// `@name`: Name on the timeline.
         ///
@@ -1710,7 +1710,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `p`, `panTime`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `state`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
+    /// Inside: `aisound`, `arc`, `arcPath`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaOval`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `frame`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `mergedShape`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `p`, `panTime`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `state`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `paraTmCtx`, `sndTmCtx`, `tmCtx`, `txtTmCtx`, `vidTmCtx`.
     TmCtxLst = "tmCtxLst" {
@@ -1726,7 +1726,7 @@ element! {
     ///
     /// ✅ Import: mapped.
     ///
-    /// Inside: `arc`, `arcPath`, `bankSld`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `p`, `panTime`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `state`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
+    /// Inside: `aisound`, `arc`, `arcPath`, `bankSld`, `btn`, `btnPh`, `char`, `charShapeState`, `checkBox`, `checkShapeState`, `chevron`, `clkAreaOval`, `clkAreaRect`, `customPath`, `dial`, `dragDropIntr`, `feedBackBtn`, `feedBackLayer`, `feedbackTextBox`, `frame`, `freeForm`, `freePickManyIntr`, `freePickOneIntr`, `group`, `importedVector`, `intrTitleTextBox`, `layout`, `line`, `linePath`, `master`, `mergedShape`, `minus`, `multiChoiceIntr`, `multiRespIntr`, `multiply`, `origRoundRectCallout`, `oval`, `p`, `panTime`, `parallelogram`, `pentagonArrow`, `ph`, `pic`, `pie`, `radio`, `radioShapeState`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `rsltsIntr`, `shapePath`, `sld`, `sldLayer`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `sound`, `star`, `state`, `svgimage`, `table`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `trueFalseIntr`, `tts`, `turnPath`, `video`.
     ///
     /// Holds: `markers`.
     TmProps = "tmProps" {
@@ -1992,7 +1992,7 @@ element! {
         asset_start: Num = "assetStart",
         /// `@dur`: How long it shows → `timing.end_ms` unless it stays to the end.
         ///
-        /// ✅ Import: mapped. Seen as: int [3875.0 … 120750.0].
+        /// ✅ Import: mapped. Seen as: int [1215.0 … 120750.0].
         dur: Num = "dur",
         /// `@g`: Id and version GUID.
         ///
@@ -2008,7 +2008,7 @@ element! {
         max: Num = "max",
         /// `@min`: Length bounds of the media or object.
         ///
-        /// 🟡 Import: ignored. Seen as: int [250.0 … 250.0].
+        /// 🟡 Import: ignored. Seen as: int [125.0 … 250.0].
         min: Num = "min",
         /// `@name`: Name on the timeline.
         ///

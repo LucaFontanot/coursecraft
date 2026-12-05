@@ -2293,3 +2293,24 @@ fn restart_project_maps_to_restart_course() {
         "no longer reported"
     );
 }
+
+#[test]
+fn oval_hotspot_is_a_clear_ellipse_that_takes_clicks() {
+    let shapes = r#"<clkAreaOval g="hot" name="Zone"><loc l="0" t="0" r="100" b="60" /><trigLst><trig type="user"><data event="OnClick" action="jumpToSlide" actSubType="next" /><condLst /></trig></trigLst></clkAreaOval>"#;
+    let imported = import_story(&one_slide("", shapes), "T").unwrap();
+    let slide = &imported.course.scenes[0].slides[0];
+    assert_eq!(slide.objects.len(), 1);
+    let kind = serde_json::to_value(&slide.objects[0].kind).unwrap();
+    assert_eq!(kind["type"], "shape");
+    assert_eq!(kind["shape"], "ellipse");
+    assert_eq!(kind["fill"], "#00000000");
+    assert_eq!(slide.triggers.len(), 1, "the click trigger is kept");
+    assert!(
+        !imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.kind == NoteKind::Object),
+        "no object note"
+    );
+}

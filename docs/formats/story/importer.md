@@ -46,6 +46,7 @@ table is the overview.
 | `btn`, `btnPh`, `feedBackBtn`, `rsltBtn` | `shape` (`rounded_rectangle`) with centred text | |
 | `line` | `shape` line kinds | |
 | `clkAreaRect` | transparent `rectangle` | still takes clicks |
+| `clkAreaOval` | transparent `ellipse` | still takes clicks |
 | `importedVector` | `bezier` `path` with `subpaths`, even-odd fill | GDI+ figures kept as cubic Bézier chains (a line repeats its ends as controls), so the renderer samples the curves at the size it draws them; the curves' bounds fill the frame; a figure past 2000 points is sampled down to lines |
 | `pic`, `char`, `svgimage` | `image` | file through the media library hash; alt text kept, except alt text that is only a file path (it names a machine and its user). EMF and WMF clip art becomes an SVG that keeps its vectors (`coursecraft_media::metafile_to_svg`); records it cannot play and characters no font draws are reported. A state whose copy shows another picture (a Hover in another colour, a grey Visited) keeps that picture as the state's `src` |
 | `sound`, `tts`, `aisound` | `audio` (autoplay, volume) | `sndProps@advMode="user"` starts the audio only from a trigger (`autoplay` false); any other value plays it when its timeline start is reached |
