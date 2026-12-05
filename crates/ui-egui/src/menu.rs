@@ -823,7 +823,7 @@ pub fn show_menu_bar(editor: &mut Editor, ui: &mut Ui, requests: &mut Vec<Editor
                     requests.push(EditorRequest::PickPptx);
                     ui.close();
                 }
-                if ui.button(tl!("SCORM package…")).clicked() {
+                if ui.button(tl!("SCORM Package…")).clicked() {
                     requests.push(EditorRequest::PickScorm);
                     ui.close();
                 }

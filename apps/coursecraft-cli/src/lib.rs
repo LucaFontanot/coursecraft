@@ -2217,16 +2217,21 @@ fn run_import_story(project: PathBuf, out: PathBuf) -> Res<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn run_import_scorm(package: PathBuf, out: PathBuf) -> Res<ExitCode> {
-    let bytes = std::fs::read(&package).map_err(|e| format!("{}: {e}", package.display()))?;
+/// Import a SCORM package into `out`; returns the report text for the author.
+fn import_scorm_to(package: &Path, out: &Path) -> Res<String> {
+    let bytes = std::fs::read(package).map_err(|e| format!("{}: {e}", package.display()))?;
     let title = package
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("Imported course");
     let imported = coursecraft_scorm_import::import_scorm(&bytes, title)
         .map_err(|e| format!("{}: {e}", package.display()))?;
-    write_imported(&imported.course, &imported.media, &out)?;
-    println!("{}", imported.report.summary_text());
+    write_imported(&imported.course, &imported.media, out)?;
+    Ok(imported.report.summary_text())
+}
+
+fn run_import_scorm(package: PathBuf, out: PathBuf) -> Res<ExitCode> {
+    println!("{}", import_scorm_to(&package, &out)?);
     Ok(ExitCode::SUCCESS)
 }
 

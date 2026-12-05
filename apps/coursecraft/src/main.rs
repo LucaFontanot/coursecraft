@@ -646,7 +646,10 @@ impl EditorApp {
                     .set_import_report(imported.report.summary_text());
             }
             Err(e) => {
-                let msg = format!("Failed to import SCORM package: {e}");
+                let msg = coursecraft_ui_egui::i18n::translate_with(
+                    "Failed to import SCORM package: {error}",
+                    &[("error", &e.to_string())],
+                );
                 self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
                 self.editor.ui.error_history.push(msg);
             }

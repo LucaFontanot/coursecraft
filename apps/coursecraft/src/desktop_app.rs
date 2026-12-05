@@ -32,8 +32,8 @@ pub(crate) enum PendingAction {
     ImportPptxPath(PathBuf),
     /// Pick a SCORM package (`.zip`) to import.
     ImportScorm,
-    /// Import a specific SCORM package (for example from drag-and-drop).
-    ImportScormPath(PathBuf),
+    /// Import SCORM package bytes already read from this file (for example from drag-and-drop).
+    ImportScormBytes(PathBuf, Vec<u8>),
     /// Open this kept version as a new, unsaved copy.
     OpenVersion(PathBuf),
 }
@@ -87,10 +87,23 @@ pub(crate) fn title_changed(last: &mut Option<String>, title: &str) -> bool {
     true
 }
 
-/// Is this file a SCORM package (a zip with `imsmanifest.xml` at its root)? An unreadable
-/// file is not one, so opening it falls through to the usual error.
-fn file_is_scorm(path: &Path) -> bool {
-    std::fs::read(path).is_ok_and(|bytes| coursecraft_scorm_import::looks_like_scorm(&bytes))
+/// The bytes of a `.zip` file when it is a SCORM package (a zip with `imsmanifest.xml` at its
+/// root). An unreadable or other file gives `None`, so it takes the usual path and error.
+fn read_scorm_zip(path: &Path) -> Option<Vec<u8>> {
+    if !has_extension_ignore_ascii_case(path, "zip") {
+        return None;
+    }
+    std::fs::read(path)
+        .ok()
+        .filter(|bytes| coursecraft_scorm_import::looks_like_scorm(bytes))
+}
+
+/// The course title an import falls back to: the file name without its extension.
+fn import_title(path: &Path) -> String {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Imported course")
+        .to_owned()
 }
 
 /// Restore prompt for `path` when a newer autosave exists next to it.
@@ -828,8 +841,8 @@ impl EditorApp {
             }
             return;
         }
-        if has_extension_ignore_ascii_case(&path, "zip") && file_is_scorm(&path) {
-            self.import_scorm_file(&path);
+        if let Some(bytes) = read_scorm_zip(&path) {
+            self.finish_import_scorm(&bytes, &import_title(&path));
             return;
         }
         if let Some(prompt) = restore_prompt_for_path(&path) {
@@ -910,8 +923,8 @@ impl EditorApp {
                     self.import_scorm_file(&path);
                 }
             }
-            PendingAction::ImportScormPath(path) => {
-                self.import_scorm_file(&path);
+            PendingAction::ImportScormBytes(path, bytes) => {
+                self.finish_import_scorm(&bytes, &import_title(&path));
             }
         }
     }
@@ -1544,8 +1557,11 @@ impl EditorApp {
                 self.guard_unsaved(PendingAction::ImportPptxPath(path.to_path_buf()), ctx);
                 continue;
             }
-            if lower.ends_with(".zip") && file_is_scorm(path) {
-                self.guard_unsaved(PendingAction::ImportScormPath(path.to_path_buf()), ctx);
+            if let Some(bytes) = read_scorm_zip(path) {
+                self.guard_unsaved(
+                    PendingAction::ImportScormBytes(path.to_path_buf(), bytes),
+                    ctx,
+                );
                 continue;
             }
             if lower.ends_with(".story") {
@@ -1733,14 +1749,13 @@ impl EditorApp {
     }
 
     fn import_scorm_file(&mut self, path: &Path) {
-        let title = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("Imported course");
         match std::fs::read(path) {
-            Ok(bytes) => self.finish_import_scorm(&bytes, title),
+            Ok(bytes) => self.finish_import_scorm(&bytes, &import_title(path)),
             Err(e) => {
-                let msg = format!("Failed to read SCORM package: {e}");
+                let msg = coursecraft_ui_egui::i18n::translate_with(
+                    "Failed to read SCORM package: {error}",
+                    &[("error", &e.to_string())],
+                );
                 self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
                 self.editor.ui.error_history.push(msg);
             }

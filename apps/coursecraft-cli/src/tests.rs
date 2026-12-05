@@ -2962,7 +2962,41 @@ fn import_scorm_writes_a_project_and_lists_notes() {
     assert_eq!(code, ExitCode::SUCCESS);
     let bytes = std::fs::read(&out).expect("read ccraft");
     let project = open_project(&bytes).expect("open project");
+    let hello = Course::from_json(HELLO_JSON).expect("hello course");
+    assert_eq!(project.course.title, hello.title);
     assert!(!project.course.scenes.is_empty());
+
+    // The text the command prints: the summary line comes first.
+    let out2 = dir.join("again.ccraft");
+    let summary = crate::import_scorm_to(&package, &out2).expect("summary");
+    assert!(summary.starts_with("Restored: "), "{summary}");
+    assert!(summary.contains("slide(s)"), "{summary}");
+}
+
+#[test]
+fn import_scorm_of_a_hand_built_hello_package_is_restored() {
+    let mut writer = coursecraft_pptx::zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let options = coursecraft_pptx::zip::write::SimpleFileOptions::default();
+    for (name, data) in [
+        (
+            "imsmanifest.xml",
+            "<manifest><schemaversion>1.2</schemaversion></manifest>",
+        ),
+        ("course.json", HELLO_JSON),
+    ] {
+        writer.start_file(name, options).expect("start file");
+        writer.write_all(data.as_bytes()).expect("write file");
+    }
+    let bytes = writer.finish().expect("finish zip").into_inner();
+    let imported = coursecraft_scorm_import::import_scorm(&bytes, "T").expect("import");
+    assert_eq!(
+        imported.report.kind,
+        coursecraft_scorm_import::ImportKind::Restored
+    );
+    assert_eq!(
+        imported.course.title,
+        Course::from_json(HELLO_JSON).expect("hello").title
+    );
 }
 
 #[test]
