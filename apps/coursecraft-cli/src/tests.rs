@@ -2965,7 +2965,8 @@ fn cli_report_writes_markdown_and_json_and_exits_on_fix_items() {
         out: None,
         ..args(&md, false)
     };
-    crate::run_report(&clean, &no_test, &mut stdout).expect("no-test report");
+    let code = crate::run_report(&clean, &no_test, &mut stdout).expect("no-test report");
+    assert_eq!(code, ExitCode::SUCCESS);
     assert!(
         String::from_utf8(stdout)
             .unwrap()
