@@ -629,7 +629,21 @@ impl EditorApp {
 
     /// Import SCORM package bytes as a new, unsaved course and show the report.
     fn finish_import_scorm(&mut self, bytes: &[u8], title: &str) {
-        match coursecraft_scorm_import::import_scorm(bytes, title) {
+        // The browser build has far less memory: the inflated package and the media kept are
+        // each held to 512 MiB, one file to 256 MiB.
+        #[cfg(target_arch = "wasm32")]
+        let imported = coursecraft_scorm_import::import_scorm_with_limits(
+            bytes,
+            title,
+            coursecraft_scorm_import::Limits {
+                max_total_bytes: 512 * 1024 * 1024,
+                max_part_bytes: 256 * 1024 * 1024,
+                ..coursecraft_scorm_import::Limits::default()
+            },
+        );
+        #[cfg(not(target_arch = "wasm32"))]
+        let imported = coursecraft_scorm_import::import_scorm(bytes, title);
+        match imported {
             Ok(imported) => {
                 self.editor.replace_course(imported.course);
                 self.editor.set_media(into_arc_media(imported.media));
