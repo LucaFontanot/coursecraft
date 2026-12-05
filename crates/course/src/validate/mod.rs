@@ -248,6 +248,16 @@ impl Course {
         cx.issues.into_iter().next()
     }
 
+    /// First error from the cross-slide master video cue check, limited to slides involved
+    /// with `slide_or_master_id`: that slide, or every slide using that master. The single-slide
+    /// validation cannot see these, since they span a master and its using slides.
+    #[must_use]
+    pub fn first_master_cue_issue(&self, slide_or_master_id: &str) -> Option<Issue> {
+        let mut cx = Ctx::new("", true, true);
+        check_master_media_cues(self, &mut cx, Some(slide_or_master_id));
+        cx.issues.into_iter().next()
+    }
+
     /// Validate a single slide (scene slide, master, bank slide, or template)
     /// against `self` for variable names, slide targets, and bank lookups,
     /// returning the first error if any.
@@ -792,11 +802,17 @@ fn check_text_styles(course: &Course, cx: &mut Ctx<'_>) {
 /// A playing master video is copied onto each slide using the master (see
 /// `Slide::master_playing_objects`), so its cues must fit that slide's timeline too.
 /// Reported at the using slide's `master`.
-fn check_master_media_cues(course: &Course, cx: &mut Ctx<'_>) {
+///
+/// `only` limits the check to slides involved with that id: the slide itself, or every slide
+/// using the master of that id.
+fn check_master_media_cues(course: &Course, cx: &mut Ctx<'_>, only: Option<&str>) {
     if course.masters.is_empty() {
         return;
     }
     let check = |cx: &mut Ctx<'_>, slide: &Slide| {
+        if only.is_some_and(|id| slide.id != id && slide.master.as_deref() != Some(id)) {
+            return;
+        }
         let Some(master) = slide
             .master
             .as_deref()
@@ -921,7 +937,7 @@ fn check_masters_and_templates(course: &Course, cx: &mut Ctx<'_>, slide_ids: &BT
             }
         });
     }
-    check_master_media_cues(course, cx);
+    check_master_media_cues(course, cx, None);
     if cx.skip_warnings || cx.should_stop() {
         return;
     }

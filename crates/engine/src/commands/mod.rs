@@ -2472,7 +2472,9 @@ pub(super) fn keep_valid(s: &mut Session, was_valid: bool) -> Result<()> {
         && let Some(slide) = crate::delta::slide_at(&s.course, loc)
     {
         let prefix = slide_loc_path_prefix(loc);
-        s.course.validate_slide_errors(slide, &prefix)
+        s.course
+            .validate_slide_errors(slide, &prefix)
+            .or_else(|| s.course.first_master_cue_issue(&slide.id))
     } else {
         #[cfg(debug_assertions)]
         crate::test_counts::note_full_course_validation();

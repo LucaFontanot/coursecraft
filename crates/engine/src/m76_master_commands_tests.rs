@@ -182,3 +182,84 @@ fn trigger_add_on_master_refuses_cue_and_question_events() {
         assert!(s.course.masters[0].triggers.is_empty());
     }
 }
+
+/// Master `m1` with a video object, a cue at `cue_ms`, and `slide1` using it.
+fn setup_master_video(cue_ms: u32) -> (Session, String, String) {
+    let mut s = setup();
+    let m = master_id(&s);
+    ok(
+        &mut s,
+        "slide.set_duration",
+        json!({ "slide": m, "ms": 20000 }),
+    );
+    let video = ok(
+        &mut s,
+        "object.add",
+        json!({ "slide": m, "kind": { "type": "video", "src": "clip.mp4" },
+                "frame": { "x": 0, "y": 0, "w": 160, "h": 90 } }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    ok(
+        &mut s,
+        "video.add_cue",
+        json!({ "slide": m, "object": video, "at_ms": cue_ms, "name": "C" }),
+    );
+    (s, m, video)
+}
+
+#[test]
+fn shortening_a_using_slide_below_a_master_video_cue_is_refused() {
+    let (mut s, _m, _video) = setup_master_video(5000);
+    ok(
+        &mut s,
+        "slide.set_duration",
+        json!({ "slide": "slide1", "ms": 8000 }),
+    );
+    let before = s.course.clone();
+    let err = s
+        .execute(
+            "slide.set_duration",
+            &json!({ "slide": "slide1", "ms": 2000 }),
+        )
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("cue") && err.contains("slide1"), "{err}");
+    assert_eq!(s.course, before);
+}
+
+#[test]
+fn adding_a_master_video_cue_past_a_using_slide_is_refused() {
+    let (mut s, m, video) = setup_master_video(1000);
+    ok(
+        &mut s,
+        "slide.set_duration",
+        json!({ "slide": "slide1", "ms": 3000 }),
+    );
+    let before = s.course.clone();
+    let err = s
+        .execute(
+            "video.add_cue",
+            &json!({ "slide": m, "object": video, "at_ms": 9000, "name": "Late" }),
+        )
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("cue") && err.contains("slide1"), "{err}");
+    assert_eq!(s.course, before);
+}
+
+#[test]
+fn adding_a_master_video_cue_within_all_using_slides_succeeds() {
+    let (mut s, m, video) = setup_master_video(1000);
+    ok(
+        &mut s,
+        "slide.set_duration",
+        json!({ "slide": "slide1", "ms": 3000 }),
+    );
+    ok(
+        &mut s,
+        "video.add_cue",
+        json!({ "slide": m, "object": video, "at_ms": 2500, "name": "Ok" }),
+    );
+}
