@@ -12380,6 +12380,7 @@ fn gb_03_course() -> Course {
         title: "Interactive groups".into(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         objects: vec![
             make_obj(
                 "m-bg",
@@ -12824,6 +12825,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         title: "Keyboard order".into(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         objects: vec![
             btn_before,
             member_btn,
@@ -13191,6 +13193,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
         title: "Suspend groups".into(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         objects: vec![
             make_obj("a1", Some("g-sel"), vec![st("selected"), st("custom_gold")]),
             make_obj("a2", Some("g-sel"), vec![st("hover")]),

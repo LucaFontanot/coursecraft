@@ -16,7 +16,14 @@ A slide may name a **master** (`slide.master`). At play time the master is drawn
 - play entrance, exit, and emphasis animations and timing on each slide's base timeline from time 0 (including when revisiting and resetting a slide, and when navigating between two slides that share the same master), using their own start times, end times, and durations (with an open `end_ms: None` running to the slide's duration). On a slide with `revisit: resume`, master objects follow the resumed base clock. A master object's exit animation hides it once complete until the slide ends;
 - carry no states (except `initial_state: "hidden"`, which hides them), add no triggers, and emit no events (including no `AnimationCompletes`). A master has no triggers, no layers, no question, no `draw`, no audio/video/Lottie objects, and no interactive groups, and validation rejects one that does.
 
-Question-bank slides take a master like scene slides, and a drawn bank slide draws under it. A master's background applies when the slide has none of its own. Masters are authoring and drawing only: `coursecraft-logic` never reaches one, jump targets naming a master are invalid, and a saved suspend state never resumes on one.
+Question-bank slides take a master like scene slides, and a drawn bank slide draws under it. A master's background applies when the slide has none of its own.
+
+**Draw order.** The renderer draws a slide bottom to top: the background colour; the
+`background_fill` (`Course::slide_background_fill`: the slide's own, else its master's when the
+slide sets no colour of its own) as one rectangle over the whole slide that takes no press, joins
+no focus order and has no accessibility node; the master's objects; the base objects; question
+chrome; then the visible layers. The same items draw in the player, the editor canvas, thumbnails,
+a lightboxed slide and both sides of a slide transition. Masters are authoring and drawing only: `coursecraft-logic` never reaches one, jump targets naming a master are invalid, and a saved suspend state never resumes on one.
 
 ## Inputs → events
 

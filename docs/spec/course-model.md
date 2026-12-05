@@ -46,7 +46,7 @@ Course
 ├─ build_id?        identity of the build being played (omitted when unset; authoring files do not carry it).
 │                   The player sets it from a hash of the package's course.json text; a value in the file pins it.
 ├─ scenes[] {id, title}
-   └─ slides[] {id, uid?, title, duration_ms=5000, background?, transition?, notes?, master?, revisit=auto, draw?, player?}
+   └─ slides[] {id, uid?, title, duration_ms=5000, background?, background_fill?, transition?, notes?, master?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
       ├─ groups[]?      {id, name?, interactive?, initial_state?="normal", focus_order?, description?} (omitted when empty)
       ├─ layers[] {id, name, duration_ms, hide_other_layers=true,   (back → front)
@@ -544,6 +544,30 @@ Validation rules for `Group` records and interactive groups:
 **Publishing.** Publish collects media from slides and masters. Templates are stripped from the published `course.json`, and their media is not collected. A course with no templates publishes byte-identically.
 
 **XLIFF.** Translation exports master titles, notes, object text, alt text, descriptions and state text under stable `master/{id}/...` unit ids. Templates are not exported.
+
+### Slide backgrounds
+
+```json
+{ "background": "#1B3A5C",
+  "background_fill": { "type": "linear", "angle": 90,
+    "stops": [{"color": "#1B3A5C", "position": 0}, {"color": "#4F86C6", "position": 1}] } }
+```
+
+- `background` is one colour. `background_fill` is an optional `FillStyle` (linear or radial
+  gradient, picture, pattern) on slides and masters, omitted when unset, so a course saved
+  without it loads and saves byte-identical.
+- It is checked like a shape's `fill_style` (2 to 10 gradient stops, angle in `0..360`, a safe
+  relative picture path), with issues reported under `background_fill`.
+- The fill draws over the background colour, as one rectangle over the whole slide, and under
+  every object, the master's included.
+- `Course::slide_background_fill(slide)` is the fill a slide draws: its own; else, when the slide
+  sets no `background` colour either, its master's. A colour on the slide hides the master's
+  fill, so the colour chosen for one slide always shows.
+- A picture fill is a media reference (`MediaRole::PictureFill`, owner
+  `MediaOwner::SlideBackground`), so save, copy between courses and publish keep the file.
+- `slide.set_background` takes `{slide, background?: color|null, fill_style?: FillStyle|null}`,
+  at least one of the two. Setting `background` without `fill_style` clears the fill; setting
+  only `fill_style` keeps the colour.
 
 ### Question banks and random draw
 

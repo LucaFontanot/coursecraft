@@ -2747,6 +2747,7 @@ fn describe_covers_all_action_and_event_variants() {
         title: "Slide 1".to_owned(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         transition: None,
         master: None,
         objects: vec![
@@ -8276,12 +8277,20 @@ fn referenced_media_and_rewrite_walk_state_fill_style_path_fill_style_and_video_
     renames.insert("state-bg.png".to_string(), "state-bg-2.png".to_string());
     renames.insert("path-bg.png".to_string(), "path-bg-2.png".to_string());
     renames.insert("poster-s.png".to_string(), "poster-s-2.png".to_string());
+    renames.insert("slide-bg.png".to_string(), "slide-bg-2.png".to_string());
+    course.scenes[0].slides[0].background_fill = Some(coursecraft_course::FillStyle::Picture {
+        src: "slide-bg.png".into(),
+        mode: coursecraft_course::PictureFillMode::Stretch,
+        tile_scale: [1.0, 1.0],
+    });
+    assert!(referenced_media_srcs(&course).contains("slide-bg.png"));
     rewrite_slide_media_srcs(&mut course.scenes[0].slides[0], &renames);
 
     let after = referenced_media_srcs(&course);
     assert!(after.contains("state-bg-2.png"), "{after:?}");
     assert!(after.contains("path-bg-2.png"), "{after:?}");
     assert!(after.contains("poster-s-2.png"), "{after:?}");
+    assert!(after.contains("slide-bg-2.png"), "{after:?}");
 }
 
 #[test]

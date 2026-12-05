@@ -280,6 +280,7 @@ impl Session {
                     title: "Slide 1".into(),
                     duration_ms: 5000,
                     background: None,
+                    background_fill: None,
                     objects: Vec::new(),
                     layers: Vec::new(),
                     groups: Vec::new(),

@@ -26,6 +26,7 @@ pub(crate) fn minimal_course(title: &str) -> Course {
                 title: "Slide 1".into(),
                 duration_ms: 5000,
                 background: None,
+                background_fill: None,
                 objects: Vec::new(),
                 layers: Vec::new(),
                 triggers: Vec::new(),
@@ -1964,6 +1965,34 @@ fn a_picture_shape_fill_is_packaged_as_media() {
     assert!(
         files.iter().any(|file| file.path == "media/texture.png"),
         "picture fill media is in the package"
+    );
+}
+
+#[test]
+fn a_picture_slide_background_is_packaged_as_media() {
+    let mut course = minimal_course("Picture background");
+    course.scenes[0].slides[0].background_fill = Some(coursecraft_course::FillStyle::Picture {
+        src: "bg.png".into(),
+        mode: coursecraft_course::PictureFillMode::Fill,
+        tile_scale: [1.0, 1.0],
+    });
+    let media = |src: &str| -> Option<Arc<[u8]>> {
+        (src == "bg.png").then(|| Arc::from([1u8, 2, 3].as_slice()))
+    };
+    let course_json = course.to_json().expect("serialize");
+    let input = PackageInput {
+        course: &course,
+        course_json: &course_json,
+        player_files: &fake_player(),
+        media: &media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
+    };
+    let files = build_package(&input).expect("picture background packages");
+    assert!(
+        files.iter().any(|file| file.path == "media/bg.png"),
+        "picture background media is in the package"
     );
 }
 

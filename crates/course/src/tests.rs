@@ -9660,3 +9660,137 @@ fn restart_course_round_trips() {
     assert_eq!(action, crate::Action::RestartCourse);
     assert_eq!(serde_json::to_string(&action).expect("write"), json);
 }
+
+// ------------------------------------------------- M76 slide background fill
+
+fn m76_linear(stops: usize) -> crate::FillStyle {
+    let stops = (0..stops)
+        .map(|i| crate::GradientStop {
+            color: crate::Color("#1B3A5C".into()),
+            position: i as f32 / (stops.max(2) - 1) as f32,
+        })
+        .collect();
+    crate::FillStyle::Linear { angle: 90.0, stops }
+}
+
+#[test]
+fn slide_without_background_fill_round_trips() {
+    // A 0.8.7 save (no `background_fill`) loads and saves byte-identical.
+    let c = Course::from_json(HELLO).unwrap();
+    let saved = c.to_json().unwrap();
+    assert!(!saved.contains("background_fill"));
+    let again = Course::from_json(&saved).unwrap();
+    assert_eq!(again.to_json().unwrap(), saved);
+    assert!(again.slides().all(|s| s.background_fill.is_none()));
+
+    let mut with_fill = c.clone();
+    with_fill.scenes[0].slides[0].background_fill = Some(m76_linear(2));
+    let json = with_fill.to_json().unwrap();
+    assert!(json.contains("\"background_fill\""));
+    assert_eq!(Course::from_json(&json).unwrap(), with_fill);
+}
+
+#[test]
+fn background_fill_is_validated_like_a_shape_fill() {
+    let e = mutate(|c| c.scenes[0].slides[0].background_fill = Some(m76_linear(11)));
+    assert!(
+        e.iter()
+            .any(|m| m.contains("background_fill") && m.contains("stops")),
+        "{e:?}"
+    );
+    let e = mutate(|c| c.scenes[0].slides[0].background_fill = Some(m76_linear(2)));
+    assert!(e.is_empty(), "{e:?}");
+    let e = mutate(|c| {
+        with_master(c, "m1").background_fill = Some(m76_linear(11));
+    });
+    assert!(
+        e.iter()
+            .any(|m| m.contains("background_fill") && m.contains("stops")),
+        "{e:?}"
+    );
+    let e = mutate(|c| {
+        c.scenes[0].slides[0].background_fill = Some(crate::FillStyle::Picture {
+            src: "../escape.png".into(),
+            mode: crate::PictureFillMode::Stretch,
+            tile_scale: [1.0, 1.0],
+        });
+    });
+    assert!(
+        e.iter()
+            .any(|m| m.contains("background_fill") && m.contains("src")),
+        "{e:?}"
+    );
+}
+
+#[test]
+fn picture_background_is_a_media_reference() {
+    use crate::{MediaOwner, MediaRole, MediaScope, visit_course_media};
+    let mut c = Course::from_json(HELLO).unwrap();
+    c.scenes[0].slides[0].background_fill = Some(crate::FillStyle::Picture {
+        src: "media/bg.png".into(),
+        mode: crate::PictureFillMode::Fill,
+        tile_scale: [1.0, 1.0],
+    });
+    with_master(&mut c, "m1").background_fill = Some(crate::FillStyle::Picture {
+        src: "media/master-bg.png".into(),
+        mode: crate::PictureFillMode::Stretch,
+        tile_scale: [1.0, 1.0],
+    });
+    let mut found = Vec::new();
+    visit_course_media(&c, MediaScope::AllIncludingTemplates, &mut |r| {
+        if let MediaOwner::SlideBackground { slide, .. } = r.owner {
+            found.push((r.src.to_owned(), r.role, slide.id.clone()));
+        }
+    });
+    let first = c.scenes[0].slides[0].id.clone();
+    assert_eq!(
+        found,
+        vec![
+            ("media/bg.png".to_owned(), MediaRole::PictureFill, first),
+            (
+                "media/master-bg.png".to_owned(),
+                MediaRole::PictureFill,
+                "m1".to_owned()
+            ),
+        ]
+    );
+    let (files, _) = crate::referenced_media_keys(&c);
+    assert!(files.contains("media/bg.png"));
+    assert!(files.contains("media/master-bg.png"));
+}
+
+#[test]
+fn slide_colour_hides_master_fill() {
+    let mut c = Course::from_json(HELLO).unwrap();
+    with_master(&mut c, "m1").background_fill = Some(m76_linear(2));
+    c.scenes[0].slides[0].master = Some("m1".into());
+    let slide = c.scenes[0].slides[0].clone();
+    assert_eq!(c.slide_background_fill(&slide), Some(&m76_linear(2)));
+
+    c.scenes[0].slides[0].background = Some(crate::Color("#FFFFFF".into()));
+    let slide = c.scenes[0].slides[0].clone();
+    assert_eq!(c.slide_background_fill(&slide), None);
+
+    let mut own = m76_linear(3);
+    if let crate::FillStyle::Linear { angle, .. } = &mut own {
+        *angle = 45.0;
+    }
+    c.scenes[0].slides[0].background_fill = Some(own.clone());
+    let slide = c.scenes[0].slides[0].clone();
+    assert_eq!(c.slide_background_fill(&slide), Some(&own));
+}
+
+#[test]
+fn diff_names_a_background_fill_change_once() {
+    let a = Course::from_json(HELLO).unwrap();
+    let mut b = a.clone();
+    b.scenes[0].slides[0].background_fill = Some(m76_linear(3));
+    let changes = crate::diff(&a, &b);
+    let fills: Vec<_> = changes
+        .iter()
+        .filter(|c| c.summary.contains("background fill"))
+        .collect();
+    assert_eq!(fills.len(), 1, "{changes:#?}");
+    assert_eq!(fills[0].summary, "background fill added");
+    assert!(!changes.iter().any(|c| c.summary.contains("stops")));
+}

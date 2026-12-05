@@ -278,7 +278,7 @@ slide.move           -                        -          {"slide": id, "scene"?:
 slide.duplicate      -                        -          {"slide": id, "after"?: slide id}
 slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide}
 slide.set_duration   -                        -          {"slide": id, "ms": u32}
-slide.set_background -                        -          {"slide": id, "background": color|null}
+slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null}
 slide.set_transition -                        -          {"slide": id, "transition": Transition|null}
 slide.set_transition_all -                    -          {"transition": Transition|null}
 slide.set_player_overrides -                  -          {"slide": id, "next_requires"?: {"kind": "nothing"|"timeline_ends"|"variable", "name"?: string}|null, "show_bar"?: bool|null, "show_nav"?: bool|null, "show_seekbar"?: bool|null, "show_menu"?: bool|null}

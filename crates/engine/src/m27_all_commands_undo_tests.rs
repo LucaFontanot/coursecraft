@@ -123,6 +123,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         title: title.into(),
         duration_ms: 5000,
         background: None,
+        background_fill: None,
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),

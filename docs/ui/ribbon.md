@@ -249,7 +249,7 @@ Shown when the Course Map view tab is active.
 | Themes | theme gallery | G | `course.set_theme` | ✅ | `ribbon/gallery.rs`: eight built-in themes of our own (accent, background, text), ▾ shows them all, the current one is marked, and hovering a tile previews it live on the slide; Colours and Fonts open the theme window (`theme_dialog.rs`), whose Player chrome section has Dark and Light presets (`player_mode` with a matching bar) |
 | Theme options | Colours | SS | `theme.set_palette` | ✅ | ▾ palettes, Create New Theme Colours… (`theme.set_palette_color`) |
 | | Fonts | SS | `UiAction::ThemeFonts` → `course.set_theme` `{font, heading_font}` | ✅ | the main button opens the Create New Theme Fonts window (heading and body fonts) directly; ▾ lists font pairs (heading / body, with live hover preview on the slide) and Create New Theme Fonts… |
-| Background ↘ | Background Styles | SS | `slide.set_background` | ✅ | |
+| Background ↘ | Background Styles | SS | `slide.set_background` | ✅ | A colour replaces an imported gradient or picture background (`background_fill`) |
 | | Hide Background Graphics | K | `slide.update` `{hide_master_graphics}` | ⛔ | |
 | Publish | Preview | LS | | ✅ | |
 

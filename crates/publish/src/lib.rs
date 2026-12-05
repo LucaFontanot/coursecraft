@@ -407,6 +407,9 @@ fn build_package_entries(
         usage.entry(r.src).or_default().add(r.role, &r.owner);
         match r.owner {
             MediaOwner::Object { object, .. } => object_refs.push((object.id.as_str(), r.src)),
+            MediaOwner::SlideBackground { slide, .. } => {
+                object_refs.push((slide.id.as_str(), r.src));
+            }
             MediaOwner::BackgroundAudio => bg_audio_refs.push((BACKGROUND_AUDIO_ID, r.src)),
             MediaOwner::Font { .. } => font_refs.push(("font", r.src)),
             MediaOwner::PlayerLogo => logo_refs.push(("player-logo", r.src)),

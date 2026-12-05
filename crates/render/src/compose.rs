@@ -3945,6 +3945,9 @@ fn compose_inner(
             .any(|layer| requested.iter().any(|id| id == &layer.id) && layer.hide_base_objects),
     };
 
+    // 0. The slide's gradient or picture background, under everything.
+    items.extend(background_item(player.course(), slide));
+
     // 1. Master objects, under everything. They animate on the slide's base
     // timeline, are hidden when they start hidden (`start_state`) or after exit,
     // and never take a press.
@@ -4472,6 +4475,46 @@ pub struct AuthoringPreviewOverride<'a> {
     pub text_style: Option<(&'a coursecraft_course::NamedTextStyle, &'a [String])>,
 }
 
+/// The slide's gradient, picture or pattern background as a rectangle over the slide,
+/// drawn first: over the background colour and under the master's objects. It takes no
+/// press, is not focusable and has no accessibility node. `None` when the slide (and,
+/// without a colour of its own, its master) has no `background_fill`, or the fill cannot
+/// draw (a picture without a source, fewer than two usable gradient stops).
+#[must_use]
+pub fn background_item(course: &Course, slide: &Slide) -> Option<DrawItem> {
+    background_item_with_master(course, slide, slide.master.as_deref())
+}
+
+fn background_item_with_master(
+    course: &Course,
+    slide: &Slide,
+    master: Option<&str>,
+) -> Option<DrawItem> {
+    let fill = course.slide_background_fill_with_master(slide, master)?;
+    let fill_style = resolve_fill_style(fill)?;
+    let (slide_w, slide_h) = finite_slide(course.slide_size.w as f32, course.slide_size.h as f32);
+    let mut items = Vec::with_capacity(1);
+    push_item(
+        &mut items,
+        Hit::None,
+        egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(slide_w, slide_h)),
+        Visual::Shape {
+            shape: coursecraft_course::ShapeKind::Rectangle,
+            adjust: Vec::new(),
+            fill: egui::Color32::TRANSPARENT,
+            fill_style: Some(fill_style),
+            outline: None,
+            text: None,
+            hover_fill: None,
+            down_fill: None,
+            down_has_fill_style: false,
+            disabled: true,
+        },
+        false,
+    );
+    items.pop()
+}
+
 /// The background color a slide draws with under an authoring preview override.
 #[must_use]
 pub fn slide_background_with_override<'a>(
@@ -4559,9 +4602,16 @@ pub fn compose_authoring_layers_with_override(
     let dim_base = has_focus_layer && dim_others && !hide_base;
     let theme = Some(ov.theme.unwrap_or(&course.theme));
 
-    // 1. Master objects, under everything. They dim with the base objects when
-    // a layer is focused and never take a press.
+    // 1. The slide's gradient or picture background, then the master objects, under
+    // everything. They dim with the base objects when a layer is focused and never
+    // take a press.
     if show_base {
+        if let Some(mut item) =
+            background_item_with_master(course, slide, ov.master.unwrap_or(slide.master.as_deref()))
+        {
+            item.dimmed = dim_base;
+            items.push(item);
+        }
         push_master_items(
             course, None, slide, ov.master, theme, true, dim_base, &mut items, None,
         );

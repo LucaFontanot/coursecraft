@@ -13263,10 +13263,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 28_168, "registry golden table byte length");
+    assert_eq!(table.len(), 28_200, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        2_906_549_472_466_687_229,
+        6_909_028_720_141_449_753,
         "registry golden table FNV-1a hash"
     );
 }
@@ -17758,4 +17758,103 @@ fn update_motion_path_refuses_bad_controls() {
         .is_err()
     );
     assert_eq!(s.course.to_json().unwrap(), before);
+}
+
+// ------------------------------------------------- M76 slide background fill
+
+fn m76_gradient() -> Json {
+    json!({ "type": "linear", "angle": 90,
+        "stops": [{ "color": "#1B3A5C", "position": 0 }, { "color": "#4F86C6", "position": 1 }] })
+}
+
+#[test]
+fn set_background_colour_clears_fill() {
+    let mut s = Session::blank("Bg");
+    ok(
+        &mut s,
+        "slide.set_background",
+        json!({ "slide": "slide1", "background": "#1B3A5C", "fill_style": m76_gradient() }),
+    );
+    let slide = s.course.slide("slide1").expect("slide");
+    assert_eq!(
+        slide.background.as_ref().map(|c| c.0.as_str()),
+        Some("#1B3A5C")
+    );
+    assert!(slide.background_fill.is_some());
+
+    ok(
+        &mut s,
+        "slide.set_background",
+        json!({ "slide": "slide1", "background": "#FFFFFF" }),
+    );
+    let slide = s.course.slide("slide1").expect("slide");
+    assert_eq!(
+        slide.background.as_ref().map(|c| c.0.as_str()),
+        Some("#FFFFFF")
+    );
+    assert!(slide.background_fill.is_none());
+
+    s.undo().expect("undo");
+    assert!(
+        s.course
+            .slide("slide1")
+            .expect("slide")
+            .background_fill
+            .is_some()
+    );
+}
+
+#[test]
+fn set_background_fill_only() {
+    let mut s = Session::blank("Bg");
+    ok(
+        &mut s,
+        "slide.set_background",
+        json!({ "slide": "slide1", "background": "#123456" }),
+    );
+    ok(
+        &mut s,
+        "slide.set_background",
+        json!({ "slide": "slide1", "fill_style": m76_gradient() }),
+    );
+    let slide = s.course.slide("slide1").expect("slide");
+    assert_eq!(
+        slide.background.as_ref().map(|c| c.0.as_str()),
+        Some("#123456")
+    );
+    assert!(matches!(
+        slide.background_fill,
+        Some(coursecraft_course::FillStyle::Linear { .. })
+    ));
+
+    ok(
+        &mut s,
+        "slide.set_background",
+        json!({ "slide": "slide1", "fill_style": null }),
+    );
+    let slide = s.course.slide("slide1").expect("slide");
+    assert!(slide.background_fill.is_none());
+    assert!(slide.background.is_some());
+
+    assert!(
+        s.execute("slide.set_background", &json!({ "slide": "slide1" }))
+            .is_err()
+    );
+    // A fill is checked like a shape's: one stop is refused.
+    let mut one_stop = m76_gradient();
+    one_stop["stops"] = json!([{ "color": "#000000", "position": 0 }]);
+    assert!(
+        s.execute(
+            "slide.set_background",
+            &json!({ "slide": "slide1", "fill_style": one_stop })
+        )
+        .is_err()
+    );
+    assert!(
+        s.course
+            .slide("slide1")
+            .expect("slide")
+            .background_fill
+            .is_none()
+    );
 }

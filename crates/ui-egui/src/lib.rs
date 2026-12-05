@@ -4666,6 +4666,11 @@ pub(crate) fn rewrite_slide_media_srcs(
     slide: &mut coursecraft_course::Slide,
     renames: &std::collections::HashMap<String, String>,
 ) {
+    if let Some(coursecraft_course::FillStyle::Picture { src, .. }) = &mut slide.background_fill
+        && let Some(next) = renames.get(src.as_str())
+    {
+        next.clone_into(src);
+    }
     for obj in &mut slide.objects {
         rewrite_object_media_srcs(obj, renames);
     }

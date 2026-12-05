@@ -482,7 +482,7 @@ static REGISTRY: &[Command] = &[
         label: "Slide background",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "background": color|null}"#,
+        params: r#"{"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,

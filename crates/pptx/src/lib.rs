@@ -728,7 +728,7 @@ pub fn import_pptx_with_limits(
 
         let theme_palette = resolver.resolve_palette(&entries, layout_path.as_deref(), &slide_tree);
 
-        let (slide_background, bg_object) = extract_slide_background(
+        let (slide_background, slide_background_fill) = extract_slide_background(
             &mut resolver,
             &entries,
             &slide_tree,
@@ -746,9 +746,6 @@ pub fn import_pptx_with_limits(
 
         let mut slide_title: Option<String> = None;
         let mut objects: Vec<Object> = Vec::new();
-        if let Some(bg) = bg_object {
-            objects.push(bg);
-        }
 
         let table_styles = parse_table_styles(&entries, &theme_palette);
 
@@ -883,6 +880,7 @@ pub fn import_pptx_with_limits(
             title: final_title,
             duration_ms: slide_duration_ms,
             background: slide_background,
+            background_fill: slide_background_fill,
             objects,
             layers: Vec::new(),
             groups,

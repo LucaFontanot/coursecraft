@@ -190,6 +190,24 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
             MediaOwner::PlayerLogo => ("Course ▸ Player logo".to_owned(), None, None),
             MediaOwner::PlayerCover => ("Course ▸ Course image".to_owned(), None, None),
             MediaOwner::Resource { title, .. } => (format!("Resources ▸ {title}"), None, None),
+            MediaOwner::SlideBackground { container, slide } => {
+                let name = slide_place_name(&slide.title, &slide.id);
+                let place = match container {
+                    SlideContainer::SceneSlide { number } => format!("Slide {number}"),
+                    SlideContainer::Master => format!("Master \"{name}\""),
+                    SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Bank { bank } => {
+                        let bank_name = slide_place_name(&bank.title, &bank.id);
+                        format!("Bank \"{bank_name}\" ▸ {name}")
+                    }
+                    SlideContainer::Detached => name.to_owned(),
+                };
+                (
+                    format!("{place} ▸ Background"),
+                    Some(slide.id.clone()),
+                    None,
+                )
+            }
             MediaOwner::Object {
                 container,
                 slide,
@@ -424,6 +442,33 @@ impl Course {
                     .and_then(|master| master.background.as_ref())
             })
             .unwrap_or(&self.theme.background)
+    }
+
+    /// The gradient or picture fill a slide draws over its background colour: its own;
+    /// else, when the slide sets no `background` colour either, its master's. A slide
+    /// colour hides the master's fill, so a colour picked for one slide always shows.
+    #[must_use]
+    pub fn slide_background_fill<'a>(&'a self, slide: &'a Slide) -> Option<&'a FillStyle> {
+        self.slide_background_fill_with_master(slide, slide.master.as_deref())
+    }
+
+    /// [`Course::slide_background_fill`] with `master` standing in for the slide's own
+    /// master, for previews that try another master.
+    #[must_use]
+    pub fn slide_background_fill_with_master<'a>(
+        &'a self,
+        slide: &'a Slide,
+        master: Option<&str>,
+    ) -> Option<&'a FillStyle> {
+        if let Some(fill) = slide.background_fill.as_ref() {
+            return Some(fill);
+        }
+        if slide.background.is_some() {
+            return None;
+        }
+        master
+            .and_then(|id| self.master(id))
+            .and_then(|m| m.background_fill.as_ref())
     }
 
     #[must_use]

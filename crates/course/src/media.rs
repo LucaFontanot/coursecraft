@@ -119,6 +119,11 @@ pub enum MediaOwner<'a> {
         id: &'a str,
         title: &'a str,
     },
+    /// A slide's (or master's) picture `background_fill`.
+    SlideBackground {
+        container: SlideContainer<'a>,
+        slide: &'a Slide,
+    },
     Object {
         container: SlideContainer<'a>,
         slide: Option<&'a Slide>,
@@ -253,8 +258,8 @@ pub fn referenced_media_keys(course: &Course) -> (BTreeSet<String>, Vec<String>)
     (files, prefixes)
 }
 
-/// Visit every media reference on a single `slide` (base objects, then each
-/// layer's objects) with [`SlideContainer::Detached`] and `slide: Some(slide)`.
+/// Visit every media reference on a single `slide` (its picture background, base
+/// objects, then each layer's objects) with [`SlideContainer::Detached`] and `slide: Some(slide)`.
 pub fn visit_slide_media<'a>(slide: &'a Slide, visit: &mut dyn FnMut(MediaRef<'a>)) {
     visit_slide_with_container(slide, SlideContainer::Detached, visit);
 }
@@ -270,6 +275,18 @@ fn visit_slide_with_container<'a>(
     container: SlideContainer<'a>,
     visit: &mut dyn FnMut(MediaRef<'a>),
 ) {
+    if let Some(src) = slide
+        .background_fill
+        .as_ref()
+        .and_then(crate::FillStyle::picture_src)
+    {
+        visit(MediaRef {
+            src,
+            role: MediaRole::PictureFill,
+            owner: MediaOwner::SlideBackground { container, slide },
+            web_entry: None,
+        });
+    }
     for object in &slide.objects {
         visit_object_with_owner(object, container, Some(slide), None, visit);
     }

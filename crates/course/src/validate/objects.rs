@@ -172,7 +172,13 @@ pub(super) fn check_paragraphs(cx: &mut Ctx<'_>, paragraphs: &[crate::Paragraph]
 }
 
 fn check_fill_style(cx: &mut Ctx<'_>, style: &crate::FillStyle) {
-    cx.with_field("fill_style", |cx| match style {
+    check_fill_style_at(cx, "fill_style", style);
+}
+
+/// Check a fill style reported under `field` (`fill_style` on objects,
+/// `background_fill` on slides and masters).
+pub(super) fn check_fill_style_at(cx: &mut Ctx<'_>, field: &'static str, style: &crate::FillStyle) {
+    cx.with_field(field, |cx| match style {
         crate::FillStyle::Linear { angle, stops } => {
             if !angle.is_finite() || !(0.0..360.0).contains(angle) {
                 cx.err_at(
