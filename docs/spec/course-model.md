@@ -107,7 +107,7 @@ Colours are `#RRGGBB` or `#RRGGBBAA`. `style.font`, a run's `font` and `theme.fo
 
 A state `src` is trimmed of leading and trailing spaces everywhere it is read (drawing, publishing, save, the media list); a blank one is the same as none. Saving a course writes only the media the course references (objects, masters, templates, banks, states, resources, fonts, background audio, the player logo and cover, and web folders); other files are not written. `verify_project_report` reports referenced media missing from a `.ccraft` as `VerifyReport.missing_media`; `verify_project` does not check it, so a save never fails for it.
 
-Audio and video may set `captions` to a WebVTT file path relative to `media/`, for example `"captions": "intro.vtt"`. The path follows the same safe-relative-path rule as `src` and must end in `.vtt` (case-insensitive); validation rejects anything else and names the object. The field is omitted when unset, so existing courses stay byte-identical. Captions are presentational: they are never part of `coursecraft-logic` state and never send inputs.
+Audio and video may set `captions` to a WebVTT file path relative to `media/` (the editor converts an imported SRT file to WebVTT first), for example `"captions": "intro.vtt"`. The path follows the same safe-relative-path rule as `src` and must end in `.vtt` (case-insensitive); validation rejects anything else and names the object. The field is omitted when unset, so existing courses stay byte-identical. Captions are presentational: they are never part of `coursecraft-logic` state and never send inputs.
 
 ### Trim and volume
 

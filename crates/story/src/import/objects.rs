@@ -1452,6 +1452,17 @@ fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &str) -> Opt
     // `advMode="user"` starts the media only from a trigger; any other value plays
     // it when its timeline start is reached.
     let props = el.child("sndProps");
+    // The caption file: the sound's, else the video's, else the text-to-speech voice's.
+    let captions = props
+        .and_then(|p| guid(p, "ccG"))
+        .or_else(|| el.child("vidProps").and_then(|p| guid(p, "ccG")))
+        .or_else(|| el.child("ttsPrps").and_then(|p| guid(p, "daccG")));
+    if let Some(g) = captions
+        && let Some(path) = cx.media_for(Some(g), scx.slide_no, "captions")
+        && path.ends_with(".vtt")
+    {
+        m.insert("captions".into(), json!(path));
+    }
     let on_trigger = props.and_then(|p| p.attr("advMode")) == Some("user");
     m.insert("autoplay".into(), json!(!on_trigger));
     if let Some(props) = props

@@ -414,10 +414,10 @@ impl EditorApp {
         }
         rfd::FileDialog::new()
             .add_filter(
-                "Media (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf, *.mp3, *.wav, *.ogg, *.m4a, *.mp4, *.webm, *.json, *.lottie, *.vtt, *.ttf, *.otf)",
+                "Media (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf, *.mp3, *.wav, *.ogg, *.m4a, *.mp4, *.webm, *.json, *.lottie, *.vtt, *.srt, *.ttf, *.otf)",
                 &[
                     "png", "jpg", "jpeg", "webp", "gif", "svg", "emf", "wmf", "mp3", "wav", "ogg",
-                    "m4a", "mp4", "webm", "json", "lottie", "vtt", "ttf", "otf",
+                    "m4a", "mp4", "webm", "json", "lottie", "vtt", "srt", "ttf", "otf",
                 ],
             )
             .pick_files()
@@ -431,10 +431,10 @@ impl EditorApp {
         }
         rfd::FileDialog::new()
             .add_filter(
-                "Media (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf, *.mp3, *.wav, *.ogg, *.m4a, *.mp4, *.webm, *.json, *.lottie, *.vtt, *.ttf, *.otf)",
+                "Media (*.png, *.jpg, *.jpeg, *.webp, *.gif, *.svg, *.emf, *.wmf, *.mp3, *.wav, *.ogg, *.m4a, *.mp4, *.webm, *.json, *.lottie, *.vtt, *.srt, *.ttf, *.otf)",
                 &[
                     "png", "jpg", "jpeg", "webp", "gif", "svg", "emf", "wmf", "mp3", "wav", "ogg",
-                    "m4a", "mp4", "webm", "json", "lottie", "vtt", "ttf", "otf",
+                    "m4a", "mp4", "webm", "json", "lottie", "vtt", "srt", "ttf", "otf",
                 ],
             )
             .pick_file()
@@ -1580,7 +1580,7 @@ impl EditorApp {
                 || lower.ends_with(".m4a");
             let is_video = lower.ends_with(".mp4") || lower.ends_with(".webm");
             let is_lottie = lower.ends_with(".lottie") || lower.ends_with(".json");
-            let is_vtt = lower.ends_with(".vtt");
+            let is_vtt = lower.ends_with(".vtt") || lower.ends_with(".srt");
             let is_image = lower.ends_with(".png")
                 || lower.ends_with(".jpg")
                 || lower.ends_with(".jpeg")

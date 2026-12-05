@@ -55,6 +55,11 @@ const LAYER: &str = "44444444-0000-0000-0000-000000000001";
 const ASSET: &str = "55555555-0000-0000-0000-000000000001";
 
 fn story_xml(media_hash: &str, media_len: usize) -> String {
+    story_xml_with(media_hash, media_len, "")
+}
+
+/// [`story_xml`] with `library` (more `mediaLst` entries) appended.
+fn story_xml_with(media_hash: &str, media_len: usize, library: &str) -> String {
     format!(
         r#"<?xml version="1.0" encoding="utf-8"?><story id="p">
 <varLst>
@@ -63,7 +68,7 @@ fn story_xml(media_hash: &str, media_len: usize) -> String {
   <var g="99999999-0000-0000-0000-000000000009" name="Project.Progress" dataType="num" val="0" type="builtIn" />
 </varLst>
 <mediaLst><mediaLst>
-  <media g="{ASSET}" type="Png" bytes="{bytes}"><md5Checksum><stream>{media_hash}</stream></md5Checksum></media>
+  <media g="{ASSET}" type="Png" bytes="{bytes}"><md5Checksum><stream>{media_hash}</stream></md5Checksum></media>{library}
 </mediaLst></mediaLst>
 <sceneLst>
   <scene g="s1" name="Intro"><sldIdLst><sldId>RslideA</sldId><sldId>RslideB</sldId></sldIdLst></scene>
@@ -1190,12 +1195,23 @@ fn one_slide_with(bg: &str, shapes: &str, extra: &[(&str, Vec<u8>)]) -> Vec<u8> 
 
 /// [`one_slide_with`] with `media` as the library picture's file.
 fn one_slide_media(media: &[u8], bg: &str, shapes: &str, extra: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    one_slide_library(media, "", bg, shapes, extra)
+}
+
+/// [`one_slide_media`] with more library entries.
+fn one_slide_library(
+    media: &[u8],
+    library: &str,
+    bg: &str,
+    shapes: &str,
+    extra: &[(&str, Vec<u8>)],
+) -> Vec<u8> {
     let hash = md5_hex(media);
     let slide = format!(
         r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_A}" name="One">{bg}<shapeLst>{shapes}</shapeLst></sld>"#
     );
     let mut parts: Vec<(&str, Vec<u8>)> = vec![
-        ("story/story.xml", story_xml(&hash, media.len()).into_bytes()),
+        ("story/story.xml", story_xml_with(&hash, media.len(), library).into_bytes()),
         (
             "_rels/.rels",
             br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
@@ -2584,4 +2600,92 @@ fn negative_scale_mirrors() {
     let pic = cropped_pic(("0.5", "-0.5"), (0.0, 0.0, 400.0, 300.0));
     let (_, h, v) = crop_of(&png(400, 300), &pic);
     assert!(!h && v);
+}
+
+const CAPTIONS: &str = "66666666-0000-0000-0000-000000000001";
+
+/// A slide with one sound, text-to-speech voice or video whose caption entry is a
+/// `Vtt` or `Srt`-bodied file.
+fn captions_story(shapes: &str, caption_bytes: &[u8]) -> Vec<u8> {
+    let library = format!(
+        r#"<media g="{CAPTIONS}" type="Vtt" bytes="{}"><md5Checksum><stream>{}</stream></md5Checksum></media>"#,
+        caption_bytes.len(),
+        md5_hex(caption_bytes)
+    );
+    one_slide_library(
+        PNG_1X1,
+        &library,
+        "",
+        shapes,
+        &[("story/media/R6captions.vtt", caption_bytes.to_vec())],
+    )
+}
+
+fn caption_of(imported: &crate::Imported, name: &str) -> serde_json::Value {
+    let c = serde_json::to_value(&imported.course).unwrap();
+    let objects = c["scenes"][0]["slides"][0]["objects"]
+        .as_array()
+        .unwrap()
+        .clone();
+    let o = objects
+        .iter()
+        .find(|o| o["name"] == name)
+        .unwrap_or_else(|| panic!("{name}: {objects:?}"));
+    o["kind"]["captions"].clone()
+}
+
+#[test]
+fn sound_captions_link_to_their_vtt() {
+    let vtt = b"\xef\xbb\xbfWEBVTT\r\n\r\n00:00:00.000 --> 00:00:01.000\r\nHi\r\n";
+    let shapes = format!(
+        r#"<sound g="music" name="Music" assetG="{ASSET}"><loc l="-40" t="40" r="-10" b="70" /><sndProps volume="100" advMode="auto" ccG="{CAPTIONS}" /></sound>"#
+    );
+    let imported = import_story(&captions_story(&shapes, vtt), "T").unwrap();
+    let captions = caption_of(&imported, "Music");
+    let name = captions.as_str().expect("captions linked");
+    assert!(name.ends_with(".vtt"), "{name}");
+    assert!(imported.media.iter().any(|(p, b)| p == name && b == vtt));
+}
+
+#[test]
+fn tts_captions_link_through_dacc() {
+    let vtt = b"WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHi\n";
+    let shapes = format!(
+        r#"<tts g="voice" name="Voice" assetG="{ASSET}"><loc l="-40" t="0" r="-10" b="30" /><sndProps volume="100" advMode="user" /><ttsPrps st="TextToSpeech" daccG="{CAPTIONS}" /></tts>"#
+    );
+    let imported = import_story(&captions_story(&shapes, vtt), "T").unwrap();
+    assert!(
+        caption_of(&imported, "Voice")
+            .as_str()
+            .is_some_and(|n| n.ends_with(".vtt"))
+    );
+}
+
+#[test]
+fn an_srt_library_entry_is_converted_to_vtt() {
+    let srt = b"1\r\n00:00:00,000 --> 00:00:01,000\r\nHi\r\n";
+    let shapes = format!(
+        r#"<sound g="music" name="Music" assetG="{ASSET}"><loc l="-40" t="40" r="-10" b="70" /><sndProps volume="100" advMode="auto" ccG="{CAPTIONS}" /></sound>"#
+    );
+    let imported = import_story(&captions_story(&shapes, srt), "T").unwrap();
+    let captions = caption_of(&imported, "Music");
+    let name = captions.as_str().expect("captions linked");
+    let (_, bytes) = imported.media.iter().find(|(p, _)| p == name).unwrap();
+    assert!(bytes.starts_with(b"WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHi"));
+}
+
+#[test]
+fn missing_captions_entry_is_noted_once() {
+    let shapes = format!(
+        r#"<sound g="music" name="Music" assetG="{ASSET}"><loc l="-40" t="40" r="-10" b="70" /><sndProps volume="100" advMode="auto" ccG="77777777-0000-0000-0000-000000000009" /><ttsPrps daccG="77777777-0000-0000-0000-000000000009" /></sound>"#
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    assert!(caption_of(&imported, "Music").is_null());
+    let notes: Vec<_> = imported
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.detail.contains("captions"))
+        .collect();
+    assert_eq!(notes.len(), 1, "{notes:?}");
 }

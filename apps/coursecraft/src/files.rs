@@ -818,7 +818,7 @@ pub fn pick_font_files() -> Vec<PathBuf> {
 #[must_use]
 pub fn pick_captions_file() -> Option<PathBuf> {
     rfd::FileDialog::new()
-        .add_filter("Captions (*.vtt)", &["vtt"])
+        .add_filter("Captions (*.vtt, *.srt)", &["vtt", "srt"])
         .pick_file()
 }
 

@@ -36,6 +36,9 @@ pub enum CaptionError {
     /// The required `WEBVTT` header is missing.
     #[error("missing WEBVTT header")]
     MissingHeader,
+    /// An SRT file holds no readable cue.
+    #[error("no caption cue found")]
+    NoCues,
 }
 
 /// Parse WebVTT bytes into cues sorted by start time.
@@ -194,7 +197,7 @@ fn parse_field(raw: &str) -> Option<u64> {
     raw.parse().ok()
 }
 
-fn clean_cue_text(lines: &[&str]) -> Option<String> {
+pub(crate) fn clean_cue_text(lines: &[&str]) -> Option<String> {
     let mut cleaned = Vec::with_capacity(lines.len());
     let mut speaker: Option<String> = None;
     for line in lines {

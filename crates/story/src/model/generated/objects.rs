@@ -6988,9 +6988,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         adv_mode: SndPropsAdvMode = "advMode",
-        /// `@ccG`: ❓ Not studied yet.
+        /// `@ccG`: Caption file (a `Vtt` library entry, or SRT) → audio or video `captions`.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         cc_g: Guid = "ccG",
         /// `@compressOnPublish`: ❓ Not studied yet.
         ///
@@ -9508,9 +9508,9 @@ element! {
     ///
     /// Holds: `voice`.
     TtsPrps = "ttsPrps" {
-        /// `@daccG`: ❓ Not studied yet.
+        /// `@daccG`: Caption file of a text-to-speech voice → `captions` (read when `sndProps@ccG` is absent)
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// ✅ Import: mapped. Seen as: guid.
         dacc_g: Guid = "daccG",
         /// `@generateCC`: ❓ Not studied yet.
         ///

@@ -24,7 +24,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Colours: RGB, palette, transforms | `srgbClr`, `schemeClr`, `clr` + `alpha`, `lumMod`, … | ✅ | |
 | Pictures and characters | `pic`, `char` + `@assetG`, `crop` | ✅ | EMF/WMF become SVG; a crop of the original picture → `crop`, a negative crop scale mirrors |
 | Alt text | `alt` | ✅ | A file path is dropped |
-| Audio, text to speech, video | `sound`, `tts`, `video` + `sndProps@volume` | ✅ | Autoplay; captions and trimming not read |
+| Audio, text to speech, video | `sound`, `tts`, `video` + `sndProps@volume` | ✅ | Autoplay and the linked caption file (`sndProps@ccG`, else `vidProps@ccG`, else `ttsPrps@daccG`, kept when it is WebVTT or converted from SRT); trimming not read |
 | Text entry, slider, dial | `textEntry`, `slider` + `track`, `dial` + `dialData` | ✅ | Bound to their variable |
 | Vector graphics | `importedVector`, `freeForm` + `points`, `types` | ✅ | Bézier curves kept |
 | Tables | `table` › `table` › `columns`, `rows`, `tableCell` + `style` | ✅ | Cell fills, edges, margins and merges kept; edge `weight` taken as pixels 🟡 |
@@ -2106,7 +2106,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@advMode` | 657 (13) | token |  | ❓ | ignored |
 | `@advMode` = `auto` | 474 (9) |  |  | ❓ | ignored |
 | `@advMode` = `user` | 183 (9) |  |  | ❓ | ignored |
-| `@ccG` | 141 (1) | guid |  | ❓ | ignored |
+| `@ccG` | 141 (1) | guid | Caption file (a `Vtt` library entry, or SRT) → audio or video `captions` | ✅ | mapped |
 | `@compressOnPublish` | 156 (1) | bool |  | ❓ | ignored |
 | `@loop` | 657 (13) | bool |  | ❓ | ignored |
 | `@mute` | 657 (13) | bool |  | ❓ | ignored |
@@ -2839,7 +2839,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 68 (4) |  |  | ❓ | ignored |
-| `@daccG` | 64 (4) | guid |  | ❓ | ignored |
+| `@daccG` | 64 (4) | guid | Caption file of a text-to-speech voice → `captions` (read when `sndProps@ccG` is absent) | ✅ | mapped |
 | `@generateCC` | 64 (4) | bool |  | ❓ | ignored |
 | `@st` | 4 (1) | token |  | ❓ | ignored |
 | `@synthTxt` | 64 (4) | text |  | ❓ | ignored |
