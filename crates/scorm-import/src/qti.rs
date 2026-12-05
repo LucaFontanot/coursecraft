@@ -38,18 +38,39 @@ pub(crate) struct QtiItem {
     pub(crate) pairs: Vec<(String, String)>,
 }
 
+/// What one import has read of QTI: bytes still to parse, and the files already read, so a
+/// distinct file is parsed and charged once per import (later references to it are skipped).
+pub(crate) struct QtiState {
+    pub(crate) budget: u64,
+    seen: Vec<String>,
+}
+
+impl QtiState {
+    pub(crate) fn new(budget: u64) -> QtiState {
+        QtiState {
+            budget,
+            seen: Vec::new(),
+        }
+    }
+}
+
 /// The questions of the QTI file `href` (a stored package name) and notes on what was left out.
-pub(crate) fn read(pkg: &Package, href: &str, budget: &mut u64) -> (Vec<QtiItem>, Vec<String>) {
+pub(crate) fn read(pkg: &Package, href: &str, state: &mut QtiState) -> (Vec<QtiItem>, Vec<String>) {
     let mut items = Vec::new();
     let mut notes = Vec::new();
-    let Some(root) = load(pkg, href, budget, &mut notes) else {
+    if state.seen.iter().any(|s| s == href) {
+        notes.push(format!("{href} was already imported, so it was skipped."));
+        return (items, notes);
+    }
+    state.seen.push(href.to_owned());
+    let Some(root) = load(pkg, href, &mut state.budget, &mut notes) else {
         return (items, notes);
     };
     match root.local() {
         "assessmentItem" => item_2x(&root, &mut items, &mut notes),
         "questestinterop" => {
-            for (n, item) in root.find_all(Local("item")).enumerate() {
-                if n >= MAX_ITEMS {
+            for item in root.find_all(Local("item")) {
+                if items.len() >= MAX_ITEMS {
                     notes.push(format!(
                         "Only the first {MAX_ITEMS} questions were imported."
                     ));
@@ -59,10 +80,9 @@ pub(crate) fn read(pkg: &Package, href: &str, budget: &mut u64) -> (Vec<QtiItem>
             }
         }
         "assessmentTest" => {
-            let mut seen: Vec<String> = Vec::new();
             let mut repeats = false;
-            for (n, r) in root.find_all(Local("assessmentItemRef")).enumerate() {
-                if n >= MAX_ITEMS {
+            for r in root.find_all(Local("assessmentItemRef")) {
+                if items.len() >= MAX_ITEMS {
                     notes.push(format!(
                         "Only the first {MAX_ITEMS} questions were imported."
                     ));
@@ -76,12 +96,12 @@ pub(crate) fn read(pkg: &Package, href: &str, budget: &mut u64) -> (Vec<QtiItem>
                     notes.push("A question of the test is missing from the package.".into());
                     continue;
                 };
-                if seen.contains(&target) {
+                if state.seen.contains(&target) {
                     repeats = true;
                     continue;
                 }
-                seen.push(target.clone());
-                let Some(doc) = load(pkg, &target, budget, &mut notes) else {
+                state.seen.push(target.clone());
+                let Some(doc) = load(pkg, &target, &mut state.budget, &mut notes) else {
                     continue;
                 };
                 if doc.local() == "assessmentItem" {
@@ -93,7 +113,10 @@ pub(crate) fn read(pkg: &Package, href: &str, budget: &mut u64) -> (Vec<QtiItem>
                 }
             }
             if repeats {
-                notes.push("Questions the test refers to more than once were read once.".into());
+                notes.push(
+                    "Question files read before (here or in another resource) were not read again."
+                        .into(),
+                );
             }
         }
         _ => {}
@@ -669,7 +692,11 @@ mod tests {
     }
 
     fn one(xml: &str) -> (Vec<QtiItem>, Vec<String>) {
-        read(&package(&[("q.xml", xml)]), "q.xml", &mut (u64::MAX / 2))
+        read(
+            &package(&[("q.xml", xml)]),
+            "q.xml",
+            &mut QtiState::new(u64::MAX / 2),
+        )
     }
 
     fn choice_item(max: &str, correct: &[&str], texts: &[(&str, &str)]) -> String {
@@ -826,7 +853,7 @@ mod tests {
             ("items/b.xml", &b),
             ("other-test.xml", inner),
         ]);
-        let (items, notes) = read(&pkg, "test.xml", &mut (u64::MAX / 2));
+        let (items, notes) = read(&pkg, "test.xml", &mut QtiState::new(u64::MAX / 2));
         assert_eq!(items.len(), 2);
         assert!(
             notes.iter().any(|n| n.contains("not followed")),
@@ -870,10 +897,10 @@ mod tests {
         );
         let a = choice_item("1", &["A"], &[("A", "x"), ("B", "y")]);
         let pkg = package(&[("test.xml", &test), ("a.xml", &a)]);
-        let mut budget = (test.len() + a.len()) as u64;
-        let (items, _) = read(&pkg, "test.xml", &mut budget);
+        let mut state = QtiState::new((test.len() + a.len()) as u64);
+        let (items, _) = read(&pkg, "test.xml", &mut state);
         assert_eq!(items.len(), 1);
-        assert_eq!(budget, 0);
+        assert_eq!(state.budget, 0);
     }
 
     #[test]
@@ -881,8 +908,8 @@ mod tests {
         let test = r#"<assessmentTest><assessmentItemRef href="a.xml"/><assessmentItemRef href="b.xml"/></assessmentTest>"#;
         let a = choice_item("1", &["A"], &[("A", "x"), ("B", "y")]);
         let pkg = package(&[("test.xml", test), ("a.xml", &a), ("b.xml", &a)]);
-        let mut budget = (test.len() + a.len()) as u64;
-        let (items, notes) = read(&pkg, "test.xml", &mut budget);
+        let mut state = QtiState::new((test.len() + a.len()) as u64);
+        let (items, notes) = read(&pkg, "test.xml", &mut state);
         assert_eq!(items.len(), 1);
         assert!(notes.iter().any(|n| n.contains("budget")), "{notes:?}");
     }
@@ -906,5 +933,32 @@ mod tests {
 <mapping><mapEntry mapKey="bad" mappedValue="0"/><mapEntry mapKey="ok"/></mapping></responseDeclaration>
 <itemBody><textEntryInteraction responseIdentifier="R"/></itemBody></assessmentItem>"#;
         assert_eq!(one(xml).0[0].accepted, vec!["Rome", "ok"]);
+    }
+
+    #[test]
+    fn a_file_is_read_once_per_import() {
+        let t1 = r#"<assessmentTest><assessmentItemRef href="a.xml"/></assessmentTest>"#;
+        let a = choice_item("1", &["A"], &[("A", "x"), ("B", "y")]);
+        let pkg = package(&[("t1.xml", t1), ("t2.xml", t1), ("a.xml", &a)]);
+        let mut state = QtiState::new(u64::MAX / 2);
+        assert_eq!(read(&pkg, "t1.xml", &mut state).0.len(), 1);
+        let (items, notes) = read(&pkg, "t2.xml", &mut state);
+        assert!(items.is_empty());
+        assert!(
+            notes.iter().any(|n| n.contains("not read again")),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn a_file_over_the_cap_is_skipped() {
+        let pad = " ".repeat(MAX_FILE_BYTES as usize);
+        let xml = format!("<assessmentItem title=\"x\">{pad}</assessmentItem>");
+        let mut w = Writer::new();
+        w.add("q.xml", xml.as_bytes(), Compression::Stored).unwrap();
+        let pkg = Package::open(&w.finish().unwrap(), &Limits::default()).unwrap();
+        let (items, notes) = read(&pkg, "q.xml", &mut QtiState::new(u64::MAX / 2));
+        assert!(items.is_empty());
+        assert!(notes.iter().any(|n| n.contains("too large")), "{notes:?}");
     }
 }

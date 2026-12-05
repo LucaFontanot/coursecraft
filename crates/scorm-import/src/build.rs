@@ -134,8 +134,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) slides_made: usize,
     /// Whether any question slide was produced (Task 8); the pass mark needs one.
     pub(crate) has_questions: bool,
-    /// Bytes of QTI XML still to be parsed in this import.
-    pub(crate) qti_budget: u64,
+    /// QTI files read and parse budget left in this import.
+    pub(crate) qti: qti::QtiState,
 }
 
 impl Ctx<'_> {
@@ -236,7 +236,7 @@ impl Ctx<'_> {
             );
             return vec![slides::title_slide(size, title)];
         };
-        let (items, notes) = qti::read(self.pkg, &name, &mut self.qti_budget);
+        let (items, notes) = qti::read(self.pkg, &name, &mut self.qti);
         for detail in notes {
             self.note(Some(at), detail);
         }
@@ -375,7 +375,7 @@ pub(crate) fn build(
         web: crate::web::WebState::default(),
         slides_made: 0,
         has_questions: false,
-        qti_budget: limits.max_html_bytes,
+        qti: qti::QtiState::new(limits.max_html_bytes),
     };
     ctx.notes.extend(manifest.notes.iter().map(|n| Note {
         slide: None,
