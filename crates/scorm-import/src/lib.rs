@@ -1,0 +1,130 @@
+//! CourseCraft SCORM package import (L3).
+//!
+//! Reads a SCORM 1.2 or 2004 package (a zip with `imsmanifest.xml`) and builds a
+//! course plus the media it uses. Packages published by CourseCraft are restored
+//! as authored; packages from other tools are converted as far as CourseCraft can
+//! represent them, and the rest is left out and listed in the [`ImportReport`].
+//!
+//! The package is hostile input: the zip is read under entry-count, part-size,
+//! total-size and expansion-ratio limits ([`Limits`]), and nothing is indexed by
+//! an input-derived number without a bounds check. No filesystem access; the
+//! caller passes the bytes in.
+
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unimplemented,
+    clippy::todo,
+    clippy::unreachable
+)]
+
+// Later tasks (manifest, conversion) use the whole of it.
+#[allow(dead_code)]
+mod package;
+mod report;
+#[cfg(test)]
+mod tests;
+
+pub use report::{ImportKind, ImportReport, Note, ScormVersion};
+
+use package::Package;
+
+/// The manifest every SCORM package carries at its root.
+const MANIFEST: &str = "imsmanifest.xml";
+
+/// What an import refuses to exceed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Limits {
+    /// Most zip entries.
+    pub max_entries: usize,
+    /// Largest single entry, inflated.
+    pub max_part_bytes: u64,
+    /// Most bytes all entries may inflate to.
+    pub max_total_bytes: u64,
+    /// Most manifest items.
+    pub max_items: usize,
+    /// Deepest manifest item nesting.
+    pub max_item_depth: usize,
+    /// Most slides built.
+    pub max_slides: usize,
+    /// Most scenes built.
+    pub max_scenes: usize,
+    /// Largest HTML page read.
+    pub max_html_bytes: u64,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            max_entries: 20_000,
+            max_part_bytes: 512 * 1024 * 1024,
+            max_total_bytes: 2 * 1024 * 1024 * 1024,
+            max_items: 5_000,
+            max_item_depth: 32,
+            max_slides: 1_000,
+            max_scenes: 100,
+            max_html_bytes: 64 * 1024 * 1024,
+        }
+    }
+}
+
+/// Why a package was not imported.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum ScormImportError {
+    /// The bytes are not a readable zip file.
+    #[error("This file is not a readable zip package.")]
+    NotAZip,
+    /// The zip has no `imsmanifest.xml` at its root.
+    #[error("This zip is not a SCORM package: imsmanifest.xml is missing at its root.")]
+    NoManifest,
+    /// The manifest could not be understood.
+    #[error("The package manifest could not be read: {0}")]
+    BadManifest(String),
+    /// A safety limit was exceeded.
+    #[error("The package is too large or too complex to import safely ({0}).")]
+    Limit(&'static str),
+    /// The package holds nothing that can be imported.
+    #[error("The package has no content that can be imported.")]
+    Empty,
+    /// The built course failed validation.
+    #[error("The imported course is not valid: {}", .0.join("; "))]
+    Invalid(Vec<String>),
+}
+
+/// The result of a successful import. Later tasks add the course and media.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Imported {
+    /// What was built and what was left out.
+    pub report: ImportReport,
+}
+
+/// Does `bytes` look like a SCORM package: a zip with `imsmanifest.xml` at its root?
+pub fn looks_like_scorm(bytes: &[u8]) -> bool {
+    let limits = craft_zip::Limits {
+        max_entries: 20_000,
+        max_total_bytes: 0,
+    };
+    match craft_zip::Archive::open(bytes, limits) {
+        Ok(archive) => archive.contains(MANIFEST),
+        Err(_) => false,
+    }
+}
+
+/// Import a SCORM package with the default [`Limits`].
+pub fn import_scorm(bytes: &[u8]) -> Result<Imported, ScormImportError> {
+    import_scorm_with_limits(bytes, &Limits::default())
+}
+
+/// Import a SCORM package under `limits`.
+pub fn import_scorm_with_limits(
+    bytes: &[u8],
+    limits: &Limits,
+) -> Result<Imported, ScormImportError> {
+    let package = Package::open(bytes, limits)?;
+    if package.get(MANIFEST).is_none() {
+        return Err(ScormImportError::NoManifest);
+    }
+    // Conversion arrives in later tasks.
+    Err(ScormImportError::Empty)
+}

@@ -1309,6 +1309,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "coursecraft-scorm-import"
+version = "0.8.7"
+dependencies = [
+ "craft-zip",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "coursecraft-spell"
 version = "0.8.7"
 dependencies = [
