@@ -92,6 +92,32 @@ pub fn trigger_event_object(course: &Course, link: &TriggerLink) -> Option<Strin
     event_object_id(&trigger.when)
 }
 
+/// Map a link recorded against the RESOLVED course the preview plays back to the authored
+/// owner. `Course::for_play` prepends the slide's master triggers to its base triggers, so a
+/// base-trigger index below the master's trigger count is that master's trigger, and any
+/// other index is the slide's own trigger shifted by that count. Layer links are unchanged.
+#[must_use]
+pub fn authored_trigger_link(authored: &Course, link: &TriggerLink) -> TriggerLink {
+    if link.layer_id.is_some() {
+        return link.clone();
+    }
+    let Some(master) = authored
+        .slide(&link.slide_id)
+        .and_then(|slide| slide.master.as_deref())
+        .and_then(|id| authored.master(id))
+    else {
+        return link.clone();
+    };
+    let count = master.triggers.len();
+    let mut mapped = link.clone();
+    if link.trigger_index < count {
+        mapped.slide_id = master.id.clone();
+    } else {
+        mapped.trigger_index = link.trigger_index.saturating_sub(count);
+    }
+    mapped
+}
+
 fn truncate_snippet(text: &str) -> String {
     let trimmed = text.trim();
     let first_line = trimmed.lines().next().unwrap_or(trimmed).trim();

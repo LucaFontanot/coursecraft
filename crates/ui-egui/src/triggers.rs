@@ -2595,6 +2595,13 @@ fn trigger_list_path_prefix(
                     .position(|s| s.id == slide_id)
                     .map(|si| format!("/banks/{bi}/slides/{si}"))
             })
+        })
+        .or_else(|| {
+            course
+                .masters
+                .iter()
+                .position(|m| m.id == slide_id)
+                .map(|mi| format!("/masters/{mi}"))
         })?;
     match layer_id {
         Some(lid) => {

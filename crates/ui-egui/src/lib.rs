@@ -325,6 +325,8 @@ mod m69_s12_tests;
 #[cfg(test)]
 mod m69_s9_tests;
 #[cfg(test)]
+mod m76_master_panels_tests;
+#[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
 mod neon_editor_fix_tests;
@@ -2825,7 +2827,7 @@ impl Editor {
 
     /// Enter Canvas Edit-State Mode for `state_name` on `object_id` (`slide_id`).
     pub fn enter_edit_state(&mut self, slide_id: &str, object_id: &str, state_name: &str) {
-        if self.ui.master_view || state_name == "normal" {
+        if state_name == "normal" {
             return;
         }
         let exists = self
@@ -2964,6 +2966,38 @@ impl Editor {
             self.ui.inspector_tab = InspectorTab::Slide;
             dock::request_bottom_tab(self, BottomTab::Timeline);
         }
+    }
+
+    /// Select the authored owner of a preview "Why?" trigger link: a slide, or the master
+    /// whose trigger `for_play` copied into the slide (Master view), with the Triggers panel
+    /// in front.
+    pub(crate) fn open_trigger_link(&mut self, link: &preview_why::TriggerLink) {
+        let played_slide = link.slide_id.clone();
+        let link = preview_why::authored_trigger_link(&self.session.course, link);
+        if self.session.course.slide(&link.slide_id).is_none() {
+            return;
+        }
+        let owner_is_master = self.session.course.master(&link.slide_id).is_some();
+        self.selection.also_slides.clear();
+        self.selection.slide = link.slide_id.clone();
+        self.selection.layer = link.layer_id.clone();
+        self.selection.object = link
+            .object_id
+            .clone()
+            .or_else(|| preview_why::trigger_event_object(&self.session.course, &link));
+        self.selection.also.clear();
+        self.selection.repair(&self.session.course);
+        self.ui.story_view = false;
+        self.ui.editing_state = None;
+        if owner_is_master {
+            self.ui.master_view = true;
+            self.ui.master_view_return_slide = Some(played_slide);
+            self.ui.inspector_tab = InspectorTab::Slide;
+        } else {
+            self.ui.master_view = false;
+            self.ui.master_view_return_slide = None;
+        }
+        crate::dock::request_bottom_tab(self, crate::BottomTab::Triggers);
     }
 
     /// Open the in-editor course preview window starting at the selected slide.
@@ -3753,8 +3787,7 @@ impl Editor {
                 .slide(&session.slide_id)
                 .and_then(|slide| slide.object(&session.object_id))
                 .and_then(|(obj, _)| obj.states.iter().find(|st| st.name == session.state_name));
-            let context_invalid = self.ui.master_view
-                || self.ui.story_view
+            let context_invalid = self.ui.story_view
                 || self.preview.is_some()
                 || session.slide_id != self.selection.slide
                 || self.selection.is_multi()
@@ -4045,9 +4078,6 @@ impl Editor {
             self.ui.preview_state = None;
         }
 
-        if self.ui.master_view && self.ui.bottom_tab == BottomTab::States {
-            dock::request_bottom_tab(self, BottomTab::Timeline);
-        }
         // F12 previews this slide, Ctrl+F12 (Cmd+F12 on macOS) previews from here,
         // and Shift+F12 previews the whole course, like the Preview menu and toolbar.
         if !self.ui.show_welcome
@@ -4394,23 +4424,8 @@ impl Editor {
                 requests.append(&mut preview.requests);
                 trigger_link = preview.pending_trigger_link.take();
             }
-            if let Some(link) = trigger_link
-                && self.session.course.slide(&link.slide_id).is_some()
-            {
-                self.selection.slide = link.slide_id.clone();
-                self.selection.also_slides.clear();
-                self.selection.layer = link.layer_id.clone();
-                self.selection.object = link
-                    .object_id
-                    .clone()
-                    .or_else(|| preview_why::trigger_event_object(&self.session.course, &link));
-                self.selection.also.clear();
-                self.selection.repair(&self.session.course);
-                self.ui.story_view = false;
-                self.ui.master_view = false;
-                self.ui.master_view_return_slide = None;
-                self.ui.editing_state = None;
-                crate::dock::request_bottom_tab(self, crate::BottomTab::Triggers);
+            if let Some(link) = trigger_link {
+                self.open_trigger_link(&link);
             }
             if !open {
                 self.preview = None;
