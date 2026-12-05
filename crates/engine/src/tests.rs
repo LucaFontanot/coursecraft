@@ -4639,6 +4639,10 @@ fn object_paste_rewrites_every_object_reference() {
             duration_ms: 1000,
             easing: coursecraft_course::Easing::Linear,
             relative: true,
+            controls: Vec::new(),
+            orient: false,
+            reverse: false,
+            auto_reverse: false,
         });
     }
     let object = s

@@ -824,6 +824,10 @@ fn animation_and_transition_serialization_and_validation() {
         duration_ms: 1200,
         easing: Easing::EaseInOut,
         relative: true,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     }];
 
     // Add triggers using move_on_path and animation_completes
@@ -9534,4 +9538,117 @@ fn m67_s2_hotspot_region_contains_point_rect_and_ellipse() {
         ..rect.clone()
     };
     assert!(!zero_w.contains_point(10.0, 20.0));
+}
+
+// ---- M76 curved motion paths ------------------------------------------------
+
+fn m76_path(points: &[(f32, f32)]) -> crate::MotionPath {
+    crate::MotionPath {
+        id: "path1".into(),
+        points: points.iter().map(|&(x, y)| crate::Point { x, y }).collect(),
+        controls: Vec::new(),
+        duration_ms: 1000,
+        easing: crate::Easing::EaseOut,
+        relative: true,
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
+    }
+}
+
+fn m76_with_path(path: crate::MotionPath) -> Course {
+    let mut c = Course::from_json(HELLO).unwrap();
+    let s = c.slide_mut("s-intro").unwrap();
+    let obj = s.objects.iter_mut().find(|o| o.id == "btn-start").unwrap();
+    obj.motion_paths = vec![path];
+    c
+}
+
+#[test]
+fn motion_path_without_new_keys_round_trips_byte_identical() {
+    // The course-model example, as 0.8.7 saved it.
+    let src = r#"{"id":"path1","points":[{"x":0.0,"y":0.0},{"x":200.0,"y":0.0}],"duration_ms":1000,"easing":"ease_out","relative":true}"#;
+    let path: crate::MotionPath = serde_json::from_str(src).unwrap();
+    assert!(path.controls.is_empty());
+    assert!(!path.orient && !path.reverse && !path.auto_reverse);
+    assert_eq!(serde_json::to_string(&path).unwrap(), src);
+
+    // A whole course with that path saves byte-identical.
+    let saved = m76_with_path(path).to_json().unwrap();
+    for key in ["controls", "orient", "\"reverse\"", "auto_reverse"] {
+        assert!(!saved.contains(key), "{key} written for an old path");
+    }
+    let again = Course::from_json(&saved).unwrap().to_json().unwrap();
+    assert_eq!(again, saved);
+}
+
+#[test]
+fn motion_path_controls_must_match_segments() {
+    let mut path = m76_path(&[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+    path.controls = vec![None];
+    let e = errors(&m76_with_path(path.clone()));
+    assert!(
+        e.iter().any(|m| m.contains("motion_paths/0/controls")),
+        "{e:?}"
+    );
+    path.controls = vec![None, None];
+    assert_eq!(errors(&m76_with_path(path)), Vec::<String>::new());
+}
+
+#[test]
+fn motion_path_control_must_be_finite() {
+    // JSON has no NaN: serde refuses it.
+    let src = r#"{"id":"p","points":[{"x":0.0,"y":0.0},{"x":1.0,"y":0.0}],"controls":[[{"x":NaN,"y":0.0},{"x":0.0,"y":0.0}]]}"#;
+    assert!(serde_json::from_str::<crate::MotionPath>(src).is_err());
+    // A NaN set in memory, and a control out of range, are validator errors.
+    let mut path = m76_path(&[(0.0, 0.0), (100.0, 0.0)]);
+    path.controls = vec![Some([
+        crate::Point {
+            x: f32::NAN,
+            y: 0.0,
+        },
+        crate::Point { x: 0.0, y: 0.0 },
+    ])];
+    let e = errors(&m76_with_path(path.clone()));
+    assert!(
+        e.iter().any(|m| m.contains("motion_paths/0/controls/0")),
+        "{e:?}"
+    );
+    path.controls = vec![Some([
+        crate::Point { x: 10.0, y: 0.0 },
+        crate::Point { x: 0.0, y: 1e6 },
+    ])];
+    let e = errors(&m76_with_path(path));
+    assert!(
+        e.iter().any(|m| m.contains("motion_paths/0/controls/0")),
+        "{e:?}"
+    );
+}
+
+#[test]
+fn flattened_curve_has_24_steps_per_curve() {
+    let mut path = m76_path(&[(0.0, 0.0), (100.0, 100.0)]);
+    assert_eq!(path.flattened(), path.points);
+    path.controls = vec![Some([
+        crate::Point { x: 55.0, y: 0.0 },
+        crate::Point { x: 100.0, y: 45.0 },
+    ])];
+    let flat = path.flattened();
+    assert_eq!(flat.len(), 1 + crate::MOTION_CURVE_STEPS);
+    assert_eq!(flat.len(), 25);
+    assert_eq!(flat.first(), path.points.first());
+    assert_eq!(flat.last(), path.points.last());
+    assert_eq!(path.segment_controls(0), path.controls[0]);
+    assert_eq!(path.segment_controls(1), None);
+}
+
+#[test]
+fn run_ms_doubles_for_auto_reverse() {
+    let mut path = m76_path(&[(0.0, 0.0), (100.0, 0.0)]);
+    path.duration_ms = 60_000;
+    assert_eq!(path.run_ms(), 60_000);
+    path.auto_reverse = true;
+    assert_eq!(path.run_ms(), 120_000);
+    path.duration_ms = u32::MAX;
+    assert_eq!(path.run_ms(), u32::MAX);
 }

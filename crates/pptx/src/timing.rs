@@ -502,6 +502,10 @@ fn schedule_main_sequence(
                             duration_ms: eff.duration_ms,
                             easing: eff.easing,
                             relative,
+                            controls: Vec::new(),
+                            orient: false,
+                            reverse: false,
+                            auto_reverse: false,
                         });
                         let when = if start_ms == 0 {
                             Event::TimelineStarts { layer: None }
@@ -582,6 +586,10 @@ fn schedule_interactive_sequence(
                             duration_ms: eff.duration_ms,
                             easing: eff.easing,
                             relative,
+                            controls: Vec::new(),
+                            orient: false,
+                            reverse: false,
+                            auto_reverse: false,
                         });
                         for trigger_id in &trigger_obj_ids {
                             triggers.push(Trigger {

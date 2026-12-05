@@ -438,6 +438,10 @@ fn fixture_session() -> Session {
         duration_ms: 1000,
         easing: Default::default(),
         relative: true,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     }];
     obj_shape.emphasis = vec![coursecraft_course::Emphasis::new("pulse", 0)];
 

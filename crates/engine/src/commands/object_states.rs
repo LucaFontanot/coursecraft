@@ -1474,6 +1474,10 @@ pub(super) fn object_add_motion_path(s: &mut Session, p: &Json) -> Result<Json> 
         duration_ms,
         easing,
         relative,
+        controls: Vec::new(),
+        orient: false,
+        reverse: false,
+        auto_reverse: false,
     });
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": id }))
