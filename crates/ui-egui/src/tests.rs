@@ -12400,14 +12400,16 @@ fn entering_and_leaving_master_view_restores_the_slide_and_hides_tabs() {
     assert_eq!(harness.editor.selection.slide, master);
     assert_eq!(harness.editor.ui.inspector_tab, InspectorTab::Slide);
     assert_eq!(harness.editor.ui.bottom_tab, BottomTab::Timeline);
+    // Masters carry states and triggers since M76.
     assert!(
-        !harness
+        harness
             .editor
             .ui
             .timeline
             .tab_rects
             .contains_key("Triggers")
     );
+    assert!(harness.editor.ui.timeline.tab_rects.contains_key("States"));
     // Masters keep the Variables tab: they show built-in variables.
     assert!(
         harness

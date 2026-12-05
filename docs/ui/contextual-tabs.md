@@ -206,6 +206,8 @@ as data.
 
 ## Slide Master tab
 
+Master View keeps the bottom Triggers and States panels: they edit the master's own triggers, states and interactive objects, and every slide using the master plays them (`docs/spec/triggers.md`). Question stays hidden.
+
 | Group | Control | Kind | Action | Status |
 |---|---|---|---|---|
 | Edit Master | Insert Slide Master | L | `master.add` | ✅ wired |

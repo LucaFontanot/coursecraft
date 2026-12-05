@@ -5381,6 +5381,8 @@ fn a_master_changes_no_play_time_effects() {
     master.triggers.clear();
     master.layers.clear();
     master.question = None;
+    // Only a drawing object: buttons on a master now play (M76) and must not share ids.
+    master.objects.truncate(1);
     master.objects[0].id = "master-object".to_owned();
     with_master.masters.push(master);
     with_master.scenes[0].slides[0].master = Some("m1".to_owned());
@@ -14905,7 +14907,7 @@ fn m49_s4_master_objects_stay_noninteractive_unfocusable_and_event_free() {
             "objects": [
                 {
                     "id": "m_btn",
-                    "kind": { "type": "button", "label": "Master Button" },
+                    "kind": { "type": "shape", "shape": "rectangle", "fill": "#00FF00" },
                     "frame": { "x": 100, "y": 100, "w": 140, "h": 50 },
                     "entrance": { "effect": { "type": "fade" }, "duration_ms": 400, "easing": "linear" }
                 },
@@ -14941,7 +14943,8 @@ fn m49_s4_master_objects_stay_noninteractive_unfocusable_and_event_free() {
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
 
-    // Master button must never join keyboard focus order or accept FocusChanged.
+    // A static master object (a button would play since M76) never joins keyboard focus
+    // order or accepts FocusChanged.
     assert!(
         !p.keyboard_objects().iter().any(|id| id == "m_btn"),
         "master button must not appear in keyboard_objects: {:?}",

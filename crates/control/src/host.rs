@@ -162,6 +162,7 @@ pub trait ControlHost {
         if let Some(ss) = start_slide {
             course.start_slide = Some(ss.to_string());
         }
+        let course = course.for_play();
         let player_res = match seed {
             Some(s) => {
                 let seed_u32 = u32::try_from(s)

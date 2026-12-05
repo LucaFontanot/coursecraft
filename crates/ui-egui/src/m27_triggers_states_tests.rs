@@ -1727,14 +1727,13 @@ fn d2_9_states_on_slide_layer_and_master_slide() {
             .has_state("highlight")
     );
 
-    // Master View: States tab is hidden and bottom_tab resets to Timeline.
+    // Master View: the States tab stays (masters carry states since M76).
     harness.editor.ui.master_view = true;
     harness.editor.selection.layer = None;
     harness.editor.selection.slide = "m1-l1".to_owned();
     harness.editor.selection.object = Some("master-shape".to_owned());
     harness.idle_frame();
-    assert_eq!(harness.editor.ui.bottom_tab, crate::BottomTab::Timeline);
-    assert!(harness.find_text("States").is_none());
+    assert_eq!(harness.editor.ui.bottom_tab, crate::BottomTab::States);
     assert_no_course_errors(&harness.editor.session.course);
 }
 

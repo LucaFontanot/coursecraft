@@ -10,8 +10,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|
 | Masters and layouts | `master`, `layout`, found through the theme's relationships | ✅ | One CourseCraft master per layout used |
 | Objects that never change | master and layout `shapeLst` | ✅ | → the CourseCraft master |
-| Objects that play (animate, start late, have states, media) | master and layout `shapeLst` | ✅ | Copied onto each slide's base layer, under its own objects |
-| Master and layout triggers | `trigLst` | ✅ | Run first on every slide made from the layout |
+| Objects that play (animate, start late, have states, media, own triggers) | master and layout `shapeLst` | ✅ | → the CourseCraft master with their states, groups and triggers; it plays them on every slide that uses it |
+| Master and layout triggers | `trigLst` | ✅ | → the CourseCraft master's triggers: the master's, then the layout's, then its objects' own; they run first on every slide made from the layout. A jump to the next or previous scene is converted for each slide and goes on it, with the object that owns it. A trigger naming a layer or a slide's object is reported and left out |
 | Palette | `clrLst/*` | ✅ | `schemeClr@val` names a slot |
 | Theme fonts | `fonts@minor`, `@major` | ✅ | |
 | Background | `bg/solidFill` | ✅ | |

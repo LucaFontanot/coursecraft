@@ -614,6 +614,30 @@ written for our model and our layers, and their code (MIT) is reused only with i
 - Hostile input: the zip, the manifest, every page and every QTI file are bounded (sizes, counts,
   depth, expansion ratio, a work budget), as the other importers are.
 
+## M76 Interactive slide masters ✅
+
+Design: `docs/superpowers/specs/2026-12-05-interactive-masters-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-interactive-masters.md`.
+
+- Built: a slide master may carry triggers, object states, interactive groups, media, buttons,
+  markers and inputs; they play on every slide that uses it (`docs/spec/triggers.md` § Slide
+  masters).
+- Hosts play `Course::for_play()`: master triggers go first in each using slide's base triggers
+  and playing master objects move onto the slide; every `Player` refuses an unresolved course and
+  re-validates the resolved one. A course with nothing to resolve plays byte-identically.
+- Validation: master triggers are checked against the master; cue-point `timeline_reaches`,
+  `choice_selected` and `submit` are not allowed on a master; a master video cue must fit each
+  using slide's timeline. A valid course always resolves to a valid course.
+- Ids: a master id that a using slide also has is renamed at play (`{id}_m`…); new ids from the
+  engine avoid the master link.
+- Editor: Master view edits master triggers and states (no layer actions in the master trigger
+  form); the preview "Why?" link maps a master trigger back to the master.
+- Storyline import keeps master and layout triggers and interactive objects on the master; a
+  scene-relative jump (next/previous scene) is converted per slide, with its button and the
+  button's whole group, within a copy budget.
+- Hand check (2026-12-05): `Introduzione_IA_v1.story` imports 243 slides in 10 scenes,
+  validates with 0 errors and simulates (the player accepts the resolved course).
+
 ## Ideas from the SCORMCraft comparison (2026-12-05, not scheduled)
 
 Seen in SCORMCraft and worth a decision by the owner before they get a milestone:
