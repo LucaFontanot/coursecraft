@@ -1578,7 +1578,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 70 (27) |  | Freeform outline points (another encoding); in a `customPath`, the path's points → `points` | 🟡 | mapped |
+| (element) | 70 (27) |  | Freeform outline points (another encoding; not read for a `freeForm` outline); in a `customPath`, the path's points → `points` | 🟡 | mapped |
 
 ### `recolor`
 

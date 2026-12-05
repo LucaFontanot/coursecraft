@@ -83,8 +83,8 @@ claims more than the code can do, not every mistake.
 | [slides.md](slides.md) | 18 | 160 | 30 | 7 | 0 | 123 | 0 | 38 | 76 | 46 | 15 |
 | [states.md](states.md) | 7 | 79 | 4 | 2 | 0 | 73 | 0 | 8 | 60 | 11 | 0 |
 | [text.md](text.md) | 24 | 126 | 56 | 0 | 0 | 70 | 0 | 49 | 9 | 68 | 68 |
-| [timeline.md](timeline.md) | 34 | 438 | 163 | 10 | 8 | 218 | 39 | 146 | 211 | 81 | 81 |
+| [timeline.md](timeline.md) | 34 | 438 | 166 | 10 | 8 | 215 | 39 | 146 | 211 | 81 | 81 |
 | [triggers.md](triggers.md) | 30 | 269 | 93 | 28 | 20 | 127 | 1 | 125 | 133 | 11 | 1 |
 | [unsorted.md](unsorted.md) | 16 | 112 | 1 | 0 | 0 | 111 | 0 | 1 | 0 | 111 | 111 |
-| **Total** | 586 | 4833 | 906 | 201 | 30 | 3471 | 225 | 1110 | 1277 | 2446 | 2337 |
+| **Total** | 586 | 4833 | 909 | 201 | 30 | 3468 | 225 | 1110 | 1277 | 2446 | 2337 |
 <!-- /summary -->

@@ -928,7 +928,7 @@ token_enum! {
 }
 
 element! {
-    /// `<linePath>`: Straight motion path → `motion_paths` on the moved object (relative two points)
+    /// `<linePath>`: Straight motion path → `motion_paths` on the moved object (two points)
     ///
     /// ✅ Import: mapped.
     ///
@@ -948,9 +948,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         auto_fit: LinePathAutoFit = "autoFit",
-        /// `@autoReverse`: Object attributes a path also carries; not used.
+        /// `@autoReverse`: Travels there and back → `auto_reverse`; such a path never folds into the entrance.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         auto_reverse: Flag = "autoReverse",
         /// `@defHorzAlign`: Object attributes a path also carries; not used.
         ///
@@ -1000,17 +1000,17 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         new_autofit: Flag = "newAutofit",
-        /// `@orientShape`: Object attributes a path also carries; not used.
+        /// `@orientShape`: Turns the object to follow the path → `orient`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         orient_shape: Flag = "orientShape",
         /// `@originLocked`: Object attributes a path also carries; not used.
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         origin_locked: Flag = "originLocked",
-        /// `@relativeStart`: Object attributes a path also carries; not used.
+        /// `@relativeStart`: Starts from where the object is (`true`) or from its authored place (`false`: the object's frame origin plus each offset) → `relative`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         relative_start: Flag = "relativeStart",
         /// `@reverse`: Played from the end back to the start; with an immediate own `Move`, folds into the entrance.
         ///

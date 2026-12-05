@@ -196,7 +196,7 @@ pub(crate) fn is_motion_path(name: &str) -> bool {
     )
 }
 
-/// A motion path on its target: a straight `linePath` becomes a relative two-point path
+/// A motion path on its target: a straight `linePath` becomes a two-point path
 /// (reversed by swapping its points, so it can fold into the entrance); curved, turning,
 /// freeform and circle paths keep their geometry ([`path_geometry`]). Arc paths, other
 /// shape paths and rotated paths are reported.
@@ -218,30 +218,11 @@ pub(crate) fn motion_path(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) {
                 return;
             }
         };
-        let mut value = Map::new();
-        value.insert("points".into(), json!(points));
-        if controls.iter().any(Option::is_some) {
-            value.insert("controls".into(), json!(controls));
-        }
-        value.insert("duration_ms".into(), json!(duration));
-        value.insert("easing".into(), json!(easing(el)));
-        value.insert(
-            "relative".into(),
-            json!(flag(el, "relativeStart") != Some(false)),
-        );
-        for (attr, key) in [
-            ("orientShape", "orient"),
-            ("reverse", "reverse"),
-            ("autoReverse", "auto_reverse"),
-        ] {
-            if flag(el, attr) == Some(true) {
-                value.insert(key.into(), json!(true));
-            }
-        }
+        let value = path_value(el, json!(points), &controls, duration, true);
         scx.pending_paths.push(PendingPath {
             target_guid: target.to_string(),
             path_guid: path.to_string(),
-            value: Value::Object(value),
+            value,
             arrive: None,
         });
         return;
@@ -256,13 +237,9 @@ pub(crate) fn motion_path(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) {
     } else {
         json!([{ "x": 0.0, "y": 0.0 }, { "x": dx, "y": dy }])
     };
-    let value = json!({
-        "points": points,
-        "duration_ms": duration,
-        "easing": easing(el),
-        "relative": true,
-    });
-    let arrive = reversed.then_some(Arrival {
+    let value = path_value(el, points, &[], duration, false);
+    // A path that comes back cannot stand in for an entrance.
+    let arrive = (reversed && flag(el, "autoReverse") != Some(true)).then_some(Arrival {
         offset: (dx, dy),
         duration_ms: duration,
         easing: easing(el),
@@ -273,6 +250,40 @@ pub(crate) fn motion_path(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item) {
         value,
         arrive,
     });
+}
+
+/// A motion path's JSON: `points` (relative to the first; [`place_absolute`] moves an
+/// absolute path onto its object later), `controls` when a segment is curved, timing,
+/// `relative` from `relativeStart`, and `orient` / `auto_reverse` (and `reverse` when
+/// `reverse_flag`: a line path reverses by swapping its points instead).
+fn path_value(
+    el: &Item,
+    points: Value,
+    controls: &[Option<[Point; 2]>],
+    duration: u32,
+    reverse_flag: bool,
+) -> Value {
+    let mut value = Map::new();
+    value.insert("points".into(), points);
+    if controls.iter().any(Option::is_some) {
+        value.insert("controls".into(), json!(controls));
+    }
+    value.insert("duration_ms".into(), json!(duration));
+    value.insert("easing".into(), json!(easing(el)));
+    value.insert(
+        "relative".into(),
+        json!(flag(el, "relativeStart") != Some(false)),
+    );
+    for (attr, key) in [
+        ("orientShape", "orient"),
+        ("reverse", "reverse"),
+        ("autoReverse", "auto_reverse"),
+    ] {
+        if (reverse_flag || key != "reverse") && flag(el, attr) == Some(true) {
+            value.insert(key.into(), json!(true));
+        }
+    }
+    Value::Object(value)
 }
 
 /// Per segment of a path, the cubic Bézier's two control points (`None`: straight).

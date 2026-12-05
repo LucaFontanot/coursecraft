@@ -2222,3 +2222,33 @@ fn orient_reverse_auto_reverse_and_relative_start_map() {
     assert!(close(path.points[1], 200.0, 300.0));
     no_errors(&imported.course);
 }
+
+#[test]
+fn line_path_keeps_relative_start_orient_and_auto_reverse() {
+    let imported = path_on_a_box(
+        r#"<linePath g="p1" shapeG="o1" rot="-1" orientShape="true" autoReverse="true" relativeStart="false"><loc l="0" t="0" r="40" b="-30" /></linePath>"#,
+    );
+    let path = &imported.course.scenes[0].slides[0].objects[0].motion_paths[0];
+    assert!(!path.relative);
+    assert!(path.orient && path.auto_reverse && !path.reverse);
+    // The first play lands where a relative path did: the object's origin plus the offsets.
+    assert!(close(path.points[0], 100.0, 200.0), "{:?}", path.points);
+    assert!(close(path.points[1], 140.0, 170.0));
+    no_errors(&imported.course);
+}
+
+#[test]
+fn reversed_absolute_line_path_swaps_its_points_and_a_returning_one_does_not_fold() {
+    let shapes = r#"<roundRect g="o1" name="Box"><loc l="100" t="200" r="200" b="260" /><trigLst><trig type="user"><data event="OnStart" action="Move"><other moveG="o1" motionPathG="p1" time="PT0S" /></data><condLst /></trig></trigLst></roundRect><linePath g="p1" shapeG="o1" reverse="true" autoReverse="true" relativeStart="false"><loc l="0" t="0" r="0" b="90" /></linePath>"#;
+    let imported = import_story(&one_slide("", shapes), "T").unwrap();
+    let obj = &imported.course.scenes[0].slides[0].objects[0];
+    assert!(
+        obj.entrance.is_none(),
+        "a path that comes back stays a path"
+    );
+    let path = &obj.motion_paths[0];
+    assert!(!path.relative && path.auto_reverse && !path.reverse);
+    assert!(close(path.points[0], 100.0, 290.0), "{:?}", path.points);
+    assert!(close(path.points[1], 100.0, 200.0));
+    no_errors(&imported.course);
+}

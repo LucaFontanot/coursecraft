@@ -1129,7 +1129,7 @@ fn import_one_motion(path: &str) -> coursecraft_course::Course {
 }
 
 #[test]
-fn curve_command_keeps_its_controls() {
+fn motion_curve_command_keeps_its_controls() {
     let course = import_one_motion("M 0 0 C 0.1 0 0.2 0.1 0.2 0.2 E");
     let mp = &obj_by_name(&course.scenes[0].slides[0], "Mover").motion_paths[0];
     assert_eq!(
@@ -1146,7 +1146,7 @@ fn curve_command_keeps_its_controls() {
 }
 
 #[test]
-fn relative_curve_subtracts_the_start_from_its_controls() {
+fn motion_relative_curve_subtracts_the_start_from_its_controls() {
     let course = import_one_motion("M 0.1 0.1 L 0.2 0.1 C 0.3 0.1 0.3 0.2 0.2 0.2 E");
     let mp = &obj_by_name(&course.scenes[0].slides[0], "Mover").motion_paths[0];
     assert_eq!(mp.points.len(), 3);
@@ -1158,7 +1158,7 @@ fn relative_curve_subtracts_the_start_from_its_controls() {
 }
 
 #[test]
-fn long_curved_path_falls_back_to_polyline() {
+fn motion_long_curved_path_falls_back_to_polyline() {
     let mut path = String::from("M 0 0");
     for i in 1..=150 {
         let x = f64::from(i) / 1000.0;

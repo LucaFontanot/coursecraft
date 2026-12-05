@@ -788,7 +788,7 @@ fn flatten_path(points: &[(f64, f64)], controls: &[Option<[(f64, f64); 2]>]) -> 
         let (p0, p3) = (w[0], w[1]);
         match controls.get(i).copied().flatten() {
             Some([p1, p2]) => {
-                for step in 1..=BEZIER_SUBDIVISIONS {
+                for step in 1..BEZIER_SUBDIVISIONS {
                     let t = step as f64 / BEZIER_SUBDIVISIONS as f64;
                     let mt = 1.0 - t;
                     let bx = mt * mt * mt * p0.0
@@ -801,6 +801,8 @@ fn flatten_path(points: &[(f64, f64)], controls: &[Option<[(f64, f64); 2]>]) -> 
                         + t * t * t * p3.1;
                     out.push((bx, by));
                 }
+                // The last step is the anchor itself (no `0 × ∞` at t = 1).
+                out.push(p3);
             }
             None => out.push(p3),
         }

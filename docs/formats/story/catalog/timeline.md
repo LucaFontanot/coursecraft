@@ -13,7 +13,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Entrance and exit effects | `animEffect/entr`, `exit` › `fade`, `fly`, `float`, `growShrink`, `wipe`, `shpMask`, `split`, `wheel`, `zoom`, `spin`, `swivel`, `bounce` | ✅ | Other effects play as fade (reported) |
 | Effect options: duration, side, easing | `@dur`, `@dir`/`@wd`, `@easingType`, `@easingDir` | ✅ | |
 | By paragraph | `@lvl` | 🟡 | The object starts with its first paragraph; paragraphs do not animate one by one |
-| Straight motion path | `linePath` | ✅ | Relative two points; a reversed path started by its object becomes the entrance |
+| Straight motion path | `linePath` | ✅ | Two points, relative or absolute (`relativeStart`), with orient and there and back; a reversed path started by its object becomes the entrance |
 | Curved, turning, freeform, shape paths | `arcPath`, `turnPath`, `customPath`, `shapePath` | 🟡 | Curves through points, freeform polylines, turns and circles, with orient, reverse, there and back and absolute start; arcs, other shapes and rotated paths are reported |
 | Cue points | `markers/marker` | — | |
 | Media timing | `sndTmCtx`, `vidTmCtx` | 🟡 | Start and end only |
@@ -269,13 +269,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 1857 (9) |  | Straight motion path → `motion_paths` on the moved object (relative two points) | ✅ | mapped |
+| (element) | 1857 (9) |  | Straight motion path → `motion_paths` on the moved object (two points) | ✅ | mapped |
 | `@acc` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@aniDur` | 1857 (9) | duration | Duration → `duration_ms` | ✅ | mapped |
 | `@autoFit` | 1857 (9) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@autoFit` = `none` | 1818 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@autoFit` = `def` | 39 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@autoReverse` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@autoReverse` | 1857 (9) | bool | Travels there and back → `auto_reverse`; such a path never folds into the entrance | 🟡 | mapped |
 | `@defHorzAlign` | 1857 (9) | token | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 1818 (8) |  | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 39 (7) |  | Object attributes a path also carries; not used | 🟡 | ignored |
@@ -303,9 +303,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@initState` | 1857 (9) | empty | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@name` | 1857 (9) | text | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@newAutofit` | 6 (1) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@orientShape` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@orientShape` | 1857 (9) | bool | Turns the object to follow the path → `orient` | 🟡 | mapped |
 | `@originLocked` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
-| `@relativeStart` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |
+| `@relativeStart` | 1857 (9) | bool | Starts from where the object is (`true`) or from its authored place (`false`: the object's frame origin plus each offset) → `relative` | 🟡 | mapped |
 | `@reverse` | 1857 (9) | bool | Played from the end back to the start; with an immediate own `Move`, folds into the entrance | ✅ | mapped |
 | `@rot` | 1857 (9) | int [-1.0 … -1.0] | Object attributes a path also carries; not used | 🟡 | ignored |
 | `@rtl` | 1857 (9) | bool | Object attributes a path also carries; not used | 🟡 | ignored |

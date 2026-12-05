@@ -4994,7 +4994,7 @@ element! {
 }
 
 element! {
-    /// `<pts>`: Freeform outline points (another encoding); in a `customPath`, the path's points → `points`.
+    /// `<pts>`: Freeform outline points (another encoding; not read for a `freeForm` outline); in a `customPath`, the path's points → `points`.
     ///
     /// 🟡 Import: mapped.
     ///
