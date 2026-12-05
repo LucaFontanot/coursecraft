@@ -45,8 +45,7 @@ fn stand_in_table() {
     assert_eq!(stand_in("Palatino Linotype"), Some("Merriweather"));
     assert_eq!(stand_in("Arial Rounded MT Bold"), Some("Nunito"));
     assert_eq!(stand_in("Gill Sans"), Some("Lato"));
-    // Open Sans has no static OFL faces in google/fonts, so it was left out of the
-    // download and its stand-in rows (Segoe UI, Tahoma, ...) were removed.
+    // Open Sans is not shipped; its rows stand in with Source Sans 3.
     for name in [
         "Segoe UI",
         "Tahoma",
@@ -54,7 +53,7 @@ fn stand_in_table() {
         "Trebuchet MS",
         "Articulate",
     ] {
-        assert!(matches!(find(name), Match::None), "{name}");
+        assert_eq!(stand_in(name), Some("Source Sans 3"), "{name}");
     }
 }
 
@@ -82,7 +81,7 @@ fn every_family_has_four_distinct_faces() {
             );
         }
         for face in family.faces {
-            assert!(face.file.starts_with(family.slug), "{}", face.file);
+            assert!(in_folder(face.file, family.slug), "{}", face.file);
         }
     }
 }
@@ -153,4 +152,26 @@ fn without_bundled_no_bytes() {
             assert!(face_bytes(family, face).is_none());
         }
     }
+}
+
+#[test]
+fn font_folder_match_is_exact() {
+    assert!(in_folder("liberation-sans/bold.ttf", "liberation-sans"));
+    assert!(!in_folder("liberation-sans/bold.ttf", "liberation"));
+    assert!(!in_folder("liberation-sans/bold.ttf", "liberation-san"));
+    assert!(!in_folder("lato", "lato"));
+}
+
+#[cfg(feature = "bundled")]
+#[test]
+fn face_of_another_family_gives_no_bytes() {
+    let fams = families();
+    let (Some(sans), Some(lato)) = (
+        fams.iter().find(|f| f.slug == "liberation-sans"),
+        fams.iter().find(|f| f.slug == "lato"),
+    ) else {
+        panic!("families missing");
+    };
+    assert!(face_bytes(lato, &sans.faces[0]).is_none());
+    assert!(face_bytes(sans, &sans.faces[0]).is_some());
 }

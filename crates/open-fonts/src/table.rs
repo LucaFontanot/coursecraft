@@ -52,8 +52,9 @@ pub(crate) static FAMILIES: &[OpenFamily] = &[
 ];
 
 /// Names a course uses that no open family carries, and the family (by slug) that
-/// stands in for each. The Open Sans rows of the design (Segoe UI, Tahoma, Verdana,
-/// Trebuchet MS, Articulate) are left out with the family.
+/// stands in for each. The design's Open Sans rows (Segoe UI, Tahoma, Verdana,
+/// Trebuchet MS, Articulate) point at Source Sans 3, the closest shipped humanist sans,
+/// since Open Sans is not shipped.
 pub(crate) static STAND_INS: &[(&str, &str)] = &[
     ("Calibri", "carlito"),
     ("Arial", "liberation-sans"),
@@ -70,6 +71,11 @@ pub(crate) static STAND_INS: &[(&str, &str)] = &[
     ("Gotham", "montserrat"),
     ("Myriad Pro", "source-sans-3"),
     ("Source Sans Pro", "source-sans-3"),
+    ("Segoe UI", "source-sans-3"),
+    ("Tahoma", "source-sans-3"),
+    ("Verdana", "source-sans-3"),
+    ("Trebuchet MS", "source-sans-3"),
+    ("Articulate", "source-sans-3"),
     ("Cambria", "merriweather"),
     ("Garamond", "merriweather"),
     ("Book Antiqua", "merriweather"),

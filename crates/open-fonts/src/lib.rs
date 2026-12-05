@@ -103,12 +103,20 @@ fn normalise(name: &str) -> String {
         .collect()
 }
 
+/// True when `file` sits in the family folder `slug` (`lato/bold.ttf` in `lato`), so
+/// one slug never matches another that starts with it.
+#[cfg(any(feature = "bundled", test))]
+fn in_folder(file: &str, slug: &str) -> bool {
+    file.strip_prefix(slug)
+        .is_some_and(|rest| rest.starts_with('/'))
+}
+
 /// The bytes of one face. `None` without the `bundled` feature.
 #[must_use]
 pub fn face_bytes(family: &OpenFamily, face: &OpenFace) -> Option<&'static [u8]> {
     #[cfg(feature = "bundled")]
     {
-        if !face.file.starts_with(family.slug) {
+        if !in_folder(face.file, family.slug) {
             return None;
         }
         table::bundled::FACES
