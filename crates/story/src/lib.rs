@@ -50,6 +50,9 @@ mod xml;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod form_tests;
+
 use std::collections::BTreeMap;
 use std::fmt;
 

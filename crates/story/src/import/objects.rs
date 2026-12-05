@@ -104,6 +104,10 @@ pub(crate) struct SlideCx<'a> {
     /// While converting a layer on a layout of its own: that layout's master's
     /// placeholders by `ph@type`. A feedback text box takes its place and look.
     pub(crate) master_placeholders: HashMap<&'a str, &'a Item>,
+    /// GUIDs of the base layer's objects that belong to a form question (its choice
+    /// rows, lists, entry box, click areas): the question draws them, so they are not
+    /// objects of their own.
+    pub(crate) question_parts: HashSet<String>,
     counter: u32,
 }
 
@@ -128,6 +132,7 @@ impl<'a> SlideCx<'a> {
             skip_placeholders: false,
             placeholders: HashMap::new(),
             master_placeholders: HashMap::new(),
+            question_parts: HashSet::new(),
             counter: 0,
         }
     }
@@ -253,8 +258,7 @@ pub(crate) fn surface<'a>(
             }
             continue;
         }
-        // A layout's placeholders shape the slides made from it; they are not drawn.
-        if (scx.in_master || scx.skip_placeholders) && matches!(el.local(), "ph" | "btnPh") {
+        if not_drawn(scx, el) {
             continue;
         }
         if let Some(mut obj) = object(cx, scx, el) {
@@ -280,6 +284,13 @@ pub(crate) fn surface<'a>(
     }
     demote_buttons(scx, &buttons, &out, first_trigger);
     out
+}
+
+/// Elements a surface leaves out: a form question's parts, which the question draws,
+/// and a layout's placeholders, which shape the slides made from it.
+fn not_drawn(scx: &SlideCx<'_>, el: &Item) -> bool {
+    guid(el, "g").is_some_and(|g| scx.question_parts.contains(g))
+        || ((scx.in_master || scx.skip_placeholders) && matches!(el.local(), "ph" | "btnPh"))
 }
 
 /// Object kinds an interactive group may hold.

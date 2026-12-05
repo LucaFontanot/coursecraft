@@ -26,6 +26,7 @@
 pub(crate) mod checkbox;
 pub(crate) mod colors;
 pub(crate) mod context;
+pub(crate) mod forms;
 pub(crate) mod masters;
 pub(crate) mod objects;
 pub(crate) mod package;

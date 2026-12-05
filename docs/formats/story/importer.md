@@ -65,9 +65,22 @@ table is the overview.
 | `quizMgr/bankLst/scene` | `banks` | one bank per bank with questions, titled by its name, else its description; bank slides convert like scene slides, and a bank slide without a question is left out and reported |
 | `bankSld` | scene slide with `draw` | `bankG` → `draw.bank`; `incCnt` → `draw.count` (-1 draws the whole bank; never more than the bank has left) |
 | `quizMgr/quizLst/quiz` | `quiz`, `tracking` | the quiz whose results slide (`resultSldG`) was imported: `passScore` → `quiz.passing_percent`; `quizMgr@trackMode` `Results` → `tracking.quiz` on that slide, `Slides` → `tracking.slides_viewed` (100 percent → all slides, a count → at least that many) |
-| `multiChoiceIntr`, `multiRespIntr`, `trueFalseIntr` + `radio` | `question` (`multiple_choice` / `multiple_response` / `true_false`) | the player draws the choices inside the question's `loc` (`frame`), top to bottom as the radios sit (`loc@t`; `childLst` order only breaks ties, since a true/false question lists False first); the prompt box (`titleBoxG`, an `intrTitleTextBox` or other text) stays on the slide in its own style as `prompt_object`; choice text comes from the radio, else from the radio its Normal state draws; correct by flag or by points; the rows show from the first radio's start (`timing`) with the list's entrance, else its layout placeholder's (`ph@subType="Interaction"`); with `feedbk="choice"` each radio's `scoreData@feedBkG` layer becomes its choice's `feedback_layer`; an `OnStateChange` trigger watching the radios become Selected, or a radio's own `OnClick` trigger (one that enables Submit, say), becomes `choice_selected`. A `titleBoxG` that names no object leaves the prompt blank, so the rows start at the top of the frame. When the project's quiz lists no questions and has one results slide, questions in other scenes import as `practice` (self-checks that add nothing to the score) |
+| `multiChoiceIntr`, `multiRespIntr`, `trueFalseIntr` + `radio` (or `checkBox`) | `question` (`multiple_choice` / `multiple_response` / `true_false`) | the player draws the choices inside the question's `loc` (`frame`), top to bottom as the radios sit (`loc@t`; `childLst` order only breaks ties, since a true/false question lists False first); the prompt box (`titleBoxG`, an `intrTitleTextBox` or other text) stays on the slide in its own style as `prompt_object`; choice text comes from the radio, else from the radio its Normal state draws; correct by flag or by points; the rows show from the first radio's start (`timing`) with the list's entrance, else its layout placeholder's (`ph@subType="Interaction"`); with `feedbk="choice"` each radio's `scoreData@feedBkG` layer becomes its choice's `feedback_layer`; an `OnStateChange` trigger watching the radios become Selected, or a radio's own `OnClick` trigger (one that enables Submit, say), becomes `choice_selected`. A `titleBoxG` that names no object leaves the prompt blank, so the rows start at the top of the frame. When the project's quiz lists no questions and has one results slide, questions in other scenes import as `practice` (self-checks that add nothing to the score) |
 | `dragDropIntr` | `question` (`drag_drop`) | each `choices/intrFreeChoice` names a drag item (`shpG`) and its correct target (`matchShpG`), base-layer objects that draw themselves, so the prompt is empty; at most 20 items; the targets in order are `drop_targets`; `dragDrop@snapTarget="false"` clears `snap_to_center`, `@onlyOne="false"` clears `one_per_target`, `@delay="true"` sets `drop_states_on_submit`. The items' Drop Correct and Drop Incorrect states become `drop_correct` and `drop_incorrect`, which the player sets. Each item's `OnDrop` trigger becomes one `dropped_on` trigger per target in its `shape › dropLst` (the first 64). An item or target that was not imported, or an object that is both, leaves the question out, reported. Not read yet: `@returnStart`, `@returnMode`, `@revealDrag`, `@snapLoc` (items snap to the target's centre) |
 | `freePickOneIntr`, `freePickManyIntr` | `question` (`freeform`) | the choices are slide objects (radio buttons, check boxes) listed in `choices/intrFreeChoice` by `shpG`; `correct_when` requires each choice marked `scoringData@correct` to be `selected` and, for pick many, each other choice not to be. The objects draw themselves, so the prompt is empty. A correct choice that was not imported leaves the question out, reported |
+| `whichWordIntr` + `wordBankItem` | `question` (`multiple_choice`) | 🟡 from public notes, to verify (as every row down to `rankingDrapDropIntr`): the words top to bottom; the first word in the slide's order is the right one |
+| `matchDragDropIntr` + `matchDragDropItem` › `matchDropArea`, `matchDragItem` | `question` (`matching`) | one pair per row, top to bottom: the drop area's words left, the drag item's right |
+| `matchDropDownIntr` + `intrLabelDropDown`, `comboMatch` | `question` (`matching`) | labels top to bottom, paired with the lists in the slide's order |
+| `seqDragDropIntr` + `seqDragDropItem`, `seqDropDownIntr` + `comboSeq` | `question` (`sequence`) | the items top to bottom are the right order |
+| `textEntryIntr`, `numericIntr` | `question` (`fill_in`) | `choices/intrFreeChoice` words → `accepted`; `@case` → `case_sensitive`; numeric "equal to" (`@compType="eq"`) `@numA` values are accepted, other comparisons are reported; without answers it is a `short_answer`, reported |
+| `shortAnswerIntr`, `howManyIntr` | `question` (`short_answer`, or `essay` when the entry box has `@multi`) | ungraded |
+| `hotSpotIntr` + `clkArea…`, `freeHotSpotIntr` | `question` (`hotspot`) | form: the click areas are the regions (`clkAreaOval` an ellipse), `scoreData@correct`; freeform: each `intrFreeChoice@shpG` object's frame is a region and the objects stay; `hotspot_image` is the largest base-layer picture under the first correct region; one marker, any correct region |
+| `freeTextEntryIntr` | `question` (`freeform`) | correct when the variable of the `textEntry` named by `@textEntryG` equals one of the `intrFreeChoice` answers (`eq_ignore_case` unless `@case`) |
+| `pickOneIntr` | `question` (`likert`) | the choices, ungraded |
+| `pickManyIntr` | `question` (`multiple_response`, `practice`) | no ungraded pick-many kind: every choice correct, adds nothing to the score |
+| `likertIntr` + `likertStatement`, `likert…` | `question` (`likert`) | the prompt (else the first statement) on the scale read left to right; several statements keep the first, reported |
+| `rankingDrapDropIntr` | `question` (`sequence`, `practice`) | the items top to bottom, adds nothing to the score |
+| `intrProps@thankFbG` (survey kinds) | `correct_layer` (and `incorrect_layer` when practice) | when the question names no other |
 | `intrProps` (all question kinds) | `points`, `attempts`, feedback layers | `corPts` → `points`; `attempts` `two`/`three`/a number (1–10), `unlimited` → 0; `corFbG`, `incFbG`, `tryFbG` → `correct_layer`, `incorrect_layer`, `try_again_layer`. A GUID that names no layer (left from an older copy of the slide) stands for the one layer whose `defaultName` or name is Correct, Incorrect or Try Again, for the question and for triggers |
 
 ### Triggers
@@ -100,7 +113,10 @@ slide click with a player-frame button reference, is dropped silently.
 
 - Freeform shapes and object kinds not yet sampled.
 - Curved, turning and freeform motion paths; captions; cue points; player settings; opacity.
-- Drag-and-drop questions (their visible objects stay on the slide).
+- Drag-and-drop questions whose items or targets were not imported (their visible objects stay
+  on the slide).
+- Form questions whose parts were not found (their parts are left out with them), numeric
+  answers that are ranges or comparisons, Likert statements after the first.
 - Events: drop, intersect, leaves slide, slide-level clicks. Actions: restart course, seek
   timeline, opening local files.
 
@@ -125,6 +141,7 @@ into course JSON. The modules under `crates/story/src/import/` follow the
 | `text.rs` | text | Rich text documents and notes |
 | `triggers.rs` | triggers | Triggers, events, actions, conditions |
 | `questions.rs` | questions | Multiple choice and multiple response questions |
+| `forms.rs` | questions | The other question kinds, from public notes, to verify ([README](README.md), rule 7) |
 
 `mod.rs` is the pipeline, `context.rs` the import-wide state (variables, slide ids, media files),
 `colors.rs` the colour model. A transformer reads typed fields where it knows the element

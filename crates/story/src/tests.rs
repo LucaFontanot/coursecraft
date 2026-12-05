@@ -40,19 +40,19 @@ fn esc(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn doc(text: &str, size: u32) -> String {
+pub(crate) fn doc(text: &str, size: u32) -> String {
     esc(&format!(
         r##"<Document><Content><Block><Style Justification="Center" /><Span Text="{text}"><Style FontSize="{size}" FontIsBold="True" ForegroundColor="#112233" /></Span></Block></Content></Document>"##
     ))
 }
 
 const VAR_SCORE: &str = "11111111-0000-0000-0000-000000000001";
-const VAR_NAME: &str = "11111111-0000-0000-0000-000000000002";
+pub(crate) const VAR_NAME: &str = "11111111-0000-0000-0000-000000000002";
 const SLIDE_A: &str = "22222222-0000-0000-0000-000000000001";
 const SLIDE_B: &str = "22222222-0000-0000-0000-000000000002";
 const BUTTON: &str = "33333333-0000-0000-0000-000000000001";
 const LAYER: &str = "44444444-0000-0000-0000-000000000001";
-const ASSET: &str = "55555555-0000-0000-0000-000000000001";
+pub(crate) const ASSET: &str = "55555555-0000-0000-0000-000000000001";
 
 fn story_xml(media_hash: &str, media_len: usize) -> String {
     format!(
@@ -1165,7 +1165,7 @@ fn a_question_times_its_rows_gives_feedback_by_choice_and_enables_submit_on_a_pi
 }
 
 /// The test project with one slide made of `bg` and `shapes`.
-fn one_slide(bg: &str, shapes: &str) -> Vec<u8> {
+pub(crate) fn one_slide(bg: &str, shapes: &str) -> Vec<u8> {
     one_slide_with(bg, shapes, &[])
 }
 

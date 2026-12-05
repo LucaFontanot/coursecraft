@@ -15,6 +15,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Feedback layers | `intrProps@corFbG`, `@incFbG`, `@tryFbG`, `feedBackLayer` | ✅ | |
 | Feedback buttons and text | `feedBackBtn`, `rsltBtn`, `feedbackTextBox` | ✅ | As plain objects |
 | Freeform pick and drag-and-drop | `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr` | ✅ | Their objects stay on the slide; pick questions grade by state, drag and drop pairs `intrFreeChoice@shpG` with `@matchShpG` |
+| Word bank, matching, sequence, fill-in, numeric, short answer, how many, hotspot, survey kinds, freeform fill-in and hotspot | `whichWordIntr`, `matchDragDropIntr`, `matchDropDownIntr`, `seqDragDropIntr`, `seqDropDownIntr`, `textEntryIntr`, `numericIntr`, `shortAnswerIntr`, `howManyIntr`, `hotSpotIntr`, `pickOneIntr`, `pickManyIntr`, `likertIntr`, `rankingDrapDropIntr`, `freeTextEntryIntr`, `freeHotSpotIntr` | 🟡 | From public notes, to verify: no sample of ours holds them, so they have no Fields rows yet (`import/forms.rs`) |
 | Results slide | `rsltsIntr` | ✅ | A plain slide whose quiz triggers submit and report; the quiz's pass score and tracking set `quiz` and `tracking` |
 | Question banks and draws | `quizMgr/bankLst`, `bankSld` | ✅ | `banks`, and `draw` on the draw slide |
 | Quiz defaults | `quizMgr/defaults` (masters.md) | — | |

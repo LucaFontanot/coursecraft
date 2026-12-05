@@ -16,7 +16,7 @@ media, motion, variables, sliders, dials, several question kinds and many trigge
 | **K0 Container** | Open the ZIP/OPC package safely, list parts, follow relationships, read id lists | package rows | ✅ enough to start |
 | **K1 Inspector** | A developer tool that unpacks, pretty-prints (including escaped inner XML), strips `verG` churn and diffs two saves; makes differential samples cheap | K0 | not started |
 | **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | ✅ **built** (`coursecraft-story`): all 29 corpus samples import and validate; open: opacity, gradient fills (first stop only) |
-| **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | 🟡 multiple choice and multiple response, banks, draws, results slides, pass mark and tracking import; freeform pick and drag-and-drop questions import; other kinds are reported and left as objects |
+| **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | 🟡 multiple choice and multiple response, banks, draws, results slides, pass mark and tracking import; freeform pick and drag-and-drop questions import; word bank, matching, sequence, fill-in, numeric, short answer, how many, hotspot, freeform fill-in and hotspot, and the survey kinds import from public notes, to verify (`import/forms.rs`) |
 | **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | 🟡 audio, video, entrance/exit animations, transitions and straight motion paths import; curved paths, captions, cue points and player settings open |
 | **K5 Round-trip write** | Re-save an imported `.story` with edits, keeping every part and field we do not understand | K2–K4 plus write-side rows | design only |
 | **K6 Write from scratch** | Save a CourseCraft course as a `.story` the application opens without repair | K5 plus "what does the application require" rows | ❓ |
@@ -119,7 +119,18 @@ a complete map, and they come before new import features:
 | Drag and drop (`dragDropIntr`): items and targets, snap, one per target, delayed drop states, `OnDrop` | ✅ | K3 | — |
 | Freeform pick: `choices/intrFreeChoice@shpG` names each choice object (free `radio` with a `grpId` button set, `checkBox`), `scoringData@correct` marks it; `intrProps` feedback GUIDs can name layers that no longer exist (the layers keep `defaultName`) | 🟡 | K3 | sample: a pick one built from plain shapes |
 | True/false (`trueFalseIntr`) | ✅ | K3 | — |
-| Fill-in, matching, sequence, hotspot, numeric, survey kinds | ❓ | K3 | sample: one slide per kind |
+| Form questions drawn by the player: their parts name the interaction (or another part) in `@parentG`; the prompt box (`intrProps@titleBoxG`) is not a part | ❓ from public notes, to verify | K3 | sample: one slide per kind below |
+| Word bank (`whichWordIntr`): `wordBankItem` parts, the first one in the slide's order is the right word | ❓ from public notes, to verify | K3 | sample: a word bank whose right word is not listed first |
+| Matching drag and drop (`matchDragDropIntr`): `matchDragDropItem` rows, each with a `matchDropArea` and its `matchDragItem` | ❓ from public notes, to verify | K3 | sample: three pairs |
+| Matching drop-down (`matchDropDownIntr`): `intrLabelDropDown` labels paired in order with `comboMatch` lists | ❓ from public notes, to verify | K3 | sample: three pairs, to settle how a list names its label |
+| Sequence (`seqDragDropIntr` › `seqDragDropItem`, `seqDropDownIntr` › `comboSeq`): items stand in the right order, top to bottom | ❓ from public notes, to verify | K3 | sample: four items, then the same with the order changed in the form |
+| Fill-in and numeric (`textEntryIntr`, `numericIntr`): `@textEntryG` names the `intrTextEntryBox`; `choices/intrFreeChoice` words are the accepted answers; `@case`; numeric `@compType` (`eq`, others) and `@numA` | ❓ from public notes, to verify | K3 | sample: fill-in with two answers and case on; numeric with "equal to" and "between" |
+| Short answer and how many (`shortAnswerIntr`, `howManyIntr`): no right answer; `@multi` on the entry box | ❓ from public notes, to verify | K3 | sample: one of each, and an essay |
+| Hotspot (`hotSpotIntr` › `clkArea…` with `scoreData@correct`; `freeHotSpotIntr` › `intrFreeChoice@shpG`, `scoringData@correct`) | ❓ from public notes, to verify | K3 | sample: form and freeform, rectangle and oval areas, two correct areas |
+| Freeform fill-in (`freeTextEntryIntr`): `@textEntryG` names a `textEntry` on the slide | ❓ from public notes, to verify | K3 | sample: two accepted answers |
+| Survey pick one, pick many, ranking (`pickOneIntr`, `pickManyIntr`, `rankingDrapDropIntr`) and their Thank You layer (`intrProps@thankFbG`) | ❓ from public notes, to verify | K3 | sample: one of each |
+| Likert (`likertIntr`): `likertStatement` rows and other `likert…` parts holding the scale labels | ❓ from public notes, to verify | K3 | sample: two statements on a five-point scale, to settle where the labels live |
+| Multiple response drawn as `checkBox` parts | 🟡 | K3 | — |
 | Masters, layouts, theme fonts and colours | 🟡 | K2 | sample: custom theme colours and fonts, two layouts |
 | Player settings (`playerProps.xml`) | 🟡 | K4 | sample: one per player option |
 | Default styles | 🟡 | K2 | sample: set default shape and text box style |
@@ -149,7 +160,7 @@ README rules). Tick a row here and promote the matrix rows when its diff is writ
 | 10 | Shapes: rectangle, rounded, ellipse, triangle, arrow, star, line, freeform, SVG icon, group | geometry | ☐ |
 | 11 | Animations: fade/fly entrance, exit, motion path; one transition | motion | ☑ (corpus; path curves open) |
 | 12 | Slide audio, video with captions | media | ☑ (corpus; caption link open) |
-| 13 | One question slide per question kind | question kinds | ◐ 6 kinds seen |
+| 13 | One question slide per question kind | question kinds | ◐ 7 kinds seen; the rest imported from public notes, to verify |
 | 14 | Bank with draw 2 of 4, always-include, exclude | banks | ☐ |
 | 15 | Publish settings per LMS standard and reporting option | prop 3 | ☐ |
 | 16 | Custom theme colours/fonts, second layout, edited feedback master | masters | ☐ |

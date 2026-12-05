@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 
 use super::colors::{Palette, resolve, to_hex};
 use super::context::Ctx;
+use super::forms;
 use super::objects::{self, PendingTrigger, SlideCx, TrigEl};
 use super::questions;
 use super::text::{self, Fonts};
@@ -157,7 +158,9 @@ pub(crate) fn convert<'a>(
     if let Some((_, layout)) = parts {
         scx.placeholders = placeholders_of(layout);
     }
+    scx.question_parts = forms::parts(root.child("shapeLst"));
     let mut base = objects::surface(cx, &mut scx, root.child("shapeLst"), None);
+    scx.question_parts.clear();
     if let Some(bg) = background_picture(cx, &mut scx, root) {
         base.insert(0, bg);
     }
