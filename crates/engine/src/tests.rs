@@ -17495,3 +17495,61 @@ fn view_set_last_publish_keeps_legacy_quality_and_starts_new_courses_at_scorm12(
         ("web", Some(70))
     );
 }
+
+#[test]
+fn set_slide_size_scale_keeps_curved_motion_path_shape() {
+    use coursecraft_course::Point;
+    let mut s = sized_course();
+    {
+        let mp = &mut s.course.scenes[0].slides[0].objects[0].motion_paths[0];
+        mp.controls = vec![Some([
+            Point { x: 150.0, y: 40.0 },
+            Point { x: 250.0, y: 40.0 },
+        ])];
+    }
+    let mut rel = s.course.scenes[0].slides[0].objects[0].motion_paths[0].clone();
+    rel.id = "rel".into();
+    rel.relative = true;
+    rel.points = vec![Point { x: 0.0, y: 0.0 }, Point { x: 200.0, y: 0.0 }];
+    rel.controls = vec![Some([
+        Point { x: 50.0, y: -60.0 },
+        Point { x: 150.0, y: -60.0 },
+    ])];
+    s.course.scenes[0].slides[0].objects[0]
+        .motion_paths
+        .push(rel);
+    let flat_before: Vec<Vec<Point>> = s.course.scenes[0].slides[0].objects[0]
+        .motion_paths
+        .iter()
+        .map(coursecraft_course::MotionPath::flattened)
+        .collect();
+    let before = s.course.to_json().unwrap();
+    ok(
+        &mut s,
+        "course.set_slide_size",
+        json!({ "w": 1000, "h": 1000, "mode": "scale" }),
+    );
+    assert_no_errors(&s);
+    let f = 0.78125_f32;
+    let dy = (1000.0 - 720.0 * f) / 2.0;
+    let obj = s.course.slide("slide1").unwrap().object("t").unwrap().0;
+    // Every flattened point lands where the old one maps: the curve keeps its shape.
+    for (path, old) in obj.motion_paths.iter().zip(&flat_before) {
+        let new = path.flattened();
+        assert_eq!(new.len(), old.len());
+        for (n, o) in new.iter().zip(old) {
+            let (wx, wy) = if path.relative {
+                (o.x * f, o.y * f)
+            } else {
+                (o.x * f, o.y * f + dy)
+            };
+            assert!(
+                (n.x - wx).abs() < 0.01 && (n.y - wy).abs() < 0.01,
+                "{}: {n:?} vs ({wx}, {wy})",
+                path.id
+            );
+        }
+    }
+    s.undo().unwrap();
+    assert_eq!(s.course.to_json().unwrap(), before);
+}
