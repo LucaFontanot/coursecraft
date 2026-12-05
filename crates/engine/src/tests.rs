@@ -8733,6 +8733,32 @@ fn set_slide_size_scale_uses_one_factor_and_centres_everything() {
 }
 
 #[test]
+fn set_slide_size_scales_the_tile_scale_of_a_picture_background_fill() {
+    // M76: a tiled picture background follows the content like a tiled object fill.
+    let mut s = sized_course();
+    s.course.slide_mut("slide1").unwrap().background_fill =
+        Some(coursecraft_course::FillStyle::Picture {
+            src: "bg.png".into(),
+            mode: coursecraft_course::PictureFillMode::Tile,
+            tile_scale: [2.0, 0.5],
+        });
+    let before = s.course.to_json().unwrap();
+    ok(
+        &mut s,
+        "course.set_slide_size",
+        json!({ "w": 640, "h": 360, "mode": "scale" }),
+    );
+    match &s.course.slide("slide1").unwrap().background_fill {
+        Some(coursecraft_course::FillStyle::Picture { tile_scale, .. }) => {
+            assert!((tile_scale[0] - 1.0).abs() < 1e-4 && (tile_scale[1] - 0.25).abs() < 1e-4);
+        }
+        other => panic!("{other:?}"),
+    }
+    s.undo().unwrap();
+    assert_eq!(s.course.to_json().unwrap(), before);
+}
+
+#[test]
 fn set_slide_size_scales_the_tile_scale_of_picture_fills() {
     // N1: a tiled picture fill follows the content when the slide size scales it.
     let mut s = sized_course();

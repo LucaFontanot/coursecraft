@@ -2881,7 +2881,10 @@ pub(crate) fn estimate_object(obj: &Object) -> usize {
         obj.motion_paths
             .capacity()
             .saturating_mul(size_of::<MotionPath>()),
-        |acc, mp| acc.saturating_add(estimate_vec_plain(&mp.points)),
+        |acc, mp| {
+            acc.saturating_add(estimate_vec_plain(&mp.points))
+                .saturating_add(estimate_vec_plain(&mp.controls))
+        },
     );
     size_of::<Object>()
         .saturating_add(obj.id.capacity())
@@ -3015,6 +3018,26 @@ mod tests {
         Action, Autofit, Choice, Event, FontStyle, Guide, QuestionKind, Rect, ResourceTarget,
         Scoring, SeekMode, ShapeKind, SlideTarget, TextStyle, Timing, TransitionEffect, Value,
     };
+
+    #[test]
+    fn estimate_object_counts_motion_path_controls() {
+        // M76: curved motion paths keep their control points in the undo memory estimate.
+        let mut obj = sample_object("mp", 0.0);
+        let point = coursecraft_course::Point { x: 0.0, y: 0.0 };
+        obj.motion_paths = vec![
+            serde_json::from_value(serde_json::json!({
+                "id": "p1",
+                "points": [{ "x": 0, "y": 0 }, { "x": 10, "y": 10 }],
+            }))
+            .expect("motion path"),
+        ];
+        let straight = estimate_object(&obj);
+        obj.motion_paths[0].controls = vec![Some([point, point]); 50];
+        assert_eq!(
+            estimate_object(&obj),
+            straight + 50 * size_of::<Option<[coursecraft_course::Point; 2]>>()
+        );
+    }
 
     fn sample_object(id: &str, x: f32) -> Object {
         Object {
