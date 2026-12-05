@@ -188,3 +188,34 @@ fn walk(value: &Value, path: &str, out: &mut BTreeMap<String, String>, depth: us
         Value::Null => {}
     }
 }
+
+/// Compare what an LMS stored with the expectation. An LMS folds each
+/// session's `session_time` into `total_time`, so `session_time` is not
+/// looked for; `total_time` must be there instead when a session time was sent.
+pub fn against_stored(
+    expected: &Expected,
+    stored: &BTreeMap<String, String>,
+    what: &str,
+) -> Findings {
+    let mut trimmed = Expected::default();
+    trimmed.violations.clone_from(&expected.violations);
+    let mut sent_session_time = false;
+    for (key, value) in &expected.writes {
+        // An LMS keeps no row for an empty value (a normal `exit` is "").
+        if value.is_empty() && !stored.contains_key(key) {
+            continue;
+        }
+        if key.ends_with("session_time") {
+            sent_session_time = true;
+        } else {
+            trimmed.writes.insert(key.clone(), value.clone());
+        }
+    }
+    let mut findings = against(&trimmed, stored, what);
+    if sent_session_time && !stored.keys().any(|k| k.ends_with("total_time")) {
+        findings.push(format!(
+            "total_time: not {what} although session_time was sent"
+        ));
+    }
+    findings
+}

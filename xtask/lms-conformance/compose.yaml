@@ -78,12 +78,13 @@ services:
       - "127.0.0.1:${CC_MOODLE_PORT:-8792}:8080"
 
   iliasdb:
-    image: mariadb:10.11
+    image: mysql:8.0
     profiles: [ilias]
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    # ILIAS needs utf8 (utf8mb3): with utf8mb4 its schema dump exceeds the row size.
+    command: --character-set-server=utf8mb3 --collation-server=utf8mb3_general_ci
     environment:
-      MARIADB_ROOT_PASSWORD: conformance
-      MARIADB_DATABASE: ilias
+      MYSQL_ROOT_PASSWORD: conformance
+      MYSQL_DATABASE: ilias
 
   ilias:
     image: srsolutions/ilias:10-php8.3-apache
@@ -99,6 +100,7 @@ services:
       ILIAS_MAX_UPLOAD_SIZE: 512M
     volumes:
       - ./ilias:/conformance:ro
+      - ./ilias/client.cnf:/etc/mysql/conf.d/zz-conformance.cnf:ro
       - ${CC_PACKAGES}:/packages:ro
     ports:
       - "127.0.0.1:${CC_ILIAS_PORT:-8793}:80"

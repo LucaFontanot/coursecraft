@@ -7,6 +7,8 @@
 
 mod checks;
 mod driver;
+mod lrsql;
+mod moodle;
 mod oracle;
 mod scorm_again;
 mod webdriver;
@@ -24,6 +26,8 @@ const STAGES: [&str; 4] = ["scorm-again", "lrsql", "moodle", "ilias"];
 const COMPOSE: &str = "xtask/lms-conformance/compose.yaml";
 const WEBDRIVER_PORT: u16 = 4444;
 const HARNESS_PORT: u16 = 8790;
+const LRS_PORT: u16 = 8791;
+const MOODLE_PORT: u16 = 8792;
 
 /// One course played through one or more launches.
 pub struct Scenario {
@@ -204,6 +208,14 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
         .to_path_buf();
     let out = root.join("target/lms-conformance");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    // Artifacts (report, screenshots, stored data) are per run.
+    if let Ok(entries) = std::fs::read_dir(&out) {
+        for entry in entries.flatten() {
+            if entry.path().is_file() {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
+    }
     let player = out.join("player");
     if !options.no_build || !player.join("index.html").exists() {
         build_hook_player(&root, &player)?;
@@ -214,7 +226,7 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
 
     let compose = Compose::new(&root, &packages, &options.stages);
     compose.up()?;
-    let result = run_stages(&out, &scenarios, &options.stages);
+    let result = run_stages(&out, &compose, &scenarios, &options.stages);
     if !options.keep {
         compose.down();
     }
@@ -224,6 +236,7 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
 
 fn run_stages(
     out: &Path,
+    compose: &Compose,
     scenarios: &[Scenario],
     stages: &[String],
 ) -> Result<Vec<Outcome>, String> {
@@ -235,12 +248,33 @@ fn run_stages(
     };
     let mut outcomes = Vec::new();
     for stage in stages {
+        match stage.as_str() {
+            "lrsql" => wait_http(
+                &format!("http://127.0.0.1:{LRS_PORT}/about"),
+                Duration::from_secs(180),
+                "lrsql",
+            )?,
+            "moodle" => moodle::wait_ready(MOODLE_PORT)?,
+            _ => {}
+        }
+        let standards: &[&str] = if stage == "lrsql" {
+            &["xapi"]
+        } else {
+            &["scorm12", "scorm2004"]
+        };
         for scenario in scenarios {
-            for standard in ["scorm12", "scorm2004"] {
+            for &standard in standards {
                 println!("lms-conformance: {stage} {} {standard}", scenario.name);
                 let session = webdriver::Session::start(&webdriver)?;
                 let outcome = match stage.as_str() {
                     "scorm-again" => scorm_again::run(&run, &session, scenario, standard),
+                    "lrsql" => lrsql::run(
+                        &run,
+                        &session,
+                        scenario,
+                        &format!("http://127.0.0.1:{LRS_PORT}"),
+                    ),
+                    "moodle" => moodle::run(&run, &session, compose, scenario, standard),
                     other => {
                         let mut outcome = Outcome::new(other, scenario, standard);
                         outcome.fail("stage", format!("stage {other} is not built yet"));
@@ -394,8 +428,29 @@ fn publish_all(
     Ok(())
 }
 
+/// Wait until `url` answers HTTP at all (any status).
+fn wait_http(url: &str, timeout: Duration, what: &str) -> Result<(), String> {
+    let config = ureq::config::Config::builder()
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .timeout_global(Some(Duration::from_secs(10)))
+        .build();
+    let agent = ureq::Agent::new_with_config(config);
+    let started = std::time::Instant::now();
+    println!("lms-conformance: waiting for {what}");
+    loop {
+        if agent.get(url).call().is_ok() {
+            return Ok(());
+        }
+        if started.elapsed() > timeout {
+            return Err(format!("{what} did not answer at {url} within {timeout:?}"));
+        }
+        std::thread::sleep(Duration::from_secs(3));
+    }
+}
+
 /// The Docker Compose project for the chosen stages.
-struct Compose {
+pub struct Compose {
     file: PathBuf,
     packages: PathBuf,
     profiles: Vec<&'static str>,
@@ -425,8 +480,34 @@ impl Compose {
         command
             .env("CC_PACKAGES", &self.packages)
             .env("CC_WEBDRIVER_PORT", WEBDRIVER_PORT.to_string())
-            .env("CC_HARNESS_PORT", HARNESS_PORT.to_string());
+            .env("CC_HARNESS_PORT", HARNESS_PORT.to_string())
+            .env("CC_LRS_PORT", LRS_PORT.to_string())
+            .env("CC_MOODLE_PORT", MOODLE_PORT.to_string());
         command
+    }
+
+    /// Run a command in a service container as `user` (the web server's
+    /// account, so files it creates stay writable for the LMS) and return
+    /// its standard output.
+    pub fn exec(&self, service: &str, user: &str, args: &[&str]) -> Result<String, String> {
+        let output = self
+            .command()
+            .args(["exec", "-T", "-u", user, service])
+            .args(args)
+            .output()
+            .map_err(|e| format!("docker: {e}"))?;
+        let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+        if output.status.success() {
+            Ok(stdout)
+        } else {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            Err(format!(
+                "`{}` in {service} failed: {}{}",
+                args.join(" "),
+                stdout.trim(),
+                stderr.trim()
+            ))
+        }
     }
 
     fn up(&self) -> Result<(), String> {
