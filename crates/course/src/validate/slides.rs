@@ -329,6 +329,26 @@ fn slide_changes_states_from_timeline_or_media(slide: &Slide) -> bool {
         })
 }
 
+/// Events a master trigger cannot use: they read what only a using slide has. A
+/// master's own `cue_points` never play, and a master has no question.
+fn check_master_only_events(cx: &mut Ctx<'_>, master: &Slide) {
+    for (i, t) in master.triggers.iter().enumerate() {
+        let message = match &t.when {
+            Event::TimelineReaches { cue: Some(_), .. } => {
+                "timeline_reaches on a cue point is not allowed on a master: a master's cue points never play; use a time in ms"
+            }
+            Event::ChoiceSelected { .. } | Event::Submit => {
+                "question events (choice_selected, submit) are not allowed on a master: a master has no question"
+            }
+            _ => continue,
+        };
+        cx.with_field_index("triggers", i, |cx| cx.err_at("when", message));
+        if cx.should_stop() {
+            return;
+        }
+    }
+}
+
 fn master_label(master: &Slide) -> String {
     if master.title.trim().is_empty() {
         format!("master {:?}", master.id)
@@ -423,6 +443,9 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
                 master.duration_ms,
             );
         });
+    }
+    if !cx.should_stop() {
+        check_master_only_events(cx, master);
     }
     if !cx.should_stop() {
         check_base_triggers(course, cx, master);

@@ -248,16 +248,6 @@ impl Course {
         cx.issues.into_iter().next()
     }
 
-    /// The first master id clash (see `check_master_id_clashes`) involving the slide
-    /// or master `id`, as an error issue. Cheaper than a full validation: used by
-    /// editors after a single-slide edit.
-    #[must_use]
-    pub fn first_master_id_clash(&self, id: &str) -> Option<Issue> {
-        let mut cx = Ctx::new("", true, true);
-        check_master_id_clashes(self, &mut cx, Some(id));
-        cx.issues.into_iter().next()
-    }
-
     /// Validate a single slide (scene slide, master, bank slide, or template)
     /// against `self` for variable names, slide targets, and bank lookups,
     /// returning the first error if any.
@@ -799,83 +789,51 @@ fn check_text_styles(course: &Course, cx: &mut Ctx<'_>) {
     });
 }
 
-/// Playing master objects and their groups are copied into each slide using the master
-/// at play time (see `Slide::master_playing_objects`), so none may reuse an object, layer
-/// or group id of such a slide. Master objects that only draw stay on the master and
-/// cannot clash.
-fn check_master_id_clashes(course: &Course, cx: &mut Ctx<'_>, only: Option<&str>) {
+/// A playing master video is copied onto each slide using the master (see
+/// `Slide::master_playing_objects`), so its cues must fit that slide's timeline too.
+/// Reported at the using slide's `master`.
+fn check_master_media_cues(course: &Course, cx: &mut Ctx<'_>) {
     if course.masters.is_empty() {
         return;
     }
-    let ids_of = |slide: &Slide| -> BTreeSet<String> {
-        slide
-            .objects
-            .iter()
-            .map(|o| o.id.clone())
-            .chain(slide.groups.iter().map(|g| g.id.clone()))
-            .chain(slide.layers.iter().flat_map(|l| {
-                std::iter::once(l.id.clone())
-                    .chain(l.objects.iter().map(|o| o.id.clone()))
-                    .chain(l.groups.iter().map(|g| g.id.clone()))
-            }))
-            .collect()
-    };
-    let playing_ids_of = |m: &Slide| -> BTreeSet<String> {
-        let moving = m.master_playing_objects();
-        m.objects
-            .iter()
-            .filter(|o| moving.contains(o.id.as_str()))
-            .map(|o| o.id.clone())
-            .chain(
-                m.groups
-                    .iter()
-                    .filter(|g| {
-                        m.objects.iter().any(|o| {
-                            o.group.as_deref() == Some(g.id.as_str())
-                                && moving.contains(o.id.as_str())
-                        })
-                    })
-                    .map(|g| g.id.clone()),
-            )
-            .collect()
-    };
-    let master_ids: Vec<BTreeSet<String>> = course.masters.iter().map(playing_ids_of).collect();
-    let check = |cx: &mut Ctx<'_>, slide: &Slide, in_bank: bool| {
-        let Some(mi) = slide
+    let check = |cx: &mut Ctx<'_>, slide: &Slide| {
+        let Some(master) = slide
             .master
             .as_deref()
-            .and_then(|id| course.masters.iter().position(|m| m.id == id))
+            .and_then(|id| course.masters.iter().find(|m| m.id == id))
         else {
             return;
         };
-        let (Some(master), Some(m_ids)) = (course.masters.get(mi), master_ids.get(mi)) else {
-            return;
-        };
-        if only.is_some_and(|id| id != slide.id && id != master.id) {
-            return;
-        }
-        let kind = if in_bank {
-            "question-bank slide"
-        } else {
-            "slide"
-        };
-        for id in ids_of(slide).intersection(m_ids) {
-            cx.err_at(
-                "master",
-                format!(
-                    "master {:?} and {kind} {:?} both use the id {id:?}; ids on a master must differ from the object, layer and group ids of the slides that use it",
-                    master.id, slide.id
-                ),
-            );
-            if cx.should_stop() {
-                return;
+        let moving = master.master_playing_objects();
+        for o in master
+            .objects
+            .iter()
+            .filter(|o| moving.contains(o.id.as_str()))
+        {
+            let crate::ObjectKind::Video { cues, .. } = &o.kind else {
+                continue;
+            };
+            if let Some(cue) = cues
+                .iter()
+                .find(|c| c.at_ms.is_finite() && c.at_ms > f64::from(slide.duration_ms))
+            {
+                cx.err_at(
+                    "master",
+                    format!(
+                        "master {:?} video {:?} has cue {:?} at {} ms, past the {} ms timeline of slide {:?} that uses the master; lengthen the slide or move the cue",
+                        master.id, o.id, cue.id, cue.at_ms, slide.duration_ms, slide.id
+                    ),
+                );
+                if cx.should_stop() {
+                    return;
+                }
             }
         }
     };
     for (si, scene) in course.scenes.iter().enumerate() {
         for (li, slide) in scene.slides.iter().enumerate() {
             cx.with_field_index("scenes", si, |cx| {
-                cx.with_field_index("slides", li, |cx| check(cx, slide, false));
+                cx.with_field_index("slides", li, |cx| check(cx, slide));
             });
             if cx.should_stop() {
                 return;
@@ -885,7 +843,7 @@ fn check_master_id_clashes(course: &Course, cx: &mut Ctx<'_>, only: Option<&str>
     for (bi, bank) in course.banks.iter().enumerate() {
         for (li, slide) in bank.slides.iter().enumerate() {
             cx.with_field_index("banks", bi, |cx| {
-                cx.with_field_index("slides", li, |cx| check(cx, slide, true));
+                cx.with_field_index("slides", li, |cx| check(cx, slide));
             });
             if cx.should_stop() {
                 return;
@@ -963,7 +921,7 @@ fn check_masters_and_templates(course: &Course, cx: &mut Ctx<'_>, slide_ids: &BT
             }
         });
     }
-    check_master_id_clashes(course, cx, None);
+    check_master_media_cues(course, cx);
     if cx.skip_warnings || cx.should_stop() {
         return;
     }

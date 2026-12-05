@@ -181,3 +181,49 @@ fn resolution_is_idempotent() {
     assert!(!once.masters_need_play());
     assert!(matches!(once.for_play(), Cow::Borrowed(_)));
 }
+
+fn errors(c: &Course) -> Vec<String> {
+    c.validate()
+        .into_iter()
+        .filter(|i| i.severity == crate::Severity::Error)
+        .map(|i| format!("{}: {}", i.path, i.message))
+        .collect()
+}
+
+#[test]
+fn panel_draggable_and_timer_variable_closure_keeps_resolution_valid() {
+    let mut c = hello();
+    let m = with_master(&mut c, "m1");
+    let mut member = button("in-panel");
+    member.panel = Some("panel".into());
+    let panel = object(
+        json!({"id": "panel", "kind": {"type": "scroll_panel", "content_height": 900},
+        "frame": {"x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0}}),
+    );
+    let mut drag = text("drag");
+    drag.drag = Some(crate::DragSpec {
+        targets: vec!["drop".into()],
+        ..crate::DragSpec::default()
+    });
+    let timer = object(
+        json!({"id": "t1", "kind": {"type": "timer", "duration_ms": 1000},
+        "frame": {"x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0}}),
+    );
+    c.masters[m].objects = vec![panel, member, drag, text("drop"), timer, text("static")];
+    c.masters[m].triggers.push(
+        serde_json::from_value(json!({
+            "when": {"event": "variable_changes", "variable": "Timer.t1.Remaining"},
+            "action": {"action": "pause_timeline"}
+        }))
+        .expect("trigger json"),
+    );
+    use_master(&mut c, 0, "m1");
+    let moving = c.masters[m].master_playing_objects();
+    for id in ["panel", "in-panel", "drag", "drop", "t1"] {
+        assert!(moving.contains(id), "{id} moves");
+    }
+    assert!(!moving.contains("static"));
+    assert!(errors(&c).is_empty(), "{:?}", errors(&c));
+    let p = c.for_play();
+    assert!(errors(&p).is_empty(), "{:?}", errors(&p));
+}

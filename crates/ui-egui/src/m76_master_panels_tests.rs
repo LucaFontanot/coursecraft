@@ -122,7 +122,7 @@ fn master_view_states_tab_is_available() {
     assert_eq!(h.editor.ui.bottom_tab, BottomTab::States, "not reset");
     assert!(h.find_text("Slide masters have no states.").is_none());
     assert!(
-        h.editor.ui.timeline.tab_rects.contains_key("States") || h.editor.ui.dock.enabled,
+        h.editor.ui.timeline.tab_rects.contains_key("States"),
         "States tab drawn in the strip"
     );
 }
@@ -245,4 +245,19 @@ fn master_trigger_form_resets_a_layer_action() {
     h.idle_frame();
     let tag = h.editor.ui.trigger_form.as_ref().expect("form").action_tag;
     assert!(!matches!(tag, ActionTag::ShowLayer | ActionTag::HideLayer));
+}
+
+#[test]
+fn why_link_skips_a_master_lightbox_of_the_slide_itself() {
+    let mut c = course();
+    let mut lightbox = c.masters[0].triggers[0].clone();
+    lightbox.action = coursecraft_course::Action::LightboxSlide {
+        slide: "s-1".to_owned(),
+    };
+    c.masters[0].triggers.insert(0, lightbox);
+    // The resolved s-1 is [master trigger 1, slide trigger 0, slide trigger 1].
+    let l = authored_trigger_link(&c, &link("s-1", None, 0));
+    assert_eq!((l.slide_id.as_str(), l.trigger_index), ("m-1", 1));
+    let l = authored_trigger_link(&c, &link("s-1", None, 1));
+    assert_eq!((l.slide_id.as_str(), l.trigger_index), ("s-1", 0));
 }

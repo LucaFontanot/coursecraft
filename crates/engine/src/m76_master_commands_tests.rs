@@ -118,40 +118,67 @@ fn object_add_on_slide_skips_ids_used_by_its_master() {
 }
 
 #[test]
-fn clashing_custom_id_is_refused_both_directions() {
+fn clashing_custom_id_is_kept_and_renamed_at_play_both_directions() {
     let mut s = setup();
     let m = master_id(&s);
     add_button(&mut s, "slide1", Some("clash")).unwrap();
-    let err = add_button(&mut s, &m, Some("clash"))
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("clash"), "{err}");
-    assert!(s.course.masters[0].objects.is_empty());
+    add_button(&mut s, &m, Some("clash")).unwrap();
+    assert!(s.course.first_error().is_none());
+    let play = s.course.for_play();
+    let slide = &play.scenes[0].slides[0];
+    assert!(slide.object("clash").is_some() && slide.object("clash_m").is_some());
 
     let mut s = setup();
     let m = master_id(&s);
     add_button(&mut s, &m, Some("clash")).unwrap();
-    let err = add_button(&mut s, "slide1", Some("clash"))
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("clash"), "{err}");
-    assert!(s.course.scenes[0].slides[0].objects.is_empty());
+    add_button(&mut s, "slide1", Some("clash")).unwrap();
+    assert!(s.course.first_error().is_none());
 }
 
 #[test]
-fn slide_set_master_refuses_when_ids_clash() {
+fn slide_set_master_accepts_clashing_ids_and_play_renames() {
     let mut s = Session::blank("M76");
     ok(&mut s, "master.add", json!({ "title": "M", "id": "m1" }));
     let m = master_id(&s);
     add_button(&mut s, &m, Some("clash")).unwrap();
     add_button(&mut s, "slide1", Some("clash")).unwrap();
-    let err = s
-        .execute(
-            "slide.set_master",
-            &json!({ "slides": ["slide1"], "master": m }),
-        )
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("clash"), "{err}");
-    assert_eq!(s.course.scenes[0].slides[0].master, None);
+    s.execute(
+        "slide.set_master",
+        &json!({ "slides": ["slide1"], "master": m }),
+    )
+    .unwrap();
+    assert_eq!(
+        s.course.scenes[0].slides[0].master.as_deref(),
+        Some(m.as_str())
+    );
+    assert!(s.course.first_error().is_none());
+    let play = s.course.for_play();
+    assert!(play.scenes[0].slides[0].object("clash_m").is_some());
+}
+
+#[test]
+fn trigger_add_on_master_refuses_cue_and_question_events() {
+    let mut s = setup();
+    let m = master_id(&s);
+    s.course.masters[0].cue_points = vec![coursecraft_course::SlideCue {
+        id: "mc".into(),
+        name: "Cue".into(),
+        at_ms: 500,
+    }];
+    for when in [
+        json!({ "event": "timeline_reaches", "ms": 500, "cue": "mc" }),
+        json!({ "event": "choice_selected" }),
+        json!({ "event": "submit" }),
+    ] {
+        let err = s
+            .execute(
+                "trigger.add",
+                &json!({ "slide": m, "trigger": {
+                    "action": { "action": "pause_timeline" }, "when": when } }),
+            )
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("not allowed on a master"), "{when}: {err}");
+        assert!(s.course.masters[0].triggers.is_empty());
+    }
 }

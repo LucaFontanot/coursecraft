@@ -93,9 +93,10 @@ pub fn trigger_event_object(course: &Course, link: &TriggerLink) -> Option<Strin
 }
 
 /// Map a link recorded against the RESOLVED course the preview plays back to the authored
-/// owner. `Course::for_play` prepends the slide's master triggers to its base triggers, so a
-/// base-trigger index below the master's trigger count is that master's trigger, and any
-/// other index is the slide's own trigger shifted by that count. Layer links are unchanged.
+/// owner. `Course::for_play` prepends the slide's master triggers to its base triggers
+/// (`Slide::master_triggers_kept_on`: all but a lightbox of that slide), so a base-trigger
+/// index below that count is that master's trigger, and any other index is the slide's own
+/// trigger shifted by that count. Layer links are unchanged.
 #[must_use]
 pub fn authored_trigger_link(authored: &Course, link: &TriggerLink) -> TriggerLink {
     if link.layer_id.is_some() {
@@ -108,12 +109,13 @@ pub fn authored_trigger_link(authored: &Course, link: &TriggerLink) -> TriggerLi
     else {
         return link.clone();
     };
-    let count = master.triggers.len();
+    let kept = master.master_triggers_kept_on(&link.slide_id);
     let mut mapped = link.clone();
-    if link.trigger_index < count {
+    if let Some(&index) = kept.get(link.trigger_index) {
         mapped.slide_id = master.id.clone();
+        mapped.trigger_index = index;
     } else {
-        mapped.trigger_index = link.trigger_index.saturating_sub(count);
+        mapped.trigger_index = link.trigger_index.saturating_sub(kept.len());
     }
     mapped
 }

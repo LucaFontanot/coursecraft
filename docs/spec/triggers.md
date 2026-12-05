@@ -14,11 +14,16 @@ A slide may name a **master** (`slide.master`). A master may carry triggers, and
 
 **Resolution before play.** Hosts never play the authored course: they play `Course::for_play()`, and every `Player` constructor refuses a course whose masters still need it (`Course::masters_need_play()`), with an error at `/masters` naming `for_play`. A course with no master triggers and no playing master objects comes back borrowed, so it plays, simulates and publishes byte-identically. For each slide that names a master (scene slides and question-bank slides alike), resolution:
 
-- puts the master's triggers first in the slide's base-layer triggers, in master order, before the slide's own. So a master `timeline_starts` trigger runs on every slide using the master, before that slide's own `timeline_starts` triggers;
-- moves the master's **playing objects** into the slide's base layer, at the bottom (after a leading `background*` object, if the slide has one), with the groups they belong to. An object plays when it has `states`, `motion_paths`, or an `initial_state` other than `normal` or `hidden`; when it is audio, video, Lottie, a button, a marker or an input; when it is a member of an interactive group; or when a master trigger names it (as event object, action target or condition object). If one member of a group plays, the whole group moves;
+- puts the master's triggers first in the slide's base-layer triggers, in master order, before the slide's own. So a master `timeline_starts` trigger runs on every slide using the master, before that slide's own `timeline_starts` triggers. A master `lightbox_slide` that opens the slide itself is left out on that slide (opening a lightbox of the slide you are on does nothing) and kept on the others;
+- moves the master's **playing objects** into the slide's base layer, at the bottom (after a leading `background*` object, if the slide has one), with the groups they belong to. An object plays when it has `states`, `motion_paths`, or an `initial_state` other than `normal` or `hidden`; when it is audio, video, Lottie, a button, a marker or an input; when it is a member of an interactive group; or when a master trigger names it (as event object, action target or condition object). If one member of a group plays, the whole group moves; a scrolling panel moves with its members, and a draggable with its drop targets. A draggable object plays, and so does a timer a master trigger reads through `Timer.<id>.Remaining`;
+- renames a moved object or group whose id the slide already uses, on that slide only (`{id}_m`, `{id}_m2`…), and rewrites the copied master triggers and groups to match;
 - removes the triggers and the playing objects from the master itself.
 
-A playing master object is then an ordinary base-layer object of each slide using the master, one instance per slide: its state is kept per slide, follows the slide's `revisit` (`reset` returns it to `initial_state`, `resume` and `auto` keep it), is saved in suspend data and restored on resume. It takes clicks and keyboard focus, emits events, and a visible layer with `hide_base_objects` hides it and one with `prevent_base_clicks` blocks it. Validation rejects a playing master object or group whose id is also used on a slide that names the master.
+Master triggers cannot use `timeline_reaches` with a `cue` (a master's own cue points never play), `choice_selected` or `submit`: validation rejects them. A playing master video's cues must fit each using slide's timeline.
+
+**Focus order.** Moved master objects sit at the bottom of the base layer, so without `focus_order` they come first in the keyboard focus order of the base layer (see Keyboard access).
+
+A playing master object is then an ordinary base-layer object of each slide using the master, one instance per slide: its state is kept per slide, follows the slide's `revisit` (`reset` returns it to `initial_state`, `resume` and `auto` keep it), is saved in suspend data and restored on resume. It takes clicks and keyboard focus, emits events, and a visible layer with `hide_base_objects` hides it and one with `prevent_base_clicks` blocks it.
 
 Every other master object (static) is drawn under the slide's own objects, before the base layer, and stays drawn even when a slide layer sets `hide_base_objects: true`. Static master objects and master groups:
 
@@ -756,7 +761,7 @@ Every action available to the pointer is available by keyboard, and the keyboard
 1. The notice banner's dismiss button, while a notice is showing (see Lost reporting).
 2. Objects with `focus_order`, ascending; equal values keep the default order below.
 3. Question controls, top to bottom: choice rows; the fill-in field; sequence up/down controls that can move (up then down per row); matching rows; the hotspot; drag items.
-4. Base-layer objects from `keyboard_objects`, in order.
+4. Base-layer objects from `keyboard_objects`, in order. Playing master objects are at the bottom of the base layer after resolution, so they come first here (see Slide masters).
 5. Objects on visible layers from `keyboard_objects`, layers bottom to top.
 6. Player chrome in strip order: play/pause, replay, the seek slider, mute, the volume slider, captions when the slide has captions, outline, previous, next. Previous and next appear only where navigation is possible. A control dropped for width is not in the list.
 
