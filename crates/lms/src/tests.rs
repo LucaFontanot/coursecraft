@@ -1453,8 +1453,10 @@ fn interaction_record_covers_every_question_kind_on_the_showcase() {
     );
     let record = interaction_record(&course, "s-q-hs", &state).expect("hotspot record");
     assert_eq!(record.kind, InteractionKind::Choice);
-    assert_eq!(record.learner, Response::Ids(vec!["r-red".into()]));
-    assert_eq!(record.correct, vec![Response::Ids(vec!["r-red".into()])]);
+    // Response tokens are `[A-Za-z0-9_]` only: Moodle's SCORM 2004 runtime
+    // drops a response with `-` in it.
+    assert_eq!(record.learner, Response::Ids(vec!["r_red".into()]));
+    assert_eq!(record.correct, vec![Response::Ids(vec!["r_red".into()])]);
 
     let drops = vec![
         ("item-scorm".into(), "box-l0".into()),
@@ -1464,7 +1466,12 @@ fn interaction_record_covers_every_question_kind_on_the_showcase() {
     let state = answered_state("s-q-dd", LearnerResponse::Pairs(drops.clone()), 1, true);
     let record = interaction_record(&course, "s-q-dd", &state).expect("drag record");
     assert_eq!(record.kind, InteractionKind::Matching);
-    assert_eq!(record.correct, vec![Response::Pairs(drops)]);
+    let tokens: Vec<(String, String)> = drops
+        .iter()
+        .map(|(item, target): &(String, String)| (item.replace('-', "_"), target.replace('-', "_")))
+        .collect();
+    assert_eq!(record.correct, vec![Response::Pairs(tokens.clone())]);
+    assert_eq!(record.learner, Response::Pairs(tokens));
 }
 
 #[test]
@@ -3132,7 +3139,7 @@ fn labels_drop_accents_and_punctuation_and_fall_back_to_ids() {
         true,
     );
     let record = interaction_record(&course, "s-q-mc", &state).expect("record");
-    assert_eq!(record.learner, Response::Ids(vec!["mc-b".into()]));
+    assert_eq!(record.learner, Response::Ids(vec!["mc_b".into()]));
 }
 
 #[test]

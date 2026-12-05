@@ -1017,7 +1017,7 @@ Interaction types are `true-false`, `choice`, `fill-in`, `matching`, `sequencing
 - **Indexing.** The bridge reads `cmi.interactions._count` once at start. A non-negative integer is the next index, and each record increments it, so a resumed session appends. If the value does not parse, the bridge emits one warning and writes no interactions for the session; scoring continues normally.
 - **Timing.** The bridge notes the session time of each `slide_entered`; latency is the session time of `question_answered` minus that, and is not written before a slide has been entered in this session (a resumed slide). The host sets the learner's wall clock and UTC offset (`set_clock`, the browser clock in the published player) before handing over an input's effects; without it the time element is not written.
 - **Writing.** A record is written on `question_answered` inside the existing effect loop and persisted by the session's usual commit or finish. A refused write becomes a warning, never a crash.
-- **Sanitizing.** Ids in ids and pairs keep only `[A-Za-z0-9_:-]`; anything else becomes `_`. Text drops control characters and, under SCORM 2004, replaces literal `[,]` and `[.]` with `,` and `.`. The cut always lands on a character boundary.
+- **Sanitizing.** Ids in ids and pairs keep only `[A-Za-z0-9_]`; anything else becomes `_`. SCORM allows `-` and `:` there, but Moodle's SCORM 2004 runtime drops a response that has them. Interaction ids keep `[A-Za-z0-9_:-]`. Text drops control characters and, under SCORM 2004, replaces literal `[,]` and `[.]` with `,` and `.`. The cut always lands on a character boundary.
 - **Limits.** SCORM 1.2 values are cut to 255 characters; SCORM 2004 text is cut to 250. Correct patterns are capped at 5 for fill-in, matching and sequencing, and at 10 for choice and true-false. An empty id list writes an empty string.
 
 ## xAPI and cmi5
@@ -1110,7 +1110,7 @@ Saved progress lives in state `coursecraft.progress` for the launch activity and
 {"suspend":"cc1:...","completed":false,"passed":false}
 ```
 
-The document is PUT when dirty, at most once every 5000 ms, with at most one PUT in flight. A failed PUT stays dirty and is retried in a later window. `question_answered`, `slide_entered`, state changes, variable changes and the completed/passed flags mark it dirty.
+The document is PUT when dirty, at most once every 5000 ms, with at most one PUT in flight. A failed PUT stays dirty and is retried in a later window. Every PUT carries a concurrency header, which xAPI 2.0 requires and LRSs such as lrsql enforce (409 without one): `If-None-Match: *` while the document is known to be absent (the start-up GET answered 404), `If-Match: *` once it is known to exist (the GET answered 200, or a PUT succeeded). A 409 means the document exists; a 412 flips the guess. Before anything is known (the GET failed), the PUT has no header. `question_answered`, `slide_entered`, state changes, variable changes and the completed/passed flags mark it dirty.
 
 ### Finish
 
