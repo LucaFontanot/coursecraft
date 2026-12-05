@@ -313,6 +313,9 @@ fn record_effects(
             Effect::Exit => {
                 *ended = true;
             }
+            Effect::Restarted => {
+                *ended = false;
+            }
             Effect::RunJavaScript { .. } => {
                 log.push("JavaScript runs in the published course".to_owned());
             }

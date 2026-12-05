@@ -340,9 +340,9 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         PauseMedia = "pauseMedia",
-        /// `restartProject`: Restart the course.
+        /// `restartProject`: Restart the course → `restart_course`.
         ///
-        /// 🟡 Import: reported.
+        /// ✅ Import: mapped.
         RestartProject = "restartProject",
         /// `jumpToScene`: Go to scene `scene@jumpG`, else the next scene → `jump_to_slide` to the scene's first slide; Next to the next scene from a scene's last slide is the player's own Next and is dropped.
         ///

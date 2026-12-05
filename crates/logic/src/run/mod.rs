@@ -4,6 +4,7 @@ mod intersections_drag;
 mod layers_states;
 mod navigation;
 mod questions;
+mod restart;
 
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
@@ -1411,6 +1412,12 @@ impl<'c> Player<'c> {
                 self.st.exited = true;
                 q.clear();
                 out.push(Effect::Exit);
+            }
+            Action::RestartCourse => {
+                if self.st.exited {
+                    return;
+                }
+                self.restart_course(q, out);
             }
             Action::OpenUrl { url } => out.push(Effect::OpenUrl { url: url.clone() }),
             Action::RunJavaScript { code } => {

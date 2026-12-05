@@ -410,7 +410,8 @@ impl<'a> Exporter<'a> {
                     self.mixer.seek(object, *ms, t);
                     self.video.seek(object, *ms, t);
                 }
-                Effect::Exit => self.exit = true,
+                // A restart would replay the course forever: the video ends there, as at exit.
+                Effect::Exit | Effect::Restarted => self.exit = true,
                 Effect::Warning { message } => self.warnings.push(message.clone()),
                 _ => {}
             }

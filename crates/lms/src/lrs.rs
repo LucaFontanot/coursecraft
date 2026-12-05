@@ -346,7 +346,8 @@ impl XapiBridge {
                 | Effect::StateChanged { .. }
                 | Effect::VariableChanged { .. }
                 | Effect::LightboxOpened { .. }
-                | Effect::LightboxClosed { .. } => {
+                | Effect::LightboxClosed { .. }
+                | Effect::Restarted => {
                     durable_changed = true;
                 }
                 Effect::Exit => {

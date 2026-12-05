@@ -653,6 +653,9 @@ pub enum Effect {
         code: String,
     },
     Exit,
+    /// The course restarted from its start slide with fresh progress (`restart_course`).
+    /// Emitted after the stops and before the start slide's `SlideEntered`.
+    Restarted,
     /// Answer review started (`true`) or ended (`false`).
     ReviewChanged {
         reviewing: bool,
@@ -2925,6 +2928,8 @@ mod f23_media_timeline_tests;
 mod m51_trace_tests;
 #[cfg(test)]
 mod m76_path_tests;
+#[cfg(test)]
+mod m76_restart_tests;
 #[cfg(test)]
 mod preview_subset_tests;
 #[cfg(test)]

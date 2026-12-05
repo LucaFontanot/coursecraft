@@ -2252,3 +2252,44 @@ fn reversed_absolute_line_path_swaps_its_points_and_a_returning_one_does_not_fol
     assert!(close(path.points[1], 100.0, 200.0));
     no_errors(&imported.course);
 }
+
+#[test]
+fn restart_project_maps_to_restart_course() {
+    let restart_slide = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?><sld g="{SLIDE_B}" name="End"><shapeLst>
+  <btn g="again" name="Again"><loc l="0" t="0" r="100" b="40" />
+    <trigLst><trig type="user"><data event="OnClick" action="restartProject" actSubType="next" /></trig></trigLst></btn>
+</shapeLst></sld>"#
+    );
+    let hash = md5_hex(PNG_1X1);
+    let bytes = zip(&[
+        ("story/story.xml", story_xml(&hash, PNG_1X1.len()).into_bytes()),
+        (
+            "_rels/.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
+        ),
+        (
+            "story/_rels/story.xml.rels",
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="slide" Target="/story/slides/slide.xml" Id="RslideA" /><Relationship Type="slide" Target="/story/slides/slide2.xml" Id="RslideB" /></Relationships>"#.to_vec(),
+        ),
+        ("story/slides/slide.xml", slide_a().into_bytes()),
+        ("story/slides/slide2.xml", restart_slide.into_bytes()),
+        ("story/media/R5abcdefghij.jpg", PNG_1X1.to_vec()),
+        ("[Content_Types].xml", b"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\" />".to_vec()),
+    ]);
+    let imported = import_story(&bytes, "T").unwrap();
+    let slide = &imported.course.scenes[0].slides[1];
+    assert_eq!(slide.triggers.len(), 1, "{:#?}", slide.triggers);
+    assert_eq!(slide.triggers[0].action, Action::RestartCourse);
+    assert!(
+        matches!(&slide.triggers[0].when, Event::Click { object } if object == &slide.objects[0].id)
+    );
+    assert!(
+        !imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("restartProject")),
+        "no longer reported"
+    );
+}

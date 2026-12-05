@@ -77,7 +77,7 @@ Events: click, hover, timeline starts / ends / reaches a time, variable changes 
 moves and dial turns, through the input's variable), media ends, state changes, animation
 completes. Actions: jump to slide (by target, or next / previous), show / hide layer, change
 state, set variable (assign, add, subtract, multiply, divide, toggle; from a value or a variable),
-move on path, play / pause / stop media, pause / resume timeline, submit question, exit course,
+move on path, play / pause / stop media, pause / resume timeline, submit question, exit course, restart course,
 complete course, submit results, retry quiz, review quiz, jump to scene (its first slide; to the next scene when none is named), open URL, run JavaScript. Conditions: AND / OR groups, value and
 variable comparisons (including between and ignore-case), and object-state tests.
 
@@ -102,8 +102,8 @@ slide click with a player-frame button reference, is dropped silently.
 - Freeform shapes and object kinds not yet sampled.
 - Arc motion paths, shape paths other than a circle, rotated paths; captions; cue points; player settings; opacity.
 - Drag-and-drop questions (their visible objects stay on the slide).
-- Events: drop, intersect, leaves slide, slide-level clicks. Actions: restart course, seek
-  timeline, opening local files.
+- Events: drop, intersect, leaves slide, slide-level clicks. Actions: seek timeline, opening
+  local files.
 
 Each gap has a row in the [knowledge roadmap](knowledge-roadmap.md).
 

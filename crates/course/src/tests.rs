@@ -9652,3 +9652,11 @@ fn run_ms_doubles_for_auto_reverse() {
     path.duration_ms = u32::MAX;
     assert_eq!(path.run_ms(), u32::MAX);
 }
+
+#[test]
+fn restart_course_round_trips() {
+    let json = r#"{"action":"restart_course"}"#;
+    let action: crate::Action = serde_json::from_str(json).expect("parse");
+    assert_eq!(action, crate::Action::RestartCourse);
+    assert_eq!(serde_json::to_string(&action).expect("write"), json);
+}

@@ -17,7 +17,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Event: player Next button | `OnNextButtonClick` | 🟡 | A plain jump to the next slide is dropped (the player does it); other actions are reported |
 | Event: drop, intersect, loses focus, leaves slide, key press | `OnDrop`, `OnIntersect`, `OnLostFocus`, `OnLeavesSlide`, `keyPress` | 📝 | |
 | Action: jump to slide | `jumpToSlide` + `slide@jumpG` / `@actSubType` | ✅ | Next / previous when no target |
-| Action: jump to scene, restart course | `jumpToScene`, `restartProject` | 🟡 | Scene jump → `jump_to_slide` to the scene's first slide; restart is reported |
+| Action: jump to scene, restart course | `jumpToScene`, `restartProject` | ✅ | Scene jump → `jump_to_slide` to the scene's first slide; restart → `restart_course` |
 | Action: show / hide layer | `showSubSlide` + `sldLayer@showG`, `hideSubSlide` + `@hideG` | ✅ | Hide with no target hides the owner's layer |
 | Action: change state | `changeShapeState` + `shape@setStateG`, `@setStateName` | ✅ | Only to states that were imported |
 | Action: set variable | `adjustVar` + `other@varG`, `@op`, literal or `@useVar` + `@var1G` | ✅ | Assign, add, subtract, multiply, divide, toggle; random values are not read |
@@ -166,7 +166,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@action` = `PauseTimeline` | 124 (4) | with `<other>@pauseG` | Pause the timeline `other@pauseG` names → `pause_timeline` | ✅ | mapped |
 | `@action` = `SeekTimeline` | 44 (2) | with `<SeekTimeline>@target`, `<other>@varChangeG` | Jump the timeline to a time or cue point (`SeekTimeline`) | 🟡 | reported |
 | `@action` = `pauseMedia` | 40 (4) | with `<audio>@pauseG` | Pause that media → `pause_media` | ✅ | mapped |
-| `@action` = `restartProject` | 20 (7) |  | Restart the course | 🟡 | reported |
+| `@action` = `restartProject` | 20 (7) |  | Restart the course → `restart_course` | ✅ | mapped |
 | `@action` = `jumpToScene` | 19 (1) | with `<shape>@setstateop`, `<scene>@jumpG` | Go to scene `scene@jumpG`, else the next scene → `jump_to_slide` to the scene's first slide; Next to the next scene from a scene's last slide is the player's own Next and is dropped | ✅ | mapped |
 | `@action` = `jumpToFileUrl` | 13 (3) | with `<other>@open` | Open `other@open`: web and mail links → `open_url`; local files are reported | ✅ | mapped |
 | `@action` = `exitProject` | 6 (5) |  | Exit the course → `exit_course` | ✅ | mapped |

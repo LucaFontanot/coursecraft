@@ -390,6 +390,7 @@ pub fn describe_action(action: &Action, slide: &Slide) -> String {
             format!("Complete course with status {s}")
         }
         Action::ExitCourse => "Exit course".to_owned(),
+        Action::RestartCourse => tl!("Restart course").to_string(),
         Action::OpenUrl { url } => format!("Open URL {url}"),
         Action::MoveOnPath { object, path } => {
             format!("Move {} along {path}", object_name(slide, object))
@@ -925,6 +926,7 @@ pub enum ActionTag {
     PrintSlide,
     CompleteCourse,
     ExitCourse,
+    RestartCourse,
     OpenUrl,
     MoveOnPath,
     RunJavaScript,
@@ -957,6 +959,7 @@ impl ActionTag {
             Self::PrintSlide => "Print slide",
             Self::CompleteCourse => "Complete course",
             Self::ExitCourse => "Exit course",
+            Self::RestartCourse => "Restart course",
             Self::OpenUrl => "Open URL",
             Self::MoveOnPath => "Move on path",
             Self::RunJavaScript => "Run JavaScript",
@@ -968,7 +971,7 @@ impl ActionTag {
         }
     }
 
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::JumpToSlide,
         Self::ShowLayer,
         Self::HideLayer,
@@ -987,6 +990,7 @@ impl ActionTag {
         Self::PrintSlide,
         Self::CompleteCourse,
         Self::ExitCourse,
+        Self::RestartCourse,
         Self::OpenUrl,
         Self::MoveOnPath,
         Self::RunJavaScript,
@@ -1379,6 +1383,7 @@ impl TriggerFormState {
                 s.complete_status = *status;
             }
             Action::ExitCourse => s.action_tag = ActionTag::ExitCourse,
+            Action::RestartCourse => s.action_tag = ActionTag::RestartCourse,
             Action::OpenUrl { url } => {
                 s.action_tag = ActionTag::OpenUrl;
                 s.open_url = url.clone();
@@ -1617,6 +1622,7 @@ impl TriggerFormState {
                 status: self.complete_status,
             },
             ActionTag::ExitCourse => Action::ExitCourse,
+            ActionTag::RestartCourse => Action::RestartCourse,
             ActionTag::OpenUrl => Action::OpenUrl {
                 url: self.open_url.clone(),
             },
@@ -2770,10 +2776,10 @@ pub fn show_trigger_editor_window(editor: &mut crate::Editor, ctx: &egui::Contex
                 // ---------------- 1. Action ----------------
                 ui.heading("1. Action");
                 tall_combo(ui, "trigger_action_combo")
-                    .selected_text(form.action_tag.name())
+                    .selected_text(tl!(form.action_tag.name()))
                     .show_ui(ui, |ui| {
                         for tag in ActionTag::ALL {
-                            ui.selectable_value(&mut form.action_tag, tag, tag.name());
+                            ui.selectable_value(&mut form.action_tag, tag, tl!(tag.name()));
                         }
                     });
 
@@ -3350,6 +3356,7 @@ pub(crate) fn render_action_fields(
         | ActionTag::ExitReview
         | ActionTag::PrintSlide
         | ActionTag::ExitCourse
+        | ActionTag::RestartCourse
         | ActionTag::CloseLightbox => {}
     }
 }

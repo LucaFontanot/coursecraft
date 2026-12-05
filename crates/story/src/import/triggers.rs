@@ -544,6 +544,7 @@ fn action_json(
             return skip("submit a question that was not converted");
         }
         DataAction::ExitProject => json!({ "action": "exit_course" }),
+        DataAction::RestartProject => json!({ "action": "restart_course" }),
         DataAction::CompleteCourse => {
             json!({ "action": "complete_course", "status": "completed" })
         }

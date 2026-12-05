@@ -62,7 +62,7 @@ The renderer sends `Input`s. The runtime turns them into events and queues them:
 2. For one event, the runtime **snapshots** the list of owners before any action runs: the base layer first, then visible layers bottom to top. A layer shown by this event does not respond to the same event. A layer hidden by this event still finishes its triggers for it. **[verify]**
 3. Within an owner, triggers run in list order. Conditions are evaluated at the moment the trigger is reached, so earlier actions in the same event are visible to later conditions.
 4. **Disabled triggers.** A trigger with `disabled: true` never fires and never evaluates its condition. It is not a listener for pointer cursors, key presses or `timeline_reaches` points. Clearing the flag restores it exactly.
-5. **Jumping to a slide ends the event.** Remaining triggers are skipped and every queued event from the old slide is dropped. The runtime tracks this with an epoch counter on every queued event. `exit_course` ends the event the same way: no later trigger of that event runs after `exit`.
+5. **Jumping to a slide ends the event.** Remaining triggers are skipped and every queued event from the old slide is dropped. The runtime tracks this with an epoch counter on every queued event. `exit_course` and `restart_course` end the event the same way: no later trigger of that event runs after `exit` or `restarted`.
 6. **Loop guard.** At most 1024 events are processed per input. Beyond that the queue is cleared and a `warning` effect is emitted. The course keeps running.
 
 ## Clicks
@@ -170,7 +170,7 @@ A run may carry a URL or a slide link. The renderer draws it underlined in the t
 A course may set `background_audio` (see [course-model.md](course-model.md#background-audio)). The runtime plays it as the reserved media object `Course.BackgroundAudio`, whose id cannot collide with a user object id.
 
 - **Starting.** On `start`, including after a resume, the runtime emits `Media { Play }` for `Course.BackgroundAudio`, marks it playing and records that its start is pending. Any `tick` clears the pending flag. The host resolves the id to the course's `src` and `volume`.
-- **Across slides and timelines.** It keeps playing across slide entry and exit, layer show and hide, and timeline pause and resume; none of those emit `Media` effects for it. `exit_course` stops it: the runtime emits `Media { Stop }` before `Effect::Exit`.
+- **Across slides and timelines.** It keeps playing across slide entry and exit, layer show and hide, and timeline pause and resume; none of those emit `Media` effects for it. `exit_course` stops it: the runtime emits `Media { Stop }` before `Effect::Exit`. `restart_course` stops it before `Effect::Restarted` and starts it again on the start slide, as at launch.
 - **Author control.** `play_media`, `pause_media` and `stop_media` accept the reserved id when the course has background audio. They emit the matching `Media` effect and track `playing` / `paused_by_author`: play starts it again, pause marks it paused by the author, and stop clears both. A later play starts it again.
 - **Ending.** On `Input::MediaEnded { object: "Course.BackgroundAudio" }` while it is playing, the runtime fires the `media_ends { object: "Course.BackgroundAudio" }` triggers, then: if `loop` is set and the start was not still pending, it emits `Media { Play }` again; if the start was still pending (the host reported the end before the first tick, as a browser autoplay refusal does), it marks the track stopped, emits no play and one `warning` "background audio could not start"; if `loop` is false, it marks it stopped. When it is not playing, a `media_ended` is ignored with the usual stale warning.
 - **State.** Playback state lives in `PlayerState.background`, is runtime-only and is never written to `suspend_data`. `is_media_playing("Course.BackgroundAudio")` reports whether it is playing.
@@ -555,6 +555,22 @@ Actions `retry_quiz`, `review_quiz` and `exit_review` (no fields) are available 
 - **`exit_review`.** Clears the reviewing state, emits `Effect::ReviewChanged { reviewing: false }`, and returns to the slide in `reviewing_from` through the normal slide-entry steps (so its `timeline_starts` and autoplay run again). If not reviewing it warns. `retry_quiz` while reviewing also clears the reviewing state and emits `ReviewChanged { reviewing: false }` before jumping to the first question. The player's **Exit review** button sends `Input::ExitReview`, which runs exactly the same code as this action and warns when not reviewing.
 - **Effect.** `Effect::ReviewChanged { reviewing: bool }` is emitted on entering review (`true`) and on leaving it (`false`, via `exit_review`, via `Next` after the last answered question, or via `retry_quiz`). It is not a durable change: the LMS bridge ignores it, and it is not stored in `PlayerState` beyond `reviewing_from`.
 
+## Restart course
+
+`restart_course` (no fields) starts the course again as a new launch would. It runs four steps, in this order:
+
+1. **Lightbox and review.** An open lightbox closes (its media stops and `lightbox_closed` is emitted, as for a jump). While answer review is on, review ends: `reviewing_from` is cleared and `ReviewChanged { reviewing: false }` is emitted.
+2. **Stops.** Every playing or paused media object and the course's background audio get `Media { Stop }`. Then `Effect::Restarted` is emitted.
+3. **Fresh state.** The state becomes what a new launch with the same `draw_seed` would have: no visited slides, variables at their initial values, no answers, results, `quiz_attempts`, review snapshots, object states, saved slides, timers, offsets, visit history or slides-left-behind timeline completion. It keeps exactly the learner's playback speed (`speed_quarters`, `speed_carry`), `host`, `time_spent`, `slides_tracking_reported` and `draw_seed`, so a retry's redraw stays. The slide-visit epoch keeps counting, so nothing queued before the restart runs afterwards.
+4. **Start slide.** The start slide is entered through the normal slide entry, as `Input::Start` does: `slide_entered`, its `timeline_starts` and 0 ms autoplay run, and background audio starts again with `Media { Play }`. In a partial preview the start slide is the subset's first slide, and the restart does not count as leaving the subset. Like `jump_to_slide` and `exit_course`, it ends the event: later triggers of the same event do not run.
+
+After `exit_course` the action does nothing. Hosts:
+
+- **LMS bridge (SCORM 1.2 and 2004).** `restarted` is a durable change: the fresh `suspend_data` is written at once (with the start slide's location) and committed. A status or score already reported stays; SCORM cannot take a completion back. The xAPI and cmi5 progress document is marked dirty the same way.
+- **Media driver.** Stops every sound and video, as at `exit`.
+- **Web player and editor preview.** Clear their own end-of-course flag; answer review lives in the player state, which the restart already cleared.
+- **MP4 export and the autopilot.** Never choose the action (it would loop). A run that meets `restarted` stops there, as at `exit`.
+
 ## Printing
 
 `print_slide` (no fields) is available on any trigger, typically on a Print button on a certificate slide. Running it emits `Effect::Print { slide, exclude }`, where `slide` is the current slide's id. `exclude` holds the object of the firing `click` event, so the Print button itself is never printed; for any other event it is empty. The action changes no player state.
@@ -913,7 +929,7 @@ Course-level LMS completion tracking (`course.tracking`) lets authors choose how
 
 ## Effects
 
-The renderer and LMS bridge consume these: `slide_entered`, `layer_shown`, `layer_hidden`, `state_changed`, `variable_changed`, `media`, `media_seek`, `timeline_paused/resumed`, `choice_selected`, `text_entry_changed`, `sequence_changed`, `match_changed`, `hotspot_marked`, `item_dropped`, `object_moved`, `object_dropped`, `answer_required`, `question_answered`, `score`, `completion`, `open_url`, `run_javascript`, `lightbox_opened`, `lightbox_closed`, `review_changed`, `print`, `exit` and `warning`.
+The renderer and LMS bridge consume these: `slide_entered`, `layer_shown`, `layer_hidden`, `state_changed`, `variable_changed`, `media`, `media_seek`, `timeline_paused/resumed`, `choice_selected`, `text_entry_changed`, `sequence_changed`, `match_changed`, `hotspot_marked`, `item_dropped`, `object_moved`, `object_dropped`, `answer_required`, `question_answered`, `score`, `completion`, `open_url`, `run_javascript`, `lightbox_opened`, `lightbox_closed`, `review_changed`, `print`, `exit`, `restarted` and `warning`.
 
 `Effect::Print { slide, exclude }` asks the host to render the named slide without the excluded objects and offer it for printing; the LMS bridge ignores it because it changes no durable state. The bare desktop player logs that printing works in the published course or the editor preview.
 
