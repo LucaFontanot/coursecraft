@@ -621,6 +621,40 @@ written for our model and our layers, and their code (MIT) is reused only with i
 - Left: a hand check with a real third-party package (open it in the desktop app and preview it
   in the browser build).
 
+## M76 .story quick gaps and open fonts (planned)
+
+Design: `docs/superpowers/specs/2026-12-05-m76-story-gaps-open-fonts-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-m76-story-gaps-open-fonts.md`.
+
+From the SCORMCraft comparison of 2026-12-05: the `.story` gaps that are cheap now, with the
+model and runtime features they need, and open-licence fonts for imported courses.
+
+- **Curved motion paths**: Bézier segments, orient to the path, reverse and play back to start, in
+  the model, the runtime (`triggers.md`), the canvas and the Animate panel. `.story` `customPath`,
+  `turnPath` and circle `shapePath` import; PowerPoint curves stay curves. Arcs stay reported
+  until a sample pins their geometry.
+- **Restart course**: a trigger action (progress, variables, question results and suspend data
+  start again; no confirmation option yet); `.story` `restartProject` maps to it.
+- **Slide backgrounds**: a gradient or picture fill under everything, on slides and masters;
+  PowerPoint and `.story` gradient backgrounds import into it.
+- **`.story` objects**: every gradient stop and the angle, picture crop and mirroring, oval
+  hotspots (`clkAreaOval`) as clear ellipses that take clicks.
+- **Captions**: the editor also takes SRT files (converted to WebVTT); `.story` caption files link
+  to their audio, text-to-speech and video.
+- **Open fonts**: a small set of OFL families (static TTF from the `google/fonts` repository)
+  ships with the desktop app and the CLI, not the web build. After a `.story` or `.pptx` import,
+  each font the course uses that is neither in the course nor installed gets its open family, or
+  the closest one, under the name the author chose; the report says which fonts stood in and which
+  have nothing. Licences go with the files and in `ATTRIBUTION.md`.
+- Taken from the parity milestones: M56 (every gradient stop and angle, picture crop, gradient
+  slide backgrounds, oval hotspots, captions linked to their media), M57 (restart course, without
+  its confirmation option), M59 (Bézier segments, orient, reverse, auto-reverse and the `.story`
+  `customPath`, `turnPath` and `shapePath` import; handles on the canvas, presets, freeform
+  drawing, loop, speed and `arcPath` stay there), M62 (caption files read as WebVTT or SRT, with
+  its trimming rules), M63 (open fonts for imports).
+- Left out: lightbox action mapping and YouTube or Vimeo videos (no sample), gradient outlines
+  (M60), Background Styles controls for gradients and pictures.
+
 ## Ideas from the SCORMCraft comparison (2026-12-05, not scheduled)
 
 Seen in SCORMCraft and worth a decision by the owner before they get a milestone:
