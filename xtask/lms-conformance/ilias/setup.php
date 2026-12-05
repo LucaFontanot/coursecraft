@@ -31,6 +31,9 @@ chdir('/var/www/html/public');
 // score is dropped). Turn it on the way an admin tracking SCORM would.
 $DIC->settings()->set('enable_tracking', '1');
 (new ilSetting('lm'))->set('scorm_lp_auto_activate', '1');
+// This throwaway test instance has one scripted learner: no forced password
+// change on first login (it would stop the browser at a settings page).
+$DIC->settings()->set('ps_password_change_on_first_login_enabled', '0');
 
 const LEARNER = 'learner';
 const LEARNER_PASSWORD = 'Learner#12345';

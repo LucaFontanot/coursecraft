@@ -53,7 +53,7 @@ ILIAS 10 stores SCORM 2004 data in its own tables (`ilSCORM2004StoreData`). Thre
 
 - An interaction's objective is kept as a node objective, without its interaction.
 - Correct response patterns are filed under another interaction. The stage still checks that every pattern was stored somewhere.
-- A true-false response is kept as `1` or `0`.
+- A true-false response is kept as `1`, or as an empty value for `false`.
 
 ## What the runs found
 

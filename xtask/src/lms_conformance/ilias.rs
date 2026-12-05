@@ -181,7 +181,7 @@ fn results(compose: &Compose, obj_id: u64, sub_type: &str) -> Result<Value, Stri
 /// - interaction objectives are kept as node objectives;
 /// - correct response patterns are filed under the wrong interaction (the
 ///   patterns themselves are checked as a whole by [`patterns_lost`]);
-/// - a true-false response is kept as `1` / `0`.
+/// - a true-false response is kept as `1`, or empty for `false`.
 fn known_difference(
     expected: &super::oracle::Expected,
     stored: &BTreeMap<String, String>,
@@ -198,9 +198,19 @@ fn known_difference(
         );
     }
     let want = expected.writes.get(key)?;
-    let got = stored.get(key)?;
-    (key.ends_with(".learner_response") && boolean(got) == Some(want.as_str()))
-        .then_some("ILIAS keeps a true-false response as 1 or 0")
+    if !key.ends_with(".learner_response") {
+        return None;
+    }
+    match stored.get(key) {
+        Some(got) => (boolean(got) == Some(want.as_str()))
+            .then_some("ILIAS keeps a true-false response as 1 or 0"),
+        // PHP turns `false` into an empty string, which leaves no value.
+        None => {
+            let kind = key.replace(".learner_response", ".type");
+            (want == "false" && stored.get(&kind).map(String::as_str) == Some("true-false"))
+                .then_some("ILIAS keeps a false true-false response as an empty value")
+        }
+    }
 }
 
 fn boolean(value: &str) -> Option<&'static str> {
