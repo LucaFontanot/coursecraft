@@ -28,6 +28,7 @@ mod named_styles;
 pub mod outline;
 mod player_settings;
 pub mod recolor;
+pub mod scaffold;
 mod shapes;
 pub mod strings;
 pub mod table_style;

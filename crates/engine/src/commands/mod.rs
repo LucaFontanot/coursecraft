@@ -24,8 +24,8 @@ use object_states::remove_dangling_triggers;
 mod question;
 mod state_checks;
 use question::{
-    add_feedback_layers, add_finish_button, add_submit_button, apply_question_kind,
-    default_multiple_choice_question, ensure_question_support, move_to, question_insert,
+    add_feedback_layers, add_finish_button, add_submit_button, default_multiple_choice_question,
+    move_to, question_insert,
 };
 mod slide;
 use slide::{

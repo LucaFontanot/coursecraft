@@ -12,9 +12,9 @@ use coursecraft_course::{
 use serde_json::{Value as Json, json};
 
 use super::{
-    MAX_DURATION_MS, add_feedback_layers, add_submit_button, apply_question_kind, bad, course,
-    default_multiple_choice_question, ensure_question_support, fresh_id, keep_valid, obj, opt,
-    question_insert, remove_dangling_triggers, req, slide_mut, text, validate_color, validate_id,
+    MAX_DURATION_MS, add_feedback_layers, add_submit_button, bad, course,
+    default_multiple_choice_question, fresh_id, keep_valid, obj, opt, question_insert,
+    remove_dangling_triggers, req, slide_mut, text, validate_color, validate_id,
 };
 use crate::{EngineError, Result, Session};
 
@@ -811,34 +811,8 @@ pub(super) fn new_bank_slide_with_id(
     title: String,
     customise: &dyn Fn(&mut Question),
 ) -> Result<Slide> {
-    let mut slide = Slide {
-        hide_from_menu: false,
-        id,
-        uid: String::new(),
-        title,
-        duration_ms: 5000,
-        background: None,
-        objects: Vec::new(),
-        layers: Vec::new(),
-        groups: Vec::new(),
-        triggers: Vec::new(),
-        cue_points: Vec::new(),
-        transition: None,
-        question: None,
-        draw: None,
-        notes: String::new(),
-        master: None,
-        revisit: RevisitMode::Auto,
-        player: None,
-    };
-    ensure_question_support(&mut slide, kind, theme);
-    let mut question = default_multiple_choice_question();
-    apply_question_kind(&slide.objects, &mut question, kind)?;
-    customise(&mut question);
-    slide.question = Some(question);
-    add_feedback_layers(&mut slide, theme, slide_size);
-    add_submit_button(&mut slide, theme, slide_size);
-    Ok(slide)
+    coursecraft_course::scaffold::question_slide(theme, slide_size, id, kind, title, customise)
+        .map_err(EngineError::Invalid)
 }
 
 pub(super) fn bank_add_question(s: &mut Session, p: &Json) -> Result<Json> {
