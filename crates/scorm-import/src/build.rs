@@ -348,6 +348,20 @@ fn node(item: &Item) -> Node {
     }
 }
 
+/// Most notes kept in the report; the rest are counted in one last note.
+const MAX_NOTES: usize = 100;
+
+fn cap_notes(notes: &mut Vec<Note>) {
+    if notes.len() > MAX_NOTES {
+        let more = notes.len() - MAX_NOTES;
+        notes.truncate(MAX_NOTES);
+        notes.push(Note {
+            slide: None,
+            detail: format!("...and {more} more."),
+        });
+    }
+}
+
 /// Convert the package into a course.
 pub(crate) fn build(
     pkg: &Package,
@@ -475,6 +489,7 @@ pub(crate) fn build(
         return Err(ScormImportError::Invalid(problems));
     }
     let media = ctx.media.into_files();
+    cap_notes(&mut ctx.notes);
     let report = ImportReport {
         kind: ImportKind::Converted,
         scorm_version: version,

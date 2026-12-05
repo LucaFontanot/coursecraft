@@ -1262,3 +1262,22 @@ fn every_question_kind_imports_valid() {
     use coursecraft_course::QuestionKind::*;
     assert_eq!(kinds, vec![TrueFalse, FillIn, Matching, MultipleChoice]);
 }
+
+#[test]
+fn two_items_sharing_one_qti_resource_both_get_questions() {
+    let manifest = r#"<manifest xmlns="http://www.imsglobal.org/xsd/imscp_v1p1"><organizations default="o"><organization identifier="o"><title>Quiz</title>
+<item identifier="i1" identifierref="r1"><title>First</title></item><item identifier="i2" identifierref="r1"><title>Second</title></item></organization></organizations>
+<resources><resource identifier="r1" type="imsqti_item_xmlv2p1" href="q.xml"><file href="q.xml"/></resource></resources></manifest>"#;
+    let bytes = zip(&[
+        ("imsmanifest.xml", manifest.as_bytes()),
+        ("q.xml", QTI_ITEM.as_bytes()),
+    ]);
+    let imported = import_scorm(&bytes, "T").unwrap();
+    assert_valid(&imported.course);
+    let questions = imported
+        .course
+        .slides()
+        .filter(|s| s.question.is_some())
+        .count();
+    assert_eq!(questions, 2);
+}
