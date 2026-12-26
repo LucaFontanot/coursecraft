@@ -849,7 +849,7 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 | `alt-text` | error | WCAG 1.1.1 | an image that isn't decorative has no `alt` and no `description` |
 | `control-name` | error / warning | WCAG 4.1.2 | error when a pointer target or button has no label text and no `description`; warning when a bare non-decorative video has no `description` or an interactive group has no label |
 | `contrast` | error | WCAG 1.4.3 | text is below 4.5:1, or below 3:1 when large, against its measured background |
-| `contrast-unknown` | note | WCAG 1.4.3 | the text sits over an image or video, or over a partly covering shape, so a tool cannot measure it |
+| `contrast-unknown` | note | WCAG 1.4.3 | the text sits over an image, a video, a gradient, a control, a table or an icon, or over a partly covering shape, or on a faded or gradient button, so a tool cannot measure it. Text over the base layer is measured without the objects its layer hides |
 | `text-size` | warning | Best practice | text is under 16 slide px (12 pt) |
 | `target-size` | warning | WCAG 2.5.8 (WCAG 2.2) | an interactive object is smaller than 24 by 24 slide px |
 | `video-captions` | error | WCAG 1.2.2 | a video has no `captions` |

@@ -993,7 +993,10 @@ fn crowded_course() -> Course {
     let objects = slide(&mut course);
     objects.title = String::new();
     objects.objects.push(image("img", ""));
-    objects.objects.push(button("empty-button", "", "#2563EB"));
+    let mut empty_button = button("empty-button", "", "#2563EB");
+    // Clear of the texts: text over a button has no measured background.
+    empty_button.frame.y = 400.0;
+    objects.objects.push(empty_button);
     objects
         .objects
         .push(text("small", "Tiny faint", 10.0, "#DDDDDD"));
@@ -2797,4 +2800,45 @@ fn m92_t3_table_contrast_follows_total_first_last_and_banded_columns() {
     assert_ne!(band_col_on.background, Some(WHITE));
     assert_ne!(band_col_on.background, band_col_off.background);
     assert!(band_col_on.ratio < band_col_off.ratio);
+}
+
+#[test]
+fn text_over_a_control_and_on_a_faded_button_has_an_unknown_background() {
+    let mut course = empty_course();
+    slide(&mut course).objects = vec![
+        button("under", "Go", "#101820"),
+        text("t", "White", 20.0, "#FFFFFF"),
+    ];
+    assert!(has(&course, "contrast-unknown") && !has(&course, "contrast"));
+
+    let mut faded = button("faded", "Go", "#FFFFFF");
+    faded.opacity = 0.5;
+    if let ObjectKind::Button { style, .. } = &mut faded.kind {
+        *style = Some(TextStyle {
+            color: Color("#EEEEEE".to_owned()),
+            ..TextStyle::default()
+        });
+    }
+    slide(&mut course).objects = vec![faded];
+    assert!(has(&course, "contrast-unknown") && !has(&course, "contrast"));
+}
+
+#[test]
+fn a_layer_is_measured_without_the_base_objects_it_hides() {
+    let mut course = empty_course();
+    let layer: crate::Layer = serde_json::from_value(serde_json::json!({
+        "id": "layer",
+        "name": "Layer",
+        "duration_ms": 5000,
+        "hidden_base_objects": ["dark"],
+        "objects": [],
+    }))
+    .expect("layer");
+    let s = slide(&mut course);
+    s.objects = vec![shape("dark", "#000000", (0.0, 0.0, 400.0, 100.0))];
+    s.layers = vec![layer];
+    s.layers[0].objects = vec![text("t", "White", 20.0, "#FFFFFF")];
+    assert!(has(&course, "contrast"));
+    slide(&mut course).layers[0].hidden_base_objects.clear();
+    assert!(!has(&course, "contrast"));
 }

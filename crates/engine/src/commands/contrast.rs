@@ -9,7 +9,10 @@ use crate::{Result, Session};
 /// `course.fix_contrast {fixes?}`: give text that is hard to read on a known background a new
 /// colour, course-wide, in one undo step. Each fix names a pair the accessibility check finds
 /// (`text` on `background`) and the `color` to write there; without `fixes` every pair gets
-/// its nearest readable shade. Returns how many texts changed and the pairs still left.
+/// its nearest readable shade. Returns how many texts changed, the places `skipped` because the
+/// new colour would be hard to read in another state or on another slide, the pairs still
+/// left, how many texts lie on a background that cannot be told, and how many objects draw
+/// text the check does not measure.
 pub(super) fn course_fix_contrast(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "course.fix_contrast";
     let before = super::pack::pack_masters(&s.course);
@@ -38,12 +41,18 @@ pub(super) fn course_fix_contrast(s: &mut Session, p: &Json) -> Result<Json> {
             ));
         }
     }
-    let changed = fix_contrast(&mut s.course, &fixes);
-    if changed == 0 {
+    let done = fix_contrast(&mut s.course, &fixes);
+    if done.changed == 0 {
         s.skip_undo = true;
     } else {
         super::pack::restamp_clean(&before, &mut s.course);
         keep_valid(s, was_valid)?;
     }
-    Ok(json!({ "changed": changed, "left": s.course.contrast_pairs() }))
+    Ok(json!({
+        "changed": done.changed,
+        "skipped": done.skipped,
+        "left": s.course.contrast_pairs(),
+        "unknown": s.course.contrast_unknown().len(),
+        "unchecked": s.course.contrast_unchecked(),
+    }))
 }

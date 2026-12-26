@@ -132,7 +132,9 @@ pub use audit::{
     relative_luminance,
 };
 
-pub use contrast_fix::{ContrastFix, ContrastPair, ContrastPlace, fix_contrast, nearest_readable};
+pub use contrast_fix::{
+    ContrastChange, ContrastFix, ContrastPair, ContrastPlace, fix_contrast, nearest_readable,
+};
 
 pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::{
