@@ -651,9 +651,9 @@ cut where chosen objects or groups are, to draw the learner's eye. Example: `exa
   effects Appear, Fade, Grow and Shrink (`SPOTLIGHT_EFFECTS`); one rest sampler in
   `coursecraft-logic`; veil rendering in `coursecraft-render`; the engine commands; the Insert
   button and canvas handling; the Spotlight Tools contextual tab.
-- Follow-ups, open: loop preview on the canvas when hovering a gallery tile; a None tile in the
-  gallery; a flipped shape hole inside a rotating group turns the wrong way; soft edges; click
-  blocking under the veil; PowerPoint and `.story` import.
+- Follow-ups, built: loop preview on the canvas when hovering a gallery tile; a None tile in the
+  gallery; a flipped shape hole turns the right way inside a rotating group.
+- Follow-ups, open: soft edges; click blocking under the veil; PowerPoint and `.story` import.
 
 ## M80 Import SCORM packages ✅ built
 
@@ -748,9 +748,8 @@ model and runtime features they need, and open-licence fonts for imported course
 - Taken from the parity milestones: M56 (every gradient stop and angle, picture crop and
   mirroring, gradient slide backgrounds, oval hotspots, captions linked to their media), M57
   (restart course, without its confirmation option), M59 (Bézier segments, orient, reverse,
-  auto-reverse and the `.story` `customPath`, `turnPath` and circle `shapePath` import; handles on
-  the canvas, presets, freeform drawing, loop, speed and `arcPath` stay there), M62 (caption files
-  read as WebVTT or SRT, with its trimming rules), M63 (open fonts for imports).
+  auto-reverse and the `.story` `customPath`, `turnPath` and circle `shapePath` import; `arcPath`
+  stays there), M62 (caption files read as WebVTT or SRT, with its trimming rules), M63 (open fonts for imports).
 - Built: model and runtime (`MotionPath` controls, `orient`, `reverse`, `auto_reverse`; the
   `restart_course` action; `background_fill` on slides and masters), the renderer, the Animate panel, the `.story` importer (gradients, backgrounds, crop and flips, `clkAreaOval`,
   motion paths, `restartProject`, captions linked to audio, text-to-speech and video), the PowerPoint
@@ -762,9 +761,8 @@ model and runtime features they need, and open-licence fonts for imported course
   restart actions, hotspot objects, caption links and the media they add, report notes).
 - Left: `arcPath`, other `shapePath` shapes, rotated paths, lightbox actions and YouTube or Vimeo
   videos (no sample) stay reported; gradient outlines (M60); no gradient editor control for slide
-  backgrounds yet (the fill is set through commands and imports); no Bézier handles on the canvas
-  and no path presets (M59); no confirmation option on restart course; no Open Sans or Roboto (an
-  OFL static source is needed); hand check of the open fonts in a built desktop release.
+  backgrounds yet (the fill is set through commands and imports); no confirmation option on
+  restart course; no Open Sans or Roboto (an OFL static source is needed); hand check of the open fonts in a built desktop release.
 
 ## M83 Pictures, buttons, and bullets and numbering ✅
 
@@ -1165,12 +1163,12 @@ the whole player and navigation model so it can hold what those settings say, an
 Only straight two-point paths import; arcs, turns, circles, shapes and freeforms are reported.
 M42 holds path options and timeline tools; this milestone widens the path model itself.
 
-- **Curved paths**: Bézier segments in `MotionPath` are built (M82); what stays here are the
-  handles on the canvas; presets for arc, turn, circle, square, triangle, star, figure eight, wave,
-  spiral; freeform drawing that simplifies to curves.
-- **Path options**: orient the object to the path, relative or absolute start, reverse and
-  auto-reverse are built (M82); what stays here is loop n times, speed by duration or by px/s, easing per path, and
-  "move again from where it stopped".
+- **Curved paths** ✅: Bézier segments in `MotionPath` (M82); handles on the canvas that bend a
+  segment; presets for arc, turn, circle, square, triangle, star, figure eight, wave and spiral;
+  freeform drawing (Draw Path) that simplifies to curves.
+- **Path options** ✅: orient the object to the path, relative or absolute start, reverse and
+  auto-reverse (M82); `repeat` (loop n times), speed by duration or by pixels per second
+  (`speed_px_s`), easing per path, and moving on from where it stopped (`restart: continue`).
 - **Timeline**: objects that show until the end or always (`@untilEnd`, `@alwysShw`) checked
   against the model; zoom region / camera (`panRect`, `panTime`, M42's camera zoom) as a real
   timeline track with pan and zoom keys; media timing with an offset into the file.

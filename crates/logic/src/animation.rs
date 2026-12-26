@@ -385,20 +385,21 @@ pub fn sample_return_pose(
     }
 }
 
-/// Where the travel stands at `elapsed_ms`, as a fraction of the path walked in the direction of
-/// travel (0 at its start, 1 at its end; overshoot and elastic run past either end).
-fn travel_fraction(path: &MotionPath, elapsed_ms: u32) -> f32 {
+/// Where the travel stands `elapsed_ms` into a pass whose legs last `leg_ms`, as a fraction of
+/// the path walked in the direction of travel (0 at its start, 1 at its end; overshoot and
+/// elastic run past either end).
+fn travel_fraction(path: &MotionPath, elapsed_ms: u32, leg_ms: u32) -> f32 {
     let leg = |ms: u32| {
-        if path.duration_ms == 0 {
+        if leg_ms == 0 {
             1.0
         } else {
-            (ms as f32 / path.duration_ms as f32).clamp(0.0, 1.0)
+            (ms as f32 / leg_ms as f32).clamp(0.0, 1.0)
         }
     };
-    if path.auto_reverse && elapsed_ms > path.duration_ms {
+    if path.auto_reverse && elapsed_ms > leg_ms {
         // The way back: the easing applied again, walked backwards.
-        1.0 - ease(path.easing, leg(elapsed_ms - path.duration_ms))
-    } else if path.auto_reverse && path.duration_ms == 0 {
+        1.0 - ease(path.easing, leg(elapsed_ms - leg_ms))
+    } else if path.auto_reverse && leg_ms == 0 {
         0.0
     } else {
         ease(path.easing, leg(elapsed_ms))
@@ -417,6 +418,7 @@ fn place(path: &MotionPath, pt: Point, from: (f32, f32), frame: Rect) -> (f32, f
 /// length (from the end with `reverse`, there and back with `auto_reverse`), and with `orient`
 /// the turn between the path's direction now and where the travel started, added to
 /// `from_rotation`. On the way back of an auto-reverse the object keeps the forward direction.
+/// With `repeat` every pass plays like the first, from the start of travel.
 #[must_use]
 pub fn sample_motion_pose(
     path: &MotionPath,
@@ -433,9 +435,16 @@ pub fn sample_motion_pose(
         return resting_pose(path, from, from_rotation, frame);
     }
     let total = walk.total;
+    let leg_ms = path.leg_ms();
+    // Every pass is the first one again; a run of one pass has nothing to fold.
+    let in_pass = if path.repeat > 1 {
+        elapsed_ms.checked_rem(path.pass_ms()).unwrap_or(0)
+    } else {
+        elapsed_ms
+    };
     // Overshoot and elastic easings run past the ends: the point continues along the first or
     // last segment's direction (bounded, so a hostile easing cannot fling it away).
-    let travelled = (travel_fraction(path, elapsed_ms) * total).clamp(-total, 2.0 * total);
+    let travelled = (travel_fraction(path, in_pass, leg_ms) * total).clamp(-total, 2.0 * total);
     let dist = if path.reverse {
         total - travelled
     } else {

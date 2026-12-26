@@ -48,7 +48,7 @@ Elements not supported by the CourseCraft runtime are skipped and listed in the 
 - **SmartArt Diagrams:** SmartArt graphics and DrawingML diagrams.
 - **Audio and Video:** Media tracks and video shapes.
 - **OLE Objects:** Embedded Excel spreadsheets or external OLE objects.
-- **Unsupported Animations:** Emphasis animations (`presetClass="emph"` such as Spin, Pulse, or Grow/Shrink), animation repeats (`repeatCount > 1000` or `"indefinite"`), and duplicate entrances on the same object are skipped with a diagnostic note (without hiding the emphasized object). On-click main-sequence steps and unsupported entrance/exit presets are approximated as described above.
+- **Unsupported Animations:** Emphasis animations (`presetClass="emph"` such as Spin, Pulse, or Grow/Shrink), animation repeats (`repeatCount > 1000` or `"indefinite"`) of entrances and exits, and duplicate entrances on the same object are skipped with a diagnostic note (without hiding the emphasized object). On-click main-sequence steps and unsupported entrance/exit presets are approximated as described above. A motion path keeps its repeats as `repeat` (whole ones, at most 1000; effects after it wait for them); a fraction, a higher count and `"indefinite"` (played 1000 times, holding nothing up) are noted.
 - **Slide Transitions:** PowerPoint slide transitions.
 - **Unsupported Fills:** Pattern fills on shapes (imported using the default fill `#D9D9D9`). Gradient and picture fills are imported (see above).
 - **Connectors and Lines:** Line connectors (`p:cxnSp`).

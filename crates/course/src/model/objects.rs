@@ -1546,7 +1546,7 @@ pub enum MotionPathRestart {
     Stay,
     /// Start from the path's home every time, even mid-trip or after the end.
     StartOver,
-    /// Legacy behaviour: start from the object's current offset and rotation.
+    /// Start from the object's current offset and rotation: move on from where it stopped.
     Continue,
 }
 
@@ -1589,6 +1589,27 @@ pub struct MotionPath {
     /// What happens when this path is started again on the same object.
     #[serde(default, skip_serializing_if = "MotionPathRestart::is_default")]
     pub restart: MotionPathRestart,
+    /// How many times one start travels the path (1–[`MAX_MOTION_REPEAT`]), each from the start
+    /// of travel; with `auto_reverse` each is a round trip.
+    #[serde(default = "one_pass", skip_serializing_if = "is_one_pass")]
+    pub repeat: u32,
+    /// Travel at this many slide pixels per second instead of over `duration_ms`
+    /// ([`MOTION_SPEED_RANGE`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed_px_s: Option<f32>,
+}
+
+/// Most times one start of a motion path may travel it.
+pub const MAX_MOTION_REPEAT: u32 = 1_000;
+/// Slowest and fastest `speed_px_s` of a motion path, in slide pixels per second.
+pub const MOTION_SPEED_RANGE: (f32, f32) = (1.0, 10_000.0);
+
+fn one_pass() -> u32 {
+    1
+}
+
+fn is_one_pass(repeat: &u32) -> bool {
+    *repeat == 1
 }
 
 /// Steps each curved segment of a motion path is split into by [`MotionPath::flattened`].
@@ -1671,15 +1692,47 @@ impl MotionPath {
             .collect()
     }
 
-    /// How long a run of the path lasts: `duration_ms`, doubled (saturating) for
-    /// `auto_reverse`.
+    /// The path's length in slide pixels, along [`MotionPath::flattened`].
     #[must_use]
-    pub fn run_ms(&self) -> u32 {
-        if self.auto_reverse {
-            self.duration_ms.saturating_mul(2)
+    pub fn length(&self) -> f32 {
+        self.flattened()
+            .windows(2)
+            .map(|w| (w[1].x - w[0].x).hypot(w[1].y - w[0].y))
+            .sum()
+    }
+
+    /// How long travelling the path once in one direction lasts: `duration_ms`, or its length
+    /// at `speed_px_s` (at least 1 ms, at most [`MAX_TIMELINE_DURATION_MS`]). A speed that is
+    /// not a positive number is ignored.
+    #[must_use]
+    pub fn leg_ms(&self) -> u32 {
+        let Some(speed) = self.speed_px_s.filter(|s| s.is_finite() && *s > 0.0) else {
+            return self.duration_ms;
+        };
+        let ms = (f64::from(self.length()) / f64::from(speed) * 1000.0).round();
+        if ms.is_finite() {
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let ms = ms.clamp(1.0, f64::from(MAX_TIMELINE_DURATION_MS)) as u32;
+            ms
         } else {
             self.duration_ms
         }
+    }
+
+    /// How long one pass lasts: a leg, or two (saturating) with `auto_reverse`.
+    #[must_use]
+    pub fn pass_ms(&self) -> u32 {
+        if self.auto_reverse {
+            self.leg_ms().saturating_mul(2)
+        } else {
+            self.leg_ms()
+        }
+    }
+
+    /// How long a run of the path lasts: `repeat` passes (saturating).
+    #[must_use]
+    pub fn run_ms(&self) -> u32 {
+        self.pass_ms().saturating_mul(self.repeat.max(1))
     }
 }
 

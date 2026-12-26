@@ -1301,6 +1301,8 @@ mod m98_layers_paste_tests;
 #[cfg(test)]
 mod m98_triggers_batch_tests;
 #[cfg(test)]
+mod motion_path_tests;
+#[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
 mod slide_uid_tests;

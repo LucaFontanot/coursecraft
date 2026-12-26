@@ -465,6 +465,43 @@ fn spotlight_member_of_spinning_group_follows_group() {
     assert!((h.rotation_deg - g.rotation_deg).abs() < 1e-3);
 }
 
+/// The outline of a target with one flip is turned and then mirrored; the group turns the
+/// mirrored result, so its turn counts backwards in the hole's own angle.
+#[test]
+fn spotlight_flipped_shape_hole_turns_with_its_group() {
+    for (hole, flip_h, flip_v, own, turn) in [
+        ("match", true, false, 30.0, -1.0),
+        ("match", false, true, 30.0, -1.0),
+        ("match", true, true, 30.0, 1.0),
+        ("match", false, false, 30.0, 1.0),
+        ("rectangle", true, false, -30.0, 1.0),
+    ] {
+        let c = course(
+            json!([
+                rect(
+                    "m1",
+                    [100.0, 100.0, 40.0, 40.0],
+                    json!({ "group": "g", "rotation": 30.0, "flip_h": flip_h, "flip_v": flip_v })
+                ),
+                rect("m2", [300.0, 200.0, 40.0, 40.0], json!({ "group": "g" })),
+                spot(json!({ "targets": ["m1"], "hole": hole }), json!({})),
+            ]),
+            spinning_group(),
+            json!([]),
+        );
+        let p = at(&c, 250);
+        let g = p.sample_group("g").expect("group visible").rotation_deg;
+        assert!(g.abs() > 1.0);
+        let h = &p.sample_spotlight("spot").expect("visible").holes[0];
+        let want = own + turn * g;
+        assert!(
+            (h.rotation_deg - want).abs() < 1e-3,
+            "{hole} {flip_h} {flip_v}: {} want {want}",
+            h.rotation_deg
+        );
+    }
+}
+
 #[test]
 fn spotlight_member_of_fading_group_weights_hole() {
     let c = course(

@@ -426,6 +426,8 @@ fn motion_path_duration_keeps_typed_text_until_enter() {
             reverse: false,
             auto_reverse: false,
             restart: Default::default(),
+            repeat: 1,
+            speed_px_s: None,
         });
     selected(&mut h, "title");
     h.editor.ui.properties_tab = crate::PropertiesTab::Animations;
@@ -470,6 +472,8 @@ fn motion_path_harness(points: Vec<(f32, f32)>) -> TestHarness {
             reverse: false,
             auto_reverse: false,
             restart: Default::default(),
+            repeat: 1,
+            speed_px_s: None,
         });
     selected(&mut h, "title");
     h.editor.ui.properties_tab = crate::PropertiesTab::Animations;

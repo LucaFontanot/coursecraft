@@ -1406,6 +1406,8 @@ fn animation_and_transition_serialization_and_validation() {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }];
 
     // Add triggers using move_on_path and animation_completes
@@ -12317,6 +12319,8 @@ fn m76_path(points: &[(f32, f32)]) -> crate::MotionPath {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }
 }
 

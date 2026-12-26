@@ -604,15 +604,15 @@ fn opacity_slider_dispatches_set_style() {
 }
 
 #[test]
-fn reveal_gallery_lists_four_effects() {
+fn reveal_gallery_lists_none_and_four_effects() {
     let mut h = harness(spotlights(), false);
     h.editor.selection.object = Some("sp1".into());
     frames(&mut h, 2);
     let reveal = super::gallery::tiles(&h.editor, spec::Gallery::SpotlightReveal);
     let labels: Vec<_> = reveal.iter().map(|t| t.label).collect();
-    assert_eq!(labels, ["Appear", "Fade in", "Grow", "Close in"]);
+    assert_eq!(labels, ["None", "Appear", "Fade in", "Grow", "Close in"]);
     assert!(
-        reveal.iter().all(|t| t.spotlight.is_some()),
+        reveal.iter().skip(1).all(|t| t.spotlight.is_some()),
         "drawn by sample"
     );
     let selected: Vec<_> = reveal
@@ -623,9 +623,9 @@ fn reveal_gallery_lists_four_effects() {
     assert_eq!(selected, ["Fade in"]);
     let hide = super::gallery::tiles(&h.editor, spec::Gallery::SpotlightHide);
     let labels: Vec<_> = hide.iter().map(|t| t.label).collect();
-    assert_eq!(labels, ["Disappear", "Fade out", "Open", "Close"]);
+    assert_eq!(labels, ["None", "Disappear", "Fade out", "Open", "Close"]);
     // A pick sets the effect and keeps the duration.
-    super::gallery::apply(&mut h.editor, spec::Gallery::SpotlightReveal, 2);
+    super::gallery::apply(&mut h.editor, spec::Gallery::SpotlightReveal, 3);
     let entrance = h
         .editor
         .session
@@ -636,6 +636,20 @@ fn reveal_gallery_lists_four_effects() {
         .expect("entrance");
     assert_eq!(entrance.effect.id, "grow");
     assert_eq!(entrance.duration_ms, 500);
+    // None removes it, as one undo step; picked again it does nothing.
+    let has_entrance = |h: &TestHarness| {
+        let slide = h.editor.session.course.slide("sl1").expect("slide");
+        slide.object("sp1").expect("sp1").0.entrance.is_some()
+    };
+    super::gallery::apply(&mut h.editor, spec::Gallery::SpotlightReveal, 0);
+    assert!(!has_entrance(&h));
+    let reveal = super::gallery::tiles(&h.editor, spec::Gallery::SpotlightReveal);
+    assert!(reveal[0].selected);
+    let revision = h.editor.session.revision;
+    super::gallery::apply(&mut h.editor, spec::Gallery::SpotlightReveal, 0);
+    assert_eq!(h.editor.session.revision, revision);
+    h.editor.session.undo().expect("undo");
+    assert!(has_entrance(&h));
     // The tile art runs the sample: half way into Grow the hole is half its size.
     let half = super::effect_art::spotlight_sample("grow", false, Some(0.5));
     assert!((half.hole_scale - 0.5).abs() < 0.01, "{half:?}");

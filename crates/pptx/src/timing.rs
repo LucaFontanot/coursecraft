@@ -352,7 +352,14 @@ fn schedule_main_sequence(
             }
         };
 
-        let end_ms = start_ms.saturating_add(eff.duration_ms);
+        // A path plays its repeats, so what comes after waits for them; one without an end
+        // holds nothing up.
+        let runs = if matches!(eff.preset_class, PresetClass::Path) {
+            path_repeat(eff.ctn_node).played_in_full()
+        } else {
+            1
+        };
+        let end_ms = start_ms.saturating_add(eff.duration_ms.saturating_mul(runs));
         last_end_ms = match eff.step_kind {
             StepKind::WithPrevious => last_end_ms.max(end_ms),
             StepKind::AfterPrevious | StepKind::OnClick => end_ms,
@@ -432,7 +439,9 @@ fn schedule_main_sequence(
                     "Paragraph-level animation applied to whole text box on {obj_name}"
                 ));
             }
-            check_repeat_count(eff.ctn_node, &obj_name, tracker);
+            if !matches!(eff.preset_class, PresetClass::Path) {
+                check_repeat_count(eff.ctn_node, &obj_name, tracker);
+            }
 
             match eff.preset_class {
                 PresetClass::Emphasis => {
@@ -497,6 +506,8 @@ fn schedule_main_sequence(
                     if let Some((points, controls, relative)) =
                         parse_anim_motion(eff.ctn_node, layout, &obj_name, tracker)
                     {
+                        let repeat = path_repeat(eff.ctn_node);
+                        repeat.report(&obj_name, tracker);
                         let obj = &mut objects[obj_idx];
                         let path_id = format!("pptx_path_{}", obj.motion_paths.len() + 1);
                         obj.motion_paths.push(MotionPath {
@@ -511,6 +522,8 @@ fn schedule_main_sequence(
                             reverse: false,
                             auto_reverse: false,
                             restart: Default::default(),
+                            repeat: repeat.times,
+                            speed_px_s: None,
                         });
                         let when = if start_ms == 0 {
                             Event::TimelineStarts { layer: None }
@@ -576,13 +589,17 @@ fn schedule_interactive_sequence(
                 continue;
             };
             let obj_name = objects[obj_idx].name.clone();
-            check_repeat_count(eff.ctn_node, &obj_name, tracker);
+            if !matches!(eff.preset_class, PresetClass::Path) {
+                check_repeat_count(eff.ctn_node, &obj_name, tracker);
+            }
 
             match eff.preset_class {
                 PresetClass::Path => {
                     if let Some((points, controls, relative)) =
                         parse_anim_motion(eff.ctn_node, layout, &obj_name, tracker)
                     {
+                        let repeat = path_repeat(eff.ctn_node);
+                        repeat.report(&obj_name, tracker);
                         let obj = &mut objects[obj_idx];
                         let path_id = format!("pptx_path_{}", obj.motion_paths.len() + 1);
                         obj.motion_paths.push(MotionPath {
@@ -597,6 +614,8 @@ fn schedule_interactive_sequence(
                             reverse: false,
                             auto_reverse: false,
                             restart: Default::default(),
+                            repeat: repeat.times,
+                            speed_px_s: None,
                         });
                         for trigger_id in &trigger_obj_ids {
                             triggers.push(Trigger {
@@ -677,22 +696,76 @@ fn find_interactive_trigger_spid(seq_ctn: &XmlNode) -> Option<String> {
     None
 }
 
-fn check_repeat_count(ctn: &XmlNode, obj_name: &str, tracker: &mut SlideTracker) {
-    let mut raw_repeat = ctn.attr("repeatCount");
-    if raw_repeat.is_none()
-        && let Some(children) = ctn.child("childTnLst")
-    {
-        for behavior in &children.children {
-            if let Some(cbhvr) = behavior.child("cBhvr")
-                && let Some(b_ctn) = cbhvr.child("cTn")
-                && let Some(rc) = b_ctn.attr("repeatCount")
-            {
-                raw_repeat = Some(rc);
-                break;
-            }
+/// The effect's `repeatCount` as written, on its own time node or its first behaviour's.
+fn raw_repeat_count(ctn: &XmlNode) -> Option<&str> {
+    let own = ctn.attr("repeatCount");
+    let raw = own.or_else(|| {
+        ctn.child("childTnLst")?
+            .children
+            .iter()
+            .find_map(|behavior| behavior.child("cBhvr")?.child("cTn")?.attr("repeatCount"))
+    })?;
+    Some(raw.trim()).filter(|s| !s.is_empty())
+}
+
+/// How often a motion path plays, from its `repeatCount` (thousandths, or `indefinite`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PathRepeat<'a> {
+    /// `MotionPath::repeat`.
+    times: u32,
+    /// The count as written, when `times` is not what it asks for.
+    unmatched: Option<&'a str>,
+}
+
+impl PathRepeat<'_> {
+    /// The runs that later effects wait for: one when the count was cut to the limit, so that
+    /// a path meant to run on does not make the slide hours long.
+    fn played_in_full(self) -> u32 {
+        if self.unmatched.is_some() && self.times == coursecraft_course::MAX_MOTION_REPEAT {
+            1
+        } else {
+            self.times
         }
     }
-    let Some(raw) = raw_repeat.map(str::trim).filter(|s| !s.is_empty()) else {
+
+    fn report(self, obj_name: &str, tracker: &mut SlideTracker) {
+        if let Some(raw) = self.unmatched {
+            tracker.report_animation(format!(
+                "Motion path repeat (repeatCount={raw}) on {obj_name} plays {} times: only whole \
+                 repeats up to {} are kept",
+                self.times,
+                coursecraft_course::MAX_MOTION_REPEAT
+            ));
+        }
+    }
+}
+
+fn path_repeat(ctn: &XmlNode) -> PathRepeat<'_> {
+    let max = coursecraft_course::MAX_MOTION_REPEAT;
+    let Some(raw) = raw_repeat_count(ctn) else {
+        return PathRepeat {
+            times: 1,
+            unmatched: None,
+        };
+    };
+    if raw.eq_ignore_ascii_case("indefinite") {
+        return PathRepeat {
+            times: max,
+            unmatched: Some(raw),
+        };
+    }
+    // Up to one repeat, or not a number: once, as every other effect.
+    let count = raw.parse::<u64>().unwrap_or(1000).max(1000);
+    let whole = count / 1000;
+    let times = u32::try_from(whole).unwrap_or(max).min(max);
+    PathRepeat {
+        times,
+        unmatched: (count % 1000 != 0 || whole > u64::from(max)).then_some(raw),
+    }
+}
+
+fn check_repeat_count(ctn: &XmlNode, obj_name: &str, tracker: &mut SlideTracker) {
+    let Some(raw) = raw_repeat_count(ctn) else {
         return;
     };
     let is_multi_repeat = if raw.eq_ignore_ascii_case("indefinite") {
@@ -1676,9 +1749,11 @@ mod tests {
             &mut tracker,
         );
 
-        assert_eq!(max_end, 1500);
+        // 300 ms delay, then three passes of 1200 ms.
+        assert_eq!(max_end, 3900);
         assert_eq!(objects[0].motion_paths.len(), 1);
         let mp_a = &objects[0].motion_paths[0];
+        assert_eq!(mp_a.repeat, 3);
         assert!(mp_a.relative);
         assert_eq!(mp_a.points.first().copied(), Some(Point { x: 0.0, y: 0.0 }));
         assert_eq!(mp_a.points.last().copied(), Some(Point { x: 0.0, y: 0.0 }));
@@ -1719,11 +1794,34 @@ mod tests {
                     }
         }));
         assert!(
-            tracker
-                .items
-                .iter()
-                .any(|i| i.kind == SkipKind::Animation && i.note.contains("repeatCount=3000"))
+            !tracker.items.iter().any(|i| i.note.contains("repeatCount")),
+            "a repeat that is kept is not reported"
         );
+    }
+
+    #[test]
+    fn a_motion_paths_repeat_count_is_kept_or_reported() {
+        for (attr, times, unmatched, waits) in [
+            ("", 1, false, 1),
+            ("repeatCount=\"1000\"", 1, false, 1),
+            ("repeatCount=\"500\"", 1, false, 1),
+            ("repeatCount=\"nonsense\"", 1, false, 1),
+            ("repeatCount=\"4000\"", 4, false, 4),
+            ("repeatCount=\"2500\"", 2, true, 2),
+            ("repeatCount=\"1000000\"", 1000, false, 1000),
+            ("repeatCount=\"1001000\"", 1000, true, 1),
+            ("repeatCount=\"18446744073709551615\"", 1000, true, 1),
+            ("repeatCount=\"indefinite\"", 1000, true, 1),
+        ] {
+            let xml = format!(
+                "<p:cTn xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" {attr}/>"
+            );
+            let node = parse_xml_tree(&xml, "slide1.xml", 64).expect("valid xml");
+            let repeat = path_repeat(&node);
+            assert_eq!(repeat.times, times, "{attr}");
+            assert_eq!(repeat.unmatched.is_some(), unmatched, "{attr}");
+            assert_eq!(repeat.played_in_full(), waits, "{attr}");
+        }
     }
 
     /// One effect as PowerPoint writes it: the effect `par` with its own delay and the

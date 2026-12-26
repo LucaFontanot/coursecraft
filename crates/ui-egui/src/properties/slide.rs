@@ -6,13 +6,13 @@
 use super::{
     PropertiesState, PropertiesTab, SectionRows, begin_section, configure_duration_drag,
     duration_ms_drag_sized, finish, inspector_row, inspector_section_header, is_committed,
-    launcher_hint_shown, more_link, prepare, secs_to_clamped_ms, section_applies, show_color_field,
-    show_paired_committed_row, show_section,
+    launcher_hint_shown, more_link, motion_timing, prepare, secs_to_clamped_ms, section_applies,
+    show_color_field, show_paired_committed_row, show_section,
 };
 use crate::Editor;
 use crate::panels::{PanelsState, Section};
-use coursecraft_course::{AnimEffect, Easing, MotionPathRestart, RevisitMode};
-use egui::{CornerRadius, RichText, Stroke, TextEdit, Ui, vec2};
+use coursecraft_course::{AnimEffect, Easing, RevisitMode};
+use egui::{CornerRadius, RichText, Stroke, TextEdit, Ui};
 use serde_json::Value as Json;
 
 /// One Entrance or Exit card of the Animate panel (`anim_panel`): a change sets
@@ -201,6 +201,19 @@ pub(crate) fn path_start_at(
         && playhead < duration_ms
         && timing.end_ms.is_none_or(|end| playhead < end);
     if inside { playhead } else { timing.start_ms }
+}
+
+/// `object.update_motion_path` of `path` with the values in `change`.
+fn motion_path_change(
+    slide: &str,
+    object: &str,
+    path: &coursecraft_course::MotionPath,
+    mut change: Json,
+) -> (&'static str, Json) {
+    change["slide"] = serde_json::json!(slide);
+    change["object"] = serde_json::json!(object);
+    change["path"] = serde_json::json!(path.id);
+    ("object.update_motion_path", change)
 }
 
 /// `cmd` (an `object.set_animation` call) with the animation's text `sequence` set.
@@ -1683,6 +1696,34 @@ pub fn show_animations_section(
                         });
                     });
 
+                    // Shape: a ready-made shape replaces the path's points.
+                    inspector_row(ui, "Shape", |ui| {
+                        crate::widgets::styled_combo(
+                            ui,
+                            format!("mp_shape_{}", path.id),
+                            ui.available_width().max(30.0),
+                        )
+                        .selected_text(crate::tl!("Change shape\u{2026}"))
+                        .show_ui(ui, |ui| {
+                            for preset in coursecraft_course::MotionPreset::ALL {
+                                if ui
+                                    .selectable_label(false, crate::tl!(preset.label()))
+                                    .clicked()
+                                {
+                                    action_to_run = Some((
+                                        "object.update_motion_path",
+                                        serde_json::json!({
+                                            "slide": slide.id,
+                                            "object": obj.id,
+                                            "path": path.id,
+                                            "preset": preset,
+                                        }),
+                                    ));
+                                }
+                            }
+                        });
+                    });
+
                     // On timeline: the path starts by itself at Start; otherwise only a
                     // "Move on path" trigger starts it.
                     inspector_row(ui, "On timeline", |ui| {
@@ -1772,83 +1813,17 @@ pub fn show_animations_section(
                         });
                     }
 
-                    inspector_row(ui, "When started again", |ui| {
-                        let mut restart = path.restart;
-                        let restart_label = match restart {
-                            MotionPathRestart::Stay => crate::tl!("Stay at the end"),
-                            MotionPathRestart::StartOver => crate::tl!("Start over"),
-                            MotionPathRestart::Continue => {
-                                crate::tl!("Continue from here (legacy)")
-                            }
-                        };
-                        crate::widgets::styled_combo(
-                            ui,
-                            format!("mp_restart_{}", path.id),
-                            ui.available_width().max(30.0),
-                        )
-                        .selected_text(restart_label)
-                        .show_ui(ui, |ui| {
-                            for (choice, label) in [
-                                (MotionPathRestart::Stay, crate::tl!("Stay at the end")),
-                                (MotionPathRestart::StartOver, crate::tl!("Start over")),
-                            ] {
-                                if ui.selectable_value(&mut restart, choice, label).clicked()
-                                    && choice != path.restart
-                                {
-                                    action_to_run = Some((
-                                        "object.update_motion_path",
-                                        serde_json::json!({
-                                            "slide": slide.id,
-                                            "object": obj.id,
-                                            "path": path.id,
-                                            "restart": choice,
-                                        }),
-                                    ));
-                                }
-                            }
-                        });
-                    });
-                    if path.restart == MotionPathRestart::Continue {
-                        let p = coursecraft_render::palette(ui.ctx());
-                        ui.add(
-                            egui::Label::new(
-                                coursecraft_render::caption(crate::tl!(
-                                    "Legacy course setting; choose Stay at the end or Start over to replace it."
-                                ))
-                                .color(p.text_secondary),
-                            )
-                            .wrap(),
-                        );
+                    // How it runs again, how often, and what times it.
+                    let restart = motion_timing::restart_row(ui, path);
+                    if let Some(change) = motion_timing::run_rows(ui, path).or(restart) {
+                        action_to_run = Some(motion_path_change(&slide.id, &obj.id, path, change));
                     }
 
-                    // Duration: drag value and easing combo on one row.
-                    inspector_row(ui, "Duration", |ui| {
-                        let dur_id = ui.make_persistent_id(("mp_duration", path.id.as_str()));
-                        let (_, committed_dur) = ui
-                            .allocate_ui_with_layout(
-                                vec2(64.0, coursecraft_render::CONTROL_COMPACT),
-                                egui::Layout::left_to_right(egui::Align::Center),
-                                |ui| {
-                                    let (r, committed_secs) = crate::grid_panel::committed_drag(
-                                        ui,
-                                        dur_id,
-                                        f64::from(path.duration_ms) / 1000.0,
-                                        |d| configure_duration_drag(d, &(1..=60_000), 0.05),
-                                    );
-                                    (r, committed_secs.map(|s| secs_to_clamped_ms(s, 1..=60_000)))
-                                },
-                            )
-                            .inner;
-                        if let Some(dur) = committed_dur {
-                            action_to_run = Some((
-                                "object.update_motion_path",
-                                serde_json::json!({
-                                    "slide": slide.id,
-                                    "object": obj.id,
-                                    "path": path.id,
-                                    "duration_ms": dur,
-                                }),
-                            ));
+                    // Duration or speed: drag value and easing combo on one row.
+                    inspector_row(ui, motion_timing::time_label(path), |ui| {
+                        if let Some(change) = motion_timing::time_field(ui, path) {
+                            action_to_run =
+                                Some(motion_path_change(&slide.id, &obj.id, path, change));
                         }
 
                         let mut ease = path.easing;

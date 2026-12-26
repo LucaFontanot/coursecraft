@@ -6,6 +6,7 @@ mod colour_picker;
 mod inputs;
 pub(crate) mod layer;
 pub(crate) mod media;
+mod motion_timing;
 mod sections;
 pub(crate) mod size;
 pub use sections::{SectionPrefs, SectionRows, show_section};

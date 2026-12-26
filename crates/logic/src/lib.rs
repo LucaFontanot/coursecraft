@@ -4289,6 +4289,8 @@ mod m92_video_controls_tests;
 #[cfg(test)]
 mod m92b_motion_tests;
 #[cfg(test)]
+mod motion_repeat_tests;
+#[cfg(test)]
 mod m94_t2_hover_restore_tests;
 #[cfg(test)]
 mod m94_t3_focus_tests;

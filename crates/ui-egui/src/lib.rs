@@ -610,6 +610,8 @@ mod m98_triggers_panel_tests;
 #[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
+mod motion_path_editor_tests;
+#[cfg(test)]
 mod motion_timeline_tests;
 #[cfg(test)]
 mod neon_editor_fix_tests;

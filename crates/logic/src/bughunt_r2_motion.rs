@@ -316,6 +316,8 @@ fn c11_motion_path_overshoot_and_elastic_run_past_the_end() {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     };
     let pt = |x, y| Point { x, y };
     let line = vec![pt(0.0, 0.0), pt(100.0, 0.0)];

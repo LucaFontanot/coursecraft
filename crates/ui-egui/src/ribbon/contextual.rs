@@ -136,7 +136,7 @@ fn selected_images(editor: &Editor) -> Option<(&Slide, Vec<&Object>)> {
     Some((slide, images))
 }
 
-const ONE: &str = "Select one object";
+pub(super) const ONE: &str = "Select one object";
 
 /// The media file a picture, video or audio object shows.
 fn media_src(object: &coursecraft_course::Object) -> Option<&str> {
@@ -693,6 +693,22 @@ pub fn set_spotlight_effect(
         }
         a.duration_ms = a.duration_ms.clamp(1, 60_000);
     });
+}
+
+/// Remove the spotlight's Reveal or Hide effect; nothing to do when it has none.
+pub fn remove_spotlight_effect(editor: &mut Editor, motion: Motion) {
+    let Some(s) = spotlight(editor).filter(|s| s.animation(motion).is_some()) else {
+        return;
+    };
+    let which = if motion == Motion::Exit {
+        "exit"
+    } else {
+        "entrance"
+    };
+    editor.run(
+        "object.set_animation",
+        json!({ "slide": s.slide, "object": s.object, "which": which, "animation": null }),
+    );
 }
 
 /// Hole shapes Change Shape offers a standalone spotlight.

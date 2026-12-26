@@ -6,7 +6,8 @@
 //! audit both use this module so they always agree.
 
 use crate::{
-    Action, Course, MotionPath, Object, ObjectKind, Point, Rect, Slide, StateDef, Trigger,
+    Action, Course, MotionPath, MotionPathRestart, Object, ObjectKind, Point, Rect, Slide,
+    StateDef, Trigger,
 };
 
 /// One object that stays completely off the slide and cannot be brought onto it
@@ -321,6 +322,8 @@ fn object_can_reach_slide(
                 let points = sampled_points(path);
                 if path_reaches(object, slide_size, path, (0.0, 0.0), &points, &mut samples)
                     || path_reaches(object, slide_size, path, base_offset, &points, &mut samples)
+                    || drift_reaches(object, slide_size, path, (0.0, 0.0), &points, &mut samples)
+                    || drift_reaches(object, slide_size, path, base_offset, &points, &mut samples)
                 {
                     return true;
                 }
@@ -372,6 +375,79 @@ fn resting_point(path: &MotionPath, points: &[Point]) -> Option<Point> {
     }
 }
 
+/// The box that holds `object` whichever way it is turned.
+fn turned_aabb(object: &Object) -> Option<Aabb> {
+    let w = f64::from(object.frame.w);
+    let h = f64::from(object.frame.h);
+    let cx = f64::from(object.frame.x) + w * 0.5;
+    let cy = f64::from(object.frame.y) + h * 0.5;
+    let radius = w.hypot(h) * 0.5;
+    let swept = (cx - radius, cx + radius, cy - radius, cy + radius);
+    [swept.0, swept.1, swept.2, swept.3]
+        .iter()
+        .all(|v| v.is_finite())
+        .then_some(swept)
+}
+
+/// Whether starting `path` again and again brings `object` onto the slide. A relative path that
+/// moves on from where the object is (`continue`) adds its net displacement each time, so every
+/// point of it travels along that line for as long as the learner keeps starting it.
+fn drift_reaches(
+    object: &Object,
+    slide_size: crate::Size,
+    path: &MotionPath,
+    base_offset: (f64, f64),
+    points: &[Point],
+    samples: &mut usize,
+) -> bool {
+    if !path.relative || path.restart != MotionPathRestart::Continue {
+        return false;
+    }
+    let Some(rest) = resting_point(path, points) else {
+        return false;
+    };
+    let drift = (f64::from(rest.x), f64::from(rest.y));
+    let box_at_rest = if path.orient {
+        turned_aabb(object)
+    } else {
+        rotated_aabb(object.frame, object.rotation)
+    };
+    let Some(aabb) = box_at_rest else {
+        return false;
+    };
+    // The slower axis decides how many starts are enough to have crossed the slide.
+    let slowest = [drift.0.abs(), drift.1.abs()]
+        .into_iter()
+        .filter(|d| *d > 0.0)
+        .fold(f64::INFINITY, f64::min);
+    if !(drift.0.is_finite() && drift.1.is_finite() && slowest.is_finite()) {
+        return false;
+    }
+    for point in points {
+        if *samples >= MAX_OBJECT_SAMPLES {
+            return false;
+        }
+        *samples = samples.saturating_add(1);
+        let start = (
+            base_offset.0 + f64::from(point.x),
+            base_offset.1 + f64::from(point.y),
+        );
+        let far = [aabb.0, aabb.1, aabb.2, aabb.3, start.0, start.1]
+            .into_iter()
+            .map(f64::abs)
+            .sum::<f64>()
+            + f64::from(slide_size.w)
+            + f64::from(slide_size.h);
+        let starts = far / slowest + 1.0;
+        let end = (start.0 + drift.0 * starts, start.1 + drift.1 * starts);
+        // Numbers that are not finite reach nothing.
+        if segment_aabb_intersects_slide(aabb, start, end, slide_size) {
+            return true;
+        }
+    }
+    false
+}
+
 fn path_reaches(
     object: &Object,
     slide_size: crate::Size,
@@ -384,16 +460,7 @@ fn path_reaches(
         return false;
     };
     let orient_aabb = if path.orient {
-        let w = f64::from(object.frame.w);
-        let h = f64::from(object.frame.h);
-        let cx = f64::from(object.frame.x) + w * 0.5;
-        let cy = f64::from(object.frame.y) + h * 0.5;
-        let radius = w.hypot(h) * 0.5;
-        let swept = (cx - radius, cx + radius, cy - radius, cy + radius);
-        [swept.0, swept.1, swept.2, swept.3]
-            .iter()
-            .all(|v| v.is_finite())
-            .then_some(swept)
+        turned_aabb(object)
     } else {
         None
     };
