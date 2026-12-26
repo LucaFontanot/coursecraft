@@ -64,7 +64,7 @@ zbus = { version = "5.19", default-features = false, features = ["async-io", "bl
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys.workspace = true
 wasm-bindgen-futures.workspace = true
-web-sys = { workspace = true, features = ["Window", "Document", "Element", "Event", "EventTarget", "KeyboardEvent", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "Blob", "BlobPropertyBag", "Url", "console", "Location", "Storage"] }
+web-sys = { workspace = true, features = ["Window", "Document", "Element", "Event", "EventTarget", "KeyboardEvent", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "Blob", "BlobPropertyBag", "Url", "console", "Location", "Storage", "DomException", "IdbDatabase", "IdbFactory", "IdbObjectStore", "IdbOpenDbRequest", "IdbRequest", "IdbTransaction", "IdbTransactionMode"] }
 
 # Embeds the icon in the Windows .exe; build.rs only calls it when the target is Windows.
 [build-dependencies]

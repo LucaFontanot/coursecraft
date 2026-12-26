@@ -605,6 +605,9 @@ pub(crate) fn run_main() {
         let (pptx_import_tx, pptx_import_rx) = std::sync::mpsc::channel();
         let (scorm_import_tx, scorm_import_rx) = std::sync::mpsc::channel();
         let (catalog_tx, catalog_rx) = std::sync::mpsc::channel();
+        let (autosave_tx, autosave_rx) = std::sync::mpsc::channel();
+        let web_autosave =
+            crate::web_autosave::WebAutosave::new(crate::web_autosave::store::new_id());
         let mut web_unsaved = web_state::WebUnsavedState::new(editor.session.revision);
         if web_save_notice_seen() {
             web_unsaved.dismiss_download_notice();
@@ -638,6 +641,12 @@ pub(crate) fn run_main() {
                         &cc.egui_ctx,
                         resolve_web_theme(&cc.egui_ctx),
                     );
+                    crate::web_autosave::store::hold(&web_autosave.id);
+                    crate::web_autosave::store::find(
+                        web_autosave.id.clone(),
+                        autosave_tx.clone(),
+                        cc.egui_ctx.clone(),
+                    );
                     Ok(Box::new(EditorApp {
                         editor,
                         ai: ai::AiClient::new(),
@@ -663,6 +672,9 @@ pub(crate) fn run_main() {
                         lang_state,
                         web_unsaved,
                         web_dirty,
+                        web_autosave,
+                        autosave_tx,
+                        autosave_rx,
                         web_publish: None,
                     }))
                 }),

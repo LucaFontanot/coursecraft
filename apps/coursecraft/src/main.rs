@@ -71,6 +71,8 @@ pub mod versions;
 #[cfg(any(target_arch = "wasm32", test))]
 mod wasm_app;
 #[cfg(any(target_arch = "wasm32", test))]
+pub mod web_autosave;
+#[cfg(any(target_arch = "wasm32", test))]
 pub mod web_state;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -352,6 +354,13 @@ pub(crate) struct EditorApp {
     /// Whether the web editor currently has unsaved changes (read by the `beforeunload` listener).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_dirty: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// Autosave of this tab in the browser's storage.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) web_autosave: web_autosave::WebAutosave,
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) autosave_tx: std::sync::mpsc::Sender<web_autosave::Msg>,
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) autosave_rx: std::sync::mpsc::Receiver<web_autosave::Msg>,
     /// Active frame-chunked web publish job.
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_publish: Option<WebPublishJob>,
@@ -1756,6 +1765,9 @@ impl EditorApp {
                     wasm_app::persist_web_save_notice_seen();
                 }
             }
+
+            self.ask_web_restore(ui.ctx());
+            self.step_web_autosave(ui.ctx());
 
             // Sync after `editor.show`, imports, requests, and modal actions so
             // `beforeunload` sees the post-frame dirty state even when idle.

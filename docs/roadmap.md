@@ -620,7 +620,8 @@ Plan: `docs/testing/m69-plan.md`; report for S10–S12: `docs/testing/m69-report
 
 - Built: the open items from the 0.8.1 and 0.8.2 reviews (steps S1–S12, S14, and S15 reduced to a
   blocking "Saving…" window).
-- Deferred: S13 (web IndexedDB autosave), S16 (picture decode off the UI thread), S17 (clipped
+- Built since: S13, autosave of the web editor in the browser's storage (`web_autosave.rs`).
+- Deferred: S16 (picture decode off the UI thread), S17 (clipped
   web overlays), P9 (autosave clone) and item 45 (web player access-tree cache).
 
 ## M70 Owner feedback, 2026-12-03 (fixes built; bullets and numbering in M83)
@@ -954,7 +955,7 @@ Plan: `docs/testing/m103-plan.md`. Fixes all 28 bugs from `docs/bug-hunt/2026-12
 ### Languages and scripts (owner, 2026-12-17, still planned)
 
 Hindi and other Indic scripts, Arabic, Hebrew, Chinese, Japanese, Korean and similar: shaping, right-to-left text and layout, fonts, editing, publishing, translation.
-Later, not M101 (owner: lower priority): screen readers reading formatted text in parts; autosave in the web editor. Dropped: loading large pictures in the background (measured: 0.16 to 0.23 s for 12 MP, once).
+Later, not M101 (owner: lower priority): screen readers reading formatted text in parts. Dropped: loading large pictures in the background (measured: 0.16 to 0.23 s for 12 MP, once).
 
 ## Ideas from the SCORMCraft comparison (2026-12-19, not scheduled)
 
@@ -1005,7 +1006,7 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 - **Web editor beta** (owner, 2026-12-15: keep, not planned yet): ship the browser build of the
   editor as a hosted page, so Chromebooks, tablets with a keyboard and locked-down PCs can use
   CourseCraft without installing it (and as the answer to requests like #40, Android). It already
-  opens, saves (download) and publishes; still needed: autosave in browser storage and direct file
+  opens, saves (download) and publishes; still needed: direct file
   saving where the browser allows it, a font upload flow, publish without desktop transcoding
   (as-is media, browser encoding later), large-media warnings, an audit of editor features that
   break in the browser, and hosting from the release workflow.

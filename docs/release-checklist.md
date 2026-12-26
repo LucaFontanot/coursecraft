@@ -64,6 +64,7 @@ Files and saving (new in M18)
 - [ ] Open the project file in a text editor, delete half of it, save, and open it in CourseCraft. Pass: a plain message ("can't be opened ... damaged"), the file is not changed, and "Open Latest Version" opens the newest version as a copy.
 - [ ] Open a project, then (in Finder) replace its file with another copy of the same project that has a different edit, then press Save. Pass: "This file changed since you opened it" with Overwrite, Save a Copy and Cancel; each button does what it says.
 - [ ] Autosave: edit, wait for the autosave interval, quit with the app killed (Force Quit). Reopen the file. Pass: the restore prompt appears and restores your edit.
+- [ ] Autosave in the web editor: edit, wait for the autosave interval, close the tab, open the editor again. Pass: it offers the unsaved changes and Restore brings the edit back; with a second tab still open and editing, a new tab does not offer that tab's course.
 
 Native dialogs and menus (M3, M7)
 
