@@ -345,6 +345,8 @@ pub struct MediaDriver {
     wanted_positions: HashMap<String, u64>,
     /// Objects currently muted by the learner's per-video mute toggle.
     muted_videos: HashSet<String>,
+    /// The share of its volume the background audio was last set to.
+    background_level: f32,
     /// Objects ended by the driver at a trailing cut's effective end (`< file_dur`)
     /// so a stale skip-seek emitted from the final `MediaTime` report is ignored.
     trailing_cut_ended: HashMap<String, u64>,
@@ -389,6 +391,7 @@ impl MediaDriver {
             pending_seeks: HashMap::new(),
             wanted_positions: HashMap::new(),
             muted_videos: HashSet::new(),
+            background_level: 1.0,
             trailing_cut_ended: HashMap::new(),
             volume: 1.0,
             rate: 1.0,
@@ -541,6 +544,15 @@ impl MediaDriver {
         self.trailing_cut_ended.clear();
         self.present_captions(None, false);
         self.backend.stop_all();
+    }
+
+    /// Play the background audio at the share of its volume the runtime asks for.
+    fn follow_background_level(&mut self, level: f32) {
+        if (self.background_level - level).abs() > f32::EPSILON {
+            self.background_level = level;
+            self.backend
+                .set_object_fade_gain(BACKGROUND_AUDIO_ID, level);
+        }
     }
 
     /// Set player volume (`0.0`–`1.0`) for current and later media.
@@ -1189,6 +1201,7 @@ impl MediaDriver {
     pub fn media_time_inputs(&mut self, player: &Player<'_>, dt_ms: u64) -> Vec<Input> {
         #[cfg(target_arch = "wasm32")]
         let _ = dt_ms;
+        self.follow_background_level(player.background_level());
         let Some(slide) = player.current_slide() else {
             return Vec::new();
         };

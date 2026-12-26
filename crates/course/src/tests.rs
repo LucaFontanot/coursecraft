@@ -375,6 +375,7 @@ fn background_audio_defaults_are_omitted_from_json() {
         src: "music.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let value = serde_json::to_value(&c).unwrap();
     let audio = &value["background_audio"];
@@ -410,6 +411,7 @@ fn background_audio_validation_checks_path_and_volume() {
             src: "../music.mp3".into(),
             volume: 0.5,
             looping: true,
+            duck_to: None,
         });
     });
     assert!(
@@ -422,6 +424,7 @@ fn background_audio_validation_checks_path_and_volume() {
             src: "music.mp3".into(),
             volume: 1.5,
             looping: true,
+            duck_to: None,
         });
     });
     assert!(
@@ -434,6 +437,7 @@ fn background_audio_validation_checks_path_and_volume() {
             src: "music.mp3".into(),
             volume: f32::NAN,
             looping: true,
+            duck_to: None,
         });
     });
     assert!(
@@ -446,6 +450,7 @@ fn background_audio_validation_checks_path_and_volume() {
             src: "   ".into(),
             volume: 0.5,
             looping: true,
+            duck_to: None,
         });
     });
     assert!(
@@ -462,6 +467,7 @@ fn background_audio_triggers_need_a_course_track() {
         src: "music.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     c.slide_mut("s-intro").unwrap().triggers.push(Trigger {
         when: Event::MediaEnds {
@@ -12419,6 +12425,7 @@ fn m76_s4_toggle_media_serde_and_validation() {
         src: "music.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     assert!(errors(&c_bg).is_empty(), "{:?}", errors(&c_bg));
 

@@ -394,6 +394,7 @@ fn fixture_session() -> Session {
         src: "audio/bg.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     c.theme.palette = vec![
         PaletteColor {

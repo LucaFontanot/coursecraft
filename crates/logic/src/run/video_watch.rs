@@ -46,6 +46,11 @@ impl VideoRuns {
         self.failed.clear();
         self.seeking = false;
     }
+
+    /// Whether the host could not load `object` on `slide` during this visit.
+    pub(super) fn has_failed(&self, slide: &str, object: &str) -> bool {
+        self.failed.contains(&(slide.to_owned(), object.to_owned()))
+    }
 }
 
 impl<'c> Player<'c> {

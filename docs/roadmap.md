@@ -1243,7 +1243,8 @@ and several kinds and quiz options have no place in the model yet.
 - ✅ Built: fades, loop, start offset (trim), volume and the author's playback speed for sounds
   and videos, in the player, the preview and the MP4 export; a video's poster frame, its player
   controls (none, on hover, always) and its own window; the course's caption style with the
-  learner's own choice over it; captions burned into the MP4 export.
+  learner's own choice over it; captions burned into the MP4 export; background audio that
+  goes down while a sound or video plays.
 - Audio: fade in and out, loop, start offset, ducking under narration, volume per slide.
 - Video: player controls under the video (show, hide, on hover), loop, start offset, poster
   frame, playback rate, video from a web address (embed), "show in a new window" (M40).

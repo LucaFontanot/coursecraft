@@ -1369,6 +1369,7 @@ fn verify_project_reports_missing_media() {
         src: "bg.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let kept = vec![("logo.png".to_string(), vec![1u8; 8])];
     let bytes = save_project(&course, &kept).expect("save");

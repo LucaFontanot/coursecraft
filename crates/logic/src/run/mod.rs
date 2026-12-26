@@ -1,5 +1,6 @@
 //! Event processing. See `docs/spec/triggers.md` for the rules implemented here.
 
+mod duck;
 mod follow_ups;
 mod intersections_drag;
 mod layers_states;
@@ -655,6 +656,7 @@ impl<'c> Player<'c> {
                 let scaled = self.scale_tick(*ms);
                 self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
                 self.tick_quiz_clocks(*ms, &mut q, out);
+                self.move_background_level(*ms);
             }
             Input::TimeAway { ms } => self.tick_quiz_clocks(*ms, &mut q, out),
             Input::OpenResource { resource } => {

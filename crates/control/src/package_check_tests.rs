@@ -41,6 +41,7 @@ fn course() -> Course {
         src: "music.mp3".to_owned(),
         volume: 0.5,
         looping: false,
+        duck_to: None,
     });
     course
 }

@@ -75,6 +75,8 @@ pub(crate) struct ShapedVoice<'a> {
     pub(crate) fade_in_ms: u64,
     pub(crate) fade_out_ms: u64,
     pub(crate) volume: f32,
+    /// The share of `volume` at the first and the last sample mixed.
+    pub(crate) level: (f32, f32),
 }
 
 impl ShapedVoice<'_> {
@@ -137,8 +139,10 @@ pub(crate) fn mix_shaped(
         if at as usize >= total {
             return (known_ms, true);
         }
+        let along = i as f32 / frames.max(1) as f32;
+        let level = voice.level.0 + (voice.level.1 - voice.level.0) * along;
         for channel in 0..2 {
-            let value = (voice.sample(at, channel) * gain).round() as i32;
+            let value = (voice.sample(at, channel) * gain * level).round() as i32;
             if let Some(out) = master.get_mut(i * 2 + channel) {
                 *out = sat_add(*out, value);
             }
@@ -166,6 +170,7 @@ mod tests {
             fade_in_ms: 0,
             fade_out_ms: 0,
             volume: 1.0,
+            level: (1.0, 1.0),
         }
     }
 
@@ -195,6 +200,18 @@ mod tests {
         assert_eq!(master[0], 0);
         assert_eq!(master[25 * 96], 250);
         assert_eq!(master[60 * 96], 500);
+    }
+
+    #[test]
+    fn a_level_moves_across_the_frame() {
+        let samples = flat(100);
+        let map = ClipMap::new(None, &[], Some(100));
+        let mut voice = voice(&samples, &map, 1.0);
+        voice.level = (1.0, 0.5);
+        let mut master = vec![0i16; 100 * 96];
+        mix_shaped(&voice, 0, 100 * 48, &mut master);
+        assert_eq!(master[0], 1000);
+        assert_eq!(master[50 * 96], 750);
     }
 
     #[test]

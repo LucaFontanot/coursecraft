@@ -42,14 +42,18 @@ struct Voice {
     trim_end_managed: bool,
     /// The clip's rate and fades (its trim and cuts are in `map`).
     clip: ClipPlay,
+    /// The share of `volume` at the start and the end of the next frame.
+    level: (f32, f32),
 }
 
 impl Voice {
     /// The voice for the sample by sample mix, when its level or speed is not the
     /// file's own.
     fn shaped(&self) -> Option<ShapedVoice<'_>> {
-        let plain =
-            self.map.is_normal_rate() && self.clip.fade_in_ms == 0 && self.clip.fade_out_ms == 0;
+        let plain = self.map.is_normal_rate()
+            && self.clip.fade_in_ms == 0
+            && self.clip.fade_out_ms == 0
+            && self.level == (1.0, 1.0);
         (!plain).then_some(ShapedVoice {
             samples: &self.samples,
             map: &self.map,
@@ -57,6 +61,7 @@ impl Voice {
             fade_in_ms: self.clip.fade_in_ms,
             fade_out_ms: self.clip.fade_out_ms,
             volume: self.volume,
+            level: self.level,
         })
     }
 }
@@ -160,6 +165,7 @@ impl AudioMixer {
             map,
             trim_end_managed: false,
             clip: ClipPlay::default(),
+            level: (1.0, 1.0),
         });
     }
 
@@ -210,6 +216,7 @@ impl AudioMixer {
             map,
             trim_end_managed,
             clip,
+            level: (1.0, 1.0),
         });
     }
 
@@ -221,6 +228,13 @@ impl AudioMixer {
                 voice.start_t = t;
                 voice.paused = true;
             }
+        }
+    }
+
+    /// Take `object` to `level` of its volume over the next mixed frame.
+    pub(crate) fn set_level(&mut self, object: &str, level: f32) {
+        if let Some(voice) = self.voices.iter_mut().find(|voice| voice.object == object) {
+            voice.level = (voice.level.1, sanitize_volume(level));
         }
     }
 

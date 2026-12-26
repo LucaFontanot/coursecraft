@@ -371,7 +371,7 @@ fn run_export(
         }
         exporter.render_and_write(t, width, media, writer)?;
         let next_t = frame_time_ms(index.saturating_add(1), fps);
-        let audio_ended = exporter.mixer.mix_step(t, next_t);
+        let audio_ended = exporter.mix_frame(t, next_t);
         writer
             .write_audio(exporter.mixer.samples(), t)
             .map_err(encoder)?;
@@ -563,6 +563,15 @@ impl<'a> Exporter<'a> {
         }
     }
 
+    /// Mix the sound of `[t, next_t)`, the background audio at the runtime's level.
+    fn mix_frame(&mut self, t: u64, next_t: u64) -> Vec<String> {
+        self.mixer.set_level(
+            coursecraft_course::BACKGROUND_AUDIO_ID,
+            self.player.background_level(),
+        );
+        self.mixer.mix_step(t, next_t)
+    }
+
     fn start_media(&mut self, object: &str, media: &dyn ExportMedia, t: u64) {
         let Some((src, kind, volume)) = find_media_target(&self.player, object) else {
             return;
@@ -650,7 +659,7 @@ impl<'a> Exporter<'a> {
     #[cfg(test)]
     pub(crate) fn step_for_test(&mut self, t: u64, next_t: u64, media: &dyn ExportMedia) {
         self.video.update(t, &mut self.warnings);
-        let audio_ended = self.mixer.mix_step(t, next_t);
+        let audio_ended = self.mix_frame(t, next_t);
         let step = u32::try_from(next_t.saturating_sub(t)).unwrap_or(u32::MAX);
         self.advance_after_frame(step, audio_ended, media, next_t);
         self.note_current_slide();

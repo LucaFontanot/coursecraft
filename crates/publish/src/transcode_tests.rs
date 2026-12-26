@@ -316,6 +316,7 @@ fn course_json_srcs_match_package_files() {
         src: "music.wav".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     course.resources.push(resource("r1", "voice.wav"));
     with_output(&mut course, high());
@@ -1252,6 +1253,7 @@ fn m109_s6_original_ships_when_a_plain_clip_resource_and_background_audio_still_
         src: "voice.wav".into(),
         volume: 1.0,
         looping: false,
+        duck_to: None,
     });
     with_output(&mut course, high());
     let wav = ladder_wav();

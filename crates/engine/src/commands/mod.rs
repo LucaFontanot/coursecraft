@@ -303,7 +303,7 @@ static REGISTRY: &[Command] = &[
         label: "Set background audio",
         menu: "",
         shortcut: None,
-        params: r#"{"src"?: string | null, "volume"?: number, "loop"?: bool}"#,
+        params: r#"{"src"?: string | null, "volume"?: number, "loop"?: bool, "duck_to"?: number (0 to 1) | null}"#,
         mutates: true,
         scope: UndoScope::FullCourse,
         slide_validation: false,

@@ -1128,6 +1128,15 @@ fn check_background_audio(course: &Course, cx: &mut Ctx<'_>) {
             "background audio volume must be finite and within 0.0..=1.0",
         );
     }
+    if audio
+        .duck_to
+        .is_some_and(|level| !(0.0..=1.0).contains(&level))
+    {
+        cx.err_at(
+            "background_audio/duck_to",
+            "background audio duck_to must be within 0.0..=1.0",
+        );
+    }
 }
 
 /// Warn when a font name is neither Inter nor a registered course family.

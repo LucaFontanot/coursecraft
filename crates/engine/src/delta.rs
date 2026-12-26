@@ -4257,6 +4257,7 @@ mod tests {
                 src: "audio/bg.mp3".to_owned(),
                 volume: 0.4,
                 looping: true,
+                duck_to: None,
             });
         });
         // 14. text_styles

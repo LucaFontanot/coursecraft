@@ -128,6 +128,7 @@ fn course_with_comment_and_audio(title: &str, audio_src: &str) -> Course {
         src: audio_src.to_owned(),
         volume: 0.5,
         looping: false,
+        duck_to: None,
     });
     course
 }
@@ -356,6 +357,7 @@ fn m105_s4_review_cap_leaves_large_media_beside_the_html() {
         src: "a.mp3".to_owned(),
         volume: 0.5,
         looping: false,
+        duck_to: None,
     });
     // A second track through a slide object would need a fuller course; the
     // background track plus a tiny cap still proves the accounting, and the

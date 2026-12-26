@@ -235,6 +235,7 @@ A course may carry one track that plays across every slide:
 
 - `src` is a non-empty relative path under `media/` following the same safe-relative-path rule as every other media source.
 - `volume` is a finite number in `0.0..=1.0`, default `0.5`. `loop` defaults to `true`. Both are omitted from JSON when default, so a course without background audio serializes unchanged.
+- `duck_to` (`0.0..=1.0`, omitted when unset) is the share of that volume left while a sound or a video with sound plays on the slide; without it the track stays as loud. `course.set_background_audio` `{duck_to: null}` clears it.
 - The runtime addresses it with the reserved media object id `Course.BackgroundAudio`. The dot keeps it apart from every valid user object id; `play_media`, `pause_media`, `toggle_media`, `stop_media` and `media_ends` accept it only when the course has background audio. See [triggers.md](triggers.md#background-audio).
 - The player resolves the reserved id to this file and its volume; publishing packages the file like any other media reference.
 

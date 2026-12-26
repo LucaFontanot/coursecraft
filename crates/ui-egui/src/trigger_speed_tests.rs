@@ -787,6 +787,7 @@ fn m90_t4_trigger_dialog_pseudo_locale_localizes_dialog_and_background_audio() {
         src: "theme.mp3".to_owned(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let mut harness = TestHarness::new_with_size(course, (1280.0, 800.0));
     harness.editor.selection.slide = "s-intro".into();

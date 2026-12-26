@@ -1242,6 +1242,10 @@ pub struct BackgroundAudio {
     pub volume: f32,
     #[serde(rename = "loop", default = "yes", skip_serializing_if = "is_true")]
     pub looping: bool,
+    /// The share of its volume left while a sound or a video with sound plays on the
+    /// slide (`0.0..=1.0`); absent when it stays as loud.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duck_to: Option<f32>,
 }
 
 /// Reserved media object id for a course's background audio. The dot keeps it

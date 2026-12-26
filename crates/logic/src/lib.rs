@@ -1804,6 +1804,8 @@ pub struct Player<'c> {
     time_closed_question: bool,
     /// The quiz that reports to the LMS was submitted on this input.
     reporting_quiz_submitted: bool,
+    /// The share of its volume the background audio plays at now (see `run/duck.rs`).
+    background_level: f32,
 }
 
 impl<'c> Player<'c> {
@@ -1972,6 +1974,7 @@ impl<'c> Player<'c> {
             focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
+            background_level: 1.0,
         };
         p.refresh_slide_cache();
         Ok(p)
@@ -2009,6 +2012,7 @@ impl<'c> Player<'c> {
             focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
+            background_level: 1.0,
         };
         p.refresh_slide_cache();
         p
@@ -2181,6 +2185,7 @@ impl<'c> Player<'c> {
             focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
+            background_level: 1.0,
         };
         // Saved states can list visible layers in a different order. Put them back
         // into `slide.layers` order (back to front), dropping nothing.
@@ -2316,6 +2321,15 @@ impl<'c> Player<'c> {
     /// pending and the host can stay idle until user input arrives.
     #[must_use]
     pub fn next_wake_ms_with(&self, opts: WakeOptions) -> Option<u32> {
+        let course = self.next_course_wake_ms(opts);
+        match self.background_level_wake_ms() {
+            Some(level) => Some(course.map_or(level, |ms| ms.min(level))),
+            None => course,
+        }
+    }
+
+    /// [`Self::next_wake_ms_with`] for everything but the background audio's level.
+    fn next_course_wake_ms(&self, opts: WakeOptions) -> Option<u32> {
         if !self.st.started
             || self.st.exited
             || (self.st.player_paused && !self.dialog_layer_open())
@@ -4459,6 +4473,8 @@ mod bughunt_r2_motion;
 mod builtin_tests;
 #[cfg(test)]
 mod completion_rule_tests;
+#[cfg(test)]
+mod duck_tests;
 #[cfg(test)]
 mod f23_media_timeline_tests;
 #[cfg(test)]

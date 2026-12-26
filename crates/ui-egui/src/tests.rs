@@ -5138,6 +5138,7 @@ fn course_settings_background_volume_and_loop_commit() {
         src: "theme.mp3".to_owned(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let mut harness = TestHarness::new(course);
     harness
@@ -8877,6 +8878,7 @@ fn background_music_and_bank_question_media_are_kept_on_save() {
         src: "music.mp3".into(),
         volume: 0.2,
         looping: true,
+        duck_to: None,
     });
     let mut bank_slide = course.slides().next().expect("a slide").clone();
     bank_slide.id = "bank_q1".into();

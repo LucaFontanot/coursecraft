@@ -150,6 +150,7 @@ fn background_audio_is_packaged() {
         src: "music.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let player_files = fake_player();
     let course_json = course.to_json().expect("course json");
@@ -234,6 +235,7 @@ fn missing_background_audio_is_reported() {
         src: "music.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let player_files = fake_player();
     let course_json = course.to_json().expect("course json");
@@ -4215,6 +4217,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
             src: String::new(),
             volume: 0.5,
             looping: true,
+            duck_to: None,
         });
         run_expect_unsafe(&c, BACKGROUND_AUDIO_ID);
     }
@@ -4250,6 +4253,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
         src: "missing-bgm.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     base_empty.fonts.push(FontFace {
         weight: None,
@@ -4375,6 +4379,7 @@ fn r2_01_shared_package_zipper_matches_zip_package_across_chunk_sizes() {
         src: "audio.mp3".into(),
         volume: 0.8,
         looping: true,
+        duck_to: None,
     });
     course.resources.push(coursecraft_course::Resource {
         id: "empty-res".into(),

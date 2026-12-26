@@ -368,3 +368,36 @@ fn m92_t4_set_media_controls_video_ok_audio_image_err_and_undo() {
         );
     }
 }
+
+#[test]
+fn background_audio_can_go_down_under_a_voice() {
+    let mut s = Session::blank("Duck");
+    assert!(
+        s.execute("course.set_background_audio", &json!({ "duck_to": 0.3 }))
+            .is_err(),
+        "no background audio yet"
+    );
+    ok(
+        &mut s,
+        "course.set_background_audio",
+        json!({ "src": "music.mp3", "duck_to": 0.3 }),
+    );
+    let level = |s: &Session| s.course.background_audio.as_ref().and_then(|a| a.duck_to);
+    assert_eq!(level(&s), Some(0.3));
+    ok(
+        &mut s,
+        "course.set_background_audio",
+        json!({ "volume": 0.4 }),
+    );
+    assert_eq!(level(&s), Some(0.3));
+    assert!(
+        s.execute("course.set_background_audio", &json!({ "duck_to": 1.5 }))
+            .is_err()
+    );
+    ok(
+        &mut s,
+        "course.set_background_audio",
+        json!({ "duck_to": null }),
+    );
+    assert_eq!(level(&s), None);
+}
