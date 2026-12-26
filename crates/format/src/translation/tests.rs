@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use coursecraft_course::Course;
 
 use super::*;
+use crate::review_csv::{RecordParser, ReviewCsvLimits};
 use crate::xliff::{MAX_UNIT_BYTES, MAX_UNITS, ParsedText, apply_xliff, translation_units};
 
 const FORMATS: [TranslationFormat; 3] = [
@@ -215,4 +216,102 @@ fn hostile_xliff2_is_refused() {
         parse_translation(xliff2("<unit><segment/></unit>").as_bytes()),
         Err(XliffError::MissingId)
     );
+}
+
+/// Texts a spreadsheet could run as a formula once it splits a cell, and texts
+/// that already hold the guard character.
+const RISKY: [&str; 16] = [
+    "x;=1+1;y",
+    "a\t=1",
+    "a\n=1",
+    "a\r\n+1",
+    "a;  -1",
+    "a; \"@x\"",
+    "\t=1",
+    "';=1",
+    "a;'=1",
+    "a;''=1",
+    "a;' =1",
+    "'",
+    "''-x",
+    "don't; 'quote'",
+    "&;=1",
+    " =1",
+];
+
+fn risky_course() -> Course {
+    let mut course = course();
+    let entry = course.glossary[0].clone();
+    course.glossary = RISKY
+        .iter()
+        .enumerate()
+        .map(|(index, text)| {
+            let mut entry = entry.clone();
+            entry.id = format!("r{index}");
+            entry.term = (*text).to_owned();
+            entry.definition = format!("{text};{text}");
+            entry
+        })
+        .collect();
+    course
+}
+
+/// What a spreadsheet that splits at `;`, tab and line breaks would see.
+fn assert_no_formula(csv: &str) {
+    for piece in csv.split([';', '\t', '\r', '\n']) {
+        let piece = piece.trim_start_matches([' ', '"']);
+        assert!(!piece.starts_with(['=', '+', '-', '@']), "{piece:?}");
+    }
+}
+
+fn assert_unchanged(course: &Course, csv: &str) {
+    let mut doc = parse_translation(csv.as_bytes()).expect("parse");
+    for unit in &mut doc.units {
+        unit.target = Some(unit.source.clone());
+    }
+    let (out, report) = apply_xliff(course, &doc);
+    assert_eq!(report.source_changed, Vec::<String>::new());
+    assert_eq!(report.applied, doc.units.len());
+    assert_eq!(&out, course);
+}
+
+#[test]
+fn csv_leaves_no_formula_for_a_spreadsheet_to_find() {
+    let course = risky_course();
+    let csv = export_translation(&course, "fr", TranslationFormat::Csv).expect("export");
+    assert_no_formula(&csv);
+    assert!(csv.contains("x;'=1+1;y"), "{csv}");
+    assert_unchanged(&course, &csv);
+}
+
+/// The same rows saved again with `;` and with tab, with and without the mark.
+#[test]
+fn csv_saved_again_with_another_separator_reads_the_same() {
+    let course = risky_course();
+    let csv = export_translation(&course, "fr", TranslationFormat::Csv).expect("export");
+    let mut rows = Vec::new();
+    RecordParser::parse(
+        csv.trim_start_matches('\u{feff}'),
+        ',',
+        &ReviewCsvLimits::default(),
+        |_, record| {
+            rows.push(record.fields);
+            Ok(())
+        },
+    )
+    .expect("records");
+    for separator in [";", "\t"] {
+        for mark in ["", "\u{feff}"] {
+            let mut saved = mark.to_owned();
+            for row in &rows {
+                let cells: Vec<String> = row
+                    .iter()
+                    .map(|cell| format!("\"{}\"", cell.replace('"', "\"\"")))
+                    .collect();
+                saved.push_str(&cells.join(separator));
+                saved.push_str("\r\n");
+            }
+            assert_unchanged(&course, &saved);
+        }
+    }
 }

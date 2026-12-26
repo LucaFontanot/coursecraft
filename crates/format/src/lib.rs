@@ -58,6 +58,8 @@ mod folder_tests;
 #[cfg(test)]
 mod m110_s6_tests;
 #[cfg(test)]
+mod review_csv_guard_tests;
+#[cfg(test)]
 mod tests;
 
 /// Maximum number of archive entries allowed when opening a project archive.

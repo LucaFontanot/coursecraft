@@ -2,9 +2,15 @@
 //!
 //! Columns: `id`, `format`, `source`, `target`. `format` is `runs` when the
 //! text has styled runs, written `<g id="r0">…</g>` with `&`, `<` and `>`
-//! escaped; other texts are written as they are. A cell a spreadsheet would
-//! run as a formula (it starts with `=`, `+`, `-`, `@`, tab or carriage
-//! return) gets a leading `'`, which import removes again.
+//! escaped; other texts are written as they are.
+//!
+//! A spreadsheet runs a cell that starts with `=`, `+`, `-` or `@` as a
+//! formula. Where the list separator is `;`, it also splits this file's cells
+//! at `;` (and, for some, at tab), whatever the quoting. So a `'` is put before
+//! each of those four characters when it starts a cell, or follows `;`, a tab
+//! or a line break, with only spaces or `"` between. A cell that starts with a
+//! tab or a carriage return gets one too. Import removes exactly one `'` at
+//! each of those places, so every text comes back as it was.
 //!
 //! The file starts with a byte order mark so that spreadsheets read it as
 //! UTF-8. Import also takes `;` and tab as separators.
@@ -12,13 +18,12 @@
 use coursecraft_course::Course;
 
 use crate::review_csv::{
-    RecordParser, ReviewCsvError, ReviewCsvLimits, append_row, detect_delimiter,
-    strip_formula_guard,
+    RecordParser, ReviewCsvError, ReviewCsvLimits, append_row, detect_delimiter, unguard,
 };
 use crate::xliff::{
     MAX_UNIT_BYTES, MAX_UNITS, MAX_XLIFF_BYTES, ParsedText, XliffDocument, XliffError, XliffUnit,
-    check_export_unit_size, collect_units, export_unit_bytes, parse_marked_text,
-    reject_control_chars, translation_units, xml_safe_text,
+    check_export_unit_size, collect_units, parse_marked_text, reject_control_chars,
+    translation_units, xml_safe_text,
 };
 
 const RUNS: &str = "runs";
@@ -42,6 +47,8 @@ pub fn export_translation_csv(course: &Course) -> Result<String, XliffError> {
         } else {
             ("", xml_safe_text(unit.text))
         };
+        // The markers count: import measures the cell as written.
+        check_export_unit_size(&unit.id, source.len())?;
         append_row(
             &mut out,
             &[marked.id, format.to_owned(), source, String::new()],
@@ -77,7 +84,7 @@ impl Columns {
     }
 
     fn unit(&self, fields: &[String]) -> Result<XliffUnit, XliffError> {
-        let cell = |index: usize| strip_formula_guard(fields.get(index).map_or("", String::as_str));
+        let cell = |index: usize| unguard(fields.get(index).map_or("", String::as_str));
         let id = cell(self.id).trim().to_owned();
         if id.is_empty() {
             return Err(XliffError::Csv("a row has no id".to_owned()));
@@ -86,8 +93,8 @@ impl Columns {
         if source.len().saturating_add(target.len()) > MAX_UNIT_BYTES {
             return Err(XliffError::UnitTooLarge);
         }
-        reject_control_chars(source)?;
-        reject_control_chars(target)?;
+        reject_control_chars(&source)?;
+        reject_control_chars(&target)?;
         let marked = self
             .format
             .is_some_and(|index| cell(index).trim().eq_ignore_ascii_case(RUNS));
@@ -100,11 +107,11 @@ impl Columns {
                 Ok(parsed)
             }
         };
-        let source = text(source)?;
+        let source = text(&source)?;
         let target = if target.trim().is_empty() {
             None
         } else {
-            Some(text(target)?)
+            Some(text(&target)?)
         };
         Ok(XliffUnit { id, source, target })
     }
@@ -119,8 +126,7 @@ pub fn parse_translation_csv(text: &str) -> Result<XliffDocument, XliffError> {
     let limits = ReviewCsvLimits {
         max_bytes: MAX_XLIFF_BYTES,
         max_rows: MAX_UNITS,
-        // One more for the formula guard.
-        max_cell_bytes: MAX_UNIT_BYTES.saturating_add(1),
+        max_cell_bytes: MAX_UNIT_BYTES,
         max_columns: 64,
     };
     if text.len() > limits.max_bytes {

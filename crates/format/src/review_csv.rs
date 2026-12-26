@@ -1,4 +1,4 @@
-//! Review CSV export and import for course comments (format version 1).
+//! Review CSV export and import for course comments (format versions 1 and 2).
 //!
 //! The contract is `docs/spec/review-csv.md`: one header row, fourteen
 //! columns, UTF-8 with BOM and CRLF when written; on read, UTF-8 or UTF-16
@@ -7,6 +7,7 @@
 //! count and cell size are capped, bad rows are reported per row with their
 //! record number, and nothing here panics.
 
+use std::borrow::Cow;
 use std::io::Read;
 
 #[cfg(test)]
@@ -255,22 +256,29 @@ pub fn write_review_csv_with_limits(
     if rows.len() > limits.max_rows {
         return Err(ReviewCsvError::TooManyRows);
     }
-    if limits.max_columns < COLUMN_COUNT {
+    let cells = rows
+        .iter()
+        .map(|row| row_cells(row, limits))
+        .collect::<Result<Vec<_>, _>>()?;
+    // A version 1 file when its guards are enough, so that older readers get
+    // every text as it was.
+    let format_2 = cells.iter().flatten().any(|cell| needs_format_2(cell));
+    if limits.max_columns < COLUMN_COUNT + usize::from(format_2) {
         return Err(ReviewCsvError::InvalidHeader("too many columns".into()));
     }
+    let mut header: Vec<String> = REVIEW_CSV_HEADERS.iter().map(|h| (*h).to_owned()).collect();
+    if format_2 {
+        header.push(GUARD_COLUMN.to_owned());
+    }
     let mut text = String::from("\u{feff}");
-    append_row(
-        &mut text,
-        &REVIEW_CSV_HEADERS
-            .iter()
-            .map(|h| (*h).to_owned())
-            .collect::<Vec<_>>(),
-    );
+    append_row(&mut text, &header);
     if text.len() > limits.max_bytes {
         return Err(ReviewCsvError::TooLarge);
     }
-    for row in rows {
-        let cells = row_cells(row, limits)?;
+    for mut cells in cells {
+        if format_2 {
+            cells.push("2".to_owned());
+        }
         // Preflight encoded length before appending a record. For N fields
         // there are N-1 separators plus a two-byte CRLF.
         let mut remaining = limits.max_bytes.saturating_sub(text.len());
@@ -284,7 +292,7 @@ pub fn write_review_csv_with_limits(
             } else {
                 0
             };
-            let size = cell.len() + quotes + framing + usize::from(needs_guard(cell)) + 1;
+            let size = cell.len() + quotes + framing + guard_points(cell).len() + 1;
             remaining = remaining
                 .checked_sub(size)
                 .ok_or(ReviewCsvError::TooLarge)?;
@@ -379,6 +387,77 @@ pub(crate) fn append_row(out: &mut String, cells: &[String]) {
     out.push_str("\r\n");
 }
 
+/// The column that says a row uses the guards of format 2.
+const GUARD_COLUMN: &str = "format_version";
+
+/// Where `cell` needs a `'` in front of a character, as byte offsets: before
+/// `=`, `+`, `-` or `@` where it starts a cell or follows `;`, a tab or a line
+/// break, with only spaces or `"` between, and before a tab or carriage return
+/// that starts the cell. A spreadsheet that splits at `;` or tab, whatever the
+/// quoting, would otherwise run what follows as a formula. The same places are
+/// found with or without the added quotes, so the guard can be undone exactly.
+fn guard_points(cell: &str) -> Vec<usize> {
+    let mut points = Vec::new();
+    // Nothing but `'` since the start of the cell.
+    let mut at_start = true;
+    // A formula character here would start a spreadsheet cell.
+    let mut open = true;
+    // A `'` already stands there: no space or `"` may follow it.
+    let mut quoted = false;
+    for (index, c) in cell.char_indices() {
+        if (open && matches!(c, '=' | '+' | '-' | '@')) || (at_start && matches!(c, '\t' | '\r')) {
+            points.push(index);
+        }
+        if c == '\'' {
+            quoted = true;
+            continue;
+        }
+        at_start = false;
+        if matches!(c, ';' | '\t' | '\n' | '\r') {
+            open = true;
+            quoted = false;
+        } else if quoted || !matches!(c, ' ' | '"') {
+            open = false;
+        }
+    }
+    points
+}
+
+/// `cell` with the formula guards.
+fn guard(cell: &str) -> String {
+    let mut out = String::with_capacity(cell.len());
+    let mut done = 0;
+    for point in guard_points(cell) {
+        out.push_str(cell.get(done..point).unwrap_or_default());
+        out.push('\'');
+        done = point;
+    }
+    out.push_str(cell.get(done..).unwrap_or_default());
+    out
+}
+
+/// Undo [`guard`]: remove one `'` at each of its places.
+pub(crate) fn unguard(cell: &str) -> String {
+    let mut out = String::with_capacity(cell.len());
+    let mut done = 0;
+    for point in guard_points(cell) {
+        let before = cell.get(done..point).unwrap_or_default();
+        out.push_str(before.strip_suffix('\'').unwrap_or(before));
+        done = point;
+    }
+    out.push_str(cell.get(done..).unwrap_or_default());
+    out
+}
+
+/// Whether `cell` needs a guard that a version 1 reader would not undo: one
+/// anywhere but in front of the cell.
+fn needs_format_2(cell: &str) -> bool {
+    guard_points(cell).into_iter().any(|point| {
+        cell.get(..point)
+            .is_some_and(|before| before.chars().any(|c| c != '\''))
+    })
+}
+
 fn needs_guard(raw: &str) -> bool {
     raw.trim_start_matches('\'')
         .chars()
@@ -387,11 +466,7 @@ fn needs_guard(raw: &str) -> bool {
 }
 
 fn append_cell(out: &mut String, raw: &str) {
-    let mut cell = String::with_capacity(raw.len().saturating_add(2));
-    if needs_guard(raw) {
-        cell.push('\'');
-    }
-    cell.push_str(raw);
+    let cell = guard(raw);
     if cell.contains([',', '"', '\r', '\n']) {
         out.push('"');
         for ch in cell.chars() {
@@ -513,7 +588,11 @@ fn parse_review_csv_text(
     Ok(ParsedReviewCsv {
         error_count,
         row_numbers,
-        format_version: REVIEW_CSV_FORMAT_VERSION,
+        format_version: if columns.is_some_and(|columns| columns.guard.is_some()) {
+            2
+        } else {
+            REVIEW_CSV_FORMAT_VERSION
+        },
         delimiter,
         rows,
         errors,
@@ -705,9 +784,11 @@ impl RecordParser {
                 FieldState::Quoted => parser.step_quoted(ch, &mut chars),
                 FieldState::AfterQuote => parser.step_after_quote(ch, &mut chars),
             }
+            // Room for the formula guards; the limit is checked without them.
             if parser.field.len()
                 > limits
                     .max_cell_bytes
+                    .saturating_mul(2)
                     .saturating_add(1)
                     .max(if number == 1 { 32 } else { 0 })
             {
@@ -841,6 +922,8 @@ impl RecordParser {
 #[derive(Debug, Default)]
 struct ColumnMap {
     indexes: [Option<usize>; COLUMN_COUNT],
+    /// The [`GUARD_COLUMN`], in a format 2 file.
+    guard: Option<usize>,
 }
 
 impl ColumnMap {
@@ -848,6 +931,9 @@ impl ColumnMap {
         let mut map = Self::default();
         for (index, raw) in fields.iter().enumerate() {
             let name = raw.trim().to_ascii_lowercase();
+            if name == GUARD_COLUMN && map.guard.is_none() {
+                map.guard = Some(index);
+            }
             if let Some(slot) = REVIEW_CSV_HEADERS.iter().position(|known| *known == name)
                 && map.indexes[slot].is_none()
             {
@@ -897,15 +983,21 @@ fn record_to_row(
             limits.max_columns
         ));
     }
+    // A row without the mark, such as one from an older file, keeps the
+    // version 1 rule: only a guard in front of the cell comes off.
+    let format_2 = columns
+        .guard
+        .and_then(|index| record.fields.get(index))
+        .is_some_and(|value| value.trim() == "2");
     for field in &record.fields {
-        if strip_formula_guard(field).len() > limits.max_cell_bytes {
+        if decode_cell(field, format_2).len() > limits.max_cell_bytes {
             return Err("a cell is too large".to_owned());
         }
         if has_disallowed_control(field) {
             return Err("a cell contains a control character".to_owned());
         }
     }
-    let get = |column: &str| strip_formula_guard(columns.cell(&record.fields, column));
+    let get = |column: &str| decode_cell(columns.cell(&record.fields, column), format_2);
     let id = get("comment_id").trim().to_owned();
     if id.is_empty() {
         return Err("the comment_id cell is empty".to_owned());
@@ -914,23 +1006,23 @@ fn record_to_row(
     if slide_id.is_empty() {
         return Err("the slide_id cell is empty".to_owned());
     }
-    let comment = get("comment").to_owned();
+    let comment = get("comment").into_owned();
     if comment.trim().is_empty() {
         return Err("the comment cell is empty".to_owned());
     }
     let status_text = get("status");
-    let status = ReviewStatus::parse(status_text)
+    let status = ReviewStatus::parse(&status_text)
         .ok_or_else(|| "the status cell is not open, fixed, or won't fix".to_owned())?;
     Ok(Some(ReviewCommentRow {
         id,
         reply_to: get("reply_to").trim().to_owned(),
         slide_id,
-        slide: get("slide").to_owned(),
+        slide: get("slide").into_owned(),
         layer: get("layer").trim().to_owned(),
-        x: parse_number(get("x"), "x", delimiter)?,
-        y: parse_number(get("y"), "y", delimiter)?,
-        time_ms: parse_time_ms(get("time_ms"))?,
-        reviewer: get("reviewer").to_owned(),
+        x: parse_number(&get("x"), "x", delimiter)?,
+        y: parse_number(&get("y"), "y", delimiter)?,
+        time_ms: parse_time_ms(&get("time_ms"))?,
+        reviewer: get("reviewer").into_owned(),
         date: get("date").trim().to_owned(),
         comment,
         status,
@@ -939,9 +1031,17 @@ fn record_to_row(
     }))
 }
 
-/// Undo the writer's formula escape: drop a leading `'` only when the
+fn decode_cell(raw: &str, format_2: bool) -> Cow<'_, str> {
+    if format_2 {
+        Cow::Owned(unguard(raw))
+    } else {
+        Cow::Borrowed(strip_formula_guard(raw))
+    }
+}
+
+/// Undo the version 1 formula escape: drop a leading `'` only when the
 /// character after it is one the writer escapes.
-pub(crate) fn strip_formula_guard(raw: &str) -> &str {
+fn strip_formula_guard(raw: &str) -> &str {
     match raw.strip_prefix('\'') {
         Some(rest) if needs_guard(rest) => rest,
         _ => raw,
