@@ -3354,6 +3354,7 @@ pub(crate) fn estimate_object(obj: &Object) -> usize {
         |acc, s| {
             acc.saturating_add(s.name.capacity())
                 .saturating_add(estimate_opt_string(&s.text))
+                .saturating_add(estimate_opt_string(&s.description))
                 .saturating_add(estimate_opt_string(&s.src))
                 .saturating_add(estimate_vec_plain(&s.extras))
         },

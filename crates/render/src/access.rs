@@ -1947,9 +1947,7 @@ fn content_node(
         {
             return None;
         }
-        let label = object
-            .description
-            .as_deref()
+        let label = shown_description(player, object)
             .filter(|s| !s.trim().is_empty())
             .map(|s| player.display_text(s))?;
         return Some(AccessNode {
@@ -1992,9 +1990,7 @@ fn content_node(
         // A spotlight is a visual veil with no reading-order node.
         ObjectKind::Spotlight { .. } => return None,
         ObjectKind::Image { .. } | ObjectKind::Lottie { .. } | ObjectKind::Web { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.is_empty())
                 .map(|s| player.display_text(s))
                 .or_else(|| {
@@ -2006,9 +2002,7 @@ fn content_node(
             (AccessRole::Image, label)
         }
         ObjectKind::Shape { .. } => {
-            let text = object
-                .description
-                .as_deref()
+            let text = shown_description(player, object)
                 .map(|s| player.display_text(s))
                 .or_else(|| item_text(item))
                 .filter(|s| !s.is_empty());
@@ -2017,29 +2011,20 @@ fn content_node(
         ObjectKind::Button { .. } => {
             let text = item_text(item)
                 .filter(|s| !s.is_empty())
-                .or_else(|| {
-                    object
-                        .description
-                        .as_deref()
-                        .map(|s| player.display_text(s))
-                })
+                .or_else(|| shown_description(player, object).map(|s| player.display_text(s)))
                 .filter(|s| !s.is_empty());
             (AccessRole::Text, text?)
         }
         // A path is a shape in the reading order: its description is its only
         // name, and with none it is decorative like an unnamed shape.
         ObjectKind::Path { .. } | ObjectKind::Icon { .. } => {
-            let text = object
-                .description
-                .as_deref()
+            let text = shown_description(player, object)
                 .map(|s| player.display_text(s))
                 .filter(|s| !s.is_empty());
             (AccessRole::Text, text?)
         }
         ObjectKind::Table { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|text| !text.trim().is_empty())
                 .map(|text| player.display_text(text))
                 .or_else(|| (!object.name.trim().is_empty()).then(|| object.name.clone()))
@@ -2096,9 +2081,7 @@ fn content_node(
             return None;
         }
         ObjectKind::Video { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| player.display_text(s))
                 .unwrap_or_else(|| player.course().chrome_string("video").to_owned());
@@ -2204,9 +2187,7 @@ fn push_table_nodes(
     let Some(item) = object_item(items, object) else {
         return;
     };
-    let label = object
-        .description
-        .as_deref()
+    let label = shown_description(player, object)
         .filter(|text| !text.trim().is_empty())
         .map(|text| player.display_text(text))
         .or_else(|| (!object.name.trim().is_empty()).then(|| object.name.clone()))
@@ -2608,9 +2589,7 @@ fn target_node(
                 return input_access_node(player, slide, items, object, target);
             }
             if matches!(object.kind, ObjectKind::Marker { .. }) {
-                let mut label = object
-                    .description
-                    .as_deref()
+                let mut label = shown_description(player, object)
                     .filter(|text| !text.trim().is_empty())
                     .map(|text| player.display_text(text))
                     .or_else(|| object_label(player, slide, id).filter(|label| !label.is_empty()))
@@ -2642,15 +2621,14 @@ fn target_node(
             let mut label = item
                 .and_then(item_text)
                 .filter(|s| !s.is_empty())
+                .or_else(|| shown_state_description(player, object))
                 .or_else(|| {
                     item.and_then(item_alt)
                         .filter(|s| !s.is_empty())
                         .map(|s| player.display_text(&s))
                 })
                 .or_else(|| {
-                    object
-                        .description
-                        .as_deref()
+                    shown_description(player, object)
                         .filter(|s| !s.is_empty())
                         .map(|s| player.display_text(s))
                 })
@@ -3159,9 +3137,7 @@ fn target_node(
                 .and_then(item_text)
                 .filter(|s| !s.is_empty())
                 .or_else(|| {
-                    object
-                        .description
-                        .as_deref()
+                    shown_description(player, object)
                         .filter(|s| !s.is_empty())
                         .map(|s| player.display_text(s))
                 })
@@ -3786,6 +3762,26 @@ fn item_text(item: &DrawItem) -> Option<String> {
     }
 }
 
+/// The runtime state whose text alternative is read. Hover and press only change the
+/// look, so they never change what a screen reader says.
+fn described_state<'a>(player: &'a Player<'_>, object: &'a Object) -> &'a str {
+    player
+        .object_state(&object.id)
+        .unwrap_or_else(|| object.start_state())
+}
+
+/// The text alternative of `object` in the state it shows now, else its own.
+fn shown_description<'a>(player: &Player<'_>, object: &'a Object) -> Option<&'a str> {
+    object.description_in(described_state(player, object))
+}
+
+/// The text alternative written for the state `object` shows now, if there is one.
+fn shown_state_description(player: &Player<'_>, object: &Object) -> Option<String> {
+    object
+        .state_description(described_state(player, object))
+        .map(|text| player.display_text(text))
+}
+
 fn item_alt(item: &DrawItem) -> Option<String> {
     match &item.visual {
         Visual::Image { alt, .. } => Some(alt.clone()),
@@ -3933,9 +3929,7 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
             (AccessRole::Text, player.display_text(&joined))
         }
         ObjectKind::Image { alt, .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .or(Some(alt.as_str()))
                 .filter(|s| !s.trim().is_empty())
@@ -3951,9 +3945,7 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
             } else {
                 text.runs.iter().map(|run| run.text.as_str()).collect()
             };
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| player.display_text(s))
                 .unwrap_or_else(|| player.display_text(&joined));
@@ -3963,18 +3955,14 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
             (AccessRole::Text, label)
         }
         ObjectKind::Video { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| player.display_text(s))
                 .unwrap_or_else(|| player.course().chrome_string("video").to_owned());
             (AccessRole::Image, label)
         }
         ObjectKind::Audio { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| player.display_text(s))?;
             (AccessRole::Text, label)
@@ -4056,9 +4044,7 @@ fn sequence_order(player: &Player<'_>, question: &coursecraft_course::Question) 
 /// An input's accessible name: its author description, its object name, then
 /// the label or placeholder it draws.
 fn input_node_label(player: &Player<'_>, object: &Object, fallback: &str) -> String {
-    object
-        .description
-        .as_deref()
+    shown_description(player, object)
         .filter(|text| !text.trim().is_empty())
         .map(|text| player.display_text(text))
         .or_else(|| (!object.name.trim().is_empty()).then(|| player.display_text(&object.name)))
@@ -4164,8 +4150,7 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
             })
             .or_else(|| {
                 member
-                    .description
-                    .as_deref()
+                    .description_in(state_name)
                     .filter(|s| !s.trim().is_empty())
                     .map(str::to_owned)
             }),
@@ -4173,20 +4158,17 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
             .or_else(|| (!label.trim().is_empty()).then(|| label.clone()))
             .or_else(|| {
                 member
-                    .description
-                    .as_deref()
+                    .description_in(state_name)
                     .filter(|s| !s.trim().is_empty())
                     .map(str::to_owned)
             }),
         ObjectKind::Image { alt, .. } => member
-            .description
-            .as_deref()
+            .description_in(state_name)
             .filter(|s| !s.trim().is_empty())
             .map(str::to_owned)
             .or_else(|| (!alt.trim().is_empty()).then(|| alt.clone())),
         ObjectKind::Shape { text, .. } => member
-            .description
-            .as_deref()
+            .description_in(state_name)
             .filter(|s| !s.trim().is_empty())
             .map(str::to_owned)
             .or(state_override_text)
@@ -4234,8 +4216,7 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
         | ObjectKind::Web { .. }
         | ObjectKind::Spotlight { .. }
         | ObjectKind::Lottie { .. } => member
-            .description
-            .as_deref()
+            .description_in(state_name)
             .filter(|s| !s.trim().is_empty())
             .map(str::to_owned),
     }?;
@@ -4261,10 +4242,9 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
         ObjectKind::Button { label, .. } | ObjectKind::Hotspot { label, .. } => (!label.is_empty())
             .then(|| player.display_text(label))
             .filter(|s| !s.is_empty()),
-        ObjectKind::Image { alt, .. } => (!alt.is_empty()).then(|| player.display_text(alt)),
-        ObjectKind::Path { .. } | ObjectKind::Icon { .. } => object
-            .description
-            .as_deref()
+        ObjectKind::Image { alt, .. } => shown_state_description(player, object)
+            .or_else(|| (!alt.is_empty()).then(|| player.display_text(alt))),
+        ObjectKind::Path { .. } | ObjectKind::Icon { .. } => shown_description(player, object)
             .filter(|s| !s.is_empty())
             .map(|s| player.display_text(s)),
         ObjectKind::Shape {
@@ -4311,9 +4291,7 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
         | ObjectKind::Lottie { .. } => None,
     };
     text.or_else(|| {
-        object
-            .description
-            .as_deref()
+        shown_description(player, object)
             .filter(|s| !s.is_empty())
             .map(|s| player.display_text(s))
     })

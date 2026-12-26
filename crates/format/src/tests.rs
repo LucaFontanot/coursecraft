@@ -1374,3 +1374,33 @@ fn verify_project_reports_missing_media() {
         .expect("verifies");
     assert_eq!(report, VerifyReport::default());
 }
+
+#[test]
+fn a_states_own_alt_text_is_translated() {
+    let course: Course = serde_json::from_value(serde_json::json!({
+        "schema_version": 1,
+        "id": "c",
+        "title": "C",
+        "language": "en",
+        "scenes": [{ "id": "sc", "slides": [{
+            "id": "s1",
+            "objects": [{
+                "id": "lamp",
+                "kind": { "type": "image", "src": "", "alt": "" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 24.0 },
+                "states": [{ "name": "lit", "description": "Lamp on" }]
+            }]
+        }]}]
+    }))
+    .expect("valid course");
+    let doc = crate::xliff::export_xliff(&course, "fr").expect("export xliff");
+    assert!(doc.contains("state/lit/description"), "{doc}");
+    let translated = doc.replace(
+        "<source>Lamp on</source>",
+        "<source>Lamp on</source><target>Lampe allumée</target>",
+    );
+    let parsed = crate::xliff::parse_xliff(translated.as_bytes()).expect("parse xliff");
+    let (course, _) = crate::xliff::apply_xliff(&course, &parsed);
+    let lamp = &course.scenes[0].slides[0].objects[0];
+    assert_eq!(lamp.description_in("lit"), Some("Lampe allumée"));
+}

@@ -225,6 +225,7 @@ pub(super) fn object_patch_state(s: &mut Session, p: &Json) -> Result<Json> {
     const ALLOWED_KEYS: &[&str] = &[
         "fill",
         "text",
+        "description",
         "src",
         "fill_style",
         "clear_fill_style",
@@ -308,6 +309,14 @@ pub(super) fn object_patch_state(s: &mut Session, p: &Json) -> Result<Json> {
 
     patch_opt(C, patch_map, "fill", &mut target.fill)?;
     patch_opt(C, patch_map, "text", &mut target.text)?;
+    patch_opt(C, patch_map, "description", &mut target.description)?;
+    if target
+        .description
+        .as_deref()
+        .is_some_and(|text| text.trim().is_empty())
+    {
+        target.description = None;
+    }
     patch_opt(C, patch_map, "src", &mut target.src)?;
     patch_nullable(
         C,

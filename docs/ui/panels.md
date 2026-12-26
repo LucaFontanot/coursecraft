@@ -71,7 +71,7 @@ does not apply is disabled with its reason.
 | Kind-specific (Slider, Marker, Draggable, Input, Timer, Meter, Scroll panel, Button…) | as Format today | none | Format |
 | Question | the question's kind and **Edit question**, which opens the Question panel | none | Format |
 | States | compact states list | none | Format |
-| Accessibility | Description, Decorative (hidden from screen readers); alt text and a hotspot's accessible name stay with their Picture and Behaviour rows | the object's Focus order, Bulk alt text… | Format, Accessibility panel (retired, step 9) |
+| Accessibility | Description (while a state is edited, that state's own text, with the object's as the hint; off for hover and pressed, which are never read), Decorative (hidden from screen readers); alt text and a hotspot's accessible name stay with their Picture and Behaviour rows | the object's Focus order, Bulk alt text… | Format, Accessibility panel (retired, step 9) |
 | Advanced | ID | none | Format |
 
 The object's name and kind icon head the panel. The technical ID moves to **Advanced**, at the end.

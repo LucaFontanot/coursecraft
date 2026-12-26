@@ -758,6 +758,13 @@ fn walk_object<S: StringSink>(
         let runs = state.runs.as_deref().unwrap_or(&[]);
         let text = state.text.as_deref().unwrap_or("");
         let effective_style = state.text_style.as_ref().or(base_style);
+        if let Some(description) = &state.description {
+            out.emit(
+                at(format!("state/{}/description", state.name)),
+                || format!("{object_place} › State \"{}\" description", state.name),
+                description,
+            );
+        }
         if state.text.is_some() || !runs.is_empty() {
             if is_unstyled_button && effective_style.is_none() && runs.is_empty() {
                 out.emit_themed(
@@ -1113,6 +1120,13 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
                 return Some(StringTarget::Runs { text, runs });
             }
             return Some(StringTarget::Optional(&mut state.text));
+        }
+        if let Some(state_name) = rest.strip_suffix("/description") {
+            let state = object
+                .states
+                .iter_mut()
+                .find(|state| state.name == state_name)?;
+            return Some(StringTarget::Optional(&mut state.description));
         }
         if let Some(before_alt) = rest.strip_suffix("/alt")
             && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")

@@ -204,6 +204,24 @@ impl PlaceholderKind {
 }
 
 impl Object {
+    /// The text alternative written for `state` itself, when it has one.
+    #[must_use]
+    pub fn state_description(&self, state: &str) -> Option<&str> {
+        self.states
+            .iter()
+            .find(|def| def.name == state)
+            .and_then(|def| def.description.as_deref())
+            .filter(|text| !text.trim().is_empty())
+    }
+
+    /// The text alternative while the object is in `state`: the state's own, else the
+    /// object's `description`.
+    #[must_use]
+    pub fn description_in(&self, state: &str) -> Option<&str> {
+        self.state_description(state)
+            .or(self.description.as_deref())
+    }
+
     /// Whether this object is a master placeholder: drawn only as an authoring
     /// hint (dashed, in Master View and on slides that have not filled it), and
     /// never drawn, hit-tested or played on a slide.
@@ -4880,6 +4898,10 @@ pub struct StateDef {
     pub fill: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// Text alternative while this is the runtime state; the object's own
+    /// `description` or `alt` is used when it is unset or blank.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub src: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

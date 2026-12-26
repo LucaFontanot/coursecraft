@@ -1057,7 +1057,10 @@ impl PropertiesState {
             self.until_end = obj.timing.end_ms.is_none();
             self.end_ms = obj.timing.end_ms.unwrap_or(slide.duration_ms);
             self.initial_state = obj.initial_state.clone();
-            self.description = obj.description.clone().unwrap_or_default();
+            self.description = match edit_state {
+                Some(state) => state.description.clone().unwrap_or_default(),
+                None => obj.description.clone().unwrap_or_default(),
+            };
             self.decorative = obj.decorative;
             self.focus_order = obj.focus_order;
 
@@ -3069,6 +3072,15 @@ fn collect_object_pending_edits(
                 }),
             ));
         }
+    } else if let (Some(state), Some(name)) = (edit_state, state_name)
+        && props.description.trim() != state.description.as_deref().unwrap_or("").trim()
+    {
+        actions.push(a11y::state_description_action(
+            &slide.id,
+            &obj.id,
+            name,
+            &props.description,
+        ));
     }
 
     collect_object_numeric_pending_edits(props, slide, obj, edit_state, state_name, actions);
