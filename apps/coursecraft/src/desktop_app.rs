@@ -3031,7 +3031,7 @@ impl EditorApp {
         if self.export_rx.is_some() || self.pending_caption_replace.is_some() {
             return;
         }
-        let course = match self.editor.course_to_publish(&scope) {
+        let course = match self.editor.course_to_export(&scope) {
             Ok(course) => course,
             Err(err) => {
                 self.editor.ui.export_status = Some(err);
@@ -3151,7 +3151,7 @@ impl EditorApp {
         if self.export_review_rx.is_some() {
             return;
         }
-        let course = match self.editor.course_to_publish(&scope) {
+        let course = match self.editor.course_to_export(&scope) {
             Ok(course) => course,
             Err(err) => {
                 self.editor.ui.export_status = Some(err);

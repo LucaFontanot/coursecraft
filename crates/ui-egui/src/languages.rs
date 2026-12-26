@@ -227,13 +227,34 @@ impl Editor {
         &self,
         scope: &coursecraft_course::PublishScope,
     ) -> Result<Course, String> {
+        self.course_for(scope, true)
+    }
+
+    /// [`Editor::course_to_publish`] for a file in one language, a video or a
+    /// document: the chosen language, else the main one.
+    ///
+    /// # Errors
+    /// As for [`Editor::course_to_publish`], for that language alone.
+    pub fn course_to_export(
+        &self,
+        scope: &coursecraft_course::PublishScope,
+    ) -> Result<Course, String> {
+        self.course_for(scope, false)
+    }
+
+    fn course_for(
+        &self,
+        scope: &coursecraft_course::PublishScope,
+        holds_all: bool,
+    ) -> Result<Course, String> {
         let course = self.session.course.scoped_for_publish(scope)?;
         let one = self.publish_language();
         // What is wrong in the main language is said by the publisher itself.
         if course.first_error().is_none() {
             let problem = match one {
                 Some(tag) => language_problem(&course, tag),
-                None => first_language_problem(&course),
+                None if holds_all => first_language_problem(&course),
+                None => None,
             };
             if let Some(problem) = problem {
                 return Err(problem.to_string());

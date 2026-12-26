@@ -337,3 +337,62 @@ fn a_failed_change_keeps_the_saved_language_until_the_learner_picks_one() {
     );
     assert!(player.change_language(&main).unwrap().is_empty());
 }
+
+#[test]
+fn a_video_held_at_a_cue_stays_held_with_its_new_file() {
+    let mut main = main_course();
+    let slide = &mut main.scenes[0].slides[0];
+    slide.objects.push(
+        serde_json::from_value(json!({
+            "id": "film", "frame": { "x": 0, "y": 100, "w": 80, "h": 40 },
+            "kind": { "type": "video", "src": "video/en.mp4", "autoplay": true,
+                      "cues": [{ "id": "stop", "at_ms": 1000, "pause": true }] }
+        }))
+        .unwrap(),
+    );
+    slide
+        .layers
+        .push(serde_json::from_value(json!({ "id": "ask", "name": "Ask" })).unwrap());
+    slide.triggers.push(
+        serde_json::from_value(json!({
+            "when": { "event": "cue_reached", "object": "film", "cue": "stop" },
+            "action": { "action": "show_layer", "layer": "ask" }
+        }))
+        .unwrap(),
+    );
+    let mut other = italian(&main);
+    if let ObjectKind::Video { src, .. } = &mut other.scenes[0].slides[0].objects[2].kind {
+        *src = "video/it.mp4".to_owned();
+    }
+    let film = |state: &crate::PlayerState| state.media_playback.get("film").copied();
+    let mut player = started(&main);
+    player.handle(&Input::MediaTime {
+        object: "film".into(),
+        at_ms: 1050.0,
+    });
+    assert_eq!(
+        film(player.state()),
+        Some(crate::MediaPlaybackState::PausedAtCue)
+    );
+    let effects = player.change_language(&other).unwrap();
+    assert_eq!(
+        film(player.state()),
+        Some(crate::MediaPlaybackState::PausedAtCue)
+    );
+    assert!(!effects.contains(&Effect::Media {
+        object: "film".into(),
+        op: crate::MediaOp::Play,
+    }));
+    // Closing the layer goes on from the cue, not from the beginning.
+    let effects = player.handle(&Input::CloseLayer {
+        layer: "ask".into(),
+    });
+    assert_eq!(
+        film(player.state()),
+        Some(crate::MediaPlaybackState::Playing)
+    );
+    assert!(effects.contains(&Effect::MediaSeek {
+        object: "film".into(),
+        ms: 1000,
+    }));
+}

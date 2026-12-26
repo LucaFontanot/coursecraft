@@ -156,7 +156,7 @@ fn texts_that_move_to_other_ids_keep_their_translation() {
     if let Some(question) = &mut after.scenes[0].slides[0].question {
         question.word_bank_distractors.remove(0);
     }
-    carry_translations(&c, &mut after);
+    carry_translations(&c, &mut after, true);
     let italian = course_in_language(&after, "it").unwrap();
     let question = italian.scenes[0].slides[0].question.as_ref().unwrap();
     assert_eq!(question.word_bank_distractors, ["uccello"]);
@@ -305,7 +305,7 @@ fn a_new_answer_takes_the_translation_of_an_answer_not_of_a_picture() {
     let mut after = c.clone();
     let question = after.scenes[0].slides[0].question.as_mut().unwrap();
     question.choices[1].text = "Bow".to_owned();
-    carry_translations(&c, &mut after);
+    carry_translations(&c, &mut after, true);
     let texts = &after.languages[0].texts;
     assert_eq!(texts[&format!("{prefix}/c2")].text, "Prua");
 }

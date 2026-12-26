@@ -729,7 +729,28 @@ fn parts_that_follow(course: &Course, slide: &coursecraft_course::Slide) -> BTre
             })
         })
         .map(|(id, _)| id)
+        .filter(|id| course.languages.is_empty() || reads_as_component(course, slide, id))
         .collect()
+}
+
+/// Whether every text of `object`, a part of a copy, is the component's to the letter. A timer
+/// has another name in a copy, so `%Timer.t1.Remaining%` in its text can read otherwise: the
+/// component's translation would name the wrong timer.
+fn reads_as_component(course: &Course, slide: &coursecraft_course::Slide, object: &str) -> bool {
+    let texts = |object: &Object| -> Vec<String> {
+        let mut units = Vec::new();
+        collect_object_units(&mut units, "", "", object);
+        units.iter().map(ExportUnit::marked).collect()
+    };
+    let Some(part) = slide.object(object).map(|(part, _)| part) else {
+        return true;
+    };
+    let source = slide.component_copies.iter().find_map(|copy| {
+        let source = copy.source_of(object)?;
+        let (source, _) = course.component(&copy.component)?.object(source)?;
+        Some(source)
+    });
+    source.is_none_or(|source| texts(source) == texts(part))
 }
 
 /// Export units for one playable slide (a scene slide or a bank slide).

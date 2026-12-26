@@ -2132,7 +2132,7 @@ impl<'c> Player<'c> {
     /// The points the runtime watches while `object` plays: a video's cues and
     /// the times of the slide's `media_reaches` triggers, in time order. `None`
     /// for an object with no cues of its own and no such trigger.
-    fn media_cues(&self, object: &str) -> Option<Vec<Cue>> {
+    pub(super) fn media_cues(&self, object: &str) -> Option<Vec<Cue>> {
         let slide = self.slide()?;
         let (obj, _) = slide.object(object)?;
         let own: &[Cue] = match &obj.kind {
@@ -3032,9 +3032,10 @@ impl<'c> Player<'c> {
                         .media_playback
                         .insert(id.clone(), MediaPlaybackState::Playing);
                     out.push(Effect::Media {
-                        object: id,
+                        object: id.clone(),
                         op: MediaOp::Play,
                     });
+                    self.release_pending_seek(&id, out);
                 }
             }
         }

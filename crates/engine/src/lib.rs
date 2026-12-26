@@ -846,7 +846,13 @@ impl Session {
                 }
                 reroute_connectors(&mut self.course);
                 prune_component_copies(&mut self.course);
-                coursecraft_format::languages::carry_translations(&snapshot, &mut self.course);
+                let renumbered = cmd.scope() != UndoScope::SingleSlide
+                    || commands::renumbers_texts(cmd.id, params);
+                coursecraft_format::languages::carry_translations(
+                    &snapshot,
+                    &mut self.course,
+                    renumbered,
+                );
                 self.course.assign_new_slide_uids(&identities);
                 if let Some(delta) = CourseDelta::diff(snapshot, &self.course) {
                     self.commit_delta(delta, cmd.label.to_owned());
@@ -990,7 +996,7 @@ impl Session {
             commands::propagate_master_placeholder_edits(&snapshot, &mut self.course);
             reroute_connectors(&mut self.course);
             prune_component_copies(&mut self.course);
-            coursecraft_format::languages::carry_translations(&snapshot, &mut self.course);
+            coursecraft_format::languages::carry_translations(&snapshot, &mut self.course, true);
             let label = name
                 .map(str::to_owned)
                 .or_else(|| first_label.map(str::to_owned))

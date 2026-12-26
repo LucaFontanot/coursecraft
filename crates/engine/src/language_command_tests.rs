@@ -264,6 +264,78 @@ fn copies_show_the_translation_of_their_component_until_they_say_something_else(
 }
 
 #[test]
+fn a_single_edit_in_a_course_with_components_keeps_the_translation_a_text_had() {
+    let (mut s, _) = crate::component_tests::with_component();
+    s.execute("language.add", &json!({ "language": "fr" }))
+        .unwrap();
+    for (id, text, french) in [("one", "Hello", "Bonjour"), ("other", "Yes", "Oui")] {
+        s.execute(
+            "object.add",
+            &json!({ "slide": "two", "object": {
+                "id": id, "frame": { "x": 10, "y": 10, "w": 100, "h": 40 },
+                "kind": { "type": "text", "text": text },
+            }}),
+        )
+        .unwrap();
+        s.execute(
+            "language.set_text",
+            &json!({ "language": "fr", "id": format!("slide/two/object/{id}/text"),
+                     "text": french }),
+        )
+        .unwrap();
+    }
+    for text in ["Yes", "Hello"] {
+        s.execute(
+            "text.set",
+            &json!({ "slide": "two", "object": "one", "text": text }),
+        )
+        .unwrap();
+    }
+    let stored = &s.course.languages[0].texts["slide/two/object/one/text"];
+    assert_eq!(stored.text, "Bonjour");
+}
+
+#[test]
+fn a_copy_whose_text_names_its_own_timer_is_translated_by_itself() {
+    let mut s = Session::blank("Timers");
+    let timed = [
+        json!({ "id": "clock", "frame": { "x": 0, "y": 0, "w": 80, "h": 40 },
+                "kind": { "type": "timer", "duration_ms": 9000 } }),
+        json!({ "id": "left", "frame": { "x": 100, "y": 0, "w": 80, "h": 40 },
+                "kind": { "type": "text", "text": "Left: %Timer.clock.Remaining%" } }),
+    ];
+    for object in timed {
+        s.execute(
+            "object.add",
+            &json!({ "slide": "slide1", "object": object }),
+        )
+        .unwrap();
+    }
+    s.execute(
+        "component.create",
+        &json!({ "slide": "slide1", "objects": ["clock", "left"], "name": "Clock" }),
+    )
+    .unwrap();
+    s.execute(
+        "component.insert",
+        &json!({ "slide": "slide1", "component": "component1" }),
+    )
+    .unwrap();
+    s.execute("language.add", &json!({ "language": "fr" }))
+        .unwrap();
+    let listed = coursecraft_format::languages::language_texts(&s.course, "fr").unwrap();
+    let sources: Vec<&str> = listed
+        .iter()
+        .filter(|text| text.source.starts_with("Left"))
+        .map(|text| text.source.as_str())
+        .collect();
+    // The component's, and that of each copy whose timer has another name.
+    assert!(sources.len() > 1, "{sources:?}");
+    let distinct: std::collections::BTreeSet<&str> = sources.iter().copied().collect();
+    assert_eq!(distinct.len(), sources.len(), "{sources:?}");
+}
+
+#[test]
 fn a_text_that_becomes_a_component_brings_its_translation() {
     let mut s = session();
     s.execute(

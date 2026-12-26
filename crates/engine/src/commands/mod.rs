@@ -26,7 +26,7 @@ mod icon;
 pub(crate) use csv_import::{MAX_CSV_BYTES, MAX_CSV_ROWS, parse_csv};
 mod interaction;
 mod language;
-pub(crate) use language::moves_translations;
+pub(crate) use language::{moves_translations, renumbers_texts};
 mod layout_copy;
 use interaction::{interaction_button, interaction_text, interaction_trigger};
 mod layer;

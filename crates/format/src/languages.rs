@@ -914,8 +914,10 @@ fn kind_of(id: &str) -> &str {
 /// A text that is new under its id takes the translation that every text of
 /// the same sort with the same words had in `before`. When those differ, or
 /// there is none, it stays untranslated. What no longer fits the bounds of a
-/// course is left out.
-pub fn carry_translations(before: &Course, after: &mut Course) {
+/// course is left out. `renumbered` says that texts may have moved to ids that
+/// had another text; without it a text that already has a translation, out of
+/// date or not, keeps it.
+pub fn carry_translations(before: &Course, after: &mut Course, renumbered: bool) {
     if after.languages.is_empty() || before.languages.is_empty() {
         return;
     }
@@ -947,7 +949,7 @@ pub fn carry_translations(before: &Course, after: &mut Course) {
         .fold(0, usize::saturating_add);
     let mut room = MAX_LANGUAGES_BYTES.saturating_sub(used);
     for language in &mut after.languages {
-        carry_texts(language, &old, &new, &mut room);
+        carry_texts(language, &old, &new, renumbered, &mut room);
         carry_files(language, &old_slots, &new_slots, &mut room);
     }
 }
@@ -979,6 +981,7 @@ fn carry_texts(
     language: &mut CourseLanguage,
     old: &HashMap<String, String>,
     new: &[(String, String)],
+    renumbered: bool,
     room: &mut usize,
 ) {
     let mut agreed = Agreed::new();
@@ -989,7 +992,11 @@ fn carry_texts(
         }
     }
     for (id, source) in new {
-        if language.texts.get(id).is_some_and(|t| t.source == *source) {
+        if language
+            .texts
+            .get(id)
+            .is_some_and(|t| !renumbered || t.source == *source)
+        {
             continue;
         }
         let key = (kind_of(id).to_owned(), source.clone());

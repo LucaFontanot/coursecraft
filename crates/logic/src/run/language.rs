@@ -177,6 +177,10 @@ impl<'c> Player<'c> {
     fn stop_replaced(&mut self, objects: &[String], out: &mut Vec<Effect>) -> Vec<String> {
         let mut playing = Vec::new();
         for object in objects {
+            if self.st.media_playback.get(object) == Some(&MediaPlaybackState::PausedAtCue) {
+                self.hold_replaced_at_cue(object, out);
+                continue;
+            }
             let paused = self.st.media_playback.get(object) == Some(&MediaPlaybackState::Paused);
             let fired = self.st.cue_progress.remove(object).map(|p| p.fired);
             self.stop_media(object, out);
@@ -192,6 +196,37 @@ impl<'c> Player<'c> {
             }
         }
         playing
+    }
+
+    /// A video held at a cue stays held there with its new file: the layer the
+    /// cue opened is still in front of it, and it goes on from the cue.
+    fn hold_replaced_at_cue(&mut self, object: &str, out: &mut Vec<Effect>) {
+        let held = self.st.cue_held.get(object).cloned();
+        let layers = self.st.cue_layers.get(object).cloned();
+        let progress = self.st.cue_progress.get(object).cloned();
+        let at_ms = held.as_ref().and_then(|held| {
+            let cues = self.media_cues(object)?;
+            Some(cues.iter().find(|cue| cue.id == *held)?.at_ms_u64())
+        });
+        self.stop_media(object, out);
+        let object = object.to_owned();
+        self.st
+            .media_playback
+            .insert(object.clone(), MediaPlaybackState::PausedAtCue);
+        if let Some(held) = held {
+            self.st.cue_held.insert(object.clone(), held);
+        }
+        if let Some(layers) = layers {
+            self.st.cue_layers.insert(object.clone(), layers);
+        }
+        if let Some(progress) = progress {
+            self.st.cue_progress.insert(object.clone(), progress);
+        }
+        if let Some(ms) = at_ms {
+            // The new file stands at its beginning until it plays.
+            self.st.media_pending_seek.insert(object.clone(), ms);
+            out.push(Effect::MediaSeek { object, ms });
+        }
     }
 
     /// The value a condition compares. Titles are those of the main language,

@@ -44,10 +44,14 @@ const MOVES_TEXTS: &[&str] = &[
 /// that no longer reads as its component gets texts of its own.
 pub(crate) fn moves_translations(course: &Course, command: &str, params: &Json) -> bool {
     !course.languages.is_empty()
-        && (MOVES_TEXTS.contains(&command)
-            // A new kind can have the rows of a table in another order.
-            || (command == "object.update" && params.get("kind").is_some())
-            || course.has_component_data())
+        && (renumbers_texts(command, params) || course.has_component_data())
+}
+
+/// Whether `command` can put a text under an id that had another text.
+pub(crate) fn renumbers_texts(command: &str, params: &Json) -> bool {
+    MOVES_TEXTS.contains(&command)
+        // A new kind can have the rows of a table in another order.
+        || (command == "object.update" && params.get("kind").is_some())
 }
 
 pub(super) fn refused(error: LanguageError) -> EngineError {
