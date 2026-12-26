@@ -10,6 +10,7 @@ use crate::delta::UndoScope;
 use crate::{Command, EngineError, Result, Session};
 
 mod builtin_designs;
+mod chart;
 mod comments;
 mod course;
 mod csv_import;
@@ -2371,6 +2372,50 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::SingleSlide,
         slide_validation: true,
         run: table::table_format_cells,
+    },
+    Command {
+        id: "chart.set_data",
+        label: "Set chart data",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object": id, "categories": string[], "series": {"name": string, "values": (number|null)[], "color"?: Color}[]}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: chart::chart_set_data,
+    },
+    Command {
+        id: "chart.paste",
+        label: "Paste chart data",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object": id, "text": string}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: chart::chart_paste,
+    },
+    Command {
+        id: "chart.set_options",
+        label: "Set chart options",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object": id, "chart"?: "column"|"bar"|"line"|"pie", "title"?: string, "legend"?: "none"|"top"|"bottom"|"right", "labels"?: "none"|"value"|"percent", "font"?: string, "size"?: number, "color"?: Color, "bold"?: bool, "italic"?: bool}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: chart::chart_set_options,
+    },
+    Command {
+        id: "chart.set_series",
+        label: "Set chart series",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object": id, "index": usize, "name"?: string, "color"?: Color|null}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: chart::chart_set_series,
     },
     Command {
         id: "trigger.add",

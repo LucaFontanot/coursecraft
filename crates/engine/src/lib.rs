@@ -1187,6 +1187,8 @@ mod bughunt_m25_engine;
 #[cfg(test)]
 mod bughunt_undo_tests;
 #[cfg(test)]
+mod chart_command_tests;
+#[cfg(test)]
 mod connector_tests;
 #[cfg(test)]
 mod course_report_tests;
