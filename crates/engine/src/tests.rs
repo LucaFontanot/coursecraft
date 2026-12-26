@@ -3815,7 +3815,7 @@ fn only_a_text_box_can_scroll_its_text() {
         ),
         (
             "shape",
-            json!({ "type": "shape", "shape": "rect", "fill": "#FFFFFF",
+            json!({ "type": "shape", "shape": "rectangle", "fill": "#FFFFFF",
                 "text": { "text": "Words" } }),
         ),
     ] {

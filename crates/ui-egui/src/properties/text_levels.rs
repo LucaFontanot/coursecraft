@@ -10,7 +10,7 @@ use crate::Editor;
 use crate::text_units::TextUnit;
 
 /// The bullets offered here; Bullets and Numbering has every other one for a text.
-const BULLETS: [&str; 7] = ["•", "◦", "▪", "–", "✓", "➤", "★"];
+const BULLETS: [&str; 5] = ["•", "▪", "–", "✓", "★"];
 
 /// Rows for one level at a time, chosen with the first.
 pub(super) fn show(
@@ -58,7 +58,7 @@ pub(super) fn show(
     let salt = (master_id, chosen);
     number_row(
         ui,
-        "Font size",
+        tl!("Font size"),
         (salt, "size"),
         (&mut level.size, look.size),
         1.0..=400.0,
@@ -82,7 +82,7 @@ pub(super) fn show(
     );
     number_row(
         ui,
-        "Text starts at",
+        tl!("Text starts at"),
         (salt, "margin"),
         (
             &mut level.margin_left,
@@ -93,7 +93,7 @@ pub(super) fn show(
     );
     number_row(
         ui,
-        "Marker position",
+        tl!("Marker position"),
         (salt, "indent"),
         (&mut level.indent, look.indent.unwrap_or(0.0)),
         -2000.0..=2000.0,

@@ -21,7 +21,7 @@ fn only_up_and_down_belong_to_a_focused_scrolling_text() {
         .map(|key| {
             json!({
                 "when": { "event": "key_pressed", "key": key },
-                "action": { "action": "set_variable", "variable": key, "op": "set", "value": true }
+                "action": { "action": "set_variable", "variable": key, "op": "assign", "value": true }
             })
         })
         .collect();
